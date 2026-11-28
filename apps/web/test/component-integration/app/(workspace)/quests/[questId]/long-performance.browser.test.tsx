@@ -139,7 +139,9 @@ afterEach(async () => {
 describe("use_case_breadcrumbs_in_long_performance", () => {
   for (const { viewport, bandBudget } of SCREENS) {
     for (const name of [FOX_QUEST.name, LONG_QUEST_NAME]) {
-      test(`${viewport.width} px wide, for ${name}`, async () => {
+      test(`${viewport.width} px wide, for ${name}`, {
+        tags: ["visual-pointer"],
+      }, async () => {
         vi.mocked(getQuest).mockResolvedValue({ ...FOX_QUEST, name });
         await setViewport(viewport);
         await render(await questPage());

@@ -8,7 +8,9 @@ import { tabForward } from "../../../support/keyboard-test-kit.ts";
 import { NARROWEST_VIEWPORT, setViewport } from "../../viewports-test-kit.ts";
 
 describe("use_case_view_character_profile", () => {
-  test("keyboard opens the character, traps focus and returns it on Escape and close", async () => {
+  test("keyboard opens the character, traps focus and returns it on Escape and close", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     await render(<ConstructHeader construct={getConstruct("vellum")} />);
     const trigger = page.getByRole("button", { name: "About Vellum" });
     trigger.element().focus();
@@ -34,7 +36,9 @@ describe("use_case_view_character_profile", () => {
     await expect.element(trigger).toHaveFocus();
   });
 
-  test("the profile fits a 320px phone, and closing leaves the composer usable", async () => {
+  test("the profile fits a 320px phone, and closing leaves the composer usable", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(NARROWEST_VIEWPORT);
     await render(
       <div>

@@ -80,7 +80,9 @@ afterEach(() => {
 });
 
 describe("use_case_tally_lists", () => {
-  test("each tally is a card with today's total, its last seven days and its total", async () => {
+  test("each tally is a card with today's total, its last seven days and its total", {
+    tags: ["discoverability"],
+  }, async () => {
     await renderList();
 
     const words = card(WORDS);
@@ -122,7 +124,9 @@ describe("use_case_tally_lists", () => {
       .not.toBeInTheDocument();
   });
 
-  test("Increment gives a number field that adds the amount to today's, shown before the server replies", async () => {
+  test("Increment gives a number field that adds the amount to today's, shown before the server replies", {
+    tags: ["product-outcome"],
+  }, async () => {
     const answer = hold(incrementTallyAction);
     await renderList();
 
@@ -155,7 +159,9 @@ describe("use_case_tally_lists", () => {
       .toHaveTextContent(TALLIES_COPY.saved);
   });
 
-  test("Edit today gives today's total to change, and a refusal puts it back and opens the field again with the new total", async () => {
+  test("Edit today gives today's total to change, and a refusal puts it back and opens the field again with the new total", {
+    tags: ["product-outcome"],
+  }, async () => {
     const answer = hold(setTallyDayAction);
     await renderList();
 
@@ -198,7 +204,9 @@ describe("use_case_tally_lists", () => {
     await expect.element(page.getByRole("status")).toHaveTextContent("");
   });
 
-  test("a number a tally can't hold is refused with the reason, and Cancel closes the field", async () => {
+  test("a number a tally can't hold is refused with the reason, and Cancel closes the field", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     await renderList();
 
     await card(WORDS)

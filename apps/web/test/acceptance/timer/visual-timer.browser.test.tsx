@@ -43,6 +43,7 @@ vi.mock("@/auth/current-user.ts", () => ({
   ),
 }));
 
+const ONE_SECOND_MS = 1000;
 const WORK = 50;
 const BREAK = 10;
 const CYCLE: number = WORK + BREAK;
@@ -96,7 +97,9 @@ beforeEach(() => {
 });
 
 describe("Feature: Visual work and break timer", () => {
-  test("Scenario: Configure a fresh timer", async () => {
+  test("Scenario: Configure a fresh timer", {
+    tags: ["product-outcome"],
+  }, async () => {
     await renderSetup();
 
     await expect.element(workSelect()).toHaveValue(String(WORK));
@@ -106,21 +109,33 @@ describe("Feature: Visual work and break timer", () => {
   });
 
   describe("use_case_timer_follow_cycle", () => {
-    test("Scenario: Repeat at exact boundaries", async () => {
+    test("Scenario: Repeat at exact boundaries", {
+      tags: ["feedback-recovery"],
+    }, async () => {
       await renderTimer(FIFTY_TEN);
 
       returnToTabAt(minutesAfter(FIFTY_TEN, WORK));
       await expect.element(phaseHeading("Break")).toBeVisible();
       await expect.element(countdown()).toHaveTextContent("10:00");
+      const status = page
+        .getByRole("region", { name: TIMER_COPY.displayLabel })
+        .getByRole("status");
+      await expect.element(status).toHaveTextContent("Break time.");
       expect(progressShown()).toBe(0);
+      returnToTabAt(minutesAfter(FIFTY_TEN, WORK) + ONE_SECOND_MS);
+      await expect.element(countdown()).toHaveTextContent("09:59");
+      await expect.element(status).toHaveTextContent("Break time.");
 
       returnToTabAt(minutesAfter(FIFTY_TEN, CYCLE));
       await expect.element(phaseHeading("Work")).toBeVisible();
       await expect.element(countdown()).toHaveTextContent("50:00");
+      await expect.element(status).toHaveTextContent("Work time.");
       expect(progressShown()).toBe(0);
     });
 
-    test("Scenario: Return after missed periods", async () => {
+    test("Scenario: Return after missed periods", {
+      tags: ["product-outcome"],
+    }, async () => {
       await renderTimer(FIFTY_TEN);
       await expect.element(phaseHeading("Work")).toBeVisible();
 
@@ -133,13 +148,16 @@ describe("Feature: Visual work and break timer", () => {
     });
   });
 
-  test("Scenario: Join and refresh an existing schedule", async () => {
+  test("Scenario: Join and refresh an existing schedule", {
+    tags: ["product-outcome"],
+  }, async () => {
     const joined = await renderTimer(
       FIFTY_TEN,
       minutesAfter(FIFTY_TEN, JOINED_AT),
     );
     await expect.element(phaseHeading("Break")).toBeVisible();
     await expect.element(countdown()).toHaveTextContent("05:00");
+    expect(progressShown()).toBeCloseTo((JOINED_AT - WORK) / BREAK);
     await joined.unmount();
 
     await renderTimer(FIFTY_TEN, minutesAfter(FIFTY_TEN, REFRESHED_AT));
@@ -149,7 +167,9 @@ describe("Feature: Visual work and break timer", () => {
   });
 
   describe("use_case_timer_join_global", () => {
-    test("Scenario: Join the global schedule", async () => {
+    test("Scenario: Join the global schedule", {
+      tags: ["product-outcome"],
+    }, async () => {
       await renderSetup();
       const join = page.getByRole("button", { name: TIMER_COPY.joinGlobal });
       await expect
@@ -171,7 +191,9 @@ describe("Feature: Visual work and break timer", () => {
     });
   });
 
-  test("Scenario: Display hours and accessible phase information", async () => {
+  test("Scenario: Display hours and accessible phase information", {
+    tags: ["discoverability"],
+  }, async () => {
     await renderTimer({
       workMinutes: TWO_HOURS,
       breakMinutes: BREAK,
@@ -190,7 +212,9 @@ describe("Feature: Visual work and break timer", () => {
     ).toBe("Work time.");
   });
 
-  test("Scenario: Remember settings without changing existing timers", async () => {
+  test("Scenario: Remember settings without changing existing timers", {
+    tags: ["product-outcome"],
+  }, async () => {
     const shared = { workMinutes: 25, breakMinutes: 15, startMs: T } as const;
     const sharedLink = `/timer/25/15/${T}`;
     const shown = await renderTimer(shared);
@@ -208,7 +232,9 @@ describe("Feature: Visual work and break timer", () => {
     expect(parseTimerSchedule({ work, break: rest, start })).toEqual(shared);
   });
 
-  test("Scenario: Continue through presence failure", async () => {
+  test("Scenario: Continue through presence failure", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     vi.mocked(reportTimerPresenceAction).mockRejectedValueOnce(
       new Error("offline"),
     );
@@ -240,27 +266,33 @@ describe("Feature: Visual work and break timer", () => {
     { work: "fifty", break: "10", start: "0" },
     { work: "0", break: "10", start: "0" },
     { work: "-50", break: "10", start: "0" },
-  ])("Scenario: Handle invalid links ($work/$break/$start)", async (params) => {
-    await render(
-      await TimerPage({
-        params: Promise.resolve(params),
-        searchParams: Promise.resolve({}),
-      }),
-    );
+  ])(
+    "Scenario: Handle invalid links ($work/$break/$start)",
+    { tags: ["feedback-recovery"] },
+    async (params) => {
+      await render(
+        await TimerPage({
+          params: Promise.resolve(params),
+          searchParams: Promise.resolve({}),
+        }),
+      );
 
-    await expect
-      .element(page.getByRole("heading", { name: TIMER_COPY.invalidHeading }))
-      .toBeVisible();
-    await expect
-      .element(page.getByRole("link", { name: TIMER_COPY.invalidAction }))
-      .toHaveAttribute("href", "/timer");
-    await expect.element(countdown()).not.toBeInTheDocument();
-    await expect
-      .element(page.getByRole("region", { name: TIMER_COPY.displayLabel }))
-      .not.toBeInTheDocument();
-  });
+      await expect
+        .element(page.getByRole("heading", { name: TIMER_COPY.invalidHeading }))
+        .toBeVisible();
+      await expect
+        .element(page.getByRole("link", { name: TIMER_COPY.invalidAction }))
+        .toHaveAttribute("href", "/timer");
+      await expect.element(countdown()).not.toBeInTheDocument();
+      await expect
+        .element(page.getByRole("region", { name: TIMER_COPY.displayLabel }))
+        .not.toBeInTheDocument();
+    },
+  );
 
-  test("Scenario: Recover from an incomplete timer link", async () => {
+  test("Scenario: Recover from an incomplete timer link", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     await render(<InvalidTimerPage />);
 
     await expect
@@ -274,6 +306,7 @@ describe("Feature: Visual work and break timer", () => {
 
   test.each(PHONE_LAYOUTS)(
     "Scenario: Use the timer on a phone and with a keyboard ($colorScheme, $width px)",
+    { tags: ["visual-pointer"] },
     async ({ colorScheme, width }) => {
       await commands.reduceMotion();
       await commands.emulateColorScheme(colorScheme);

@@ -24,6 +24,7 @@ afterEach(async () => {
 
 test.each(THEME_MODES)(
   "a tap names, selects and saves %s at 320 px",
+  { tags: ["visual-pointer"] },
   async (mode) => {
     await render(<AppearanceChoices settings={true} />);
     const name = THEME_COPY.modes[mode];

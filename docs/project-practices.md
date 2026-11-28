@@ -87,6 +87,8 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 
 ## Site tests
 
+See [Project Buddy test practices](project-practices-tests.md) for product test categories, mock assertions, and the audit checklist.
+
 - Give each use case a primary test in the lane that can observe its risk. Use browser tests for rendering and interaction, Playwright system tests for outcomes that depend on the built site and its router, and server tests for real server or database behavior that needs no page.
 - Add a second test only for a distinct risk. Run a regression test with the bug present and confirm it fails for the expected reason.
 - Run `mise run test` again after fixing failures.

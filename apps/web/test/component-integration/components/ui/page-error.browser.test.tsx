@@ -40,7 +40,9 @@ afterEach(() => {
 // A component test has no route announcer, so the page's alert is the only
 // one.
 describe("the error page's message", () => {
-  test("an unrecognised failure says something went wrong only once", async () => {
+  test("an unrecognised failure says something went wrong only once", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     await render(<PageError error={FAILURE} retry={noRetry} />);
     await expect
       .element(page.getByRole("heading", { level: 1 }))
@@ -53,7 +55,9 @@ describe("the error page's message", () => {
     ).toHaveLength(1);
   });
 
-  test("under a trail band, which names the page, its heading is a section's", async () => {
+  test("under a trail band, which names the page, its heading is a section's", {
+    tags: ["discoverability"],
+  }, async () => {
     await render(
       <>
         <PageHeader trail={<TrailBand items={[{ label: "Settings" }]} />} />
@@ -74,7 +78,9 @@ describe("the error page's message", () => {
     ).toEqual(["Settings"]);
   });
 
-  test("a recognised failure says what went wrong", async () => {
+  test("a recognised failure says what went wrong", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     const failure = Object.assign(new Error("failed"), {
       digest: "database-unreachable",
     });
@@ -86,7 +92,9 @@ describe("the error page's message", () => {
 });
 
 describe("use_case_choose_theme", () => {
-  test("an error page keeps the saved mode and hides nothing", async () => {
+  test("an error page keeps the saved mode and hides nothing", {
+    tags: ["product-outcome"],
+  }, async () => {
     await renderErrorPage(SAVED_COOKIES);
 
     const root = document.documentElement;
@@ -95,7 +103,9 @@ describe("use_case_choose_theme", () => {
     expect(root.hasAttribute("data-hide")).toBe(false);
   });
 
-  test("an error page keeps the defaults when nothing is saved", async () => {
+  test("an error page keeps the defaults when nothing is saved", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     await renderErrorPage("");
 
     const root = document.documentElement;

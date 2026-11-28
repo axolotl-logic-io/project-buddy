@@ -27,7 +27,9 @@ for (const mode of ["light", "dark"]) {
       await setViewport(NARROWEST_VIEWPORT);
     });
 
-    test("static warning keeps its link readable and keyboard reachable", async () => {
+    test("static warning keeps its link readable and keyboard reachable", {
+      tags: ["feedback-recovery"],
+    }, async () => {
       await render(
         <Notice>
           {WARNING}
@@ -49,7 +51,9 @@ for (const mode of ["light", "dark"]) {
       );
     });
 
-    test("routine feedback keeps its live region mounted without an empty box", async () => {
+    test("routine feedback keeps its live region mounted without an empty box", {
+      tags: ["feedback-recovery"],
+    }, async () => {
       const view = await render(<FormStatus />);
       const element = page.getByRole("status").element();
       expect(Number.parseFloat(getComputedStyle(element).paddingTop)).toBe(0);
@@ -61,7 +65,9 @@ for (const mode of ["light", "dark"]) {
       ).toBeGreaterThan(0);
     });
 
-    test("page errors stand apart while field errors stay beside the field", async () => {
+    test("page errors stand apart while field errors stay beside the field", {
+      tags: ["feedback-recovery"],
+    }, async () => {
       await render(
         <>
           <Alert>{FAILED}</Alert>

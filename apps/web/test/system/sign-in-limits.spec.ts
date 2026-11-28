@@ -41,7 +41,7 @@ async function connectFrom(page: Page, clientAddress: string): Promise<void> {
     .setExtraHTTPHeaders({ "x-forwarded-for": clientAddress });
 }
 
-test("use_case_too_many_sign_in_requests", async ({
+test("use_case_too_many_sign_in_requests", { tag: "@product-outcome" }, async ({
   account,
   clientAddress,
   otherAccount,

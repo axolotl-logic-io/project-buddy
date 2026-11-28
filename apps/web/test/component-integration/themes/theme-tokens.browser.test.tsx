@@ -171,7 +171,9 @@ describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
       applyTheme(themeId, mode);
     });
 
-    test("sets every token the contract reads", () => {
+    test("sets every token the contract reads", {
+      tags: ["visual-pointer"],
+    }, () => {
       expect(THEME_SET_TOKENS.length).toBeGreaterThan(0);
       expect(
         THEME_SET_TOKENS.filter((token) => tokenValue(token) === ""),
@@ -179,7 +181,9 @@ describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
       ).toEqual([]);
     });
 
-    test("sets every colour token to a colour in sRGB", () => {
+    test("sets every colour token to a colour in sRGB", {
+      tags: ["visual-pointer"],
+    }, () => {
       expect(COLOR_TOKENS.length).toBeGreaterThan(0);
       for (const token of COLOR_TOKENS) {
         expect(tokenValue(token), `--${token} is set`).not.toBe("");
@@ -191,7 +195,7 @@ describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
       }
     });
 
-    test("passes WCAG AA", () => {
+    test("passes WCAG AA", { tags: ["visual-pointer"] }, () => {
       for (const { front, back, minimum } of PAIRS) {
         const ratio = wcagContrast(color(front), color(back));
         expect(ratio, `${front} on ${back}`).toBeGreaterThanOrEqual(minimum);
@@ -199,7 +203,9 @@ describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
     });
   });
 
-  test("orders heading sizes from the site's title to body text", () => {
+  test("orders heading sizes from the site's title to body text", {
+    tags: ["visual-pointer"],
+  }, () => {
     applyTheme(themeId);
     const site = size(SITE_TITLE);
     const page = size(PAGE_HEADING);
@@ -221,7 +227,9 @@ describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
     expect(card).toBeGreaterThanOrEqual(body);
   });
 
-  test("keeps text sizes and border widths consistent across appearances", () => {
+  test("keeps text sizes and border widths consistent across appearances", {
+    tags: ["visual-pointer"],
+  }, () => {
     const sizes = THEME_MODES.map((mode) => {
       applyTheme(themeId, mode);
       return [
@@ -253,7 +261,9 @@ describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
     }
   });
 
-  test("gives each appearance a palette of its own", () => {
+  test("gives each appearance a palette of its own", {
+    tags: ["visual-pointer"],
+  }, () => {
     const palettes = THEME_MODES.map((mode) => {
       applyTheme(themeId, mode);
       return { mode, colors: palette().join(" ") };

@@ -65,7 +65,9 @@ beforeEach(() => {
 
 describe("use_case_see_icon_credit", () => {
   for (const { name, signedIn, content } of PAGES) {
-    test(`the site panel on ${name} links to Credits, and following it closes the panel`, async () => {
+    test(`the site panel on ${name} links to Credits, and following it closes the panel`, {
+      tags: ["navigation-context"],
+    }, async () => {
       signOut();
       if (signedIn) {
         signInAs(SIGNED_IN_USER);
@@ -90,7 +92,9 @@ describe("use_case_see_icon_credit", () => {
     });
   }
 
-  test("Credits preserves attribution for a signed-out visitor", async () => {
+  test("Credits preserves attribution for a signed-out visitor", {
+    tags: ["discoverability"],
+  }, async () => {
     signOut();
     await render(await inSiteFrame(<CreditsPage />));
     await expect

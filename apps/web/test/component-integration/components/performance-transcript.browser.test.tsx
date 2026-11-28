@@ -113,7 +113,9 @@ afterEach(async () => {
 });
 
 describe("use_case_perform_rite", () => {
-  test("the rite's first message opens the performance, naming the list", async () => {
+  test("the rite's first message opens the performance, naming the list", {
+    tags: ["discoverability"],
+  }, async () => {
     await openPerformance();
     await expect
       .element(
@@ -124,7 +126,9 @@ describe("use_case_perform_rite", () => {
 });
 
 describe("use_case_read_formatted_reply", () => {
-  test("headings, emphasis, lists, tables and code are formatted, and the message is as typed", async () => {
+  test("headings, emphasis, lists, tables and code are formatted, and the message is as typed", {
+    tags: ["discoverability"],
+  }, async () => {
     await openPerformance();
     await expect
       .element(entry.getByRole("emphasis"))
@@ -152,7 +156,9 @@ describe("use_case_read_formatted_reply", () => {
   });
 
   for (const viewport of [LAPTOP_VIEWPORT, NARROWEST_VIEWPORT]) {
-    test(`at ${viewport.width} px, names come before performanceMessages, the portrait above the reply, and the composer's targets are usable`, async () => {
+    test(`at ${viewport.width} px, names come before performanceMessages, the portrait above the reply, and the composer's targets are usable`, {
+      tags: ["visual-pointer"],
+    }, async () => {
       await setViewport(viewport);
       await openPerformance();
       await expect.poll(codeColorCount, CODE_COLORED).toBeGreaterThan(1);
@@ -180,7 +186,9 @@ describe("use_case_read_formatted_reply", () => {
     });
   }
 
-  test("an unsent draft stays in this browser for the viewer and performance until sent", async () => {
+  test("an unsent draft stays in this browser for the viewer and performance until sent", {
+    tags: ["product-outcome"],
+  }, async () => {
     const first = await openPerformance();
     const composer = page.getByRole("textbox", {
       name: PERFORMANCE_COPY.message,

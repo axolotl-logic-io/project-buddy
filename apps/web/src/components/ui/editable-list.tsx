@@ -137,6 +137,23 @@ function EditableList({
   const [before, setBefore] = useState<string | undefined>();
   const [announcement, setAnnouncement] = useState("");
   const targetRef = useRef<string | undefined>(undefined);
+  const focusAfterReorderRef = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const id = focusAfterReorderRef.current;
+    if (id === undefined) {
+      return;
+    }
+    const row = Array.from(listRef.current?.children ?? []).find(
+      (item) => item.getAttribute("data-list-item") === id,
+    );
+    const handle = row?.querySelector<HTMLButtonElement>(
+      "[data-reorder-handle]:enabled",
+    );
+    if (handle !== undefined && handle !== null) {
+      focusAfterReorderRef.current = undefined;
+      handle.focus();
+    }
+  });
   const start = useCallback((id: string): void => {
     setDragging(id);
     targetRef.current = id;
@@ -155,15 +172,9 @@ function EditableList({
       onMove(id, target)
         .then((saved) => {
           if (saved) {
+            // The handle can still be disabled until React commits the save.
+            focusAfterReorderRef.current = id;
             setAnnouncement(EDITABLE_LIST_COPY.reordered);
-            queueMicrotask(() => {
-              const row = Array.from(listRef.current?.children ?? []).find(
-                (item) => item.getAttribute("data-list-item") === id,
-              );
-              row
-                ?.querySelector<HTMLButtonElement>("[data-reorder-handle]")
-                ?.focus();
-            });
           }
         })
         .catch(() => setAnnouncement(EDITABLE_LIST_COPY.failed));

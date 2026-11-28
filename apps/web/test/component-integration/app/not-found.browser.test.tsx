@@ -27,7 +27,9 @@ afterEach(() => {
 });
 
 describe("use_case_open_missing_page", () => {
-  test("an address the site doesn't have says the page can't be found", async () => {
+  test("an address the site doesn't have says the page can't be found", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     await render(<NotFound />);
     await expect
       .element(page.getByText(PROBLEMS_COPY.pageNotFound))
@@ -37,7 +39,9 @@ describe("use_case_open_missing_page", () => {
       .toHaveAttribute("href", "/quests");
   });
 
-  test("a missing quest says the quest can't be found", async () => {
+  test("a missing quest says the quest can't be found", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     await render(<QuestNotFound />);
     await expect
       .element(page.getByText(userMessage("not-found")))
@@ -46,7 +50,9 @@ describe("use_case_open_missing_page", () => {
 });
 
 describe("use_case_choose_theme", () => {
-  test("a page that isn't found keeps the saved mode and hides nothing", async () => {
+  test("a page that isn't found keeps the saved mode and hides nothing", {
+    tags: ["visual-pointer"],
+  }, async () => {
     vi.spyOn(Document.prototype, "cookie", "get").mockReturnValue(
       SAVED_COOKIES,
     );

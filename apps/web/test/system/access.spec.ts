@@ -6,7 +6,10 @@ import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { test } from "./fixtures.ts";
 import { signInByLink } from "./sign-in-pages.ts";
 
-test("use_case_visit_signed_out", async ({ page, request }) => {
+test("use_case_visit_signed_out", { tag: "@navigation-context" }, async ({
+  page,
+  request,
+}) => {
   await test.step("a page shows the sign-in page instead", async () => {
     await page.goto("/");
 
@@ -29,7 +32,7 @@ test("use_case_visit_signed_out", async ({ page, request }) => {
   });
 });
 
-test("use_case_return_signed_in", async ({
+test("use_case_return_signed_in", { tag: "@navigation-context" }, async ({
   account,
   context,
   page,

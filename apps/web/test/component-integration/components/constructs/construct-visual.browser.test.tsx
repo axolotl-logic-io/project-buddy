@@ -6,7 +6,9 @@ import { getConstruct } from "@/constructs/index.ts";
 
 const AVATAR_SIZE = 32;
 
-test("avatars expose names and fit small faces; decorative artwork is silent", async () => {
+test("avatars expose names and fit small faces; decorative artwork is silent", {
+  tags: ["discoverability"],
+}, async () => {
   await render(
     <div className="flex gap-2">
       <ConstructAvatar construct={getConstruct("lumen")} size={32} />

@@ -18,6 +18,7 @@ describe("quest status actions", () => {
     ["Abandon", "abandoned"],
   ] as const)(
     "%s changes the active quest and offers Undo",
+    { tags: ["feedback-recovery"] },
     async (label, status) => {
       const saved = Promise.withResolvers<StatusActionState>();
       vi.mocked(changeQuestStatusAction).mockReturnValue(saved.promise);
@@ -62,7 +63,9 @@ describe("quest status actions", () => {
         .toBeVisible();
     },
   );
-  test("submits with the keyboard, disables pending actions and offers Undo", async () => {
+  test("submits with the keyboard, disables pending actions and offers Undo", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     const saved = Promise.withResolvers<StatusActionState>();
     vi.mocked(changeQuestStatusAction).mockReturnValue(saved.promise);
     const result: StatusActionState = {

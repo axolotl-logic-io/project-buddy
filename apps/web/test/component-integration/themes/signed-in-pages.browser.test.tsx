@@ -141,11 +141,15 @@ describe("use_case_choose_theme", () => {
         applyTheme(id);
       });
 
-      test("a long quest title keeps the quest panel on the breadcrumb row at 1280 px", async () => {
+      test("a long quest title keeps the quest panel on the breadcrumb row at 1280 px", {
+        tags: ["visual-pointer"],
+      }, async () => {
         expect(await sectionsAlongsideLongName()).toBe(true);
       });
 
-      test("a heading in a reply stays smaller than the page's heading", async () => {
+      test("a heading in a reply stays smaller than the page's heading", {
+        tags: ["product-outcome"],
+      }, async () => {
         const sizes = await headingSizes();
 
         expect(sizes.reply).toBeLessThan(sizes.page);
