@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { saveList } from "@/lists/list-store.ts";
+import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
@@ -13,6 +14,7 @@ import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 import { fillWhenReady, waitForHydrated } from "./page-helpers.ts";
 
 const RITE_CHOICE = /^Garden rite/u;
+const TASKS_SECTION_LINK = /^Tasks /u;
 
 test("use_case_join_quest_by_link", { tag: "@product-outcome" }, async ({
   account,
@@ -155,6 +157,7 @@ test("use_case_quest_lists", { tag: "@product-outcome" }, async ({
   await saveList(account.id, quest.id, { name: "Errands", type: "task" });
   await logIn(page, account);
   await page.goto(`/quests/${quest.id}`);
+  await page.getByRole("link", { name: TASKS_SECTION_LINK }).click();
   const tasks = page.getByRole("list", { name: "Tasks", exact: true });
   const taskRow = tasks.getByRole("listitem").filter({ hasText: task.text });
   const actions = taskRow.getByRole("button", {
@@ -166,6 +169,10 @@ test("use_case_quest_lists", { tag: "@product-outcome" }, async ({
     .getByRole("menuitem", { name: LISTS_COPY.moveInto("Errands") })
     .click();
 
+  await expect(taskRow).toHaveCount(0);
+  await page
+    .getByRole("link", { name: LIST_PAGE_COPY.back(quest.name) })
+    .click();
   const errands = page.getByRole("list", { name: "Errands", exact: true });
   const moved = errands.getByText(task.text, { exact: true });
   await expect(moved).toBeVisible();
