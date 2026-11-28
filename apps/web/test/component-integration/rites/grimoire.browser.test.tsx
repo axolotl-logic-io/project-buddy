@@ -109,7 +109,9 @@ afterEach(async () => {
 });
 
 describe("use_case_grimoire_page", () => {
-  test("opens on the tab and search in its address, and each row opens its rite", async () => {
+  test("opens on the tab and search in its address, and each row opens its rite", {
+    tags: ["navigation-context"],
+  }, async () => {
     storeHolds([...BUILT_IN_RITES, ACTIVE_PLAN], [SKETCH]);
     await render(
       await GrimoirePage({
@@ -131,7 +133,9 @@ describe("use_case_grimoire_page", () => {
       .not.toBeInTheDocument();
   });
 
-  test("finds rites by name or first message as the user types, and counts each tab's matches", async () => {
+  test("finds rites by name or first message as the user types, and counts each tab's matches", {
+    tags: ["product-outcome"],
+  }, async () => {
     storeHolds([...BUILT_IN_RITES, ACTIVE_PLAN], [SKETCH]);
     await render(
       await GrimoirePage({
@@ -166,7 +170,9 @@ describe("use_case_grimoire_page", () => {
     await expect.element(row("Capture")).toBeVisible();
   });
 
-  test("sets each placeholder in a first message apart from its words", async () => {
+  test("sets each placeholder in a first message apart from its words", {
+    tags: ["discoverability"],
+  }, async () => {
     storeHolds([...BUILT_IN_RITES], []);
     await render(
       await GrimoirePage({
@@ -179,7 +185,9 @@ describe("use_case_grimoire_page", () => {
       .toBeVisible();
   });
 
-  test("Yours explains how to get a rite of one's own when there is none", async () => {
+  test("Yours explains how to get a rite of one's own when there is none", {
+    tags: ["discoverability"],
+  }, async () => {
     storeHolds([...BUILT_IN_RITES], []);
     await render(
       await GrimoirePage({
@@ -195,7 +203,9 @@ describe("use_case_grimoire_page", () => {
       .toBeVisible();
   });
 
-  test("a built-in rite reads as read-only, with Make a copy and the placeholders explained", async () => {
+  test("a built-in rite reads as read-only, with Make a copy and the placeholders explained", {
+    tags: ["discoverability"],
+  }, async () => {
     const [capture] = BUILT_IN_RITES;
     vi.mocked(readRite).mockResolvedValue(capture);
     await render(
@@ -217,7 +227,9 @@ describe("use_case_grimoire_page", () => {
     await expect.element(legend).toMatchTextContent(LIST_MEANING);
   });
 
-  test("the user's own rite opens in the editor, with Make a copy and Forget above it", async () => {
+  test("the user's own rite opens in the editor, with Make a copy and Forget above it", {
+    tags: ["discoverability"],
+  }, async () => {
     vi.mocked(readRite).mockResolvedValue(ACTIVE_PLAN);
     await render(
       await RitePage({
@@ -246,7 +258,9 @@ describe("use_case_reply_order", () => {
     order: "ordered",
   };
 
-  test("numbers the replies of a rite in order, and bullets them once it picks at random", async () => {
+  test("numbers the replies of a rite in order, and bullets them once it picks at random", {
+    tags: ["product-outcome"],
+  }, async () => {
     vi.mocked(readRite).mockResolvedValue(steps);
     await render(
       await RitePage({
@@ -273,7 +287,9 @@ describe("use_case_reply_order", () => {
     );
   });
 
-  test("a read-only rite numbers its replies in order, and shows its ending and final reply", async () => {
+  test("a read-only rite numbers its replies in order, and shows its ending and final reply", {
+    tags: ["product-outcome"],
+  }, async () => {
     const concluding: Rite = {
       ...steps,
       loop: false,
@@ -300,7 +316,9 @@ describe("use_case_reply_order", () => {
       .toBeVisible();
   });
 
-  test("asks for a final reply only for a rite that concludes", async () => {
+  test("asks for a final reply only for a rite that concludes", {
+    tags: ["discoverability"],
+  }, async () => {
     vi.mocked(readRite).mockResolvedValue(steps);
     await render(
       await RitePage({
@@ -318,7 +336,9 @@ describe("use_case_reply_order", () => {
 });
 
 describe("use_case_view_retirement", () => {
-  test("lists forgotten rites in the order given, with the day each was forgotten and its actions", async () => {
+  test("lists forgotten rites in the order given, with the day each was forgotten and its actions", {
+    tags: ["discoverability"],
+  }, async () => {
     storeHolds([], [PLAN, SKETCH]);
     await renderForgottenTab();
     expect(listRites).toHaveBeenCalledWith(SIGNED_IN_USER.id, true);
@@ -337,7 +357,9 @@ describe("use_case_view_retirement", () => {
       .toBeVisible();
   });
 
-  test("searches the forgotten rites by name and explains no matches", async () => {
+  test("searches the forgotten rites by name and explains no matches", {
+    tags: ["product-outcome"],
+  }, async () => {
     storeHolds([], [PLAN, SKETCH]);
     await renderForgottenTab({ q: "sket" });
     await expect.element(row("Sketch")).toBeVisible();
@@ -350,7 +372,9 @@ describe("use_case_view_retirement", () => {
       .toBeVisible();
   });
 
-  test("explains an empty Forgotten tab as copy, not a notice", async () => {
+  test("explains an empty Forgotten tab as copy, not a notice", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     storeHolds([], []);
     await renderForgottenTab();
     await expect.element(page.getByText(EMPTY_FORGOTTEN)).toBeVisible();
@@ -358,7 +382,9 @@ describe("use_case_view_retirement", () => {
     expect(page.getByRole("listitem").elements()).toHaveLength(0);
   });
 
-  test("shows a forgotten rite's first message and replies as read-only text with its restore and delete controls", async () => {
+  test("shows a forgotten rite's first message and replies as read-only text with its restore and delete controls", {
+    tags: ["product-outcome"],
+  }, async () => {
     vi.mocked(readRite).mockResolvedValue(PLAN);
     await render(
       await RitePage({
@@ -378,7 +404,9 @@ describe("use_case_view_retirement", () => {
   });
 
   for (const mode of ["light", "dark"]) {
-    test(`at 320 px in ${mode} mode, names wrap beside the reply count, actions wrap beneath and the notice wraps`, async () => {
+    test(`at 320 px in ${mode} mode, names wrap beside the reply count, actions wrap beneath and the notice wraps`, {
+      tags: ["visual-pointer"],
+    }, async () => {
       applyTheme("parchment", mode);
       await setViewport(NARROWEST_VIEWPORT);
       const long = { ...PLAN, name: LONG_NAME };
@@ -414,23 +442,15 @@ describe("use_case_view_retirement", () => {
 });
 
 describe("use_case_restore_retired_definition", () => {
-  test("Restore on a card submits the rite's restoration", async () => {
-    storeHolds([], [PLAN, SKETCH]);
-    await renderForgottenTab();
-    await page
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("link", { name: "Plan" }) })
-      .getByRole("button", { name: "Restore" })
-      .click();
-    await vi.waitFor(() => {
-      expect(lastChange()).toEqual({ id: PLAN.id, change: "restore" });
-    });
-  });
-
-  test("after its card goes, a persistent notice names the restored rite and holds the focus", async () => {
+  test("after its card goes, a persistent notice names the restored rite and holds the focus", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     storeHolds([], [PLAN, SKETCH]);
     const view = await renderForgottenTab();
-    await page.getByRole("button", { name: "Restore" }).first().click();
+    await row("Plan").getByRole("button", { name: "Restore" }).click();
+    await vi.waitFor(() =>
+      expect(lastChange()).toEqual({ id: PLAN.id, change: "restore" }),
+    );
     storeHolds([], [SKETCH]);
     vi.mocked(readRite).mockResolvedValue(ACTIVE_PLAN);
     await view.rerender(
@@ -443,7 +463,9 @@ describe("use_case_restore_retired_definition", () => {
     expect(readRite).toHaveBeenLastCalledWith(SIGNED_IN_USER.id, PLAN.id, true);
   });
 
-  test("a change naming no rite of the user's shows no notice", async () => {
+  test("a change naming no rite of the user's shows no notice", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     storeHolds([], [SKETCH]);
     vi.mocked(readRite).mockResolvedValue(undefined);
     await renderForgottenTab({ changed: "restore", rite: PLAN.id });
@@ -453,7 +475,9 @@ describe("use_case_restore_retired_definition", () => {
 });
 
 describe("use_case_delete_retired_definition", () => {
-  test("Keep forgotten cancels, and the dialog names the rite", async () => {
+  test("Keep forgotten cancels, and the dialog names the rite", {
+    tags: ["product-outcome"],
+  }, async () => {
     storeHolds([], [PLAN, SKETCH]);
     await renderForgottenTab();
     const trigger = page
@@ -471,7 +495,9 @@ describe("use_case_delete_retired_definition", () => {
     expect(changeRiteAction).not.toHaveBeenCalled();
   });
 
-  test("confirming submits the deletion, and the notice holds the focus once the card goes", async () => {
+  test("confirming submits the deletion, and the notice holds the focus once the card goes", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     storeHolds([], [PLAN, SKETCH]);
     const view = await renderForgottenTab();
     await page
@@ -498,7 +524,9 @@ describe("use_case_delete_retired_definition", () => {
     await expect.element(row("Plan")).not.toBeInTheDocument();
   });
 
-  test("the read-only view asks before deleting, and Keep forgotten keeps the rite", async () => {
+  test("the read-only view asks before deleting, and Keep forgotten keeps the rite", {
+    tags: ["discoverability"],
+  }, async () => {
     vi.mocked(readRite).mockResolvedValue(PLAN);
     await render(
       await RitePage({
@@ -524,7 +552,9 @@ describe("use_case_delete_retired_definition", () => {
     });
   });
 
-  test("a refused change says the rite is unavailable", async () => {
+  test("a refused change says the rite is unavailable", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     storeHolds([], [SKETCH]);
     await renderForgottenTab({ changed: "unavailable" });
     await expect

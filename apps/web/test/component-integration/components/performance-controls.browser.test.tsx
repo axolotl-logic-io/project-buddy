@@ -113,7 +113,9 @@ afterEach(async () => {
 describe("use_case_construct_presence", () => {
   for (const { id } of CONSTRUCTS) {
     for (const viewport of [LAPTOP_VIEWPORT, NARROWEST_VIEWPORT]) {
-      test(`${id}: one opening illustration and a circular portrait beside its name on each reply, at ${viewport.width} px`, async () => {
+      test(`${id}: one opening illustration and a circular portrait beside its name on each reply, at ${viewport.width} px`, {
+        tags: ["visual-pointer"],
+      }, async () => {
         await setViewport(viewport);
         const construct = getConstruct(id);
         const screen = await render(view(construct));
@@ -179,7 +181,9 @@ describe("use_case_construct_presence", () => {
 
   for (const { id, motion } of CONSTRUCTS) {
     for (const ending of ["arrives", "fails"] as const) {
-      test(`${id} moves only while a reply is coming, and settles when it ${ending}`, async () => {
+      test(`${id} moves only while a reply is coming, and settles when it ${ending}`, {
+        tags: ["visual-pointer"],
+      }, async () => {
         const construct = getConstruct(id);
         await render(view(construct, []));
         expect(motions()).toEqual([]);
@@ -203,7 +207,9 @@ describe("use_case_construct_presence", () => {
       });
     }
 
-    test(`${id} stays still with reduced motion, and says a reply is coming`, async () => {
+    test(`${id} stays still with reduced motion, and says a reply is coming`, {
+      tags: ["visual-pointer"],
+    }, async () => {
       await commands.reduceMotion(true);
       const construct = getConstruct(id);
       await render(view(construct, []));
@@ -217,7 +223,9 @@ describe("use_case_construct_presence", () => {
 });
 
 describe("the message composer", () => {
-  test("shows the message and the rite's reply at once, with Send and Stop off while it saves, then clears", async () => {
+  test("shows the message and the rite's reply at once, with Send and Stop off while it saves, then clears", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(view(getConstruct("lumen"), []));
     await expect.element(send).toBeDisabled();
     const reply = await sendAndWait(ASKED);
@@ -248,7 +256,9 @@ describe("the message composer", () => {
     await expect.element(composer).toHaveFocus();
   });
 
-  test("after a failed reply, Retry reply sends the same message and keeps focus in the composer", async () => {
+  test("after a failed reply, Retry reply sends the same message and keeps focus in the composer", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     const screen = await render(view(getConstruct("lumen"), []));
     const failed = await sendAndWait(ASKED);
     failed.reject(new Error("The reply could not be saved"));
@@ -272,7 +282,9 @@ describe("the message composer", () => {
     await expect.element(composer).toHaveFocus();
   });
 
-  test("when the session has ended, the composer says so and links to sign in", async () => {
+  test("when the session has ended, the composer says so and links to sign in", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     vi.mocked(sendMessageAction).mockResolvedValueOnce(
       PERFORMANCE_COPY.signedOut,
     );

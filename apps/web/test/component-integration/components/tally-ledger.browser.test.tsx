@@ -54,7 +54,9 @@ function holdIncrement(): (result: QuestActionResult) => void {
 }
 
 describe("use_case_home_tallies", () => {
-  test("the ledger links each quest and shows each tally's days and total", async () => {
+  test("the ledger links each quest and shows each tally's days and total", {
+    tags: ["discoverability"],
+  }, async () => {
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
     await expect
@@ -71,12 +73,36 @@ describe("use_case_home_tallies", () => {
     await expect.element(cell(WORDS, "Mon", "23", "1,500.5")).toBeVisible();
     await expect.element(cell(WORDS, "Sat", "21", "-12")).toBeVisible();
     await expect.element(cell(BOOKS, "Tue", "24", "0")).toBeVisible();
+    const words = page.getByRole("row").filter({
+      has: page.getByRole("rowheader", { name: WORDS, exact: false }),
+    });
+    const books = page.getByRole("row").filter({
+      has: page.getByRole("rowheader", { name: BOOKS, exact: false }),
+    });
+    await expect
+      .element(
+        words.getByRole("button", {
+          name: TALLIES_COPY.cell(WORDS, "Tue", "24", "250"),
+          exact: true,
+        }),
+      )
+      .toBeVisible();
+    await expect
+      .element(
+        books.getByRole("button", {
+          name: TALLIES_COPY.cell(BOOKS, "Tue", "24", "0"),
+          exact: true,
+        }),
+      )
+      .toBeVisible();
     await expect
       .element(page.getByRole("rowheader", { name: WORDS, exact: false }))
       .toHaveTextContent(`${WORDS}${TALLIES_COPY.total} 4,738.5`);
   });
 
-  test("a day's total opens a field that sets it", async () => {
+  test("a day's total opens a field that sets it", {
+    tags: ["product-outcome"],
+  }, async () => {
     vi.mocked(setTallyDayAction).mockResolvedValue({ kind: "saved" });
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
@@ -104,7 +130,9 @@ describe("use_case_home_tallies", () => {
     expect(incrementTallyAction).not.toHaveBeenCalled();
   });
 
-  test("Increment opens a field that adds to today's total, shown before the server replies", async () => {
+  test("Increment opens a field that adds to today's total, shown before the server replies", {
+    tags: ["product-outcome"],
+  }, async () => {
     const answer = holdIncrement();
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
@@ -132,7 +160,9 @@ describe("use_case_home_tallies", () => {
     await expect.element(page.getByText(TALLIES_COPY.saved)).toBeVisible();
   });
 
-  test("Escape closes a field without saving, and a refused amount is taken back and says why", async () => {
+  test("Escape closes a field without saving, and a refused amount is taken back and says why", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     const answer = holdIncrement();
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
     const increment = page.getByRole("button", {
@@ -164,7 +194,9 @@ describe("use_case_home_tallies", () => {
       .not.toBeInTheDocument();
   });
 
-  test("on a phone nothing scrolls sideways", async () => {
+  test("on a phone nothing scrolls sideways", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(PHONE_VIEWPORT);
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
@@ -174,7 +206,9 @@ describe("use_case_home_tallies", () => {
     );
   });
 
-  test("without a tally there is nothing to count yet", async () => {
+  test("without a tally there is nothing to count yet", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(<TallyLedger quests={[]} />);
 
     await expect.element(page.getByText(TALLIES_COPY.noTallies)).toBeVisible();

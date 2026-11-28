@@ -29,7 +29,9 @@ beforeEach(() => {
   signInAs(SIGNED_IN_USER);
 });
 
-test("Settings shows appearance and security together, with no name field", async () => {
+test("Settings shows appearance and security together, with no name field", {
+  tags: ["discoverability"],
+}, async () => {
   await render(SettingsLayout({ children: await SettingsPage() }));
   await expect
     .element(page.getByRole("heading", { name: WORKSPACES_COPY.appearance }))
@@ -48,7 +50,7 @@ test("Settings shows appearance and security together, with no name field", asyn
   await expect.element(page.getByRole("tab")).not.toBeInTheDocument();
 });
 
-test("use_case_set_time_zone", async () => {
+test("use_case_set_time_zone", { tags: ["product-outcome"] }, async () => {
   signInAs({ ...SIGNED_IN_USER, timeZone: "America/Chicago" });
   actions.setTimeZoneAction.mockResolvedValue({ kind: "saved" });
   await render(SettingsLayout({ children: await SettingsPage() }));
@@ -67,7 +69,9 @@ test("use_case_set_time_zone", async () => {
   expect(form?.get("timeZone")).toBe("Europe/Lisbon");
 });
 
-test("a refused time zone says to choose one from the list", async () => {
+test("a refused time zone says to choose one from the list", {
+  tags: ["feedback-recovery"],
+}, async () => {
   actions.setTimeZoneAction.mockResolvedValue({
     kind: "invalid",
     message: ACCOUNT_COPY.timeZoneUnknown,
@@ -79,7 +83,9 @@ test("a refused time zone says to choose one from the list", async () => {
     .toBeVisible();
 });
 
-test("Settings sends a signed-out visitor to sign in", async () => {
+test("Settings sends a signed-out visitor to sign in", {
+  tags: ["navigation-context"],
+}, async () => {
   signOut();
   await expect(SettingsPage()).rejects.toThrow(SIGNED_OUT_REDIRECT);
 });

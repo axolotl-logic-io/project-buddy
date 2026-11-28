@@ -13,7 +13,11 @@ import {
   formStatus,
 } from "./sign-in-pages.ts";
 
-test("use_case_sign_up", async ({ context, newAddress, page }) => {
+test("use_case_sign_up", { tag: "@product-outcome" }, async ({
+  context,
+  newAddress,
+  page,
+}) => {
   await page.goto("/login");
 
   await fillWhenReady(
@@ -43,7 +47,11 @@ test("use_case_sign_up", async ({ context, newAddress, page }) => {
   await expectSignedInFor30Days(context);
 });
 
-test("use_case_sign_up_existing_email", async ({ account, page, testData }) => {
+test("use_case_sign_up_existing_email", { tag: "@product-outcome" }, async ({
+  account,
+  page,
+  testData,
+}) => {
   const quest = await testData.quest();
   const before = await findUserByEmail(account.email);
   await page.goto("/signup");

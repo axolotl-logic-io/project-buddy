@@ -20,7 +20,9 @@ async function signInPage(
   );
 }
 
-test("new users can reach sign-up from the login page", async () => {
+test("new users can reach sign-up from the login page", {
+  tags: ["navigation-context"],
+}, async () => {
   await signInPage();
   await expect
     .element(page.getByText(LOGIN_COPY.signUpPrompt, { exact: false }))
@@ -30,7 +32,9 @@ test("new users can reach sign-up from the login page", async () => {
     .toHaveAttribute("href", "/signup");
 });
 
-test("a sign-in page given a destination asks for a link that leads back to it", async () => {
+test("a sign-in page given a destination asks for a link that leads back to it", {
+  tags: ["navigation-context"],
+}, async () => {
   vi.mocked(requestSignInLinkAction).mockResolvedValue({
     kind: "sent",
     message: LOGIN_COPY.checkEmail,

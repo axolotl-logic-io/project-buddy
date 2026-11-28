@@ -44,7 +44,9 @@ async function frame(
   );
 }
 
-test("use_case_experience_feedback", async () => {
+test("use_case_experience_feedback", {
+  tags: ["discoverability"],
+}, async () => {
   await commands.reduceMotion(false);
   signInAs(SIGNED_IN_USER);
   await setViewport(NARROWEST_VIEWPORT);
@@ -67,7 +69,9 @@ test("use_case_experience_feedback", async () => {
   expect(status.element()).toBeEmptyDOMElement();
 });
 
-test("shows a still gain with reduced motion and starts fresh after sign-out", async () => {
+test("shows a still gain with reduced motion and starts fresh after sign-out", {
+  tags: ["visual-pointer"],
+}, async () => {
   await commands.reduceMotion();
   signInAs(SIGNED_IN_USER);
   const screen = await render(await frame(BEFORE));

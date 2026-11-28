@@ -208,7 +208,7 @@ beforeEach(() => {
 
 // One test per page, width and theme.
 describe("use_case_use_on_phone", () => {
-  test("the pages are on a touch screen", () => {
+  test("the pages are on a touch screen", { tags: ["visual-pointer"] }, () => {
     expect(matchMedia(COARSE_POINTER).matches).toBe(true);
   });
 
@@ -216,7 +216,9 @@ describe("use_case_use_on_phone", () => {
     describe(`at ${viewport.width} px`, () => {
       for (const theme of THEME_IDS) {
         for (const phonePage of PHONE_PAGES) {
-          test(`${phonePage.name} in ${theme}`, async () => {
+          test(`${phonePage.name} in ${theme}`, {
+            tags: ["visual-pointer"],
+          }, async () => {
             const {
               scrollWidth,
               wideDialogs,

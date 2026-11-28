@@ -148,7 +148,9 @@ afterEach(async () => {
 
 describe("use_case_follow_latest_messages", () => {
   for (const size of [LAPTOP_VIEWPORT, PHONE_VIEWPORT]) {
-    test(`opens at the latest reply, follows a message and its reply, and keeps an earlier reading place at ${size.width}px`, async () => {
+    test(`opens at the latest reply, follows a message and its reply, and keeps an earlier reading place at ${size.width}px`, {
+      tags: ["visual-pointer"],
+    }, async () => {
       await setViewport(size);
       const reply = Promise.withResolvers<string | undefined>();
       vi.mocked(sendMessageAction).mockReturnValueOnce(reply.promise);
@@ -207,7 +209,9 @@ describe("use_case_follow_latest_messages", () => {
     });
   }
 
-  test("content shrinking at the end keeps following later growth", async () => {
+  test("content shrinking at the end keeps following later growth", {
+    tags: ["discoverability"],
+  }, async () => {
     await openPerformance();
     await expect.element(firstParagraph).toBeInTheDocument();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
@@ -228,7 +232,9 @@ describe("use_case_follow_latest_messages", () => {
     expect(bottomGap()).toBeLessThanOrEqual(1);
   });
 
-  test("content that shrinks and regrows before a frame keeps following", async () => {
+  test("content that shrinks and regrows before a frame keeps following", {
+    tags: ["discoverability"],
+  }, async () => {
     await openPerformance();
     await expect.element(firstParagraph).toBeInTheDocument();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
@@ -249,7 +255,9 @@ describe("use_case_follow_latest_messages", () => {
   });
 
   for (const keyboard of ["visual", "layout"]) {
-    test(`composer focus keeps the reading place through ${keyboard} keyboard resizing and growth`, async () => {
+    test(`composer focus keeps the reading place through ${keyboard} keyboard resizing and growth`, {
+      tags: ["discoverability"],
+    }, async () => {
       await setViewport(PHONE_VIEWPORT);
       await layoutSettled();
       const viewport = Object.assign(new EventTarget(), {
@@ -295,7 +303,9 @@ describe("use_case_follow_latest_messages", () => {
     });
   }
 
-  test("upward input on a short performance doesn't stop later following", async () => {
+  test("upward input on a short performance doesn't stop later following", {
+    tags: ["discoverability"],
+  }, async () => {
     await openPerformance([]);
     await layoutSettled();
     expect(window.scrollY).toBe(0);
@@ -310,7 +320,9 @@ describe("use_case_follow_latest_messages", () => {
   });
 
   for (const navigation of ["scrollbar", "link"]) {
-    test(`${navigation} back to the end after composer focus resumes following`, async () => {
+    test(`${navigation} back to the end after composer focus resumes following`, {
+      tags: ["navigation-context"],
+    }, async () => {
       await openPerformance();
       await expect.element(firstParagraph).toBeInTheDocument();
       await expect.poll(bottomGap).toBeLessThanOrEqual(1);
@@ -339,7 +351,9 @@ describe("use_case_follow_latest_messages", () => {
   }
 
   for (const input of ["wheel", "touch", "keyboard"]) {
-    test(`${input} pauses following before its scroll event and a queued viewport update`, async () => {
+    test(`${input} pauses following before its scroll event and a queued viewport update`, {
+      tags: ["visual-pointer"],
+    }, async () => {
       const viewport = stubVisualViewport(window.innerHeight);
       await openPerformance();
       await expect.element(firstParagraph).toBeInTheDocument();
@@ -387,7 +401,9 @@ describe("use_case_follow_latest_messages", () => {
     });
   }
 
-  test("the browser's own PageUp survives growth and composer focus", async () => {
+  test("the browser's own PageUp survives growth and composer focus", {
+    tags: ["discoverability"],
+  }, async () => {
     await openPerformance();
     await expect.element(firstParagraph).toBeInTheDocument();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
@@ -416,7 +432,9 @@ describe("use_case_follow_latest_messages", () => {
     expect(window.scrollY).toBe(readingY);
   });
 
-  test("the browser's own wheel survives growth and composer focus", async () => {
+  test("the browser's own wheel survives growth and composer focus", {
+    tags: ["discoverability"],
+  }, async () => {
     // Recording tools can add a sibling iframe outside the test surface.
     const auxiliary = document.createElement("iframe");
     window.parent.document.body.append(auxiliary);
@@ -452,7 +470,9 @@ describe("use_case_follow_latest_messages", () => {
     expect(window.scrollY).toBeLessThanOrEqual(readingY);
   });
 
-  test("the phone keyboard keeps the composer above it, following at the end and keeping an earlier place", async () => {
+  test("the phone keyboard keeps the composer above it, following at the end and keeping an earlier place", {
+    tags: ["discoverability"],
+  }, async () => {
     await setViewport(PHONE_VIEWPORT);
     await layoutSettled();
     await openPerformance();
@@ -475,7 +495,9 @@ describe("use_case_follow_latest_messages", () => {
     expect(window.scrollY).toBe(readingY);
   });
 
-  test("a keyboard that shrinks only the visual viewport raises the composer, with instant scrolling", async () => {
+  test("a keyboard that shrinks only the visual viewport raises the composer, with instant scrolling", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(PHONE_VIEWPORT);
     await layoutSettled();
     const viewport = stubVisualViewport(PHONE_VIEWPORT.height);
@@ -506,7 +528,9 @@ describe("use_case_follow_latest_messages", () => {
     expect(window.scrollY).toBe(readingY);
   });
 
-  test("a sub-pixel visual viewport scroll leaves wheel scrolling alone", async () => {
+  test("a sub-pixel visual viewport scroll leaves wheel scrolling alone", {
+    tags: ["visual-pointer"],
+  }, async () => {
     const viewport = stubVisualViewport(LAPTOP_VIEWPORT.height);
     await openPerformance();
     await expect.element(firstParagraph).toBeInTheDocument();
@@ -524,7 +548,9 @@ describe("use_case_follow_latest_messages", () => {
     expect(window.scrollY).toBe(y);
   });
 
-  test("with reduced motion, following still scrolls instantly", async () => {
+  test("with reduced motion, following still scrolls instantly", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await commands.reduceMotion(true);
     onTestFinished(async () => {
       await commands.reduceMotion(false);

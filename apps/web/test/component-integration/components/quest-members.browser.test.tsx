@@ -130,7 +130,9 @@ function invitations(quests: readonly PendingQuest[]): JSX.Element {
 }
 
 describe("a quest's Members tab", () => {
-  test("lists the owner, members and invitations by address, and invites by email with the keyboard", async () => {
+  test("lists the owner, members and invitations by address, and invites by email with the keyboard", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     invite.mockResolvedValue({
       kind: "saved",
       message: QUEST_MEMBERS_COPY.invitationResult.invited("ash@example.test"),
@@ -183,7 +185,9 @@ describe("a quest's Members tab", () => {
     });
   });
 
-  test("after Invite is clicked, focus returns to the address, which a refused invitation keeps", async () => {
+  test("after Invite is clicked, focus returns to the address, which a refused invitation keeps", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     invite.mockResolvedValue({
       kind: "problem",
       text: QUEST_MEMBERS_COPY.limited,
@@ -229,7 +233,9 @@ describe("a quest's Members tab", () => {
     await expect.element(email).toHaveFocus();
   });
 
-  test("removing a member asks first and reports success", async () => {
+  test("removing a member asks first and reports success", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     remove.mockResolvedValue({
       kind: "saved",
       message: QUEST_MEMBERS_COPY.removed,
@@ -259,7 +265,9 @@ describe("a quest's Members tab", () => {
     });
   });
 
-  test("a member may withdraw an invitation without confirming, and focus stays in the tab", async () => {
+  test("a member may withdraw an invitation without confirming, and focus stays in the tab", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     remove.mockResolvedValue({
       kind: "saved",
       message: QUEST_MEMBERS_COPY.removed,
@@ -284,22 +292,6 @@ describe("a quest's Members tab", () => {
       .element(page.getByText(QUEST_MEMBERS_COPY.heading))
       .toHaveFocus();
   });
-
-  test("leaving asks first and removes the viewer", async () => {
-    await render(members(MEMBER.id));
-    await page.getByRole("button", { name: QUEST_MEMBERS_COPY.leave }).click();
-    expect(remove).not.toHaveBeenCalled();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: QUEST_MEMBERS_COPY.leaveConfirmButton })
-      .click();
-    await vi.waitFor(() =>
-      expect(remove).toHaveBeenCalledWith({
-        questId: QUEST_ID,
-        person: MEMBER.id,
-      }),
-    );
-  });
 });
 
 describe("member management inside a drawer", () => {
@@ -309,7 +301,9 @@ describe("member management inside a drawer", () => {
     PHONE_VIEWPORT,
     TABLET_VIEWPORT,
   ]) {
-    test(`at ${viewport.width} px, Remove asks above the drawer, keeps focus in its question, and Cancel and Remove work by touch and keyboard`, async () => {
+    test(`at ${viewport.width} px, Remove asks above the drawer, keeps focus in its question, and Cancel and Remove work by touch and keyboard`, {
+      tags: ["keyboard-focus"],
+    }, async () => {
       remove.mockResolvedValue({
         kind: "saved",
         message: QUEST_MEMBERS_COPY.removed,
@@ -365,7 +359,9 @@ describe("member management inside a drawer", () => {
     });
   }
 
-  test("at 390 px, Escape and Stay in quest cancel Leave without closing the drawer, and Leave quest leaves", async () => {
+  test("at 390 px, Escape and Stay in quest cancel Leave without closing the drawer, and Leave quest leaves", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     await setViewport(PHONE_VIEWPORT);
     await render(sidebarMembers(MEMBER.id));
     const drawer = page.getByRole("dialog", {
@@ -407,7 +403,9 @@ describe("member management inside a drawer", () => {
     );
   });
 
-  test("at 1280 px the sidebar is no drawer, and Remove still asks first", async () => {
+  test("at 1280 px the sidebar is no drawer, and Remove still asks first", {
+    tags: ["visual-pointer"],
+  }, async () => {
     remove.mockResolvedValue({
       kind: "saved",
       message: QUEST_MEMBERS_COPY.removed,
@@ -440,7 +438,9 @@ describe("Members rows", () => {
     TABLET_VIEWPORT,
     LAPTOP_VIEWPORT,
   ]) {
-    test(`keep each name beside its seal, with the control at the row's end, at ${viewport.width} px`, async () => {
+    test(`keep each name beside its seal, with the control at the row's end, at ${viewport.width} px`, {
+      tags: ["visual-pointer"],
+    }, async () => {
       await setViewport(viewport);
       applyTheme("parchment");
       await render(members());
@@ -469,7 +469,9 @@ describe("Members rows", () => {
 });
 
 describe("invitations on Quests", () => {
-  test("accepting one invitation with the keyboard says where the quest is now and leaves the other pending", async () => {
+  test("accepting one invitation with the keyboard says where the quest is now and leaves the other pending", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     answer.mockResolvedValue({ kind: "done" });
     await render(invitations([QUEST_A, QUEST_B]));
     await expect
@@ -516,7 +518,9 @@ describe("invitations on Quests", () => {
     });
   });
 
-  test("an invitation already answered elsewhere says so, and leaves the list at once", async () => {
+  test("an invitation already answered elsewhere says so, and leaves the list at once", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     answer.mockResolvedValue({ kind: "failed" });
     await render(invitations([QUEST_A, QUEST_B]));
     await page
@@ -545,7 +549,9 @@ describe("invitations on Quests", () => {
 describe("members and invitations on phones", () => {
   for (const viewport of [NARROWEST_VIEWPORT, PHONE_VIEWPORT]) {
     for (const mode of THEME_MODES) {
-      test(`fit ${viewport.width} px in ${mode}`, async () => {
+      test(`fit ${viewport.width} px in ${mode}`, {
+        tags: ["visual-pointer"],
+      }, async () => {
         applyTheme("parchment", mode);
         await setViewport(viewport);
         const view = await render(members(MEMBER.id));
@@ -571,7 +577,9 @@ describe("members and invitations on phones", () => {
   }
 
   for (const viewport of [NARROWEST_VIEWPORT, SMALL_PHONE_VIEWPORT]) {
-    test(`at ${viewport.width} px an invitation puts Accept and Decline beneath an unbroken name`, async () => {
+    test(`at ${viewport.width} px an invitation puts Accept and Decline beneath an unbroken name`, {
+      tags: ["visual-pointer"],
+    }, async () => {
       await setViewport(viewport);
       await render(invitations([{ ...QUEST_A, name: WORD_BREAK_NAME }]));
       const title = page.getByText(WORD_BREAK_NAME).element();
@@ -608,7 +616,9 @@ describe("members and invitations on phones", () => {
     });
   }
 
-  test("at 768 px an invitation keeps Accept and Decline beside the name", async () => {
+  test("at 768 px an invitation keeps Accept and Decline beside the name", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(TABLET_VIEWPORT);
     await render(invitations([QUEST_A]));
     const title = page

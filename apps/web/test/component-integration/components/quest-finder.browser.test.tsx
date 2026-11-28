@@ -117,7 +117,9 @@ afterEach(() => {
 });
 
 describe("use_case_view_quests", () => {
-  test("filters quests by status with the keyboard and keeps the status in the address", async () => {
+  test("filters quests by status with the keyboard and keeps the status in the address", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     await render(finder([row({ status: "completed" })]));
     await expect
       .element(page.getByText(QUESTS_COPY.none, { exact: true }))
@@ -138,13 +140,17 @@ describe("use_case_view_quests", () => {
     );
   });
 
-  test("leaves out their own Life, which is pinned above", async () => {
+  test("leaves out their own Life, which is pinned above", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(finder([LIFE, row()]));
     await expect.element(statusTab("active", 1)).toBeVisible();
     expect(questNames()).toEqual([FOX_QUEST.name]);
   });
 
-  test("shows each quest's open tasks, activity, running rite and sharing", async () => {
+  test("shows each quest's open tasks, activity, running rite and sharing", {
+    tags: ["discoverability"],
+  }, async () => {
     await render(
       finder([
         row(
@@ -167,7 +173,9 @@ describe("use_case_view_quests", () => {
     );
   });
 
-  test("Shared narrows the list to quests with others in them", async () => {
+  test("Shared narrows the list to quests with others in them", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(finder([row(), SHARED]));
     const shared = page.getByRole("button", { name: QUEST_FINDER_COPY.shared });
     await shared.click();
@@ -175,7 +183,9 @@ describe("use_case_view_quests", () => {
     expect(questNames()).toEqual([SHARED.quest.name]);
   });
 
-  test("sorts by recent activity, by name or by newest", async () => {
+  test("sorts by recent activity, by name or by newest", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(
       finder([
         row({ createdAt: new Date("2026-01-01") }),
@@ -199,7 +209,9 @@ describe("use_case_view_quests", () => {
     expect(questNames()).toEqual(["Choir", "Bread", "Low-poly fox"]);
   });
 
-  test("restoring from the list keeps Undo available once the row has gone", async () => {
+  test("restoring from the list keeps Undo available once the row has gone", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     vi.mocked(changeQuestStatusAction).mockResolvedValue({
       kind: "saved",
       message: "Quest restored.",
@@ -236,7 +248,7 @@ describe("use_case_view_quests", () => {
 });
 
 describe("use_case_find_quest", () => {
-  test("/ focuses the search", async () => {
+  test("/ focuses the search", { tags: ["keyboard-focus"] }, async () => {
     await render(finder([row()]));
     await userEvent.keyboard("/");
     await expect
@@ -246,7 +258,9 @@ describe("use_case_find_quest", () => {
       .toHaveFocus();
   });
 
-  test("finds quests of any status, Life too, by name, ignoring case, and marks the match", async () => {
+  test("finds quests of any status, Life too, by name, ignoring case, and marks the match", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(
       finder([LIFE, row({ status: "abandoned" }), SHARED], "active", "LI"),
     );
@@ -263,7 +277,9 @@ describe("use_case_find_quest", () => {
       .not.toBeInTheDocument();
   });
 
-  test("checks off a found task in place, with its quest and a link to it", async () => {
+  test("checks off a found task in place, with its quest and a link to it", {
+    tags: ["product-outcome"],
+  }, async () => {
     let finish: (() => void) | undefined;
     vi.mocked(changeListItemAction).mockImplementation(
       () =>
@@ -303,7 +319,9 @@ describe("use_case_find_quest", () => {
     finish?.();
   });
 
-  test("folds tasks checked off before today under a button", async () => {
+  test("folds tasks checked off before today under a button", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(
       finder([row()], "active", "fern", [
         task("Repot the fern"),
@@ -327,7 +345,9 @@ describe("use_case_find_quest", () => {
       .toHaveAttribute("aria-expanded", "true");
   });
 
-  test("Escape clears the search and brings the list back", async () => {
+  test("Escape clears the search and brings the list back", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     await render(finder([row()], "active", "fern", [task("Repot the fern")]));
     const search = page.getByRole("searchbox", {
       name: QUEST_FINDER_COPY.searchLabel,
@@ -342,7 +362,9 @@ describe("use_case_find_quest", () => {
 describe("Quests on phones", () => {
   for (const viewport of [NARROWEST_VIEWPORT, PHONE_VIEWPORT]) {
     for (const mode of THEME_MODES) {
-      test(`the statuses, filters and a long shared quest fit ${viewport.width} px in ${mode}`, async () => {
+      test(`the statuses, filters and a long shared quest fit ${viewport.width} px in ${mode}`, {
+        tags: ["visual-pointer"],
+      }, async () => {
         applyTheme("parchment", mode);
         await setViewport(viewport);
         const name = "One layer up: interface, associativity explorer";

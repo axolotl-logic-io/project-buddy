@@ -130,7 +130,7 @@ const MEMBERS_LINK = new RegExp(`^${QUEST_MEMBERS_COPY.heading}`, "u");
 // The section for the list Tasks, named and then sized.
 const TASKS_SECTION = new RegExp(`^${TASKS.name} `, "u");
 
-test("use_case_open_quest", async () => {
+test("use_case_open_quest", { tags: ["discoverability"] }, async () => {
   vi.mocked(listRites).mockResolvedValue([...BUILT_IN_RITES]);
   await open(FOX_QUEST);
   await expect
@@ -166,7 +166,9 @@ function holdListItemAction(): () => void {
   return (): void => finish({ kind: "saved" });
 }
 
-test("use_case_open_quest: a list section checks off its next task and hides it", async () => {
+test("use_case_open_quest: a list section checks off its next task and hides it", {
+  tags: ["product-outcome"],
+}, async () => {
   mockQuestOverview();
   const finish = holdListItemAction();
   await open(FOX_QUEST);
@@ -217,7 +219,9 @@ const TODAY_HEADING = /^Today/u;
 // The stretch's streak: done today, after a day missed on 2026-11-20.
 const STRETCH_STREAK = "4-day streak";
 
-test("use_case_open_quest: a list section checks off recurring tasks in place, with their streaks", async () => {
+test("use_case_open_quest: a list section checks off recurring tasks in place, with their streaks", {
+  tags: ["product-outcome"],
+}, async () => {
   mockQuestOverview();
   const finish = holdListItemAction();
   await open(FOX_QUEST);
@@ -254,7 +258,9 @@ describe("use_case_open_quest: the add box", () => {
       .mockResolvedValue({ kind: "saved" });
   });
 
-  test("adds to the first task list and stays ready for the next", async () => {
+  test("adds to the first task list and stays ready for the next", {
+    tags: ["product-outcome"],
+  }, async () => {
     await open(FOX_QUEST);
     const field = addBox().getByRole("searchbox", {
       name: LIST_PAGE_COPY.searchIn("task", TASKS.name),
@@ -278,7 +284,9 @@ describe("use_case_open_quest: the add box", () => {
       .toBeVisible();
   });
 
-  test("adds to the list chosen under it", async () => {
+  test("adds to the list chosen under it", {
+    tags: ["product-outcome"],
+  }, async () => {
     await open(FOX_QUEST);
     await addBox().getByRole("radio", { name: PHRASES.name }).click();
     const field = addBox().getByRole("searchbox", {
@@ -301,7 +309,9 @@ describe("use_case_open_quest: the add box", () => {
     });
   });
 
-  test("searches every list's section as it is typed in, and Escape clears it", async () => {
+  test("searches every list's section as it is typed in, and Escape clears it", {
+    tags: ["product-outcome"],
+  }, async () => {
     await open(FOX_QUEST);
     const field = addBox().getByRole("searchbox", {
       name: LIST_PAGE_COPY.searchIn("task", TASKS.name),
@@ -350,7 +360,9 @@ describe("use_case_open_quest: the add box", () => {
       .not.toBeInTheDocument();
   });
 
-  test("won't add a task its list already has", async () => {
+  test("won't add a task its list already has", {
+    tags: ["product-outcome"],
+  }, async () => {
     await open(FOX_QUEST);
     const field = addBox().getByRole("searchbox", {
       name: LIST_PAGE_COPY.searchIn("task", TASKS.name),
@@ -412,7 +424,9 @@ describe("use_case_set_up_list: New list", () => {
     vi.mocked(replace).mockReset();
   });
 
-  test("makes a list of the chosen kind, and the add box moves to it", async () => {
+  test("makes a list of the chosen kind, and the add box moves to it", {
+    tags: ["product-outcome"],
+  }, async () => {
     vi.mocked(saveListAction).mockReset().mockResolvedValue({ saved: true });
     await openNewList(FOX_QUEST);
     await expect
@@ -442,7 +456,9 @@ describe("use_case_set_up_list: New list", () => {
       .toBeVisible();
   });
 
-  test("Back returns to the kinds with the chosen kind still chosen", async () => {
+  test("Back returns to the kinds with the chosen kind still chosen", {
+    tags: ["navigation-context"],
+  }, async () => {
     await openNewList(FOX_QUEST);
     await chooseKind("plain");
     await dialog().getByRole("button", { name: dialogCopy.back }).click();
@@ -451,7 +467,9 @@ describe("use_case_set_up_list: New list", () => {
     await expect.element(typeChoice("plain")).toHaveFocus();
   });
 
-  test("a refused name keeps the dialog open with the reason", async () => {
+  test("a refused name keeps the dialog open with the reason", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     vi.mocked(saveListAction)
       .mockReset()
       .mockResolvedValue({ error: LISTS_COPY.unavailable });
@@ -469,7 +487,9 @@ describe("use_case_set_up_list: New list", () => {
       .toHaveValue("Reading");
   });
 
-  test("Zotero Collection opens Zotero setup, for the quest's owner alone", async () => {
+  test("Zotero Collection opens Zotero setup, for the quest's owner alone", {
+    tags: ["discoverability"],
+  }, async () => {
     await openNewList(FOX_QUEST);
     await chooseKind("zotero-collection");
     expect(replace).toHaveBeenCalledWith(
@@ -488,7 +508,9 @@ describe("use_case_set_up_list: New list", () => {
       .toBeVisible();
   });
 
-  test("a quest member's New list offers no Zotero Collection", async () => {
+  test("a quest member's New list offers no Zotero Collection", {
+    tags: ["discoverability"],
+  }, async () => {
     await openNewList({
       ...FOX_QUEST,
       sharing: { kind: "joined", owner: "Rowan Owner" },
@@ -501,7 +523,9 @@ describe("use_case_set_up_list: New list", () => {
       .not.toBeInTheDocument();
   });
 
-  test("Zotero's return opens the dialog on its setup, and closing leaves it", async () => {
+  test("Zotero's return opens the dialog on its setup, and closing leaves it", {
+    tags: ["navigation-context"],
+  }, async () => {
     await open(FOX_QUEST, "zotero");
     await expect
       .element(
@@ -523,7 +547,9 @@ describe("use_case_set_up_list: New list", () => {
   });
 });
 
-test("use_case_open_quest: a list section's Add opens an editor under its items", async () => {
+test("use_case_open_quest: a list section's Add opens an editor under its items", {
+  tags: ["product-outcome"],
+}, async () => {
   mockQuestOverview();
   vi.mocked(changeListItemAction)
     .mockReset()
@@ -594,7 +620,9 @@ describe("use_case_perform_rite", () => {
     });
   }
 
-  test("performs the chosen rite on the section's list, showing it before the server replies", async () => {
+  test("performs the chosen rite on the section's list, showing it before the server replies", {
+    tags: ["product-outcome"],
+  }, async () => {
     const answer = holdStart();
     await openRiteDialog();
     const dialog = riteDialog();
@@ -629,7 +657,9 @@ describe("use_case_perform_rite", () => {
     await expect.element(composer()).toBeVisible();
   });
 
-  test("takes the performance away, reopens the dialog with its rite and says why when the server refuses it", async () => {
+  test("takes the performance away, reopens the dialog with its rite and says why when the server refuses it", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     const answer = holdStart();
     await openRiteDialog();
     const dialog = riteDialog();
@@ -656,7 +686,7 @@ describe("use_case_perform_rite", () => {
   });
 });
 
-test("use_case_quest_panel", async () => {
+test("use_case_quest_panel", { tags: ["discoverability"] }, async () => {
   await open(FOX_QUEST);
   await expect
     .element(page.getByRole("link", { name: MEMBERS_LINK }))
@@ -672,7 +702,9 @@ test("use_case_quest_panel", async () => {
     .toBeVisible();
 });
 
-test("use_case_quest_panel on Life has no status controls", async () => {
+test("use_case_quest_panel on Life has no status controls", {
+  tags: ["discoverability"],
+}, async () => {
   await open({ ...FOX_QUEST, life: true });
   await expect
     .element(page.getByRole("link", { name: MEMBERS_LINK }))
@@ -682,7 +714,9 @@ test("use_case_quest_panel on Life has no status controls", async () => {
     .not.toBeInTheDocument();
 });
 
-test("use_case_tailored_quest_overviews", async () => {
+test("use_case_tailored_quest_overviews", {
+  tags: ["discoverability"],
+}, async () => {
   await open({ ...FOX_QUEST, name: "Morning", status: "completed" });
   await expect
     .element(page.getByRole("button", { name: "Start Day" }))
@@ -692,7 +726,7 @@ test("use_case_tailored_quest_overviews", async () => {
     .toBeVisible();
 });
 
-test("use_case_tasks_panel", async () => {
+test("use_case_tasks_panel", { tags: ["discoverability"] }, async () => {
   await open(FOX_QUEST, LIST.id);
   await expect
     .element(page.getByRole("heading", { name: "Bench" }))
@@ -710,7 +744,9 @@ test("use_case_tasks_panel", async () => {
 describe("use_case_timer_quest_panel", () => {
   for (const viewport of [LAPTOP_VIEWPORT, NARROWEST_VIEWPORT]) {
     for (const { name, performances } of PERFORMANCE_STATES) {
-      test(`starts in place at ${viewport.width} px, ${name}`, async () => {
+      test(`starts in place at ${viewport.width} px, ${name}`, {
+        tags: ["visual-pointer"],
+      }, async () => {
         await setViewport(viewport);
         applyTheme("parchment", "dark");
         vi.mocked(listPerformances).mockResolvedValue([...performances]);

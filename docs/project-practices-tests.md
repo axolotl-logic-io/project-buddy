@@ -1,0 +1,43 @@
+# Project Buddy test practices
+
+Use this guide to plan and audit browser and system tests for the site. The [test levels](project-practices.md#tests) describe how much of the system a test runs. The categories below describe the behavior it protects. Use the smallest [site test lane](project-practices.md#site-tests) that can exercise the risk.
+
+## Product test categories
+
+Give each test one primary category. Choose it by asking which regression would justify keeping the test. Setup steps and supporting assertions can cross categories.
+
+| Category | Tag | Behavior to verify |
+| --- | --- | --- |
+| Discoverability | `discoverability` | Content and controls expose the roles, names, descriptions, and relationships a user needs. A Streaks control identifies its task and period. |
+| Keyboard operation and focus | `keyboard-focus` | A user can reach, operate, and leave controls with the keyboard. Focus follows a list item when the user reorders it. |
+| Feedback and recovery | `feedback-recovery` | A user can tell what happened and recover from failure. Quick Add exposes the refusal, restores the draft, and lets the user retry. |
+| Product outcomes and persistence | `product-outcome` | An action has the intended effect and retains it across the relevant boundary. An invitee accepts a quest invitation and can still open the quest after signing in again. |
+| Navigation and context | `navigation-context` | Navigation opens the intended view and restores relevant context. Back from a quest restores the Quests filter. |
+| Visual and pointer behavior | `visual-pointer` | Layout, motion, and pointer or touch input work where they affect use. A Quick Add error leaves Save visible and tappable on a phone. |
+
+For product flows, locate controls through their accessible roles, names, labels, or exposed text. Use keyboard input when reachability, activation, or focus is the behavior under test. Verify outcomes through exposed content, values, states, focus, or status messages. Use layout or pointer measurements when the behavior depends on them.
+
+Keep automated axe-core scans as accessibility audits of built pages and interactive states. Use a real screen reader when the behavior depends on what it announces or when it announces it. Test runner guards, broad accessibility scans, and performance audits have their own purpose. Review those against the risk they cover.
+
+## Mocks and observable outcomes
+
+Browser and system tests of product flows must verify an outcome the user can observe. Mock calls may support that assertion. A test may verify calls alone when the request, its absence, or its frequency is the behavior promised at the boundary under test. Cover that behavior at the lowest level that can exercise it.
+
+For example, a mock can return a refusal so the test can verify that Quick Add restores the draft. Clicking Sign out and checking that an action was called adds no evidence beyond a system test that verifies the session ended. A visit reporting test can check how often the browser reports when duplicate requests are the regression it protects against.
+
+## Audit checklist
+
+1. Identify the use case or regression and the observable outcome. Assign the primary category to each product test, including parameterized cases.
+2. Confirm that the test runs at the smallest level that can exercise the risk. Use a system test when the outcome depends on the built site, such as a Server Action redirect or browser history.
+3. Identify the assertion that would fail if the intended behavior broke. Check that it measures the outcome, including when earlier assertions only establish setup.
+4. Review each mock assertion. Check whether it supports the observable outcome or verifies a promised boundary behavior.
+5. Compare tests of the same outcome through the same entry point. Keep one primary test and preserve distinct risks or assertions when consolidating.
+6. Record a disposition for each finding. Keep useful coverage, remove redundant cases, rewrite weak assertions, extend an existing case for missing assertions, or write a case for an uncovered risk.
+
+Record each finding with the test or use case, its category, the regression, the proposed change, and the coverage that will remain.
+
+## Category tags
+
+Use runner tag metadata on each product test or on a suite whose cases share the same category. Preserve use-case titles so the existing use-case check can still find them. Vitest uses `tags: ["keyboard-focus"]` and Playwright uses `tag: "@keyboard-focus"`. See the [Vitest tag guide](https://main.vitest.dev/guide/test-tags) and [Playwright annotation guide](https://playwright.dev/docs/test-annotations#tag-tests).
+
+During review, check that each product test has one category and that the tag matches what the test proves. Use the suite tag only when every case in the suite shares that category.

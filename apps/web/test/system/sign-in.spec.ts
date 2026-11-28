@@ -20,7 +20,7 @@ import {
   signInByLink,
 } from "./sign-in-pages.ts";
 
-test("use_case_sign_in_by_link", async ({
+test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
   account,
   browser,
   newAddress,
@@ -73,7 +73,7 @@ test("use_case_sign_in_by_link", async ({
   });
 });
 
-test("use_case_sign_in_link_reused", async ({
+test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
   account,
   browser,
   context,
@@ -112,7 +112,10 @@ test("use_case_sign_in_link_reused", async ({
   });
 });
 
-test("use_case_sign_in_link_expired", async ({ account, page }) => {
+test("use_case_sign_in_link_expired", { tag: "@feedback-recovery" }, async ({
+  account,
+  page,
+}) => {
   const link = await newSignInLink(page, account.email);
 
   await test.step("a late link says it has expired, with a way to log in", async () => {

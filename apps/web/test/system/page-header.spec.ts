@@ -49,11 +49,9 @@ async function openQuest(page: Page, name: string): Promise<void> {
 }
 
 test.describe("use_case_new_quest", () => {
-  test("New quest stays at the right of Quests' trail band after leaving a quest with its panel docked", async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("New quest stays at the right of Quests' trail band after leaving a quest with its panel docked", {
+    tag: "@visual-pointer",
+  }, async ({ account, page, testData }) => {
     await page.setViewportSize(WIDE_SCREEN);
     await testData.quest("Garden");
     await logIn(page, account);
@@ -66,11 +64,9 @@ test.describe("use_case_new_quest", () => {
     expect(await roomAfterNewQuest(page)).toBe(room);
   });
 
-  test("leaving a quest with its panel closed takes its tab out of the header, and Back brings it back", async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("leaving a quest with its panel closed takes its tab out of the header, and Back brings it back", {
+    tag: "@navigation-context",
+  }, async ({ account, page, testData }) => {
     await page.setViewportSize(WIDE_SCREEN);
     await testData.quest("Garden");
     await logIn(page, account);

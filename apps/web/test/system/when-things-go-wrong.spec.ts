@@ -43,7 +43,11 @@ async function expireSession(
   ]);
 }
 
-test("use_case_session_expired", async ({ account, context, page }) => {
+test("use_case_session_expired", { tag: "@feedback-recovery" }, async ({
+  account,
+  context,
+  page,
+}) => {
   await logIn(page, account);
   await expireSession(context, page, account);
 

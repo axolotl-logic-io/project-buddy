@@ -120,12 +120,14 @@ Changes to rites, constructs, reply templates or relevant user flows update the 
 
 ## Site tests
 
+See [Project Buddy test practices](project-practices-tests.md) for product test categories, mock assertions, and the audit checklist.
+
 - **Quality checks.** `mise run lint` runs Biome and the type check. `mise run test` runs the fast checks, including React Doctor, and the server tests alongside the browser lane. The browser lane runs the Vitest browser tests before the Playwright system tests so they each have time to render. Each `test:*` task in `apps/web/mise.toml` is one stage and runs on its own too. CI runs the same `mise run test`.
 - **Reruns.** The full run reports each stage as it finishes, lets the other stages finish after a failure, and prints a command for each failed case, which runs from any folder. Run `mise run test` again after fixing the failures.
 - **Use cases drive tests.** Every use case gets a test in the lane that can see its risk.
   - A browser test (`*.browser.test.tsx`) checks one component or page in one state, in both Chromium and WebKit: what it shows, focus and the keyboard, touch, phone layouts, the light and dark appearance, the time zone, optimistic states, error copy, and storage or reply faults it injects.
   - A Playwright e2e test (`test/system/*.spec.ts`) follows a user through the built site where only the real App Router and server show the outcome: sign-up, sign-in and sessions, redirects after a Server Action, Back and Forward, the router cache, the header slot, and console errors along the way.
-  - Don't write a test that only checks that a mock was called, that repeats another test's outcome through the same entry point, or that waits a fixed time instead of for what the user sees.
+  - Follow the [mock and outcome rules](project-practices-tests.md#mocks-and-observable-outcomes). Avoid repeating another test's outcome through the same entry point or using fixed waits.
   - A case that needs a real server or database but no page gets a server test (`*.server.test.ts`) that calls the Server Action, route handler or store with real users and sessions from the kit in `test/support/test-database/`, which deletes them after the test. A browser test that needs the browser's time zone is `*.zoned.browser.test.tsx`, and one that needs a touch screen is `*.touch.browser.test.tsx`. [Tests](../README.md#tests) in the README lists the commands.
 - **Give each outcome one primary test.** Add another test when it exercises a distinct risk, such as browser focus, a database constraint, or a session in the built site. When two tests exercise the same outcome through the same entry point, retain the distinct assertions in one case.
 - **Check a regression test against the bug.** Run it with the bug present and confirm it fails for the expected reason. If a test repeatedly needs updates after changes that preserve its outcome, rewrite the assertion or delete it if another test already covers the outcome.

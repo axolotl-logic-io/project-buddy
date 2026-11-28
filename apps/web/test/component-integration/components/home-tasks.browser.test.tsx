@@ -49,7 +49,9 @@ function holdChange(): (result: QuestActionResult) => void {
 }
 
 describe("use_case_home_tasks", () => {
-  test("each quest links to itself above its open tasks, with their count", async () => {
+  test("each quest links to itself above its open tasks, with their count", {
+    tags: ["discoverability"],
+  }, async () => {
     await render(<HomeTasks quests={[ERRANDS]} />);
 
     await expect
@@ -64,7 +66,9 @@ describe("use_case_home_tasks", () => {
       .not.toBeChecked();
   });
 
-  test("a task checked off leaves at once, says so, focus moves on, and Undo brings it back at once", async () => {
+  test("a task checked off leaves at once, says so, focus moves on, and Undo brings it back at once", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     const [checkOff, undo] = [holdChange(), holdChange()];
     const screen = await render(<HomeTasks quests={[ERRANDS]} />);
 
@@ -121,7 +125,9 @@ describe("use_case_home_tasks", () => {
       .not.toBeChecked();
   });
 
-  test("a check-off the server refuses brings the task back where it was and says why", async () => {
+  test("a check-off the server refuses brings the task back where it was and says why", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     const checkOff = holdChange();
     await render(<HomeTasks quests={[ERRANDS]} />);
 
@@ -152,7 +158,9 @@ describe("use_case_home_tasks", () => {
       .not.toBeInTheDocument();
   });
 
-  test("without an open one-off task there is nothing to do yet", async () => {
+  test("without an open one-off task there is nothing to do yet", {
+    tags: ["discoverability"],
+  }, async () => {
     await render(<HomeTasks quests={[]} />);
 
     await expect.element(page.getByText(HOME_COPY.noTasks)).toBeVisible();
