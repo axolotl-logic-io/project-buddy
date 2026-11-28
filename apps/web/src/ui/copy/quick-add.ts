@@ -13,7 +13,6 @@ export const QUICK_ADD_COPY = {
   heading: "Quick Add",
   close: "Close Quick Add",
   intro: "Add to one of your quest's lists without opening it.",
-  loading: "Loading your quests…",
   listLabel: "List",
   chooseList: "Choose a quest and a list.",
   listUnavailable: "That list is no longer available in an Active quest.",
