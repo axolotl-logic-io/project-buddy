@@ -18,7 +18,9 @@ function afterTop(): number {
 }
 
 describe("use_case_content_stays_still", () => {
-  test("a notice taking the place of a form that closes moves nothing after it", async () => {
+  test("a notice taking the place of a form that closes moves nothing after it", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     const screen = await render(
       <SlotPart after={AFTER_SLOT} form={true} status={undefined} />,
     );
@@ -32,7 +34,9 @@ describe("use_case_content_stays_still", () => {
     expect(afterTop()).toBe(top);
   });
 
-  test("a notice that goes away keeps its room", async () => {
+  test("a notice that goes away keeps its room", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     const screen = await render(
       <SlotPart after={AFTER_SLOT} form={false} status={SAVED} />,
     );
@@ -46,7 +50,9 @@ describe("use_case_content_stays_still", () => {
     expect(afterTop()).toBe(top);
   });
 
-  test("content the user asks for, such as a search's matches, takes only the room it needs", async () => {
+  test("content the user asks for, such as a search's matches, takes only the room it needs", {
+    tags: ["discoverability"],
+  }, async () => {
     const screen = await render(
       <SlotPart after={AFTER_SLOT} form={true} status={undefined} fresh="" />,
     );

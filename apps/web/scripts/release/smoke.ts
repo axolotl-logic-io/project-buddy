@@ -7,7 +7,7 @@ import { argv, exit } from "node:process";
 import { readVercelBypassSecretIfSet } from "../../src/env.ts";
 import { smokeChecks, withProtectionBypass } from "./smoke-checks.ts";
 
-const [, , baseUrl]: readonly (string | undefined)[] = argv;
+const [, , baseUrl, mode]: readonly (string | undefined)[] = argv;
 if (baseUrl === undefined) {
   console.error("Usage: node scripts/release/smoke.ts <base url>");
   exit(2);
@@ -15,7 +15,11 @@ if (baseUrl === undefined) {
 
 const failures: string[] = await smokeChecks(
   baseUrl,
-  withProtectionBypass(fetch, readVercelBypassSecretIfSet()),
+  withProtectionBypass(
+    fetch,
+    readVercelBypassSecretIfSet(),
+    mode === "--release",
+  ),
 );
 for (const failure of failures) {
   console.error(`Smoke check failed: ${failure}`);

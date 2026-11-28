@@ -4,7 +4,6 @@ import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
 import { Markdown } from "@/components/markdown.tsx";
-import { getConstruct } from "@/constructs/index.ts";
 import type { getQuest, listQuests } from "@/quests/store.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -73,7 +72,7 @@ async function renderMarkdownReply(): Promise<void> {
   await render(
     <>
       {await siteHeaderAt(QUEST_PATH)}
-      <section aria-label={getConstruct("vellum").name}>
+      <section aria-label="Reply">
         <Markdown
           text="## Print a sample"
           running={false}
@@ -141,11 +140,15 @@ describe("use_case_choose_theme", () => {
         applyTheme(id);
       });
 
-      test("a long quest title keeps the quest panel on the breadcrumb row at 1280 px", async () => {
+      test("a long quest title keeps the quest panel on the breadcrumb row at 1280 px", {
+        tags: ["visual-pointer"],
+      }, async () => {
         expect(await sectionsAlongsideLongName()).toBe(true);
       });
 
-      test("a heading in a reply stays smaller than the page's heading", async () => {
+      test("a heading in a reply stays smaller than the page's heading", {
+        tags: ["product-outcome"],
+      }, async () => {
         const sizes = await headingSizes();
 
         expect(sizes.reply).toBeLessThan(sizes.page);

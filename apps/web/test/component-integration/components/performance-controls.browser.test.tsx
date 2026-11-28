@@ -1,13 +1,12 @@
-// "use_case_construct_presence" in use-cases/performances.md, in Chromium and
-// WebKit: the construct's artwork in a performance, at rest and while a
-// reply is coming; and the composer that makes a message, keeps its
-// draft and offers a retry. What the server saves is the server tests'.
+// "use_case_send_message" in use-cases/performances.md, in Chromium and
+// WebKit: a reply while it saves and once it is saved; and the composer
+// that makes a message, keeps its draft and offers a retry. What the
+// server saves is the server tests'.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { Construct } from "@/constructs/index.ts";
-import { getConstruct } from "@/constructs/index.ts";
+import { z } from "zod";
 import { sendMessageAction } from "@/performances/performance-actions.ts";
 import type { PerformanceMessage } from "@/performances/performance-store.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
@@ -19,11 +18,6 @@ import {
   sentMessage,
 } from "../performances/performance-test-kit.tsx";
 import { applyTheme } from "../themes/theme-test-kit.ts";
-import {
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  setViewport,
-} from "../viewports-test-kit.ts";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
 
@@ -31,18 +25,9 @@ const QUEST_ID = questIdFixture();
 const VIEWER = userIdFixture();
 const AUTHOR = "Robin";
 const ASKED = "Where next?";
-const ANSWER = "Take one small step.";
 const AGAIN = "And after that?";
-// A reply's portrait, in CSS px.
-const PORTRAIT_PX = 40;
-// Each construct's motion while a reply is coming.
-const CONSTRUCTS = [
-  { id: "lumen", motion: "construct-glow" },
-  { id: "vellum", motion: "construct-working" },
-] as const;
-const HISTORY: readonly PerformanceMessage[] = [
-  sentMessage(ASKED, ANSWER, AUTHOR),
-];
+// The message the composer sent, by the id it made.
+const SENT = z.object({ id: z.string() });
 
 const composer = page.getByRole("textbox", {
   name: PERFORMANCE_COPY.message,
@@ -55,27 +40,17 @@ const working = page.getByRole("status").filter({
   hasText: PERFORMANCE_COPY.working,
 });
 
-function view(
-  construct: Construct,
-  entries: readonly PerformanceMessage[] = HISTORY,
-): React.JSX.Element {
+function view(entries: readonly PerformanceMessage[]): React.JSX.Element {
   return performanceView({
     questId: QUEST_ID,
     viewer: VIEWER,
-    construct,
     entries,
     author: AUTHOR,
   });
 }
 
-// The construct's artwork in the opening, which is decorative: the opening
-// line beside it says what it is.
-function openingArt(): Element {
-  const art = document.querySelector('[data-visual-role="opening"]');
-  if (art === null) {
-    throw new Error("The opening illustration is missing");
-  }
-  return art;
+function box(locator: { element: () => Element }): DOMRect {
+  return locator.element().getBoundingClientRect();
 }
 
 // The names of the CSS animations running on the page.
@@ -99,126 +74,74 @@ async function sendAndWait(
   return reply;
 }
 
+// Motion is welcome, so a pending reply would move if anything made it.
 beforeEach(async () => {
   applyTheme("parchment", "dark");
   await commands.reduceMotion(false);
 });
 
-afterEach(async () => {
+afterEach(() => {
   vi.mocked(sendMessageAction).mockReset();
-  await commands.reduceMotion(false);
-  await setViewport(LAPTOP_VIEWPORT);
 });
 
-describe("use_case_construct_presence", () => {
-  for (const { id } of CONSTRUCTS) {
-    for (const viewport of [LAPTOP_VIEWPORT, NARROWEST_VIEWPORT]) {
-      test(`${id}: one opening illustration and a circular portrait beside its name on each reply, at ${viewport.width} px`, async () => {
-        await setViewport(viewport);
-        const construct = getConstruct(id);
-        const screen = await render(view(construct));
-        const reply = page.getByRole("listitem").filter({ hasText: ANSWER });
-        await expect.element(reply).toBeVisible();
-
-        // The opening: one illustration, larger than a portrait, and not so
-        // large that the opening line leaves the first screen.
-        expect(
-          document.querySelectorAll('[data-visual-role="opening"]'),
-        ).toHaveLength(1);
-        const opening = openingArt().getBoundingClientRect();
-        expect(opening.width).toBeGreaterThan(PORTRAIT_PX);
-        expect(opening.height).toBeLessThanOrEqual(viewport.height / 2);
-
-        // Each reply: a circular portrait beside the construct's name, after
-        // the message, which has none.
-        const portrait = reply.getByRole("img", { name: construct.name });
-        await expect.element(portrait).toBeVisible();
-        const circle = portrait.element().getBoundingClientRect();
-        expect([circle.width, circle.height]).toEqual([
-          PORTRAIT_PX,
-          PORTRAIT_PX,
-        ]);
-        expect(getComputedStyle(portrait.element()).borderRadius).toBe("50%");
-        const name = reply
-          .getByText(construct.name, { exact: true })
-          .element()
-          .getBoundingClientRect();
-        expect(name.left).toBeGreaterThanOrEqual(circle.right);
-        expect(name.top).toBeLessThan(circle.bottom);
-        expect(name.bottom).toBeGreaterThan(circle.top);
-        const asked = reply
-          .getByText(ASKED, { exact: true })
-          .element()
-          .getBoundingClientRect();
-        expect(asked.bottom).toBeLessThanOrEqual(circle.top);
-        // The reply's text is not indented past the portrait.
-        expect(
-          reply.getByText(ANSWER).element().getBoundingClientRect().left,
-        ).toBe(asked.left);
-        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
-          viewport.width,
-        );
-
-        // A later turn adds a portrait for its reply and no illustration.
-        await screen.rerender(
-          view(construct, [...HISTORY, sentMessage(AGAIN, ANSWER, AUTHOR)]),
-        );
-        await expect
-          .element(page.getByText(AGAIN, { exact: true }))
-          .toBeVisible();
-        expect(
-          page.getByRole("img", { name: construct.name }).elements(),
-        ).toHaveLength(2);
-        expect(
-          document.querySelectorAll('[data-visual-role="opening"]'),
-        ).toHaveLength(1);
-        expect(motions()).toEqual([]);
-      });
-    }
-  }
-
-  for (const { id, motion } of CONSTRUCTS) {
-    for (const ending of ["arrives", "fails"] as const) {
-      test(`${id} moves only while a reply is coming, and settles when it ${ending}`, async () => {
-        const construct = getConstruct(id);
-        await render(view(construct, []));
-        expect(motions()).toEqual([]);
-        const reply = await sendAndWait(ASKED);
-        // The coming reply shows the construct and readable busy text.
-        await expect
-          .element(working)
-          .toHaveTextContent(PERFORMANCE_COPY.working);
-        await expect
-          .element(page.getByText(construct.name, { exact: true }))
-          .toBeVisible();
-        expect(motions()).toEqual([motion]);
-
-        if (ending === "arrives") {
-          reply.resolve(undefined);
-        } else {
-          reply.reject(new Error("The reply could not be saved"));
-        }
-        await expect.element(working).not.toBeInTheDocument();
-        expect(motions()).toEqual([]);
-      });
-    }
-
-    test(`${id} stays still with reduced motion, and says a reply is coming`, async () => {
-      await commands.reduceMotion(true);
-      const construct = getConstruct(id);
-      await render(view(construct, []));
-      const reply = await sendAndWait(ASKED);
+describe("use_case_send_message", () => {
+  for (const ending of ["arrives", "fails"] as const) {
+    test(`while the reply saves, words beside Send say so, with no picture and nothing moving, until it ${ending}`, {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await render(view([]));
+      const saving = await sendAndWait(ASKED);
+      const [rule = ""] = PERFORMANCE.rite.replies;
+      const shown = page.getByText(rule, { exact: true });
+      await expect.element(shown).toBeVisible();
       await expect.element(working).toHaveTextContent(PERFORMANCE_COPY.working);
+      // On Send's line, and no taller than it.
+      expect(box(working).left).toBeGreaterThan(box(send).right);
+      expect(box(working).top).toBeGreaterThanOrEqual(box(send).top);
+      expect(box(working).bottom).toBeLessThanOrEqual(box(send).bottom);
+      expect(page.getByRole("img").elements()).toEqual([]);
       expect(motions()).toEqual([]);
-      reply.resolve(undefined);
+      const { top } = box(shown);
+      const below = box(composer).top - top;
+
+      if (ending === "arrives") {
+        saving.resolve(undefined);
+      } else {
+        saving.reject(new Error("The reply could not be saved"));
+      }
       await expect.element(working).not.toBeInTheDocument();
+      expect(box(shown).top).toBe(top);
+      expect(box(composer).top - top).toBe(below);
     });
   }
+
+  test("the saved reply takes the place of the one shown, and nothing moves", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    const screen = await render(view([]));
+    const saving = await sendAndWait(ASKED);
+    const [rule = ""] = PERFORMANCE.rite.replies;
+    const { top } = box(page.getByText(rule, { exact: true }));
+    // The transcript keeps the room the reply took while it saved.
+    const below = box(composer).top - top;
+    saving.resolve(undefined);
+    await expect.element(working).not.toBeInTheDocument();
+    const { id } = SENT.parse(vi.mocked(sendMessageAction).mock.calls[0]?.[0]);
+
+    await screen.rerender(view([sentMessage(ASKED, rule, AUTHOR, id)]));
+    const saved = page.getByRole("listitem").getByText(rule, { exact: true });
+    await expect.element(saved).toBeVisible();
+    expect(page.getByText(rule, { exact: true }).elements()).toHaveLength(1);
+    expect(box(saved).top).toBe(top);
+    expect(box(composer).top - top).toBe(below);
+  });
 });
 
 describe("the message composer", () => {
-  test("shows the message and the rite's reply at once, with Send and Stop off while it saves, then clears", async () => {
-    await render(view(getConstruct("lumen"), []));
+  test("shows the message and the rite's reply at once, with Send and Stop off while it saves, then clears", {
+    tags: ["product-outcome"],
+  }, async () => {
+    await render(view([]));
     await expect.element(send).toBeDisabled();
     const reply = await sendAndWait(ASKED);
     expect(sendMessageAction).toHaveBeenCalledWith({
@@ -248,8 +171,10 @@ describe("the message composer", () => {
     await expect.element(composer).toHaveFocus();
   });
 
-  test("after a failed reply, Retry reply sends the same message and keeps focus in the composer", async () => {
-    const screen = await render(view(getConstruct("lumen"), []));
+  test("after a failed reply, Retry reply sends the same message and keeps focus in the composer", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    const screen = await render(view([]));
     const failed = await sendAndWait(ASKED);
     failed.reject(new Error("The reply could not be saved"));
     await expect
@@ -261,7 +186,7 @@ describe("the message composer", () => {
 
     // The unanswered message survives a reload, with its retry.
     await screen.unmount();
-    await render(view(getConstruct("lumen"), []));
+    await render(view([]));
     await expect.element(page.getByText(ASKED, { exact: true })).toBeVisible();
     vi.mocked(sendMessageAction).mockResolvedValueOnce(undefined);
     await page.getByRole("button", { name: PERFORMANCE_COPY.retry }).click();
@@ -272,11 +197,13 @@ describe("the message composer", () => {
     await expect.element(composer).toHaveFocus();
   });
 
-  test("when the session has ended, the composer says so and links to sign in", async () => {
+  test("when the session has ended, the composer says so and links to sign in", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     vi.mocked(sendMessageAction).mockResolvedValueOnce(
       PERFORMANCE_COPY.signedOut,
     );
-    await render(view(getConstruct("lumen"), []));
+    await render(view([]));
     await composer.fill(ASKED);
     await send.click();
     const alert = page.getByRole("alert");

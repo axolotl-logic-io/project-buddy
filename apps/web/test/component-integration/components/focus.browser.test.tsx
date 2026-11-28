@@ -114,7 +114,6 @@ async function linkCardFocus(): Promise<
               createdAt: new Date(),
               status: "active",
               statusRevision: 0,
-              constructId: "lumen",
               life: false,
               sharing: { kind: "private" },
             },
@@ -152,7 +151,9 @@ describe("use_case_choose_theme", () => {
         applyTheme(id);
       });
 
-      test("a focused link card draws no filter, so its overlay covers the card", async () => {
+      test("a focused link card draws no filter, so its overlay covers the card", {
+        tags: ["visual-pointer"],
+      }, async () => {
         const focus = await linkCardFocus();
         expect(focus.overlayOff).toBeLessThanOrEqual(OVERLAY_TOLERANCE);
         expect({ ...focus, overlayOff: 0 }).toEqual({

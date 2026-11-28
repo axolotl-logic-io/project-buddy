@@ -29,7 +29,7 @@ The site cannot load or save the user's quests, lists and performances.
 - **Next:**
   - [`use_case_view_quests`](quests.md#use_case_view_quests): try again later.
 
-## use_case_send_while_construct_replies
+## use_case_send_while_rite_replies
 
 The user sends another message while the reply to their last one is still coming.
 

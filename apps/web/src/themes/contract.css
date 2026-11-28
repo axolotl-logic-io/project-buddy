@@ -160,16 +160,6 @@
     --header-paper: var(--light-header-paper);
     --header-gold: var(--light-header-gold);
     --page-decoration: var(--light-page-decoration);
-    --construct-ground: var(--light-construct-ground);
-    --construct-ground-ink: var(--light-construct-ground-ink);
-    --construct-ink: var(--light-construct-ink);
-    --construct-metal: var(--light-construct-metal);
-    --construct-metal-shade: var(--light-construct-metal-shade);
-    --construct-metal-light: var(--light-construct-metal-light);
-    --construct-paper: var(--light-construct-paper);
-    --construct-glow: var(--light-construct-glow);
-    --construct-glow-core: var(--light-construct-glow-core);
-    --construct-accent: var(--light-construct-accent);
   }
 
   [data-mode="soot-brass"] {
@@ -206,16 +196,6 @@
     --header-paper: var(--soot-brass-header-paper);
     --header-gold: var(--soot-brass-header-gold);
     --page-decoration: var(--soot-brass-page-decoration);
-    --construct-ground: var(--soot-brass-construct-ground);
-    --construct-ground-ink: var(--soot-brass-construct-ground-ink);
-    --construct-ink: var(--soot-brass-construct-ink);
-    --construct-metal: var(--soot-brass-construct-metal);
-    --construct-metal-shade: var(--soot-brass-construct-metal-shade);
-    --construct-metal-light: var(--soot-brass-construct-metal-light);
-    --construct-paper: var(--soot-brass-construct-paper);
-    --construct-glow: var(--soot-brass-construct-glow);
-    --construct-glow-core: var(--soot-brass-construct-glow-core);
-    --construct-accent: var(--soot-brass-construct-accent);
   }
 
   [data-mode="dark"] {
@@ -252,16 +232,6 @@
     --header-paper: var(--dark-header-paper);
     --header-gold: var(--dark-header-gold);
     --page-decoration: var(--dark-page-decoration);
-    --construct-ground: var(--dark-construct-ground);
-    --construct-ground-ink: var(--dark-construct-ground-ink);
-    --construct-ink: var(--dark-construct-ink);
-    --construct-metal: var(--dark-construct-metal);
-    --construct-metal-shade: var(--dark-construct-metal-shade);
-    --construct-metal-light: var(--dark-construct-metal-light);
-    --construct-paper: var(--dark-construct-paper);
-    --construct-glow: var(--dark-construct-glow);
-    --construct-glow-core: var(--dark-construct-glow-core);
-    --construct-accent: var(--dark-construct-accent);
   }
 }
 
@@ -401,16 +371,6 @@
     --orn-swatch: var(--orn-blank);
     --orn-swatch-accent: var(--orn-blank);
 
-    /* The frame around a construct's portrait. It bleeds past the image by
-       portrait-bleed on every side. */
-    --orn-portrait: var(--orn-blank);
-    --orn-portrait-accent: var(--orn-blank);
-    --orn-portrait-bleed: 0px;
-    /* The corner radius of a construct's portrait. 50% makes a round
-       medallion: the built-in art keeps its figure inside a central circle
-       of 88% of the width. */
-    --portrait-radius: var(--action-radius);
-
     /* Optional: the picture of an empty state. It may be wide; the build
        writes its width-to-height ratio from the symbol's viewBox. The
        slot's height follows from vignette-width and the ratio. */
@@ -434,7 +394,7 @@
     --orn-rule-end-height: 0px;
     --orn-rule-end-ratio: 3;
 
-    /* The marker of a list item in a construct's reply and the site panel. */
+    /* The marker of a list item in a rite's reply and the site panel. */
     --orn-bullet: var(--orn-blank);
     --orn-bullet-size: 0px;
 
@@ -445,6 +405,13 @@
     --ring-arc: var(--primary);
     --ring-disc: var(--surface);
     --ring-ink: var(--foreground);
+
+    /* ---- New: health --------------------------------------------------- */
+    /* The health bar on Home and the Activity Log, damage in its ink, and
+       healing in a green that keeps the mode's contrast. */
+    --health-ink: var(--danger);
+    --health-track: color-mix(in oklab, var(--danger) 14%, transparent);
+    --heal-ink: color-mix(in oklab, var(--foreground) 45%, rgb(46 125 50));
   }
 }
 

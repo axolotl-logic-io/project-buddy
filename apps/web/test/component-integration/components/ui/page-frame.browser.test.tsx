@@ -2,8 +2,8 @@ import type { JSX } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import SegmentError from "@/app/(stream)/(site)/(workspace)/constructs/[constructId]/error.tsx";
 import { EditorLoading } from "@/components/ui/editor-loading.tsx";
+import { PageError } from "@/components/ui/page-error.tsx";
 import { EditorFrame } from "@/components/ui/page-frame.tsx";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
@@ -54,7 +54,9 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
   beforeEach(() => {
     applyTheme("parchment", mode);
   });
-  test("keeps the editor surface wide before the form arrives with reduced motion", async () => {
+  test("keeps the editor surface wide before the form arrives with reduced motion", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(LAPTOP_VIEWPORT);
     await commands.reduceMotion();
     const screen = await render(
@@ -89,7 +91,9 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
       .element(page.getByRole("textbox", { name: "Prompt" }))
       .toBeVisible();
   });
-  test("retains editor width and navigation when its segment fails and can retry", async () => {
+  test("retains editor width and navigation when its segment fails and can retry", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(LAPTOP_VIEWPORT);
     const retry = vi.fn<() => void>();
     const screen = await render(
@@ -104,10 +108,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
     await screen.rerender(
       shell(
         <EditorFrame>
-          <SegmentError
-            error={new Error("Private server detail")}
-            retry={retry}
-          />
+          <PageError error={new Error("Private server detail")} retry={retry} />
         </EditorFrame>,
       ),
     );
@@ -126,6 +127,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
 
   test.each([NARROWEST_VIEWPORT, PHONE_VIEWPORT])(
     "fits the editor error frame at $width px",
+    { tags: ["visual-pointer"] },
     async (viewport) => {
       await setViewport(viewport);
       const screen = await render(
@@ -140,7 +142,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
       await screen.rerender(
         shell(
           <EditorFrame>
-            <SegmentError
+            <PageError
               error={new Error("Private server detail")}
               retry={vi.fn()}
             />

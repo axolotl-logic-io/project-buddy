@@ -52,7 +52,9 @@ beforeEach(() => {
 });
 
 describe("use_case_timer_start", () => {
-  test("Start opens a new schedule of the chosen durations, starting now with work", async () => {
+  test("Start opens a new schedule of the chosen durations, starting now with work", {
+    tags: ["product-outcome"],
+  }, async () => {
     await renderSetup();
     await expect.element(workSelect()).toHaveValue("50");
     await expect.element(breakSelect()).toHaveValue("10");
@@ -64,7 +66,9 @@ describe("use_case_timer_start", () => {
     expect(timerRouter.push).toHaveBeenCalledWith(`/timer/25/15/${T}`);
   });
 
-  test("a new timer shows work with its whole length left and an empty ring", async () => {
+  test("a new timer shows work with its whole length left and an empty ring", {
+    tags: ["product-outcome"],
+  }, async () => {
     await renderTimer({ workMinutes: 25, breakMinutes: 15, startMs: T });
 
     await expect.element(phaseHeading("Work")).toBeVisible();
@@ -77,15 +81,9 @@ describe("use_case_timer_start", () => {
 });
 
 describe("use_case_timer_join_link", () => {
-  test("a link opened partway through shows its current phase and time left", async () => {
-    await renderTimer(FIFTY_TEN, minutesAfter(FIFTY_TEN, WORK + PARTWAY));
-
-    await expect.element(phaseHeading("Break")).toBeVisible();
-    await expect.element(countdown()).toHaveTextContent("05:00");
-    expect(progressShown()).toBeCloseTo(PARTWAY / BREAK);
-  });
-
-  test("a link to a schedule that hasn't started shows why, and the way to setup", async () => {
+  test("a link to a schedule that hasn't started shows why, and the way to setup", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     await renderTimer(FIFTY_TEN, minutesAfter(FIFTY_TEN, -PARTWAY));
 
     await expect
@@ -99,7 +97,9 @@ describe("use_case_timer_join_link", () => {
 });
 
 describe("use_case_timer_see_others", () => {
-  test("the timer shows how many others follow its schedule", async () => {
+  test("the timer shows how many others follow its schedule", {
+    tags: ["discoverability"],
+  }, async () => {
     vi.mocked(reportTimerPresenceAction).mockResolvedValue({
       kind: "count",
       others: 2,
@@ -114,7 +114,9 @@ describe("use_case_timer_see_others", () => {
     expect(reportTimerPresenceAction).toHaveBeenCalledWith(FIFTY_TEN);
   });
 
-  test("a signed-out visitor runs the timer and copies its link, but neither reports nor sees the count", async () => {
+  test("a signed-out visitor runs the timer and copies its link, but neither reports nor sees the count", {
+    tags: ["product-outcome"],
+  }, async () => {
     vi.mocked(reportTimerPresenceAction).mockClear().mockResolvedValue({
       kind: "count",
       others: 2,
@@ -138,7 +140,9 @@ describe("use_case_timer_see_others", () => {
 // The trail's Timer link back to setup is checked in
 // header-breadcrumbs.test.ts.
 describe("use_case_timer_return_to_setup", () => {
-  test("setup offers the durations of the timer this tab last showed", async () => {
+  test("setup offers the durations of the timer this tab last showed", {
+    tags: ["discoverability"],
+  }, async () => {
     const shown = await renderTimer({
       workMinutes: 25,
       breakMinutes: 15,

@@ -54,12 +54,6 @@
     @apply w-full min-w-0 font-heading text-section-heading sm:text-page-heading;
   }
 
-  @keyframes construct-generation-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
   /* The height of a control someone touches: a button, a link set apart
      from text, or a disclosure. 44 CSS px (2.75rem at the browser's default
      text size), the size WCAG 2.5.5 asks for, which clears 2.5.8's minimum
@@ -515,11 +509,10 @@
     --page-header-height: 0px;
     --site-panel-width: 18rem;
     --quest-panel-width: 22rem;
-    /* How long a side panel takes to slide in or out. */
-    --panel-slide-time: 200ms;
-    /* A side panel slows as it arrives and speeds up as it leaves. */
-    --panel-slide-in: ease-out;
-    --panel-slide-out: ease-in;
+    /* How long a side panel takes to slide in or out, and how it eases:
+       it speeds up as it goes, arriving or leaving. */
+    --panel-slide-time: 125ms;
+    --panel-slide-easing: ease-in;
     scroll-padding-top: var(--page-header-height);
   }
 
@@ -946,7 +939,7 @@
   @media (prefers-reduced-motion: no-preference) {
     :is(.site-panel, .quest-sidebar-frame)[data-slides] {
       transition:
-        translate var(--panel-slide-time) var(--panel-slide-in),
+        translate var(--panel-slide-time) var(--panel-slide-easing),
         overlay var(--panel-slide-time) allow-discrete;
     }
 
@@ -955,12 +948,15 @@
       display: block;
       visibility: hidden;
       transition:
-        translate var(--panel-slide-time) var(--panel-slide-out),
+        translate var(--panel-slide-time) var(--panel-slide-easing),
         visibility var(--panel-slide-time),
         overlay var(--panel-slide-time) allow-discrete;
     }
 
+    /* A site panel sliding out keeps its open layout, so its rows keep
+       their spacing. */
     .site-panel[data-slides]:not([open]) {
+      display: flex;
       translate: -100% 0;
     }
 
@@ -973,31 +969,13 @@
       .trail-band:has(.quest-sidebar-expand)
       .trail-content {
       transition:
-        margin-inline-start var(--panel-slide-time)
-        var(--trail-start-slide, var(--panel-slide-in)),
-        margin-inline-end var(--panel-slide-time)
-        var(--trail-end-slide, var(--panel-slide-in));
-    }
-
-    /* Each end of the breadcrumbs keeps pace with the panel at that end. */
-    .trail-band:has(
-        .site-panel:where(:not(.timer-panel))[data-slides]:not([open])
-      ) {
-      --trail-start-slide: var(--panel-slide-out);
-    }
-
-    .trail-band:has(.timer-panel[data-slides]:not([open])),
-    html:has(.quest-sidebar-frame[data-slides]:not([open])) .trail-band {
-      --trail-end-slide: var(--panel-slide-out);
+        margin-inline-start var(--panel-slide-time) var(--panel-slide-easing),
+        margin-inline-end var(--panel-slide-time) var(--panel-slide-easing);
     }
 
     .quest-layout:has(> .quest-sidebar-frame[data-slides]) {
       transition: padding-inline-end var(--panel-slide-time)
-        var(--panel-slide-in);
-    }
-
-    .quest-layout:has(> .quest-sidebar-frame[data-slides]:not([open])) {
-      transition-timing-function: var(--panel-slide-out);
+        var(--panel-slide-easing);
     }
   }
 
@@ -1149,8 +1127,8 @@
     @apply flex flex-wrap gap-2;
   }
 
-  /* A quest's seal: an ink disc with its construct's initial, or Life's
-     sun, in gold. */
+  /* A quest's seal: an ink disc with its name's initial, or Life's sun,
+     in gold. */
   .quest-seal {
     font-family: var(--initial-font);
     @apply grid size-8.5 shrink-0 place-items-center rounded-full bg-header-ink text-[1.2rem] leading-none text-header-gold;
@@ -1570,53 +1548,6 @@
 }
 
 @layer components {
-  /* Without artwork, or while it loads, the frame shows the construct's
-     initials as a seal: the accent colour, with letters scaled to the
-     frame, so a 32 px avatar and a full portrait read alike. */
-  .construct-visual {
-    position: relative;
-    display: inline-grid;
-    place-items: center;
-    container-type: inline-size;
-    inline-size: 100%;
-    max-inline-size: 100%;
-    aspect-ratio: 1;
-    overflow: hidden;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-family: var(--heading-font);
-    line-height: 1;
-    @apply font-semibold;
-  }
-
-  /* The initials. Container units resolve against the frame only from
-     inside it. */
-  .construct-visual > span {
-    font-size: 36cqi;
-  }
-
-  .construct-visual img {
-    position: absolute;
-    object-fit: cover;
-  }
-
-  .construct-visual[data-visual-role="avatar"] {
-    border-radius: 50%;
-  }
-
-  .construct-avatar {
-    display: inline-flex;
-    flex-shrink: 0;
-  }
-
-  .construct-avatar[data-avatar-size="32"] {
-    inline-size: 32px;
-    block-size: 32px;
-  }
-  .construct-avatar[data-avatar-size="40"] {
-    inline-size: 40px;
-    block-size: 40px;
-  }
   .page-workspace {
     position: relative;
     @apply min-w-0 bg-surface;
@@ -1914,22 +1845,6 @@
     @apply ml-auto flex min-w-min items-center gap-3 self-center;
   }
 
-  /* An active quest's construct button, at the band's right. On a
-     phone its portrait alone shows, and the button keeps the construct's
-     name as its accessible name. A whole target without making the band
-     taller. */
-  .construct-trail-tools {
-    @apply ml-auto flex min-w-0 shrink-0 items-center self-center;
-  }
-
-  .construct-trail-tools .character-header-control {
-    margin-block: calc((1lh - var(--target-size)) / 2);
-  }
-
-  .construct-trail-tools .character-header-control > span {
-    @apply hidden max-w-[16ch] truncate text-base sm:inline;
-  }
-
   .timer-others {
     @apply min-w-0 truncate text-muted text-sm;
   }
@@ -2053,29 +1968,6 @@
 
   .home-places-list > li:first-child .home-place {
     @apply ps-0;
-  }
-
-  /* Home's head: the user's circle in a small ring beside its title, the
-     bar toward the next circle and a link to Profile. */
-  .experience-strip {
-    @apply flex items-center gap-4 border-line/40 border-b pb-6;
-  }
-
-  .experience-strip-ring {
-    @apply relative grid size-15 shrink-0 place-items-center;
-    color: var(--ring-ink);
-  }
-
-  .experience-strip-ring .profile-ring-number {
-    @apply text-2xl;
-  }
-
-  .experience-strip-body {
-    @apply flex min-w-0 flex-1 flex-col gap-1;
-  }
-
-  .experience-strip .profile-progress {
-    @apply mt-0 h-2.5;
   }
 
   /* Home's streaks: a card for each cadence, Every day, Every week and
@@ -3790,6 +3682,257 @@
 
   .zotero-note-actions {
     @apply flex flex-wrap items-center gap-2;
+  }
+
+  /* Home's head, and the Activity Log's: the user's health and experience
+     as two bars, then on Home the Today card. Each bar has its name before
+     it and its value after, in columns the two share, so they line up. */
+  .home-vitals {
+    @apply @container flex flex-col gap-3 border-line/40 border-b pb-6;
+  }
+
+  .vitals {
+    @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2;
+  }
+
+  .vital-label {
+    @apply flex items-center gap-2 whitespace-nowrap font-heading text-[1.0625rem];
+  }
+
+  .vital-value {
+    @apply whitespace-nowrap text-end text-sm tabular-nums;
+  }
+
+  .vitals .profile-progress {
+    @apply mt-0 h-2.5;
+  }
+
+  /* The health bar: red filling a faint red track. */
+  .health-bar {
+    @apply block h-2.5 w-full appearance-none overflow-hidden rounded-full border-0;
+    background: var(--health-track);
+  }
+
+  .health-bar::-webkit-meter-bar {
+    @apply h-2.5 rounded-full border-0;
+    background: transparent;
+  }
+
+  .health-bar::-webkit-meter-optimum-value {
+    @apply rounded-full;
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--health-ink) 70%, white),
+      var(--health-ink)
+    );
+  }
+
+  .health-bar::-moz-meter-bar {
+    @apply rounded-full;
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--health-ink) 70%, white),
+      var(--health-ink)
+    );
+  }
+
+  /* A change of health or experience: damage in the health ink, healing
+     in green, experience in gold and what is only at stake muted. */
+  .health-change {
+    @apply whitespace-nowrap font-bold tabular-nums;
+  }
+
+  .health-change[data-kind="damage"] {
+    color: var(--health-ink);
+  }
+
+  .health-change[data-kind="healing"] {
+    color: var(--heal-ink);
+  }
+
+  .health-change[data-kind="experience"] {
+    @apply text-primary;
+  }
+
+  .health-change:is([data-kind="at-stake"], [data-kind="none"]) {
+    @apply text-muted;
+  }
+
+  /* Home's Today card: its heading and the Activity Log link, then a line
+     for today's damage and one for its healing. Each line is one line
+     high, cut off with an ellipsis, so the card never changes height. */
+  .today-card {
+    @apply rounded-box border border-line/55 bg-field/60 px-3 pt-2 pb-1.5;
+  }
+
+  .today-card-head {
+    @apply flex items-baseline justify-between font-heading text-muted text-[0.8125rem] uppercase tracking-[0.06em];
+  }
+
+  .today-card-head a {
+    @apply font-body normal-case tracking-normal;
+  }
+
+  .today-lines {
+    @apply flex flex-col;
+  }
+
+  .today-line {
+    min-block-size: var(--target-size);
+    @apply grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-2 rounded-control text-foreground text-sm no-underline @max-sm:grid-cols-[1.75rem_minmax(0,1fr)_auto];
+  }
+
+  .today-line > .icon {
+    @apply size-3.5 text-muted;
+  }
+
+  .today-line-text {
+    @apply truncate;
+  }
+
+  .today-line-text b {
+    @apply font-semibold;
+  }
+
+  .today-line:hover .today-line-text {
+    @apply underline underline-offset-3;
+  }
+
+  /* The Activity Log's filters, as one segmented control of links. */
+  .log-filters {
+    @apply inline-flex max-w-full self-start overflow-hidden rounded-control border border-line;
+  }
+
+  .log-filter {
+    min-block-size: var(--target-size);
+    @apply inline-flex items-center border-line border-e px-3 text-muted text-sm no-underline last:border-e-0 hover:text-foreground;
+  }
+
+  .log-filter[aria-current="page"] {
+    @apply bg-primary font-bold text-on-primary;
+  }
+
+  /* A day of the Activity Log: its name and date, a rule, and the day's
+     change of health and experience, over its table. */
+  .log-day {
+    @apply @container flex min-w-0 scroll-mt-4 flex-col gap-1;
+  }
+
+  .log-day-head {
+    @apply flex flex-wrap items-center gap-x-3;
+  }
+
+  .log-day-title {
+    @apply flex items-baseline gap-1.5 font-heading font-semibold text-sm uppercase tracking-wider;
+  }
+
+  .log-day-date {
+    @apply font-body font-normal text-muted normal-case tracking-normal;
+  }
+
+  .log-day-date::before {
+    content: "· ";
+  }
+
+  .log-day-rule {
+    border-block-start: var(--rule-width) solid
+      color-mix(in oklab, var(--line) 45%, transparent);
+    @apply hidden min-w-4 flex-1 sm:block;
+  }
+
+  .log-day-change {
+    @apply ms-auto inline-flex gap-3 text-sm sm:ms-0;
+  }
+
+  /* A unit's icon beside its amount or its column's name. */
+  .log-unit {
+    @apply inline-flex items-center gap-1 whitespace-nowrap;
+  }
+
+  .log-unit .icon {
+    @apply size-3.5;
+  }
+
+  /* A day's table, in its .log-day's container: a row each for where the day started, each event and
+     where it ended, under a double rule, with health and experience in
+     their own columns. */
+  .log-table {
+    @apply w-full border-collapse rounded-box border border-line/55 text-[0.9375rem];
+  }
+
+  .log-table th {
+    @apply whitespace-nowrap border-line border-b-[1.5px] px-2.5 py-1.5 text-start font-semibold text-muted text-[0.8125rem] @max-sm:px-2;
+  }
+
+  .log-table td {
+    @apply border-line/20 border-b px-2.5 py-[0.4375rem] align-baseline tabular-nums @max-sm:px-2;
+  }
+
+  .log-table .log-number {
+    @apply w-26 whitespace-nowrap border-line/30 border-s text-end @max-sm:w-13 @max-sm:px-1.5;
+  }
+
+  .log-table .log-time {
+    @apply w-24 whitespace-nowrap text-muted text-[0.8125rem] @max-sm:hidden;
+  }
+
+  /* On a phone a column names its unit by its icon alone. */
+  .log-unit-name {
+    @apply @max-sm:sr-only;
+  }
+
+  .log-event > span:first-child {
+    @apply wrap-anywhere;
+  }
+
+  .log-event b {
+    @apply font-semibold;
+  }
+
+  .log-note {
+    @apply block text-muted text-[0.8125rem];
+  }
+
+  .log-table tfoot td {
+    border-block-start: 3px double var(--line);
+    @apply border-b-0 font-bold;
+  }
+
+  /* Where the day started, quieter than its events. */
+  .log-table tr[data-kind="start"] td {
+    @apply bg-field/50 text-muted text-sm;
+  }
+
+  .log-table tr:is([data-kind="missing"], [data-kind="at-stake"]) .log-time {
+    @apply italic;
+  }
+
+  .log-table tr[data-kind="at-stake"] td {
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in oklab, var(--health-ink) 7%, transparent) 0 6px,
+      transparent 6px 12px
+    );
+  }
+
+  .log-table tr[data-kind="circle"] td {
+    background: color-mix(in oklab, var(--primary) 6%, transparent);
+  }
+
+  .log-circle {
+    @apply me-2 inline-flex items-center gap-1.5 font-semibold;
+  }
+
+  .log-circle .icon {
+    @apply size-3.5 text-primary;
+  }
+
+  .log-table tr[data-kind="circle"] .log-note {
+    @apply inline;
+  }
+
+  .log-pages {
+    @apply flex items-center gap-4;
   }
 }
 

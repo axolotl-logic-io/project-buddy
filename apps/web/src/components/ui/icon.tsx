@@ -47,6 +47,11 @@ const ICON_PATHS = {
     stroke:
       "M8 2c.5 3 1.5 4.5 5 6-3.5 1.5-4.5 3-5 6-.5-3-1.5-4.5-5-6 3.5-1.5 4.5-3 5-6z",
   },
+  // A heart, for health.
+  heart: {
+    stroke:
+      "M8 13.5S2.5 10.2 2.5 6.4A2.9 2.9 0 0 1 8 5a2.9 2.9 0 0 1 5.5 1.4C13.5 10.2 8 13.5 8 13.5z",
+  },
   // An hourglass, for the Timer panel.
   hourglass: {
     stroke:

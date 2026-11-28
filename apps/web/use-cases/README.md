@@ -38,7 +38,7 @@ Every environment picks replies locally from the rite's reply list. Tests fix th
 Each area's cases are in their own file:
 
 - [Access](access.md)
-- [Home](home.md): experience and every recurring task's streaks, checked off in place.
+- [Home](home.md): health, experience and every recurring task's streaks, checked off in place.
 - [Accounts](accounts.md)
 - [Quests](quests.md)
 - [Quest status](quest-status.md)
@@ -48,10 +48,10 @@ Each area's cases are in their own file:
 - [Tasks](tasks.md)
 - [Performances](performances.md): perform a rite on a list and send messages.
 - [Experience](experience.md): events, experience and circles.
+- [Health](health.md): health, its damage and healing, and the Activity Log.
 - [Profile](profile.md): distinct days signed in.
 - [Timer](timer.md): a repeating work and break timer, shared by its link.
 - [API](api.md): work with quests through the `/api/v1` routes.
-- [Constructs](constructs.md)
 - [Grimoire](grimoire.md): find, create and edit own rites.
 - [Retirement](retirement.md): put aside own rites, restore them, or delete them forever.
 - [When things go wrong](when-things-go-wrong.md)

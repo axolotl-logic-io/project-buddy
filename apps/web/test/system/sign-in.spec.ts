@@ -5,12 +5,17 @@
 import { expect } from "@playwright/test";
 import { SESSION_COOKIE_NAME } from "@/auth/session-token.ts";
 import { emailSender } from "@/email/email-message.ts";
-import { HOME_PATH } from "@/routes.ts";
-import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
+import {
+  HOME_PATH,
+  SIGN_IN_DESTINATION_PARAMETER,
+  SIGN_IN_PATH,
+} from "@/routes.ts";
+import { LINK_PAGE_COPY, LOGIN_COPY } from "@/ui/copy/login.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { emailsTo } from "../support/email/outbox-files.ts";
 import { test } from "./fixtures.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
+import { fillWhenReady } from "./page-helpers.ts";
 import { expireSignInLinksOf } from "./sign-in-clock.ts";
 import {
   askForSignInLink,
@@ -20,7 +25,7 @@ import {
   signInByLink,
 } from "./sign-in-pages.ts";
 
-test("use_case_sign_in_by_link", async ({
+test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
   account,
   browser,
   newAddress,
@@ -73,7 +78,42 @@ test("use_case_sign_in_by_link", async ({
   });
 });
 
-test("use_case_sign_in_link_reused", async ({
+test.describe("use_case_sign_in_by_link", () => {
+  for (const { name, javaScriptEnabled } of [
+    { name: "with JavaScript", javaScriptEnabled: true },
+    { name: "without JavaScript", javaScriptEnabled: false },
+  ]) {
+    test.describe(`Sign-in ${name}`, () => {
+      test.use({ javaScriptEnabled });
+
+      test("the emailed sign-in link includes the requested page", {
+        tag: "@product-outcome",
+      }, async ({ account, page }) => {
+        const destination = "/quests";
+        const query = new URLSearchParams({
+          [SIGN_IN_DESTINATION_PARAMETER]: destination,
+        });
+        await page.goto(`${SIGN_IN_PATH}?${query}`);
+        const field = page.getByRole("textbox", {
+          name: LOGIN_COPY.emailLabel,
+        });
+        if (javaScriptEnabled) {
+          await fillWhenReady(field, account.email);
+        } else {
+          await field.fill(account.email);
+        }
+        await page.getByRole("button", { name: LOGIN_COPY.send }).click();
+        const [email] = await waitForEmailsTo(account.email, 1);
+        const link = new URL(signInLinkIn(email));
+        expect(link.searchParams.get(SIGN_IN_DESTINATION_PARAMETER)).toBe(
+          destination,
+        );
+      });
+    });
+  }
+});
+
+test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
   account,
   browser,
   context,
@@ -112,7 +152,10 @@ test("use_case_sign_in_link_reused", async ({
   });
 });
 
-test("use_case_sign_in_link_expired", async ({ account, page }) => {
+test("use_case_sign_in_link_expired", { tag: "@feedback-recovery" }, async ({
+  account,
+  page,
+}) => {
   const link = await newSignInLink(page, account.email);
 
   await test.step("a late link says it has expired, with a way to log in", async () => {

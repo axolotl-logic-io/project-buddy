@@ -21,7 +21,7 @@ import {
   readPerformanceMessages,
 } from "@/performances/performance-store.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
-import { createQuest, getQuest, type Quest } from "@/quests/store.ts";
+import { createQuest, type Quest } from "@/quests/store.ts";
 import {
   type ReplyChoice,
   type RiteDefinition,
@@ -52,13 +52,9 @@ interface SendMessageRequest {
 
 // A signed-in user with a Brainstorm performance active on the quest's
 // first list.
-async function performing(
-  constructId: Quest["constructId"] = "vellum",
-): Promise<Performing> {
+async function performing(): Promise<Performing> {
   const user = await testUser();
-  const quest = await createQuest(user.id, QUEST_NAME.parse("Workshop"), {
-    constructId,
-  });
+  const quest = await createQuest(user.id, QUEST_NAME.parse("Workshop"));
   await signIn(user);
   const [list] = await readLists(user.id, quest.id);
   if (list === undefined) {
@@ -151,7 +147,7 @@ test("use_case_leave_during_reply", async () => {
 
 test("use_case_performance_required", async () => {
   const user = await testUser();
-  const quest = await createQuest(user.id, QUEST_NAME.parse("Workshop"), {});
+  const quest = await createQuest(user.id, QUEST_NAME.parse("Workshop"));
   await signIn(user);
 
   expect(
@@ -191,24 +187,6 @@ test("use_case_continue_performance", async () => {
   expect(await listItemTexts(setup)).toEqual([first.text, second.text]);
 });
 
-test("use_case_construct_voice_consistent", async () => {
-  const setup = await performing("lumen");
-  const { user, quest, performance } = setup;
-  await sendMessageAction(request(setup, "Sketch the frame"));
-
-  await signIn(user);
-  await sendMessageAction(request(setup, "Cut the panels"));
-
-  expect((await getQuest(user.id, quest.id))?.constructId).toBe("lumen");
-  const replies = (await readPerformanceMessages(user.id, performance.id)).map(
-    ({ reply }) => reply,
-  );
-  expect(replies).toHaveLength(2);
-  for (const reply of replies) {
-    expect(performance.rite.replies).toContain(reply);
-  }
-});
-
 test("use_case_reply_fails", async () => {
   const setup = await performing();
   const { user, performance } = setup;
@@ -231,7 +209,7 @@ test("use_case_reply_fails", async () => {
   ]);
 });
 
-test("use_case_send_while_construct_replies", async () => {
+test("use_case_send_while_rite_replies", async () => {
   const setup = await performing();
   const { user, performance } = setup;
   const sent = [

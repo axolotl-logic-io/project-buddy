@@ -15,6 +15,7 @@ import {
 } from "@/lists/quick-add-actions.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { tabForward } from "../../support/keyboard-test-kit.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 import {
   openPanel,
@@ -90,7 +91,9 @@ beforeEach(() => {
 });
 
 describe("use_case_quick_add", () => {
-  test("the site panel's Quick Add adds to the open quest, says so before the server replies, and keeps it chosen", async () => {
+  test("the site panel's Quick Add adds to the open quest, says so before the server replies, and keeps it chosen", {
+    tags: ["product-outcome"],
+  }, async () => {
     route.pathname = `/quests/${FOX_QUEST.id}`;
     const answer = holdSave();
     await openQuickAdd();
@@ -146,7 +149,9 @@ describe("use_case_quick_add", () => {
     await expect.element(panelButton()).toHaveFocus();
   });
 
-  test("in the site panel docked beside the page, Quick Add leaves the panel open and returns focus to itself", async () => {
+  test("in the site panel docked beside the page, Quick Add leaves the panel open and returns focus to itself", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     await setViewport(LAPTOP_VIEWPORT);
     try {
       await render(
@@ -182,7 +187,9 @@ describe("use_case_quick_add", () => {
     }
   });
 
-  test("away from a quest the newest Active quest is chosen, and a refusal brings the text back and says why", async () => {
+  test("away from a quest the newest Active quest is chosen, and a refusal brings the text back and says why", {
+    tags: ["discoverability"],
+  }, async () => {
     const answer = holdSave();
     await setViewport(PHONE_VIEWPORT);
     await openQuickAdd();
@@ -207,12 +214,26 @@ describe("use_case_quick_add", () => {
       .toHaveTextContent(QUICK_ADD_COPY.listUnavailable);
     await expect.element(text).toHaveValue("Fire on Friday");
     await expect.element(dialog.getByRole("status")).toHaveTextContent("");
+    const retry = holdSave();
+    const save = dialog.getByRole("button", { name: QUICK_ADD_COPY.save });
+    await text.click();
+    await tabForward();
+    await expect.element(save).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .element(dialog.getByRole("status"))
+      .toHaveTextContent(QUICK_ADD_COPY.savedToList(OTHER_QUEST.name, "Plans"));
+    retry({ kind: "saved" });
+    await expect.element(save).toBeEnabled();
+    await expect.element(text).toHaveValue("");
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       PHONE_VIEWPORT.width,
     );
   });
 
-  test("a quest shared with others is marked with its owner, beside a private one of the same name", async () => {
+  test("a quest shared with others is marked with its owner, beside a private one of the same name", {
+    tags: ["discoverability"],
+  }, async () => {
     vi.mocked(listQuickAddQuests).mockResolvedValue([
       OTHER_QUEST,
       JOINED_QUEST,
@@ -233,7 +254,9 @@ describe("use_case_quick_add", () => {
     expect(options[1]).toContain("Rowan");
   });
 
-  test("with no Active quest the dialog points to Quests", async () => {
+  test("with no Active quest the dialog points to Quests", {
+    tags: ["discoverability"],
+  }, async () => {
     vi.mocked(listQuickAddQuests).mockResolvedValue([]);
     await openQuickAdd();
 

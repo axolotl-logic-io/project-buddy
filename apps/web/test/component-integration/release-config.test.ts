@@ -85,12 +85,23 @@ describe("release configuration", () => {
     const stages = stepsOf(release, "release")
       .map((step) => textAt(step, "id"))
       .filter((id) => id !== "");
-    expect(stages).toEqual(["build", "migrate", "promote", "smoke"]);
+    expect(stages).toEqual([
+      "build",
+      "close",
+      "migrate",
+      "promote",
+      "verify",
+      "smoke",
+      "reopen",
+    ]);
     expect(textAt(stepOf(release, "release", "id", "build"), "run")).toContain(
       "--prod --skip-domain",
     );
     expect(textAt(stepOf(release, "release", "id", "migrate"), "run")).toBe(
       "npx drizzle-kit migrate",
+    );
+    expect(textAt(stepOf(release, "release", "id", "migrate"), "if")).toBe(
+      "steps.close.outputs.migrate == 'true'",
     );
     expect(textAt(stepOf(release, "release", "id", "smoke"), "run")).toContain(
       'scripts/release/smoke.ts "https://$PRODUCTION_HOST"',
@@ -125,7 +136,15 @@ describe("release failure reports", () => {
     const job = minutes(releaseJob);
     expect(job).toBeGreaterThan(0);
     let sum = 0;
-    for (const id of ["build", "promote", "migrate", "smoke"]) {
+    for (const id of [
+      "build",
+      "close",
+      "migrate",
+      "promote",
+      "verify",
+      "smoke",
+      "reopen",
+    ]) {
       const step = minutes(stepOf(release, "release", "id", id));
       expect(step, `step ${id} has no timeout-minutes`).toBeGreaterThan(0);
       expect(step).toBeLessThan(job);
@@ -186,15 +205,14 @@ describe("going live", () => {
     expect(goLive).toContain(".github/scripts/vercel-deployment.sh");
   });
 
-  // After Migrate, the old build serves the new schema until Go live
-  // succeeds, so its failure names the deployment to promote.
+  // Keep the site closed if promotion fails and identify the target build.
   test("a Go live failure names the deployment to promote", () => {
     const report = stepOf(release, "release", "name", "Report the failure");
     const { branch = "" } =
       GO_LIVE_BRANCH.exec(textAt(report, "run"))?.groups ?? {};
     expect(branch).toContain("${DEPLOYMENT_ID");
     expect(branch).toContain("${DEPLOYMENT_URL");
-    expect(branch).toContain("vercel promote");
+    expect(branch).toContain("maintenance gate stays closed");
     expect(textAt(report, "env", "DEPLOYMENT_ID")).toContain(
       "steps.build.outputs.id",
     );

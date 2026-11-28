@@ -131,10 +131,9 @@ async function measure(
     Object.assign(result.numbers, traffic.bytes(await loadWindow(page)));
   });
 
-  const destination = target.change.to ?? target;
-  const end = new URL(destination.path, origin).href;
+  const end = new URL(target.path, origin).href;
   await runCase("change", url, async (result) => {
-    result.change = { from: target.change.from, to: destination.path };
+    result.change = { from: target.change.from, to: target.path };
     await goto(page, new URL(target.change.from, origin).href);
     if (target.change.panel === true) {
       await openSitePanel(page);
@@ -163,7 +162,7 @@ async function measure(
         await link.click();
         await page.waitForURL(end, { timeout: PAGE_CHANGE_TIMEOUT_MS });
         await expect(
-          destination.marker(page),
+          target.marker(page),
           "page change destination check",
         ).toBeVisible();
         const observation = await observer.finish(end);

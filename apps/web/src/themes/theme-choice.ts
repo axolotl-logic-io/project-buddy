@@ -1,8 +1,7 @@
 // The appearance lives in a browser cookie. On a streamed page a script
 // applies it before the first paint (SAVED_THEME_SCRIPT); a complete page,
-// for a browser without scripting, has it in its first HTML. The proxy
-// reads it for font preloads. The site panel updates the document and
-// cookie together.
+// for a browser without scripting, has it in its first HTML. The site
+// panel updates the document and cookie together.
 import {
   DEFAULT_THEME_CHOICE,
   parseThemeChoice,

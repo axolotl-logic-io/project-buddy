@@ -10,8 +10,7 @@ export const QUESTS_COPY = {
   nameTooLong: (maxLength: number): string =>
     `Use a shorter name, of at most ${maxLength} characters.`,
   motivationLabel: "Why do you want to complete this quest?",
-  motivationHint:
-    "Optional. Tell your construct what makes this quest matter to you.",
+  motivationHint: "Optional. Say what makes this quest matter to you.",
 } as const;
 
 export const QUEST_COPY = {

@@ -187,6 +187,14 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
+    tags: [
+      { name: "discoverability" },
+      { name: "keyboard-focus" },
+      { name: "feedback-recovery" },
+      { name: "product-outcome" },
+      { name: "navigation-context" },
+      { name: "visual-pointer" },
+    ],
     projects: [
       {
         test: {

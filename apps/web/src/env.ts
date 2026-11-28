@@ -44,10 +44,21 @@ function readSessionSecret(): string {
   return readRequired("SESSION_SECRET");
 }
 
-// Vercel's automation bypass secret, or undefined when unset. Only the smoke
-// test reads it, to reach a preview behind Deployment Protection.
+// Vercel's automation bypass secret for release and preview smoke tests.
 function readVercelBypassSecretIfSet(): string | undefined {
   return readIfSet("VERCEL_AUTOMATION_BYPASS_SECRET");
+}
+
+function isProductionDeployment(): boolean {
+  return readIfSet("VERCEL_ENV") === "production";
+}
+
+function readDeploymentId(): string | undefined {
+  return readIfSet("VERCEL_DEPLOYMENT_ID");
+}
+
+function readReleaseConfigUrl(): string | undefined {
+  return readIfSet("RELEASE_CONFIG_URL");
 }
 
 // How the site sends email: through Resend, unless EMAIL_TRANSPORT is
@@ -170,12 +181,15 @@ export {
   emailFromAddressEnvironment,
   isContinuousIntegration,
   isNextServer,
+  isProductionDeployment,
   readDatabaseUrl,
   readDatabaseUrlForTooling,
+  readDeploymentId,
   readEmailFromAddress,
   readEmailOutboxDir,
   readEmailTransport,
   readProductionOrigin,
+  readReleaseConfigUrl,
   readResendApiKey,
   readSessionSecret,
   readVercelBypassSecretIfSet,

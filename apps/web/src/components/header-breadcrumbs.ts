@@ -2,11 +2,6 @@ import type { Route } from "next";
 import { connection } from "next/server";
 import type { User } from "@/accounts/users-store.ts";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
-import {
-  type Construct,
-  getConstruct,
-  isConstructId,
-} from "@/constructs/index.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { readRite } from "@/rites/rite-store.ts";
 import {
@@ -15,6 +10,7 @@ import {
   type TimerSchedule,
   timerPhaseAt,
 } from "@/timer/schedule.ts";
+import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -24,7 +20,6 @@ import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
 interface HeaderBreadcrumb extends Breadcrumb {
   readonly quest?: Pick<Quest, "id" | "name">;
-  readonly construct?: Construct;
   // A running timer's schedule, whose tools the band shows at its right.
   readonly timer?: TimerSchedule;
 }
@@ -46,6 +41,10 @@ const GRIMOIRE: Breadcrumb & { readonly href: Route } = {
   label: GRIMOIRE_COPY.heading,
   href: "/grimoire",
 };
+const ACTIVITY_LOG: Breadcrumb & { readonly href: Route } = {
+  label: ACTIVITY_LOG_COPY.heading,
+  href: "/activity-log",
+};
 const TIMER_ROOT: Breadcrumb & { readonly href: Route } = {
   label: TIMER_COPY.heading,
   href: TIMER_PATH,
@@ -54,15 +53,19 @@ const TIMER_ROOT: Breadcrumb & { readonly href: Route } = {
 const ROOTS: ReadonlyMap<string, Breadcrumb & { readonly href: Route }> =
   new Map([
     ["quests", QUESTS],
-    ["constructs", QUESTS],
     ["grimoire", GRIMOIRE],
+    ["activity-log", ACTIVITY_LOG],
     ["profile", { label: PROFILE_COPY.heading, href: "/profile" }],
     ["settings", { label: SETTINGS_COPY.heading, href: "/settings" }],
   ]);
 
 // The sections whose trails start at Home for a signed-in user. Profile
 // and Settings stand alone.
-const UNDER_HOME: ReadonlySet<Breadcrumb> = new Set([QUESTS, GRIMOIRE]);
+const UNDER_HOME: ReadonlySet<Breadcrumb> = new Set([
+  QUESTS,
+  GRIMOIRE,
+  ACTIVITY_LOG,
+]);
 
 // A timer link's trail: the Timer, then the schedule it names. Once the
 // schedule has started, its crumb carries it for the band's timer tools; a
@@ -147,28 +150,17 @@ async function headerBreadcrumbs(
     if (quest === undefined) {
       return [];
     }
-    const crumb: HeaderBreadcrumb = {
-      label: quest.name,
-      quest: { id: quest.id, name: quest.name },
-    };
-    if (quest.status === "active") {
-      return [
-        HOME,
-        QUESTS,
-        { ...crumb, construct: getConstruct(quest.constructId) },
-      ];
-    }
-    return [HOME, QUESTS, crumb];
+    return [
+      HOME,
+      QUESTS,
+      { label: quest.name, quest: { id: quest.id, name: quest.name } },
+    ];
   }
   if (root === undefined || path.length !== DETAIL_DEPTH) {
     return [];
   }
   let name: string | undefined;
-  if (section === "constructs") {
-    if (isConstructId(id)) {
-      ({ name } = getConstruct(id));
-    }
-  } else if (section === "grimoire") {
+  if (section === "grimoire") {
     if (id === "new") {
       name = GRIMOIRE_COPY.create;
     } else {

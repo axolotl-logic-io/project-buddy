@@ -20,7 +20,7 @@ These cases cover the site's versioned API under `/api/v1`, which scripts and ot
   - They list the quest's lists and read one.
   - They add, edit, check off, uncheck, reorder and remove list items, and move one to another list, where it takes that list's type.
   - They undo a change by its version.
-  - They list and read the constructs and rites open to them.
+  - They list the rites open to them.
 - **Outcome:** each change answers with the list as it now is, with its new version. Tasks keep their task numbers, including when moved to another task list. A missing list or list item is not found. Another user's lists are not found.
 
 ## use_case_api_performance

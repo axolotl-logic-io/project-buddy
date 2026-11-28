@@ -240,7 +240,9 @@ afterEach(async () => {
 });
 
 describe("use_case_choose_theme", () => {
-  test("offers only the three named texture swatches", async () => {
+  test("offers only the three named texture swatches", {
+    tags: ["discoverability"],
+  }, async () => {
     await openPanel();
     expect(page.getByRole("dialog").getByRole("radio").all()).toHaveLength(
       MODE_COUNT,
@@ -264,6 +266,7 @@ describe("use_case_choose_theme", () => {
 
   test.each(THEME_MODES)(
     "%s has a tooltip with no caption or content over the texture",
+    { tags: ["visual-pointer"] },
     async (mode) => {
       await openPanel();
       const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
@@ -296,7 +299,9 @@ describe("use_case_choose_theme", () => {
     },
   );
 
-  test("Escape dismisses a focused name without changing the choice or closing the panel", async () => {
+  test("Escape dismisses a focused name without changing the choice or closing the panel", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     await openPanel();
     await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
     const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
@@ -317,6 +322,7 @@ describe("use_case_choose_theme", () => {
 
   test.each([LAPTOP_VIEWPORT, NARROWEST_VIEWPORT])(
     "Settings keeps compact swatches and tooltips clear of the legend at $width px",
+    { tags: ["visual-pointer"] },
     async (viewport) => {
       await resize(viewport);
       await render(<AppearanceChoices settings={true} />);
@@ -344,6 +350,7 @@ describe("use_case_choose_theme", () => {
 
   test.each(THEME_MODES)(
     "%s tooltip never tints the rendered material",
+    { tags: ["visual-pointer"] },
     async (mode) => {
       await render(<AppearanceChoices settings={true} />);
       const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
@@ -376,6 +383,7 @@ describe("use_case_choose_theme", () => {
     ]),
   )(
     "$mode keeps every material unchanged when settings=$settings",
+    { tags: ["visual-pointer"] },
     async ({ mode, settings }) => {
       if (settings) {
         await render(<AppearanceChoices settings={true} />);
@@ -422,7 +430,9 @@ describe("use_case_choose_theme", () => {
     },
   );
 
-  test("choosing Espresso Leather applies it at once", async () => {
+  test("choosing Espresso Leather applies it at once", {
+    tags: ["product-outcome"],
+  }, async () => {
     await openPanel();
     await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
     await closePanel();
@@ -436,6 +446,7 @@ describe("use_case_choose_theme", () => {
 
   test.each(THEME_MODES)(
     "%s applies, saves and ignores operating system changes",
+    { tags: ["product-outcome"] },
     async (mode) => {
       await openPanel();
       await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
@@ -456,7 +467,9 @@ describe("use_case_choose_theme", () => {
     },
   );
 
-  test("arrow keys choose the next swatch with visible focus", async () => {
+  test("arrow keys choose the next swatch with visible focus", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     await openPanel();
     const first = choice(
       THEME_COPY.modeLabel,
@@ -483,6 +496,7 @@ describe("use_case_choose_theme", () => {
 
   test.each([NARROWEST_VIEWPORT, PHONE_VIEWPORT])(
     "the swatches fit at $width px with 44 px targets",
+    { tags: ["visual-pointer"] },
     async (viewport) => {
       await resize(viewport);
       await openPanel();
@@ -501,7 +515,9 @@ describe("use_case_choose_theme", () => {
   );
 
   for (const id of THEME_IDS) {
-    test(`the ${id} theme: its own fonts, and the site's name on one line, wide and on a phone`, async () => {
+    test(`the ${id} theme: its own fonts, and the site's name on one line, wide and on a phone`, {
+      tags: ["visual-pointer"],
+    }, async () => {
       await openPanel();
       await closePanel();
       expect(appliedChoice().theme).toBe(id);

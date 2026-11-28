@@ -128,7 +128,7 @@ A run of consecutive periods of a recurring task's cadence (days, weeks or month
 
 ### Home
 
-The signed-in landing page at the site's root, above Quests, the Grimoire and the Timer in the breadcrumbs. It shows links to Quests, the Grimoire and the Timer, then the user's experience, then **Streaks**: a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks)
+The signed-in landing page at the site's root, above Quests, the Grimoire and the Timer in the breadcrumbs. It shows links to Quests, the Grimoire and the Timer, then the user's health and experience as two bars, with today's damage and healing on two lines that open the Activity Log, then **Streaks**: a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks)
 
 ## Rites and performances
 
@@ -149,10 +149,6 @@ The rite's answer to a message in a performance, chosen from the rite's reply li
 A rite performed on one list of a quest, from start to stop. Starting a performance saves a **rite snapshot**, a copy of the definition, so editing or forgetting the rite leaves the performance unchanged. The **active performance** is the one in effect for everyone in the quest, and a quest has at most one. **Stop** ends it.
 
 During the active performance, users in the quest send messages. Each message adds one list item to the performance's list, and the rite replies. A message keeps its author's name. [Performance use cases](../apps/web/use-cases/performances.md) and [send a message use case](../apps/web/use-cases/performances.md#use_case_send_message)
-
-### Construct
-
-The character shown with a performance's replies. The built-in constructs are Vellum and Lumen. A new quest gets Vellum, and keeps it. [Construct use cases](../apps/web/use-cases/constructs.md)
 
 ### Grimoire
 
@@ -183,6 +179,22 @@ The weighted sum of a user's events. Adding a list item earns 1 experience. Chec
 ### Circle
 
 The user's level determined by experience. Progress starts at Circle 1, titled Initiate. The **experience ring** shows progress from the current circle's threshold toward the next one. [Experience use case](../apps/web/use-cases/experience.md#use_case_experience)
+
+### Health
+
+A user's standing from keeping up their tasks, from 0 to 100. It starts full, when the user signs up or, for an account made before health, when health began. **Damage** lowers it and **healing** raises it, and it never goes below 0 or above 100, so healing at full health is lost. Reaching 0 changes nothing else. Like a streak, health is worked out on each read: nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+
+### Damage
+
+What a missed period of a recurring task costs: 2 health for each day, week or month, by its cadence, that ends without a check-off made in it. It lands at the midnight that ends the period, in the quest owner's time zone. A recurring task in an Active quest damages everyone the quest is open to, a member only for periods that end after they joined. A check-off made for an earlier period, from Home's Streaks, heals but doesn't undo that period's damage. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+
+### Healing
+
+What checking off a task gives the user who checked it off: 3 health for a one-off task or a recurring task checked off in its current period, and 2 for a recurring task checked off for an earlier period. Healing belongs to the check-off's event, so unchecking the task takes it back with the experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+
+### Activity Log
+
+The page under Home that lists, day by day in the user's time zone, every event and every damage since their health began, with what each did to their health and experience, and each day's health and experience at its start and end. Today also shows the damage still at stake at midnight. [Activity Log use case](../apps/web/use-cases/health.md#use_case_activity_log)
 
 ### Days signed in
 

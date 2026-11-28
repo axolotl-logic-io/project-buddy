@@ -2,16 +2,17 @@ import type { JSX, ReactNode } from "react";
 import { SAVED_THEME_SCRIPT, themeAttributes } from "@/themes/theme-choice.ts";
 import { THEME_FONT_VARIABLES } from "@/themes/theme-fonts.ts";
 import type { ThemeChoice } from "@/themes/themes.ts";
+import { FIRST_FRAME_CONTENT_ID } from "./first-frame.ts";
 import "./globals.css";
 
 // React reveals a streamed page no sooner than 300 ms after the browser's
 // first frame, to batch reveals. When the page follows the loading shell
 // within milliseconds, painting the shell first would hold the page back
-// that long. So the browser holds its first frame for an element the page
-// never has, which lasts until the first response has been parsed, reveal
-// scripts and all. The script lets the frame go then, before the browser
-// warns of the missing element, or after FIRST_FRAME_HOLD_MS, so a slower
-// response still shows the shell. A link added later can't hold a frame.
+// that long. The browser holds its first frame until it parses the page's
+// content marker, if it has one. The script also releases the frame when
+// the response has been parsed, reveal scripts and all, or after
+// FIRST_FRAME_HOLD_MS, so a slower response can still paint the shell.
+// A link added later can't hold a frame.
 const HOLD_ID = "first-frame-hold";
 const FIRST_FRAME_HOLD_MS = 200;
 const RELEASE_HOLD = `(function(){var h=document.getElementById("${HOLD_ID}");function go(){if(h)h.remove()}setTimeout(go,${FIRST_FRAME_HOLD_MS});document.addEventListener("readystatechange",go)})()`;
@@ -37,7 +38,7 @@ function SiteDocument({
         <script>{SAVED_THEME_SCRIPT}</script>
         <link
           blocking="render"
-          href={`#${HOLD_ID}-end`}
+          href={`#${FIRST_FRAME_CONTENT_ID}`}
           id={HOLD_ID}
           rel="expect"
         />

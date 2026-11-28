@@ -6,7 +6,6 @@ import type {
   signOutEverywhereAction,
 } from "@/app/(stream)/(site)/(workspace)/settings/actions.ts";
 import SettingsError from "@/app/(stream)/(site)/(workspace)/settings/error.tsx";
-import { SignOutButtons } from "@/app/(stream)/(site)/(workspace)/settings/sign-out-buttons.tsx";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 
 const actions = vi.hoisted(() => ({
@@ -14,17 +13,6 @@ const actions = vi.hoisted(() => ({
   signOutEverywhereAction: vi.fn<typeof signOutEverywhereAction>(),
 }));
 vi.mock("@/app/(stream)/(site)/(workspace)/settings/actions.ts", () => actions);
-// Resolves once she has signed out: the Server Action was called. It never
-// finishes, as the real one ends in a redirect.
-function signingOut(): Promise<void> {
-  const { promise, resolve } = Promise.withResolvers<void>();
-  actions.signOutAction.mockImplementation((): Promise<never> => {
-    resolve();
-    return new Promise<never>(() => undefined);
-  });
-  return promise;
-}
-
 const signOut = page.getByRole("button", {
   name: ACCOUNT_COPY.signOut,
   exact: true,
@@ -34,15 +22,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-test("signing out submits the action", async () => {
-  const signedOut = signingOut();
-  await render(<SignOutButtons />);
-  await signOut.click();
-  await signedOut;
-  expect(actions.signOutAction).toHaveBeenCalledOnce();
-});
-
-test("Settings keeps both sign-out actions when the page fails", async () => {
+test("Settings keeps both sign-out actions when the page fails", {
+  tags: ["feedback-recovery"],
+}, async () => {
   const retry = vi.fn<() => void>();
   await render(
     <SettingsError error={new Error("Balance unavailable")} retry={retry} />,

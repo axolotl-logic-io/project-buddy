@@ -6,12 +6,11 @@
 //    nothing to release.
 // 2. Waits for CI and Integration preview on integration's head, and stops if
 //    either fails.
-// 3. Sorts the new migrations, and stops on any the live build might not run
-//    with (see release-migrations.ts). Those releases go by hand.
+// 3. Lists the new migrations and flags changes that may break the old build.
 // 4. Opens the integration-to-main release PR, or updates the open one, and
 //    lists its changes and release checks.
 // 5. Waits for the PR's required checks, merges it, and follows the Release
-//    workflow, which builds, migrates, promotes and smoke-tests production.
+//    workflow, which closes production for migration and verification.
 //
 // `mise run deploy --dry-run` stops after step 3 and prints the PR it would open.
 // Needs `gh auth login` with rights to merge into main.
@@ -148,25 +147,15 @@ function newMigrations(): Migration[] {
 
 function migrationLines(migrations: readonly Migration[]): string[] {
   const classified = classifyMigrations(migrations);
-  const unsafe = classified.filter((migration) => migration.needsReview.length);
-  if (unsafe.length > 0) {
-    const listed = unsafe
-      .map(
-        (migration) =>
-          `${migration.name}:\n${migration.needsReview.map((s) => `  ${s}`).join("\n")}`,
-      )
-      .join("\n");
-    throw new Stop(
-      `These statements might not work with the live build, so release them by hand:\n${listed}`,
-    );
-  }
   if (classified.length === 0) {
     return ["- Migrations: none."];
   }
-  return classified.map(
-    (migration) =>
-      `- Migration \`${migration.name}\` is additive and works with the live build: it ${migration.additive.join(", ")}.`,
-  );
+  return classified.map((migration) => {
+    if (migration.needsReview.length > 0) {
+      return `- Migration \`${migration.name}\` may break the previous build. Review data changes and recovery before merging.`;
+    }
+    return `- Migration \`${migration.name}\` is additive: it ${migration.additive.join(", ")}.`;
+  });
 }
 
 // The release's changes: each first-parent commit on integration since main,

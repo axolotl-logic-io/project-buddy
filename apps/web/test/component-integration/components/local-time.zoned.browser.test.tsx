@@ -164,7 +164,9 @@ afterEach(() => {
 });
 
 describe("use_case_view_retirement", () => {
-  test(`the day a rite was forgotten shows on her day, in ${browserZone()}`, async () => {
+  test(`the day a rite was forgotten shows on her day, in ${browserZone()}`, {
+    tags: ["product-outcome"],
+  }, async () => {
     const hydration = serverRenderThenHydrate(
       <p>
         <CopyWithTime
@@ -188,7 +190,9 @@ describe("use_case_view_retirement", () => {
 // Times are set in the body face with tabular figures, so the
 // placeholder may differ from the local time by a word's width, such as
 // "AM" and "PM": a few pixels, never the room of a character more.
-test("hydrating a time keeps about its reserved width, in the body face", async () => {
+test("hydrating a time keeps about its reserved width, in the body face", {
+  tags: ["visual-pointer"],
+}, async () => {
   serverRenderThenHydrate(<LocalTime dateTime={INSTANT} detail="minute" />);
   await expect.element(page.getByText(zoneTimes().minute)).toBeVisible();
   const time = container?.querySelector("time");

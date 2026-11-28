@@ -23,19 +23,15 @@ interface Seed {
   readonly rite: string;
 }
 
-interface Destination {
+interface AuditPage {
   readonly path: string;
   readonly marker: Marker;
-}
-
-interface AuditPage extends Destination {
   readonly signedOut?: true;
   readonly ownContent?: true;
   readonly change: {
     readonly from: string;
     readonly panel?: true;
     readonly link: string;
-    readonly to?: Destination;
   };
   readonly dialog?: { readonly open: string; readonly name: string };
 }
@@ -123,18 +119,6 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
           .getByRole("textbox", { name: GRIMOIRE_COPY.name }),
       ownContent: true,
       change: { from: "/grimoire", link: seed.rite },
-    },
-    construct: {
-      path: "/constructs/vellum",
-      marker: mainText("Visuals"),
-      // There is no link to the construct page. Measure its link back to
-      // Home, in the site panel, as a phone's trail shows only Quests.
-      change: {
-        from: "/constructs/vellum",
-        panel: true,
-        link: "Home",
-        to: home,
-      },
     },
     timer: {
       path: "/timer",

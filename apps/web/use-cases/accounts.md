@@ -91,7 +91,7 @@ Two users each see only the quests open to them, their own and those they are an
 
 ## use_case_set_name
 
-The user tells the construct what to call them, so a rite reply that says `{user}` uses their name.
+The user tells the site what to call them, so a rite reply that says `{user}` uses their name.
 
 - **Prerequisites:** `use_case_sign_in_by_link`.
 - **Steps:**

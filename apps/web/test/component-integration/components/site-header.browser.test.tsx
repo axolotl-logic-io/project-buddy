@@ -144,7 +144,7 @@ describe("use_case_use_on_phone", () => {
   for (const screen of SCREENS) {
     describe(`the signed-in header on ${screen.name}`, () => {
       for (const theme of THEME_IDS) {
-        test(`in ${theme}`, async () => {
+        test(`in ${theme}`, { tags: ["discoverability"] }, async () => {
           applyTheme(theme);
           await setViewport(screen.viewport);
           await renderSignedIn();
@@ -206,6 +206,7 @@ describe("use_case_use_on_phone", () => {
 
 test.each(SCREENS)(
   "Quests is reached through the site panel on $name",
+  { tags: ["navigation-context"] },
   async (screen) => {
     await setViewport(screen.viewport);
     await renderSignedIn();
@@ -222,7 +223,9 @@ test.each(SCREENS)(
 );
 
 describe("the site panel", () => {
-  test("groups Home, Quests and Grimoire apart from Profile and Settings, above the appearance choices and Credits", async () => {
+  test("groups Home, Quests and Grimoire apart from Profile and Settings, above the appearance choices and Credits", {
+    tags: ["discoverability"],
+  }, async () => {
     await renderSignedIn();
     await openPanel();
 
@@ -240,7 +243,9 @@ describe("the site panel", () => {
     ).toBe(CREDITS_COPY.panelLink);
   });
 
-  test("its links are in the page while it is closed, for the first HTML", async () => {
+  test("its links are in the page while it is closed, for the first HTML", {
+    tags: ["discoverability"],
+  }, async () => {
     await renderSignedIn();
 
     expect(panelButton().element()).toHaveAttribute("aria-expanded", "false");
@@ -250,7 +255,9 @@ describe("the site panel", () => {
     expect(page.getByRole("dialog").query()).toBeNull();
   });
 
-  test("on a phone, opens as a drawer from the keyboard, and Escape closes it and returns focus to its button", async () => {
+  test("on a phone, opens as a drawer from the keyboard, and Escape closes it and returns focus to its button", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     await setViewport(PHONE_VIEWPORT);
     await renderSignedIn();
     panelButton().element().focus();
@@ -270,7 +277,9 @@ describe("the site panel", () => {
   });
 
   for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
-    test(`its close button closes it and returns focus to its button at ${viewport.width} px`, async () => {
+    test(`its close button closes it and returns focus to its button at ${viewport.width} px`, {
+      tags: ["keyboard-focus"],
+    }, async () => {
       await setViewport(viewport);
       await renderSignedIn();
       await openPanel();
@@ -285,7 +294,9 @@ describe("the site panel", () => {
   }
 
   for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
-    test(`following its link to the current page closes it at ${viewport.width} px`, async () => {
+    test(`following its link to the current page closes it at ${viewport.width} px`, {
+      tags: ["navigation-context"],
+    }, async () => {
       await setViewport(viewport);
       usePathname.mockReturnValue("/quests");
       await renderSignedIn();
@@ -305,7 +316,9 @@ describe("the site panel", () => {
         .toHaveAttribute("aria-expanded", "false");
     });
 
-    test(`navigation closes it at ${viewport.width} px`, async () => {
+    test(`navigation closes it at ${viewport.width} px`, {
+      tags: ["navigation-context"],
+    }, async () => {
       await setViewport(viewport);
       usePathname.mockReturnValue("/grimoire");
       const screen = await render(signedInFrame());
@@ -339,7 +352,9 @@ describe("the site panel", () => {
     });
   }
 
-  test("on a wide screen, following its link to another page keeps it docked until that page shows", async () => {
+  test("on a wide screen, following its link to another page keeps it docked until that page shows", {
+    tags: ["navigation-context"],
+  }, async () => {
     await setViewport(LAPTOP_VIEWPORT);
     usePathname.mockReturnValue("/grimoire");
     const screen = await render(signedInFrame());
@@ -362,7 +377,9 @@ describe("the site panel", () => {
       .toHaveAttribute("aria-expanded", "false");
   });
 
-  test("leaves the page beside its drawer undimmed", async () => {
+  test("leaves the page beside its drawer undimmed", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(PHONE_VIEWPORT);
     await renderSignedIn();
     await openPanel();
@@ -373,7 +390,9 @@ describe("the site panel", () => {
     );
   });
 
-  test("on a wide screen, docks over the page, which keeps its size and flow", async () => {
+  test("on a wide screen, docks over the page, which keeps its size and flow", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(LAPTOP_VIEWPORT);
     await render(signedInFrame());
     // Where the page's content starts, and how wide it is.
@@ -406,7 +425,9 @@ describe("the site panel", () => {
     await expect.element(sitePanel()).toBeVisible();
   });
 
-  test("offers a visitor the appearance choices and Credits", async () => {
+  test("offers a visitor the appearance choices and Credits", {
+    tags: ["discoverability"],
+  }, async () => {
     await render(<PageHeader />);
     await openPanel();
 
@@ -452,6 +473,7 @@ describe("the trail band", () => {
     ),
   )(
     "keeps the main origin and header footprint from Quests to Settings at $viewport.width px in $mode",
+    { tags: ["visual-pointer"] },
     async ({ viewport, mode }) => {
       applyTheme("parchment", mode);
       signInAs(SIGNED_IN_USER);
@@ -516,7 +538,9 @@ describe("the trail band", () => {
     },
   );
 
-  test("leads the parent links into the page's one heading", async () => {
+  test("leads the parent links into the page's one heading", {
+    tags: ["discoverability"],
+  }, async () => {
     applyTheme("parchment");
     await setViewport(LAPTOP_VIEWPORT);
     await render(
@@ -557,7 +581,9 @@ describe("the trail band", () => {
     }
   });
 
-  test("stays pinned while the page scrolls", async () => {
+  test("stays pinned while the page scrolls", {
+    tags: ["visual-pointer"],
+  }, async () => {
     applyTheme("parchment");
     await setViewport(IPHONE_15_VIEWPORT);
     await render(
@@ -598,7 +624,9 @@ describe("the trail band", () => {
   });
 
   for (const mode of ["light", "dark"]) {
-    test(`long names shorten the parents, keep the heading's words and fit 320 px in ${mode}`, async () => {
+    test(`long names shorten the parents, keep the heading's words and fit 320 px in ${mode}`, {
+      tags: ["visual-pointer"],
+    }, async () => {
       applyTheme("parchment", mode);
       await setViewport(NARROWEST_VIEWPORT);
       const screen = await render(
@@ -665,7 +693,9 @@ describe("the trail band", () => {
     });
   }
 
-  test("keeps the Quests link in deeper trails wider than a phone", async () => {
+  test("keeps the Quests link in deeper trails wider than a phone", {
+    tags: ["discoverability"],
+  }, async () => {
     await setViewport({ width: 544, height: 720 });
     await render(
       bandedHeader([

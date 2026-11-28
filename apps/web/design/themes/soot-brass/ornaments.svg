@@ -81,14 +81,6 @@
     <path data-ink="accent" d="M3.1 32L5.5 30.1L7.9 32L5.5 33.9Z" fill="#000"/>
   </symbol>
 
-  <!-- Construct portrait frame: a bezel with chapter lozenges. -->
-  <symbol id="orn-portrait" viewBox="0 0 100 100">
-    <path d="M1 1H99V99H1Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3"/>
-    <path d="M3.3 3.3H96.7V96.7H3.3Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.6"/>
-    <path d="M2.1 0.2L4 2.1L2.1 4L0.2 2.1ZM97.9 0.2L99.8 2.1L97.9 4L96 2.1ZM2.1 96L4 97.9L2.1 99.8L0.2 97.9ZM97.9 96L99.8 97.9L97.9 99.8L96 97.9Z" fill="#000"/>
-    <path data-ink="accent" d="M50 0.2L53.4 2.1L50 4L46.6 2.1ZM50 96L53.4 97.9L50 99.8L46.6 97.9ZM2.1 46.6L4 50L2.1 53.4L0.2 50ZM97.9 46.6L99.8 50L97.9 53.4L96 50Z" fill="#000"/>
-  </symbol>
-
   <!-- A list item's marker: the chapter lozenge. -->
   <symbol id="orn-bullet" viewBox="0 0 8 8">
     <path d="M4 0.4L6.6 4L4 7.6L1.4 4Z" fill="#000"/>

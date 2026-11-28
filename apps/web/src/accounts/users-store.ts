@@ -30,7 +30,7 @@ interface User {
   readonly role: "user" | "admin";
   // Only sessions signed at this epoch are signed in.
   readonly sessionEpoch: number;
-  // What they asked the construct to call them (src/accounts/user-name.ts),
+  // What rite replies call them (src/accounts/user-name.ts),
   // or undefined if they have given no name.
   readonly name: string | undefined;
   readonly accountState: AccountState;
@@ -39,8 +39,8 @@ interface User {
   readonly timeZone: string;
 }
 
-// What a user gives to complete sign-up: the name for the construct to call
-// them and their time zone.
+// What a user gives to complete sign-up: the name for rite replies to call
+// them by and their time zone.
 interface SignUpDetails {
   readonly name: string;
   readonly timeZone: string;

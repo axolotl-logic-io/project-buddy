@@ -1,0 +1,8 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsDirective() as $directive where {
+  $directive <: `"use client";`,
+  not $directive <: within JsFunctionBody(),
+  register_diagnostic(span=$directive, message="Keep pages and layouts as Server Components. Move client behavior into a child component.")
+}

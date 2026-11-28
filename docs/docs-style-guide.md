@@ -4,7 +4,7 @@ Based on the [Google developer documentation style guide](https://developers.goo
 
 ## Voice and tone
 - Write plainly and directly, in a friendly tone. Don't use slang, clichés, idioms, or culturally specific references.
-- Use active voice and make clear who or what acts: Axlog, a teammate, the pipeline, a GitHub Action, or the reader.
+- Use active voice and name who or what acts, such as the site, a GitHub Action, or the reader.
 
 ## Content
 - Give each paragraph one idea. Keep sentences short, and split any paragraph longer than about five sentences.
@@ -12,7 +12,7 @@ Based on the [Google developer documentation style guide](https://developers.goo
 - Define jargon and abbreviations the first time you use them, or link to a definition. Write around team slang when you can.
 
 ## Structure
-- Use a noun phrase for a concept heading (_Fixer statuses_) and a bare verb for a task heading (_Rerun a blocked task_). Don't use _-ing_ headings. Only use "the" in a header when it clarifies an ambiguous count.
+- Use a noun phrase for a concept heading (_Quest invitations_) and a bare verb for a task heading (_Accept a quest invitation_). Don't use _-ing_ headings. Only use "the" in a header when it clarifies an ambiguous count.
 - Keep list items parallel in grammar. Make each procedure step one action, and mark optional steps _Optional:_.
 - Use few notices. Write the point in body text first, and add a **Note:** or **Warning:** only when readers would miss it otherwise.
 
