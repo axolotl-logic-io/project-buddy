@@ -111,6 +111,8 @@ function renderSignedIn(): ReturnType<typeof render> {
 
 // The page under the header, in signedInFrame.
 const PAGE_TEXT = "The page";
+// How far beside the panel, in pixels, a click lands.
+const BESIDE = 20;
 
 // The signed-in header over a page, as the root layout renders them.
 function signedInFrame(): JSX.Element {
@@ -352,30 +354,46 @@ describe("the site panel", () => {
     });
   }
 
-  test("on a wide screen, following its link to another page keeps it docked until that page shows", {
-    tags: ["navigation-context"],
-  }, async () => {
-    await setViewport(LAPTOP_VIEWPORT);
-    usePathname.mockReturnValue("/grimoire");
-    const screen = await render(signedInFrame());
-    await openPanel();
-    globalThis.addEventListener("click", stayOnThisPage);
-    try {
-      await sitePanel()
-        .getByRole("link", { name: QUESTS_COPY.headerLink })
-        .click();
-    } finally {
-      globalThis.removeEventListener("click", stayOnThisPage);
-    }
-    // The page header stays put until the page changes with it.
-    await expect.element(sitePanel()).toBeVisible();
+  for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
+    test(`following its link to another page closes it at once at ${viewport.width} px`, {
+      tags: ["navigation-context"],
+    }, async () => {
+      await setViewport(viewport);
+      usePathname.mockReturnValue("/grimoire");
+      await renderSignedIn();
+      await openPanel();
+      globalThis.addEventListener("click", stayOnThisPage);
+      try {
+        await sitePanel()
+          .getByRole("link", { name: QUESTS_COPY.headerLink })
+          .click();
+      } finally {
+        globalThis.removeEventListener("click", stayOnThisPage);
+      }
 
-    usePathname.mockReturnValue("/quests");
-    await screen.rerender(signedInFrame());
-    await expect
-      .element(panelButton())
-      .toHaveAttribute("aria-expanded", "false");
-  });
+      await expect
+        .element(panelButton())
+        .toHaveAttribute("aria-expanded", "false");
+    });
+
+    test(`a click beside it closes it at ${viewport.width} px`, {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await setViewport(viewport);
+      await renderSignedIn();
+      await openPanel();
+      const panel = sitePanel().element().getBoundingClientRect();
+      // The page lies under the drawer's backdrop, so the click is forced.
+      await userEvent.click(page.elementLocator(document.documentElement), {
+        force: true,
+        position: { x: panel.right + BESIDE, y: panel.top + BESIDE },
+      });
+
+      await expect
+        .element(panelButton())
+        .toHaveAttribute("aria-expanded", "false");
+    });
+  }
 
   test("leaves the page beside its drawer undimmed", {
     tags: ["visual-pointer"],
@@ -419,10 +437,6 @@ describe("the site panel", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       LAPTOP_VIEWPORT.width,
     );
-
-    // A click on the page leaves it open.
-    await page.getByText(PAGE_TEXT).click();
-    await expect.element(sitePanel()).toBeVisible();
   });
 
   test("offers a visitor the appearance choices and Credits", {

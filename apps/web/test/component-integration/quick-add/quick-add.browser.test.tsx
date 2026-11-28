@@ -15,6 +15,7 @@ import {
 } from "@/lists/quick-add-actions.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { SITE_COPY } from "@/ui/copy/site.ts";
 import { tabForward } from "../../support/keyboard-test-kit.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 import {
@@ -147,6 +148,43 @@ describe("use_case_quick_add", () => {
     await userEvent.keyboard("{Escape}");
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(panelButton()).toHaveFocus();
+  });
+
+  test("Quick Add opens whole once the quests load, with the item busy and the trail band's animation running meanwhile", {
+    tags: ["product-outcome"],
+  }, async () => {
+    let offer: (quests: QuickAddQuest[]) => void = () => undefined;
+    vi.mocked(listQuickAddQuests).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          offer = resolve;
+        }),
+    );
+    await openQuickAdd();
+
+    const item = sitePanel().getByRole("button", {
+      name: QUICK_ADD_COPY.panelItem,
+      exact: true,
+    });
+    await expect.element(item).toHaveAttribute("aria-busy", "true");
+    // The band animates, but doesn't say a page is loading.
+    const band = page.getByRole("region", { name: SITE_COPY.breadcrumbs });
+    await expect.element(band).toHaveAttribute("data-loading");
+    await expect.element(band).not.toHaveAttribute("aria-busy");
+    const bandElement = band.element();
+    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
+    await expect.element(dialog).not.toBeInTheDocument();
+
+    offer([OTHER_QUEST]);
+    await expect
+      .element(dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }))
+      .toBeVisible();
+    await expect.element(sitePanel()).not.toBeInTheDocument();
+    // Quick Add hides the band from assistive technology, so it is held
+    // from before it opened.
+    await expect
+      .poll(() => bandElement.hasAttribute("data-loading"))
+      .toBe(false);
   });
 
   test("in the site panel docked beside the page, Quick Add leaves the panel open and returns focus to itself", {

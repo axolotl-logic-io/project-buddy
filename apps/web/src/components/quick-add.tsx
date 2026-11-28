@@ -167,15 +167,17 @@ function QuickAddForm({
   );
 }
 
-// The site panel's Quick Add item and its dialog. Choosing the item closes
-// the panel's drawer and opens a modal dialog with a choice of the user's
-// Active quests and the text to add. Saving clears the text and
-// keeps the quest chosen, ready for the next one. Closing the dialog returns
-// focus to the panel's button, or to Quick Add in a docked panel. Saving
-// makes no model request.
+// The site panel's Quick Add item and its dialog. Choosing the item loads the
+// user's Active quests while the item shows it is busy, then closes the
+// panel's drawer and opens a modal dialog, whole, with a choice of those
+// quests and the text to add. Saving clears the text and keeps the quest
+// chosen, ready for the next one. Closing the dialog returns focus to the
+// panel's button, or to Quick Add in a docked panel. Saving makes no model
+// request.
 function QuickAdd(): JSX.Element {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState<boolean>(false);
   const [quests, setQuests] = useState<readonly QuickAddQuest[] | undefined>();
   const [questId, setQuestId] = useState("");
   const [failure, setFailure] = useState<string | undefined>();
@@ -184,28 +186,44 @@ function QuickAdd(): JSX.Element {
 
   const openDialog = useCallback(
     (event: MouseEvent<HTMLButtonElement>): void => {
-      // Closing the site panel's drawer gives focus back to its button,
-      // where closing this dialog returns it. A docked panel stays open,
-      // and focus returns to Quick Add, which a click doesn't focus in
-      // Safari.
-      returnFocusRef.current = event.currentTarget;
-      if (closePanelAround(event)) {
-        const { activeElement } = document;
-        if (activeElement instanceof HTMLElement) {
-          returnFocusRef.current = activeElement;
-        }
+      if (loading) {
+        return;
       }
-      setQuests(undefined);
-      setFailure(undefined);
-      setOpen(true);
-      listQuickAddQuests()
-        .then((offered) => {
-          setQuests(offered);
+      const item = event.currentTarget;
+      function show(
+        offered: readonly QuickAddQuest[] | undefined,
+        problem: string | undefined,
+      ): void {
+        setLoading(false);
+        // Closing the drawer while the quests load leaves Quick Add shut.
+        const drawer = item.closest("dialog");
+        if (drawer !== null && !drawer.open) {
+          return;
+        }
+        // Closing the site panel's drawer gives focus back to its button,
+        // where closing this dialog returns it. A docked panel stays open,
+        // and focus returns to Quick Add, which a click doesn't focus in
+        // Safari.
+        returnFocusRef.current = item;
+        if (closePanelAround(item)) {
+          const { activeElement } = document;
+          if (activeElement instanceof HTMLElement) {
+            returnFocusRef.current = activeElement;
+          }
+        }
+        setQuests(offered);
+        if (offered !== undefined) {
           setQuestId(chosenQuest(offered, pathname));
-        })
-        .catch(() => setFailure(QUICK_ADD_COPY.failed));
+        }
+        setFailure(problem);
+        setOpen(true);
+      }
+      setLoading(true);
+      listQuickAddQuests()
+        .then((offered) => show(offered, undefined))
+        .catch(() => show(undefined, QUICK_ADD_COPY.failed));
     },
-    [pathname],
+    [loading, pathname],
   );
   const restoreFocus = useCallback((event: Event): void => {
     event.preventDefault();
@@ -215,7 +233,11 @@ function QuickAdd(): JSX.Element {
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Button className="w-full justify-start" onClick={openDialog}>
+      <Button
+        aria-busy={loading}
+        className="w-full justify-start"
+        onClick={openDialog}
+      >
         <Icon name="plus" />
         {QUICK_ADD_COPY.panelItem}
       </Button>
@@ -243,9 +265,6 @@ function QuickAdd(): JSX.Element {
           <p className="text-muted" id={introId}>
             {QUICK_ADD_COPY.intro}
           </p>
-          {quests === undefined && failure === undefined && (
-            <p className="text-muted">{QUICK_ADD_COPY.loading}</p>
-          )}
           {quests?.length === 0 && (
             <Notice>
               {QUICK_ADD_COPY.noQuests}{" "}

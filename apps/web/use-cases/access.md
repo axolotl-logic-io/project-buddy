@@ -63,7 +63,7 @@ The user follows a link between the sign-in and sign-up pages.
 - **Steps:**
   - The user follows the link to sign up.
   - The user goes Back, then Forward.
-- **Outcome:** during a page change, the current page stays visible. The trail band shows an indicator and announces “Loading page…” until the new page or its error is ready. Then the new content replaces the old content in one step. Back and Forward behave the same way. The indicator stays still when the user prefers reduced motion.
+- **Outcome:** during a page change, the current page stays visible. The trail band shows an indicator and announces “Loading page…” until the new page or its error is ready. Then the new content replaces the old content in one step. Back and Forward behave the same way. The same indicator runs whenever anything else on the page is loading, such as a busy button, without announcing a page. The indicator stays still when the user prefers reduced motion.
 - **Next:**
   - [`use_case_sign_up`](accounts.md#use_case_sign_up): verify the user's email and create an account.
 
