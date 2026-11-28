@@ -1,0 +1,14 @@
+engine biome(1.0)
+language css
+
+or {
+  CssGenericProperty(name=$property) where {
+    $property <: r"(?i)^accent-color$"
+  },
+  CssPseudoElementSelector(element=CssPseudoElementIdentifier(name=$element)) where {
+    $element <: r"(?i)^selection$"
+  },
+  CssFunction(name=$function) where { $function <: r"(?i)^light-dark$" }
+} as $syntax where {
+  register_diagnostic(span=$syntax, message="Use semantic appearance tokens instead of accent-color, ::selection, or light-dark().")
+}

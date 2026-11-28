@@ -34,9 +34,9 @@ description = "Build every app"
 run = "mise run '//apps/...:build'"
 
 [tasks.lint]
-description = "Biome and the type check, for the repository's scripts and in every app"
+description = "Check repository scripts, workspace manifests, and every app"
 run = [
-  "biome check --error-on-warnings scripts/ops",
+  "biome check --error-on-warnings scripts/ops lint package.json apps/*/package.json",
   "mise run '//apps/...:lint'",
 ]
 
