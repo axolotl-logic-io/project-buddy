@@ -354,6 +354,48 @@ describe("the site panel", () => {
     });
   }
 
+  test("on a wide screen, the breadcrumbs keep the room of a panel closed by its link until that page shows", {
+    tags: ["navigation-context"],
+  }, async () => {
+    await setViewport(LAPTOP_VIEWPORT);
+    usePathname.mockReturnValue("/grimoire");
+    function framed(label: string): JSX.Element {
+      return (
+        <PageHeader
+          panel={<SitePanel links={<AccountLinks />} />}
+          trail={<TrailBand items={[{ label }]} />}
+        />
+      );
+    }
+    const screen = await render(framed(GRIMOIRE_COPY.heading));
+    await openPanel();
+    // Where the breadcrumbs start, past the docked panel or not.
+    function trailStart(): string {
+      const trail = document.querySelector(".trail-content");
+      if (trail === null) {
+        return "";
+      }
+      return getComputedStyle(trail).marginInlineStart;
+    }
+    const docked = trailStart();
+    globalThis.addEventListener("click", stayOnThisPage);
+    try {
+      await sitePanel()
+        .getByRole("link", { name: QUESTS_COPY.headerLink })
+        .click();
+    } finally {
+      globalThis.removeEventListener("click", stayOnThisPage);
+    }
+    await expect
+      .element(panelButton())
+      .toHaveAttribute("aria-expanded", "false");
+    expect(trailStart(), "the breadcrumbs stay put").toBe(docked);
+
+    usePathname.mockReturnValue("/quests");
+    await screen.rerender(framed(QUESTS_COPY.heading));
+    await expect.poll(trailStart).not.toBe(docked);
+  });
+
   for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
     test(`following its link to another page closes it at once at ${viewport.width} px`, {
       tags: ["navigation-context"],

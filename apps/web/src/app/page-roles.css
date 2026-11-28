@@ -800,8 +800,10 @@
 
   /* Docked panels cover the row's ends, not its breadcrumb actions. */
   @media (width >= 64rem) {
-    .trail-band:has(.site-panel:where(:not(.timer-panel))[open])
-      .trail-content {
+    /* A panel leaving for a link keeps the room until that page shows. */
+    .trail-band:has(
+        .site-panel:where(:not(.timer-panel)):is([open], [data-leaving])
+      ) .trail-content {
       margin-inline-start: calc(var(--site-panel-width) + var(--header-gutter));
     }
 

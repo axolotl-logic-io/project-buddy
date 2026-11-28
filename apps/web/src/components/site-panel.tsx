@@ -10,6 +10,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -67,11 +68,24 @@ function followsHere(event: MouseEvent<HTMLAnchorElement>): boolean {
   );
 }
 
+// A docked site panel closing for a link to another page keeps the
+// breadcrumbs' room until that page shows (page-roles.css), so the page
+// header doesn't move before the page does. SidePanel clears it then.
+function keepRoomFor(link: HTMLAnchorElement, dialog: HTMLDialogElement): void {
+  const { pathname, search } = globalThis.location;
+  if (`${link.pathname}${link.search}` !== `${pathname}${search}`) {
+    dialog.setAttribute("data-leaving", "");
+  }
+}
+
 // Closes the panel when followed, even to the page already shown.
 function closeOnFollow(event: MouseEvent<HTMLAnchorElement>): void {
-  if (followsHere(event)) {
-    event.currentTarget.closest("dialog")?.close();
+  const dialog = event.currentTarget.closest("dialog");
+  if (dialog === null || !followsHere(event)) {
+    return;
   }
+  keepRoomFor(event.currentTarget, dialog);
+  dialog.close();
 }
 
 function PanelLink({
@@ -196,6 +210,13 @@ function SidePanel({
     setPanelLocation(location);
     setOpen(false);
   }
+  // The page a link led to shows, so the breadcrumbs take back the room a
+  // leaving panel kept.
+  useLayoutEffect(() => {
+    if (location !== undefined) {
+      dialogRef.current?.removeAttribute("data-leaving");
+    }
+  }, [location]);
   let panelOpen: boolean = open;
   if (wide && storageKey !== undefined) {
     panelOpen = docked;
@@ -250,6 +271,7 @@ function SidePanel({
   // where a click doesn't focus a button, as in Safari.
   const toggle = useCallback((): void => {
     toggleRef.current?.focus({ preventScroll: true });
+    dialogRef.current?.removeAttribute("data-leaving");
     slideFromNow(dialogRef.current);
     if (wide && storageKey !== undefined) {
       setDocked(storageKey, !docked);
@@ -266,7 +288,8 @@ function SidePanel({
     }
   }, [storageKey, wide]);
   // A click beside the docked site panel closes it, unless a dialog is in
-  // front. The browser closes the drawer itself (closedby).
+  // front; a click on a link keeps the breadcrumbs' room for its page. The
+  // browser closes the drawer itself (closedby).
   useEffect(() => {
     if (!(panelOpen && wide && storageKey === undefined)) {
       return;
@@ -279,6 +302,21 @@ function SidePanel({
         document.querySelector(DIALOG_IN_FRONT) !== null
       ) {
         return;
+      }
+      const link = target.parentElement?.closest("a[href]");
+      const plain = !(
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      );
+      if (
+        plain &&
+        link instanceof HTMLAnchorElement &&
+        dialogRef.current !== null
+      ) {
+        keepRoomFor(link, dialogRef.current);
       }
       close();
     }
