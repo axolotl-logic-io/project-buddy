@@ -1,12 +1,10 @@
-// Sorts a release's new migrations by whether the build that is live can run
-// on the schema they leave. The release workflow migrates while the old
-// build still serves production.
+// Classifies a release's migrations for the recovery review in its PR.
 //
 // A statement is additive when the live build can't notice it: a new table,
 // type, sequence or enum value, a nullable or defaulted column, a plain
 // index, or a unique index or foreign key on a table the same release makes.
 // Anything else, such as a drop, a rename, a type change or a new NOT NULL,
-// needs a person: `mise run deploy` stops and lists it.
+// may require a fix forward or database recovery before the old build can run.
 
 const BREAKPOINT = "--> statement-breakpoint";
 const TRAILING_SEMICOLON = /;$/u;

@@ -1,9 +1,9 @@
-# Releases each main push: build without going live, migrate, promote, and
-# smoke-test. Vercel Git deployments stay disabled to avoid duplicate releases.
+# Releases each main push: build, close production, migrate, promote, verify,
+# and reopen. Vercel Git deployments stay disabled to avoid duplicate releases.
 #
-# Needs the repo secrets VERCEL_TOKEN and PRODUCTION_DATABASE_URL, and the
-# repo variables VERCEL_ORG_ID and VERCEL_PROJECT_ID. No step prints a
-# secret: keep `set -x` out of these scripts.
+# Needs VERCEL_TOKEN, PRODUCTION_DATABASE_URL and VERCEL_AUTOMATION_BYPASS_SECRET,
+# plus VERCEL_ORG_ID, VERCEL_PROJECT_ID, VERCEL_RELEASE_CONFIG_ID and
+# PRODUCTION_DATABASE_ISOLATED.
 name: Release
 
 on:
@@ -23,15 +23,16 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    # Keep this above the sum of the step limits below (45) plus setup and
+    # Keep this above the sum of the step limits below plus setup and
     # the report, so a slow step fails on its own limit and the failure
     # report still runs.
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       # The Vercel CLI links to the project through these two, and the REST
       # API scripts in .github/scripts name the team and project with them.
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_RELEASE_CONFIG_ID: ${{ vars.VERCEL_RELEASE_CONFIG_ID }}
       PRODUCTION_HOST: project-buddy-rust.vercel.app
     defaults:
       run:
@@ -43,6 +44,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.sha }}
+          # The first gated release compares its migrations with the live commit.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v5
         with:
@@ -103,17 +106,27 @@ jobs:
           fi
           echo "id=$(jq -r '.id' "$inspect_json")" >> "$GITHUB_OUTPUT"
 
-      # 2. Migrate while the previous build is still live. Migrations must
-      # keep its reads and writes working.
-      # If this fails, the new build never goes live.
+      - name: Show the upgrade page
+        id: close
+        timeout-minutes: 7
+        working-directory: .
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          PRODUCTION_DATABASE_ISOLATED: ${{ vars.PRODUCTION_DATABASE_ISOLATED }}
+          DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
+          DEPLOYMENT_ID: ${{ steps.build.outputs.id }}
+        run: bash .github/scripts/vercel-release-maintenance.sh close
+
       - name: Migrate
         id: migrate
+        if: steps.close.outputs.migrate == 'true'
         timeout-minutes: 5
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
         run: npx drizzle-kit migrate
 
-      # 3. Give the new build the production domain, then check that the
+      # Give the new build the production domain, then check that the
       # domain serves it. Promotes through Vercel's REST API, because
       # `vercel promote` answers "User not found" with this token (#239).
       - name: Go live
@@ -142,11 +155,37 @@ jobs:
           echo "::error::$PRODUCTION_HOST does not serve the new deployment"
           exit 1
 
-      # 4. Signed-out requests only: no database writes, no Claude calls.
+      - name: Allow release smoke checks
+        id: verify
+        timeout-minutes: 5
+        working-directory: .
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
+          DEPLOYMENT_ID: ${{ steps.build.outputs.id }}
+        run: bash .github/scripts/vercel-release-maintenance.sh verify
+
+      # Signed-out requests only: no database writes, no Claude calls.
       - name: Smoke test
         id: smoke
         timeout-minutes: 5
-        run: node scripts/release/smoke.ts "https://$PRODUCTION_HOST"
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: >-
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON
+          scripts/release/smoke.ts "https://$PRODUCTION_HOST" --release
+
+      - name: Reopen production
+        id: reopen
+        timeout-minutes: 5
+        working-directory: .
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
+          DEPLOYMENT_ID: ${{ steps.build.outputs.id }}
+        run: bash .github/scripts/vercel-release-maintenance.sh open
 
       # Open an issue for this commit, or comment on the one already open.
       - name: Report the failure
@@ -156,9 +195,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BUILD: ${{ steps.build.outcome }}
+          CLOSE: ${{ steps.close.outcome }}
           MIGRATE: ${{ steps.migrate.outcome }}
           PROMOTE: ${{ steps.promote.outcome }}
+          VERIFY: ${{ steps.verify.outcome }}
           SMOKE: ${{ steps.smoke.outcome }}
+          REOPEN: ${{ steps.reopen.outcome }}
           DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
           DEPLOYMENT_ID: ${{ steps.build.outputs.id }}
         run: |
@@ -170,24 +212,36 @@ jobs:
           verb_of() { if [ "$1" = cancelled ]; then echo "was cancelled"; else echo failed; fi; }
           if stopped "$BUILD"; then
             verb="$(verb_of "$BUILD")"
-            step="1. Build, not live (vercel deploy)"
-            state="Production is still on the previous build: nothing was migrated."
+            step="Build (vercel deploy)"
+            state="This run did not change the maintenance gate or migrate the database."
+          elif stopped "$CLOSE"; then
+            verb="$(verb_of "$CLOSE")"
+            step="Show the upgrade page"
+            state="This run did not migrate the database. Check the maintenance gate before serving traffic."
           elif stopped "$MIGRATE"; then
             verb="$(verb_of "$MIGRATE")"
-            step="2. Migrate (drizzle-kit migrate)"
-            state="Production is still on the previous build: the new build never went live. Check whether the migration was applied in part."
+            step="Migrate (drizzle-kit migrate)"
+            state="The maintenance gate stays closed. Check whether the migration was applied in part."
           elif stopped "$PROMOTE"; then
             verb="$(verb_of "$PROMOTE")"
-            step="3. Go live (promote through Vercel's REST API)"
-            state="**Production may be broken.** The database is migrated, but the promotion, or the check that https://$PRODUCTION_HOST serves the new build, failed, so the previous build may be serving the new schema. Someone must promote deployment ${DEPLOYMENT_URL:-unknown} (${DEPLOYMENT_ID:-unknown id}) now, with \`vercel promote ${DEPLOYMENT_URL:-<deployment>} --scope modest-progress\` under a personal login and then the smoke test, or fix forward."
+            step="Go live (promote through Vercel's REST API)"
+            state="The maintenance gate stays closed. Check the production assignment of deployment ${DEPLOYMENT_URL:-unknown} (${DEPLOYMENT_ID:-unknown id}) before retrying."
+          elif stopped "$VERIFY"; then
+            verb="$(verb_of "$VERIFY")"
+            step="Allow release smoke checks"
+            state="The maintenance gate stays closed to public requests. Check the gate and the promoted build."
           elif stopped "$SMOKE"; then
             verb="$(verb_of "$SMOKE")"
-            step="4. Smoke test"
-            state="The new build is live on https://$PRODUCTION_HOST but failed its smoke test."
+            step="Smoke test"
+            state="The new build failed its smoke test. The maintenance gate stays closed to public requests."
+          elif stopped "$REOPEN"; then
+            verb="$(verb_of "$REOPEN")"
+            step="Reopen production"
+            state="The new build passed its smoke test. Check whether the maintenance gate reopened."
           else
             verb=failed
             step="Setup (checkout, Node or npm ci)"
-            state="Production is still on the previous build: nothing was deployed or migrated."
+            state="This run did not change production."
           fi
           short_sha="${GITHUB_SHA::7}"
           title="Production release failed: $short_sha"
@@ -216,8 +270,6 @@ jobs:
               'map(select(.title == $title)) | .[0].number // empty')"
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body-file "$body"
-            report="#$existing"
           else
-            report="$(gh issue create --title "$title" --label ops \
-              --body-file "$body")"
+            gh issue create --title "$title" --label ops --body-file "$body"
           fi

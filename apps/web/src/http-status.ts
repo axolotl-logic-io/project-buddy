@@ -12,4 +12,5 @@ export const HTTP_STATUS = {
   conflict: 409,
   tooManyRequests: 429,
   internalServerError: 500,
+  serviceUnavailable: 503,
 } as const;
