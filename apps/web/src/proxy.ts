@@ -10,15 +10,7 @@ import {
   deliverPage,
 } from "@/page-delivery.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
-import {
-  APPEARANCE_PREFERENCE_PATH,
-  parseThemeChoiceCookie,
-  THEME_COOKIE_NAME,
-} from "@/themes/theme-choice.ts";
-import {
-  THEME_TYPEFACES,
-  TYPEFACE_FONT_URLS,
-} from "@/themes/theme-font-urls.ts";
+import { APPEARANCE_PREFERENCE_PATH } from "@/themes/theme-choice.ts";
 import { TIMER_PATH } from "@/timer/schedule.ts";
 
 // The pages anyone may open: signing in, signing up, and the link a
@@ -42,41 +34,11 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
-// The `Link` header value that preloads each font of the theme a theme
-// cookie's value saves; no cookie, or a bad one, is the default theme.
-function themeFontPreloadLinks(cookieValue: string | undefined): string {
-  const { theme } = parseThemeChoiceCookie(cookieValue);
-  return THEME_TYPEFACES[theme]
-    .flatMap((typeface) => {
-      const url = TYPEFACE_FONT_URLS[typeface];
-      if (url === undefined) {
-        return [];
-      }
-      return [`<${url}>; rel=preload; as=font; type="font/woff2"; crossorigin`];
-    })
-    .join(", ");
-}
-
-// Lets a page request through with its theme's font preload hints, after
-// any `Link` the response already has.
-function nextPage(request: NextRequest): Response {
-  const response = deliverPage(request);
-  response.headers.append(
-    "link",
-    themeFontPreloadLinks(request.cookies.get(THEME_COOKIE_NAME)?.value),
-  );
-  return response;
-}
-
 // Every other page and API route requires a session cookie that is signed
 // and unexpired. The proxy reads no database: whether the session's user
 // and epoch are still current is checked by src/auth/current-user.ts. Without
 // one, a page redirects to the sign-in page and an API route answers 401
 // with the signed-out case, which the client reports.
-//
-// Every page it lets through also gets a `Link` header that preloads the
-// fonts of the theme saved in the theme cookie (themeFontPreloadLinks), so
-// they start loading with the page (theme-font-urls.ts).
 export async function proxy(request: NextRequest): Promise<Response> {
   const { pathname } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
@@ -93,7 +55,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
     return NextResponse.next();
   }
   if (isPublicPath(pathname)) {
-    return nextPage(request);
+    return deliverPage(request);
   }
 
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -106,7 +68,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
     return NextResponse.next();
   }
   if (session !== undefined) {
-    return nextPage(request);
+    return deliverPage(request);
   }
 
   if (isApi) {
@@ -124,5 +86,3 @@ export const config = {
     "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|icons/|textures/).*)",
   ],
 };
-
-export { themeFontPreloadLinks };

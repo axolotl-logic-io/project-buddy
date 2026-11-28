@@ -19,13 +19,13 @@ import {
   signIn,
   signOut,
 } from "../test-database/session-test-kit.ts";
-import { fontPreloads, themeFontUrls } from "./font-preloads-test-kit.ts";
 
 vi.mock("next/font/local", () => ({
   default: (): { variable: string } => ({ variable: "" }),
 }));
 
 const SITE = "http://localhost";
+const FONT_PRELOAD = /(?:^|;)\s*as=font\b/u;
 
 // The proxy's response to a request for path from this browser, with its
 // cookies.
@@ -42,8 +42,8 @@ describe("use_case_choose_theme", () => {
       value: `parchment.${mode}`,
     });
 
-    expect(fontPreloads(await visit("/quests"))).toEqual(
-      themeFontUrls(DEFAULT_THEME_CHOICE.theme),
+    expect((await visit("/quests")).headers.get("link") ?? "").not.toMatch(
+      FONT_PRELOAD,
     );
 
     signOut();
@@ -59,8 +59,8 @@ describe("use_case_choose_theme", () => {
       `${SITE}/login`,
     );
     expect(await completePageHtml()).toContain(`data-mode="${mode}"`);
-    expect(fontPreloads(await visit("/login"))).toEqual(
-      themeFontUrls(DEFAULT_THEME_CHOICE.theme),
+    expect((await visit("/login")).headers.get("link") ?? "").not.toMatch(
+      FONT_PRELOAD,
     );
   });
 });

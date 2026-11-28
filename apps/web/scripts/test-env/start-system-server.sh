@@ -35,5 +35,4 @@ else
     printf '%s\n' "$commit" > "$stamp" || exit 1
   fi
 fi
-run "$system" node scripts/check-build-font-urls.ts
 exec next start --port "$1"

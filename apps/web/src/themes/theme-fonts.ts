@@ -4,9 +4,8 @@
 // beside it as OFL.txt. Each font sets a CSS variable on <html>, named
 // after the typeface rather than a theme, and a theme's CSS file points its
 // font tokens at the variables it uses. A browser downloads a font only once
-// the page uses it. next/font preloads no font (`preload: false`, checked by
-// theme-fonts.test.ts). The proxy sends preload hints for the saved
-// appearance using theme-font-urls.ts.
+// the page uses it. Preloads compete with the stylesheet on a cold load,
+// so next/font leaves them off (`preload: false`).
 import localFont from "next/font/local";
 
 const sourceSerif = localFont({
