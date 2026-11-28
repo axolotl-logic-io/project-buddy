@@ -88,8 +88,8 @@ describe("release configuration", () => {
     expect(stages).toEqual([
       "build",
       "close",
-      "migrate",
       "promote",
+      "migrate",
       "verify",
       "smoke",
       "reopen",
@@ -139,8 +139,8 @@ describe("release failure reports", () => {
     for (const id of [
       "build",
       "close",
-      "migrate",
       "promote",
+      "migrate",
       "verify",
       "smoke",
       "reopen",
