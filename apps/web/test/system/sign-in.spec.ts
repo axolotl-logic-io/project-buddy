@@ -78,36 +78,40 @@ test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
   });
 });
 
-for (const { name, javaScriptEnabled } of [
-  { name: "with JavaScript", javaScriptEnabled: true },
-  { name: "without JavaScript", javaScriptEnabled: false },
-]) {
-  test.describe(`Sign-in ${name}`, () => {
-    test.use({ javaScriptEnabled });
+test.describe("use_case_sign_in_by_link", () => {
+  for (const { name, javaScriptEnabled } of [
+    { name: "with JavaScript", javaScriptEnabled: true },
+    { name: "without JavaScript", javaScriptEnabled: false },
+  ]) {
+    test.describe(`Sign-in ${name}`, () => {
+      test.use({ javaScriptEnabled });
 
-    test("the emailed sign-in link includes the requested page", {
-      tag: "@product-outcome",
-    }, async ({ account, page }) => {
-      const destination = "/quests";
-      const query = new URLSearchParams({
-        [SIGN_IN_DESTINATION_PARAMETER]: destination,
+      test("the emailed sign-in link includes the requested page", {
+        tag: "@product-outcome",
+      }, async ({ account, page }) => {
+        const destination = "/quests";
+        const query = new URLSearchParams({
+          [SIGN_IN_DESTINATION_PARAMETER]: destination,
+        });
+        await page.goto(`${SIGN_IN_PATH}?${query}`);
+        const field = page.getByRole("textbox", {
+          name: LOGIN_COPY.emailLabel,
+        });
+        if (javaScriptEnabled) {
+          await fillWhenReady(field, account.email);
+        } else {
+          await field.fill(account.email);
+        }
+        await page.getByRole("button", { name: LOGIN_COPY.send }).click();
+        const [email] = await waitForEmailsTo(account.email, 1);
+        const link = new URL(signInLinkIn(email));
+        expect(link.searchParams.get(SIGN_IN_DESTINATION_PARAMETER)).toBe(
+          destination,
+        );
       });
-      await page.goto(`${SIGN_IN_PATH}?${query}`);
-      const field = page.getByRole("textbox", { name: LOGIN_COPY.emailLabel });
-      if (javaScriptEnabled) {
-        await fillWhenReady(field, account.email);
-      } else {
-        await field.fill(account.email);
-      }
-      await page.getByRole("button", { name: LOGIN_COPY.send }).click();
-      const [email] = await waitForEmailsTo(account.email, 1);
-      const link = new URL(signInLinkIn(email));
-      expect(link.searchParams.get(SIGN_IN_DESTINATION_PARAMETER)).toBe(
-        destination,
-      );
     });
-  });
-}
+  }
+});
 
 test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
   account,
