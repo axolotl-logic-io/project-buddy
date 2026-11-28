@@ -16,7 +16,6 @@ import {
 } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { getConstruct } from "@/constructs/index.ts";
 import { PERFORMANCE_ID } from "@/ids.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
@@ -39,7 +38,6 @@ vi.mock("next/navigation", () => import("./router-test-kit.ts"));
 
 const QUEST_ID = questIdFixture();
 const VIEWER = userIdFixture();
-const CONSTRUCT = getConstruct("lumen");
 const AUTHOR = "Robin";
 const TYPED = "I typed **this** myself";
 const RAW_MARKDOWN = /\*\*|^#|`/mu;
@@ -75,8 +73,7 @@ function box(locator: { element: () => Element }): DOMRect {
   return locator.element().getBoundingClientRect();
 }
 
-// The entry's text other than the message: its author, the construct's
-// name and the reply.
+// The entry's text other than the message: its author and the reply.
 function replyText(): string {
   return entry.element().textContent.replace(TYPED, "");
 }
@@ -90,7 +87,6 @@ async function openPerformance(
       performance,
       questId: QUEST_ID,
       viewer,
-      construct: CONSTRUCT,
       entries: [ENTRY],
       author: AUTHOR,
     }),
@@ -152,20 +148,19 @@ describe("use_case_read_formatted_reply", () => {
   });
 
   for (const viewport of [LAPTOP_VIEWPORT, NARROWEST_VIEWPORT]) {
-    test(`at ${viewport.width} px, names come before performanceMessages, the portrait above the reply, and the composer's targets are usable`, async () => {
+    test(`at ${viewport.width} px, names come before messages, the reply follows with no head, and the composer's targets are usable`, async () => {
       await setViewport(viewport);
       await openPerformance();
       await expect.poll(codeColorCount, CODE_COLORED).toBeGreaterThan(1);
       const name = entry.getByText(AUTHOR, { exact: true });
       const typed = entry.getByText(TYPED, { exact: true });
       expect(box(name).bottom).toBeLessThanOrEqual(box(typed).top);
-      const portrait = entry.getByRole("img", { name: CONSTRUCT.name });
-      expect(box(typed).bottom).toBeLessThanOrEqual(box(portrait).top);
-      expect(box(portrait).bottom).toBeLessThanOrEqual(
+      expect(box(typed).bottom).toBeLessThanOrEqual(
         box(entry.getByRole("heading", { level: 4 })).top,
       );
-      // The reply's text starts where the message's does, not indented
-      // past the portrait.
+      // The reply has no head: no picture and no name over it.
+      expect(entry.getByRole("img").elements()).toEqual([]);
+      // The reply's text starts where the message's does.
       expect(
         box(entry.getByRole("paragraph").filter({ hasText: "hard edge" })).left,
       ).toBe(box(typed).left);

@@ -15,8 +15,8 @@ import { createQuest, listQuests } from "@/quests/store.ts";
 
 const LIST_QUERY = z.object({ status: QUEST_STATUS.optional() });
 
-// A start: the quest's name, and optionally the user's Why, which its
-// construct reads as the quest's starting context.
+// A start: the quest's name, and optionally the user's Why, saved as the
+// quest's starting context.
 const START_BODY = z.object({
   name: QUEST_NAME,
   why: z.string().trim().default(""),

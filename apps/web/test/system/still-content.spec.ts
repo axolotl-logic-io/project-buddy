@@ -238,7 +238,7 @@ test.describe("use_case_content_stays_still", () => {
         }) => {
           const seed = await seedPages(testData);
           const { [name]: target } = auditPages(seed);
-          const { from, panel, link, to } = target.change;
+          const { from, panel, link } = target.change;
           await logIn(page, account);
           await page.goto(from);
           if (panel === true) {
@@ -256,14 +256,13 @@ test.describe("use_case_content_stays_still", () => {
               );
             });
           }
-          const destination = to ?? target;
 
           expect(
             await shiftsOf(
               page,
               page.getByRole("link", { name: link, exact: true }).first(),
               async () => {
-                await expect(destination.marker(page)).toBeVisible();
+                await expect(target.marker(page)).toBeVisible();
               },
             ),
           ).toStrictEqual([]);

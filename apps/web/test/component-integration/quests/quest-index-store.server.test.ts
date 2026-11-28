@@ -165,7 +165,7 @@ describe("use_case_life", () => {
 });
 
 describe("use_case_view_quests", () => {
-  test("lists each quest with its open tasks, newest activity first", async () => {
+  test("lists each quest with its open tasks, newest activity first, sealed with its name's initial", async () => {
     const user = await testUser();
     const older = await testData(user).quest("Older");
     const newer = await testData(user).quest("Newer");
@@ -180,6 +180,10 @@ describe("use_case_view_quests", () => {
     ).toEqual([
       { id: older.id, openTasks: 1 },
       { id: newer.id, openTasks: 0 },
+    ]);
+    expect(finderQuests(entries, new Date()).map(({ seal }) => seal)).toEqual([
+      "O",
+      "N",
     ]);
   });
 

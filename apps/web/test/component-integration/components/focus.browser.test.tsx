@@ -114,7 +114,6 @@ async function linkCardFocus(): Promise<
               createdAt: new Date(),
               status: "active",
               statusRevision: 0,
-              constructId: "lumen",
               life: false,
               sharing: { kind: "private" },
             },

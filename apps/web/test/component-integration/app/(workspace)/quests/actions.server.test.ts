@@ -20,12 +20,11 @@ interface StartRequest {
   readonly id: string;
   readonly name: string;
   readonly motivation?: string;
-  readonly constructId?: string;
 }
 
 function startRequest(
   name: string,
-  others: Partial<Record<"motivation" | "constructId", string>> = {},
+  others: Partial<Record<"motivation", string>> = {},
 ): StartRequest {
   return { id: crypto.randomUUID(), name, ...others };
 }
@@ -138,20 +137,6 @@ describe("use_case_new_quest", () => {
       await startQuestAction({ ...startRequest("Knit"), id: "quest-1" }),
     ).toBe(NEW_QUEST_COPY.invalid);
     expect(await listQuests(user.id)).toEqual([]);
-  });
-});
-
-describe("use_case_new_quest_with_construct", () => {
-  test("a new quest uses Vellum, whatever construct is submitted", async () => {
-    const user = await testUser();
-    await signIn(user);
-
-    const started = await startQuest(
-      user,
-      startRequest("Make a fox", { constructId: "lumen" }),
-    );
-
-    expect(started.constructId).toBe("vellum");
   });
 });
 

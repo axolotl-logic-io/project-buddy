@@ -6,11 +6,6 @@
 
 import { and, desc, eq, sql } from "drizzle-orm";
 import { questOpenTo } from "@/accounts/owner-scope.ts";
-import {
-  type ConstructId,
-  DEFAULT_CONSTRUCT_ID,
-  isConstructId,
-} from "@/constructs/index.ts";
 import { getDb, inTransaction } from "@/db/client.ts";
 import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { quests } from "@/db/tables/quests.ts";
@@ -33,7 +28,6 @@ interface Quest {
   status: QuestStatus;
   statusRevision: number;
   startingContext?: string | undefined;
-  constructId: ConstructId;
   // Whether it is its owner's Life, which stays Active.
   life: boolean;
   // How it is shared, as the user reading it sees it.
@@ -46,7 +40,6 @@ interface QuestRow {
   readonly createdAt: Date;
   readonly status: string;
   readonly statusRevision: number;
-  readonly constructId: string;
   readonly startingContext: string | null;
   readonly life: boolean;
 }
@@ -59,7 +52,6 @@ const QUEST_COLUMNS: {
   readonly id: typeof quests.id;
   readonly name: typeof quests.name;
   readonly createdAt: typeof quests.createdAt;
-  readonly constructId: typeof quests.constructId;
   readonly life: typeof quests.life;
 } = {
   startingContext: quests.startingContext,
@@ -68,7 +60,6 @@ const QUEST_COLUMNS: {
   id: quests.id,
   name: quests.name,
   createdAt: quests.createdAt,
-  constructId: quests.constructId,
   life: quests.life,
 };
 
@@ -83,10 +74,6 @@ function toQuests(
     if (questId === undefined) {
       return [];
     }
-    let constructId = DEFAULT_CONSTRUCT_ID;
-    if (isConstructId(row.constructId)) {
-      ({ constructId } = row);
-    }
     return [
       {
         id: questId,
@@ -95,7 +82,6 @@ function toQuests(
         createdAt: row.createdAt,
         status: QUEST_STATUS.parse(row.status),
         statusRevision: row.statusRevision,
-        constructId,
         life: row.life,
         sharing: sharingOf(viewer, row),
       },
@@ -153,7 +139,6 @@ async function readQuest(
 }
 
 interface QuestStartOptions {
-  readonly constructId?: ConstructId;
   readonly startingContext?: string;
 }
 

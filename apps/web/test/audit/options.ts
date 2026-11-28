@@ -11,7 +11,6 @@ const PAGE = z.enum([
   "overview",
   "grimoire",
   "rite",
-  "construct",
   "timer",
   "profile",
   "settings",

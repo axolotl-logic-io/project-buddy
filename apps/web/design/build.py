@@ -29,12 +29,12 @@ APPEARANCES = [
     ("espresso-leather", "dark", "Espresso Leather"),
 ]
 
-ORNAMENT_SLOTS = ["divider", "heading", "band", "emblem", "swatch", "portrait",
-                  "vignette", "notice"]
+ORNAMENT_SLOTS = ["divider", "heading", "band", "emblem", "swatch", "vignette",
+                  "notice"]
 # Every theme draws these. The others are optional: a theme that leaves one
 # out gets a blank image, and the slot's size token keeps it at 0.
 REQUIRED_SYMBOLS = ["orn-corner", "orn-divider", "orn-heading", "orn-band",
-                    "orn-emblem", "orn-swatch", "orn-portrait", "orn-bullet"]
+                    "orn-emblem", "orn-swatch", "orn-bullet"]
 OPTIONAL_SYMBOLS = ["orn-vignette", "orn-notice", "orn-rule-end"]
 
 

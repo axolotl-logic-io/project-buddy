@@ -1,8 +1,7 @@
 // Quests' rows, read on the server so their words don't depend on the
-// browser's clock: each quest with its construct's initial, how long ago
+// browser's clock: each quest with its name's initial, how long ago
 // something happened in it and how many check-offs it had this week, and
 // whether it is resting.
-import { getConstruct } from "@/constructs/index.ts";
 import type { QuestEntry } from "@/quests/quest-index-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { QUEST_FINDER_COPY } from "@/ui/copy/quests.ts";
@@ -21,7 +20,7 @@ const RELATIVE: Intl.RelativeTimeFormat = new Intl.RelativeTimeFormat("en", {
 // One quest as Quests shows it.
 interface FinderQuest {
   readonly quest: Quest;
-  // The first letter of its construct's name, on its seal.
+  // The first letter of its name, on its seal.
   readonly seal: string;
   readonly openTasks: number;
   readonly runningRite: string | undefined;
@@ -62,7 +61,7 @@ function finderQuest(entry: QuestEntry, now: Date): FinderQuest {
   }
   return {
     quest,
-    seal: getConstruct(quest.constructId).name.charAt(0),
+    seal: quest.name.charAt(0),
     openTasks: entry.openTasks,
     runningRite: entry.runningRite,
     lastActive: lastActive.toISOString(),

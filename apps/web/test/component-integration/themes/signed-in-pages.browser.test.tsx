@@ -4,7 +4,6 @@ import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
 import { Markdown } from "@/components/markdown.tsx";
-import { getConstruct } from "@/constructs/index.ts";
 import type { getQuest, listQuests } from "@/quests/store.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -73,7 +72,7 @@ async function renderMarkdownReply(): Promise<void> {
   await render(
     <>
       {await siteHeaderAt(QUEST_PATH)}
-      <section aria-label={getConstruct("vellum").name}>
+      <section aria-label="Reply">
         <Markdown
           text="## Print a sample"
           running={false}

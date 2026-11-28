@@ -2,8 +2,8 @@ import type { JSX } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import SegmentError from "@/app/(stream)/(site)/(workspace)/constructs/[constructId]/error.tsx";
 import { EditorLoading } from "@/components/ui/editor-loading.tsx";
+import { PageError } from "@/components/ui/page-error.tsx";
 import { EditorFrame } from "@/components/ui/page-frame.tsx";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
@@ -104,10 +104,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
     await screen.rerender(
       shell(
         <EditorFrame>
-          <SegmentError
-            error={new Error("Private server detail")}
-            retry={retry}
-          />
+          <PageError error={new Error("Private server detail")} retry={retry} />
         </EditorFrame>,
       ),
     );
@@ -140,7 +137,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
       await screen.rerender(
         shell(
           <EditorFrame>
-            <SegmentError
+            <PageError
               error={new Error("Private server detail")}
               retry={vi.fn()}
             />

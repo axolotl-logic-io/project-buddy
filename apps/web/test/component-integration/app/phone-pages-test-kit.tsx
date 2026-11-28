@@ -11,7 +11,6 @@ import type { JSX } from "react";
 import { vi } from "vitest";
 import { page } from "vitest/browser";
 import { readSignInLinkUser } from "@/accounts/sign-in-links.ts";
-import ConstructPage from "@/app/(stream)/(site)/(workspace)/constructs/[constructId]/page.tsx";
 import RitePage from "@/app/(stream)/(site)/(workspace)/grimoire/[riteId]/page.tsx";
 import GrimoirePage from "@/app/(stream)/(site)/(workspace)/grimoire/page.tsx";
 import HomePage from "@/app/(stream)/(site)/(workspace)/page.tsx";
@@ -153,16 +152,6 @@ function workspacePage(
 function noData(): void {
   // Nothing to set up.
 }
-
-// The construct page of constructId.
-function constructPage(constructId: string): Promise<JSX.Element> {
-  return ConstructPage({
-    params: Promise.resolve({ constructId }),
-    searchParams: NO_PARAMS,
-  });
-}
-
-// The activity page of activityId.
 
 // The Quests page, with Life suggesting a long task and one shared quest
 // under a long name, with a rite running in it.
@@ -435,12 +424,6 @@ const PHONE_PAGES: readonly PhonePage[] = [
     render: workspacePage(noData, () =>
       Promise.resolve(SettingsLayout({ children: SettingsPage() })),
     ),
-  },
-
-  {
-    name: "a built-in construct's page",
-    path: ["constructs", "vellum"],
-    render: workspacePage(noData, () => constructPage("vellum")),
   },
 ];
 

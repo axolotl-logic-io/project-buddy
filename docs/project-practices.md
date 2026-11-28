@@ -112,11 +112,11 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 
 ## Product documentation
 
-Changes to rites, constructs, reply templates or relevant user flows update the corresponding repository documentation in the same PR.
+Changes to rites, reply templates or relevant user flows update the corresponding repository documentation in the same PR.
 
-## Site construct and rite texts
+## Site rite texts
 
-- Rite replies and construct texts say "the user" and "their", never "she" or "her".
+- Rite replies say "the user" and "their", never "she" or "her".
 
 ## Site tests
 

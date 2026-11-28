@@ -150,10 +150,6 @@ A rite performed on one list of a quest, from start to stop. Starting a performa
 
 During the active performance, users in the quest send messages. Each message adds one list item to the performance's list, and the rite replies. A message keeps its author's name. [Performance use cases](../apps/web/use-cases/performances.md) and [send a message use case](../apps/web/use-cases/performances.md#use_case_send_message)
 
-### Construct
-
-The character shown with a performance's replies. The built-in constructs are Vellum and Lumen. A new quest gets Vellum, and keeps it. [Construct use cases](../apps/web/use-cases/constructs.md)
-
 ### Grimoire
 
 The collection where a user finds built-in rites and manages their own rites. A **built-in rite** is a read-only definition supplied by the site. An **own rite** is a private definition that its owner creates or copies and can edit. Quest members share the performances in a quest according to quest access. They do not acquire access to the original private definition. [Grimoire use cases](../apps/web/use-cases/grimoire.md)

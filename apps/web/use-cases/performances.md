@@ -24,9 +24,9 @@ The user sends a message and gets the rite's reply.
 - **Steps:**
   - The user types a message and sends it.
   - Their message appears in the performance at once, under their name.
-  - The rite's reply appears at once, with the construct's name and portrait, while the performance shows that the message is saving.
+  - The rite's reply appears at once, under their message, while the words "Saving…" under the reply show that the message is saving.
   - The user cannot send another message until the message is saved. Their next text stays in the box until they can send it.
-- **Outcome:** the list has one new list item holding the message's text, with the list's type. The message and its reply are in the performance, in that order, and both are still there after the user reloads the page. The reply is one of the rite's replies, chosen in the rite's reply order ([`use_case_reply_order`](grimoire.md#use_case_reply_order)), and can prompt the user with a brainstorming or planning cue. If another member's message came first and changed which replies are due, the saved reply replaces the one shown. When a rite that concludes has given all its replies, the next message gets its final reply and ends the performance ([`use_case_conclude_rite`](grimoire.md#use_case_conclude_rite)). An empty message, or one of only spaces, cannot be sent.
+- **Outcome:** the list has one new list item holding the message's text, with the list's type. A reply has no head: no picture and no name. It starts where the message does, and layout alone sets it apart from people's messages. Nothing moves while the message saves. Once it is saved, or fails to save, the words "Saving…" go, and the reply stays where it is. The message and its reply are in the performance, in that order, and both are still there after the user reloads the page. The reply is one of the rite's replies, chosen in the rite's reply order ([`use_case_reply_order`](grimoire.md#use_case_reply_order)), and can prompt the user with a brainstorming or planning cue. If another member's message came first and changed which replies are due, the saved reply replaces the one shown. When a rite that concludes has given all its replies, the next message gets its final reply and ends the performance ([`use_case_conclude_rite`](grimoire.md#use_case_conclude_rite)). An empty message, or one of only spaces, cannot be sent.
 - **Variations:**
   - A message the list can't hold, such as one over its length limit, adds nothing. Instead of a reply, the site answers with a note that names the list's items, such as "Use 1 to 200 characters for each item."
 - **Next:**
@@ -42,7 +42,7 @@ The user reads a reply laid out with headings, lists and code.
 - **Prerequisites:** `use_case_send_message`, with a rite whose replies use formatting.
 - **Steps:**
   - The user opens the saved reply.
-  - At desktop and 320 px, the transcript keeps people's names before their messages, construct portraits above replies, readable prose and a composer with usable action targets.
+  - At desktop and 320 px, the transcript keeps people's names before their messages, replies after them with no head, readable prose and a composer with usable action targets.
 - **Outcome:** the reply shows no raw formatting marks, such as `**`, a leading `#` or backticks, and it looks the same after the user reopens the performance. Their own messages appear exactly as the user typed them, marks included.
 - **Drafts:** unsent message text stays in this browser per viewer and performance across visits until sent or cleared.
 
@@ -72,14 +72,6 @@ The user returns to the active performance.
 - **Steps:** reopen the quest and send another message.
 - **Outcome:** the active performance keeps its transcript. The new message adds a list item to the performance's list, and the rite replies.
 - **Next:** `use_case_send_message`.
-
-## use_case_construct_voice_consistent
-
-The performance keeps the quest's construct across visits.
-
-- **Prerequisites:** `use_case_send_message`.
-- **Steps:** leave, reopen the quest and send another message.
-- **Outcome:** the heading and replies keep the quest's construct's name and artwork, the construct it started with. The reply text comes from the rite, whatever the construct.
 
 ## use_case_open_missing_page
 
@@ -116,14 +108,3 @@ The user follows the latest messages and replies without repeatedly scrolling do
   - The user scrolls up with wheel, touch or document navigation keys to read earlier messages. Following pauses as the input begins, even when content or viewport updates arrive before its scroll event.
   - The user returns to the bottom or sends another message. Automatic scrolling resumes. Focusing the composer or opening, closing or resizing the phone keyboard preserves the earlier reading position and does not resume it.
 - **Outcome:** the performance follows the latest content only while the user wants to follow it. While it follows, a list item a message adds to a list section above it, on Overview, moves nothing. On phones, the composer stays above the keyboard and following adapts to the available list. Scroll movements are instant, including when reduced motion is requested.
-
-## use_case_construct_presence
-
-The user recognizes the quest's construct while reading replies.
-
-- **Prerequisites:** a performance in a quest with a built-in construct.
-- **Steps:**
-  - The user opens the performance and reads its replies.
-  - They send a message and wait for the reply, or encounter an error.
-  - They revisit the performance on a narrow phone or with reduced motion enabled.
-- **Outcome:** each reply has a circular portrait beside the construct's visible name; messages have none. The first message of a performance has a larger opening illustration. Later turns and refreshes add no illustrations. Artwork comes from the quest's built-in construct. Lumen gently glows and Vellum has a subtle working motion only while a reply is coming. Finished and failed replies settle. Reduced motion keeps artwork static, with readable busy text and state. The performance fits at 320px without indenting reply text for portraits.
