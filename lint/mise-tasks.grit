@@ -1,0 +1,10 @@
+engine biome(1.0)
+language json
+
+JsonMember(name=$name) as $member where {
+  $name <: r"^\x22scripts\x22$",
+  $member <: within JsonRoot(value=JsonObjectValue(json_member_list=[
+    ..., $member, ...
+  ])),
+  register_diagnostic(span=$member, message="Define commands in mise tasks instead of package.json scripts.")
+}

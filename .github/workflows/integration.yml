@@ -2,8 +2,8 @@
 # Feature PRs merge into integration. A tested release PR merges integration
 # into main, whose push starts release.yml. This workflow
 # never promotes, and it never migrates, because previews share the
-# production database (docs/project-practices.md). Rerun it by hand with
-# workflow_dispatch.
+# production database (docs/project-practices.md).
+# Rerun it by hand with workflow_dispatch.
 #
 # Needs the repo secrets VERCEL_TOKEN and VERCEL_AUTOMATION_BYPASS_SECRET
 # (previews sit behind Vercel's Deployment Protection), and the repo variables
