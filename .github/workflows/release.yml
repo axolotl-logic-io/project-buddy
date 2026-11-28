@@ -1,9 +1,9 @@
 # Releases each main push: build, close production, promote, migrate, verify,
 # and reopen. Vercel Git deployments stay disabled to avoid duplicate releases.
 #
-# Needs VERCEL_TOKEN, PRODUCTION_DATABASE_URL and VERCEL_AUTOMATION_BYPASS_SECRET,
-# plus VERCEL_ORG_ID, VERCEL_PROJECT_ID, VERCEL_RELEASE_CONFIG_ID and
-# PRODUCTION_DATABASE_ISOLATED.
+# Needs VERCEL_TOKEN, VERCEL_RELEASE_CONFIG_TOKEN, PRODUCTION_DATABASE_URL and
+# VERCEL_AUTOMATION_BYPASS_SECRET, plus VERCEL_ORG_ID, VERCEL_PROJECT_ID,
+# VERCEL_RELEASE_CONFIG_ID and PRODUCTION_DATABASE_ISOLATED.
 name: Release
 
 on:
@@ -112,6 +112,7 @@ jobs:
         working-directory: .
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_RELEASE_CONFIG_TOKEN: ${{ secrets.VERCEL_RELEASE_CONFIG_TOKEN }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           PRODUCTION_DATABASE_ISOLATED: ${{ vars.PRODUCTION_DATABASE_ISOLATED }}
           DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
@@ -170,6 +171,7 @@ jobs:
         working-directory: .
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_RELEASE_CONFIG_TOKEN: ${{ secrets.VERCEL_RELEASE_CONFIG_TOKEN }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
           DEPLOYMENT_ID: ${{ steps.build.outputs.id }}
@@ -191,6 +193,7 @@ jobs:
         working-directory: .
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_RELEASE_CONFIG_TOKEN: ${{ secrets.VERCEL_RELEASE_CONFIG_TOKEN }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
           DEPLOYMENT_ID: ${{ steps.build.outputs.id }}
