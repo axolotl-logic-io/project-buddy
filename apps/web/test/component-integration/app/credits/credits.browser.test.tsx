@@ -44,11 +44,7 @@ const PAGES: readonly {
   {
     name: "the sign-in page",
     signedIn: false,
-    content: () =>
-      LoginPage({
-        params: Promise.resolve({}),
-        searchParams: Promise.resolve({}),
-      }),
+    content: LoginPage,
   },
   { name: "the not-found page", signedIn: false, content: () => <NotFound /> },
   { name: "the Credits page", signedIn: true, content: () => <CreditsPage /> },
