@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import { requestSignInLinkAction } from "@/app/(stream)/(site)/login/actions.ts";
 import { LinkRequestForm } from "@/app/(stream)/(site)/login/link-request-form.tsx";
 import { SignInPanel } from "@/app/(stream)/(site)/login/sign-in-panel.tsx";
+import { FIRST_FRAME_CONTENT_ID } from "@/app/first-frame.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 
 export const metadata: Metadata = {
@@ -21,7 +22,10 @@ export default function LoginPage(): JSX.Element {
   return (
     <SignInPanel intro={LOGIN_COPY.intro}>
       <LinkRequestForm action={requestSignInLinkAction} words={LOGIN_COPY} />
-      <p className="text-balance text-center text-muted">
+      <p
+        className="text-balance text-center text-muted"
+        id={FIRST_FRAME_CONTENT_ID}
+      >
         {LOGIN_COPY.signUpPrompt}{" "}
         <Link className="whitespace-nowrap text-link" href="/signup">
           {LOGIN_COPY.signUpLink}
