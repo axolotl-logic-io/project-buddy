@@ -3,7 +3,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { HTTP_STATUS } from "@/http-status.ts";
-import { proxy } from "@/proxy.ts";
+import { middleware } from "@/middleware.ts";
 
 const SITE = "http://localhost:3494";
 
@@ -14,7 +14,7 @@ afterEach(() => {
 // The proxy's answer to a signed-out request for path.
 function signedOut(path: string): Promise<Response> {
   vi.stubEnv("SESSION_SECRET", "timer-test-session-secret");
-  return proxy(new NextRequest(`${SITE}${path}`));
+  return middleware(new NextRequest(`${SITE}${path}`));
 }
 
 describe("use_case_timer_join_link", () => {

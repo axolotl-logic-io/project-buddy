@@ -2,7 +2,7 @@
 
 import { unstable_doesMiddlewareMatch as doesProxyMatch } from "next/experimental/testing/server";
 import { expect, test } from "vitest";
-import { config } from "@/proxy.ts";
+import { config } from "@/middleware.ts";
 import { APP_ICONS } from "@/ui/web-app.ts";
 
 const PUBLIC_FILES: readonly string[] = [

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import StreamLayout from "@/app/(stream)/layout.tsx";
 import { SiteDocument } from "@/app/site-document.tsx";
-import { proxy } from "@/proxy.ts";
+import { middleware } from "@/middleware.ts";
 import { readSavedThemeChoice } from "@/themes/saved-theme-choice.ts";
 import {
   parseThemeChoiceCookie,
@@ -30,7 +30,7 @@ const FONT_PRELOAD = /(?:^|;)\s*as=font\b/u;
 // The proxy's response to a request for path from this browser, with its
 // cookies.
 function visit(path: string): Promise<Response> {
-  return proxy(new NextRequest(requestWithSession(`${SITE}${path}`)));
+  return middleware(new NextRequest(requestWithSession(`${SITE}${path}`)));
 }
 
 describe("use_case_choose_theme", () => {
