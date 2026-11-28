@@ -86,7 +86,7 @@ afterEach(() => {
 
 describe("use_case_send_message", () => {
   for (const ending of ["arrives", "fails"] as const) {
-    test(`while the reply saves, words under it say so, with no picture and nothing moving, until it ${ending}`, {
+    test(`while the reply saves, words beside Send say so, with no picture and nothing moving, until it ${ending}`, {
       tags: ["visual-pointer"],
     }, async () => {
       await render(view([]));
@@ -95,10 +95,14 @@ describe("use_case_send_message", () => {
       const shown = page.getByText(rule, { exact: true });
       await expect.element(shown).toBeVisible();
       await expect.element(working).toHaveTextContent(PERFORMANCE_COPY.working);
-      expect(box(working).top).toBeGreaterThanOrEqual(box(shown).bottom);
+      // On Send's line, and no taller than it.
+      expect(box(working).left).toBeGreaterThan(box(send).right);
+      expect(box(working).top).toBeGreaterThanOrEqual(box(send).top);
+      expect(box(working).bottom).toBeLessThanOrEqual(box(send).bottom);
       expect(page.getByRole("img").elements()).toEqual([]);
       expect(motions()).toEqual([]);
       const { top } = box(shown);
+      const below = box(composer).top - top;
 
       if (ending === "arrives") {
         saving.resolve(undefined);
@@ -107,6 +111,7 @@ describe("use_case_send_message", () => {
       }
       await expect.element(working).not.toBeInTheDocument();
       expect(box(shown).top).toBe(top);
+      expect(box(composer).top - top).toBe(below);
     });
   }
 
@@ -117,6 +122,8 @@ describe("use_case_send_message", () => {
     const saving = await sendAndWait(ASKED);
     const [rule = ""] = PERFORMANCE.rite.replies;
     const { top } = box(page.getByText(rule, { exact: true }));
+    // The transcript keeps the room the reply took while it saved.
+    const below = box(composer).top - top;
     saving.resolve(undefined);
     await expect.element(working).not.toBeInTheDocument();
     const { id } = SENT.parse(vi.mocked(sendMessageAction).mock.calls[0]?.[0]);
@@ -126,6 +133,7 @@ describe("use_case_send_message", () => {
     await expect.element(saved).toBeVisible();
     expect(page.getByText(rule, { exact: true }).elements()).toHaveLength(1);
     expect(box(saved).top).toBe(top);
+    expect(box(composer).top - top).toBe(below);
   });
 });
 

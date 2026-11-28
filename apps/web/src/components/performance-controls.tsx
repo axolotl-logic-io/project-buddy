@@ -197,7 +197,7 @@ function MessageComposer({
     [author, given, performance, performanceId, questId, send, update],
   );
 
-  // While the message saves, the words under its reply say so.
+  // While the message saves, the words beside Send say so.
   let status = "";
   if (busy === true) {
     status = PERFORMANCE_COPY.working;
@@ -219,7 +219,6 @@ function MessageComposer({
             text={request.text}
             reply={request.answer}
           />
-          <FormStatus>{status}</FormStatus>
         </div>
       )}
       <form className="performance-composer grid gap-2" onSubmit={act}>
@@ -231,7 +230,7 @@ function MessageComposer({
           onChange={enter}
           value={saved.text}
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="performance-actions">
           <Button
             type="submit"
             disabled={busy === true || saved.text.trim() === ""}
@@ -255,6 +254,7 @@ function MessageComposer({
                 {PERFORMANCE_COPY.retry}
               </Button>
             )}
+          <FormStatus>{status}</FormStatus>
         </div>
         {error !== "" && (
           <Alert>
