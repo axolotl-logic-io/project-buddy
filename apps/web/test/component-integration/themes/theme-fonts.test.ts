@@ -1,13 +1,8 @@
 /// <reference types="vite/client" />
-// No font preloads through next/font: the proxy sends preload hints for the
-// saved theme's fonts from theme-font-urls.ts. next/font needs each font's
-// options written out as literals, so this reads theme-fonts.ts as text.
+// next/font needs each font's options as literals, so this reads
+// theme-fonts.ts as text.
 
 import { expect, test } from "vitest";
-import {
-  THEME_TYPEFACES,
-  TYPEFACE_FONT_URLS,
-} from "@/themes/theme-font-urls.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
 import { themeReads } from "../../support/themes/theme-stylesheets.ts";
 
@@ -21,10 +16,6 @@ const FONT_OPTIONS = /\(\{(?<options>[^}]*)\}\)/gu;
 const TYPEFACE_VARIABLE = /variable: "--(?<name>typeface-[\w-]+)"/gu;
 const NO_PRELOAD = /preload: false/u;
 const TYPEFACE = /^typeface-/u;
-// A font file as the production build serves it, and the `.p` segment
-// next/font adds to a preloaded font's name.
-const BUILT_FONT_URL = /^\/_next\/static\/media\/[\w.-]+\.woff2$/u;
-const PRELOADED_FILE = /\.p\./u;
 // The next/font modules theme-fonts.ts imports from.
 const FONT_MODULE = /from "(?<module>next\/font\/[\w-]+)"/gu;
 // Each font's file, as in `src: "./fonts/nunito/nunito-latin-wght-normal.woff2"`.
@@ -67,19 +58,12 @@ test("no font preloads through next/font", () => {
   expect(FONTS.filter(({ preloads }) => preloads)).toEqual([]);
 });
 
-test("every theme's typefaces have a preload URL", () => {
+test("every theme typeface has a font definition", () => {
+  const defined = new Set(FONTS.map(({ typeface }) => typeface));
   for (const id of THEME_IDS) {
-    expect(new Set(THEME_TYPEFACES[id])).toEqual(
-      new Set([...themeReads(id)].filter((name) => TYPEFACE.test(name))),
-    );
+    const used = [...themeReads(id)].filter((name) => TYPEFACE.test(name));
+    expect(used.filter((typeface) => !defined.has(typeface))).toEqual([]);
   }
-
-  const urls = FONTS.map(
-    ({ typeface }) => TYPEFACE_FONT_URLS[typeface] ?? `none for ${typeface}`,
-  );
-  expect(urls.filter((url) => !BUILT_FONT_URL.test(url))).toEqual([]);
-  expect(urls.filter((url) => PRELOADED_FILE.test(url))).toEqual([]);
-  expect(new Set(urls).size).toBe(FONTS.length);
 });
 
 test("every font is self-hosted with its licence beside it", () => {
