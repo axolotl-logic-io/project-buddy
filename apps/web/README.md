@@ -2,7 +2,7 @@
 
 ## Tests
 
-With the [test database server](../../docs/project-practices.md#site-tests)
+With the [test database server](compose.test-db.yml)
 running and Playwright Chromium installed, run the opt-in Lighthouse audit.
 
 ```sh

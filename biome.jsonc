@@ -7,6 +7,12 @@
 // default profile by name below; every other rule of their groups stays on.
 {
   "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "plugins": [
+    {
+      "path": "./lint/mise-tasks.grit",
+      "includes": ["**/package.json"]
+    }
+  ],
   "vcs": {
     "enabled": true,
     "clientKind": "git",

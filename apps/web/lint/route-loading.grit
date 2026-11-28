@@ -1,0 +1,14 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsFunctionExportDefaultDeclaration(body=JsFunctionBody(statements=[
+  ...,
+
+  JsReturnStatement(argument=$boundary) where {
+    $boundary <: r"(?s)^\(?\s*<(?:React[.])?Suspense[\s/>].*$"
+  },
+
+  ...
+])) where {
+  register_diagnostic(span=$boundary, severity="info", message="Prefer loading.tsx for route-level loading. Use explicit Suspense for subtrees that load independently.")
+}

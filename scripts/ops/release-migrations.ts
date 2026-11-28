@@ -1,6 +1,6 @@
 // Sorts a release's new migrations by whether the build that is live can run
-// on the schema they leave, as docs/project-practices.md asks: the release
-// workflow migrates while the old build still serves production.
+// on the schema they leave. The release workflow migrates while the old
+// build still serves production.
 //
 // A statement is additive when the live build can't notice it: a new table,
 // type, sequence or enum value, a nullable or defaulted column, a plain

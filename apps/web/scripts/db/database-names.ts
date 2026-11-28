@@ -1,8 +1,8 @@
 // This checkout's local databases, and the site port its system tests use.
 // Each name is made from the branch checked out and the repository's git
-// directory, so every branch of every clone on a machine has databases of
-// its own and nothing has to hand them out: no settings file, lane or
-// pipeline. A detached HEAD gets databases of its worktree's own.
+// directory, so every branch of every clone on a machine has its own
+// databases without extra configuration. A detached HEAD gets databases of
+// its worktree's own.
 //
 // Node built-ins only: setup reads these names before npm ci. No
 // import.meta either: Playwright loads its config, which reads the system
