@@ -40,8 +40,9 @@ function refusal(problem: UserNameProblem): string {
 
 export type { SetNameState };
 
-// Saves her name, trimmed, for the construct to call her by, or says why the name won't do. It saves only the
-// signed-in user's own name: the form names no user.
+// Saves their name, trimmed, for rite replies to call them by, or says why
+// the name won't do. It saves only the signed-in user's own name: the form
+// names no user.
 export async function setNameAction(
   _state: SetNameState,
   formData: FormData,

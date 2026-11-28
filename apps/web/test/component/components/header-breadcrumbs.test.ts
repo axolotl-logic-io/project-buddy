@@ -10,7 +10,6 @@ import {
   headerBreadcrumbs,
   publicBreadcrumbs,
 } from "@/components/header-breadcrumbs.ts";
-import { getConstruct } from "@/constructs/index.ts";
 import { parseUserId } from "@/ids.ts";
 
 const stores = vi.hoisted(() => ({
@@ -115,41 +114,22 @@ describe("header breadcrumbs", () => {
     expect(stores.readRite).not.toHaveBeenCalled();
   });
 
-  test("an active quest's crumb carries its construct", async () => {
-    stores.getQuest.mockResolvedValue({
-      id: "mornings",
-      name: "Mornings",
-      status: "active",
-      constructId: "vellum",
-    });
-    expect(await headerBreadcrumbs(MEMBER, ["quests", "mornings"])).toEqual([
-      HOME,
-      QUESTS,
-      {
-        label: "Mornings",
-        quest: { id: "mornings", name: "Mornings" },
-        construct: getConstruct("vellum"),
-      },
-    ]);
-    expect(stores.getQuest).toHaveBeenCalledWith(USER, "mornings");
-  });
-
-  test.each([
-    { name: "a completed quest", status: "completed" },
-    { name: "an abandoned quest", status: "abandoned" },
-  ])("$name has no construct in its crumb", async ({ status }) => {
-    stores.getQuest.mockResolvedValue({
-      id: "quest",
-      name: "Fox",
-      status,
-      constructId: "lumen",
-    });
-    expect(await headerBreadcrumbs(MEMBER, ["quests", "quest"])).toEqual([
-      HOME,
-      QUESTS,
-      { label: "Fox", quest: { id: "quest", name: "Fox" } },
-    ]);
-  });
+  test.each(["active", "completed", "abandoned"])(
+    "a %s quest's crumb names the quest",
+    async (status) => {
+      stores.getQuest.mockResolvedValue({
+        id: "mornings",
+        name: "Mornings",
+        status,
+      });
+      expect(await headerBreadcrumbs(MEMBER, ["quests", "mornings"])).toEqual([
+        HOME,
+        QUESTS,
+        { label: "Mornings", quest: { id: "mornings", name: "Mornings" } },
+      ]);
+      expect(stores.getQuest).toHaveBeenCalledWith(USER, "mornings");
+    },
+  );
 
   test("a rite leads to Home and the Grimoire, and a new rite is named New rite", async () => {
     stores.readRite.mockResolvedValue({ id: "brainstorm", name: "Brainstorm" });
@@ -164,29 +144,13 @@ describe("header breadcrumbs", () => {
     ]);
   });
 
-  test("only a built-in construct has a trail, under Home and Quests, which names it", async () => {
-    expect(await headerBreadcrumbs(MEMBER, ["constructs", "unknown"])).toEqual(
-      [],
-    );
-    expect(await headerBreadcrumbs(MEMBER, ["constructs", "lumen"])).toEqual([
-      HOME,
-      QUESTS,
-      { label: "Lumen" },
-    ]);
-  });
-
   test("exposes no private name or parent for foreign or unknown ids", async () => {
     stores.getQuest.mockResolvedValue(undefined);
     stores.readRite.mockResolvedValue(undefined);
     const trails = await Promise.all(
-      [
-        "quests",
-        "grimoire",
-        "constructs",
-        "profile",
-        "settings",
-        "missing",
-      ].map((section) => headerBreadcrumbs(MEMBER, [section, "foreign"])),
+      ["quests", "grimoire", "profile", "settings", "missing"].map((section) =>
+        headerBreadcrumbs(MEMBER, [section, "foreign"]),
+      ),
     );
     expect(trails).toEqual(trails.map(() => []));
     expect(stores.getQuest).toHaveBeenCalledWith(USER, "foreign");
@@ -199,7 +163,6 @@ describe("header breadcrumbs", () => {
       id: "quest",
       name: "Fox",
       status: "active",
-      constructId: "lumen",
     });
     expect(
       await headerBreadcrumbs(MEMBER, ["quests", "quest", "memory"]),

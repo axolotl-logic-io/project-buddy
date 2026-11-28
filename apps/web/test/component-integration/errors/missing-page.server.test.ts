@@ -6,7 +6,7 @@
 // page says so itself, without notFound().
 
 import { expect, test } from "vitest";
-import ConstructPage from "@/app/(stream)/(site)/(workspace)/constructs/[constructId]/page.tsx";
+import RitePage from "@/app/(stream)/(site)/(workspace)/grimoire/[riteId]/page.tsx";
 import { listQuests } from "@/quests/store.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
@@ -31,9 +31,7 @@ test("use_case_open_missing_page", async () => {
   await signIn(user);
 
   await expectQuestNotFound(crypto.randomUUID());
-  await expectNotFound(() =>
-    ConstructPage(pageProps({ constructId: "no-such-construct" })),
-  );
+  await expectNotFound(() => RitePage(pageProps({ riteId: "no-such-rite" })));
 
   expect(await listQuests(user.id)).toEqual([quest]);
 });

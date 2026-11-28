@@ -50,7 +50,6 @@ function RunningPerformance({
         performance={performance}
         viewer={stage.viewer}
         author={stage.author}
-        construct={stage.construct}
         answered={answered}
         given={given}
       >
@@ -82,11 +81,7 @@ function PerformanceSlot({
       performance={started}
       stage={stage}
     >
-      <PerformanceTranscript
-        construct={stage.construct}
-        entries={[]}
-        performance={started}
-      />
+      <PerformanceTranscript entries={[]} performance={started} />
     </RunningPerformance>
   );
 }

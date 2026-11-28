@@ -9,7 +9,7 @@ The user looks over their quests to find the one they want.
 - **Prerequisites:** [`use_case_sign_in_by_link`](accounts.md#use_case_sign_in_by_link).
 - **Steps:**
   - They go to Quests.
-- **Outcome:** the trail band reads Quests, with New quest at its right (`use_case_new_quest`). The page opens on one surface. First come any unanswered invitations, each a notice naming who invited them to which quest, with Accept and Decline ([`use_case_accept_pending_quest`](quest-members.md#use_case_accept_pending_quest)). Then their Life is pinned (`use_case_life`). Below it are a search (`use_case_find_quest`) and their other quests, their own and those they are a member of. Active, Completed and Abandoned form one segmented control, each with its count, Active by default, as described in [quest status](quest-status.md). Shared narrows the list to quests with others in them, and a sort orders it by recent activity, the default, by name or by newest. Each row shows the quest's construct's initial on a seal, its name, a running rite, a Shared or Shared by tag, how long ago something last happened in it, how many of its tasks were checked off this week, from Monday in its owner's time zone, when any were, and its count of open tasks. A task checked off and unchecked again does not count, and a recurring task counts once for each day it was done. Something happens in a quest when it starts, a task is added, a message is sent in one of its rites, or the user checks off a task or completes something in it. An Active quest with nothing happening for 30 days is marked Resting. The whole row opens the quest on Overview. A Completed or Abandoned row offers Restore quest. Opening the page creates nothing but their Life, if they have none yet, and makes no model call.
+- **Outcome:** the trail band reads Quests, with New quest at its right (`use_case_new_quest`). The page opens on one surface. First come any unanswered invitations, each a notice naming who invited them to which quest, with Accept and Decline ([`use_case_accept_pending_quest`](quest-members.md#use_case_accept_pending_quest)). Then their Life is pinned (`use_case_life`). Below it are a search (`use_case_find_quest`) and their other quests, their own and those they are a member of. Active, Completed and Abandoned form one segmented control, each with its count, Active by default, as described in [quest status](quest-status.md). Shared narrows the list to quests with others in them, and a sort orders it by recent activity, the default, by name or by newest. Each row shows the first letter of the quest's name on a seal, or a sun for Life, then its name, a running rite, a Shared or Shared by tag, how long ago something last happened in it, how many of its tasks were checked off this week, from Monday in its owner's time zone, when any were, and its count of open tasks. A task checked off and unchecked again does not count, and a recurring task counts once for each day it was done. Something happens in a quest when it starts, a task is added, a message is sent in one of its rites, or the user checks off a task or completes something in it. An Active quest with nothing happening for 30 days is marked Resting. The whole row opens the quest on Overview. A Completed or Abandoned row offers Restore quest. Opening the page creates nothing but their Life, if they have none yet, and makes no model call.
 - **Next:**
   - `use_case_open_quest`: work on one of them.
   - `use_case_find_quest`: search for a quest or a task.
@@ -34,21 +34,12 @@ The user starts a quest to learn, make or do something.
 - **Steps:**
   - On Quests, they choose New quest in the trail band. A dialog asks for the quest's name and an optional Why.
   - They name the quest, optionally fill in Why, and choose Start quest.
-- **Outcome:** the dialog closes and the quest's page opens at once, before the server replies, with the quest's name at the end of the trail band. Its Overview then follows. It has an empty Tasks list and an empty Ideas list, and no active performance. The Why becomes its starting context, which its construct reads. It is listed first under Active on Quests.
+- **Outcome:** the dialog closes and the quest's page opens at once, before the server replies, with the quest's name at the end of the trail band. Its Overview then follows. It has an empty Tasks list and an empty Ideas list, and no active performance. The Why becomes its starting context. It is listed first under Active on Quests.
 - **Variations:**
   - Cancelling the dialog, with its close button, Escape or a click outside, creates nothing and spends nothing.
   - The server refuses the quest, because storage is unavailable or for any other reason: Quests comes back with the dialog open, its edits kept, saying why nothing was saved ([`use_case_storage_unavailable`](when-things-go-wrong.md#use_case_storage_unavailable)). No quest is made.
 - **Next:**
   - `use_case_new_quest_without_name`: the name is empty.
-  - `use_case_new_quest_with_construct`: the quest's construct.
-
-## use_case_new_quest_with_construct
-
-A new quest has the default construct.
-
-- **Prerequisites:** signed in.
-- **Steps:** start a quest, with no construct selector.
-- **Outcome:** the quest uses Vellum, and keeps it. The server ignores a submitted construct.
 
 ## use_case_new_quest_without_name
 
@@ -117,4 +108,4 @@ Anyone in the quest, its owner or an accepted member, changes the quest title in
 ## use_case_tailored_quest_overviews
 
 - **Steps:** Open an Active quest, then a Completed one.
-- **Outcome:** each quest's Overview shows its lists' sections and marks its next task. A Completed or Abandoned quest's Overview says so, and its quest panel offers Restore quest. While a quest is Active, its construct's portrait and name sit after the breadcrumbs and before the quest panel control, clear of docked panels, and open the construct's profile ([`use_case_view_character_profile`](constructs.md#use_case_view_character_profile)). A Completed or Abandoned quest's trail band shows no construct.
+- **Outcome:** each quest's Overview shows its lists' sections and marks its next task. A Completed or Abandoned quest's Overview says so, and its quest panel offers Restore quest.

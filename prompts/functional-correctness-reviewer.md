@@ -20,14 +20,14 @@ Exercise the documented paths through the app in each of the site's three appear
 - Connected effects agree: conversation snapshots, tasks steps, Ideas, recorded milestones, Quick Add and saved images change only as documented.
 - Empty states, failures, interrupted requests, repeated submission, stale drafts, concurrent edits and lost access preserve the documented guarantees.
 - Retry, cancellation, restoration, retirement and permanent deletion have their documented effects, including what remains unchanged.
-- Local construct commands and replies, spell selection and casting, tool effects and Tasks updates fulfill the applicable use cases. Check saved effects as well as the visible reply.
+- Rite replies, spell selection and casting, tool effects and Tasks updates fulfill the applicable use cases. Check saved effects as well as the visible reply.
 - Documented compatibility behavior remains intact where it can be assessed in the available environment.
 
 Use code inspection and existing automated tests to supplement direct checks, especially for failures or concurrency that cannot be safely reproduced through the UI. Follow the repository's test commands and boundaries. A test title establishes traceability, not verification of every outcome. Record the environment, revision, accounts or roles used, widths and appearances, and checks actually run without exposing credentials or private data.
 
 ## Test data
 
-Constructs run the local command engine and make no requests to AI model companies, so the app behaves the same in every environment. Do not weaken automated test safeguards.
+Rites reply from their fixed templates and make no requests to AI model companies, so the app behaves the same in every environment. Do not weaken automated test safeguards.
 
 Use isolated review accounts and disposable data in a local environment with an isolated local database. Production, Preview and Development share one database; do not use those deployments for test writes. Mutations and destructive workflows are allowed on that data; clean it up when finished and report anything left behind. Do not alter unrelated user data or send sign-in emails to uninvolved people. Use the file outbox for review email. Follow `docs/Site-Operations.md` for production boundaries. If an account, service or environment is unavailable, report the affected checks as unassessed rather than claiming a pass.
 

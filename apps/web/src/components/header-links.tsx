@@ -1,7 +1,6 @@
 import type { JSX } from "react";
 import { currentUser } from "@/auth/current-user.ts";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
-import { ConstructHeader } from "@/components/constructs/construct-header.tsx";
 import {
   type HeaderBreadcrumb,
   headerBreadcrumbs,
@@ -13,21 +12,6 @@ import { QuestTitle } from "@/components/quest-title.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
 import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
-import type { Construct } from "@/constructs/index.ts";
-
-// An active quest's construct at the right of the trail band,
-// opposite the breadcrumbs, clear of the site panel that opens on the left.
-function ConstructTrailTools({
-  construct,
-}: {
-  readonly construct: Construct;
-}): JSX.Element {
-  return (
-    <div className="construct-trail-tools">
-      <ConstructHeader construct={construct} />
-    </div>
-  );
-}
 
 // Shared header rendering for explicit collection routes and the detail
 // catch-all. A signed-out visitor gets the trail of a page anyone may open,
@@ -46,18 +30,11 @@ async function HeaderLinksAt({
     resolved = await publicBreadcrumbs(path);
   }
   const breadcrumbs: readonly Breadcrumb[] = resolved.map(
-    ({ quest, construct, timer, ...item }, place) => {
+    ({ quest, timer, ...item }, place) => {
       if (quest !== undefined) {
         return {
           ...item,
-          action: (
-            <>
-              <QuestTitle quest={quest} />
-              {construct !== undefined && (
-                <ConstructTrailTools construct={construct} />
-              )}
-            </>
-          ),
+          action: <QuestTitle quest={quest} />,
         };
       }
       if (timer !== undefined) {

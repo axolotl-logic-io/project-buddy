@@ -1,6 +1,4 @@
 import { expect, test } from "vitest";
-import { GET as getConstruct } from "@/app/api/v1/constructs/[constructId]/route.ts";
-import { GET as listConstructs } from "@/app/api/v1/constructs/route.ts";
 import {
   POST as change,
   GET as read,
@@ -70,12 +68,6 @@ test("use_case_api_quest_records", async () => {
   expect((await callApi(listRites, { params: {} })).body).toMatchObject({
     items: expect.arrayContaining([expect.objectContaining({ id: "capture" })]),
   });
-  expect((await callApi(listConstructs, { params: {} })).body).toMatchObject({
-    items: expect.arrayContaining([expect.objectContaining({ id: "lumen" })]),
-  });
-  expect(
-    (await callApi(getConstruct, { params: { constructId: "lumen" } })).status,
-  ).toBe(HTTP_STATUS.ok);
   await signIn(other);
   expect((await callApi(read, { params })).status).toBe(HTTP_STATUS.notFound);
 });

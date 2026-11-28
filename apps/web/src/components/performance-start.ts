@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Construct } from "@/constructs/index.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Performance } from "@/performances/performance-store.ts";
@@ -12,7 +11,6 @@ interface Stage {
   readonly questId: QuestId;
   readonly viewer: UserId;
   readonly author: string;
-  readonly construct: Construct;
 }
 
 interface PerformanceStart {

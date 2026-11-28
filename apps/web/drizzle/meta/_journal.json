@@ -687,6 +687,13 @@
       "when": 1795870599819,
       "tag": "0097_life_at_sign_up",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1795879534993,
+      "tag": "0098_drop_quest_construct",
+      "breakpoints": true
     }
   ]
 }

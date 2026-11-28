@@ -31,7 +31,6 @@ export const quests = pgTable(
     // Retired: no code reads or writes it. The next release drops it, once
     // no live build reads it.
     dailies: boolean("dailies").notNull().default(false),
-    constructId: text("construct_id").notNull().default("vellum"),
     nextTaskNumber: integer("next_task_number").notNull().default(1),
     // Life: the one quest every user always has, for everyday tasks. It
     // stays Active.

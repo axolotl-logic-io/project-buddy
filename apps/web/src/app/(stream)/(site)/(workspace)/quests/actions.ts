@@ -16,8 +16,8 @@ const START_REQUEST = z.object({
   motivation: z.string().trim().default(""),
 });
 
-// Starts a new quest with its name and the user's optional Why, which its
-// construct reads as the quest's starting context, and opens it in place
+// Starts a new quest with its name and the user's optional Why, saved as
+// the quest's starting context, and opens it in place
 // of the page the browser showed for it. Otherwise it answers why nothing
 // started: the request or the name is wrong, or a quest has its id.
 export async function startQuestAction(request: unknown): Promise<string> {
