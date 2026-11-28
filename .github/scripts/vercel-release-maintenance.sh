@@ -58,44 +58,46 @@ case "$phase" in
       echo "::error::The candidate must include the live release commit."
       exit 1
     fi
-    # A legacy live deployment can't serve the upgrade page. Install the
-    # gate on the first release with byte-for-byte identical migrations.
     probe "$PRODUCTION_HOST" -H 'x-project-buddy-release-probe: 1'
     migrate=true
     if git diff --quiet "$live_sha" HEAD -- apps/web/drizzle; then
       migrate=false
     fi
-    bootstrap=false
-    if [ "$status" = 200 ] && [ -z "$gate" ]; then
-      if [ "$migrate" = true ]; then
-        echo "::error::Install the production maintenance gate with the same migrations as the live build first."
-        exit 1
-      fi
-      bootstrap=true
-    fi
     if [ "$migrate" = true ] && [ "${PRODUCTION_DATABASE_ISOLATED:-}" != true ]; then
       echo "::error::Isolate production database access before running a gated migration."
       exit 1
     fi
-    if [ "$bootstrap" = false ]; then
-      duration="$(git show "$live_sha:apps/web/vercel.json" | jq -er '.functions["src/app/**/*"].maxDuration | numbers')"
-      if [ "$status" != 503 ] || [[ "$gate" != "$live_id "* ]]; then
-        echo "::error::The live build could not confirm the current maintenance gate."
-        exit 1
-      fi
+    # The live build's function limit, or Vercel's default when it sets none.
+    duration="$(git show "$live_sha:apps/web/vercel.json" | jq -er '.functions["src/app/**/*"].maxDuration // 300 | numbers')"
+    # A legacy live build serves no gate, so it can't be closed. It keeps
+    # serving until the candidate goes live behind its own closed gate.
+    legacy=false
+    if [ "$status" = 200 ] && [ -z "$gate" ]; then
+      legacy=true
+    elif [ "$status" != 503 ] || [[ "$gate" != "$live_id "* ]]; then
+      echo "::error::The live build could not confirm the current maintenance gate."
+      exit 1
+    else
       wait_for_gate "$DEPLOYMENT_URL" "$DEPLOYMENT_ID ${gate#* }" "${protection[@]}"
     fi
 
     state="closed:$DEPLOYMENT_ID"
     set_state "$state"
     wait_for_gate "$DEPLOYMENT_URL" "$DEPLOYMENT_ID $state" "${protection[@]}"
-    if [ "$bootstrap" = false ]; then
+    # Allow for config propagation, config reads already in progress and
+    # the previous build's function duration. A legacy build's requests
+    # can only drain after the candidate goes live, so Go live waits.
+    drain=0
+    if [ "$legacy" = false ]; then
       wait_for_gate "$PRODUCTION_HOST" "$live_id $state"
-      # Allow for config propagation, config reads already in progress and
-      # the previous build's function duration.
       sleep "$((duration + 15))"
+    elif [ "$migrate" = true ]; then
+      drain="$((duration + 15))"
     fi
-    echo "migrate=$migrate" >> "${GITHUB_OUTPUT:?Missing GITHUB_OUTPUT}"
+    {
+      echo "migrate=$migrate"
+      echo "drain=$drain"
+    } >> "${GITHUB_OUTPUT:?Missing GITHUB_OUTPUT}"
     ;;
   verify)
     state="verify:$DEPLOYMENT_ID"

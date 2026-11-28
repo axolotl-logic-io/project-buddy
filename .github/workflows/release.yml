@@ -1,4 +1,4 @@
-# Releases each main push: build, close production, migrate, promote, verify,
+# Releases each main push: build, close production, promote, migrate, verify,
 # and reopen. Vercel Git deployments stay disabled to avoid duplicate releases.
 #
 # Needs VERCEL_TOKEN, PRODUCTION_DATABASE_URL and VERCEL_AUTOMATION_BYPASS_SECRET,
@@ -118,25 +118,21 @@ jobs:
           DEPLOYMENT_ID: ${{ steps.build.outputs.id }}
         run: bash .github/scripts/vercel-release-maintenance.sh close
 
-      - name: Migrate
-        id: migrate
-        if: steps.close.outputs.migrate == 'true'
-        timeout-minutes: 5
-        env:
-          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
-        run: npx drizzle-kit migrate
-
-      # Give the new build the production domain, then check that the
-      # domain serves it. Promotes through Vercel's REST API, because
-      # `vercel promote` answers "User not found" with this token (#239).
+      # Give the new build the production domain behind its closed gate,
+      # then check that the domain serves it. Promotes through Vercel's REST
+      # API, because `vercel promote` answers "User not found" with this
+      # token (#239). Going live before migrating lets a legacy build with no
+      # gate stop serving before the schema changes.
       - name: Go live
         id: promote
-        # The promote request, then up to 30 checks 10 seconds apart.
-        timeout-minutes: 10
+        # The promote request, up to 30 checks 10 seconds apart, then the
+        # legacy build's drain: its function limit plus 15 seconds.
+        timeout-minutes: 17
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
           DEPLOYMENT_ID: ${{ steps.build.outputs.id }}
+          DRAIN_SECONDS: ${{ steps.close.outputs.drain }}
         run: |
           set -euo pipefail
           "$GITHUB_WORKSPACE/.github/scripts/vercel-promote.sh" "$DEPLOYMENT_ID"
@@ -147,6 +143,11 @@ jobs:
             live_id="$(jq -r '.id' "$live_json")"
             if [ "$live_id" = "$DEPLOYMENT_ID" ]; then
               echo "$PRODUCTION_HOST serves $DEPLOYMENT_URL"
+              # A legacy build's requests in progress finish before Migrate.
+              if [ "${DRAIN_SECONDS:-0}" -gt 0 ]; then
+                echo "Waiting ${DRAIN_SECONDS}s for the legacy build's requests"
+                sleep "$DRAIN_SECONDS"
+              fi
               exit 0
             fi
             echo "Attempt $attempt: $PRODUCTION_HOST serves $live_id, not $DEPLOYMENT_ID"
@@ -154,6 +155,14 @@ jobs:
           done
           echo "::error::$PRODUCTION_HOST does not serve the new deployment"
           exit 1
+
+      - name: Migrate
+        id: migrate
+        if: steps.close.outputs.migrate == 'true'
+        timeout-minutes: 5
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: npx drizzle-kit migrate
 
       - name: Allow release smoke checks
         id: verify
@@ -218,14 +227,14 @@ jobs:
             verb="$(verb_of "$CLOSE")"
             step="Show the upgrade page"
             state="This run did not migrate the database. Check the maintenance gate before serving traffic."
-          elif stopped "$MIGRATE"; then
-            verb="$(verb_of "$MIGRATE")"
-            step="Migrate (drizzle-kit migrate)"
-            state="The maintenance gate stays closed. Check whether the migration was applied in part."
           elif stopped "$PROMOTE"; then
             verb="$(verb_of "$PROMOTE")"
             step="Go live (promote through Vercel's REST API)"
-            state="The maintenance gate stays closed. Check the production assignment of deployment ${DEPLOYMENT_URL:-unknown} (${DEPLOYMENT_ID:-unknown id}) before retrying."
+            state="Nothing was migrated, and the maintenance gate stays closed. Check the production assignment of deployment ${DEPLOYMENT_URL:-unknown} (${DEPLOYMENT_ID:-unknown id}) before retrying."
+          elif stopped "$MIGRATE"; then
+            verb="$(verb_of "$MIGRATE")"
+            step="Migrate (drizzle-kit migrate)"
+            state="The new build is live and the maintenance gate stays closed. Check whether the migration was applied in part."
           elif stopped "$VERIFY"; then
             verb="$(verb_of "$VERIFY")"
             step="Allow release smoke checks"

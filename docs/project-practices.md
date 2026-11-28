@@ -100,7 +100,7 @@ See [Project Buddy test practices](project-practices-tests.md) for product test 
 ## Site production
 
 - Production needs exclusive access to its Neon database. Use separate database access for Preview and Development. Keep test data out of production. Keep Claude available during smoke tests.
-- Run `mise run deploy` to release. The workflow builds, shows the upgrade page, applies pending migrations and reopens the site after smoke checks pass.
+- Run `mise run deploy` to release. The workflow builds, shows the upgrade page, puts the new build live behind it, applies pending migrations and reopens the site after smoke checks pass.
 
 ### Production maintenance setup
 
@@ -108,4 +108,4 @@ Create a [Vercel Global Config](https://vercel.com/global-config) for production
 
 Protect generated deployment URLs and prevent Skew Protection from routing requests to builds that predate the gate. Move Preview and Development off the production database and revoke any old credentials they can still use. Then set the GitHub variable `PRODUCTION_DATABASE_ISOLATED` to `true`.
 
-The first release with the gate must carry the same migration files as the live build. The workflow skips migration on that release. If a later migration or smoke check fails, fix the failure and retry the release. A Vercel rollback restores code only. Verify schema compatibility before reopening an earlier deployment.
+A live build from before the gate can't show the upgrade page. On the first release with the gate, the old build serves until the new build goes live behind its closed gate, and the workflow waits for the old build's requests to finish before migrating. If a migration or smoke check fails, fix the failure and retry the release. A Vercel rollback restores code only. Verify schema compatibility before reopening an earlier deployment.
