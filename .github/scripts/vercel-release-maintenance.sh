@@ -5,6 +5,9 @@ set -euo pipefail
 
 phase="${1:?usage: vercel-release-maintenance.sh close|verify|open}"
 : "${VERCEL_TOKEN:?Missing VERCEL_TOKEN}"
+# VERCEL_TOKEN is project-only, and a Global Config belongs to the team, so
+# the release state is written with a team token.
+: "${VERCEL_RELEASE_CONFIG_TOKEN:?Missing VERCEL_RELEASE_CONFIG_TOKEN}"
 : "${VERCEL_ORG_ID:?Missing VERCEL_ORG_ID}"
 : "${VERCEL_RELEASE_CONFIG_ID:?Missing VERCEL_RELEASE_CONFIG_ID}"
 : "${VERCEL_AUTOMATION_BYPASS_SECRET:?Missing Vercel automation bypass secret}"
@@ -21,7 +24,7 @@ set_state() {
   local payload
   payload="$(jq -cn --arg state "$state" '{items: [{operation: "upsert", key: "release", value: $state}]}')"
   curl --fail --silent --show-error --retry 3 --max-time 15 --output /dev/null \
-    --request PATCH -H "Authorization: Bearer $VERCEL_TOKEN" \
+    --request PATCH -H "Authorization: Bearer $VERCEL_RELEASE_CONFIG_TOKEN" \
     -H 'Content-Type: application/json' --data "$payload" \
     "$api/items?teamId=$VERCEL_ORG_ID"
 }

@@ -104,7 +104,7 @@ See [Project Buddy test practices](project-practices-tests.md) for product test 
 
 ### Production maintenance setup
 
-Create a [Vercel Global Config](https://vercel.com/global-config) for production. Set `RELEASE_CONFIG_URL` to its read connection string in Vercel's Production environment. Set the GitHub variable `VERCEL_RELEASE_CONFIG_ID` to the store ID. Enable system environment variables and keep the project's automation bypass secret synced to GitHub.
+Create a [Vercel Global Config](https://vercel.com/global-config) for production. Set `RELEASE_CONFIG_URL` to its read connection string in Vercel's Production environment. Set the GitHub variable `VERCEL_RELEASE_CONFIG_ID` to the store ID. `VERCEL_TOKEN` is project-only and can't reach the team's store, so set the GitHub secret `VERCEL_RELEASE_CONFIG_TOKEN` to a team-scoped Vercel token that expires. Enable system environment variables and keep the project's automation bypass secret synced to GitHub.
 
 Protect generated deployment URLs and prevent Skew Protection from routing requests to builds that predate the gate. Move Preview and Development off the production database and revoke any old credentials they can still use. Then set the GitHub variable `PRODUCTION_DATABASE_ISOLATED` to `true`.
 
