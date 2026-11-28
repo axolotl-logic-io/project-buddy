@@ -74,17 +74,6 @@
     <path data-ink="accent" d="m7 2.5 2.4 4.5L7 11.5 4.6 7ZM57 2.5l2.4 4.5-2.4 4.5L54.6 7ZM7 52.5l2.4 4.5L7 61.5 4.6 57ZM57 52.5l2.4 4.5-2.4 4.5-2.4-4.5Z"/>
   </symbol>
 
-  <!-- Construct portrait frame, stretched over the portrait plus its bleed.
-       A sepia hairline outside a gilt rule, like a manuscript miniature's
-       border, with gilt lozenges at the corners and the middle of each
-       side. Everything stays within the outer 3.6 units, inside the bleed
-       of 0.625rem, so nothing covers the construct. -->
-  <symbol id="orn-portrait" viewBox="0 0 100 100">
-    <path d="M.8.8h98.4v98.4H.8Z" fill="none" stroke="#000" stroke-width=".6"/>
-    <path data-ink="accent" d="M2.3 2.3h95.4v95.4H2.3Z" fill="none" stroke="#000" stroke-width=".9"/>
-    <path data-ink="accent" d="m2.3 0 1.3 2.3-1.3 2.3L1 2.3Zm95.4 0L99 2.3l-1.3 2.3-1.3-2.3ZM2.3 95.4l1.3 2.3L2.3 100 1 97.7Zm95.4 0 1.3 2.3-1.3 2.3-1.3-2.3ZM50 .6l1.5 1.7L50 4l-1.5-1.7ZM50 96l1.5 1.7-1.5 1.7-1.5-1.7ZM.6 50l1.7-1.5L4 50l-1.7 1.5ZM96 50l1.7-1.5 1.7 1.5-1.7 1.5Z"/>
-  </symbol>
-
   <!-- A list item's or notice's marker: the finial lozenge, one ink. -->
   <symbol id="orn-bullet" viewBox="0 0 8 8">
     <path d="m4 .4 2.3 3.6L4 7.6 1.7 4Z"/>

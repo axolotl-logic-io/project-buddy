@@ -13,22 +13,17 @@ import {
   useSyncExternalStore,
 } from "react";
 import { z } from "zod";
-import { ConstructAvatar } from "@/components/constructs/construct-visual.tsx";
 import {
   keepLocalDraft,
   parseLocalDraft,
   readLocalDraftSnapshot,
   subscribeToLocalDraft,
 } from "@/components/local-draft.ts";
-import {
-  ReplyHead,
-  TranscriptEntry,
-} from "@/components/performance-transcript.tsx";
+import { TranscriptEntry } from "@/components/performance-transcript.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { TextAreaField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { usePerformanceScroll } from "@/components/use-performance-scroll.ts";
-import type { Construct } from "@/constructs/index.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import {
   sendMessageAction,
@@ -63,7 +58,6 @@ function MessageComposer({
   performance,
   viewer,
   author,
-  construct,
   answered,
   given,
   children,
@@ -72,7 +66,6 @@ function MessageComposer({
   readonly performance: Performance;
   readonly viewer: UserId;
   readonly author: string;
-  readonly construct: Construct;
   // The ids of the messages saved in the performance.
   readonly answered: readonly string[];
   // The replies the rite has given in the performance, by place, in order.
@@ -204,6 +197,12 @@ function MessageComposer({
     [author, given, performance, performanceId, questId, send, update],
   );
 
+  // While the message saves, the words beside Send say so.
+  let status = "";
+  if (busy === true) {
+    status = PERFORMANCE_COPY.working;
+  }
+
   const retry = useCallback(async (): Promise<void> => {
     if (request !== false && request !== undefined) {
       await send(request);
@@ -218,7 +217,6 @@ function MessageComposer({
           <TranscriptEntry
             author={author}
             text={request.text}
-            head={<PendingReplyHead construct={construct} saving={busy} />}
             reply={request.answer}
           />
         </div>
@@ -232,7 +230,7 @@ function MessageComposer({
           onChange={enter}
           value={saved.text}
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="performance-actions">
           <Button
             type="submit"
             disabled={busy === true || saved.text.trim() === ""}
@@ -256,6 +254,7 @@ function MessageComposer({
                 {PERFORMANCE_COPY.retry}
               </Button>
             )}
+          <FormStatus>{status}</FormStatus>
         </div>
         {error !== "" && (
           <Alert>
@@ -271,30 +270,6 @@ function MessageComposer({
           </Alert>
         )}
       </form>
-    </div>
-  );
-}
-
-// The construct above a reply the server hasn't saved yet: its portrait
-// moves, and the text beside it says so, only while the reply is saving.
-function PendingReplyHead({
-  construct,
-  saving,
-}: {
-  readonly construct: Construct;
-  readonly saving: boolean;
-}): JSX.Element {
-  if (!saving) {
-    return <ReplyHead construct={construct} />;
-  }
-  return (
-    <div
-      className="performance-working flex items-center gap-2"
-      data-construct={construct.id}
-    >
-      <ConstructAvatar construct={construct} decorative={true} />
-      <span className="font-semibold">{construct.name}</span>
-      <FormStatus>{PERFORMANCE_COPY.working}</FormStatus>
     </div>
   );
 }

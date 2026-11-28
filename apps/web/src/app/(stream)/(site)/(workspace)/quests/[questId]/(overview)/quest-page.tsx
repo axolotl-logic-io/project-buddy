@@ -18,7 +18,6 @@ import {
 import { Notice } from "@/components/ui/form-message.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
-import { getConstruct } from "@/constructs/index.ts";
 import type { QuestId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
 import { readListItems, readNextTasks } from "@/lists/list-item-store.ts";
@@ -225,12 +224,10 @@ async function questPage(
       />
     );
   }
-  const construct = getConstruct(quest.constructId);
   const stage = {
     questId: quest.id,
     viewer: user,
     author: viewer.name ?? PERFORMANCE_COPY.unnamed,
-    construct,
   };
   let running: ReactNode;
   if (runningPerformance !== undefined) {
@@ -246,7 +243,6 @@ async function questPage(
         <PerformanceTranscript
           performance={runningPerformance}
           entries={entries}
-          construct={construct}
         />
       </RunningPerformance>
     );

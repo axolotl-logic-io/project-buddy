@@ -3,9 +3,7 @@
    - src/themes/themes.css: the token contract and the themes;
    - page-roles.css: the roles that pages share, such as headings, links,
      buttons and fields;
-   - src/components/performances.css: performances and Markdown;
-   - src/components/constructs/: the character profile and the built-in
-     constructs' drawings. */
+   - src/components/performances.css: performances and Markdown. */
 
 /* Tailwind's entry point, split so each part sits in its cascade layer. */
 @layer theme, base, components, utilities;
@@ -16,8 +14,6 @@
 @import "../themes/themes.css" layer(base);
 @import "./page-roles.css" layer(components);
 @import "../components/performances.css" layer(components);
-@import "../components/constructs/construct-discovery.css" layer(components);
-@import "../components/constructs/construct-art.css" layer(components);
 
 /* The Markdown (performances.css): Tailwind skips node_modules, so name the files
    whose classes Streamdown and its code highlighter render. npm hoists them

@@ -14,7 +14,7 @@ import {
 // account however it was typed. A session carries the epoch it was signed
 // in at, and only sessions at the current epoch are signed in, so raising
 // it signs the user out everywhere.
-// The name is what the user asked the construct to call them, stored
+// The name is what rite replies call the user, stored
 // trimmed (src/accounts/user-name.ts); null when they have none.
 // account_state is "invited" for an account a quest invitation created,
 // until its user completes sign-up, and "signed_up" otherwise. It says

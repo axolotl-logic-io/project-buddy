@@ -130,7 +130,7 @@ function Highlighted({
   return <>{parts}</>;
 }
 
-// A quest's seal: its construct's initial, or a sun for Life.
+// A quest's seal: its name's initial, or a sun for Life.
 function QuestSeal({
   entry,
   small = false,

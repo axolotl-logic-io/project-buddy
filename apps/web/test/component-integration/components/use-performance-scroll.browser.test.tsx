@@ -7,7 +7,6 @@
 import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { getConstruct } from "@/constructs/index.ts";
 import { sendMessageAction } from "@/performances/performance-actions.ts";
 import type { PerformanceMessage } from "@/performances/performance-store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
@@ -60,7 +59,6 @@ function view(entries: readonly PerformanceMessage[]): React.JSX.Element {
   return performanceView({
     questId: QUEST_ID,
     viewer: VIEWER,
-    construct: getConstruct("vellum"),
     entries,
   });
 }

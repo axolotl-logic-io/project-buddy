@@ -14,7 +14,7 @@ export const SITE_COPY = {
   breadcrumbs: "Breadcrumbs",
   loading: "Loading page…",
   name: SITE_NAME,
-  tagline: "Work through your own quests and ideas with your constructs.",
+  tagline: "Work through your own quests and ideas.",
 } as const;
 
 // The site panel, which a button under the header opens on the left: its
@@ -27,8 +27,7 @@ export const SITE_PANEL_COPY = {
   youLabel: "You",
 } as const;
 
-// Every email comes from Vellum, the default construct, and is written in
-// Vellum's voice (src/constructs/vellum.ts).
+// Every email is sent under the name Vellum.
 export const EMAIL_SENDER_COPY = {
   name: "Vellum",
 } as const;

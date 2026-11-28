@@ -6,7 +6,6 @@
 import type { JSX } from "react";
 import { MessageComposer } from "@/components/performance-controls.tsx";
 import { PerformanceTranscript } from "@/components/performance-transcript.tsx";
-import type { Construct } from "@/constructs/index.ts";
 import { PERFORMANCE_ID, type QuestId, type UserId } from "@/ids.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import type {
@@ -69,14 +68,12 @@ function performanceView({
   performance = PERFORMANCE,
   questId,
   viewer,
-  construct,
   entries,
   author = "Robin",
 }: {
   readonly performance?: Performance;
   readonly questId: QuestId;
   readonly viewer: UserId;
-  readonly construct: Construct;
   readonly entries: readonly PerformanceMessage[];
   readonly author?: string;
 }): JSX.Element {
@@ -86,15 +83,10 @@ function performanceView({
       performance={performance}
       viewer={viewer}
       author={author}
-      construct={construct}
       answered={entries.map((entry) => entry.id)}
       given={entries.flatMap((entry) => entry.replyIndex ?? [])}
     >
-      <PerformanceTranscript
-        performance={performance}
-        entries={entries}
-        construct={construct}
-      />
+      <PerformanceTranscript performance={performance} entries={entries} />
     </MessageComposer>
   );
 }

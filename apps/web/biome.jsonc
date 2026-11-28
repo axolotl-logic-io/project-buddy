@@ -128,9 +128,7 @@
         "src/components/ui/field.tsx",
         "src/components/ui/form-message.tsx",
         "src/app/page-roles.css",
-        "src/components/performances.css",
-        "src/components/constructs/construct-discovery.css",
-        "src/components/constructs/construct-art.css"
+        "src/components/performances.css"
       ],
       "linter": {
         "rules": {
@@ -411,12 +409,7 @@
     // node:fs/promises and node:path. Only src/email/send-email.ts imports
     // the first.
     {
-      // The derivative tests read committed artwork.
-      "includes": [
-        "src/email/outbox.ts",
-        "test/support/email/outbox-files.ts",
-        "test/component-integration/constructs/visual-delivery.test.ts"
-      ],
+      "includes": ["src/email/outbox.ts", "test/support/email/outbox-files.ts"],
       "linter": {
         "rules": {
           "correctness": {

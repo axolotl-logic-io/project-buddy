@@ -366,15 +366,6 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "Delete forgotten rite confirmation");
         });
 
-        test("Construct", async ({ account, page }) => {
-          await logIn(page, account);
-          await page.goto("/constructs/vellum");
-          await expect(
-            page.getByRole("heading", { name: "Vellum", level: 1 }),
-          ).toBeVisible();
-          await audit(page, "Construct");
-        });
-
         test("Timer", async ({ account, page }) => {
           await logIn(page, account);
           await page.goto("/timer");
