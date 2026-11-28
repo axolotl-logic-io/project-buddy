@@ -103,9 +103,9 @@ jobs:
           fi
           echo "id=$(jq -r '.id' "$inspect_json")" >> "$GITHUB_OUTPUT"
 
-      # 2. Migrate while the previous build is still live, which is why
-      # migrations only add (docs/project-practices.md, "Data"). If this
-      # fails, the new build never goes live.
+      # 2. Migrate while the previous build is still live. Migrations must
+      # keep its reads and writes working.
+      # If this fails, the new build never goes live.
       - name: Migrate
         id: migrate
         timeout-minutes: 5
@@ -208,8 +208,6 @@ jobs:
           } > "$body"
           gh label create ops --color B60205 \
             --description "Production operations" 2>/dev/null || true
-          # No skip label: the issue pipeline already ignores issues opened by
-          # github-actions[bot], which is not one of its allowed users.
           # Found by title alone, so an issue whose `ops` label was removed
           # still gets the comment instead of a duplicate.
           existing="$(gh issue list --state open \
