@@ -509,11 +509,10 @@
     --page-header-height: 0px;
     --site-panel-width: 18rem;
     --quest-panel-width: 22rem;
-    /* How long a side panel takes to slide in or out. */
-    --panel-slide-time: 100ms;
-    /* A side panel slows as it arrives and speeds up as it leaves. */
-    --panel-slide-in: ease-out;
-    --panel-slide-out: ease-in;
+    /* How long a side panel takes to slide in or out, and how it eases:
+       it speeds up as it goes, arriving or leaving. */
+    --panel-slide-time: 125ms;
+    --panel-slide-easing: ease-in;
     scroll-padding-top: var(--page-header-height);
   }
 
@@ -940,7 +939,7 @@
   @media (prefers-reduced-motion: no-preference) {
     :is(.site-panel, .quest-sidebar-frame)[data-slides] {
       transition:
-        translate var(--panel-slide-time) var(--panel-slide-in),
+        translate var(--panel-slide-time) var(--panel-slide-easing),
         overlay var(--panel-slide-time) allow-discrete;
     }
 
@@ -949,12 +948,15 @@
       display: block;
       visibility: hidden;
       transition:
-        translate var(--panel-slide-time) var(--panel-slide-out),
+        translate var(--panel-slide-time) var(--panel-slide-easing),
         visibility var(--panel-slide-time),
         overlay var(--panel-slide-time) allow-discrete;
     }
 
+    /* A site panel sliding out keeps its open layout, so its rows keep
+       their spacing. */
     .site-panel[data-slides]:not([open]) {
+      display: flex;
       translate: -100% 0;
     }
 
@@ -967,31 +969,13 @@
       .trail-band:has(.quest-sidebar-expand)
       .trail-content {
       transition:
-        margin-inline-start var(--panel-slide-time)
-        var(--trail-start-slide, var(--panel-slide-in)),
-        margin-inline-end var(--panel-slide-time)
-        var(--trail-end-slide, var(--panel-slide-in));
-    }
-
-    /* Each end of the breadcrumbs keeps pace with the panel at that end. */
-    .trail-band:has(
-        .site-panel:where(:not(.timer-panel))[data-slides]:not([open])
-      ) {
-      --trail-start-slide: var(--panel-slide-out);
-    }
-
-    .trail-band:has(.timer-panel[data-slides]:not([open])),
-    html:has(.quest-sidebar-frame[data-slides]:not([open])) .trail-band {
-      --trail-end-slide: var(--panel-slide-out);
+        margin-inline-start var(--panel-slide-time) var(--panel-slide-easing),
+        margin-inline-end var(--panel-slide-time) var(--panel-slide-easing);
     }
 
     .quest-layout:has(> .quest-sidebar-frame[data-slides]) {
       transition: padding-inline-end var(--panel-slide-time)
-        var(--panel-slide-in);
-    }
-
-    .quest-layout:has(> .quest-sidebar-frame[data-slides]:not([open])) {
-      transition-timing-function: var(--panel-slide-out);
+        var(--panel-slide-easing);
     }
   }
 
