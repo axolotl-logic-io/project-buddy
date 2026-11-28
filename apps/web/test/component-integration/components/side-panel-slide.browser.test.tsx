@@ -18,11 +18,10 @@ import { closeButton, panelButton, sitePanel } from "./site-panel-test-kit.ts";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
 
-const SLIDE_MS = 100;
+const SLIDE_MS = 125;
 const MS_PER_SECOND = 1000;
-// A panel slows as it arrives and speeds up as it leaves.
-const ARRIVING = "ease-out";
-const LEAVING = "ease-in";
+// A panel speeds up as it goes, arriving or leaving.
+const EASING = "ease-in";
 
 const PAGE_TEXT = "The page";
 const QUESTS_LINK = "Quests";
@@ -134,12 +133,23 @@ function motionOf(
   };
 }
 
-// How `dialog` slides: it slows as it arrives and speeds up as it leaves.
+// How `dialog` slides.
 function slideOf(dialog: HTMLDialogElement): {
   readonly ms: number;
   readonly easing: string;
 } {
   return motionOf(dialog, "translate");
+}
+
+// Where each of `dialog`'s rows is laid out inside it, and how big it is,
+// wherever its slide has moved it to.
+function rowsOf(dialog: HTMLDialogElement): readonly string[] {
+  return [...dialog.children].map((row) => {
+    if (!(row instanceof HTMLElement)) {
+      return row.tagName;
+    }
+    return `${row.offsetLeft},${row.offsetTop} ${row.offsetWidth}x${row.offsetHeight}`;
+  });
 }
 
 // The breadcrumbs, which give the docked panels room at their ends.
@@ -196,11 +206,12 @@ describe("use_case_use_on_phone: side panels slide", () => {
       const opening = nextSlide(dialog);
       await panelButton().click();
       await opening;
-      expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: ARRIVING });
+      expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
       await animationsSettled(dialog, "The site panel");
       await expect
         .poll(() => onScreen(dialog), { message: "it has slid in" })
         .toBe(true);
+      const openRows = rowsOf(dialog);
 
       const closing = nextSlide(dialog);
       await closeButton().click();
@@ -209,7 +220,8 @@ describe("use_case_use_on_phone: side panels slide", () => {
         "it stays on screen while it slides out",
       ).toBe(true);
       expect(dialog.open).toBe(false);
-      expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: LEAVING });
+      expect(rowsOf(dialog), "its rows keep their spacing").toEqual(openRows);
+      expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
       await animationsSettled(dialog, "The site panel");
       await expect
         .poll(() => onScreen(dialog), {
@@ -237,20 +249,22 @@ describe("use_case_use_on_phone: side panels slide", () => {
     expect(loading.slides, "nothing slides as the page loads").toEqual([]);
 
     const dialog = questPanel();
+    const openRows = rowsOf(dialog);
     const closing = nextSlide(dialog);
     await page
       .getByRole("button", { name: QUEST_PANEL_LABELS.collapse })
       .click();
     expect((await closing).onScreen, "it slides out").toBe(true);
-    expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: LEAVING });
+    expect(rowsOf(dialog), "its rows keep their spacing").toEqual(openRows);
+    expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
     expect(
       motionOf(questLayout(), "padding-inline-end"),
       "the page takes the room back at the panel's pace",
-    ).toEqual({ ms: SLIDE_MS, easing: LEAVING });
+    ).toEqual({ ms: SLIDE_MS, easing: EASING });
     expect(
       motionOf(breadcrumbs(), "margin-inline-end"),
       "so do the breadcrumbs",
-    ).toEqual({ ms: SLIDE_MS, easing: LEAVING });
+    ).toEqual({ ms: SLIDE_MS, easing: EASING });
     await animationsSettled(document, "The page");
     await expect
       .poll(() => onScreen(dialog), { message: "it has gone once it slid out" })
@@ -262,15 +276,15 @@ describe("use_case_use_on_phone: side panels slide", () => {
     const opening = nextSlide(dialog);
     await page.getByRole("button", { name: QUEST_PANEL_LABELS.expand }).click();
     await opening;
-    expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: ARRIVING });
+    expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
     expect(
       motionOf(questLayout(), "padding-inline-end"),
       "the page makes room at the panel's pace",
-    ).toEqual({ ms: SLIDE_MS, easing: ARRIVING });
+    ).toEqual({ ms: SLIDE_MS, easing: EASING });
     expect(
       motionOf(breadcrumbs(), "margin-inline-end"),
       "so do the breadcrumbs",
-    ).toEqual({ ms: SLIDE_MS, easing: ARRIVING });
+    ).toEqual({ ms: SLIDE_MS, easing: EASING });
     await animationsSettled(document, "The page");
     await expect
       .poll(() => onScreen(dialog), { message: "it has slid back in" })
