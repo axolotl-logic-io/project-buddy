@@ -130,4 +130,5 @@ export {
   experienceOf,
   NO_EVENTS,
   nextTitleOf,
+  titleOf,
 };

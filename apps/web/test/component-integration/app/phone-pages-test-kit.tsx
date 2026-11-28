@@ -11,6 +11,8 @@ import type { JSX } from "react";
 import { vi } from "vitest";
 import { page } from "vitest/browser";
 import { readSignInLinkUser } from "@/accounts/sign-in-links.ts";
+import ActivityLogLayout from "@/app/(stream)/(site)/(workspace)/activity-log/layout.tsx";
+import ActivityLogPage from "@/app/(stream)/(site)/(workspace)/activity-log/page.tsx";
 import RitePage from "@/app/(stream)/(site)/(workspace)/grimoire/[riteId]/page.tsx";
 import GrimoirePage from "@/app/(stream)/(site)/(workspace)/grimoire/page.tsx";
 import HomePage from "@/app/(stream)/(site)/(workspace)/page.tsx";
@@ -407,6 +409,18 @@ const PHONE_PAGES: readonly PhonePage[] = [
     path: ["profile"],
     render: workspacePage(noData, async () =>
       ProfileLayout({ children: await ProfilePage() }),
+    ),
+  },
+  {
+    name: "the Activity Log",
+    path: ["activity-log"],
+    render: workspacePage(noData, async () =>
+      ActivityLogLayout({
+        children: await ActivityLogPage({
+          params: Promise.resolve({}),
+          searchParams: Promise.resolve({}),
+        }),
+      }),
     ),
   },
   {

@@ -2,9 +2,9 @@ import type { Cadence, DayMark } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { pageTitle } from "@/ui/copy/site.ts";
 
-// Home, the signed-in landing page: the user's experience, then the
-// streaks of every recurring task across their quests, in a grid for each
-// cadence (src/ui/copy/cadence.ts), then their tallies
+// Home, the signed-in landing page: the user's health and experience
+// (src/ui/copy/health.ts), then the streaks of every recurring task
+// across their quests, in a grid for each cadence (src/ui/copy/cadence.ts), then their tallies
 // (src/ui/copy/tallies.ts), then their one-off tasks, and the site panel's
 // link to it.
 const MARK_TEXT: Readonly<Record<DayMark, string>> = {
@@ -18,10 +18,6 @@ export const HOME_COPY = {
   title: pageTitle("Home"),
   heading: "Home",
   headerLink: "Home",
-  // The experience strip's link to the full card on Profile, after the
-  // experience the next circle needs.
-  profileLink: "Profile",
-  profileSeparator: "·",
   streaksHeading: "Streaks",
   // The table's first column, which names each task, for screen readers.
   taskColumn: "Task",

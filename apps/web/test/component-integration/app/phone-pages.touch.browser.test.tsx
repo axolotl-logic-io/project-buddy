@@ -49,6 +49,11 @@ vi.mock(
 );
 
 vi.mock(
+  "@/health/health-store.ts",
+  () => import("../health/health-store-test-kit.ts"),
+);
+
+vi.mock(
   "@/auth/current-user.ts",
   () => import("../auth/current-user-test-kit.ts"),
 );

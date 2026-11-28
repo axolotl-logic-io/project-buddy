@@ -158,6 +158,12 @@ test("use_case_quest_lists", { tag: "@product-outcome" }, async ({
   await logIn(page, account);
   await page.goto(`/quests/${quest.id}`);
   await page.getByRole("link", { name: TASKS_SECTION_LINK }).click();
+  // The overview shows the same Tasks list and row, so the list page must
+  // have replaced it before the row's menu opens, or the menu goes with it.
+  const back = page.getByRole("link", {
+    name: LIST_PAGE_COPY.back(quest.name),
+  });
+  await expect(back).toBeVisible();
   const tasks = page.getByRole("list", { name: "Tasks", exact: true });
   const taskRow = tasks.getByRole("listitem").filter({ hasText: task.text });
   const actions = taskRow.getByRole("button", {
@@ -170,9 +176,7 @@ test("use_case_quest_lists", { tag: "@product-outcome" }, async ({
     .click();
 
   await expect(taskRow).toHaveCount(0);
-  await page
-    .getByRole("link", { name: LIST_PAGE_COPY.back(quest.name) })
-    .click();
+  await back.click();
   const errands = page.getByRole("list", { name: "Errands", exact: true });
   const moved = errands.getByText(task.text, { exact: true });
   await expect(moved).toBeVisible();
