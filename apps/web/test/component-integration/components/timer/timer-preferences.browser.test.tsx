@@ -64,7 +64,9 @@ async function selectSiteAppearance(name: string): Promise<void> {
   await userEvent.click(label);
 }
 
-test("use_case_timer_choose_appearance", async () => {
+test("use_case_timer_choose_appearance", {
+  tags: ["product-outcome"],
+}, async () => {
   await page.viewport(DESKTOP_WIDTH, HEIGHT);
   // A former timer-only preference must not override the shared appearance.
   localStorage.setItem("timer-appearance", "manuscript");
@@ -102,7 +104,7 @@ test("use_case_timer_choose_appearance", async () => {
   await expect.element(countdown()).toHaveTextContent("10:00");
 });
 
-test("use_case_timer_copy_link", async () => {
+test("use_case_timer_copy_link", { tags: ["product-outcome"] }, async () => {
   await page.viewport(DESKTOP_WIDTH, HEIGHT);
   await renderTimer(SCHEDULE);
   await expect
@@ -137,7 +139,9 @@ test("use_case_timer_copy_link", async () => {
   await expect.element(countdown()).toBeVisible();
 });
 
-test("the phone drawer traps focus, closes with Escape, and restores focus", async () => {
+test("the phone drawer traps focus, closes with Escape, and restores focus", {
+  tags: ["keyboard-focus"],
+}, async () => {
   await commands.reduceMotion();
   await page.viewport(PHONE_WIDTH, HEIGHT);
   await renderTimer(SCHEDULE);
@@ -166,6 +170,7 @@ test("the phone drawer traps focus, closes with Escape, and restores focus", asy
 
 test.each([PHONE_WIDTH, DESKTOP_WIDTH])(
   "Timer preferences actions have separate rows at %i CSS pixels",
+  { tags: ["visual-pointer"] },
   async (width) => {
     await commands.reduceMotion();
     await page.viewport(width, HEIGHT);
@@ -196,6 +201,7 @@ test.each([PHONE_WIDTH, DESKTOP_WIDTH])(
 
 test.each(THEME_MODES)(
   "%s fits on phones in work, break, and hour-long periods",
+  { tags: ["visual-pointer"] },
   async (mode) => {
     await commands.reduceMotion();
     await page.viewport(PHONE_WIDTH, HEIGHT);
@@ -289,6 +295,7 @@ function litMarkers(): number {
 
 test.each(["soot-brass", "dark"] as const)(
   "%s lights symbols as the arc passes them and resets with the next period",
+  { tags: ["discoverability"] },
   async (mode) => {
     await commands.reduceMotion();
     applyTheme("parchment", mode);
@@ -311,7 +318,9 @@ test.each(["soot-brass", "dark"] as const)(
   },
 );
 
-test("the hourglass drains, fills, and resets with the next period", async () => {
+test("the hourglass drains, fills, and resets with the next period", {
+  tags: ["visual-pointer"],
+}, async () => {
   await page.viewport(PHONE_WIDTH, HEIGHT);
   await renderTimer(SCHEDULE);
   const { top, bottom } = sand();
@@ -348,6 +357,7 @@ test.each([
   { width: 390, height: 667 },
 ])(
   "the hourglass readout fits a short $width × $height phone",
+  { tags: ["visual-pointer"] },
   async ({ width, height }) => {
     await page.viewport(width, height);
     await renderTimer(SCHEDULE, minutesAfter(SCHEDULE, PARTWAY));

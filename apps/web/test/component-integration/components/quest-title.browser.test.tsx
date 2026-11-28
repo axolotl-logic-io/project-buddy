@@ -32,7 +32,9 @@ function field(): ReturnType<typeof page.getByRole> {
 }
 
 describe("use_case_rename_quest", () => {
-  test("saves with Enter and returns focus to Rename", async () => {
+  test("saves with Enter and returns focus to Rename", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     vi.mocked(renameQuestAction).mockResolvedValue({
       kind: "saved",
       name: "Fox den",
@@ -51,22 +53,29 @@ describe("use_case_rename_quest", () => {
     expect(sent?.get("questId")).toBe(FOX_QUEST.id);
     expect(sent?.get("name")).toBe("Fox den");
   });
-  test.each(["Escape", "Cancel"])("%s discards the draft", async (method) => {
-    await render(<QuestTitle quest={FOX_QUEST} />);
-    await rename().click();
-    await field().fill("Discard me");
-    if (method === "Escape") {
-      await userEvent.keyboard("{Escape}");
-    } else {
-      await page.getByRole("button", { name: QUEST_COPY.cancelTitle }).click();
-    }
-    await expect.element(rename()).toHaveFocus();
-    expect(renameQuestAction).not.toHaveBeenCalled();
-    await rename().click();
-    await expect.element(field()).toHaveValue(FOX_QUEST.name);
-  });
+  test.each(["Escape", "Cancel"])(
+    "%s discards the draft",
+    { tags: ["product-outcome"] },
+    async (method) => {
+      await render(<QuestTitle quest={FOX_QUEST} />);
+      await rename().click();
+      await field().fill("Discard me");
+      if (method === "Escape") {
+        await userEvent.keyboard("{Escape}");
+      } else {
+        await page
+          .getByRole("button", { name: QUEST_COPY.cancelTitle })
+          .click();
+      }
+      await expect.element(rename()).toHaveFocus();
+      expect(renameQuestAction).not.toHaveBeenCalled();
+      await rename().click();
+      await expect.element(field()).toHaveValue(FOX_QUEST.name);
+    },
+  );
   test.each(["A quest needs a name.", "Storage is unavailable."])(
     "keeps the draft after %s and allows retry",
+    { tags: ["feedback-recovery"] },
     async (message) => {
       vi.mocked(renameQuestAction).mockResolvedValue({
         kind: "invalid",
@@ -90,7 +99,9 @@ describe("use_case_rename_quest", () => {
       await expect.element(field()).not.toBeInTheDocument();
     },
   );
-  test("pending saves prevent cancellation and duplicate saves", async () => {
+  test("pending saves prevent cancellation and duplicate saves", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     const save =
       Promise.withResolvers<Awaited<ReturnType<typeof renameQuestAction>>>();
     vi.mocked(renameQuestAction).mockReturnValue(save.promise);
@@ -112,7 +123,9 @@ describe("use_case_rename_quest", () => {
   });
 });
 
-test("the title band offers an accessible pencil and keeps the name visible while editing", async () => {
+test("the title band offers an accessible pencil and keeps the name visible while editing", {
+  tags: ["discoverability"],
+}, async () => {
   await render(
     <PageHeader
       trail={

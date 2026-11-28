@@ -88,7 +88,9 @@ afterEach(() => {
 });
 
 describe("use_case_recurring_tasks", () => {
-  test("a task's menu makes it recurring, with Undo, and back to one-off", async () => {
+  test("a task's menu makes it recurring, with Undo, and back to one-off", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     vi.mocked(changeListItemAction).mockResolvedValue({
       kind: "saved",
       undoVersion: LIST.version + 1,
@@ -161,7 +163,9 @@ describe("use_case_recurring_tasks", () => {
     });
   });
 
-  test("a weekly task's icon and streak count weeks", async () => {
+  test("a weekly task's icon and streak count weeks", {
+    tags: ["product-outcome"],
+  }, async () => {
     const call = task("Call grandma", 1, {
       recurring: true,
       cadence: "weekly",
@@ -184,7 +188,9 @@ describe("use_case_recurring_tasks", () => {
       .toBeVisible();
   });
 
-  test("a list other than a task list has no Repeat choices", async () => {
+  test("a list other than a task list has no Repeat choices", {
+    tags: ["discoverability"],
+  }, async () => {
     await render(
       list([task(STRETCH, 1, { taskNumber: null })], undefined, {
         ...LIST,
@@ -210,7 +216,9 @@ describe("use_case_recurring_tasks", () => {
 });
 
 describe("use_case_daily_streaks", () => {
-  test("a recurring task's streak shows under its text and says what checking it off does", async () => {
+  test("a recurring task's streak shows under its text and says what checking it off does", {
+    tags: ["discoverability"],
+  }, async () => {
     const stretch = task(STRETCH, 1, { recurring: true });
     const days = history([
       "2026-11-16",
@@ -241,7 +249,9 @@ describe("use_case_daily_streaks", () => {
       .toBeVisible();
   });
 
-  test("a missed day ends the streak, which starts again from today", async () => {
+  test("a missed day ends the streak, which starts again from today", {
+    tags: ["product-outcome"],
+  }, async () => {
     const stretch = task(STRETCH, 1, { recurring: true });
     await render(list([stretch], history(["2026-11-17", "2026-11-18"])));
     await expect
@@ -249,7 +259,9 @@ describe("use_case_daily_streaks", () => {
       .toBeVisible();
   });
 
-  test("checked off yesterday, the streak counts it until today's is done", async () => {
+  test("checked off yesterday, the streak counts it until today's is done", {
+    tags: ["product-outcome"],
+  }, async () => {
     const stretch = task(STRETCH, 1, { recurring: true });
     await render(list([stretch], history(["2026-11-18", "2026-11-19"])));
     await expect
@@ -259,7 +271,9 @@ describe("use_case_daily_streaks", () => {
       .toBeVisible();
   });
 
-  test("without a history, a recurring task shows its repeat icon alone", async () => {
+  test("without a history, a recurring task shows its repeat icon alone", {
+    tags: ["discoverability"],
+  }, async () => {
     await render(list([task(STRETCH, 1, { recurring: true })]));
     await expect
       .element(

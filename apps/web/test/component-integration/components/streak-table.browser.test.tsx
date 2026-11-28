@@ -16,7 +16,6 @@ import { HOME_COPY } from "@/ui/copy/home.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import {
   SKETCH,
-  SKETCH_ID,
   STREAK_LIST_ID,
   STREAK_QUEST,
   STRETCH,
@@ -76,7 +75,9 @@ afterEach(() => {
 });
 
 describe("use_case_home_streaks", () => {
-  test("the table links each quest and shows each task's week and streak", async () => {
+  test("the table links each quest and shows each task's week and streak", {
+    tags: ["discoverability"],
+  }, async () => {
     await render(<StreakTable quests={[STREAK_QUEST]} />);
 
     const table = page.getByRole("table", {
@@ -102,6 +103,12 @@ describe("use_case_home_streaks", () => {
       .element(square(SKETCH, "Mon 23 Nov"))
       .toHaveAttribute("aria-pressed", "false");
     await expect
+      .element(square(SKETCH, "Tue 24 Nov"))
+      .toHaveAccessibleName(`${SKETCH}, Tue 24 Nov`);
+    await expect
+      .element(square(STRETCH, "Tue 24 Nov"))
+      .toHaveAccessibleName(`${STRETCH}, Tue 24 Nov`);
+    await expect
       .element(square(STRETCH, "Fri 20 Nov"))
       .toHaveAttribute("aria-pressed", "false");
     // Sketch was added on Thursday the 19th, so Wednesday only shows it was
@@ -113,48 +120,43 @@ describe("use_case_home_streaks", () => {
       .toHaveTextContent("4days");
   });
 
-  test("a square on the day still going checks the task itself", async () => {
-    vi.mocked(changeListItemAction).mockResolvedValue({ kind: "saved" });
-    await render(<StreakTable quests={[STREAK_QUEST]} />);
+  test.each([
+    ["Tue 24 Nov", "Mon 23 Nov", changeListItemAction, "1day"],
+    ["Mon 23 Nov", "Tue 24 Nov", markTaskPeriodAction, "2days"],
+  ] as const)(
+    "checking off %s changes only that period and updates the streak",
+    { tags: ["product-outcome"] },
+    async (period, other, action, streak) => {
+      const saved = Promise.withResolvers<Awaited<ReturnType<typeof action>>>();
+      vi.mocked(action).mockReturnValueOnce(saved.promise);
+      await render(<StreakTable quests={[STREAK_QUEST]} />);
 
-    await square(SKETCH, "Tue 24 Nov").click();
+      await square(SKETCH, period).click();
 
-    await expect
-      .poll(() => vi.mocked(changeListItemAction).mock.calls)
-      .toEqual([
-        [
-          {
-            questId: STREAK_QUEST.quest.id,
-            listId: STREAK_LIST_ID,
-            change: { kind: "check", id: SKETCH_ID, checkedOff: true },
-          },
-        ],
-      ]);
-    expect(markTaskPeriodAction).not.toHaveBeenCalled();
-  });
+      await expect
+        .element(square(SKETCH, period))
+        .toHaveAttribute("aria-pressed", "true");
+      await expect
+        .element(square(SKETCH, other))
+        .toHaveAttribute("aria-pressed", "false");
+      await expect
+        .element(
+          page
+            .getByRole("row", { name: SKETCH, exact: false })
+            .getByRole("cell")
+            .last(),
+        )
+        .toHaveTextContent(streak);
+      saved.resolve({ kind: "saved" });
+      await expect
+        .element(square(SKETCH, period))
+        .toHaveAttribute("aria-pressed", "false");
+    },
+  );
 
-  test("a square on an earlier date marks that day's check-off", async () => {
-    vi.mocked(markTaskPeriodAction).mockResolvedValue({ kind: "saved" });
-    await render(<StreakTable quests={[STREAK_QUEST]} />);
-
-    await square(SKETCH, "Mon 23 Nov").click();
-
-    await expect
-      .poll(() => vi.mocked(markTaskPeriodAction).mock.calls)
-      .toEqual([
-        [
-          {
-            questId: STREAK_QUEST.quest.id,
-            localDate: "2026-11-23",
-            number: 2,
-            done: true,
-          },
-        ],
-      ]);
-    expect(changeListItemAction).not.toHaveBeenCalled();
-  });
-
-  test("a day that can't be changed says so", async () => {
+  test("a day that can't be changed says so", {
+    tags: ["discoverability"],
+  }, async () => {
     vi.mocked(markTaskPeriodAction).mockResolvedValue({
       kind: "problem",
       text: HOME_COPY.markUnavailable,
@@ -168,7 +170,9 @@ describe("use_case_home_streaks", () => {
       .toBeVisible();
   });
 
-  test("weekly and monthly tasks have their own tables, by week and by month", async () => {
+  test("weekly and monthly tasks have their own tables, by week and by month", {
+    tags: ["discoverability"],
+  }, async () => {
     vi.mocked(markTaskPeriodAction).mockResolvedValue({ kind: "saved" });
     await render(<StreakTable quests={[STREAK_QUEST, LONGER_QUEST]} />);
 
@@ -230,7 +234,9 @@ describe("use_case_home_streaks", () => {
     expect(changeListItemAction).not.toHaveBeenCalled();
   });
 
-  test("without a recurring task there is nothing to count yet", async () => {
+  test("without a recurring task there is nothing to count yet", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(<StreakTable quests={[]} />);
 
     await expect.element(page.getByText(HOME_COPY.noStreaks)).toBeVisible();

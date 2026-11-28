@@ -37,11 +37,9 @@ async function topOf(box: Locator): Promise<number> {
 
 test.describe("use_case_perform_rite", () => {
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {
-    test(`on Overview on a ${name}, the performance comes after the list sections, with its composer in view and focus on its name`, async ({
-      page,
-      account,
-      testData,
-    }) => {
+    test(`on Overview on a ${name}, the performance comes after the list sections, with its composer in view and focus on its name`, {
+      tag: "@keyboard-focus",
+    }, async ({ page, account, testData }) => {
       await page.setViewportSize(viewport);
       const quest = await testData.quest("Garden");
       await testData.task(quest, "Order seeds");

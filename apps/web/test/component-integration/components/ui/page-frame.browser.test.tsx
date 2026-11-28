@@ -54,7 +54,9 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
   beforeEach(() => {
     applyTheme("parchment", mode);
   });
-  test("keeps the editor surface wide before the form arrives with reduced motion", async () => {
+  test("keeps the editor surface wide before the form arrives with reduced motion", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(LAPTOP_VIEWPORT);
     await commands.reduceMotion();
     const screen = await render(
@@ -89,7 +91,9 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
       .element(page.getByRole("textbox", { name: "Prompt" }))
       .toBeVisible();
   });
-  test("retains editor width and navigation when its segment fails and can retry", async () => {
+  test("retains editor width and navigation when its segment fails and can retry", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(LAPTOP_VIEWPORT);
     const retry = vi.fn<() => void>();
     const screen = await render(
@@ -123,6 +127,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
 
   test.each([NARROWEST_VIEWPORT, PHONE_VIEWPORT])(
     "fits the editor error frame at $width px",
+    { tags: ["visual-pointer"] },
     async (viewport) => {
       await setViewport(viewport);
       const screen = await render(

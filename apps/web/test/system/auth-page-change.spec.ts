@@ -8,7 +8,9 @@ import { waitForHydrated } from "./page-helpers.ts";
 
 const SIGNUP_REQUEST = /\/signup(?:\?|$)/u;
 
-test("use_case_change_auth_page", async ({ page }) => {
+test("use_case_change_auth_page", { tag: "@feedback-recovery" }, async ({
+  page,
+}) => {
   const signUp = page.getByRole("link", { name: LOGIN_COPY.signUpLink });
   const band = page.getByRole("region", { name: SITE_COPY.breadcrumbs });
   const status = band.getByRole("status");
@@ -28,16 +30,16 @@ test("use_case_change_auth_page", async ({ page }) => {
       await expect(status).toHaveText(SITE_COPY.loading);
       expect(
         await status.evaluate(
-          (node) => getComputedStyle(node, "::after").animationName,
+          (node) => node.getAnimations({ subtree: true }).length,
         ),
-      ).not.toBe("none");
+      ).toBeGreaterThan(0);
 
       await page.emulateMedia({ reducedMotion: "reduce" });
       expect(
         await status.evaluate(
-          (node) => getComputedStyle(node, "::after").animationName,
+          (node) => node.getAnimations({ subtree: true }).length,
         ),
-      ).toBe("none");
+      ).toBe(0);
       await expect(status).toBeVisible();
 
       release();

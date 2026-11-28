@@ -210,11 +210,9 @@ test.describe("use_case_content_stays_still", () => {
       test.use(device);
 
       for (const action of ACTION.options) {
-        test(`${action} moves nothing on the page`, async ({
-          page,
-          account,
-          testData,
-        }) => {
+        test(`${action} moves nothing on the page`, {
+          tag: "@visual-pointer",
+        }, async ({ page, account, testData }) => {
           const path = await seedAction(action, testData, account.id);
           await logIn(page, account);
           if (path !== "/") {
@@ -231,11 +229,9 @@ test.describe("use_case_content_stays_still", () => {
       }
 
       for (const name of SIGNED_IN_PAGES) {
-        test(`following a link to ${name} moves nothing on the page`, async ({
-          page,
-          account,
-          testData,
-        }) => {
+        test(`following a link to ${name} moves nothing on the page`, {
+          tag: "@visual-pointer",
+        }, async ({ page, account, testData }) => {
           const seed = await seedPages(testData);
           const { [name]: target } = auditPages(seed);
           const { from, panel, link } = target.change;

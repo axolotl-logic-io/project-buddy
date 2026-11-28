@@ -46,7 +46,9 @@ function nameField(): ReturnType<typeof page.getByRole> {
   return page.getByRole("textbox", { name: ACCOUNT_COPY.nameLabel });
 }
 
-test("Profile keeps a refused name's draft and feedback visible beside experience", async () => {
+test("Profile keeps a refused name's draft and feedback visible beside experience", {
+  tags: ["feedback-recovery"],
+}, async () => {
   actions.setNameAction.mockResolvedValue({
     kind: "invalid",
     message: ACCOUNT_COPY.nameMultiLine,
@@ -69,7 +71,9 @@ test("Profile keeps a refused name's draft and feedback visible beside experienc
     .toBeVisible();
 });
 
-test("Profile closes the name's form once the name is saved", async () => {
+test("Profile closes the name's form once the name is saved", {
+  tags: ["product-outcome"],
+}, async () => {
   actions.setNameAction.mockResolvedValue({ kind: "saved" });
   await renderProfile();
   await expect
@@ -85,7 +89,9 @@ test("Profile closes the name's form once the name is saved", async () => {
   await expect.element(renameButton()).toHaveFocus();
 });
 
-test("Profile's Cancel closes the name's form and drops the draft", async () => {
+test("Profile's Cancel closes the name's form and drops the draft", {
+  tags: ["product-outcome"],
+}, async () => {
   await renderProfile();
   await renameButton().click();
   await nameField().fill("Someone else");
@@ -97,7 +103,9 @@ test("Profile's Cancel closes the name's form and drops the draft", async () => 
   expect(actions.setNameAction).not.toHaveBeenCalled();
 });
 
-test("Profile's card shows the user's circle, title, the experience the next circle needs and the next title", async () => {
+test("Profile's card shows the user's circle, title, the experience the next circle needs and the next title", {
+  tags: ["discoverability"],
+}, async () => {
   await renderProfile();
   const { circle, title, experience, nextCircleStart } = MABEL_EXPERIENCE;
   const card = page.getByRole("region", { name: EXPERIENCE_COPY.heading });
@@ -124,7 +132,9 @@ test("Profile's card shows the user's circle, title, the experience the next cir
     .toBeVisible();
 });
 
-test("Profile lists events by the experience they earned", async () => {
+test("Profile lists events by the experience they earned", {
+  tags: ["discoverability"],
+}, async () => {
   await renderProfile();
   const events = page
     .getByRole("region", { name: EXPERIENCE_COPY.eventsLabel })
@@ -154,7 +164,9 @@ test("Profile lists events by the experience they earned", async () => {
     .not.toBeInTheDocument();
 });
 
-test("Profile says what an untried event's first point is worth", async () => {
+test("Profile says what an untried event's first point is worth", {
+  tags: ["discoverability"],
+}, async () => {
   readExperience.mockResolvedValueOnce(
     experienceOf({ ...MABEL_EXPERIENCE.counts, adding: 0 }),
   );
@@ -184,6 +196,7 @@ vi.mock(
 
 test.each([0, 1, 24])(
   "Profile shows %i days in its own card with the honest tracking start",
+  { tags: ["product-outcome"] },
   async (total) => {
     let trackedSince: string | null = "2026-10-20";
     if (total === 0) {

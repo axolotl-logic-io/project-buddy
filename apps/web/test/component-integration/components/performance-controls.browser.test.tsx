@@ -86,7 +86,9 @@ afterEach(() => {
 
 describe("use_case_send_message", () => {
   for (const ending of ["arrives", "fails"] as const) {
-    test(`while the reply saves, words under it say so, with no picture and nothing moving, until it ${ending}`, async () => {
+    test(`while the reply saves, words under it say so, with no picture and nothing moving, until it ${ending}`, {
+      tags: ["visual-pointer"],
+    }, async () => {
       await render(view([]));
       const saving = await sendAndWait(ASKED);
       const [rule = ""] = PERFORMANCE.rite.replies;
@@ -108,7 +110,9 @@ describe("use_case_send_message", () => {
     });
   }
 
-  test("the saved reply takes the place of the one shown, and nothing moves", async () => {
+  test("the saved reply takes the place of the one shown, and nothing moves", {
+    tags: ["visual-pointer"],
+  }, async () => {
     const screen = await render(view([]));
     const saving = await sendAndWait(ASKED);
     const [rule = ""] = PERFORMANCE.rite.replies;
@@ -126,7 +130,9 @@ describe("use_case_send_message", () => {
 });
 
 describe("the message composer", () => {
-  test("shows the message and the rite's reply at once, with Send and Stop off while it saves, then clears", async () => {
+  test("shows the message and the rite's reply at once, with Send and Stop off while it saves, then clears", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(view([]));
     await expect.element(send).toBeDisabled();
     const reply = await sendAndWait(ASKED);
@@ -157,7 +163,9 @@ describe("the message composer", () => {
     await expect.element(composer).toHaveFocus();
   });
 
-  test("after a failed reply, Retry reply sends the same message and keeps focus in the composer", async () => {
+  test("after a failed reply, Retry reply sends the same message and keeps focus in the composer", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     const screen = await render(view([]));
     const failed = await sendAndWait(ASKED);
     failed.reject(new Error("The reply could not be saved"));
@@ -181,7 +189,9 @@ describe("the message composer", () => {
     await expect.element(composer).toHaveFocus();
   });
 
-  test("when the session has ended, the composer says so and links to sign in", async () => {
+  test("when the session has ended, the composer says so and links to sign in", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     vi.mocked(sendMessageAction).mockResolvedValueOnce(
       PERFORMANCE_COPY.signedOut,
     );

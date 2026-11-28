@@ -24,11 +24,9 @@ const FAKE_ZOTERO_HOST = "http://127.0.0.1:";
 const READING = /^Reading/u;
 
 test.describe("use_case_create_zotero_collection_list", () => {
-  test("connect Zotero, then Create and sync a collection as a list", async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("connect Zotero, then Create and sync a collection as a list", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
     const origin = readZoteroOrigins().api;
     // Seeding goes to the fake alone, never to zotero.org.
     if (!origin.startsWith(FAKE_ZOTERO_HOST)) {

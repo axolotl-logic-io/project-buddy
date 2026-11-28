@@ -44,8 +44,12 @@ test.each([
   { saved: "parchment.system", mode: "light" },
   { saved: "unknown.unknown", mode: "light" },
   { saved: "gravy-falls.dark", mode: "dark" },
-])("applies $saved before the first paint", ({ saved, mode }) => {
-  runScript(saved);
-  expect(readAppliedTheme()).toBe("parchment");
-  expect(readAppliedMode()).toBe(mode);
-});
+])(
+  "applies $saved before the first paint",
+  { tags: ["visual-pointer"] },
+  ({ saved, mode }) => {
+    runScript(saved);
+    expect(readAppliedTheme()).toBe("parchment");
+    expect(readAppliedMode()).toBe(mode);
+  },
+);

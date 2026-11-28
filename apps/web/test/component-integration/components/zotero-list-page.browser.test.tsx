@@ -106,7 +106,9 @@ afterEach(() => {
 });
 
 describe("Zotero Collection list page", () => {
-  test("shows the entries with their italics, a link to each in Zotero, and a search", async () => {
+  test("shows the entries with their italics, a link to each in Zotero, and a search", {
+    tags: ["discoverability"],
+  }, async () => {
     await renderPage(zoteroList(), true);
     const references = page.getByRole("list", { name: "Reading" });
     await expect.element(references.getByRole("listitem")).toHaveLength(2);
@@ -128,7 +130,9 @@ describe("Zotero Collection list page", () => {
     await expect.element(page.getByText(COPY.noMatch("Beloved"))).toBeVisible();
   });
 
-  test("the owner syncs from the page, which counts the waiting changes", async () => {
+  test("the owner syncs from the page, which counts the waiting changes", {
+    tags: ["product-outcome"],
+  }, async () => {
     vi.mocked(syncZoteroListAction).mockResolvedValue({
       ok: false,
       message: ZOTERO_COPY.problems["zotero-unavailable"],
@@ -146,7 +150,9 @@ describe("Zotero Collection list page", () => {
       .toBeVisible();
   });
 
-  test("a quest member marks a reference but can't sync or change settings", async () => {
+  test("a quest member marks a reference but can't sync or change settings", {
+    tags: ["product-outcome"],
+  }, async () => {
     vi.mocked(markZoteroReferenceAction).mockResolvedValue({ ok: true });
     await renderPage(zoteroList(), false);
     await expect
@@ -167,7 +173,7 @@ describe("Zotero Collection list page", () => {
     );
   });
 
-  test("a failed mark shows why", async () => {
+  test("a failed mark shows why", { tags: ["feedback-recovery"] }, async () => {
     vi.mocked(markZoteroReferenceAction).mockResolvedValue({
       ok: false,
       message: ZOTERO_COPY.list.marksClosed,
@@ -179,7 +185,9 @@ describe("Zotero Collection list page", () => {
       .toHaveTextContent(ZOTERO_COPY.list.marksClosed);
   });
 
-  test("while access has ended, checkmarks show but can't change, and the owner can connect again", async () => {
+  test("while access has ended, checkmarks show but can't change, and the owner can connect again", {
+    tags: ["product-outcome"],
+  }, async () => {
     await renderPage(
       zoteroList({ markable: false, unavailable: "access-ended" }),
       true,
@@ -199,7 +207,9 @@ describe("Zotero Collection list page", () => {
     await expect.element(page.getByRole("searchbox")).toBeEnabled();
   });
 
-  test("after a new checkmark tag, checkmarks wait for a sync", async () => {
+  test("after a new checkmark tag, checkmarks wait for a sync", {
+    tags: ["discoverability"],
+  }, async () => {
     await renderPage(
       zoteroList({ markable: false, checkmarksShown: false, pending: 0 }),
       true,
@@ -208,7 +218,9 @@ describe("Zotero Collection list page", () => {
     await expect.element(page.getByRole("checkbox")).not.toBeInTheDocument();
   });
 
-  test("a failed sync says what Zotero confirmed and what still waits", async () => {
+  test("a failed sync says what Zotero confirmed and what still waits", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     await renderPage(
       zoteroList({
         lastSync: {
@@ -263,7 +275,9 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
   const austen = plainText(AUSTEN.entry);
   const baldwin = plainText(BALDWIN.entry);
 
-  test("each note sits beside its entry, keyed by a numeral, with who wrote it", async () => {
+  test("each note sits beside its entry, keyed by a numeral, with who wrote it", {
+    tags: ["discoverability"],
+  }, async () => {
     await renderPage(zoteroList({ references: NOTED }), false);
     await expect.element(page.getByText("Box Hill scene.")).toBeVisible();
     await Promise.all(
@@ -290,7 +304,9 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
       .not.toBeInTheDocument();
   });
 
-  test("anyone in the quest adds a note, which waits for the owner's Sync", async () => {
+  test("anyone in the quest adds a note, which waits for the owner's Sync", {
+    tags: ["product-outcome"],
+  }, async () => {
     vi.mocked(saveZoteroNoteAction).mockResolvedValue({ ok: true });
     await renderPage(zoteroList({ references: NOTED }), false);
     await page.getByRole("button", { name: Notes.addFor(austen) }).click();
@@ -313,7 +329,9 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
     await expect.element(field).not.toBeInTheDocument();
   });
 
-  test("Edit opens the note's text, and a refused save says why", async () => {
+  test("Edit opens the note's text, and a refused save says why", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     vi.mocked(saveZoteroNoteAction).mockResolvedValue({
       ok: false,
       message: Notes.problem,
@@ -336,7 +354,9 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
     await expect.element(field).not.toBeInTheDocument();
   });
 
-  test("while the collection can't be reached, notes show but can't change", async () => {
+  test("while the collection can't be reached, notes show but can't change", {
+    tags: ["product-outcome"],
+  }, async () => {
     await renderPage(
       zoteroList({
         references: NOTED,

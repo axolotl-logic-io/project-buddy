@@ -42,7 +42,9 @@ function ribbon(): ReturnType<typeof page.getByRole> {
 }
 
 describe("use_case_home_streaks", () => {
-  test("links to Quests, the Grimoire and the Timer", async () => {
+  test("links to Quests, the Grimoire and the Timer", {
+    tags: ["discoverability"],
+  }, async () => {
     await setViewport(LAPTOP_VIEWPORT);
     await render(<HomePlaces />);
     const links = ribbon().getByRole("link");
@@ -57,7 +59,9 @@ describe("use_case_home_streaks", () => {
     );
   });
 
-  test("keeps its links on one line on the narrowest phone", async () => {
+  test("keeps its links on one line on the narrowest phone", {
+    tags: ["visual-pointer"],
+  }, async () => {
     await setViewport(NARROWEST_VIEWPORT);
     await render(<HomePlaces />);
     await loadFonts();

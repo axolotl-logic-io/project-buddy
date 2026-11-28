@@ -1,8 +1,9 @@
 // "use_case_quest_lists" in use-cases/lists.md, in the browser: a list's
-// page searches and adds its items from one box, moves an item from its
-// menu, shows done items under Done and keeps its settings behind a gear.
+// page searches and adds its items from one box, reorders items with the
+// keyboard, shows done items under Done and keeps its settings behind a gear.
 // What each change saves is the server tests'.
 
+import type { JSX } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -16,9 +17,11 @@ import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { tabForward } from "../../support/keyboard-test-kit.ts";
 
 const QUEST_ID = questIdFixture();
 const QUEST = "Life";
+const REORDER_HANDLE = /^Reorder/u;
 const TASKS: List = {
   id: LIST_ID.parse(crypto.randomUUID()),
   position: 0,
@@ -59,21 +62,33 @@ const ITEMS = [PASSPORT, DENTIST, INK].map((text, index) =>
   task(text, index + 1, { checkedOff: text === INK }),
 );
 
-async function renderPage(): Promise<void> {
-  await render(
+function shownList(contents: readonly ListItem[]): JSX.Element {
+  return (
     <ListPage
       questId={QUEST_ID}
       quest={QUEST}
       back={`/quests/${QUEST_ID}`}
       list={TASKS}
-      contents={ITEMS}
+      contents={contents}
       destinations={[ERRANDS]}
       history={undefined}
       tallies={undefined}
       next={undefined}
       rites={undefined}
-    />,
+    />
   );
+}
+
+async function renderPage(): Promise<void> {
+  await render(shownList(ITEMS));
+}
+
+function rowId(text: string): ListItem["id"] {
+  const item = ITEMS.find((each) => each.text === text);
+  if (item === undefined) {
+    throw new Error(`No fixture for ${text}`);
+  }
+  return item.id;
 }
 
 function searchBox(): ReturnType<typeof page.getByRole> {
@@ -91,7 +106,9 @@ afterEach(() => {
 });
 
 describe("use_case_quest_lists", () => {
-  test("the page links back to the quest and shows done tasks under Done, open", async () => {
+  test("the page links back to the quest and shows done tasks under Done, open", {
+    tags: ["navigation-context"],
+  }, async () => {
     await renderPage();
     await expect
       .element(page.getByRole("link", { name: LIST_PAGE_COPY.back(QUEST) }))
@@ -106,7 +123,9 @@ describe("use_case_quest_lists", () => {
     await expect.element(done.getByText(INK)).toBeVisible();
   });
 
-  test("the gear shows and hides the list's settings", async () => {
+  test("the gear shows and hides the list's settings", {
+    tags: ["discoverability"],
+  }, async () => {
     await renderPage();
     const gear = page.getByRole("button", { name: LISTS_COPY.settings });
     const settings = page.getByRole("form", { name: LISTS_COPY.settings });
@@ -121,7 +140,9 @@ describe("use_case_quest_lists", () => {
     await expect.element(settings).not.toBeInTheDocument();
   });
 
-  test("typing narrows the list, marks each match and hides the drag handles", async () => {
+  test("typing narrows the list, marks each match and hides the drag handles", {
+    tags: ["product-outcome"],
+  }, async () => {
     await renderPage();
     await expect
       .element(
@@ -154,7 +175,50 @@ describe("use_case_quest_lists", () => {
       .toBeVisible();
   });
 
-  test("Enter adds the text as a new task and empties the box", async () => {
+  test("arrow keys reorder a list item and leave focus on its handle", {
+    tags: ["keyboard-focus"],
+  }, async () => {
+    const saved =
+      Promise.withResolvers<Awaited<ReturnType<typeof changeListItemAction>>>();
+    vi.mocked(changeListItemAction).mockReturnValue(saved.promise);
+    const view = await render(shownList(ITEMS));
+    const handle = page.getByRole("button", {
+      name: EDITABLE_LIST_COPY.reorder(PASSPORT),
+    });
+    const handles = page
+      .getByRole("list", { name: TASKS.name })
+      .getByRole("button", { name: REORDER_HANDLE });
+    await row(PASSPORT).getByRole("checkbox").element().focus();
+    await tabForward();
+    await tabForward();
+    await expect.element(handle).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+
+    const ordered = [DENTIST, PASSPORT, INK].flatMap((text) =>
+      ITEMS.filter((item) => item.text === text),
+    );
+    const announcement = page.getByText(EDITABLE_LIST_COPY.reordered);
+    await expect
+      .poll(() => vi.mocked(changeListItemAction).mock.lastCall)
+      .toEqual([
+        {
+          questId: QUEST_ID,
+          listId: TASKS.id,
+          change: { kind: "place", id: rowId(PASSPORT), before: undefined },
+        },
+      ]);
+    await view.rerender(shownList(ordered));
+    saved.resolve({ kind: "saved" });
+    await expect.element(announcement).toBeInTheDocument();
+    await expect
+      .element(handles.first())
+      .toHaveAccessibleName(EDITABLE_LIST_COPY.reorder(DENTIST));
+    await expect.element(handle).toHaveFocus();
+  });
+
+  test("Enter adds the text as a new task and empties the box", {
+    tags: ["product-outcome"],
+  }, async () => {
     vi.mocked(changeListItemAction).mockResolvedValue({
       kind: "saved",
       undoVersion: TASKS.version + 1,
@@ -182,7 +246,9 @@ describe("use_case_quest_lists", () => {
       .toBeVisible();
   });
 
-  test("a task already on the list, open or done, is not added again", async () => {
+  test("a task already on the list, open or done, is not added again", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     await renderPage();
     await searchBox().fill(PASSPORT.toUpperCase());
     await expect
@@ -199,7 +265,9 @@ describe("use_case_quest_lists", () => {
     expect(changeListItemAction).not.toHaveBeenCalled();
   });
 
-  test("Escape empties the box and shows the whole list again", async () => {
+  test("Escape empties the box and shows the whole list again", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     await renderPage();
     await searchBox().fill("passport");
     await expect.element(row(DENTIST)).not.toBeInTheDocument();
@@ -207,27 +275,5 @@ describe("use_case_quest_lists", () => {
 
     await expect.element(searchBox()).toHaveValue("");
     await expect.element(row(DENTIST)).toBeVisible();
-  });
-
-  test("a task's menu moves it to another list of the quest", async () => {
-    vi.mocked(changeListItemAction).mockResolvedValue({
-      kind: "saved",
-      undoVersion: TASKS.version + 1,
-    });
-    await renderPage();
-    const [passport] = ITEMS;
-    await row(PASSPORT)
-      .getByRole("button", { name: LISTS_COPY.actions("task") })
-      .click();
-    await expect.element(page.getByText(LISTS_COPY.moveTo)).toBeVisible();
-    await page
-      .getByRole("menuitem", { name: LISTS_COPY.moveInto(ERRANDS.name) })
-      .click();
-
-    expect(changeListItemAction).toHaveBeenCalledWith({
-      questId: QUEST_ID,
-      listId: TASKS.id,
-      change: { kind: "move", id: passport?.id, destination: ERRANDS.id },
-    });
   });
 });

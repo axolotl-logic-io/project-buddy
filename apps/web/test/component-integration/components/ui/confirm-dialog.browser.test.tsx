@@ -51,14 +51,18 @@ for (const mode of ["light", "dark"]) {
       applyTheme("parchment", mode);
     });
 
-    test("confirms with the primary button by default", async () => {
+    test("confirms with the primary button by default", {
+      tags: ["discoverability"],
+    }, async () => {
       expect(paintOf(await openDialog(dialog()))).toEqual({
         fill: tokenColor("action-fill"),
         text: tokenColor("on-action"),
       });
     });
 
-    test("confirms a removal in the danger colour", async () => {
+    test("confirms a removal in the danger colour", {
+      tags: ["visual-pointer"],
+    }, async () => {
       expect(paintOf(await openDialog(dialog("danger")))).toEqual({
         fill: tokenColor("danger"),
         text: tokenColor("on-danger"),

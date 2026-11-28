@@ -77,7 +77,9 @@ afterEach(() => {
 });
 
 describe("use_case_split_list_item", () => {
-  test("Split shows the task, takes a part for each new task and saves them", async () => {
+  test("Split shows the task, takes a part for each new task and saves them", {
+    tags: ["product-outcome"],
+  }, async () => {
     vi.mocked(changeListItemAction).mockResolvedValue({
       kind: "saved",
       undoVersion: LIST.version + 1,
@@ -114,7 +116,9 @@ describe("use_case_split_list_item", () => {
       .toHaveTextContent(LISTS_COPY.splitDone("task", THIRD));
   });
 
-  test("an empty part is refused with the reason, and a part beyond two can go", async () => {
+  test("an empty part is refused with the reason, and a part beyond two can go", {
+    tags: ["feedback-recovery"],
+  }, async () => {
     await render(list([task(SHOP)]));
     const dialog = await openSplit();
     await expect
@@ -135,7 +139,9 @@ describe("use_case_split_list_item", () => {
     await expect.element(part(2)).toHaveFocus();
   });
 
-  test("pasting several lines into a part makes a task of each", async () => {
+  test("pasting several lines into a part makes a task of each", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(list([task(SHOP)]));
     await openSplit();
     const clipboardData = new DataTransfer();
@@ -157,7 +163,9 @@ describe("use_case_split_list_item", () => {
     await expect.element(part(THIRD)).toHaveFocus();
   });
 
-  test("Escape closes the dialog without a change and returns focus", async () => {
+  test("Escape closes the dialog without a change and returns focus", {
+    tags: ["keyboard-focus"],
+  }, async () => {
     await render(list([task(SHOP)]));
     const dialog = await openSplit();
     await part(1).fill("Buy flour");
@@ -168,7 +176,9 @@ describe("use_case_split_list_item", () => {
     expect(changeListItemAction).not.toHaveBeenCalled();
   });
 
-  test("a checked-off task offers no Split", async () => {
+  test("a checked-off task offers no Split", {
+    tags: ["discoverability"],
+  }, async () => {
     await render(list([task(SHOP, { checkedOff: true })]));
     await actions().click();
     await expect

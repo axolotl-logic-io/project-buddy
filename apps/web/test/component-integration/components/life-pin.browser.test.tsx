@@ -59,7 +59,9 @@ afterEach(() => {
 });
 
 describe("use_case_life", () => {
-  test("shows today's progress, a way into Life and only the suggested task", async () => {
+  test("shows today's progress, a way into Life and only the suggested task", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(<LifePin life={life([STRETCH, READ], STRETCH)} />);
     const pin = page.getByRole("region", { name: "Life" });
     await expect
@@ -84,7 +86,9 @@ describe("use_case_life", () => {
     expect(pin.getByRole("checkbox").elements()).toHaveLength(1);
   });
 
-  test("checking the suggestion off checks it off in Life and counts it", async () => {
+  test("checking the suggestion off checks it off in Life and counts it", {
+    tags: ["product-outcome"],
+  }, async () => {
     const saved = Promise.withResolvers<QuestActionResult>();
     vi.mocked(changeListItemAction).mockReturnValue(saved.promise);
     await render(<LifePin life={life([STRETCH, READ], STRETCH)} />);
@@ -102,7 +106,9 @@ describe("use_case_life", () => {
     saved.resolve({ kind: "saved" });
   });
 
-  test("the suggestion holds while it waits, however the page refreshes", async () => {
+  test("the suggestion holds while it waits, however the page refreshes", {
+    tags: ["product-outcome"],
+  }, async () => {
     const view = await render(
       <LifePin life={life([STRETCH, READ], STRETCH)} />,
     );
@@ -119,7 +125,9 @@ describe("use_case_life", () => {
       .toBeVisible();
   });
 
-  test("with every recurring task done, suggests none", async () => {
+  test("with every recurring task done, suggests none", {
+    tags: ["product-outcome"],
+  }, async () => {
     await render(<LifePin life={life([], undefined, RECURRING)} />);
     await expect
       .element(page.getByText(LIFE_COPY.progress(RECURRING, RECURRING)))

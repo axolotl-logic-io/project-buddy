@@ -79,7 +79,9 @@ afterEach(() => {
 });
 
 describe("use_case_install_app", () => {
-  test("the app is Project Buddy, opening the landing page in its own window", () => {
+  test("the app is Project Buddy, opening the landing page in its own window", {
+    tags: ["product-outcome"],
+  }, () => {
     const app = manifest();
 
     expect(app.name).toBe("Project Buddy");
@@ -88,7 +90,9 @@ describe("use_case_install_app", () => {
     expect(app.display).toBe("standalone");
   });
 
-  test("each icon is served at the size the manifest gives, with a maskable one", async () => {
+  test("each icon is served at the size the manifest gives, with a maskable one", {
+    tags: ["visual-pointer"],
+  }, async () => {
     const icons = manifest().icons ?? [];
     const sizes = await Promise.all(
       icons.map(async ({ src, sizes: declared = "" }) => {
@@ -108,7 +112,9 @@ describe("use_case_install_app", () => {
     });
   });
 
-  test("the colours outside the pages are the default theme's backgrounds", () => {
+  test("the colours outside the pages are the default theme's backgrounds", {
+    tags: ["visual-pointer"],
+  }, () => {
     expect(manifest().background_color).toBe(APP_COLORS.lightBackground);
     expect(manifest().theme_color).toBe(APP_COLORS.lightBackground);
     expect(

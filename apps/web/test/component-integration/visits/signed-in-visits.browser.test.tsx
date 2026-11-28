@@ -24,7 +24,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("a visible visit records once and ignores same-day activity", async () => {
+test("a visible visit records once and ignores same-day activity", {
+  tags: ["product-outcome"],
+}, async () => {
   vi.mocked(recordVisitAction).mockResolvedValue("added");
   const screen = await render(<SignedInVisits />);
   document.dispatchEvent(new Event("pointerdown"));
@@ -35,7 +37,9 @@ test("a visible visit records once and ignores same-day activity", async () => {
   expect(recordVisitAction).toHaveBeenCalledTimes(1);
 });
 
-test("hidden mounting and background renders do not record, but returning with the same session does", async () => {
+test("hidden mounting and background renders do not record, but returning with the same session does", {
+  tags: ["product-outcome"],
+}, async () => {
   const visibility = vi.spyOn(document, "visibilityState", "get");
   visibility.mockReturnValue("hidden");
   const screen = await render(<SignedInVisits />);
@@ -55,7 +59,9 @@ test("hidden mounting and background renders do not record, but returning with t
   expect(recordVisitAction).toHaveBeenCalledTimes(2);
 });
 
-test("an idle foreground page counts the next date only on interaction or navigation", async () => {
+test("an idle foreground page counts the next date only on interaction or navigation", {
+  tags: ["product-outcome"],
+}, async () => {
   const screen = await render(<SignedInVisits />);
   await Promise.resolve();
   expect(recordVisitAction).toHaveBeenCalledTimes(1);
@@ -72,7 +78,9 @@ test("an idle foreground page counts the next date only on interaction or naviga
   expect(recordVisitAction).toHaveBeenCalledTimes(THREE_VISITING_DATES);
 });
 
-test("in-flight visits deduplicate and a failed report retries on the next foreground event", async () => {
+test("in-flight visits deduplicate and a failed report retries on the next foreground event", {
+  tags: ["product-outcome"],
+}, async () => {
   const answer =
     Promise.withResolvers<Awaited<ReturnType<typeof recordVisitAction>>>();
   vi.mocked(recordVisitAction).mockReturnValueOnce(answer.promise);
@@ -86,7 +94,9 @@ test("in-flight visits deduplicate and a failed report retries on the next foreg
   expect(recordVisitAction).toHaveBeenCalledTimes(2);
 });
 
-test("a report completing during navigation still counts as the day's report", async () => {
+test("a report completing during navigation still counts as the day's report", {
+  tags: ["product-outcome"],
+}, async () => {
   const answer =
     Promise.withResolvers<Awaited<ReturnType<typeof recordVisitAction>>>();
   vi.mocked(recordVisitAction).mockReturnValueOnce(answer.promise);
@@ -101,6 +111,7 @@ test("a report completing during navigation still counts as the day's report", a
 
 test.each(["/login", "/signup", "/login/link"])(
   "the authentication page %s cannot report a failed sign-in as a visit",
+  { tags: ["product-outcome"] },
   async (pathname) => {
     navigation.pathname = pathname;
     await render(<SignedInVisits />);

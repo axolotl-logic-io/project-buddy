@@ -80,10 +80,9 @@ async function fillNewQuest(
 }
 
 test.describe("use_case_new_quest", () => {
-  test("the quest's page opens with its name before the server replies, and its Overview follows", async ({
-    account,
-    page,
-  }) => {
+  test("the quest's page opens with its name before the server replies, and its Overview follows", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
     await logIn(page, account);
     const dialog = await fillNewQuest(page, "Pottery");
     await holdServerAction(page, async ({ requested, answer }) => {
@@ -103,11 +102,9 @@ test.describe("use_case_new_quest", () => {
     await expect(trailHeading(page)).toHaveText("Quests");
   });
 
-  test("a refused start brings Quests back with the dialog as the user left it, saying why", async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("a refused start brings Quests back with the dialog as the user left it, saying why", {
+    tag: "@feedback-recovery",
+  }, async ({ account, page, testData }) => {
     const { id } = await testData.quest("Ceramics");
     await logIn(page, account);
     const dialog = await fillNewQuest(page, "Pottery");
@@ -149,10 +146,9 @@ test.describe("use_case_new_quest", () => {
 });
 
 test.describe("use_case_timer_start", () => {
-  test("Start shows the timer from the chosen schedule before the server's page arrives", async ({
-    account,
-    page,
-  }) => {
+  test("Start shows the timer from the chosen schedule before the server's page arrives", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
     await logIn(page, account);
     await page.getByRole("link", { name: "Timer", exact: true }).click();
     const start = page.getByRole("button", { name: "Start", exact: true });

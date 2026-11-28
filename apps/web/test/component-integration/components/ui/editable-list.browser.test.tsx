@@ -17,7 +17,9 @@ const EDITOR: EditorOptions = {
   validate: (text: string): { text: string } => ({ text }),
 };
 
-test("a second click-away save waits for the first and leaves focus outside", async () => {
+test("a second click-away save waits for the first and leaves focus outside", {
+  tags: ["keyboard-focus"],
+}, async () => {
   const firstSave = Promise.withResolvers<boolean>();
   const waitingForSecond = Promise.withResolvers<string>();
   const saveFirst = vi

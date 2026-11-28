@@ -15,7 +15,9 @@ function codeColors(): number {
   ).size;
 }
 
-test("the first code block becomes highlighted without preloading the engine", async () => {
+test("the first code block becomes highlighted without preloading the engine", {
+  tags: ["visual-pointer"],
+}, async () => {
   applyTheme("parchment");
   await render(
     <Markdown

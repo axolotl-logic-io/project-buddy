@@ -35,7 +35,11 @@ async function openSecurity(page: Page): Promise<void> {
   await page.goto("/settings#security");
 }
 
-test("use_case_sign_out", async ({ account, browser, page }) => {
+test("use_case_sign_out", { tag: "@product-outcome" }, async ({
+  account,
+  browser,
+  page,
+}) => {
   const link = await newSignInLink(page, account.email);
   await logIn(page, account);
   await openSecurity(page);
@@ -105,7 +109,7 @@ async function answerSignOutEverywhere(
   await dialog.getByRole("button", { name: answer }).click();
 }
 
-test("use_case_sign_out_everywhere", async ({
+test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
   account,
   browser,
   page,
@@ -157,7 +161,9 @@ test("use_case_sign_out_everywhere", async ({
 });
 
 test.describe("use_case_sign_out", () => {
-  test("sign out submits without JavaScript", async ({ account, browser }) => {
+  test("sign out submits without JavaScript", {
+    tag: "@product-outcome",
+  }, async ({ account, browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     try {
       const page = await context.newPage();
@@ -176,10 +182,9 @@ test.describe("use_case_sign_out", () => {
 });
 
 test.describe("use_case_sign_out_everywhere", () => {
-  test("sign out everywhere submits without JavaScript and ends other sessions", async ({
-    account,
-    browser,
-  }) => {
+  test("sign out everywhere submits without JavaScript and ends other sessions", {
+    tag: "@product-outcome",
+  }, async ({ account, browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const otherContext = await browser.newContext();
     try {
