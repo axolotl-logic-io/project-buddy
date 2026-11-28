@@ -4,7 +4,8 @@ import { expect } from "@playwright/test";
 import { emailsTo, type OutboxEmail } from "../support/email/outbox-files.ts";
 
 // The sign-in link in an email's text.
-const SIGN_IN_LINK = /https?:\/\/\S+\/login\/link\?token=[\w-]+/u;
+const SIGN_IN_LINK =
+  /https?:\/\/\S+\/login\/link\?token=[\w-]+(?:&next=[\w%-]+)?/u;
 
 // Waits until count emails have been sent to address, and returns them,
 // oldest first. The site sends each after its response, so it may arrive a

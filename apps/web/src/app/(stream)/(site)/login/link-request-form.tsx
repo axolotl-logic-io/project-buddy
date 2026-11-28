@@ -2,7 +2,6 @@
 
 import {
   type JSX,
-  type ReactNode,
   useActionState,
   useCallback,
   useEffect,
@@ -56,12 +55,9 @@ function statusOf(
 }
 
 // An email-only request form for public login or sign-up.
-// Children are what else the request carries, such as
-// hidden inputs.
 export function LinkRequestForm({
   action,
   words,
-  children,
   clearOnSent,
 }: {
   readonly action: (
@@ -69,7 +65,6 @@ export function LinkRequestForm({
     formData: FormData,
   ) => Promise<LinkRequestState>;
   readonly words: LinkRequestFormWords;
-  readonly children?: ReactNode;
   readonly clearOnSent?: boolean;
 }): JSX.Element {
   const [state, formAction, pending] = useActionState(action, IDLE);
@@ -97,7 +92,6 @@ export function LinkRequestForm({
       onSubmit={submit}
       className="flex flex-col gap-5"
     >
-      {children}
       <TextField
         autoComplete="email"
         defaultValue={email}

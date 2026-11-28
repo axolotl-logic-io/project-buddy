@@ -309,16 +309,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
   },
 
   { name: "the Credits page", render: signedOut(CreditsPage) },
-  {
-    name: "the sign-in page",
-    render: async (): Promise<JSX.Element> => {
-      signOut();
-      return await LoginPage({
-        params: NO_PARAMS,
-        searchParams: NO_PARAMS,
-      });
-    },
-  },
+  { name: "the sign-in page", render: signedOut(LoginPage) },
   { name: "the sign-up page", render: signedOut(SignUpPage) },
   { name: "a sign-in link's page", render: linkPage(LINK_USER) },
   { name: "an expired sign-in link's page", render: linkPage(undefined) },
