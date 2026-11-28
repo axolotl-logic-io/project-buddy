@@ -23,6 +23,9 @@ import {
 // time_zone is the IANA time zone the user chose at sign-up or in Settings.
 // Their quests' days start at midnight there (src/lists/quest-today.ts).
 // It is UTC until they choose one.
+// health_since is when the user's health started, full: when the account
+// was made, or when health began for an account made before it
+// (src/health/health.ts).
 export const users = pgTable(
   "users",
   {
@@ -36,6 +39,9 @@ export const users = pgTable(
     role: text("role").notNull().default("user"),
     accountState: text("account_state").notNull().default("signed_up"),
     timeZone: text("time_zone").notNull().default("UTC"),
+    healthSince: timestamp("health_since", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     check("users_role_valid", sql`${table.role} in ('user', 'admin')`),

@@ -405,6 +405,13 @@
     --ring-arc: var(--primary);
     --ring-disc: var(--surface);
     --ring-ink: var(--foreground);
+
+    /* ---- New: health --------------------------------------------------- */
+    /* The health bar on Home and the Activity Log, damage in its ink, and
+       healing in a green that keeps the mode's contrast. */
+    --health-ink: var(--danger);
+    --health-track: color-mix(in oklab, var(--danger) 14%, transparent);
+    --heal-ink: color-mix(in oklab, var(--foreground) 45%, rgb(46 125 50));
   }
 }
 

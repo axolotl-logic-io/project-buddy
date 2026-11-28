@@ -21,6 +21,9 @@ import { holdPageResponse } from "./hold-page-response.ts";
 import { logIn } from "./log-in.ts";
 import { fillWhenReady, waitForHydrated } from "./page-helpers.ts";
 
+// The Activity Log's table of today, by its heading.
+const TODAY_TABLE = /^Today/u;
+
 const VIEWPORTS = [
   { width: 1280, height: 720 },
   { width: 320, height: 720 },
@@ -411,6 +414,15 @@ test.describe("use_case_accessible_pages", () => {
             .click();
           await expect(page.getByText(ACCOUNT_COPY.nameBraces)).toBeVisible();
           await audit(page, "Profile name error");
+        });
+
+        test("the Activity Log", async ({ account, page }) => {
+          await logIn(page, account);
+          await page.goto("/activity-log");
+          await expect(
+            page.getByRole("table", { name: TODAY_TABLE }),
+          ).toBeVisible();
+          await audit(page, "Activity Log");
         });
 
         test("Settings and the sign-out confirmation", async ({

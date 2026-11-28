@@ -694,6 +694,13 @@
       "when": 1795879534993,
       "tag": "0098_drop_quest_construct",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1795891533636,
+      "tag": "0099_health",
+      "breakpoints": true
     }
   ]
 }
