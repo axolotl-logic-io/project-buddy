@@ -24,6 +24,8 @@ const INTEGRATION = "origin/integration";
 const PRODUCTION_URL = "https://project-buddy-rust.vercel.app";
 // The workflows that must pass on integration's head before a release.
 const INTEGRATION_WORKFLOWS = ["CI", "Integration preview"];
+// The workflow that also runs on the release PR itself.
+const PULL_REQUEST_WORKFLOW = "CI";
 const RELEASE_WORKFLOW = "release.yml";
 const MIGRATIONS = "apps/web/drizzle";
 const SQL_EXTENSION = /\.sql$/u;
@@ -276,11 +278,32 @@ function listsRequiredChecks(pr: string, names: readonly string[]): boolean {
   }
 }
 
-async function awaitRequiredChecks(pr: string): Promise<void> {
+// Whether GitHub lists the release PR's own CI run. Until then the PR shows
+// the integration push's checks on the same commit, which have passed, and
+// watching would end before the PR's own run starts and blocks the merge.
+function listsPullRequestRun(sha: string): boolean {
+  const runs = output("gh", [
+    "run",
+    "list",
+    "--commit",
+    sha,
+    "--event",
+    "pull_request",
+    "--workflow",
+    PULL_REQUEST_WORKFLOW,
+    "--json",
+    "databaseId",
+    "--jq",
+    "length",
+  ]);
+  return Number(runs) > 0;
+}
+
+async function awaitRequiredChecks(pr: string, sha: string): Promise<void> {
   say(`Waiting for the required checks on #${pr}...`);
   const names = requiredCheckNames();
   for (let tries = 0; tries < APPEAR_TRIES; tries += 1) {
-    if (listsRequiredChecks(pr, names)) {
+    if (listsPullRequestRun(sha) && listsRequiredChecks(pr, names)) {
       const args = ["pr", "checks", pr, "--required", "--watch", "--fail-fast"];
       if (succeeds("gh", args)) {
         return;
@@ -327,7 +350,7 @@ async function deploy(dryRun: boolean): Promise<void> {
     return;
   }
   const pr = openReleasePr(title, body);
-  await awaitRequiredChecks(pr);
+  await awaitRequiredChecks(pr, sha);
   follow("gh", ["pr", "merge", pr, "--merge", "--match-head-commit", sha]);
   const mergeSha = output("gh", [
     "pr",
