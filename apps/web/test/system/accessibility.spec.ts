@@ -382,6 +382,9 @@ test.describe("use_case_accessible_pages", () => {
           await expect(
             page.getByRole("region", { name: TIMER_COPY.displayLabel }),
           ).toBeVisible();
+          // The running timer shows before its page has replaced the
+          // setup's head, so wait for its own title before the audit.
+          await expect(page).toHaveTitle(TIMER_COPY.runningTitle);
           await audit(page, "Running timer");
           const preferences = page.getByRole("dialog", {
             name: TIMER_COPY.preferences,
