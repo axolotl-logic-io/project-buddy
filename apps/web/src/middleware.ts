@@ -13,6 +13,8 @@ import { SIGN_IN_PATH } from "@/routes.ts";
 import { APPEARANCE_PREFERENCE_PATH } from "@/themes/theme-choice.ts";
 import { TIMER_PATH } from "@/timer/schedule.ts";
 
+// This entry point keeps the access gate on the Edge ahead of page rendering.
+
 // The pages anyone may open: signing in, signing up, and the link a
 // sign-in email holds, plus Credits. Their Server Actions post to the same
 // paths.
@@ -39,7 +41,7 @@ function isPublicPath(pathname: string): boolean {
 // and epoch are still current is checked by src/auth/current-user.ts. Without
 // one, a page redirects to the sign-in page and an API route answers 401
 // with the signed-out case, which the client reports.
-export async function proxy(request: NextRequest): Promise<Response> {
+export async function middleware(request: NextRequest): Promise<Response> {
   const { pathname } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
   if (

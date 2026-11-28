@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { expect, test } from "vitest";
 import { PUT } from "@/app/api/appearance/route.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
-import { proxy } from "@/proxy.ts";
+import { middleware } from "@/middleware.ts";
 import { APPEARANCE_PREFERENCE_PATH } from "@/themes/theme-choice.ts";
 
 const SITE = "http://localhost:3000";
@@ -16,7 +16,9 @@ function preference(origin: string, mode: string): NextRequest {
 }
 
 test("a signed-out visitor can save an appearance on browsers without Cookie Store", async () => {
-  expect((await proxy(preference(SITE, "dark"))).status).toBe(HTTP_STATUS.ok);
+  expect((await middleware(preference(SITE, "dark"))).status).toBe(
+    HTTP_STATUS.ok,
+  );
   const response = await PUT(preference(SITE, "dark"));
   expect(response.status).toBe(HTTP_STATUS.noContent);
   const cookie = response.headers.get("set-cookie");
