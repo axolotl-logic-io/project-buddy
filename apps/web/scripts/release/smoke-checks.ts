@@ -3,6 +3,8 @@
 // Only signed-out GET requests, so it never writes to the database.
 // Imports use relative paths so Node can run it directly, without the
 // app's alias resolver.
+
+import { SMOKE_HEADER } from "../../src/release-maintenance.ts";
 import { SIGNUP_COPY } from "../../src/ui/copy/signup.ts";
 
 // The part of fetch the checks use, so a test can pass a fake.
@@ -202,6 +204,7 @@ async function smokeChecks(
 function withProtectionBypass(
   fetchFn: SmokeFetch,
   secret: string | undefined,
+  release = false,
 ): SmokeFetch {
   if (secret === undefined || secret === "") {
     return fetchFn;
@@ -209,6 +212,9 @@ function withProtectionBypass(
   return (url: string, init: RequestInit): Promise<Response> => {
     const headers = new Headers(init.headers);
     headers.set("x-vercel-protection-bypass", secret);
+    if (release) {
+      headers.set(SMOKE_HEADER, secret);
+    }
     return fetchFn(url, { ...init, headers });
   };
 }

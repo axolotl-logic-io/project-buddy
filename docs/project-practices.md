@@ -84,6 +84,7 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 ## Site data
 
 - **Store reads are cached; store writes expire them.** A store read runs under `"use cache"`, keyed by the acting user, and calls `keepRead` or a `keepQuest*` helper (`src/db/read-cache.ts`, `src/quests/quest-reads.ts`), which tags it with the user's account and every quest it reads through, and gives a read of today a lifetime that ends at midnight. A store write calls `expireReads` with every account and quest it changed, after its transaction commits; a name, time zone or sign-up change calls `expireAccountReads`. Callers never name a tag. Server tests check that a write expires the reads it changes, for every user who reads them, with `writeExpiresRead` (`test/component-integration/test-database/read-cache-test-kit.ts`). Pages and layouts never write: a write while rendering is refused.
+- **Breaking migrations ship with the code that uses them in the same release.** The site closes during migration.
 
 ## Site tests
 
@@ -98,5 +99,13 @@ See [Project Buddy test practices](project-practices-tests.md) for product test 
 
 ## Site production
 
-- Production, Preview and Development share a Neon database. Keep test data out of it. For a production smoke test, label any test records "(delete me)" and delete them afterwards. Keep Claude available during smoke tests.
-- Release by running mise deploy
+- Production needs exclusive access to its Neon database. Use separate database access for Preview and Development. Keep test data out of production. Keep Claude available during smoke tests.
+- Run `mise run deploy` to release. The workflow builds, shows the upgrade page, applies pending migrations and reopens the site after smoke checks pass.
+
+### Production maintenance setup
+
+Create a [Vercel Global Config](https://vercel.com/global-config) for production. Set `RELEASE_CONFIG_URL` to its read connection string in Vercel's Production environment. Set the GitHub variable `VERCEL_RELEASE_CONFIG_ID` to the store ID. Enable system environment variables and keep the project's automation bypass secret synced to GitHub.
+
+Protect generated deployment URLs and prevent Skew Protection from routing requests to builds that predate the gate. Move Preview and Development off the production database and revoke any old credentials they can still use. Then set the GitHub variable `PRODUCTION_DATABASE_ISOLATED` to `true`.
+
+The first release with the gate must carry the same migration files as the live build. The workflow skips migration on that release. If a later migration or smoke check fails, fix the failure and retry the release. A Vercel rollback restores code only. Verify schema compatibility before reopening an earlier deployment.

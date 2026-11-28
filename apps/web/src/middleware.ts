@@ -9,6 +9,7 @@ import {
   completePageResponse,
   deliverPage,
 } from "@/page-delivery.ts";
+import { releaseMaintenance } from "@/release-maintenance.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
 import { APPEARANCE_PREFERENCE_PATH } from "@/themes/theme-choice.ts";
 import { TIMER_PATH } from "@/timer/schedule.ts";
@@ -42,6 +43,10 @@ function isPublicPath(pathname: string): boolean {
 // one, a page redirects to the sign-in page and an API route answers 401
 // with the signed-out case, which the client reports.
 export async function middleware(request: NextRequest): Promise<Response> {
+  const maintenance = await releaseMaintenance(request);
+  if (maintenance !== undefined) {
+    return maintenance;
+  }
   const { pathname } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
   if (
