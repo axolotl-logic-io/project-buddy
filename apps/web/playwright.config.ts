@@ -13,6 +13,7 @@ import {
   applySuiteEnvironment,
   playwrightRunId,
 } from "./scripts/test-env/suite-environment.ts";
+import { cpuRenderingEnvironment } from "./scripts/test-env/webkit-cpu-rendering.mts";
 import {
   emailFromAddressEnvironment,
   isContinuousIntegration,
@@ -142,11 +143,16 @@ export default defineConfig({
     // Only the tests tagged @webkit run in WebKit too: Back and Forward,
     // the router cache, Server Action redirects, and forms and cookies
     // without JavaScript, which differ between engines. Tag a test @webkit
-    // to add it here; the rest of the suite runs in Chromium alone.
+    // to add it here; the rest of the suite runs in Chromium alone. WebKit
+    // paints on the CPU, so a click on Linux doesn't wait seconds for the
+    // page to paint (scripts/test-env/webkit-cpu-rendering.mts, #1275).
     {
       name: "webkit",
       grep: /@webkit/u,
-      use: { ...devices["Desktop Safari"] },
+      use: {
+        ...devices["Desktop Safari"],
+        launchOptions: { env: cpuRenderingEnvironment() },
+      },
     },
   ],
   webServer: testWebServers(),
