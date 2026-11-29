@@ -45,8 +45,8 @@ async function setup(): Promise<void> {
     "Dependency install: npm ci.",
   );
   requireStep(
-    command("mise", ["run", "//apps/web:db:up"]),
-    "Database servers: start Docker and check ports 5433 and 5434 are free.",
+    command("mise", ["run", "//apps/web:db:up"], { show: true }),
+    "Database servers: the development and test servers are up; when they aren't, mise run //apps/web:db:up says why above.",
   );
   requireStep(
     command("mise", ["run", "//apps/web:db:migrate"], { show: true }),

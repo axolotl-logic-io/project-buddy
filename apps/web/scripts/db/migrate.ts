@@ -15,6 +15,7 @@ import {
   databaseExists,
   migrateDatabase,
   resetDatabase,
+  WrongServerError,
 } from "./local-databases.ts";
 import { appliedMigrations, MIGRATIONS_FOLDER } from "./migrations.ts";
 
@@ -76,11 +77,15 @@ if (import.meta.main) {
     } else {
       console.log(`${database.name} has this checkout's migrations.`);
     }
-  } catch {
-    // The error may hold connection details, so it isn't printed.
-    console.error(
-      "The development database is unavailable or its migrations failed: run mise run doctor, and check Docker.",
-    );
+  } catch (error) {
+    if (error instanceof WrongServerError) {
+      console.error(error.message);
+    } else {
+      // The error may hold connection details, so it isn't printed.
+      console.error(
+        "The development database is unavailable or its migrations failed: run mise run doctor, and check Docker.",
+      );
+    }
     process.exitCode = 1;
   }
 }
