@@ -199,6 +199,30 @@
         }
       }
     },
+    // Exercise Playwright's real file cleanup with the subprocess environment.
+    {
+      "includes": [
+        "test/component-integration/scripts/test-env/playwright-output.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" },
+          "style": {
+            "useNamingConvention": {
+              "level": "error",
+              "options": {
+                "conventions": [
+                  {
+                    "selector": { "kind": "objectLiteralProperty" },
+                    "match": "NODE_ENV|CI|BUDDY_AUDIT|(.+)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
 
     // Chromium's active debugging port filename triggers the entropy
     // heuristic. This boundary reads the browser-generated filename.
@@ -287,7 +311,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "DATABASE_URL|EMAIL_FROM_ADDRESS|EMAIL_TRANSPORT|EMAIL_OUTBOX_DIR|SESSION_SECRET|(.+)"
+                    "match": "BUDDY_PLAYWRIGHT_RUN_ID|DATABASE_URL|EMAIL_FROM_ADDRESS|EMAIL_TRANSPORT|EMAIL_OUTBOX_DIR|SESSION_SECRET|(.+)"
                   }
                 ]
               }
@@ -420,12 +444,17 @@
     },
 
     // The tests' email transport writes each email to a file, and the tests
-    // read them: src/email/outbox.ts and test/support/email/outbox-files.ts,
-    // the smallest platform boundary for that file access, use
-    // node:fs/promises and node:path. Only src/email/send-email.ts imports
-    // the first.
+    // read and watch them: src/email/outbox.ts and
+    // test/support/email/outbox-files.ts, the smallest platform boundary for
+    // that file access, use Node's file system, and the reader's test makes
+    // a real outbox folder. Only src/email/send-email.ts and
+    // src/email/withheld-email.ts write through the first.
     {
-      "includes": ["src/email/outbox.ts", "test/support/email/outbox-files.ts"],
+      "includes": [
+        "src/email/outbox.ts",
+        "test/support/email/outbox-files.ts",
+        "test/component-integration/support/email/outbox-files.test.ts"
+      ],
       "linter": {
         "rules": {
           "correctness": {
