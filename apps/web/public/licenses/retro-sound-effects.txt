@@ -1,0 +1,24 @@
+The Essential Retro Video Game Sound Effects Collection [512 sounds]
+By Juhani Junkala
+
+From the collection's INFO.txt:
+
+  Hi, I'm Juhani Junkala, the author of this collection.
+
+  These sound effects have been released under CC0 creative commons license.
+  You can do anything you want with these sounds.
+
+The CC0 1.0 Universal Public Domain Dedication:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The collection: https://opengameart.org/content/512-sound-effects-8-bit-style
+
+Project Buddy uses these files, unchanged and under their original names,
+in /sounds/:
+
+  General Sounds/Positive Sounds/sfx_sounds_powerup4.wav
+  General Sounds/Menu Sounds/sfx_menu_select3.wav
+  General Sounds/Coins/sfx_coin_single1.wav
+  General Sounds/Coins/sfx_coin_double3.wav
+  General Sounds/Coins/sfx_coin_cluster1.wav
+  General Sounds/Fanfares/sfx_sounds_fanfare1.wav

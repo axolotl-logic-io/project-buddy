@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { type JSX, useCallback, useEffect, useState } from "react";
+import { SoundChoices } from "@/components/sound-choices.tsx";
 import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { useTimerPresence } from "@/components/timer/use-timer-presence.ts";
 import { Button } from "@/components/ui/button.tsx";
+import type { SoundKind } from "@/sounds/sound-effects.ts";
 import type { TimerPresence } from "@/timer/presence.ts";
 import {
   TIMER_ONLY_PARAM,
@@ -17,6 +19,9 @@ import { TIMER_COPY } from "@/ui/copy/timer.ts";
 // How long Copy link shows what became of the copy before it reads Copy
 // link again.
 const COPY_RESULT_MS = 2000;
+
+// Timer preferences switch the timer's sound alone; Settings has the rest.
+const TIMER_SOUNDS: readonly SoundKind[] = ["timer"];
 
 type CopyResult = "idle" | "copied" | "failed";
 
@@ -102,8 +107,9 @@ function OthersFollowing({
   return <p className="timer-others">{othersText(presence)}</p>;
 }
 
-// Presence stays in the trail; sharing lives in the right panel.
-// Signed-out visitors have the same preferences and sharing action.
+// Presence stays in the trail; sharing and the timer's sound live in the
+// right panel. Signed-out visitors have the same preferences and sharing
+// action.
 function TimerTrailTools({
   schedule,
   signedIn,
@@ -121,6 +127,7 @@ function TimerTrailTools({
       <TimerPreferences>
         <CopyLink />
         <TimerOnlyLink schedule={schedule} />
+        <SoundChoices kinds={TIMER_SOUNDS} />
       </TimerPreferences>
     </div>
   );

@@ -4,9 +4,11 @@ import { commands, page, userEvent } from "vitest/browser";
 import { THEME_MODES } from "@/themes/themes.ts";
 import { timerPath } from "@/timer/schedule.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { SOUNDS_COPY } from "@/ui/copy/sounds.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { tabForward } from "../../../support/keyboard-test-kit.ts";
+import { listenForSounds } from "../../../support/sound-test-kit.ts";
 import {
   countdown,
   minutesAfter,
@@ -139,6 +141,32 @@ test("use_case_timer_copy_link", { tags: ["product-outcome"] }, async () => {
   await expect.element(countdown()).toBeVisible();
 });
 
+test("Timer sounds in Timer preferences silence the timer", {
+  tags: ["product-outcome"],
+}, async () => {
+  const played = listenForSounds();
+  await page.viewport(DESKTOP_WIDTH, HEIGHT);
+  await renderTimer(SCHEDULE, T, { signedIn: false });
+  await openTimerPreferences();
+  const timerSounds = preferences().getByRole("checkbox", {
+    name: SOUNDS_COPY.kinds.timer,
+  });
+  await expect.element(timerSounds).toBeChecked();
+  await expect
+    .element(
+      preferences().getByRole("checkbox", {
+        name: SOUNDS_COPY.kinds.experience,
+      }),
+    )
+    .not.toBeInTheDocument();
+
+  await timerSounds.click();
+  await expect.element(timerSounds).not.toBeChecked();
+  returnToTabAt(minutesAfter(SCHEDULE, SCHEDULE.workMinutes));
+  await expect.element(phaseHeading("Break")).toBeVisible();
+  expect(played()).toEqual([]);
+});
+
 test("the phone drawer traps focus, closes with Escape, and restores focus", {
   tags: ["keyboard-focus"],
 }, async () => {
@@ -157,6 +185,11 @@ test("the phone drawer traps focus, closes with Escape, and restores focus", {
     .element(timerOnly)
     .toHaveAttribute("href", `${timerPath(SCHEDULE)}?mode=focus`);
   timerOnly.element().focus();
+  await tabForward();
+  const timerSounds = preferences().getByRole("checkbox", {
+    name: SOUNDS_COPY.kinds.timer,
+  });
+  await expect.element(timerSounds).toHaveFocus();
   await tabForward();
   await expect.element(close).toHaveFocus();
   await userEvent.keyboard("{Escape}");
@@ -193,8 +226,14 @@ test.each([PHONE_WIDTH, DESKTOP_WIDTH])(
     expect(copyBounds.top).toBeGreaterThanOrEqual(
       close.element().getBoundingClientRect().bottom,
     );
-    expect(timerOnly.element().getBoundingClientRect().top).toBeGreaterThan(
-      copyBounds.bottom,
+    const timerOnlyBounds = timerOnly.element().getBoundingClientRect();
+    expect(timerOnlyBounds.top).toBeGreaterThan(copyBounds.bottom);
+    const timerSounds = panel.getByRole("checkbox", {
+      name: SOUNDS_COPY.kinds.timer,
+    });
+    await expect.element(timerSounds).toBeVisible();
+    expect(timerSounds.element().getBoundingClientRect().top).toBeGreaterThan(
+      timerOnlyBounds.bottom,
     );
   },
 );

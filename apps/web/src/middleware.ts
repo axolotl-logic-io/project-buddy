@@ -93,9 +93,10 @@ export async function middleware(request: NextRequest): Promise<Response> {
 // Files the proxy never sees, which anyone may fetch: Next's assets, the
 // favicon, and the installed app assets, which browsers fetch without the
 // session cookie: the manifest and the icons. Paper textures are public too,
-// including on sign-in.
+// including on sign-in, and so are the sound effects, which a signed-out
+// timer plays, and the licences that Credits links to.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|icons/|textures/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|icons/|textures/|sounds/|licenses/).*)",
   ],
 };

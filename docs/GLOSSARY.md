@@ -213,3 +213,9 @@ A shared schedule with a common fixed start at the Unix epoch. Signed-in users w
 ### Timer presence
 
 The count of other signed-in accounts recently following the same schedule. The count treats multiple tabs or devices on one account as one and displays no names. [Timer presence use case](../apps/web/use-cases/timer.md#use_case_timer_see_others)
+
+## Sounds
+
+### Sound effects
+
+The short retro sounds the site plays, from Juhani Junkala's CC0 collection, which Credits names. **Timer sounds** play as each work period and break begins. **Experience sounds** play coins for experience gained, more for a bigger gain, and a fanfare for a new circle. Each kind has a switch that this browser keeps, in Settings and, for Timer sounds, in Timer preferences. Timer sounds start on and experience sounds off. [Choose sounds use case](../apps/web/use-cases/appearance.md#use_case_choose_sounds)

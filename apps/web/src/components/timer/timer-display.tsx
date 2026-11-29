@@ -5,6 +5,7 @@ import { type JSX, useEffect, useId, useState } from "react";
 import { rememberDurations } from "@/components/timer/remembered-durations.ts";
 import { TimerDial } from "@/components/timer/timer-dial.tsx";
 import { TimerHourglass } from "@/components/timer/timer-hourglass.tsx";
+import { useTimerSounds } from "@/components/timer/use-timer-sounds.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Notice } from "@/components/ui/form-message.tsx";
 import { ProgressArc } from "@/components/ui/progress-arc.tsx";
@@ -132,8 +133,9 @@ function TimerFace({
 // A running timer: the schedule's current phase, the time left of it and
 // its progress, kept to the browser's clock. The count of others
 // and the preferences panel are in the trail band (timer-trail-tools.tsx). It
-// remembers the schedule's durations for setup in this tab. A schedule
-// that hasn't started yet shows no countdown.
+// plays the timer's sound as each period begins, and remembers the
+// schedule's durations for setup in this tab. A schedule that hasn't
+// started yet shows no countdown.
 function TimerDisplay({
   schedule,
   clock = currentTimeMs,
@@ -145,6 +147,7 @@ function TimerDisplay({
   readonly clock?: () => number;
 }): JSX.Element {
   const now = useNow(schedule, clock);
+  useTimerSounds(schedule, now);
   const { workMinutes, breakMinutes } = schedule;
 
   useEffect(() => {

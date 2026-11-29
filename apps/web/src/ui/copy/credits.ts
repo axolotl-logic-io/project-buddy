@@ -19,4 +19,18 @@ export const CREDITS_COPY = {
   ],
   iconLibrary: "Lucide",
   iconLicense: "ISC License",
+  soundCredit: (
+    collectionLink: ReactNode,
+    author: string,
+    licenseLink: ReactNode,
+  ): ReactNode[] => [
+    "Sound effects from ",
+    collectionLink,
+    ` by ${author}, released under the `,
+    licenseLink,
+    ".",
+  ],
+  soundCollection: "The Essential Retro Video Game Sound Effects Collection",
+  soundAuthor: "Juhani Junkala",
+  soundLicense: "CC0 1.0 Universal Public Domain Dedication",
 } as const;
