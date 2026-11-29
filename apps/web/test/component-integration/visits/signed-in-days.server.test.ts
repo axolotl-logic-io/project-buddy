@@ -21,7 +21,7 @@ import {
 } from "../test-database/read-cache-test-kit.ts";
 import { lapsed, signIn, signOut } from "../test-database/session-test-kit.ts";
 import { deleteAccount } from "../test-database/two-users-test-kit.ts";
-import { ADDED, KNOWN, report, UNRECORDED } from "./visit-report-test-kit.ts";
+import { addedOn, KNOWN, report, UNRECORDED } from "./visit-report-test-kit.ts";
 
 const DISTINCT_BOUNDARY_DATES = 8;
 
@@ -37,10 +37,12 @@ describe("use_case_days_signed_in", () => {
     expect(await readSignedInDays(user.id)).toEqual({
       total: 0,
       trackedSince: null,
+      lastDay: null,
     });
     expect(await readSignedInDays(user.id)).toEqual({
       total: 0,
       trackedSince: null,
+      lastDay: null,
     });
   });
 
@@ -52,17 +54,18 @@ describe("use_case_days_signed_in", () => {
     expect(
       await writeExpiresRead(
         () => readSignedInDays(user.id),
-        async () => expect(await report()).toEqual(ADDED),
+        async () => expect(await report()).toEqual(addedOn("2026-11-01")),
       ),
     ).toBe(true);
     expect(
       await tagsExpiredBy(async () => expect(await report()).toEqual(KNOWN)),
     ).toEqual(new Set());
     vi.setSystemTime(new Date("2026-11-02T00:00:00.000Z"));
-    expect(await report()).toEqual(ADDED);
+    expect(await report()).toEqual(addedOn("2026-11-02"));
     expect(await readSignedInDays(user.id)).toEqual({
       total: 2,
       trackedSince: "2026-11-01",
+      lastDay: "2026-11-02",
     });
     signOut();
     await signIn(user);
@@ -80,6 +83,7 @@ describe("use_case_days_signed_in", () => {
     expect(await readSignedInDays(user.id)).toEqual({
       total: 1,
       trackedSince: "2026-11-01",
+      lastDay: "2026-11-01",
     });
   });
 
@@ -95,6 +99,7 @@ describe("use_case_days_signed_in", () => {
       expect(await readSignedInDays(user.id)).toEqual({
         total: 0,
         trackedSince: null,
+        lastDay: null,
       });
       expect(errorLog).not.toHaveBeenCalled();
     } finally {
@@ -125,6 +130,7 @@ describe("use_case_days_signed_in", () => {
     expect(await readSignedInDays(user.id)).toEqual({
       total: 8,
       trackedSince: "2024-02-28",
+      lastDay: "2026-11-02",
     });
   });
 
@@ -147,6 +153,7 @@ describe("use_case_days_signed_in", () => {
     expect(await readSignedInDays(user.id)).toEqual({
       total: 0,
       trackedSince: null,
+      lastDay: null,
     });
   });
 
@@ -159,6 +166,7 @@ describe("use_case_days_signed_in", () => {
     expect(await readSignedInDays(user.id)).toEqual({
       total: 0,
       trackedSince: null,
+      lastDay: null,
     });
   });
 
@@ -167,18 +175,20 @@ describe("use_case_days_signed_in", () => {
     vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
     const [first, second] = await Promise.all([testUser(), testUser()]);
     await signIn(first);
-    expect(await report()).toEqual(ADDED);
+    expect(await report()).toEqual(addedOn("2026-11-01"));
     signOut();
     vi.setSystemTime(new Date("2026-11-02T12:00:00Z"));
     await signIn(second);
-    expect(await report()).toEqual(ADDED);
+    expect(await report()).toEqual(addedOn("2026-11-02"));
     expect(await readSignedInDays(first.id)).toEqual({
       total: 1,
       trackedSince: "2026-11-01",
+      lastDay: "2026-11-01",
     });
     expect(await readSignedInDays(second.id)).toEqual({
       total: 1,
       trackedSince: "2026-11-02",
+      lastDay: "2026-11-02",
     });
   });
 
@@ -200,22 +210,26 @@ describe("use_case_days_signed_in", () => {
         expect(await readSignedInDays(user.id)).toEqual({
           total: 0,
           trackedSince: null,
+          lastDay: null,
         });
         await recordSignedInDay(user.id, new Date("2026-11-02T12:00:00Z"));
         expect(await readSignedInDays(user.id)).toEqual({
           total: 1,
           trackedSince: "2026-11-02",
+          lastDay: "2026-11-02",
         });
       }),
     );
     expect(await readSignedInDays(owner.id)).toEqual({
       total: 1,
       trackedSince: "2026-11-01",
+      lastDay: "2026-11-01",
     });
     await deleteAccount(owner);
     expect(await readSignedInDays(owner.id)).toEqual({
       total: 0,
       trackedSince: null,
+      lastDay: null,
     });
     expect((await readSignedInDays(member.id)).total).toBe(1);
   });

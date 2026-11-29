@@ -52,7 +52,7 @@ async function SignedInHeader({
       <ReportExperienceTotal
         snapshot={{ user: user.id, total: experience.experience }}
       />
-      <SignedInVisits key={user.id} />
+      <SignedInVisits account={user.id} key={user.id} />
     </>
   );
 }

@@ -49,4 +49,41 @@ test.describe("use_case_days_signed_in", () => {
       page.getByRole("region", { name: PROFILE_COPY.daysHeading }),
     ).toContainText(`1 ${PROFILE_COPY.daysUnit(1)}`);
   });
+
+  test("Profile counts its visit without loading itself again, so leaving it goes where the user went", {
+    tag: ["@product-outcome", "@webkit"],
+  }, async ({ account, page, testData }) => {
+    const rite = await testData.rite("Morning pages");
+    // A fetch of Profile itself, other than a prefetch, is held. WebKit
+    // cancels a leaving page's fetches, and the App Router answers a
+    // cancelled fetch of the page by loading it again in place of the page
+    // the user went to.
+    await page.route(
+      (url) => url.pathname === "/profile" && url.searchParams.has("_rsc"),
+      async (route) => {
+        const headers = route.request().headers();
+        if (
+          "next-router-prefetch" in headers ||
+          "next-router-segment-prefetch" in headers
+        ) {
+          await route.fallback();
+          return;
+        }
+        await new Promise<never>(() => undefined);
+      },
+    );
+    try {
+      await logIn(page, account, "/profile");
+      await expect(
+        page.getByRole("region", { name: PROFILE_COPY.daysHeading }),
+      ).toContainText(`1 ${PROFILE_COPY.daysUnit(1)}`);
+      await page.goto(`/grimoire/${rite.id}`);
+      await expect(page).toHaveURL(`/grimoire/${rite.id}`);
+      await expect(
+        page.getByRole("heading", { level: 1, name: rite.name }),
+      ).toBeVisible();
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+    }
+  });
 });
