@@ -1,0 +1,275 @@
+// Issue #1306's scenarios, one test each, through the built site and the
+// run's fake Zotero (test/support/zotero/fake-zotero.ts): the Filter menu
+// on a Zotero Collection list's page, which hides checked references or
+// shows only the ones with notes. In each, a quest owner has a checkable
+// Zotero Collection list of "Austen", "Brontë", "Carroll" and "Dickens";
+// "Austen" and "Brontë" are checked, and "Brontë" and "Carroll" have notes.
+import { expect, type Locator, type Page } from "@playwright/test";
+import type { User } from "@/accounts/users-store.ts";
+import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
+import { plainText } from "@/zotero/works-cited.ts";
+import type { ZoteroReferenceId } from "@/zotero/zotero.ts";
+import {
+  markZoteroReference,
+  saveZoteroListSettings,
+  saveZoteroNote,
+} from "@/zotero/zotero-list-store.ts";
+import { syncZoteroList } from "@/zotero/zotero-sync.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
+import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import {
+  addZoteroNote,
+  type FakeItemSeed,
+} from "../support/zotero/fake-zotero-kit.ts";
+import {
+  bookBib,
+  fakeZoteroOrigin,
+  type ZoteroQuest,
+  zoteroListOf,
+  zoteroQuest,
+} from "../support/zotero/zotero-test-kit.ts";
+
+const Filters: typeof ZOTERO_COPY.filters = ZOTERO_COPY.filters;
+const TAG = "read";
+const REORDER_HANDLE = /^Reorder/u;
+// The Filter button, with however many filters are on.
+const FILTER_BUTTON = /^Filter(?:, \d+ on)?$/u;
+const AUSTEN = /^Austen/u;
+const BRONTE = /^Brontë/u;
+const CARROLL = /^Carroll/u;
+const DICKENS = /^Dickens/u;
+const ALL: readonly RegExp[] = [AUSTEN, BRONTE, CARROLL, DICKENS];
+
+const FOUR_BOOKS: readonly Omit<FakeItemSeed, "collections">[] = [
+  { bib: bookBib("Austen, Jane", "Emma"), tags: [{ tag: TAG }] },
+  { bib: bookBib("Brontë, Charlotte", "Jane Eyre"), tags: [{ tag: TAG }] },
+  { bib: bookBib("Carroll, Lewis", "Alice's Adventures in Wonderland") },
+  { bib: bookBib("Dickens, Charles", "Great Expectations") },
+];
+
+// The background's list, synced so that it holds Brontë's and Carroll's
+// notes from Zotero.
+async function fourBooks(owner: User): Promise<ZoteroQuest> {
+  const quest = await zoteroQuest(owner, { items: FOUR_BOOKS, tag: TAG });
+  const [, bronte = "", carroll = ""] = quest.itemKeys;
+  const origin = fakeZoteroOrigin();
+  const { zoteroUserId } = quest.account;
+  await addZoteroNote(origin, zoteroUserId, bronte, "<p>The red-room.</p>");
+  await addZoteroNote(origin, zoteroUserId, carroll, "<p>Tenniel plates.</p>");
+  expect(await syncZoteroList(owner.id, quest.questId, quest.listId)).toBe(
+    "synced",
+  );
+  return quest;
+}
+
+async function idBy(
+  quest: ZoteroQuest,
+  author: RegExp,
+): Promise<ZoteroReferenceId> {
+  const zotero = await zoteroListOf(quest.owner, quest);
+  const reference = zotero.references.find(({ entry }) =>
+    author.test(plainText(entry)),
+  );
+  if (reference === undefined) {
+    throw new Error(`No reference by ${author}`);
+  }
+  return reference.id;
+}
+
+function listPath({ questId, listId }: ZoteroQuest): string {
+  return `/quests/${questId}?section=${listId}`;
+}
+
+function referencesOn(page: Page): Locator {
+  return page.getByRole("list", { name: "Reading" });
+}
+
+// The references in view, in order; their notes are list items of their own.
+function entriesOn(page: Page): Locator {
+  return referencesOn(page).locator(":scope > li");
+}
+
+// Opens the Filter menu, once the page has hydrated, whatever is on.
+async function openFilters(page: Page): Promise<void> {
+  const button = page.getByRole("button", { name: FILTER_BUTTON });
+  await expect(button).toBeEnabled();
+  await button.click();
+}
+
+async function check(page: Page, name: string): Promise<void> {
+  const item = page.getByRole("menuitemcheckbox", { name });
+  await item.click();
+  await expect(item).toHaveAttribute("aria-checked", "true");
+}
+
+// Turns on the filter named, and the second one when given, then closes
+// the menu.
+async function turnOn(
+  page: Page,
+  name: string,
+  second?: string,
+): Promise<void> {
+  await openFilters(page);
+  await check(page, name);
+  if (second !== undefined) {
+    await check(page, second);
+  }
+  await page.keyboard.press("Escape");
+}
+
+test.describe("use_case_filter_zotero_references", () => {
+  test("Hide checked shows Carroll and Dickens, and says 2 are hidden", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.hideChecked);
+
+    await expect(entriesOn(page)).toHaveText([CARROLL, DICKENS]);
+    await expect(page.getByText(Filters.hidden(2, ALL.length))).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: Filters.openWith(1) }),
+    ).toBeVisible();
+  });
+
+  test("Only with notes shows Brontë and Carroll", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.withNotes);
+
+    await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL]);
+  });
+
+  test("Hide checked with Only with notes shows Carroll", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.hideChecked, Filters.withNotes);
+
+    await expect(entriesOn(page)).toHaveText([CARROLL]);
+  });
+
+  test("Only with notes and a search for Br show Brontë", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.withNotes);
+    await page.getByRole("searchbox").fill("Br");
+
+    await expect(entriesOn(page)).toHaveText([BRONTE]);
+  });
+
+  test("checking Dickens under Hide checked hides it until the filter is off", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    await logIn(page, account, listPath(quest));
+    await turnOn(page, Filters.hideChecked);
+    await expect(entriesOn(page)).toHaveText([CARROLL, DICKENS]);
+
+    await entriesOn(page)
+      .filter({ hasText: DICKENS })
+      .getByRole("checkbox")
+      .click();
+
+    await expect(entriesOn(page)).toHaveText([CARROLL]);
+    await openFilters(page);
+    await page
+      .getByRole("menuitemcheckbox", { name: Filters.hideChecked })
+      .click();
+    await page.keyboard.press("Escape");
+    await expect(entriesOn(page)).toHaveText(ALL);
+  });
+
+  test("a note on Dickens waiting to sync counts for Only with notes", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    const saved = await saveZoteroNote(
+      account.id,
+      { ...quest, referenceId: await idBy(quest, DICKENS), noteId: undefined },
+      "Pip's expectations.",
+    );
+    expect(saved).toBe("saved");
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.withNotes);
+
+    await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL, DICKENS]);
+  });
+
+  test("with Carroll checked, both filters match nothing and offer Clear filters", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    const marked = await markZoteroReference(
+      account.id,
+      { ...quest, referenceId: await idBy(quest, CARROLL) },
+      true,
+    );
+    expect(marked).toBe("saved");
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.hideChecked, Filters.withNotes);
+
+    await expect(page.getByText(Filters.noMatch)).toBeVisible();
+    await page.getByRole("button", { name: Filters.clear }).click();
+    await expect(entriesOn(page)).toHaveText(ALL);
+  });
+
+  test("a list that isn't checkable offers Only with notes and no Hide checked", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    const saved = await saveZoteroListSettings(account.id, quest, {
+      name: "Reading",
+      checkmarkTag: undefined,
+    });
+    expect(saved).toBe("saved");
+    await logIn(page, account, listPath(quest));
+
+    await openFilters(page);
+
+    await expect(page.getByRole("menuitemcheckbox")).toHaveText([
+      Filters.withNotes,
+    ]);
+  });
+
+  test("Only with notes shows Brontë and Carroll with no reorder handles", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.withNotes);
+
+    await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL]);
+    await expect(
+      referencesOn(page).getByRole("button", { name: REORDER_HANDLE }),
+    ).toHaveCount(0);
+  });
+
+  test("the owner's Hide checked leaves the member's list whole", {
+    tag: "@product-outcome",
+  }, async ({ account, otherAccount, page, newDevice }) => {
+    const quest = await fourBooks(account);
+    await addMember(account, quest.questId, otherAccount);
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.hideChecked);
+    await expect(entriesOn(page)).toHaveText([CARROLL, DICKENS]);
+
+    const members = await (await newDevice()).newPage();
+    await logIn(members, otherAccount, listPath(quest));
+    await expect(entriesOn(members)).toHaveText(ALL);
+  });
+});

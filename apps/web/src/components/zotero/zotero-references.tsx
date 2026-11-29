@@ -8,7 +8,8 @@ import {
   useOptimistic,
   useState,
 } from "react";
-import { Alert } from "@/components/ui/form-message.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import {
   ReorderableItem,
   ReorderableList,
@@ -19,7 +20,13 @@ import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { romanNumeral } from "@/ui/roman-numeral.ts";
-import { entryHolds, plainText } from "@/zotero/works-cited.ts";
+import {
+  filtersOn,
+  type ReferenceFilters,
+  referencesInView,
+  shownCheck,
+} from "@/zotero/reference-view.ts";
+import { plainText } from "@/zotero/works-cited.ts";
 import type { WorksCitedEntry, ZoteroReferenceId } from "@/zotero/zotero.ts";
 import {
   markZoteroReferenceAction,
@@ -29,6 +36,7 @@ import type { ZoteroReference } from "@/zotero/zotero-list-store.ts";
 import { ReferenceNotes } from "./zotero-notes.tsx";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
+const FILTERS_COPY: typeof ZOTERO_COPY.filters = ZOTERO_COPY.filters;
 
 // A Works Cited entry as MLA sets it: its titles in italics, wrapping
 // anywhere a long address needs to, and anything that follows its last
@@ -68,12 +76,6 @@ interface Move {
 type Change =
   | ({ readonly kind: "mark" } & Mark)
   | ({ readonly kind: "move" } & Move);
-
-// The reference's checkmark as the page shows it: a change waiting for the
-// next sync, else the checkmark Zotero had at the last sync.
-function shownCheck(reference: ZoteroReference): boolean {
-  return reference.pending ?? reference.checked ?? false;
-}
 
 function withMove(
   references: readonly ZoteroReference[],
@@ -116,6 +118,33 @@ function withMark(
     }
     return { ...reference, pending };
   });
+}
+
+// How many references the filters hide from the search's, with a way to
+// clear them. Its status region stays mounted while nothing is hidden.
+function FilterStatus({
+  hidden,
+  of,
+  onClear,
+}: {
+  readonly hidden: number;
+  readonly of: number;
+  readonly onClear: () => void;
+}): JSX.Element {
+  let text: string | undefined;
+  if (hidden > 0) {
+    text = FILTERS_COPY.hidden(hidden, of);
+  }
+  return (
+    <div className="zotero-filter-status">
+      <FormStatus>{text}</FormStatus>
+      {hidden > 0 && (
+        <Button variant="quiet" onClick={onClear}>
+          {FILTERS_COPY.clear}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 // The rubric numeral of each reference's notes, counted down the list in
@@ -216,10 +245,10 @@ function ReferenceRow({
   );
 }
 
-// A Zotero Collection list's references in the list's order, filtered by
-// the search. Everyone in the quest may reorder them while nothing is
-// searched for, and mark them when markable; each mark waits for the
-// owner's next sync, while the order stays in Project Buddy.
+// A Zotero Collection list's references in the list's order, narrowed by
+// the search and the filters. Everyone in the quest may reorder them while
+// nothing narrows them, and mark them when markable; each mark waits for
+// the owner's next sync, while the order stays in Project Buddy.
 function ZoteroReferences({
   questId,
   listId,
@@ -228,6 +257,8 @@ function ZoteroReferences({
   checkmarks,
   notesOpen,
   search,
+  filters,
+  onClearFilters,
 }: {
   readonly questId: QuestId;
   readonly listId: ListId;
@@ -238,6 +269,8 @@ function ZoteroReferences({
   // available.
   readonly notesOpen: boolean;
   readonly search: string;
+  readonly filters: ReferenceFilters;
+  readonly onClearFilters: () => void;
 }): JSX.Element {
   const [shown, showChange] = useOptimistic(references, withChange);
   const [problem, setProblem] = useState<string | undefined>();
@@ -280,17 +313,21 @@ function ZoteroReferences({
     },
     [listId, questId, showChange],
   );
-  let inView = shown;
+  const { searched, inView } = referencesInView(shown, search, filters);
   // Moving a reference among some of them would leave the hidden ones out
-  // of place, so the references reorder only while nothing is searched for.
+  // of place, so the references reorder only while nothing narrows them.
   let onMove: typeof move | undefined = move;
-  if (search.trim() !== "") {
-    inView = shown.filter((reference) => entryHolds(reference.entry, search));
+  if (search.trim() !== "" || filtersOn(filters) > 0) {
     onMove = undefined;
   }
   const numerals = noteNumerals(inView);
   return (
     <>
+      <FilterStatus
+        hidden={searched.length - inView.length}
+        of={searched.length}
+        onClear={onClearFilters}
+      />
       {inView.length > 0 && (
         <div className="zotero-works">
           <div className="zotero-works-heads" aria-hidden="true">
@@ -319,8 +356,11 @@ function ZoteroReferences({
           </ReorderableList>
         </div>
       )}
-      {inView.length === 0 && search.trim() !== "" && (
+      {searched.length === 0 && search.trim() !== "" && (
         <p className="list-page-empty">{COPY.noMatch(search.trim())}</p>
+      )}
+      {inView.length === 0 && searched.length > 0 && (
+        <p className="list-page-empty">{FILTERS_COPY.noMatch}</p>
       )}
       {problem !== undefined && <Alert>{problem}</Alert>}
     </>

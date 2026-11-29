@@ -3372,6 +3372,69 @@
     @apply basis-full;
   }
 
+  /* The search field and, on its row at every width, the Filter button.
+     While a filter is on, the button takes the secondary fill and a count
+     of the filters on. On the narrowest row the button drops its word for
+     its funnel, so the search keeps room for its placeholder. */
+  .zotero-search {
+    container-type: inline-size;
+    @apply flex items-center gap-2;
+  }
+
+  @container (width < 18rem) {
+    .zotero-filter-label {
+      @apply sr-only;
+    }
+  }
+
+  .zotero-search > .input-field {
+    min-block-size: var(--target-size);
+    @apply min-w-0 flex-1;
+  }
+
+  .zotero-filter-open {
+    min-block-size: var(--target-size);
+    @apply shrink-0 gap-2;
+  }
+
+  .zotero-filter-open[data-on="true"] {
+    @apply border-primary bg-secondary-surface;
+  }
+
+  .zotero-filter-count {
+    min-inline-size: 1.25rem;
+    block-size: 1.25rem;
+    @apply inline-grid place-items-center rounded-full bg-primary px-1.5 font-bold text-on-primary text-xs;
+  }
+
+  .zotero-filter-box {
+    @apply grid size-5 shrink-0 place-items-center rounded-control border border-line bg-field;
+  }
+
+  .zotero-filter-item[data-state="checked"] .zotero-filter-box {
+    @apply border-primary bg-primary text-on-primary;
+  }
+
+  .zotero-filter-rule {
+    @apply mx-1 my-1 h-px bg-line/40;
+  }
+
+  /* How many references the filters hide, with Clear filters, in one
+     notice box with a rubric edge. With nothing hidden, it leaves the flow,
+     as an empty .notice does, and shows no box. */
+  .zotero-filter-status {
+    @apply flex flex-wrap items-center gap-x-3 rounded-box border border-line bg-surface py-1 ps-3 pe-1;
+    border-inline-start: 3px solid var(--rubric);
+  }
+
+  .zotero-filter-status > .notice {
+    @apply border-0 bg-transparent px-0 py-1.5;
+  }
+
+  .zotero-filter-status:has(> .notice:empty) {
+    @apply absolute border-0 p-0;
+  }
+
   .zotero-choice {
     min-block-size: var(--target-size);
     @apply flex items-center gap-2;

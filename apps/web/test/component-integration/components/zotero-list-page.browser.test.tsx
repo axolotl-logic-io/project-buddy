@@ -1,5 +1,6 @@
 // A Zotero Collection list's page in the browser, as use-cases/zotero.md
-// describes it: read-only Works Cited entries with their italics, a search,
+// describes it: read-only Works Cited entries with their italics, a search
+// and the Filter menu,
 // shared checkmarks that wait for the owner's Sync, an order of the quest's
 // own, and why the collection can't be reached. What each mark and sync saves is the server tests'
 // (test/component-integration/zotero/zotero-lists.server.test.ts).
@@ -27,6 +28,11 @@ import type {
 } from "@/zotero/zotero-list-store.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import {
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  setViewport,
+} from "../viewports-test-kit.ts";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
 const QUEST_ID = questIdFixture();
@@ -38,6 +44,8 @@ const WORKS_CITED_ORDER = /Austen.*Brontë.*Carroll/su;
 const CARROLL_FIRST = /Carroll.*Austen.*Brontë/su;
 const AUSTEN_SECOND = /Brontë.*Austen.*Carroll/su;
 const CARROLL_SECOND = /Austen.*Carroll.*Brontë/su;
+// The filter tests' unchecked references, in order.
+const UNCHECKED = /Carroll.*Dickens/su;
 
 function reference(
   author: string,
@@ -486,5 +494,137 @@ describe("use_case_reorder_zotero_references: the list's own order", () => {
     await expect.element(references.getByRole("listitem")).toHaveLength(1);
     await expect.element(references.getByText("Jane Eyre")).toBeVisible();
     await expect.element(handles).toHaveLength(0);
+  });
+});
+
+describe("use_case_filter_zotero_references: the Filter menu", () => {
+  const Filters = ZOTERO_COPY.filters;
+  // Austen is checked in Zotero and Baldwin waits to be checked; Baldwin
+  // and Carroll have notes, Baldwin's waiting to sync.
+  const carroll = reference("Carroll, Lewis", "Alice", {
+    notes: [note("Tenniel plates.")],
+  });
+  const dickens = reference("Dickens, Charles", "Bleak House");
+  const filtered: readonly ZoteroReference[] = [
+    AUSTEN,
+    { ...BALDWIN, notes: [note("Pair with Beloved.", { waiting: true })] },
+    carroll,
+    dickens,
+  ];
+  const total = filtered.length;
+  const references = page.getByRole("list", { name: "Reading" });
+  const filterButton = page.getByRole("button", { name: Filters.open });
+  // Each reference in view has one checkmark; its notes are list items too.
+  const inView = references.getByRole("checkbox");
+
+  afterEach(async () => {
+    await setViewport(LAPTOP_VIEWPORT);
+  });
+
+  test("the keyboard opens the menu, turns on a filter, and closes it back to the button", {
+    tags: ["keyboard-focus"],
+  }, async () => {
+    await renderPage(zoteroList({ references: filtered }), false);
+    filterButton.element().focus();
+    await userEvent.keyboard("{Enter}");
+    const hideChecked = page.getByRole("menuitemcheckbox", {
+      name: Filters.hideChecked,
+    });
+    await expect.element(hideChecked).toHaveFocus();
+
+    await userEvent.keyboard(" ");
+    await expect.element(hideChecked).toHaveAttribute("aria-checked", "true");
+    await expect.element(references).toMatchTextContent(UNCHECKED);
+    await expect.element(inView).toHaveLength(2);
+
+    await userEvent.keyboard("{Escape}");
+    await expect.element(hideChecked).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: Filters.openWith(1) }))
+      .toHaveFocus();
+    await expect
+      .element(page.getByText(Filters.hidden(total - 2, total)))
+      .toBeVisible();
+  });
+
+  test("checking a reference under Hide checked hides it before the server answers", {
+    tags: ["product-outcome"],
+  }, async () => {
+    const mark = holdAction(vi.mocked(markZoteroReferenceAction));
+    await renderPage(zoteroList({ references: filtered }), false);
+    await filterButton.click();
+    await page
+      .getByRole("menuitemcheckbox", { name: Filters.withNotes })
+      .click();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(inView).toHaveLength(2);
+    await expect
+      .element(references.getByRole("button", { name: REORDER_HANDLE }))
+      .not.toBeInTheDocument();
+
+    await page.getByRole("button", { name: Filters.openWith(1) }).click();
+    await page
+      .getByRole("menuitemcheckbox", { name: Filters.hideChecked })
+      .click();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(inView).toHaveLength(1);
+
+    await userEvent.click(checkmark(carroll));
+    expect(await mark.called).toEqual([QUEST_ID, LIST, carroll.id, true]);
+    await expect.element(references).not.toBeInTheDocument();
+    await expect.element(page.getByText(Filters.noMatch)).toBeVisible();
+    await expect
+      .element(page.getByText(Filters.hidden(total, total)))
+      .toBeVisible();
+    mark.answer({ ok: true });
+
+    await page.getByRole("button", { name: Filters.clear }).click();
+    await expect.element(inView).toHaveLength(total);
+    await expect.element(filterButton).toBeVisible();
+  });
+
+  test("a list that shows no checkmarks offers only Only with notes", {
+    tags: ["discoverability"],
+  }, async () => {
+    await renderPage(
+      zoteroList({
+        references: filtered,
+        checkmarkTag: undefined,
+        markable: false,
+        checkmarksShown: false,
+      }),
+      true,
+    );
+    await filterButton.click();
+    await expect
+      .element(page.getByRole("menuitemcheckbox"))
+      .toHaveTextContent(Filters.withNotes);
+    await expect.element(page.getByRole("menuitemcheckbox")).toHaveLength(1);
+  });
+
+  test("at 320 px the search and the Filter button share a row, with no sideways scroll", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    await setViewport(NARROWEST_VIEWPORT);
+    await renderPage(zoteroList({ references: filtered }), true);
+    await filterButton.click();
+    await page
+      .getByRole("menuitemcheckbox", { name: Filters.hideChecked })
+      .click();
+    await userEvent.keyboard("{Escape}");
+    const search = page
+      .getByRole("searchbox")
+      .element()
+      .getBoundingClientRect();
+    const filter = page
+      .getByRole("button", { name: Filters.openWith(1) })
+      .element()
+      .getBoundingClientRect();
+    expect(filter.top).toBeLessThan(search.bottom);
+    expect(search.top).toBeLessThan(filter.bottom);
+    expect(filter.right).toBeLessThanOrEqual(NARROWEST_VIEWPORT.width);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      NARROWEST_VIEWPORT.width,
+    );
   });
 });

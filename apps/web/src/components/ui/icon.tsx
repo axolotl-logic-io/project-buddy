@@ -18,6 +18,8 @@ const ICON_PATHS = {
   },
   // A checkmark for confirming an edit.
   check: { stroke: "M3 8l3 3 7-7" },
+  // A funnel, for the filters that narrow a list.
+  filter: { stroke: "M2.5 3h11L9.25 8.25v4.25l-2.5 1.25v-5.5z" },
   // Arrows for moving an item up or down a list, such as Tasks.
   // A left-pointing arrow, back to where a page sits.
   "arrow-left": { stroke: "M13 8H3M7 4 3 8l4 4" },
