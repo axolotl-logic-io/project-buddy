@@ -102,11 +102,8 @@ run = "node test/audit/command.ts --performance"
 # The local databases (scripts/db/database-names.ts names them by branch).
 
 [tasks."db:up"]
-description = "Start the development and test database servers"
-run = [
-  "docker compose --file compose.dev-db.yml up --detach --wait",
-  "docker compose --file compose.test-db.yml up --detach --wait",
-]
+description = "Start the development and test database servers, or say what stops them"
+run = "node scripts/db/up.ts"
 
 [tasks."db:down"]
 description = "Stop the database servers; the test server's databases go with it"
