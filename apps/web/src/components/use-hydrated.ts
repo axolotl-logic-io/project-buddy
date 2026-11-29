@@ -20,4 +20,9 @@ function useHydrated(): boolean {
   return useSyncExternalStore(subscribeToNothing, hydrated, notHydrated);
 }
 
-export { useHydrated };
+// The attribute HydrationMark (hydration-mark.tsx) puts on <html> once the
+// site layout has hydrated. Tests wait for it before they use a control that
+// works only with its handlers.
+const HYDRATED_ATTRIBUTE = "data-hydrated";
+
+export { HYDRATED_ATTRIBUTE, useHydrated };

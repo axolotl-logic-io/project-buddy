@@ -2,7 +2,7 @@
 // Zotero (test/support/zotero/fake-zotero.ts): connecting through OAuth,
 // importing a collection, syncing it, marking its references, changing its
 // checkmark tag and recovering it, with who in a quest may do what.
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import { GET as zoteroCallback } from "@/app/api/zotero/callback/route.ts";
 import { readExperience } from "@/experience/experience-store.ts";
@@ -64,7 +64,6 @@ import {
   requestWithSession,
   signIn,
 } from "../test-database/session-test-kit.ts";
-import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
 import {
   bookBib,
   connectZotero,
@@ -74,9 +73,6 @@ import {
   zoteroListOf,
   zoteroQuest,
 } from "./zotero-test-kit.ts";
-
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
 
 const SITE = "http://localhost:3494";
 const READ = "read";

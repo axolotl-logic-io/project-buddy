@@ -5,11 +5,11 @@ import {
   listItemOpenTo,
   listOpenTo,
 } from "@/accounts/owner-scope.ts";
+import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import type { Transaction } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
-import { users } from "@/db/tables/users.ts";
 import { QUEST_ID, type QuestId, USER_ID, type UserId } from "@/ids.ts";
 import type { ListId } from "./list.ts";
 import { LIST_ITEM_ID } from "./list-item.ts";
@@ -62,10 +62,11 @@ interface Scope {
   readonly tx: Transaction;
   readonly user: UserId;
   readonly questId: QuestId;
+  readonly checkOffAccount: UserId | undefined;
 }
 
 async function undoCheckOff(
-  { tx, questId }: Scope,
+  { tx, questId, checkOffAccount }: Scope,
   { after, checkOff, checkOffAfter }: Inverse,
 ): Promise<void> {
   if (checkOffAfter?.id === checkOff?.id) {
@@ -76,14 +77,12 @@ async function undoCheckOff(
       .delete(events)
       .where(and(eq(events.id, checkOffAfter.id), eq(events.questId, questId)));
   }
-  if (after?.checkedOff !== true && checkOff !== undefined) {
-    const [actor] = await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, checkOff.userId));
-    if (actor !== undefined) {
-      await tx.insert(events).values(checkOff).onConflictDoNothing();
-    }
+  if (
+    after?.checkedOff !== true &&
+    checkOff !== undefined &&
+    checkOff.userId === checkOffAccount
+  ) {
+    await tx.insert(events).values(checkOff).onConflictDoNothing();
   }
 }
 
@@ -292,29 +291,93 @@ async function reverse(scope: Scope, inverse: Inverse): Promise<boolean> {
   return true;
 }
 
-async function undoListChange(
+interface ListTarget {
+  readonly questId: QuestId;
+  readonly listId: ListId;
+}
+
+interface PreparedUndo {
+  readonly id: string;
+  readonly version: number;
+  readonly checkOffAccount: UserId | undefined;
+}
+
+async function readListChange(
   tx: Transaction,
   user: UserId,
-  { questId, listId }: { readonly questId: QuestId; readonly listId: ListId },
+  { questId, listId }: ListTarget,
   version: number,
-): Promise<"saved" | "missing" | "unchanged"> {
+): Promise<
+  Pick<typeof listChanges.$inferSelect, "id" | "inverse"> | undefined
+> {
   const [row] = await tx
-    .select({ inverse: listChanges.inverse })
+    .select({ id: listChanges.id, inverse: listChanges.inverse })
     .from(listChanges)
+    .innerJoin(lists, eq(lists.id, listChanges.listId))
     .where(
       and(
         eq(listChanges.listId, listId),
         eq(listChanges.version, version),
-        listChangeOpenTo(user),
+        eq(lists.questId, questId),
+        listOpenTo(user),
       ),
     );
+  return row;
+}
+
+// Undo may restore someone else's event. Lock that account before the
+// quest, in the same order that account deletion takes locks.
+async function prepareListUndo(
+  tx: Transaction,
+  user: UserId,
+  target: ListTarget,
+  version: number,
+): Promise<PreparedUndo | undefined> {
+  const row = await readListChange(tx, user, target, version);
   if (row === undefined) {
+    return;
+  }
+  const inverse = LIST_INVERSE.safeParse(row.inverse).data;
+  let checkOffAccount: UserId | undefined;
+  if (
+    inverse?.checkOff !== undefined &&
+    inverse.after?.checkedOff !== true &&
+    inverse.checkOff.id !== inverse.checkOffAfter?.id
+  ) {
+    const actor = inverse.checkOff.userId;
+    if (actor === user || (await lockAccountForWrite(tx, actor))) {
+      checkOffAccount = actor;
+    }
+  }
+  return { id: row.id, version, checkOffAccount };
+}
+
+async function undoListChange(
+  tx: Transaction,
+  user: UserId,
+  { questId, listId }: ListTarget,
+  prepared: PreparedUndo | undefined,
+): Promise<"saved" | "missing" | "unchanged"> {
+  if (prepared === undefined) {
+    return "missing";
+  }
+  // Another undo can consume the inverse while we wait for the quest.
+  const row = await readListChange(
+    tx,
+    user,
+    { questId, listId },
+    prepared.version,
+  );
+  if (row?.id !== prepared.id) {
     return "missing";
   }
   const inverse = LIST_INVERSE.safeParse(row.inverse).data;
   if (
     inverse === undefined ||
-    !(await reverse({ tx, user, questId }, inverse))
+    !(await reverse(
+      { tx, user, questId, checkOffAccount: prepared.checkOffAccount },
+      inverse,
+    ))
   ) {
     return "unchanged";
   }
@@ -342,5 +405,5 @@ async function undoListChange(
   return "saved";
 }
 
-export type { Inverse };
-export { CHECK_OFF, LIST_INVERSE, undoListChange };
+export type { Inverse, PreparedUndo };
+export { CHECK_OFF, LIST_INVERSE, prepareListUndo, undoListChange };

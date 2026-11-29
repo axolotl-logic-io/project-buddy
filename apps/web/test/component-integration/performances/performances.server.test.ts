@@ -6,7 +6,7 @@ import {
 } from "@/app/api/v1/quests/[questId]/performances/[performanceId]/route.ts";
 import { POST as start } from "@/app/api/v1/quests/[questId]/performances/route.ts";
 import { newPerformanceId } from "@/ids.ts";
-import { readListItems } from "@/lists/list-item-store.ts";
+import { readListItemsNow } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import {
   sendMessageAction,
@@ -72,7 +72,7 @@ test("use_case_perform_rite", async () => {
     text: "Try a paper prototype",
   };
   await Promise.all([sendMessageAction(message), sendMessageAction(message)]);
-  expect(await readListItems(user.id, questId, ideas.id)).toMatchObject([
+  expect(await readListItemsNow(user.id, questId, ideas.id)).toMatchObject([
     { text: message.text },
   ]);
   expect(await readPerformanceMessages(user.id, first.id)).toMatchObject([
@@ -197,7 +197,7 @@ test("use_case_api_performance", async () => {
   expect(sent.body).toMatchObject({
     data: { text: body.text, added: 1, reply: expect.any(String) },
   });
-  expect(await readListItems(user.id, questId, list.id)).toMatchObject([
+  expect(await readListItemsNow(user.id, questId, list.id)).toMatchObject([
     { text: body.text },
   ]);
 

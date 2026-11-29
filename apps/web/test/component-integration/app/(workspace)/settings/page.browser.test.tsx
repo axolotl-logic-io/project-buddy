@@ -25,7 +25,6 @@ vi.mock(
 );
 
 beforeEach(() => {
-  vi.clearAllMocks();
   signInAs(SIGNED_IN_USER);
 });
 

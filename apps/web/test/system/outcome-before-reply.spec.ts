@@ -81,7 +81,7 @@ async function fillNewQuest(
 
 test.describe("use_case_new_quest", () => {
   test("the quest's page opens with its name before the server replies, and its Overview follows", {
-    tag: "@product-outcome",
+    tag: ["@product-outcome", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
     const dialog = await fillNewQuest(page, "Pottery");
@@ -103,7 +103,7 @@ test.describe("use_case_new_quest", () => {
   });
 
   test("a refused start brings Quests back with the dialog as the user left it, saying why", {
-    tag: "@feedback-recovery",
+    tag: ["@feedback-recovery", "@webkit"],
   }, async ({ account, page, testData }) => {
     const { id } = await testData.quest("Ceramics");
     await logIn(page, account);
@@ -147,7 +147,7 @@ test.describe("use_case_new_quest", () => {
 
 test.describe("use_case_timer_start", () => {
   test("Start shows the timer from the chosen schedule before the server's page arrives", {
-    tag: "@product-outcome",
+    tag: ["@product-outcome", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
     await page.getByRole("link", { name: "Timer", exact: true }).click();

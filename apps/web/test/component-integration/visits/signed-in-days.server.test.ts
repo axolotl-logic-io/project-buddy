@@ -2,13 +2,14 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { endEverySession, readSessionUser } from "@/accounts/users-store.ts";
 import { currentUser } from "@/auth/current-user.ts";
 import { readExperience } from "@/experience/experience-store.ts";
-import { recordVisitAction } from "@/visits/record-visit-action.ts";
+import { HTTP_STATUS } from "@/http-status.ts";
 import {
   readSignedInDays,
   recordSignedInDay,
 } from "@/visits/signed-in-days-store.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { spyOnErrorLog } from "../errors/error-log-spy.ts";
 import {
   addInvitee,
   addMember,
@@ -19,13 +20,11 @@ import {
   writeExpiresRead,
 } from "../test-database/read-cache-test-kit.ts";
 import { lapsed, signIn, signOut } from "../test-database/session-test-kit.ts";
-import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
 import { deleteAccount } from "../test-database/two-users-test-kit.ts";
+import { ADDED, KNOWN, report, UNRECORDED } from "./visit-report-test-kit.ts";
 
 const DISTINCT_BOUNDARY_DATES = 8;
 
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
 afterEach(() => vi.useRealTimers());
 
 describe("use_case_days_signed_in", () => {
@@ -53,23 +52,21 @@ describe("use_case_days_signed_in", () => {
     expect(
       await writeExpiresRead(
         () => readSignedInDays(user.id),
-        async () => expect(await recordVisitAction()).toBe("added"),
+        async () => expect(await report()).toEqual(ADDED),
       ),
     ).toBe(true);
     expect(
-      await tagsExpiredBy(async () =>
-        expect(await recordVisitAction()).toBe("known"),
-      ),
+      await tagsExpiredBy(async () => expect(await report()).toEqual(KNOWN)),
     ).toEqual(new Set());
     vi.setSystemTime(new Date("2026-11-02T00:00:00.000Z"));
-    expect(await recordVisitAction()).toBe("added");
+    expect(await report()).toEqual(ADDED);
     expect(await readSignedInDays(user.id)).toEqual({
       total: 2,
       trackedSince: "2026-11-01",
     });
     signOut();
     await signIn(user);
-    expect(await recordVisitAction()).toBe("known");
+    expect(await report()).toEqual(KNOWN);
     expect((await readExperience(user.id)).experience).toBe(0);
   });
 
@@ -84,6 +81,25 @@ describe("use_case_days_signed_in", () => {
       total: 1,
       trackedSince: "2026-11-01",
     });
+  });
+
+  test("a visit already in flight adds no date after the account is deleted", async () => {
+    const user = await testUser();
+    await deleteAccount(user);
+
+    const errorLog = spyOnErrorLog();
+    try {
+      await expect(
+        recordSignedInDay(user.id, new Date("2026-11-01T12:00:00Z")),
+      ).resolves.toBe(false);
+      expect(await readSignedInDays(user.id)).toEqual({
+        total: 0,
+        trackedSince: null,
+      });
+      expect(errorLog).not.toHaveBeenCalled();
+    } finally {
+      errorLog.mockRestore();
+    }
   });
 
   test("UTC dates survive DST repeats, offset dates, leap day and year boundaries", async () => {
@@ -112,22 +128,34 @@ describe("use_case_days_signed_in", () => {
     });
   });
 
-  test("signed-out, lapsed and revoked sessions create no date", async () => {
+  test("signed-out, lapsed and revoked sessions are answered as unrecorded and create no date", async () => {
     const user = await testUser();
     expect(
       await tagsExpiredBy(async () =>
-        expect(await recordVisitAction()).toBe("unavailable"),
+        expect(await report()).toEqual(UNRECORDED),
       ),
     ).toEqual(new Set());
     await lapsed(user);
-    expect(await recordVisitAction()).toBe("unavailable");
+    expect(await report()).toEqual(UNRECORDED);
     await signIn(user);
     await endEverySession(user.id);
     expect(
       await tagsExpiredBy(async () =>
-        expect(await recordVisitAction()).toBe("unavailable"),
+        expect(await report()).toEqual(UNRECORDED),
       ),
     ).toEqual(new Set());
+    expect(await readSignedInDays(user.id)).toEqual({
+      total: 0,
+      trackedSince: null,
+    });
+  });
+
+  test("another site cannot report a visit for the signed-in account", async () => {
+    const user = await testUser();
+    await signIn(user);
+    expect(await report("https://elsewhere.example")).toBe(
+      HTTP_STATUS.forbidden,
+    );
     expect(await readSignedInDays(user.id)).toEqual({
       total: 0,
       trackedSince: null,
@@ -139,11 +167,11 @@ describe("use_case_days_signed_in", () => {
     vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
     const [first, second] = await Promise.all([testUser(), testUser()]);
     await signIn(first);
-    expect(await recordVisitAction()).toBe("added");
+    expect(await report()).toEqual(ADDED);
     signOut();
     vi.setSystemTime(new Date("2026-11-02T12:00:00Z"));
     await signIn(second);
-    expect(await recordVisitAction()).toBe("added");
+    expect(await report()).toEqual(ADDED);
     expect(await readSignedInDays(first.id)).toEqual({
       total: 1,
       trackedSince: "2026-11-01",
