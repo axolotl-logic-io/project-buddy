@@ -39,6 +39,7 @@
     // Subprocess fixtures use the platform's environment variable names.
     {
       "includes": [
+        "test/component-integration/scripts/db/migration-upgrade.spec.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/release/migrate.server.test.ts"
       ],
@@ -428,6 +429,7 @@
     // environment of their child processes.
     {
       "includes": [
+        "test/component-integration/scripts/db/migration-upgrade.spec.ts",
         "test/component-integration/scripts/ops/query.server.test.ts",
         "test/component-integration/scripts/release/migrate.server.test.ts"
       ],

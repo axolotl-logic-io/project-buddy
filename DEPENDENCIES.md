@@ -59,3 +59,12 @@ override, delete the affected entries from `package-lock.json` and run
 The root `package.json` also overrides `esbuild` to `^0.25.12` under
 `@esbuild-kit/core-utils`, which drizzle-kit pulls in, to clear
 GHSA-67mh-4wv8-2f99. drizzle-kit doesn't load `@esbuild-kit` when it runs.
+
+## React Doctor license
+
+React Doctor 0.9.23 is a development tool. Its modified MIT license permits
+local and CI linting. It requires permission to use the software as input
+for model training or improvement, or to sell or offer it as a paid service.
+Biome's SPDX parser rejects the package's license-file metadata. The tool
+has its own workspace manifest so the license check can require the reviewed
+React Doctor release there. Biome checks the app and root manifests as usual.

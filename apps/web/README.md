@@ -2,6 +2,26 @@
 
 ## Tests
 
+### Test a PostgreSQL upgrade
+
+When a pull request changes `drizzle/`, CI applies the base branch's
+migrations to a scratch database, seeds accounts, quests and tasks, then runs
+the candidate's Release migration command. It checks the saved records and
+reads the account through the application store.
+
+With the [test database server](compose.test-db.yml) running, use the
+candidate checkout to run the same check against a local base revision.
+
+```sh
+MIGRATION_BASE="$(git merge-base HEAD origin/integration)" mise run //apps/web:test:migration-upgrade
+```
+
+For a stacked pull request, use its target branch in place of
+`origin/integration`. Update the fixture for any intended data transformation.
+The seed SQL must work with the base revision's schema.
+
+### Run the Lighthouse audit
+
 With the [test database server](compose.test-db.yml)
 running and Playwright Chromium installed, run the opt-in Lighthouse audit.
 
