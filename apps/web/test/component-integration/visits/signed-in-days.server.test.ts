@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { endEverySession, readSessionUser } from "@/accounts/users-store.ts";
+import { POST } from "@/app/api/visits/route.ts";
 import { currentUser } from "@/auth/current-user.ts";
 import { readExperience } from "@/experience/experience-store.ts";
-import { recordVisitAction } from "@/visits/record-visit-action.ts";
+import { HTTP_STATUS } from "@/http-status.ts";
 import {
   readSignedInDays,
   recordSignedInDay,
 } from "@/visits/signed-in-days-store.ts";
+import { VISIT_REPORT_PATH } from "@/visits/visit-report.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
@@ -18,11 +20,29 @@ import {
   tagsExpiredBy,
   writeExpiresRead,
 } from "../test-database/read-cache-test-kit.ts";
-import { lapsed, signIn, signOut } from "../test-database/session-test-kit.ts";
+import {
+  lapsed,
+  requestWithSession,
+  signIn,
+  signOut,
+} from "../test-database/session-test-kit.ts";
 import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
 import { deleteAccount } from "../test-database/two-users-test-kit.ts";
 
 const DISTINCT_BOUNDARY_DATES = 8;
+const SITE = "http://localhost:3000";
+
+// Reports a visit from a page of origin, as the site's pages do, and
+// answers the route's status.
+async function report(origin = SITE): Promise<number> {
+  const response = await POST(
+    requestWithSession(new URL(VISIT_REPORT_PATH, SITE).href, {
+      method: "POST",
+      headers: { origin },
+    }),
+  );
+  return response.status;
+}
 
 const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
 vi.mock("@/email/send-email.ts", () => sent);
@@ -53,23 +73,23 @@ describe("use_case_days_signed_in", () => {
     expect(
       await writeExpiresRead(
         () => readSignedInDays(user.id),
-        async () => expect(await recordVisitAction()).toBe("added"),
+        async () => expect(await report()).toBe(HTTP_STATUS.created),
       ),
     ).toBe(true);
     expect(
       await tagsExpiredBy(async () =>
-        expect(await recordVisitAction()).toBe("known"),
+        expect(await report()).toBe(HTTP_STATUS.noContent),
       ),
     ).toEqual(new Set());
     vi.setSystemTime(new Date("2026-11-02T00:00:00.000Z"));
-    expect(await recordVisitAction()).toBe("added");
+    expect(await report()).toBe(HTTP_STATUS.created);
     expect(await readSignedInDays(user.id)).toEqual({
       total: 2,
       trackedSince: "2026-11-01",
     });
     signOut();
     await signIn(user);
-    expect(await recordVisitAction()).toBe("known");
+    expect(await report()).toBe(HTTP_STATUS.noContent);
     expect((await readExperience(user.id)).experience).toBe(0);
   });
 
@@ -116,18 +136,30 @@ describe("use_case_days_signed_in", () => {
     const user = await testUser();
     expect(
       await tagsExpiredBy(async () =>
-        expect(await recordVisitAction()).toBe("unavailable"),
+        expect(await report()).toBe(HTTP_STATUS.unauthorized),
       ),
     ).toEqual(new Set());
     await lapsed(user);
-    expect(await recordVisitAction()).toBe("unavailable");
+    expect(await report()).toBe(HTTP_STATUS.unauthorized);
     await signIn(user);
     await endEverySession(user.id);
     expect(
       await tagsExpiredBy(async () =>
-        expect(await recordVisitAction()).toBe("unavailable"),
+        expect(await report()).toBe(HTTP_STATUS.unauthorized),
       ),
     ).toEqual(new Set());
+    expect(await readSignedInDays(user.id)).toEqual({
+      total: 0,
+      trackedSince: null,
+    });
+  });
+
+  test("another site cannot report a visit for the signed-in account", async () => {
+    const user = await testUser();
+    await signIn(user);
+    expect(await report("https://elsewhere.example")).toBe(
+      HTTP_STATUS.forbidden,
+    );
     expect(await readSignedInDays(user.id)).toEqual({
       total: 0,
       trackedSince: null,
@@ -139,11 +171,11 @@ describe("use_case_days_signed_in", () => {
     vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
     const [first, second] = await Promise.all([testUser(), testUser()]);
     await signIn(first);
-    expect(await recordVisitAction()).toBe("added");
+    expect(await report()).toBe(HTTP_STATUS.created);
     signOut();
     vi.setSystemTime(new Date("2026-11-02T12:00:00Z"));
     await signIn(second);
-    expect(await recordVisitAction()).toBe("added");
+    expect(await report()).toBe(HTTP_STATUS.created);
     expect(await readSignedInDays(first.id)).toEqual({
       total: 1,
       trackedSince: "2026-11-01",

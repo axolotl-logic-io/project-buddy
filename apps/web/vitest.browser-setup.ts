@@ -108,8 +108,8 @@ vi.mock("@/quests/membership-store.ts", () => ({
 }));
 
 // Signed-in pages report visible visits. Feature tests override the result.
-vi.mock("@/visits/record-visit-action.ts", () => ({
-  recordVisitAction: vi.fn(() => Promise.resolve("known")),
+vi.mock("@/visits/visit-report.ts", () => ({
+  reportVisit: vi.fn(() => Promise.resolve("known")),
 }));
 
 vi.mock("@/lists/list-store.ts", () => ({

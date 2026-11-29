@@ -1,21 +1,23 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import { recordVisitAction } from "@/visits/record-visit-action.ts";
 import { SignedInVisits } from "@/visits/signed-in-visits.tsx";
+import { reportVisit } from "@/visits/visit-report.ts";
 
 const THREE_VISITING_DATES = 3;
 
 const navigation = vi.hoisted(() => ({
   pathname: "/profile",
+  router: { refresh: (): void => undefined },
 }));
 vi.mock("next/navigation", () => ({
   usePathname: (): string => navigation.pathname,
+  useRouter: (): { readonly refresh: () => void } => navigation.router,
 }));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-01T23:59:59.999Z"));
-  vi.mocked(recordVisitAction).mockReset().mockResolvedValue("known");
+  vi.mocked(reportVisit).mockReset().mockResolvedValue("known");
   navigation.pathname = "/profile";
 });
 
@@ -27,14 +29,14 @@ afterEach(() => {
 test("a visible visit records once and ignores same-day activity", {
   tags: ["product-outcome"],
 }, async () => {
-  vi.mocked(recordVisitAction).mockResolvedValue("added");
+  vi.mocked(reportVisit).mockResolvedValue("added");
   const screen = await render(<SignedInVisits />);
   document.dispatchEvent(new Event("pointerdown"));
   document.dispatchEvent(new Event("keydown"));
   globalThis.dispatchEvent(new Event("focus"));
   navigation.pathname = "/quests";
   await screen.rerender(<SignedInVisits />);
-  expect(recordVisitAction).toHaveBeenCalledTimes(1);
+  expect(reportVisit).toHaveBeenCalledTimes(1);
 });
 
 test("hidden mounting and background renders do not record, but returning with the same session does", {
@@ -43,20 +45,20 @@ test("hidden mounting and background renders do not record, but returning with t
   const visibility = vi.spyOn(document, "visibilityState", "get");
   visibility.mockReturnValue("hidden");
   const screen = await render(<SignedInVisits />);
-  expect(recordVisitAction).not.toHaveBeenCalled();
+  expect(reportVisit).not.toHaveBeenCalled();
   visibility.mockReturnValue("visible");
   document.dispatchEvent(new Event("visibilitychange"));
   await Promise.resolve();
-  expect(recordVisitAction).toHaveBeenCalledTimes(1);
+  expect(reportVisit).toHaveBeenCalledTimes(1);
   visibility.mockReturnValue("hidden");
   vi.setSystemTime(new Date("2026-11-02T00:00:00Z"));
   await screen.rerender(<SignedInVisits />);
   document.dispatchEvent(new Event("visibilitychange"));
-  expect(recordVisitAction).toHaveBeenCalledTimes(1);
+  expect(reportVisit).toHaveBeenCalledTimes(1);
   visibility.mockReturnValue("visible");
   document.dispatchEvent(new Event("visibilitychange"));
   await Promise.resolve();
-  expect(recordVisitAction).toHaveBeenCalledTimes(2);
+  expect(reportVisit).toHaveBeenCalledTimes(2);
 });
 
 test("an idle foreground page counts the next date only on interaction or navigation", {
@@ -64,49 +66,49 @@ test("an idle foreground page counts the next date only on interaction or naviga
 }, async () => {
   const screen = await render(<SignedInVisits />);
   await Promise.resolve();
-  expect(recordVisitAction).toHaveBeenCalledTimes(1);
+  expect(reportVisit).toHaveBeenCalledTimes(1);
   vi.setSystemTime(new Date("2026-11-02T00:00:00Z"));
   await screen.rerender(<SignedInVisits />);
-  expect(recordVisitAction).toHaveBeenCalledTimes(1);
+  expect(reportVisit).toHaveBeenCalledTimes(1);
   document.dispatchEvent(new Event("keydown"));
   await Promise.resolve();
-  expect(recordVisitAction).toHaveBeenCalledTimes(2);
+  expect(reportVisit).toHaveBeenCalledTimes(2);
   vi.setSystemTime(new Date("2026-11-03T00:00:00Z"));
   navigation.pathname = "/quests";
   await screen.rerender(<SignedInVisits />);
   await Promise.resolve();
-  expect(recordVisitAction).toHaveBeenCalledTimes(THREE_VISITING_DATES);
+  expect(reportVisit).toHaveBeenCalledTimes(THREE_VISITING_DATES);
 });
 
 test("in-flight visits deduplicate and a failed report retries on the next foreground event", {
   tags: ["product-outcome"],
 }, async () => {
   const answer =
-    Promise.withResolvers<Awaited<ReturnType<typeof recordVisitAction>>>();
-  vi.mocked(recordVisitAction).mockReturnValueOnce(answer.promise);
+    Promise.withResolvers<Awaited<ReturnType<typeof reportVisit>>>();
+  vi.mocked(reportVisit).mockReturnValueOnce(answer.promise);
   await render(<SignedInVisits />);
   document.dispatchEvent(new Event("pointerdown"));
-  expect(recordVisitAction).toHaveBeenCalledTimes(1);
-  answer.resolve("unavailable");
+  expect(reportVisit).toHaveBeenCalledTimes(1);
+  answer.resolve("unrecorded");
   await answer.promise;
   document.dispatchEvent(new Event("keydown"));
   await Promise.resolve();
-  expect(recordVisitAction).toHaveBeenCalledTimes(2);
+  expect(reportVisit).toHaveBeenCalledTimes(2);
 });
 
 test("a report completing during navigation still counts as the day's report", {
   tags: ["product-outcome"],
 }, async () => {
   const answer =
-    Promise.withResolvers<Awaited<ReturnType<typeof recordVisitAction>>>();
-  vi.mocked(recordVisitAction).mockReturnValueOnce(answer.promise);
+    Promise.withResolvers<Awaited<ReturnType<typeof reportVisit>>>();
+  vi.mocked(reportVisit).mockReturnValueOnce(answer.promise);
   const screen = await render(<SignedInVisits />);
   navigation.pathname = "/quests";
   await screen.rerender(<SignedInVisits />);
   answer.resolve("added");
   await answer.promise;
   document.dispatchEvent(new Event("pointerdown"));
-  expect(recordVisitAction).toHaveBeenCalledTimes(1);
+  expect(reportVisit).toHaveBeenCalledTimes(1);
 });
 
 test.each(["/login", "/signup", "/login/link"])(
@@ -116,6 +118,6 @@ test.each(["/login", "/signup", "/login/link"])(
     navigation.pathname = pathname;
     await render(<SignedInVisits />);
     document.dispatchEvent(new Event("pointerdown"));
-    expect(recordVisitAction).not.toHaveBeenCalled();
+    expect(reportVisit).not.toHaveBeenCalled();
   },
 );
