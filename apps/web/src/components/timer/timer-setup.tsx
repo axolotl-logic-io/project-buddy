@@ -17,6 +17,7 @@ import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField } from "@/components/ui/field.tsx";
 import { TimerFrame } from "@/components/ui/page-frame.tsx";
+import { useSettling } from "@/components/use-hydrated.ts";
 import {
   GLOBAL_START_MS,
   parseTimerDurations,
@@ -102,6 +103,8 @@ function TimerSettings({
   readonly running?: boolean;
 }): JSX.Element {
   const remembered = useRememberedDurations();
+  // The lengths this browser remembers show once hydrated.
+  const settling = useSettling();
   const [chosen, setChosen] = useState<TimerDurations | undefined>();
   const durations = chosen ?? remembered;
   const startHintId = useId();
@@ -167,7 +170,7 @@ function TimerSettings({
     );
   }
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5" data-settling={settling}>
       {fields}
       <div className="ornamented-divider" aria-hidden="true">
         <span className="ornament" data-ornament="divider" />

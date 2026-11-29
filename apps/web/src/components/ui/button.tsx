@@ -48,11 +48,17 @@ export function Button({
     return <Slot.Root className={classes} {...props} />;
   }
   const needsHandlers = type === "button" && !isHydrated;
+  // It is enabled once hydrated (SETTLING_ATTRIBUTE).
+  let settling: "" | undefined;
+  if (needsHandlers) {
+    settling = "";
+  }
   return (
     <button
       className={classes}
       type={type}
       {...props}
+      data-settling={settling}
       disabled={props.disabled === true || needsHandlers}
     />
   );
