@@ -225,7 +225,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "NODE_ENV|CI|BUDDY_AUDIT|(.+)"
+                    "match": "NODE_ENV|CI|BUDDY_AUDIT|PATH|(.+)"
                   }
                 ]
               }

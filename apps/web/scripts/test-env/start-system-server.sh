@@ -45,7 +45,7 @@ if [[ "${2:-}" == --audit ]]; then
 fi
 if [[ "${2:-}" == --audit && -z "$clean" && -s .next/BUILD_ID &&
       -f "$stamp" && "$(cat "$stamp")" == "$commit" ]]; then
-  printf 'Using the audit build of %s\n' "$commit"
+  printf 'Using the audit build of %s\n' "$commit" >&2
 else
   rm -f -- "$stamp" || exit 1
   started="$SECONDS"
