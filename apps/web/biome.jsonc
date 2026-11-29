@@ -410,13 +410,15 @@
       }
     },
 
-    // The development and database commands are tested in child processes
-    // and temporary repositories, using Node platform APIs.
+    // These tests run shell and Node commands in child processes or use
+    // temporary repositories and test artifacts.
     {
       "includes": [
+        "test/component-integration/ci-config.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",
-        "test/component-integration/scripts/test-env/start-system-server.test.ts"
+        "test/component-integration/scripts/test-env/start-system-server.test.ts",
+        "test/component-integration/scripts/test-env/use-case-evidence.test.ts"
       ],
       "linter": {
         "rules": {

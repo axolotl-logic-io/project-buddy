@@ -9,7 +9,7 @@ import type {
 } from "@playwright/test/reporter";
 import { literalPattern, printRerun } from "./rerun-command.ts";
 import {
-  reportUseCaseProblems,
+  checkUseCaseEvidence,
   type UseCaseEvidence,
 } from "./use-case-evidence.ts";
 
@@ -77,7 +77,7 @@ class PlaywrightFailures implements Reporter {
       result.status === "passed" &&
       lane === "system" &&
       this.suite !== undefined &&
-      reportUseCaseProblems(lane, collectCaseEvidence(this.suite))
+      checkUseCaseEvidence(lane, collectCaseEvidence(this.suite))
     ) {
       return Promise.resolve({ status: "failed" });
     }

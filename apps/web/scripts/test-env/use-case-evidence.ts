@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import process from "node:process";
 import {
   PRIMARY_USE_CASE_LANES,
@@ -57,5 +59,34 @@ function reportUseCaseProblems(
   return true;
 }
 
+function checkUseCaseEvidence(
+  lane: UseCaseLane,
+  tests: Iterable<UseCaseEvidence>,
+): boolean {
+  const { PB_USE_CASE_EVIDENCE_DIR: directory } = process.env;
+  if (directory === undefined) {
+    return reportUseCaseProblems(lane, tests);
+  }
+
+  // Keep only the fields the gate uses. Unlabelled system tests still need
+  // an observation so the verifier can report missing use-case titles.
+  const evidence: UseCaseEvidence[] = [];
+  for (const { titles, at, passed } of tests) {
+    const slugs = titles.filter((title) => SLUG_TITLE.test(title));
+    if (slugs.length > 0 || lane === "system") {
+      evidence.push({ titles: slugs, at, passed });
+    }
+  }
+  if (reportUseCaseProblems(lane, evidence)) {
+    return true;
+  }
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(
+    join(directory, "evidence.json"),
+    JSON.stringify({ lane, evidence }),
+  );
+  return false;
+}
+
 export type { UseCaseEvidence };
-export { reportUseCaseProblems };
+export { checkUseCaseEvidence, reportUseCaseProblems, SLUG_TITLE };
