@@ -11,34 +11,34 @@ import { z } from "zod";
 
 const VISIT_REPORT_PATH = "/api/visits";
 
-// What the server made of a report: it added today's date, the date was
-// known, or nothing was recorded and the next event may report again.
-const VISIT_OUTCOME = z.enum(["added", "known", "unrecorded"]);
-type VisitOutcome = z.infer<typeof VISIT_OUTCOME>;
+// What the server made of a report: it added today's UTC date, which it
+// names, the date was known, or nothing was recorded and the next event may
+// report again.
+const VISIT_ANSWER = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal("added"), day: z.iso.date() }),
+  z.object({ outcome: z.enum(["known", "unrecorded"]) }),
+]);
+type VisitAnswer = z.infer<typeof VISIT_ANSWER>;
 
-const ANSWER = z.object({ outcome: VISIT_OUTCOME });
+const UNRECORDED: VisitAnswer = { outcome: "unrecorded" };
 
-// The route's answer to a report with outcome.
-function visitReportResponse(outcome: VisitOutcome): Response {
-  return Response.json({ outcome });
+// The route's answer to a report.
+function visitReportResponse(answer: VisitAnswer): Response {
+  return Response.json(answer);
 }
 
-// Reports a visit from the browser and answers its outcome. A failed
-// request or an answer it can't read is unrecorded. Never throws.
-async function reportVisit(): Promise<VisitOutcome> {
+// Reports a visit from the browser and answers what the server made of it.
+// A failed request or an answer it can't read is unrecorded. Never throws.
+async function reportVisit(): Promise<VisitAnswer> {
   const response = await fetch(VISIT_REPORT_PATH, { method: "POST" }).catch(
     () => undefined,
   );
   if (response === undefined || !response.ok) {
-    return "unrecorded";
+    return UNRECORDED;
   }
   const raw: unknown = await response.json().catch(() => undefined);
-  const answer = ANSWER.safeParse(raw);
-  if (!answer.success) {
-    return "unrecorded";
-  }
-  return answer.data.outcome;
+  return VISIT_ANSWER.safeParse(raw).data ?? UNRECORDED;
 }
 
-export type { VisitOutcome };
+export type { VisitAnswer };
 export { reportVisit, VISIT_REPORT_PATH, visitReportResponse };
