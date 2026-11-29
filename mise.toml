@@ -37,7 +37,8 @@ run = "mise run '//apps/...:build'"
 description = "Check automation, dependencies, repository scripts, workspace manifests, and every app"
 depends = ["lint:workflows", "lint:shell", "lint:dependencies"]
 run = [
-  "biome check --error-on-warnings scripts lint package.json apps/*/package.json",
+  "npm query --workspace @project-buddy/react-doctor-tool --expect-result-count=0 ':scope > :not([name=\"react-doctor\"][version=\"0.9.23\"][license=\"SEE LICENSE IN LICENSE\"])'",
+  "biome check --error-on-warnings scripts lint package.json apps/*/package.json tools/react-doctor/package.json",
   "mise run '//apps/...:lint'",
 ]
 

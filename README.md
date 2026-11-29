@@ -15,7 +15,9 @@ mise run setup
 mise run dev
 ```
 
-In another terminal, run `mise run sign-in-link` and open the printed link to sign in to the local site. Each branch has a development database of its own, made and migrated when you run `mise run dev`. `mise tasks` lists every task, and `mise run db:prune` drops the databases of deleted branches.
+Run `mise run sign-in-link` in a second terminal in the same checkout and open the printed link to sign in. The development server and the sign-in link use a port derived from the checkout. To choose a port yourself, set `PORT` in both terminals.
+
+Each branch has a development database of its own, made and migrated when you run `mise run dev`. `mise tasks` lists every task, and `mise run db:prune` drops the databases of deleted branches.
 
 ## Tests
 

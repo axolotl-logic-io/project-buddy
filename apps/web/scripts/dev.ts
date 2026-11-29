@@ -4,11 +4,18 @@
 import { spawn } from "node:child_process";
 import process from "node:process";
 import { localDatabase } from "./db/database-names.ts";
+import { devPort } from "./development/dev-address.ts";
 
-const server = spawn("next", ["dev", ...process.argv.slice(2)], {
-  stdio: "inherit",
-  env: { ...process.env, DATABASE_URL: localDatabase("dev").url },
-});
+// Pass the port explicitly so Next fails on a collision and the sign-in
+// command can't point to another server after Next silently changes ports.
+const server = spawn(
+  "next",
+  ["dev", "--port", devPort(), ...process.argv.slice(2)],
+  {
+    stdio: "inherit",
+    env: { ...process.env, DATABASE_URL: localDatabase("dev").url },
+  },
+);
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => server.kill(signal));
 }
