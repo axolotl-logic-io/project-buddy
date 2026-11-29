@@ -161,7 +161,7 @@ async function usePageProblems(
   { context }: { context: BrowserContext },
   use: (problems: readonly string[]) => Promise<void>,
 ): Promise<void> {
-  const problems = watchPageProblems(context);
+  const problems = await watchPageProblems(context);
   await use(problems);
   expect(problems, "errors the pages logged or threw").toStrictEqual([]);
 }

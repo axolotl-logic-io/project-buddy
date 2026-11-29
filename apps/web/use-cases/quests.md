@@ -37,6 +37,7 @@ The user starts a quest to learn, make or do something.
 - **Outcome:** the dialog closes and the quest's page opens at once, before the server replies, with the quest's name at the end of the trail band. Its Overview then follows. It has an empty Tasks list and an empty Ideas list, and no active performance. The Why becomes its starting context. It is listed first under Active on Quests.
 - **Variations:**
   - Cancelling the dialog, with its close button, Escape or a click outside, creates nothing and spends nothing.
+  - The page is still loading when they choose New quest: it shows as unavailable until it can open the dialog, and then opens it when chosen, so no click is lost.
   - The server refuses the quest, because storage is unavailable or for any other reason: Quests comes back with the dialog open, its edits kept, saying why nothing was saved ([`use_case_storage_unavailable`](when-things-go-wrong.md#use_case_storage_unavailable)). No quest is made.
 - **Next:**
   - `use_case_new_quest_without_name`: the name is empty.

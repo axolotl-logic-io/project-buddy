@@ -10,7 +10,7 @@ import { HOME_PATH } from "@/routes.ts";
 type Cookie = Parameters<BrowserContext["addCookies"]>[0][number];
 
 // A session for account, as signing in starts one, but not `Secure`, as
-// the site's is: WebKit, which the iPhone tests run on, drops Secure cookies
+// the site's is: WebKit, which the @webkit tests run in, drops Secure cookies
 // on http://localhost. Tests about anything but signing in sign in with a
 // session they make themselves, which skips the email and its link; the
 // tests of signing in go through the pages (test/system/sign-in-pages.ts).

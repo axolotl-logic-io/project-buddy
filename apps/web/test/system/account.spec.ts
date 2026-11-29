@@ -162,7 +162,7 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
 
 test.describe("use_case_sign_out", () => {
   test("sign out submits without JavaScript", {
-    tag: "@product-outcome",
+    tag: ["@product-outcome", "@webkit"],
   }, async ({ account, browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     try {
@@ -183,7 +183,7 @@ test.describe("use_case_sign_out", () => {
 
 test.describe("use_case_sign_out_everywhere", () => {
   test("sign out everywhere submits without JavaScript and ends other sessions", {
-    tag: "@product-outcome",
+    tag: ["@product-outcome", "@webkit"],
   }, async ({ account, browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const otherContext = await browser.newContext();

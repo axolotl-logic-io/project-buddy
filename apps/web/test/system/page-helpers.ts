@@ -1,29 +1,21 @@
 // Interacts with the page once it has hydrated.
 import { expect, type Locator } from "@playwright/test";
+import { HYDRATED_ATTRIBUTE } from "@/components/use-hydrated.ts";
 
-// The start of the key React puts on a DOM node when it hydrates it, which
-// is when the node's props, and so its handlers, are attached. React adds a
-// random suffix.
-const REACT_PROPS_KEY = "__reactProps$";
-
-// Waits until React has hydrated target. A page shows its server-rendered
-// HTML before it hydrates, and WebKit hydrates well after the load event
-// that goto waits for: typing there before
-// then fills the box but not the form's state, and a click there does
-// nothing.
+// Waits until target is on a page whose site layout has hydrated, which the
+// page marks on <html> (HydrationMark). A page shows its server-rendered
+// HTML before it hydrates, and WebKit can hydrate after the load event that
+// goto waits for: typing before then fills the box but not the form's
+// state, and a click on a control that isn't a Button does nothing. A
+// Button that needs its handlers stays disabled until then, so a click on
+// one waits by itself.
 async function waitForHydrated(target: Locator): Promise<void> {
-  await expect
-    .poll(
-      async () =>
-        await target.evaluate(
-          (node, key) => Object.keys(node).some((name) => name.startsWith(key)),
-          REACT_PROPS_KEY,
-        ),
-    )
-    .toBe(true);
+  await expect(
+    target.page().locator(`html[${HYDRATED_ATTRIBUTE}]`).locator(target),
+  ).toBeAttached();
 }
 
-// Types text into field once React has hydrated it, so a fill right after
+// Types text into field once the page has hydrated, so a fill right after
 // page.goto never types into a page that hasn't hydrated.
 async function fillWhenReady(field: Locator, text: string): Promise<void> {
   await waitForHydrated(field);
