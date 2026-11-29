@@ -3,10 +3,11 @@
 // reading Zotero's child notes, writing notes here, and sending them with
 // Sync, with who in a quest may do what.
 import { eq } from "drizzle-orm";
-import { describe, expect, test, vi } from "vitest";
-import type { User } from "@/accounts/users-store.ts";
+import { describe, expect, test } from "vitest";
+import { saveUserName, type User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
 import { users } from "@/db/tables/users.ts";
+import { removeFromQuest } from "@/quests/membership-store.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import type { ZoteroNoteId } from "@/zotero/zotero.ts";
 import {
@@ -16,6 +17,10 @@ import {
   type ZoteroReference,
 } from "@/zotero/zotero-list-store.ts";
 import { syncZoteroList } from "@/zotero/zotero-sync.ts";
+import {
+  addInvitee,
+  addMember,
+} from "../../support/quests/quest-members-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addZoteroNote,
@@ -25,8 +30,6 @@ import {
   zoteroItemNow,
   zoteroNoteWrites,
 } from "../../support/zotero/fake-zotero-kit.ts";
-import { addInvitee, addMember } from "../quests/quest-members-test-kit.ts";
-import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
 import {
   bookBib,
   connectZotero,
@@ -34,11 +37,8 @@ import {
   type ZoteroQuest,
   zoteroListOf,
   zoteroQuest,
-} from "./zotero-test-kit.ts";
-
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+} from "../../support/zotero/zotero-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 
 const TWO_BOOKS = [
   { bib: bookBib("Austen, Jane", "Emma") },
@@ -99,6 +99,29 @@ async function named(user: User, name: string): Promise<void> {
 function noteWrites(quest: ZoteroQuest): ReturnType<typeof zoteroNoteWrites> {
   return zoteroNoteWrites(fakeZoteroOrigin(), quest.account.zoteroUserId);
 }
+
+test("renaming a former member expires the name on their reference note", async () => {
+  const [owner, member] = await Promise.all([testUser(), testUser()]);
+  const quest = await zoteroQuest(owner, { items: TWO_BOOKS });
+  await addMember(owner, quest.questId, member);
+  expect(
+    await writeNote(member, quest, { author: "Zola" }, "Compare Hugo."),
+  ).toBe("saved");
+  expect(
+    await removeFromQuest(owner.id, {
+      questId: quest.questId,
+      person: member.id,
+    }),
+  ).toBe(true);
+
+  expect(
+    await writeExpiresRead(
+      () => notesOn(quest, "Zola"),
+      () => saveUserName(member.id, "Rowan"),
+    ),
+  ).toBe(true);
+  expect(await notesOn(quest, "Zola")).toMatchObject([{ author: "Rowan" }]);
+});
 
 describe("use_case_note_zotero_reference", () => {
   test("a sync reads Zotero's notes, and members' notes wait for the next", async () => {

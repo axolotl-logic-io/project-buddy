@@ -1,20 +1,17 @@
-// The site panel's Quick Add dialog, in Chromium and WebKit. The Server
-// Actions are mocked; the server test (lists/quick-add.server.test.ts)
-// checks what they store.
+// Quick Add with controlled replies at its I/O boundary. The built-site
+// Quick Add flow checks persistence through the real Server Action.
+
+import type { ComponentProps, JSX } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-
 import { AccountLinks, PageHeader } from "@/components/page-header.tsx";
+import { QuickAdd } from "@/components/quick-add.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
-
-import {
-  listQuickAddQuests,
-  type QuickAddQuest,
-  saveQuickAdd,
-} from "@/lists/quick-add-actions.ts";
+import type { QuickAddQuest } from "@/lists/quick-add.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { SITE_COPY } from "@/ui/copy/site.ts";
 import { tabForward } from "../../support/keyboard-test-kit.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 import {
@@ -54,22 +51,35 @@ vi.mock("next/navigation", () => ({
   useSearchParams: (): URLSearchParams => new URLSearchParams(),
 }));
 
-type QuickAddResult = Awaited<ReturnType<typeof saveQuickAdd>>;
+type QuickAddInputs = ComponentProps<typeof QuickAdd>;
+type QuickAddResult = Awaited<ReturnType<QuickAddInputs["saveAction"]>>;
 
-// Holds the next save unanswered until the returned function answers it.
-function holdSave(): (result: QuickAddResult) => void {
-  let answer: (result: QuickAddResult) => void = () => undefined;
-  vi.mocked(saveQuickAdd).mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        answer = resolve;
-      }),
+const OFFERED: readonly QuickAddQuest[] = [
+  OTHER_QUEST,
+  {
+    id: FOX_QUEST.id,
+    name: FOX_QUEST.name,
+    sharing: FOX_QUEST.sharing,
+    lists: LISTS,
+  },
+];
+
+function quickAddHeader({
+  loadAction = async (): Promise<readonly QuickAddQuest[]> => OFFERED,
+  saveAction = async (): Promise<QuickAddResult> => ({ kind: "saved" }),
+}: Partial<QuickAddInputs>): JSX.Element {
+  const quickAdd = <QuickAdd loadAction={loadAction} saveAction={saveAction} />;
+  return (
+    <PageHeader
+      panel={<SitePanel links={<AccountLinks quickAdd={quickAdd} />} />}
+    />
   );
-  return (result: QuickAddResult): void => answer(result);
 }
 
-async function openQuickAdd(): Promise<void> {
-  await render(<PageHeader panel={<SitePanel links={<AccountLinks />} />} />);
+async function openQuickAdd(
+  inputs: Partial<QuickAddInputs> = {},
+): Promise<void> {
+  await render(quickAddHeader(inputs));
   await panelButton().click();
   await page
     .getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true })
@@ -79,24 +89,15 @@ async function openQuickAdd(): Promise<void> {
 beforeEach(() => {
   applyTheme("parchment");
   route.pathname = "/";
-  vi.mocked(listQuickAddQuests).mockResolvedValue([
-    OTHER_QUEST,
-    {
-      id: FOX_QUEST.id,
-      name: FOX_QUEST.name,
-      sharing: FOX_QUEST.sharing,
-      lists: LISTS,
-    },
-  ]);
 });
 
 describe("use_case_quick_add", () => {
-  test("the site panel's Quick Add adds to the open quest, says so before the server replies, and keeps it chosen", {
-    tags: ["product-outcome"],
+  test("Quick Add shows pending and saved feedback and keeps the chosen quest and list", {
+    tags: ["feedback-recovery"],
   }, async () => {
     route.pathname = `/quests/${FOX_QUEST.id}`;
-    const answer = holdSave();
-    await openQuickAdd();
+    const reply = Promise.withResolvers<QuickAddResult>();
+    await openQuickAdd({ saveAction: () => reply.promise });
 
     const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
     await expect.element(dialog).toBeVisible();
@@ -115,7 +116,7 @@ describe("use_case_quick_add", () => {
       .toHaveAccessibleDescription(
         expect.stringContaining(QUICK_ADD_COPY.problem("empty")),
       );
-    expect(saveQuickAdd).not.toHaveBeenCalled();
+    await expect.element(text).toHaveFocus();
 
     const list = dialog.getByRole("combobox", {
       name: QUICK_ADD_COPY.listLabel,
@@ -123,11 +124,10 @@ describe("use_case_quick_add", () => {
     await list.selectOptions("Sketches");
     await text.fill("Glaze the blue bowl");
     await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
-    expect(saveQuickAdd).toHaveBeenCalledWith({
-      questId: FOX_QUEST.id,
-      listId: "ddd24b82-23a2-4b82-80c5-886b70093227",
-      text: "Glaze the blue bowl",
-    });
+    await expect
+      .element(dialog.getByRole("button", { name: QUICK_ADD_COPY.saving }))
+      .toBeDisabled();
+    await expect.element(text).toHaveFocus();
     await expect
       .element(dialog.getByRole("status"))
       .toHaveTextContent(
@@ -135,7 +135,10 @@ describe("use_case_quick_add", () => {
       );
     await expect.element(text).toHaveValue("");
 
-    answer({ kind: "saved" });
+    reply.resolve({ kind: "saved" });
+    await expect
+      .element(dialog.getByRole("button", { name: QUICK_ADD_COPY.save }))
+      .toBeEnabled();
     await expect
       .element(dialog.getByRole("status"))
       .toHaveTextContent(
@@ -143,10 +146,45 @@ describe("use_case_quick_add", () => {
       );
     await expect.element(text).toHaveValue("");
     await expect.element(quest).toHaveValue(FOX_QUEST.id);
+    await expect
+      .element(list)
+      .toHaveValue("ddd24b82-23a2-4b82-80c5-886b70093227");
+    await expect.element(text).toHaveFocus();
 
     await userEvent.keyboard("{Escape}");
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(panelButton()).toHaveFocus();
+  });
+
+  test("Quick Add opens whole once the quests load, with the item busy and the trail band's animation running meanwhile", {
+    tags: ["product-outcome"],
+  }, async () => {
+    const offer = Promise.withResolvers<QuickAddQuest[]>();
+    await openQuickAdd({ loadAction: () => offer.promise });
+
+    const item = sitePanel().getByRole("button", {
+      name: QUICK_ADD_COPY.panelItem,
+      exact: true,
+    });
+    await expect.element(item).toHaveAttribute("aria-busy", "true");
+    // The band animates, but doesn't say a page is loading.
+    const band = page.getByRole("region", { name: SITE_COPY.breadcrumbs });
+    await expect.element(band).toHaveAttribute("data-loading");
+    await expect.element(band).not.toHaveAttribute("aria-busy");
+    const bandElement = band.element();
+    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
+    await expect.element(dialog).not.toBeInTheDocument();
+
+    offer.resolve([OTHER_QUEST]);
+    await expect
+      .element(dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }))
+      .toBeVisible();
+    await expect.element(sitePanel()).not.toBeInTheDocument();
+    // Quick Add hides the band from assistive technology, so it is held
+    // from before it opened.
+    await expect
+      .poll(() => bandElement.hasAttribute("data-loading"))
+      .toBe(false);
   });
 
   test("in the site panel docked beside the page, Quick Add leaves the panel open and returns focus to itself", {
@@ -154,9 +192,7 @@ describe("use_case_quick_add", () => {
   }, async () => {
     await setViewport(LAPTOP_VIEWPORT);
     try {
-      await render(
-        <PageHeader panel={<SitePanel links={<AccountLinks />} />} />,
-      );
+      await render(quickAddHeader({}));
       await openPanel();
       const panel = sitePanel().element();
       const item = sitePanel().getByRole("button", {
@@ -187,12 +223,22 @@ describe("use_case_quick_add", () => {
     }
   });
 
-  test("away from a quest the newest Active quest is chosen, and a refusal brings the text back and says why", {
-    tags: ["discoverability"],
+  test("a refusal restores the draft and leaves focus ready for a keyboard retry", {
+    tags: ["feedback-recovery"],
   }, async () => {
-    const answer = holdSave();
+    const first = Promise.withResolvers<QuickAddResult>();
+    const retry = Promise.withResolvers<QuickAddResult>();
+    const replies = [first.promise, retry.promise];
     await setViewport(PHONE_VIEWPORT);
-    await openQuickAdd();
+    await openQuickAdd({
+      saveAction: () => {
+        const reply = replies.shift();
+        if (reply === undefined) {
+          throw new Error("Unexpected Quick Add submission");
+        }
+        return reply;
+      },
+    });
 
     const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
     await expect
@@ -207,23 +253,25 @@ describe("use_case_quick_add", () => {
     await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
     await expect.element(text).toHaveValue("");
 
-    answer({ kind: "problem", text: QUICK_ADD_COPY.listUnavailable });
+    first.resolve({ kind: "problem", text: QUICK_ADD_COPY.listUnavailable });
 
     await expect
       .element(dialog.getByRole("alert"))
       .toHaveTextContent(QUICK_ADD_COPY.listUnavailable);
     await expect.element(text).toHaveValue("Fire on Friday");
     await expect.element(dialog.getByRole("status")).toHaveTextContent("");
-    const retry = holdSave();
-    const save = dialog.getByRole("button", { name: QUICK_ADD_COPY.save });
-    await text.click();
+    const save = dialog.getByRole("button", {
+      name: QUICK_ADD_COPY.save,
+      exact: true,
+    });
+    await expect.element(text).toHaveFocus();
     await tabForward();
     await expect.element(save).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect
       .element(dialog.getByRole("status"))
       .toHaveTextContent(QUICK_ADD_COPY.savedToList(OTHER_QUEST.name, "Plans"));
-    retry({ kind: "saved" });
+    retry.resolve({ kind: "saved" });
     await expect.element(save).toBeEnabled();
     await expect.element(text).toHaveValue("");
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
@@ -231,14 +279,38 @@ describe("use_case_quick_add", () => {
     );
   });
 
+  test("a failed request leaves a newer draft intact and keeps focus where the user moved it", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    const reply = Promise.withResolvers<QuickAddResult>();
+    await openQuickAdd({ saveAction: () => reply.promise });
+    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
+    const text = dialog.getByRole("textbox", {
+      name: QUICK_ADD_COPY.textLabel,
+    });
+    await text.fill("Fire on Friday");
+    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await expect.element(text).toHaveValue("");
+    await text.fill("Glaze on Saturday");
+    const list = dialog.getByRole("combobox", {
+      name: QUICK_ADD_COPY.listLabel,
+    });
+    await list.click();
+    await expect.element(list).toHaveFocus();
+
+    reply.reject(new Error("Connection lost"));
+
+    await expect
+      .element(dialog.getByRole("alert"))
+      .toHaveTextContent(QUICK_ADD_COPY.failed);
+    await expect.element(text).toHaveValue("Glaze on Saturday");
+    await expect.element(list).toHaveFocus();
+  });
+
   test("a quest shared with others is marked with its owner, beside a private one of the same name", {
     tags: ["discoverability"],
   }, async () => {
-    vi.mocked(listQuickAddQuests).mockResolvedValue([
-      OTHER_QUEST,
-      JOINED_QUEST,
-    ]);
-    await openQuickAdd();
+    await openQuickAdd({ loadAction: async () => [OTHER_QUEST, JOINED_QUEST] });
 
     const quest = page
       .getByRole("dialog", { name: QUICK_ADD_COPY.heading })
@@ -257,8 +329,7 @@ describe("use_case_quick_add", () => {
   test("with no Active quest the dialog points to Quests", {
     tags: ["discoverability"],
   }, async () => {
-    vi.mocked(listQuickAddQuests).mockResolvedValue([]);
-    await openQuickAdd();
+    await openQuickAdd({ loadAction: async () => [] });
 
     const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
     await expect

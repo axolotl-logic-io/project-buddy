@@ -6,12 +6,15 @@
 // name in the Members tab, and the owner's day in every member's counts.
 // Reads that count today are kept no later than the next midnight.
 
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { saveTimeZone, saveUserName } from "@/accounts/users-store.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import type { UserId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
-import { readListItems, writeListContents } from "@/lists/list-item-store.ts";
+import {
+  readListItemsNow,
+  writeListContents,
+} from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import {
   listPendingQuests,
@@ -27,6 +30,10 @@ import {
   renameQuest,
 } from "@/quests/store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
+import {
+  addInvitee,
+  addMember,
+} from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
@@ -34,11 +41,6 @@ import {
   lifetimesOf,
   writeExpiresRead,
 } from "../test-database/read-cache-test-kit.ts";
-import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
-import { addInvitee, addMember } from "./quest-members-test-kit.ts";
-
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
 
 const SECONDS_IN_A_DAY = 86_400;
 const QUESTS_OVER_TAG_LIMIT = 128;
@@ -71,7 +73,7 @@ describe("a shared quest's kept reads", () => {
       await writeExpiresRead(
         () =>
           Promise.all([
-            readListItems(owner.id, quest.id, listId),
+            readListItemsNow(owner.id, quest.id, listId),
             readQuestEntries(owner.id),
           ]),
         () =>
@@ -82,7 +84,9 @@ describe("a shared quest's kept reads", () => {
       ),
     ).toBe(true);
     expect(
-      (await readListItems(owner.id, quest.id, listId)).map(({ text }) => text),
+      (await readListItemsNow(owner.id, quest.id, listId)).map(
+        ({ text }) => text,
+      ),
     ).toEqual(["Sweep"]);
   });
 
@@ -113,7 +117,7 @@ describe("a shared quest's kept reads", () => {
           Promise.all([
             getQuest(member.id, quest.id),
             listQuests(member.id),
-            readListItems(member.id, quest.id, listId),
+            readListItemsNow(member.id, quest.id, listId),
           ]),
         () =>
           removeFromQuest(owner.id, { questId: quest.id, person: member.id }),
@@ -123,7 +127,7 @@ describe("a shared quest's kept reads", () => {
     expect((await listQuests(member.id)).map(({ id }) => id)).not.toContain(
       quest.id,
     );
-    expect(await readListItems(member.id, quest.id, listId)).toEqual([]);
+    expect(await readListItemsNow(member.id, quest.id, listId)).toEqual([]);
   });
 
   test("a removal expires Quests for a member with more quests than cache tags", async () => {

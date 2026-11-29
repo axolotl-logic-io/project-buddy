@@ -152,6 +152,27 @@ function timerPhaseAt(schedule: TimerSchedule, nowMs: number): TimerPhase {
   };
 }
 
+// When the phase at nowMs began, in milliseconds since the epoch, or
+// undefined before the schedule has started. A schedule joined in its
+// clock skew allowance began at its start.
+function phaseStartMs(
+  schedule: TimerSchedule,
+  nowMs: number,
+): number | undefined {
+  const phase = timerPhaseAt(schedule, nowMs);
+  if (phase.kind === "not-started") {
+    return undefined;
+  }
+  const workMs = schedule.workMinutes * MS_PER_MINUTE;
+  const cycleMs = workMs + schedule.breakMinutes * MS_PER_MINUTE;
+  const elapsedMs = Math.max(nowMs - schedule.startMs, 0);
+  const cycleStartMs = schedule.startMs + elapsedMs - (elapsedMs % cycleMs);
+  if (phase.kind === "work") {
+    return cycleStartMs;
+  }
+  return cycleStartMs + workMs;
+}
+
 // How long until the phase at nowMs next shows a different whole second.
 function msUntilNextSecond(schedule: TimerSchedule, nowMs: number): number {
   const phase = timerPhaseAt(schedule, nowMs);
@@ -191,6 +212,7 @@ export {
   parseTimerDurations,
   parseTimerSchedule,
   parseTimerScheduleValue,
+  phaseStartMs,
   TIMER_MINUTES,
   TIMER_PATH,
   type TimerDurations,

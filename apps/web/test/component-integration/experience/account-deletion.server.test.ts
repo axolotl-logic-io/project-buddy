@@ -1,0 +1,198 @@
+import { eq, sql } from "drizzle-orm";
+import { expect, test } from "vitest";
+import { getDb, inTransaction } from "@/db/client.ts";
+import { users } from "@/db/tables/users.ts";
+import { readExperience } from "@/experience/experience-store.ts";
+import { newPerformanceId, type UserId } from "@/ids.ts";
+import { writeListContents } from "@/lists/list-item-store.ts";
+import { readLists } from "@/lists/list-store.ts";
+import {
+  PERFORMANCE_MESSAGE,
+  sendMessage,
+  startPerformance,
+} from "@/performances/performance-store.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { testData } from "../../support/test-database/data-test-kit.ts";
+import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { spyOnErrorLog } from "../errors/error-log-spy.ts";
+
+const LOCK_DEADLINE_MS = 10_000;
+
+// Observe PostgreSQL's wait graph before letting the deletion continue.
+// Each query checks the lock directly. The deadline only fails the test.
+async function waitForWriter(
+  blocker: number,
+  deadline: AbortSignal,
+): Promise<void> {
+  if (deadline.aborted) {
+    throw new Error("The write never waited for the account lock");
+  }
+  const { rows } = await getDb().execute(sql`
+    select pid from pg_stat_activity
+    where datname = current_database() and wait_event_type = 'Lock'
+      and ${blocker} = any(pg_blocking_pids(pid))
+  `);
+  if (rows.length === 0) {
+    return waitForWriter(blocker, deadline);
+  }
+}
+
+function deleteWhileWriting<Result>(
+  user: UserId,
+  write: () => Promise<Result>,
+): Promise<[PromiseSettledResult<void>, PromiseSettledResult<Result>]> {
+  const locked = Promise.withResolvers<void>();
+  const deletion = inTransaction(async (tx) => {
+    await tx.execute(sql`set local statement_timeout = '10s'`);
+    const {
+      rows: [account],
+    } = await tx.execute<{ pid: number }>(sql`
+      select pg_backend_pid() as pid from users
+      where id = ${user} for update
+    `);
+    if (account === undefined) {
+      throw new Error("Missing account to delete");
+    }
+    locked.resolve();
+    await waitForWriter(account.pid, AbortSignal.timeout(LOCK_DEADLINE_MS));
+    await tx.delete(users).where(eq(users.id, user));
+  });
+  const writing = Promise.race([locked.promise, deletion]).then(write);
+  return Promise.allSettled([deletion, writing]);
+}
+
+test("deleting an account succeeds while a performance message earns experience", async () => {
+  const owner = await testUser();
+  const quest = await testData(owner).quest();
+  const [list] = await readLists(owner.id, quest.id);
+  if (list === undefined) {
+    throw new Error("Missing list");
+  }
+  const performance = await startPerformance(owner.id, quest.id, {
+    id: newPerformanceId(),
+    listId: list.id,
+    riteId: "capture",
+  });
+  if (performance === undefined) {
+    throw new Error("Missing performance");
+  }
+  const message = PERFORMANCE_MESSAGE.parse({
+    id: crypto.randomUUID(),
+    performanceId: performance.id,
+    text: "Mix the glaze",
+  });
+
+  expect(
+    await deleteWhileWriting(owner.id, () =>
+      sendMessage(owner.id, quest.id, message),
+    ),
+  ).toEqual([
+    { status: "fulfilled", value: undefined },
+    { status: "fulfilled", value: undefined },
+  ]);
+  expect(await readLists(owner.id, quest.id)).toEqual([]);
+  expect((await readExperience(owner.id)).experience).toBe(0);
+});
+
+test.each([
+  { role: "owner", expected: { result: "missing" } },
+  {
+    role: "member",
+    expected: { result: "saved", list: { listItems: [{ checkedOff: true }] } },
+  },
+])(
+  "undo can race with deleting the $role who earned the check-off",
+  async ({ role, expected }) => {
+    const owner = await testUser();
+    const member = await testUser();
+    const quest = await testData(owner).quest();
+    await addMember(owner, quest.id, member);
+    const [list] = await readLists(owner.id, quest.id);
+    if (list === undefined) {
+      throw new Error("Missing list");
+    }
+    const added = await writeListContents(owner.id, quest.id, list.id, {
+      kind: "add",
+      text: "Mix the glaze",
+    });
+    const task = added.list?.listItems[0];
+    if (task === undefined) {
+      throw new Error("Missing task");
+    }
+    let earner = owner;
+    let undoer = member;
+    if (role === "member") {
+      earner = member;
+      undoer = owner;
+    }
+    await writeListContents(earner.id, quest.id, list.id, {
+      kind: "check",
+      id: task.id,
+      checkedOff: true,
+    });
+    const unchecked = await writeListContents(undoer.id, quest.id, list.id, {
+      kind: "check",
+      id: task.id,
+      checkedOff: false,
+    });
+    const version = unchecked.list?.version;
+    if (version === undefined) {
+      throw new Error("Missing version to undo");
+    }
+
+    const [deletion, undo] = await deleteWhileWriting(earner.id, () =>
+      writeListContents(undoer.id, quest.id, list.id, {
+        kind: "undo",
+        version,
+      }),
+    );
+    expect(deletion).toEqual({ status: "fulfilled", value: undefined });
+    expect(undo).toMatchObject({ status: "fulfilled", value: expected });
+    expect((await readExperience(earner.id)).experience).toBe(0);
+    expect((await readExperience(undoer.id)).counts["checking-off"]).toBe(0);
+  },
+);
+
+test("a database fault still rolls back the experience earned by a message", async () => {
+  const owner = await testUser();
+  const member = await testUser();
+  const quest = await testData(owner).quest();
+  await addMember(owner, quest.id, member);
+  const [list] = await readLists(owner.id, quest.id);
+  if (list === undefined) {
+    throw new Error("Missing list");
+  }
+  const performance = await startPerformance(owner.id, quest.id, {
+    id: newPerformanceId(),
+    listId: list.id,
+    riteId: "capture",
+  });
+  if (performance === undefined) {
+    throw new Error("Missing performance");
+  }
+  const message = PERFORMANCE_MESSAGE.parse({
+    id: crypto.randomUUID(),
+    performanceId: performance.id,
+    text: "Mix the glaze",
+  });
+  expect(await sendMessage(owner.id, quest.id, message)).toMatchObject({
+    added: 1,
+  });
+
+  // The message id belongs to the owner's message. It is not a retry of
+  // the member's own message, and the insert fails the primary key check.
+  const errorLog = spyOnErrorLog();
+  try {
+    await expect(
+      sendMessage(member.id, quest.id, message),
+    ).rejects.toMatchObject({
+      errorCase: "database-query-failed",
+      cause: { cause: { code: "23505" } },
+    });
+    expect(errorLog).toHaveBeenCalledOnce();
+    expect((await readExperience(member.id)).experience).toBe(0);
+    expect((await readExperience(owner.id)).experience).toBe(1);
+  } finally {
+    errorLog.mockRestore();
+  }
+});

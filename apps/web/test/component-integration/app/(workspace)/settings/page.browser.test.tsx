@@ -3,9 +3,15 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import SettingsLayout from "@/app/(stream)/(site)/(workspace)/settings/layout.tsx";
 import SettingsPage from "@/app/(stream)/(site)/(workspace)/settings/page.tsx";
+import { playSound } from "@/sounds/sound-effects.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
+import { SOUNDS_COPY } from "@/ui/copy/sounds.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
+import {
+  effects,
+  listenForSounds,
+} from "../../../../support/sound-test-kit.ts";
 import {
   SIGNED_IN_USER,
   SIGNED_OUT_REDIRECT,
@@ -25,7 +31,6 @@ vi.mock(
 );
 
 beforeEach(() => {
-  vi.clearAllMocks();
   signInAs(SIGNED_IN_USER);
 });
 
@@ -48,6 +53,43 @@ test("Settings shows appearance and security together, with no name field", {
     .element(page.getByRole("textbox", { name: ACCOUNT_COPY.nameLabel }))
     .not.toBeInTheDocument();
   await expect.element(page.getByRole("tab")).not.toBeInTheDocument();
+});
+
+test("use_case_choose_sounds", { tags: ["product-outcome"] }, async () => {
+  const played = listenForSounds();
+  const screen = await render(
+    SettingsLayout({ children: await SettingsPage() }),
+  );
+  await expect
+    .element(page.getByRole("heading", { name: SOUNDS_COPY.heading }))
+    .toBeVisible();
+  const timer = page.getByRole("checkbox", { name: SOUNDS_COPY.kinds.timer });
+  const experience = page.getByRole("checkbox", {
+    name: SOUNDS_COPY.kinds.experience,
+  });
+  await expect.element(timer).toBeChecked();
+  await expect.element(experience).not.toBeChecked();
+  await expect
+    .element(experience)
+    .toHaveAccessibleDescription(SOUNDS_COPY.hints.experience);
+
+  await experience.click();
+  await timer.click();
+  await expect.element(experience).toBeChecked();
+  await expect.element(timer).not.toBeChecked();
+  playSound("work-begins");
+  playSound("small-gain");
+  expect(played()).toEqual(effects("small-gain"));
+
+  // The browser keeps the choices for the next page.
+  await screen.unmount();
+  await render(SettingsLayout({ children: await SettingsPage() }));
+  await expect
+    .element(page.getByRole("checkbox", { name: SOUNDS_COPY.kinds.experience }))
+    .toBeChecked();
+  await expect
+    .element(page.getByRole("checkbox", { name: SOUNDS_COPY.kinds.timer }))
+    .not.toBeChecked();
 });
 
 test("use_case_set_time_zone", { tags: ["product-outcome"] }, async () => {

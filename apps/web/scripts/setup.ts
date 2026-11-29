@@ -4,6 +4,7 @@
 // databases need no setup; each suite resets its own when it runs. Runs
 // before npm ci, so it imports only Node built-ins and the files beside it.
 import process from "node:process";
+import { devOrigin } from "./development/dev-address.ts";
 import { stopDevelopmentServer } from "./development/dev-server.ts";
 import {
   configurationProblems,
@@ -44,8 +45,8 @@ async function setup(): Promise<void> {
     "Dependency install: npm ci.",
   );
   requireStep(
-    command("mise", ["run", "//apps/web:db:up"]),
-    "Database servers: start Docker and check ports 5433 and 5434 are free.",
+    command("mise", ["run", "//apps/web:db:up"], { show: true }),
+    "Database servers: the development and test servers are up; when they aren't, mise run //apps/web:db:up says why above.",
   );
   requireStep(
     command("mise", ["run", "//apps/web:db:migrate"], { show: true }),
@@ -61,7 +62,7 @@ async function setup(): Promise<void> {
     "Test browsers: Playwright's Chromium and WebKit are installed.",
   );
   console.log(
-    "Ready. Run mise run dev, then open http://localhost:3000.\nSign-in emails are JSON files in the configured EMAIL_OUTBOX_DIR under apps/web. Or run mise run sign-in-link EMAIL to print a sign-in link at once.\nRun mise run doctor to check this environment, and mise run test for every test.",
+    `Ready. Run mise run dev, then open ${devOrigin()}.\nSign-in emails are JSON files in the configured EMAIL_OUTBOX_DIR under apps/web. Or run mise run sign-in-link EMAIL to print a sign-in link at once.\nRun mise run doctor to check this environment, and mise run test for every test.`,
   );
 }
 

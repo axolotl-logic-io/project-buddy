@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
+import axeCore, { type RunOptions } from "axe-core";
 import { saveUserName } from "@/accounts/users-store.ts";
 import { changeRiteAvailability, OWN_RITE_ID } from "@/rites/rite-store.ts";
 import { MODE_ATTRIBUTE, themeChoiceCookie } from "@/themes/theme-choice.ts";
@@ -16,10 +16,10 @@ import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
-import { test } from "./fixtures.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
-import { logIn } from "./log-in.ts";
-import { fillWhenReady, waitForHydrated } from "./page-helpers.ts";
+import { fillWhenReady, settled, waitForHydrated } from "./page-helpers.ts";
 
 // The Activity Log's table of today, by its heading.
 const TODAY_TABLE = /^Today/u;
@@ -30,24 +30,62 @@ const VIEWPORTS = [
 ];
 const SIGNUP_REQUEST = /\/signup(?:\?|$)/u;
 const TASKS_SECTION = /^Tasks/u;
-const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"];
+const AXE_TAGS = [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22aa",
+  "best-practice",
+];
 
+// Every rule of AXE_TAGS runs, but axe describes the elements of violations
+// alone, the only results the audit reads.
+const AXE_OPTIONS: RunOptions = {
+  runOnly: { type: "tag", values: AXE_TAGS },
+  resultTypes: ["violations"],
+};
+
+// Audits the page in its current state, once its fonts have loaded and
+// whatever was opening, such as a dialog or a side panel, has finished.
+// axe runs in the page itself, as axe.run, on the whole document: the site's
+// pages have no frames. axe-core's script goes into each document once, at
+// its first audit; the audits after it on the same document run the same
+// axe.run on the document as it is then.
 async function audit(page: Page, state: string): Promise<void> {
   await test.step(`Audit: ${state}`, async () => {
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-    });
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(AXE_TAGS)
-      .analyze();
-    const problems = violations.flatMap(({ id, nodes }) =>
-      nodes.map(
-        ({ target, html, failureSummary }) =>
-          `${id}: ${JSON.stringify(target)}\n${html}\n${failureSummary ?? ""}`,
-      ),
-    );
+    await settled(page);
+    const injected = await page.evaluate(() => "axe" in globalThis);
+    if (injected === false) {
+      await page.evaluate(axeCore.source);
+    }
+    const problems = await page.evaluate(async (options) => {
+      // The axe-core script above defines axe on the page's global object.
+      function isAxe(value: unknown): value is typeof axeCore {
+        return typeof value === "object" && value !== null && "run" in value;
+      }
+      const axe: unknown = Reflect.get(globalThis, "axe");
+      if (!isAxe(axe)) {
+        throw new Error("axe-core isn't in the page");
+      }
+      const { violations } = await axe.run(document, options);
+      return violations.flatMap(({ id, nodes }) =>
+        nodes.map(
+          ({ target, html, failureSummary }) =>
+            `${id}: ${JSON.stringify(target)}\n${html}\n${failureSummary ?? ""}`,
+        ),
+      );
+    }, AXE_OPTIONS);
     expect.soft(problems, `${page.url()} — ${state}`).toEqual([]);
   });
+}
+
+// Checks that what was open, such as a dialog that animates out or a side
+// panel that slides out, has gone, once its motion has ended: checked before
+// then, it is still there, and the check waits again.
+async function closed(page: Page, gone: Locator): Promise<void> {
+  await settled(page);
+  await expect(gone).toBeHidden();
 }
 
 async function clickReady(button: Locator): Promise<void> {
@@ -114,6 +152,12 @@ test.describe("use_case_accessible_pages", () => {
                 name: LOGIN_COPY.signUpLink,
               });
               await waitForHydrated(signUp);
+              // The sign-in header streams and hydrates on its own, after the
+              // rest of the page. A page change that starts before then keeps
+              // it from hydrating until the new page comes, so the audit would
+              // wait for it, and the band it checks would be the header's
+              // loading stand-in. The page settles before it changes.
+              await settled(page);
               await signUp.click({ noWaitAfter: true });
               await requested;
               const band = page.getByRole("region", {
@@ -170,8 +214,7 @@ test.describe("use_case_accessible_pages", () => {
 
         test("Quests and New quest", async ({ account, page, testData }) => {
           await testData.quest("Garden");
-          await logIn(page, account);
-          await page.goto("/quests");
+          await logIn(page, account, "/quests");
           await expect(
             page.getByRole("link", { name: "Garden", exact: true }),
           ).toBeVisible();
@@ -205,8 +248,7 @@ test.describe("use_case_accessible_pages", () => {
           const quest = await testData.quest("Garden");
           await testData.task(quest, "Order seeds");
           await testData.rite("Morning pages");
-          await logIn(page, account);
-          await page.goto(`/quests/${quest.id}`);
+          await logIn(page, account, `/quests/${quest.id}`);
           await expect(page.getByRole("list", { name: "Tasks" })).toBeVisible();
           await audit(page, "Quest Overview");
 
@@ -222,7 +264,7 @@ test.describe("use_case_accessible_pages", () => {
           await rite
             .getByRole("button", { name: QUEST_OVERVIEW_COPY.rite.cancel })
             .click();
-          await expect(rite).toBeHidden();
+          await closed(page, rite);
 
           const actions = page.getByRole("button", {
             name: LISTS_COPY.actions("task"),
@@ -242,7 +284,7 @@ test.describe("use_case_accessible_pages", () => {
           await split
             .getByRole("button", { name: LISTS_COPY.split("task").cancel })
             .click();
-          await expect(split).toBeHidden();
+          await closed(page, split);
 
           await clickReady(
             page.getByRole("button", { name: LISTS_COPY.editListItem("task") }),
@@ -294,7 +336,7 @@ test.describe("use_case_accessible_pages", () => {
           await rename
             .getByRole("button", { name: QUEST_COPY.cancelTitle })
             .click();
-          await expect(rename).toBeHidden();
+          await closed(page, rename);
 
           const { expand, collapse } = QUEST_OVERVIEW_COPY.panel;
           const closeQuestPanel = page.getByRole("button", { name: collapse });
@@ -304,7 +346,7 @@ test.describe("use_case_accessible_pages", () => {
           await expect(closeQuestPanel).toBeVisible();
           await audit(page, "Quest panel open");
           await closeQuestPanel.click();
-          await expect(closeQuestPanel).toBeHidden();
+          await closed(page, closeQuestPanel);
 
           await page
             .getByRole("region", { name: TASKS_SECTION })
@@ -321,8 +363,7 @@ test.describe("use_case_accessible_pages", () => {
 
         test("Grimoire", async ({ account, page, testData }) => {
           const rite = await testData.rite("Morning pages");
-          await logIn(page, account);
-          await page.goto("/grimoire");
+          await logIn(page, account, "/grimoire");
           await expect(
             page.getByRole("link", { name: rite.name }),
           ).toBeVisible();
@@ -335,8 +376,7 @@ test.describe("use_case_accessible_pages", () => {
 
         test("Rite and its edit form", async ({ account, page, testData }) => {
           const rite = await testData.rite("Morning pages");
-          await logIn(page, account);
-          await page.goto(`/grimoire/${rite.id}`);
+          await logIn(page, account, `/grimoire/${rite.id}`);
           const name = page.getByRole("textbox", { name: GRIMOIRE_COPY.name });
           await expect(name).toHaveValue(rite.name);
           await audit(page, "Own rite editor");
@@ -370,8 +410,7 @@ test.describe("use_case_accessible_pages", () => {
         });
 
         test("Timer", async ({ account, page }) => {
-          await logIn(page, account);
-          await page.goto("/timer");
+          await logIn(page, account, "/timer");
           const start = page.getByRole("button", {
             name: TIMER_COPY.start,
             exact: true,
@@ -398,8 +437,7 @@ test.describe("use_case_accessible_pages", () => {
 
         test("Profile and its name editor", async ({ account, page }) => {
           await saveUserName(account.id, "River");
-          await logIn(page, account);
-          await page.goto("/profile");
+          await logIn(page, account, "/profile");
           const rename = page.getByRole("button", {
             name: ACCOUNT_COPY.rename,
           });
@@ -420,8 +458,7 @@ test.describe("use_case_accessible_pages", () => {
         });
 
         test("the Activity Log", async ({ account, page }) => {
-          await logIn(page, account);
-          await page.goto("/activity-log");
+          await logIn(page, account, "/activity-log");
           await expect(
             page.getByRole("table", { name: TODAY_TABLE }),
           ).toBeVisible();
@@ -432,8 +469,7 @@ test.describe("use_case_accessible_pages", () => {
           account,
           page,
         }) => {
-          await logIn(page, account);
-          await page.goto("/settings");
+          await logIn(page, account, "/settings");
           const signOut = page.getByRole("button", {
             name: ACCOUNT_COPY.signOutEverywhere,
           });

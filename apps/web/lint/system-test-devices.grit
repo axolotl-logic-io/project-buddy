@@ -1,0 +1,9 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  `$_.newContext($...)`,
+  `browser.newPage($...)`
+} as $opening where {
+  register_diagnostic(span=$opening, message="Open another browser through newDevice in test/support/playwright/fixtures.ts, which gives it its own client address, watches its pages for errors and closes it when the test ends.")
+}

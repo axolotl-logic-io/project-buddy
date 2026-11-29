@@ -11,9 +11,9 @@ import {
   startPerformance,
 } from "@/performances/performance-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { addMember } from "../quests/quest-members-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 
 // The experience the first circle ends at, where the second starts.
@@ -67,7 +67,7 @@ test("use_case_experience", async () => {
     "completing-quests": 1,
   });
   expect((await readExperience(owner.id)).counts["checking-off"]).toBe(1);
-  await writeListContents(member.id, quest.id, list.id, {
+  const unchecked = await writeListContents(member.id, quest.id, list.id, {
     kind: "check",
     id: task.id,
     checkedOff: false,
@@ -80,6 +80,22 @@ test("use_case_experience", async () => {
   });
   expect((await readExperience(member.id)).experience).toBe(1);
   expect((await readExperience(owner.id)).experience).toBe(0);
+
+  const version = unchecked.list?.version;
+  if (version === undefined) {
+    throw new Error("Missing version to undo");
+  }
+  expect(
+    await writeListContents(member.id, quest.id, list.id, {
+      kind: "undo",
+      version,
+    }),
+  ).toMatchObject({
+    result: "saved",
+    list: { listItems: [{ checkedOff: true }] },
+  });
+  expect((await readExperience(owner.id)).counts["checking-off"]).toBe(1);
+  expect((await readExperience(member.id)).counts["checking-off"]).toBe(0);
 });
 
 test("use_case_experience: a new user starts at Circle 1 · Initiate with no events", async () => {

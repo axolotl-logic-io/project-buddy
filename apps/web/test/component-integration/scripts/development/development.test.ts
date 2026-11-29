@@ -1,7 +1,8 @@
-// `mise run setup` and `mise run doctor`, run from a copy of their scripts
-// with fake docker, npm and mise, so nothing is installed or started.
+// The development commands, run from a copy of their scripts with fake
+// tools, so nothing is installed or started.
 import {
   execFile,
+  execFileSync,
   type SpawnSyncOptionsWithStringEncoding,
   spawn,
   spawnSync,
@@ -29,6 +30,7 @@ const SECRET_MODE = 0o600;
 const FILE_MODE_RANGE = 0o1000;
 const EXECUTABLE = 0o755;
 const SESSION_SETTING = /SESSION_SECRET=\S+/u;
+const DEVELOPMENT_URL = /open http:\/\/localhost:(?<port>2\d{4})\./u;
 // Each fake tool logs its command line to `commands` in its working folder.
 const LOGGING_TOOL =
   '#!/bin/sh\nprintf "%s %s\\n" "$(basename "$0")" "$*" >> commands\n';
@@ -83,12 +85,32 @@ beforeEach(() => {
   cpSync(resolve("scripts/development"), join(web, "scripts/development"), {
     recursive: true,
   });
-  for (const task of ["setup", "doctor"]) {
+  cpSync(resolve("scripts/db"), join(web, "scripts/db"), { recursive: true });
+  for (const task of ["setup", "doctor", "dev"]) {
     cpSync(resolve(`scripts/${task}.ts`), join(web, `scripts/${task}.ts`));
   }
-  for (const name of ["docker", "npm", "mise"]) {
+  for (const file of ["compose.dev-db.yml", "compose.test-db.yml"]) {
+    cpSync(resolve(file), join(web, file));
+  }
+  for (const name of ["docker", "npm", "mise", "next"]) {
     tool(name, LOGGING_TOOL);
   }
+  const options = commandOptions();
+  execFileSync("git", ["init", "--quiet"], options);
+  execFileSync(
+    "git",
+    [
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.test",
+      "commit",
+      "--quiet",
+      "--allow-empty",
+      "--message=start",
+    ],
+    options,
+  );
 });
 
 afterEach(() => {
@@ -108,6 +130,22 @@ describe("mise run setup", () => {
       "mise run //apps/web:db:migrate",
       "mise run //apps/web:browsers:install",
     ]);
+  });
+
+  test("advertises the port used by the development server", () => {
+    const setup = run("setup");
+    expect(setup.status).toBe(0);
+    const { port } = DEVELOPMENT_URL.exec(String(setup.stdout))?.groups ?? {};
+    expect(port).toBeDefined();
+    const dev = spawnSync(
+      process.execPath,
+      ["scripts/dev.ts", "--hostname", "localhost"],
+      { ...commandOptions(), cwd: web },
+    );
+    expect(dev.status).toBe(0);
+    expect(logged(web)).toContain(
+      `next dev --port ${port} --hostname localhost`,
+    );
   });
 
   test("adds local sign-in settings once and keeps them on repeat runs", () => {
@@ -225,6 +263,19 @@ describe("mise run setup", () => {
     expect(logged(web)).not.toContain("browsers:install");
   });
 
+  test("stops at the database servers, showing why they didn't start", () => {
+    tool(
+      "mise",
+      `#!/bin/sh\nif [ "$2" = //apps/web:db:up ]; then echo "Port 5433 is held by postgres (PID 13047)." >&2; exit 1; fi\n${LOGGING_TOOL.slice("#!/bin/sh\n".length)}`,
+    );
+    const result = run("setup");
+    expect(result.status).toBe(1);
+    expect(String(result.stderr)).toContain(
+      "Port 5433 is held by postgres (PID 13047).",
+    );
+    expect(logged(web)).not.toContain("db:migrate");
+  });
+
   test("reports a stopped Docker engine without creating configuration", () => {
     tool("docker", "#!/bin/sh\nexit 1\n");
     const setup = run("setup");
@@ -237,10 +288,14 @@ describe("mise run setup", () => {
 describe("mise run doctor", () => {
   test("collects configuration and dependency problems without changing anything", () => {
     tool("docker", "#!/bin/sh\nexit 1\n");
+    tool("lsof", "#!/bin/sh\nexit 1\n");
     const result = run("doctor");
     expect(result.status).toBe(1);
     const output = String(result.stdout);
     expect(output).toContain("FAIL: Docker engine");
+    expect(output).toContain(
+      "FAIL: The test database server needs Docker, which isn't running. Start Docker, then run mise run //apps/web:db:up. Don't start a PostgreSQL server of your own in its place",
+    );
     expect(output).toContain("FAIL: Workspace dependencies");
     expect(output).toContain("SESSION_SECRET");
     expect(output).toContain("EMAIL_TRANSPORT=outbox");
@@ -248,5 +303,42 @@ describe("mise run doctor", () => {
     expect(existsSync(join(web, ".env.local"))).toBe(false);
     expect(logged(root)).not.toContain("npm ci");
     expect(logged(web)).not.toContain("mise ");
+  });
+
+  test("names the process and PID holding a database server's port, and how to free it", () => {
+    tool(
+      "lsof",
+      '#!/bin/sh\ncase "$*" in *-iTCP:5433*) printf "p13047\\n" ;; esac\n',
+    );
+    tool(
+      "ps",
+      '#!/bin/sh\nprintf "/private/tmp/pb-postgres/bin/postgres\\n"\n',
+    );
+    const result = run("doctor");
+    expect(result.status).toBe(1);
+    const output = String(result.stdout);
+    expect(output).toContain(
+      "FAIL: Port 5433, which the test database server needs, is held by /private/tmp/pb-postgres/bin/postgres (PID 13047)",
+    );
+    expect(output).toContain("kill 13047");
+    expect(logged(web)).not.toContain("compose --file");
+  });
+
+  test("reports a database server's stopped container, changing nothing", () => {
+    tool(
+      "docker",
+      `#!/bin/sh\n${LOGGING_TOOL.slice("#!/bin/sh\n".length)}case "$*" in *project=project-buddy-test-db*) echo "project-buddy-test-db-postgres-1|exited|Exited (1) 2 hours ago" ;; *project=project-buddy-dev-db*) echo "project-buddy-dev-db-postgres-1|running|Up 2 hours (healthy)" ;; esac\n`,
+    );
+    tool("lsof", "#!/bin/sh\nexit 1\n");
+    const result = run("doctor");
+    expect(result.status).toBe(1);
+    const output = String(result.stdout);
+    expect(output).toContain(
+      "OK: The development database server's Compose container is up",
+    );
+    expect(output).toContain(
+      "FAIL: The test database server's container project-buddy-test-db-postgres-1 has stopped (Exited (1) 2 hours ago). Run mise run //apps/web:db:up to recreate it.",
+    );
+    expect(logged(web)).not.toContain("compose --file");
   });
 });

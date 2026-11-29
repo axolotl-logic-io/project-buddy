@@ -4,7 +4,9 @@
 // asks the user to approve access, and Zotero sends it back to
 // /api/zotero/callback with the temporary token.
 
-import { readZoteroClientIfSet } from "@/env.ts";
+import { cacheLife } from "next/cache";
+import { keepRead } from "@/db/read-cache.ts";
+import { isNextServer, readZoteroClientIfSet } from "@/env.ts";
 import type { UserId } from "@/ids.ts";
 import { localPath } from "@/routes.ts";
 import {
@@ -29,6 +31,9 @@ import {
 const CALLBACK_PATH = "/api/zotero/callback";
 // Where the callback sends a user it cannot send back to where they were.
 const FALLBACK_RETURN = "/quests";
+// Collections can change in Zotero without a Project Buddy write. Refresh
+// them after a minute and keep the setup eligible for the runtime App Shell.
+const COLLECTIONS_CACHE_LIFE = { revalidate: 60, expire: 300 };
 
 const COLLATOR = new Intl.Collator("en", {
   sensitivity: "base",
@@ -194,15 +199,19 @@ function collectionTree(
   return treeOf(rooted, undefined);
 }
 
-// What Zotero setup shows the user. A key Zotero no longer accepts ends
-// the connection.
+// What Zotero setup shows the owner, with only display data in the cache.
 async function readZoteroSetup(owner: UserId): Promise<ZoteroSetup> {
+  "use cache";
+  keepRead(owner, []);
   const key = await readZoteroKey(owner);
   if (key === undefined) {
     if (readZoteroClientIfSet() === undefined) {
       return { kind: "not-configured" };
     }
     return { kind: "not-connected" };
+  }
+  if (isNextServer()) {
+    cacheLife(COLLECTIONS_CACHE_LIFE);
   }
   const connection: ZoteroConnection = {
     username: key.username,
@@ -216,7 +225,8 @@ async function readZoteroSetup(owner: UserId): Promise<ZoteroSetup> {
       throw error;
     }
     if (error.kind === "access-ended") {
-      await endZoteroConnection(owner, key.apiKey);
+      // Offer to reconnect. Sync and disconnect record the loss on saved
+      // lists, outside the render.
       return { kind: "not-connected" };
     }
     return { kind: "connected", connection, collections: undefined };

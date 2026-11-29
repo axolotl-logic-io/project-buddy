@@ -15,6 +15,7 @@ import { readExperience } from "@/experience/experience-store.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import {
   readListItems,
+  readListItemsNow,
   readNextTasks,
   writeListContents,
 } from "@/lists/list-item-store.ts";
@@ -35,9 +36,10 @@ import {
   periodOf,
   STREAK_TABLE_PERIODS,
 } from "@/streaks/streaks.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { addMember } from "../quests/quest-members-test-kit.ts";
+import { checkOffAt } from "./check-off-test-kit.ts";
 
 interface Morning {
   readonly owner: User;
@@ -47,9 +49,9 @@ interface Morning {
   readonly water: ListItem;
 }
 
-// The owner's quest with two tasks checked off today: Stretch, recurring
-// with the cadence, daily unless given, and Water, a one-off.
-async function morning(cadence: Cadence = "daily"): Promise<Morning> {
+// The owner's quest with two tasks: Stretch, recurring with the cadence,
+// daily unless given, and Water, a one-off.
+async function morningTasks(cadence: Cadence = "daily"): Promise<Morning> {
   const owner = await testUser();
   const quest = await testData(owner).quest("Morning");
   const [tasks] = await readLists(owner.id, quest.id);
@@ -65,7 +67,7 @@ async function morning(cadence: Cadence = "daily"): Promise<Morning> {
     kind: "add",
     text: "Water the plants",
   });
-  const [stretch, water] = await readListItems(owner.id, quest.id, tasks.id);
+  const [stretch, water] = await readListItemsNow(owner.id, quest.id, tasks.id);
   if (stretch === undefined || water === undefined) {
     throw new Error("The tasks were not saved");
   }
@@ -74,6 +76,14 @@ async function morning(cadence: Cadence = "daily"): Promise<Morning> {
     id: stretch.id,
     cadence,
   });
+  return { owner, quest, tasks, stretch, water };
+}
+
+// The owner's quest with two tasks checked off today: Stretch, recurring
+// with the cadence, daily unless given, and Water, a one-off.
+async function morning(cadence: Cadence = "daily"): Promise<Morning> {
+  const found = await morningTasks(cadence);
+  const { owner, quest, tasks, stretch, water } = found;
   await Promise.all(
     [stretch, water].map(({ id }) =>
       writeListContents(owner.id, quest.id, tasks.id, {
@@ -83,10 +93,61 @@ async function morning(cadence: Cadence = "daily"): Promise<Morning> {
       }),
     ),
   );
-  return { owner, quest, tasks, stretch, water };
+  return found;
+}
+
+// The quest's tasks, in the owner's time zone, as though added at the
+// moment.
+async function addedAt(quest: Quest, moment: Date): Promise<void> {
+  await getDb()
+    .update(listItems)
+    .set({ createdAt: moment })
+    .where(eq(listItems.questId, quest.id));
+}
+
+// Stretch's check-off dates and today in the owner's time zone, and
+// whether it is done, read at the instant now.
+async function streakAt(
+  owner: User,
+  quest: Quest,
+  now: Date,
+): Promise<{
+  readonly today: string | undefined;
+  readonly dates: readonly string[] | undefined;
+  readonly done: boolean | undefined;
+}> {
+  const [history, [stretch]] = await Promise.all([
+    readTaskHistory(owner.id, quest.id, now),
+    readRecurringTasks(owner.id, quest.id, now),
+  ]);
+  return {
+    today: history?.today,
+    dates: history?.checkOffs.find(({ number }) => number === stretch?.number)
+      ?.dates,
+    done: stretch?.done,
+  };
 }
 
 const DAY_MS = 86_400_000;
+// When the tasks of the streaks below were added, well before any instant
+// they are read at.
+const ADDED = new Date("2025-12-01T00:00:00Z");
+// The instant most streaks below are read at: noon UTC on Tuesday 10 March
+// 2026.
+const NOW = new Date("2026-03-10T12:00:00Z");
+// Tokyo keeps UTC+9 all year, so the midnight that starts its 11 March is
+// 15:00 UTC on the 10th.
+const TOKYO = "Asia/Tokyo";
+// Kiritimati is 14 hours ahead of UTC, so the midnight that starts its 11
+// March is 10:00 UTC on the 10th.
+const KIRITIMATI = "Pacific/Kiritimati";
+const KIRITIMATI_MIDNIGHT = new Date("2026-03-10T10:00:00Z");
+const TOKYO_MIDNIGHT = new Date("2026-03-10T15:00:00Z");
+// New York moves its clocks from 02:00 EST to 03:00 EDT on Sunday 8 March
+// 2026, so that day lasts 23 hours, and the midnight that ends it is 04:00
+// UTC on the 9th, not 05:00 as the midnight that started it was.
+const NEW_YORK = "America/New_York";
+const NEW_YORK_MONDAY = new Date("2026-03-09T04:00:00Z");
 // Days after a week's Monday.
 const THURSDAY = 3;
 const SUNDAY = 6;
@@ -111,7 +172,7 @@ describe("use_case_recurring_tasks", () => {
   test("after midnight a recurring task reads unchecked and is the next task, and keeps its experience", async () => {
     const { owner, quest, tasks, stretch, water } = await morning();
     expect(
-      (await readListItems(owner.id, quest.id, tasks.id)).map(
+      (await readListItemsNow(owner.id, quest.id, tasks.id)).map(
         ({ text, checkedOff }) => ({ text, checkedOff }),
       ),
     ).toEqual([
@@ -123,7 +184,7 @@ describe("use_case_recurring_tasks", () => {
 
     await passMidnight(quest);
 
-    expect(await readListItems(owner.id, quest.id, tasks.id)).toMatchObject([
+    expect(await readListItemsNow(owner.id, quest.id, tasks.id)).toMatchObject([
       { id: stretch.id, checkedOff: false, recurring: true },
       { id: water.id, checkedOff: true, recurring: false },
     ]);
@@ -139,32 +200,48 @@ describe("use_case_recurring_tasks", () => {
       checkedOff: true,
     });
     expect(
-      (await readListItems(owner.id, quest.id, tasks.id))[0],
+      (await readListItemsNow(owner.id, quest.id, tasks.id))[0],
     ).toMatchObject({ checkedOff: true });
   });
 
   test("midnight comes in the owner's time zone", async () => {
-    const { owner, quest, tasks } = await morning();
-    // Kiritimati is 14 hours ahead of UTC, so from 10:00 UTC its today is
-    // UTC's tomorrow, and the task checked off on UTC's today reads
-    // unchecked.
-    expect(await saveTimeZone(owner.id, "Pacific/Kiritimati")).toBe(true);
-    const ahead = localDate(new Date(), "Pacific/Kiritimati");
-    const [stretch] = await readListItems(owner.id, quest.id, tasks.id);
-    expect(stretch?.checkedOff).toBe(ahead === localDate(new Date(), "UTC"));
+    const { owner, quest, tasks, stretch } = await morningTasks();
+    expect(await saveTimeZone(owner.id, KIRITIMATI)).toBe(true);
+    // 22:00 on the 10th in Kiritimati, and 08:00 on the 10th in UTC.
+    await checkOffAt(
+      owner,
+      quest,
+      { id: stretch.id, number: stretch.taskNumber ?? 0 },
+      { at: new Date("2026-03-10T08:00:00Z"), timeZone: KIRITIMATI },
+    );
+    async function checkedOffAt(now: Date): Promise<boolean | undefined> {
+      const [read] = await readListItems(owner.id, quest.id, tasks.id, now);
+      return read?.checkedOff;
+    }
+
+    // Both instants fall on the 10th in UTC.
+    expect(
+      await checkedOffAt(new Date(KIRITIMATI_MIDNIGHT.getTime() - 1)),
+    ).toBe(true);
+    expect(await checkedOffAt(KIRITIMATI_MIDNIGHT)).toBe(false);
   });
 
   for (const cadence of ["weekly", "monthly"] as const) {
     test(`a ${cadence} task stays checked off until its period ends`, async () => {
       const { owner, quest, tasks } = await morning(cadence);
       // The Monday or the 1st this period started on.
-      const start = periodOf(localDate(new Date(), "UTC"), cadence);
+      const start = periodOf(localDate(NOW, "UTC"), cadence);
       async function checkedOn(date: string): Promise<boolean | undefined> {
         await getDb()
           .update(listItems)
           .set({ checkedOffOn: date })
           .where(eq(listItems.questId, quest.id));
-        const [stretch] = await readListItems(owner.id, quest.id, tasks.id);
+        const [stretch] = await readListItems(
+          owner.id,
+          quest.id,
+          tasks.id,
+          NOW,
+        );
         return stretch?.checkedOff;
       }
       expect(await checkedOn(start)).toBe(true);
@@ -180,7 +257,7 @@ describe("use_case_recurring_tasks", () => {
       cadence: "monthly",
     });
     expect(
-      (await readListItems(owner.id, quest.id, tasks.id))[0],
+      (await readListItemsNow(owner.id, quest.id, tasks.id))[0],
     ).toMatchObject({ checkedOff: true, recurring: true, cadence: "monthly" });
     await writeListContents(owner.id, quest.id, tasks.id, {
       kind: "recurring",
@@ -188,33 +265,30 @@ describe("use_case_recurring_tasks", () => {
       cadence: null,
     });
     expect(
-      (await readListItems(owner.id, quest.id, tasks.id))[0],
+      (await readListItemsNow(owner.id, quest.id, tasks.id))[0],
     ).toMatchObject({ checkedOff: true, recurring: false });
   });
 });
 
 describe("use_case_daily_streaks", () => {
   test("the history gives each task's check-off dates, and today, in the owner's time zone", async () => {
-    const { owner, quest, tasks, stretch } = await morning();
-    await passMidnight(quest);
-    await writeListContents(owner.id, quest.id, tasks.id, {
-      kind: "check",
-      id: stretch.id,
-      checkedOff: true,
+    const { owner, quest, tasks, stretch } = await morningTasks();
+    await addedAt(quest, ADDED);
+    const task = { id: stretch.id, number: stretch.taskNumber ?? 0 };
+    await checkOffAt(owner, quest, task, {
+      at: new Date(NOW.getTime() - DAY_MS),
+      timeZone: "UTC",
     });
-    const today = localDate(new Date(), "UTC");
-    const yesterday = localDate(new Date(Date.now() - DAY_MS), "UTC");
+    await checkOffAt(owner, quest, task, { at: NOW, timeZone: "UTC" });
 
-    const history = await readTaskHistory(owner.id, quest.id);
-
-    expect(history).toEqual({
-      today,
+    expect(await readTaskHistory(owner.id, quest.id, NOW)).toEqual({
+      today: "2026-03-10",
       timeZone: "UTC",
       checkOffs: expect.arrayContaining([
-        { number: stretch.taskNumber, dates: [yesterday, today] },
+        { number: stretch.taskNumber, dates: ["2026-03-09", "2026-03-10"] },
       ]),
     });
-    expect(await readRecurringTasks(owner.id, quest.id)).toEqual([
+    expect(await readRecurringTasks(owner.id, quest.id, NOW)).toEqual([
       {
         id: stretch.id,
         listId: tasks.id,
@@ -222,36 +296,102 @@ describe("use_case_daily_streaks", () => {
         text: "Stretch",
         cadence: "daily",
         done: true,
-        createdAt: stretch.createdAt,
+        createdAt: ADDED,
       },
     ]);
   });
 
-  test("a member reads the owner's history, with the member's check-offs, and a stranger reads none", async () => {
-    const { owner, quest, tasks } = await morning();
-    const [member, stranger] = [await testUser(), await testUser()];
-    await addMember(owner, quest.id, member);
-    await passMidnight(quest);
-    const [stretch] = await readListItems(member.id, quest.id, tasks.id);
-    if (stretch === undefined) {
-      throw new Error("The member can't read the task");
-    }
-    await writeListContents(member.id, quest.id, tasks.id, {
-      kind: "check",
-      id: stretch.id,
-      checkedOff: true,
+  test("a task done today reads not done from the owner's midnight, not UTC's", async () => {
+    const { owner, quest, stretch } = await morningTasks();
+    expect(await saveTimeZone(owner.id, TOKYO)).toBe(true);
+    await addedAt(quest, ADDED);
+    const task = { id: stretch.id, number: stretch.taskNumber ?? 0 };
+    // Noon on the 10th in Tokyo.
+    await checkOffAt(owner, quest, task, {
+      at: new Date("2026-03-10T03:00:00Z"),
+      timeZone: TOKYO,
     });
 
-    const history = await readTaskHistory(member.id, quest.id);
+    // Both instants fall on the 10th in UTC.
+    expect(
+      await streakAt(owner, quest, new Date(TOKYO_MIDNIGHT.getTime() - 1)),
+    ).toEqual({ today: "2026-03-10", dates: ["2026-03-10"], done: true });
+    expect(await streakAt(owner, quest, TOKYO_MIDNIGHT)).toEqual({
+      today: "2026-03-11",
+      dates: ["2026-03-10"],
+      done: false,
+    });
+
+    // Half past midnight on the 11th in Tokyo, still the 10th in UTC.
+    const afterMidnight = new Date("2026-03-10T15:30:00Z");
+    await checkOffAt(owner, quest, task, {
+      at: afterMidnight,
+      timeZone: TOKYO,
+    });
+    expect(await streakAt(owner, quest, afterMidnight)).toEqual({
+      today: "2026-03-11",
+      dates: ["2026-03-10", "2026-03-11"],
+      done: true,
+    });
+  });
+
+  test("the day the clocks change ends at the owner's midnight", async () => {
+    const { owner, quest, stretch } = await morningTasks();
+    expect(await saveTimeZone(owner.id, NEW_YORK)).toBe(true);
+    await addedAt(quest, ADDED);
+    const task = { id: stretch.id, number: stretch.taskNumber ?? 0 };
+    // Noon on Saturday 7 March, EST, and on Sunday 8 March, EDT.
+    await checkOffAt(owner, quest, task, {
+      at: new Date("2026-03-07T17:00:00Z"),
+      timeZone: NEW_YORK,
+    });
+    await checkOffAt(owner, quest, task, {
+      at: new Date("2026-03-08T16:00:00Z"),
+      timeZone: NEW_YORK,
+    });
+
+    expect(
+      await streakAt(owner, quest, new Date(NEW_YORK_MONDAY.getTime() - 1)),
+    ).toEqual({
+      today: "2026-03-08",
+      dates: ["2026-03-07", "2026-03-08"],
+      done: true,
+    });
+    expect(await streakAt(owner, quest, NEW_YORK_MONDAY)).toEqual({
+      today: "2026-03-09",
+      dates: ["2026-03-07", "2026-03-08"],
+      done: false,
+    });
+
+    // Half past midnight on Monday, EDT, which would be Sunday in EST.
+    const monday = new Date("2026-03-09T04:30:00Z");
+    await checkOffAt(owner, quest, task, { at: monday, timeZone: NEW_YORK });
+    expect(await streakAt(owner, quest, monday)).toEqual({
+      today: "2026-03-09",
+      dates: ["2026-03-07", "2026-03-08", "2026-03-09"],
+      done: true,
+    });
+  });
+
+  test("a member reads the owner's history, with the member's check-offs, and a stranger reads none", async () => {
+    const { owner, quest, stretch } = await morningTasks();
+    const [member, stranger] = [await testUser(), await testUser()];
+    await addMember(owner, quest.id, member);
+    await addedAt(quest, ADDED);
+    const task = { id: stretch.id, number: stretch.taskNumber ?? 0 };
+    await checkOffAt(owner, quest, task, {
+      at: new Date(NOW.getTime() - DAY_MS),
+      timeZone: "UTC",
+    });
+    await checkOffAt(member, quest, task, { at: NOW, timeZone: "UTC" });
+
+    const history = await readTaskHistory(member.id, quest.id, NOW);
     expect(history?.checkOffs).toContainEqual({
       number: stretch.taskNumber,
-      dates: [
-        localDate(new Date(Date.now() - DAY_MS), "UTC"),
-        localDate(new Date(), "UTC"),
-      ],
+      dates: ["2026-03-09", "2026-03-10"],
     });
-    expect(await readTaskHistory(stranger.id, quest.id)).toBeUndefined();
-    expect(await readRecurringTasks(stranger.id, quest.id)).toEqual([]);
+    expect(await readTaskHistory(stranger.id, quest.id, NOW)).toBeUndefined();
+    expect(await readRecurringTasks(stranger.id, quest.id, NOW)).toEqual([]);
   });
 });
 
@@ -274,24 +414,27 @@ describe("use_case_home_streaks", () => {
   });
 
   test("marking an earlier date adds or takes back that day's check-off", async () => {
-    const { owner, quest, stretch } = await morning();
-    await passMidnight(quest);
-    await getDb()
-      .update(listItems)
-      .set({ createdAt: sql`${listItems.createdAt} - interval '7 days'` })
-      .where(eq(listItems.questId, quest.id));
-    const today = localDate(new Date(), "UTC");
+    const { owner, quest, stretch } = await morningTasks();
+    await addedAt(quest, ADDED);
+    const number = stretch.taskNumber ?? 0;
+    await checkOffAt(
+      owner,
+      quest,
+      { id: stretch.id, number },
+      { at: new Date(NOW.getTime() - DAY_MS), timeZone: "UTC" },
+    );
+    const today = localDate(NOW, "UTC");
     const yesterday = addDays(today, -1);
     const earlier = addDays(today, -2);
-    const number = stretch.taskNumber ?? 0;
     const experience = await readExperience(owner.id);
 
     expect(
-      await markTaskPeriod(owner.id, quest.id, {
-        localDate: earlier,
-        number,
-        done: true,
-      }),
+      await markTaskPeriod(
+        owner.id,
+        quest.id,
+        { localDate: earlier, number, done: true },
+        NOW,
+      ),
     ).toBe(true);
     expect(await checkOffDates(owner, quest, number)).toEqual([
       earlier,
@@ -300,40 +443,50 @@ describe("use_case_home_streaks", () => {
     expect(await readExperience(owner.id)).not.toEqual(experience);
 
     expect(
-      await markTaskPeriod(owner.id, quest.id, {
-        localDate: yesterday,
-        number,
-        done: false,
-      }),
+      await markTaskPeriod(
+        owner.id,
+        quest.id,
+        { localDate: yesterday, number, done: false },
+        NOW,
+      ),
     ).toBe(true);
     expect(await checkOffDates(owner, quest, number)).toEqual([earlier]);
   });
 
   test("a mark is refused for today, a date out of the table, a one-off task, a closed quest or a stranger", async () => {
-    const { owner, quest, stretch, water } = await morning();
+    const { owner, quest, stretch, water } = await morningTasks();
     const stranger = await testUser();
-    const today = localDate(new Date(), "UTC");
-    const yesterday = addDays(today, -1);
+    // Added today.
+    await addedAt(quest, NOW);
     const number = stretch.taskNumber ?? 0;
+    await checkOffAt(
+      owner,
+      quest,
+      { id: stretch.id, number },
+      { at: NOW, timeZone: "UTC" },
+    );
+    const today = localDate(NOW, "UTC");
+    const yesterday = addDays(today, -1);
     const mark = { localDate: yesterday, number, done: true };
 
-    expect(await markTaskPeriod(owner.id, quest.id, mark)).toBe(false);
-    await getDb()
-      .update(listItems)
-      .set({ createdAt: sql`${listItems.createdAt} - interval '30 days'` })
-      .where(eq(listItems.questId, quest.id));
+    expect(await markTaskPeriod(owner.id, quest.id, mark, NOW)).toBe(false);
+    await addedAt(quest, ADDED);
     expect(
       await Promise.all([
-        markTaskPeriod(owner.id, quest.id, { ...mark, localDate: today }),
-        markTaskPeriod(owner.id, quest.id, {
-          ...mark,
-          localDate: addDays(today, -STREAK_TABLE_PERIODS),
-        }),
-        markTaskPeriod(owner.id, quest.id, {
-          ...mark,
-          number: water.taskNumber ?? 0,
-        }),
-        markTaskPeriod(stranger.id, quest.id, mark),
+        markTaskPeriod(owner.id, quest.id, { ...mark, localDate: today }, NOW),
+        markTaskPeriod(
+          owner.id,
+          quest.id,
+          { ...mark, localDate: addDays(today, -STREAK_TABLE_PERIODS) },
+          NOW,
+        ),
+        markTaskPeriod(
+          owner.id,
+          quest.id,
+          { ...mark, number: water.taskNumber ?? 0 },
+          NOW,
+        ),
+        markTaskPeriod(stranger.id, quest.id, mark, NOW),
       ]),
     ).toEqual([false, false, false, false]);
     await changeQuestStatus(owner.id, {
@@ -342,66 +495,82 @@ describe("use_case_home_streaks", () => {
       toStatus: "completed",
       revision: quest.statusRevision,
     });
-    expect(await markTaskPeriod(owner.id, quest.id, mark)).toBe(false);
+    expect(await markTaskPeriod(owner.id, quest.id, mark, NOW)).toBe(false);
     expect(await checkOffDates(owner, quest, number)).toEqual([today]);
   });
 });
 
 describe("use_case_home_streaks with weeks", () => {
   test("marking an earlier week adds a check-off in it, and unchecking takes back the week's", async () => {
-    const { owner, quest, stretch } = await morning("weekly");
-    await getDb()
-      .update(listItems)
-      .set({ createdAt: sql`${listItems.createdAt} - interval '60 days'` })
-      .where(eq(listItems.questId, quest.id));
-    const today = localDate(new Date(), "UTC");
-    const lastWeek = addPeriods(today, "weekly", -1);
+    const { owner, quest, stretch } = await morningTasks("weekly");
+    await addedAt(quest, ADDED);
+    // Thursday 12 March 2026.
+    const now = new Date(NOW.getTime() + 2 * DAY_MS);
     const number = stretch.taskNumber ?? 0;
+    await checkOffAt(
+      owner,
+      quest,
+      { id: stretch.id, number },
+      { at: now, timeZone: "UTC" },
+    );
+    const today = localDate(now, "UTC");
+    const lastWeek = addPeriods(today, "weekly", -1);
 
     // Any date in the week marks it, at its Monday.
     expect(
-      await markTaskPeriod(owner.id, quest.id, {
-        localDate: addDays(lastWeek, THURSDAY),
-        number,
-        done: true,
-      }),
+      await markTaskPeriod(
+        owner.id,
+        quest.id,
+        { localDate: addDays(lastWeek, THURSDAY), number, done: true },
+        now,
+      ),
     ).toBe(true);
-    expect(await checkOffDates(owner, quest, number)).toEqual([
+    expect(await checkOffDates(owner, quest, number, now)).toEqual([
       lastWeek,
       today,
     ]);
 
     expect(
       await Promise.all([
-        markTaskPeriod(owner.id, quest.id, {
-          localDate: today,
-          number,
-          done: false,
-        }),
-        markTaskPeriod(owner.id, quest.id, {
-          localDate: addPeriods(today, "weekly", -STREAK_TABLE_PERIODS),
-          number,
-          done: true,
-        }),
+        markTaskPeriod(
+          owner.id,
+          quest.id,
+          { localDate: today, number, done: false },
+          now,
+        ),
+        markTaskPeriod(
+          owner.id,
+          quest.id,
+          {
+            localDate: addPeriods(today, "weekly", -STREAK_TABLE_PERIODS),
+            number,
+            done: true,
+          },
+          now,
+        ),
       ]),
     ).toEqual([false, false]);
 
     expect(
-      await markTaskPeriod(owner.id, quest.id, {
-        localDate: addDays(lastWeek, SUNDAY),
-        number,
-        done: false,
-      }),
+      await markTaskPeriod(
+        owner.id,
+        quest.id,
+        { localDate: addDays(lastWeek, SUNDAY), number, done: false },
+        now,
+      ),
     ).toBe(true);
-    expect(await checkOffDates(owner, quest, number)).toEqual([today]);
+    expect(await checkOffDates(owner, quest, number, now)).toEqual([today]);
   });
 });
 
+// The dates of a task's check-offs in the quest's history, read at the
+// instant now, NOW unless given.
 async function checkOffDates(
   owner: User,
   quest: Quest,
   number: number,
+  now: Date = NOW,
 ): Promise<readonly string[] | undefined> {
-  const history = await readTaskHistory(owner.id, quest.id);
+  const history = await readTaskHistory(owner.id, quest.id, now);
   return history?.checkOffs.find((each) => each.number === number)?.dates;
 }

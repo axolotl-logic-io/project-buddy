@@ -128,6 +128,13 @@ function isContinuousIntegration(): boolean {
   return readIfSet("CI") !== undefined;
 }
 
+// Whether `next build` is making the site the system tests run against:
+// start-system-server.sh sets BUDDY_SYSTEM_TEST_BUILD=1 for it, and
+// next.config.ts says what that build leaves out.
+function isSystemTestBuild(): boolean {
+  return readIfSet("BUDDY_SYSTEM_TEST_BUILD") === "1";
+}
+
 // The variable naming the runtime the Next server runs code in. Next sets it
 // when it starts, and writes its value into the server bundles in place of
 // each read of it.
@@ -182,6 +189,7 @@ export {
   isContinuousIntegration,
   isNextServer,
   isProductionDeployment,
+  isSystemTestBuild,
   readDatabaseUrl,
   readDatabaseUrlForTooling,
   readDeploymentId,

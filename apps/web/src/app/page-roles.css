@@ -755,7 +755,7 @@
     pointer-events: none;
   }
 
-  .trail-band[aria-busy="true"] > .trail-loading::after {
+  .trail-band[data-loading] > .trail-loading::after {
     content: "";
     display: block;
     inline-size: 35%;
@@ -764,7 +764,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .trail-band[aria-busy="true"] > .trail-loading::after {
+    .trail-band[data-loading] > .trail-loading::after {
       animation: trail-loading 1.2s linear infinite;
     }
   }
@@ -800,8 +800,10 @@
 
   /* Docked panels cover the row's ends, not its breadcrumb actions. */
   @media (width >= 64rem) {
-    .trail-band:has(.site-panel:where(:not(.timer-panel))[open])
-      .trail-content {
+    /* A panel leaving for a link keeps the room until that page shows. */
+    .trail-band:has(
+        .site-panel:where(:not(.timer-panel)):is([open], [data-leaving])
+      ) .trail-content {
       margin-inline-start: calc(var(--site-panel-width) + var(--header-gutter));
     }
 
@@ -1880,21 +1882,25 @@
     @apply grid-cols-[auto_minmax(0,1fr)_auto];
   }
 
-  .editable-row[data-dragging="true"] {
+  /* A reorderable list (src/components/ui/reorderable-list.tsx), such as
+     a list's items or a Zotero Collection list's references: a dragged
+     item fades, and a line marks where it would go. */
+  [data-reorder-list],
+  [data-reorder-item] {
+    @apply relative;
+  }
+
+  [data-reorder-item][data-dragging="true"] {
     @apply opacity-50;
   }
 
-  .editable-row[data-drop-before="true"]::before,
-  .editable-list[data-drop-end="true"]::after {
+  [data-reorder-item][data-drop-before="true"]::before,
+  [data-reorder-list][data-drop-end="true"]::after {
     content: "";
     @apply absolute inset-x-0 border-primary border-t-2;
   }
 
-  .editable-list {
-    @apply relative;
-  }
-
-  .editable-list[data-drop-end="true"]::after {
+  [data-reorder-list][data-drop-end="true"]::after {
     @apply bottom-0;
   }
 
@@ -2310,7 +2316,7 @@
     @apply block text-muted text-xs;
   }
 
-  .editable-grip {
+  .reorder-handle {
     touch-action: none;
     @apply cursor-grab active:cursor-grabbing;
   }
@@ -3369,6 +3375,24 @@
   .zotero-choice {
     min-block-size: var(--target-size);
     @apply flex items-center gap-2;
+  }
+
+  .sound-choices {
+    @apply flex flex-col gap-2 border-0 p-0;
+  }
+
+  .sound-choice-label {
+    min-block-size: var(--target-size);
+    @apply flex cursor-pointer items-center gap-2;
+  }
+
+  /* The checkbox itself is a target a finger can hit. */
+  .sound-choice-label input {
+    @apply m-0 size-6 shrink-0 cursor-pointer accent-accent;
+  }
+
+  .sound-choice-hint {
+    @apply text-muted text-sm;
   }
 
   .zotero-collection-choice,

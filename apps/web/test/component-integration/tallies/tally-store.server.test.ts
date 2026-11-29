@@ -18,13 +18,13 @@ import {
   readTallyQuests,
   setTallyDay,
 } from "@/tallies/tally-store.ts";
-import { testData } from "../../support/test-database/data-test-kit.ts";
-import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addInvitee,
   addMember,
   addRemovedMember,
-} from "../quests/quest-members-test-kit.ts";
+} from "../../support/quests/quest-members-test-kit.ts";
+import { testData } from "../../support/test-database/data-test-kit.ts";
+import { testUser } from "../../support/test-database/user-test-kit.ts";
 
 interface Writing {
   readonly owner: User;

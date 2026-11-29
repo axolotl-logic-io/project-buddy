@@ -1,7 +1,8 @@
-// The system tests, against the built site on this branch's system test
-// database and port (scripts/test-env/suite-environment.ts). The web server
-// script empties and migrates the database before it builds the site. Pass
-// a file to mise run //apps/web:test:system to run only that file.
+// The system and acceptance tests (test/system/, test/acceptance/), against
+// the built site on this branch's system test database and port
+// (scripts/test-env/suite-environment.ts). The web server script empties
+// and migrates the database while it builds the site. Pass a file to
+// mise run //apps/web:test:system to run only that file.
 import {
   defineConfig,
   devices,
@@ -9,31 +10,39 @@ import {
   type ReporterDescription,
 } from "@playwright/test";
 import { systemTestPort } from "./scripts/db/database-names.ts";
-import { applySuiteEnvironment } from "./scripts/test-env/suite-environment.ts";
+import {
+  applySuiteEnvironment,
+  playwrightRunId,
+} from "./scripts/test-env/suite-environment.ts";
+import { cpuRenderingEnvironment } from "./scripts/test-env/webkit-cpu-rendering.mts";
 import {
   emailFromAddressEnvironment,
   isContinuousIntegration,
   readEmailFromAddress,
 } from "./src/env.ts";
-import { fakeZoteroClientEnvironment } from "./test/support/zotero/fake-zotero-client.ts";
 
 const SERVER_START_TIMEOUT_MS = 180_000;
-// Next emits this only after its own listening event. URL health alone could
-// accept an unrelated process that won the release/bind interval.
+// Playwright clears test output before starting web servers and replaces
+// HTML output when writing the report. Both directories belong to this run.
+const runId = playwrightRunId();
+const runDirectory = `playwright-runs/${runId}`;
 
 interface RunSettings {
   forbidOnly: boolean;
   reporter: ReporterDescription[];
-  trace: "retain-on-failure" | "on-first-retry";
   workers: string;
 }
 
 const CI_RUN: RunSettings = {
   forbidOnly: true,
   // Annotations on the PR, and an HTML report with each failure's trace,
-  // which the CI workflow uploads when the run fails.
-  reporter: [["github"], ["html", { open: "never" }]],
-  trace: "retain-on-failure",
+  // which the CI workflow uploads when the run fails. Neither prints the
+  // web servers' output, so the last reporter puts it in the job's log.
+  reporter: [
+    ["github"],
+    ["html", { open: "never", outputFolder: `${runDirectory}/report` }],
+    ["./scripts/test-env/playwright-server-output.ts"],
+  ],
   // Playwright's default, half the cores: more is unmeasured on CI's runners.
   workers: "50%",
 };
@@ -41,8 +50,6 @@ const CI_RUN: RunSettings = {
 const LOCAL_RUN: RunSettings = {
   forbidOnly: false,
   reporter: [["list"]],
-  // `-- --retries 1` records a trace of a failing test's retry.
-  trace: "on-first-retry",
   // Playwright's default, half the cores. `-- --workers N` overrides it.
   workers: "50%",
 };
@@ -56,7 +63,7 @@ function runSettings(): RunSettings {
 
 // The runner, its workers and the web server all use the system suite's
 // database, port and email outbox.
-applySuiteEnvironment("system");
+applySuiteEnvironment("system", runId);
 
 // The sender the runner expects on every email (test/system/sign-in.spec.ts), given
 // to the web server too, so it doesn't take .env.local's real one instead.
@@ -66,6 +73,8 @@ const serverEmailEnvironment = emailFromAddressEnvironment(
 
 const run = runSettings();
 const port = systemTestPort();
+// Next emits this only after its own listening event. URL health alone could
+// accept an unrelated process that won the release/bind interval.
 const OWN_SERVER_LISTENING = new RegExp(
   `Local:\\s+http://localhost:${port}\\s[\\s\\S]*Ready in `,
   "u",
@@ -100,31 +109,50 @@ function testWebServers(
       // Never use URL health as readiness: this process must bind successfully.
       reuseExistingServer: false,
       timeout: SERVER_START_TIMEOUT_MS,
-      env: {
-        ...serverEmailEnvironment,
-        ...fakeZoteroClientEnvironment(),
-      },
+      env: serverEmailEnvironment,
     },
   ];
 }
 
 export default defineConfig({
-  testDir: "./test/system",
+  testDir: "./test",
+  testMatch: ["system/**/*.spec.ts", "acceptance/**/*.spec.ts"],
+  outputDir: `${runDirectory}/results`,
   fullyParallel: true,
   forbidOnly: run.forbidOnly,
   // No run retries a failed test, in CI or locally: a test that passes only
   // on a retry is a flake, and a flake is a failure (flakes-are-failures).
   retries: 0,
-  reporter: [...run.reporter, ["./scripts/test-env/playwright-failures.ts"]],
+  reporter: [
+    ...run.reporter,
+    ["./scripts/test-env/playwright-failures.ts"],
+    // One TIME line: the web servers' start, then the tests' run.
+    ["./scripts/test-env/playwright-durations.ts", { slowest: 0 }],
+  ],
   workers: run.workers,
   use: {
     baseURL: baseUrl,
-    trace: run.trace,
+    // Every run keeps a failing test's trace, in its run's results.
+    trace: "retain-on-failure",
   },
   projects: [
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
+    },
+    // Only the tests tagged @webkit run in WebKit too: Back and Forward,
+    // the router cache, Server Action redirects, and forms and cookies
+    // without JavaScript, which differ between engines. Tag a test @webkit
+    // to add it here; the rest of the suite runs in Chromium alone. WebKit
+    // paints on the CPU, so a click on Linux doesn't wait seconds for the
+    // page to paint (scripts/test-env/webkit-cpu-rendering.mts, #1275).
+    {
+      name: "webkit",
+      grep: /@webkit/u,
+      use: {
+        ...devices["Desktop Safari"],
+        launchOptions: { env: cpuRenderingEnvironment() },
+      },
     },
   ],
   webServer: testWebServers(),

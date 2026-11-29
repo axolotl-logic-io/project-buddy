@@ -46,7 +46,7 @@ import type { ListItemChange } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import {
   readListContents,
-  readListItems,
+  readListItemsNow,
   readNextTasks,
   writeListContents,
 } from "@/lists/list-item-store.ts";
@@ -81,10 +81,13 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import {
+  addInvitee,
+  addMember,
+} from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { expectQuestNotFound } from "../quests/missing-quest-test-kit.tsx";
-import { addInvitee, addMember } from "../quests/quest-members-test-kit.ts";
 import { formOf } from "../test-database/form-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 import { twoUsers } from "../test-database/two-users-test-kit.ts";
@@ -183,8 +186,8 @@ async function sharedQuest(): Promise<{
   readonly otherQuest: Quest;
   readonly tasks: Awaited<ReturnType<typeof readLists>>[number];
   readonly ideas: Awaited<ReturnType<typeof readLists>>[number];
-  readonly first: Awaited<ReturnType<typeof readListItems>>[number];
-  readonly second: Awaited<ReturnType<typeof readListItems>>[number];
+  readonly first: Awaited<ReturnType<typeof readListItemsNow>>[number];
+  readonly second: Awaited<ReturnType<typeof readListItemsNow>>[number];
   readonly version: number;
   readonly performanceId: Awaited<
     ReturnType<typeof listPerformances>
@@ -459,8 +462,8 @@ function ownerView(shared: Shared): Promise<unknown> {
   return Promise.all([
     getQuest(owner, quest.id),
     readLists(owner, quest.id),
-    readListItems(owner, quest.id, tasks.id),
-    readListItems(owner, quest.id, ideas.id),
+    readListItemsNow(owner, quest.id, tasks.id),
+    readListItemsNow(owner, quest.id, ideas.id),
     listPerformances(owner, quest.id),
     readPerformanceMessages(owner, performanceId),
     readExperience(owner),
@@ -525,7 +528,7 @@ describe("use_case_quest_member_access", () => {
           listQuests(outsider.id),
           getQuest(outsider.id, quest.id),
           readLists(outsider.id, quest.id),
-          readListItems(outsider.id, quest.id, tasks.id),
+          readListItemsNow(outsider.id, quest.id, tasks.id),
           readListContents(outsider.id, quest.id, tasks.id),
           readNextTasks(outsider.id, quest.id, 1),
           listPerformances(outsider.id, quest.id),
@@ -719,10 +722,12 @@ describe("use_case_quest_member_access", () => {
       expect(
         await change({ kind: "undo", version: moved.undoVersion }),
       ).toMatchObject(saved);
-      expect(await readListItems(user.id, quest.id, tasks.id)).toMatchObject([
-        { id: second.id, taskNumber: second.taskNumber },
-        { id: first.id, text: "Wedge porcelain" },
-      ]);
+      expect(await readListItemsNow(user.id, quest.id, tasks.id)).toMatchObject(
+        [
+          { id: second.id, taskNumber: second.taskNumber },
+          { id: first.id, text: "Wedge porcelain" },
+        ],
+      );
 
       expect(await saveListAction({}, listForm(shared))).toEqual({
         saved: true,

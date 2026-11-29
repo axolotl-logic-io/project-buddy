@@ -94,11 +94,11 @@ Permission a user grants Project Buddy through [Zotero's OAuth authorization flo
 
 ### Zotero Collection list
 
-A list linked to one collection from the connected Zotero account. The quest owner chooses the collection from their personal library when they set up the list, and chooses **Create and sync** to import it. Each imported reference is a read-only list item displayed as a Modern Language Association (MLA) Works Cited entry. The list's search box filters references. The list takes no new list items and stays out of Quick Add, moves and performances. Zotero supplies the reference text and determines which references belong to the list.
+A list linked to one collection from the connected Zotero account. The quest owner chooses the collection from their personal library when they set up the list, and chooses **Create and sync** to import it. Each imported reference is a read-only list item displayed as a Modern Language Association (MLA) Works Cited entry. The list's search box filters references. The references start in Works Cited order, and the quest owner and quest members can reorder them; everyone in the quest shares the order, which stays in Project Buddy. The list takes no new list items and stays out of Quick Add, moves and performances. Zotero supplies the reference text and determines which references belong to the list.
 
 ### Zotero sync
 
-An import or refresh that the quest owner starts. **Sync** on the List page imports additions, updates references, and removes entries that have left the collection. It also sends waiting notes to Zotero and reads the references' notes. For a checkable Zotero Collection list, it also sends waiting checkmark changes to Zotero and reads which references have the checkmark tag. The List page shows the last successful sync time.
+An import or refresh that the quest owner starts. **Sync** on the List page imports additions, updates references, and removes entries that have left the collection. Until someone reorders the list, it puts the references in Works Cited order; after that, it keeps their order and adds new references at the end. It also sends waiting notes to Zotero and reads the references' notes. For a checkable Zotero Collection list, it also sends waiting checkmark changes to Zotero and reads which references have the checkmark tag. The List page shows the last successful sync time.
 
 ### Checkmark tag
 
@@ -213,3 +213,9 @@ A shared schedule with a common fixed start at the Unix epoch. Signed-in users w
 ### Timer presence
 
 The count of other signed-in accounts recently following the same schedule. The count treats multiple tabs or devices on one account as one and displays no names. [Timer presence use case](../apps/web/use-cases/timer.md#use_case_timer_see_others)
+
+## Sounds
+
+### Sound effects
+
+The short retro sounds the site plays, from Juhani Junkala's CC0 collection, which Credits names. **Timer sounds** play as each work period and break begins. **Experience sounds** play coins for experience gained, more for a bigger gain, and a fanfare for a new circle. Each kind has a switch that this browser keeps, in Settings and, for Timer sounds, in Timer preferences. Timer sounds start on and experience sounds off. [Choose sounds use case](../apps/web/use-cases/appearance.md#use_case_choose_sounds)

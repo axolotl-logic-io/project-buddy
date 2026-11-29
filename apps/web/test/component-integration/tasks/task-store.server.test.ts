@@ -7,16 +7,16 @@ import type { User } from "@/accounts/users-store.ts";
 import type { ListId } from "@/lists/list.ts";
 import {
   type ListItem,
-  readListItems,
+  readListItemsNow,
   writeListContents,
 } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { readTaskQuests } from "@/tasks/task-store.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { addMember } from "../quests/quest-members-test-kit.ts";
 
 // Adds a list item to the end of the quest's first list, Tasks, or its
 // second, Ideas, and gives back the item and its list's id.
@@ -31,7 +31,7 @@ async function add(
     throw new Error("The starting lists were not saved");
   }
   await writeListContents(owner.id, quest.id, list.id, { kind: "add", text });
-  const item = (await readListItems(owner.id, quest.id, list.id)).at(-1);
+  const item = (await readListItemsNow(owner.id, quest.id, list.id)).at(-1);
   if (item === undefined) {
     throw new Error("The list item was not saved");
   }

@@ -12,6 +12,7 @@ import { serveAppearancePreference } from "./test/component-integration/componen
 import { prebundledBrowserDeps } from "./vitest.browser-deps.mts";
 import { playwrightProvider } from "./vitest.browser-provider.mts";
 import { servedSyntaxCheck } from "./vitest.browser-syntax.mts";
+import { MOCK_ISOLATION } from "./vitest.mock-isolation.mts";
 
 // Keep source CSS for the repository guards and the browser integrations.
 const SRC_CSS = { include: [/\/src\/.+\.css/u] };
@@ -187,6 +188,7 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
+    ...MOCK_ISOLATION,
     tags: [
       { name: "discoverability" },
       { name: "keyboard-focus" },
@@ -204,12 +206,14 @@ export default defineConfig({
           // Cheap Vite guards have their own project, also run by test:repository.
           include: ["**/*.test.{ts,mts}"],
           css: SRC_CSS,
-          // Playwright owns test/system/; its specs cannot run under Vitest. The
+          // Playwright owns test/system/ and test/acceptance/; their specs
+          // cannot run under Vitest. The
           // browser projects run the browser tests (test:browser), and
           // vitest.server.config.mts the server tests (test:server).
           exclude: [
             ...configDefaults.exclude,
             "test/system/**",
+            "test/acceptance/**",
             BROWSER_TESTS,
             SERVER_TESTS,
             ...VITE_INTEGRATION_TESTS,

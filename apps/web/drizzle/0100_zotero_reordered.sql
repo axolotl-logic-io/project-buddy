@@ -1,0 +1,1 @@
+ALTER TABLE "zotero_lists" ADD COLUMN "reordered" boolean DEFAULT false NOT NULL;

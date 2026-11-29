@@ -43,7 +43,7 @@ Tests are sorted by the ISTQB (CTFL v4.0) test levels. A test lives in `test/<le
 | Component integration | components together, or one with a real dependency such as a database, a browser, Git, the filesystem or a subprocess | `component-integration/` |
 | System | the whole built program through its entry points, with external services faked | `system/` |
 | System integration | the program against real external services; opt-in, never in the default gates | `system-integration/` |
-| Acceptance | an issue's Gherkin scenarios, one test each, run against the system | `acceptance/` |
+| Acceptance | an issue's Gherkin scenarios, one test each, through the built program's entry points | `acceptance/` |
 
 - **A flake is a failure**. Fix the cause or the measurement; never rerun until it passes. A passing repeat adds no evidence, and no test may depend on timing.
 - **Fix a known flake first, on its own,** before other work that would trip on it. A flake left open costs a run in every branch that meets it.
@@ -67,6 +67,7 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 ## Tasks
 
 - Keep local resources isolated per checkout and discoverable without configuration. Test commands must derive their own database and port settings.
+- Run the local database servers only from their Compose files, with `mise run //apps/web:db:up`. Never start a PostgreSQL server of your own in their place, such as an embedded or Homebrew one. The tests would run against a build other than the pinned image, and its data would outlive a reset. If Docker isn't running or a server's port is held, report it instead of working around it.
 
 ## Site design
 
@@ -90,7 +91,7 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 
 See [Project Buddy test practices](project-practices-tests.md) for product test categories, mock assertions, and the audit checklist.
 
-- Give each use case a primary test in the lane that can observe its risk. Use browser tests for rendering and interaction, Playwright system tests for outcomes that depend on the built site and its router, and server tests for real server or database behavior that needs no page.
+- Give each use case a primary test in the lane that can observe its risk. Use the repository lane for behavior a component can establish on its own, browser tests for rendering and interaction, Playwright system tests for outcomes that depend on the built site and its router, and server tests for real server or database behavior that needs no page.
 - Add a second test only for a distinct risk. Run a regression test with the bug present and confirm it fails for the expected reason.
 - Run `mise run test` again after fixing failures.
 - Use the real rites in tests and inject only the storage or reply fault the case exercises. Keep server and Playwright runs isolated in separate test databases.
@@ -100,7 +101,7 @@ See [Project Buddy test practices](project-practices-tests.md) for product test 
 ## Site production
 
 - Production needs exclusive access to its Neon database. Use separate database access for Preview and Development. Keep test data out of production. Keep Claude available during smoke tests.
-- Run `mise run deploy` to release. The workflow builds, shows the upgrade page, puts the new build live behind it, applies pending migrations and reopens the site after smoke checks pass.
+- Run `mise run deploy` to release. The workflow builds, shows the upgrade page, puts the new build live behind it, applies pending migrations, and verifies the applied migration history. The site reopens after the schema and smoke checks pass. A retry checks the database even when the candidate already owns the production domain.
 
 ### Production maintenance setup
 

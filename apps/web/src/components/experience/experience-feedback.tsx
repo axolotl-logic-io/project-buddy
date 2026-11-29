@@ -13,6 +13,7 @@ import {
 import { Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { UserId } from "@/ids.ts";
+import { experienceSound, playSound } from "@/sounds/sound-effects.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 
 interface ExperienceSnapshot {
@@ -32,6 +33,7 @@ const ExperienceContext = createContext<
 
 // Keep the previous total in the shared site layout so replacing a route's header
 // preserves the baseline. The first total for each account sets that baseline.
+// A gain shows its amount and plays its experience sound.
 function ExperienceFeedback({
   children,
 }: {
@@ -50,6 +52,7 @@ function ExperienceFeedback({
       const amount = snapshot.total - before.total;
       if (amount > 0) {
         setGain({ total: snapshot.total, amount });
+        playSound(experienceSound(before.total, snapshot.total));
       } else if (amount < 0) {
         setGain(undefined);
       }

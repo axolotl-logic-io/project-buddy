@@ -14,9 +14,11 @@ import { commands, type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { AccountLinks, PageHeader } from "@/components/page-header.tsx";
+import { QuickAdd } from "@/components/quick-add.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
+import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
@@ -103,20 +105,37 @@ function stayOnThisPage(event: MouseEvent): void {
   event.preventDefault();
 }
 
-const SIGNED_IN_PANEL: JSX.Element = <SitePanel links={<AccountLinks />} />;
+function signedInPanel(): JSX.Element {
+  return (
+    <SitePanel
+      links={
+        <AccountLinks
+          quickAdd={
+            <QuickAdd
+              loadAction={listQuickAddQuests}
+              saveAction={saveQuickAdd}
+            />
+          }
+        />
+      }
+    />
+  );
+}
 
 function renderSignedIn(): ReturnType<typeof render> {
-  return render(<PageHeader panel={SIGNED_IN_PANEL} />);
+  return render(<PageHeader panel={signedInPanel()} />);
 }
 
 // The page under the header, in signedInFrame.
 const PAGE_TEXT = "The page";
+// How far beside the panel, in pixels, a click lands.
+const BESIDE = 20;
 
 // The signed-in header over a page, as the root layout renders them.
 function signedInFrame(): JSX.Element {
   return (
     <>
-      <PageHeader panel={<SitePanel links={<AccountLinks />} />} />
+      <PageHeader panel={signedInPanel()} />
       <main>
         <p>{PAGE_TEXT}</p>
       </main>
@@ -352,13 +371,30 @@ describe("the site panel", () => {
     });
   }
 
-  test("on a wide screen, following its link to another page keeps it docked until that page shows", {
+  test("on a wide screen, the breadcrumbs keep the room of a panel closed by its link until that page shows", {
     tags: ["navigation-context"],
   }, async () => {
     await setViewport(LAPTOP_VIEWPORT);
     usePathname.mockReturnValue("/grimoire");
-    const screen = await render(signedInFrame());
+    function framed(label: string): JSX.Element {
+      return (
+        <PageHeader
+          panel={signedInPanel()}
+          trail={<TrailBand items={[{ label }]} />}
+        />
+      );
+    }
+    const screen = await render(framed(GRIMOIRE_COPY.heading));
     await openPanel();
+    // Where the breadcrumbs start, past the docked panel or not.
+    function trailStart(): string {
+      const trail = document.querySelector(".trail-content");
+      if (trail === null) {
+        return "";
+      }
+      return getComputedStyle(trail).marginInlineStart;
+    }
+    const docked = trailStart();
     globalThis.addEventListener("click", stayOnThisPage);
     try {
       await sitePanel()
@@ -367,15 +403,56 @@ describe("the site panel", () => {
     } finally {
       globalThis.removeEventListener("click", stayOnThisPage);
     }
-    // The page header stays put until the page changes with it.
-    await expect.element(sitePanel()).toBeVisible();
-
-    usePathname.mockReturnValue("/quests");
-    await screen.rerender(signedInFrame());
     await expect
       .element(panelButton())
       .toHaveAttribute("aria-expanded", "false");
+    expect(trailStart(), "the breadcrumbs stay put").toBe(docked);
+
+    usePathname.mockReturnValue("/quests");
+    await screen.rerender(framed(QUESTS_COPY.heading));
+    await expect.poll(trailStart).not.toBe(docked);
   });
+
+  for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
+    test(`following its link to another page closes it at once at ${viewport.width} px`, {
+      tags: ["navigation-context"],
+    }, async () => {
+      await setViewport(viewport);
+      usePathname.mockReturnValue("/grimoire");
+      await renderSignedIn();
+      await openPanel();
+      globalThis.addEventListener("click", stayOnThisPage);
+      try {
+        await sitePanel()
+          .getByRole("link", { name: QUESTS_COPY.headerLink })
+          .click();
+      } finally {
+        globalThis.removeEventListener("click", stayOnThisPage);
+      }
+
+      await expect
+        .element(panelButton())
+        .toHaveAttribute("aria-expanded", "false");
+    });
+
+    test(`a click beside it closes it at ${viewport.width} px`, {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await setViewport(viewport);
+      await renderSignedIn();
+      await openPanel();
+      const panel = sitePanel().element().getBoundingClientRect();
+      // The page lies under the drawer's backdrop, so the click is forced.
+      await userEvent.click(page.elementLocator(document.documentElement), {
+        force: true,
+        position: { x: panel.right + BESIDE, y: panel.top + BESIDE },
+      });
+
+      await expect
+        .element(panelButton())
+        .toHaveAttribute("aria-expanded", "false");
+    });
+  }
 
   test("leaves the page beside its drawer undimmed", {
     tags: ["visual-pointer"],
@@ -419,10 +496,6 @@ describe("the site panel", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       LAPTOP_VIEWPORT.width,
     );
-
-    // A click on the page leaves it open.
-    await page.getByText(PAGE_TEXT).click();
-    await expect.element(sitePanel()).toBeVisible();
   });
 
   test("offers a visitor the appearance choices and Credits", {
@@ -454,7 +527,7 @@ const QUESTS: Breadcrumb = { label: QUESTS_COPY.heading, href: "/quests" };
 // renders it.
 function bandedHeader(items: readonly Breadcrumb[]): JSX.Element {
   return (
-    <PageHeader panel={SIGNED_IN_PANEL} trail={<TrailBand items={items} />} />
+    <PageHeader panel={signedInPanel()} trail={<TrailBand items={items} />} />
   );
 }
 

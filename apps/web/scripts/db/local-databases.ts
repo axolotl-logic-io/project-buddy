@@ -1,10 +1,6 @@
 // Making, migrating, listing and dropping the local databases that
 // database-names.ts names. Each database made here records its owner in its
 // Postgres comment, so a prune can tell which ones a deleted branch left.
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 import { z } from "zod";
 import {
@@ -13,11 +9,9 @@ import {
   isLocalDatabaseName,
   type LocalDatabase,
 } from "./database-names.ts";
+import { applyMigrations } from "./migrations.ts";
+import { pinnedVersionProblem } from "./servers.ts";
 
-const MIGRATIONS_FOLDER = join(
-  resolve(dirname(fileURLToPath(import.meta.url)), "../.."),
-  "drizzle",
-);
 // The database a client connects to while it makes or drops another.
 const MAINTENANCE_DATABASE = "postgres";
 // Bound an unavailable server or a stuck statement.
@@ -46,7 +40,13 @@ function urlOn(database: LocalDatabase, name: string): string {
   return url.href;
 }
 
-// Runs work on the maintenance database of database's server.
+// A local server that isn't the pinned image of the Compose server on its
+// port. Its message holds no credentials, so callers may print it.
+class WrongServerError extends Error {}
+
+// Runs work on the maintenance database of database's server, refusing a
+// server that isn't the Compose image's version. The check rides on the
+// statement-timeout query each connection makes anyway.
 async function onServer<T>(
   database: LocalDatabase,
   work: (client: pg.Client) => Promise<T>,
@@ -57,7 +57,17 @@ async function onServer<T>(
   });
   await client.connect();
   try {
-    await client.query(`SET statement_timeout = ${OPERATION_TIMEOUT_MS}`);
+    const { rows } = await client.query<{ version: string }>(
+      "SELECT set_config('statement_timeout', $1, false), current_setting('server_version') AS version",
+      [String(OPERATION_TIMEOUT_MS)],
+    );
+    const problem = pinnedVersionProblem(
+      database.url,
+      rows.at(0)?.version ?? "unknown",
+    );
+    if (problem !== undefined) {
+      throw new WrongServerError(problem);
+    }
     return await work(client);
   } finally {
     await client.end();
@@ -88,14 +98,7 @@ async function databaseExists(database: LocalDatabase): Promise<boolean> {
 // Applies the checkout's migrations that the database doesn't have yet.
 async function migrateDatabase(database: LocalDatabase): Promise<void> {
   checkedName(database);
-  const pool = new pg.Pool({ connectionString: database.url, max: 1 });
-  try {
-    await migrate(drizzle({ client: pool }), {
-      migrationsFolder: MIGRATIONS_FOLDER,
-    });
-  } finally {
-    await pool.end();
-  }
+  await applyMigrations(database.url);
 }
 
 // Drops the database if it exists, closing its connections. Dropping one
@@ -109,7 +112,10 @@ async function dropDatabase(database: LocalDatabase): Promise<void> {
 
 // Drops the database if it exists and makes it afresh for this checkout,
 // with the checkout's migrations and no rows.
-async function resetDatabase(database: LocalDatabase): Promise<void> {
+async function resetDatabase(
+  database: LocalDatabase,
+  migrationsFolder?: string,
+): Promise<void> {
   const name = checkedName(database);
   const owner = JSON.stringify(checkoutOwner());
   await onServer(database, async (client) => {
@@ -119,7 +125,7 @@ async function resetDatabase(database: LocalDatabase): Promise<void> {
       `COMMENT ON DATABASE ${name} IS ${client.escapeLiteral(owner)}`,
     );
   });
-  await migrateDatabase(database);
+  await applyMigrations(database.url, migrationsFolder);
 }
 
 // The databases database-names.ts names on database's server, from any
@@ -151,4 +157,5 @@ export {
   migrateDatabase,
   resetDatabase,
   serverDatabases,
+  WrongServerError,
 };

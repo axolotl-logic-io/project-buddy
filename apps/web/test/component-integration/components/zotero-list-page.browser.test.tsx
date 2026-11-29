@@ -1,19 +1,22 @@
 // A Zotero Collection list's page in the browser, as use-cases/zotero.md
 // describes it: read-only Works Cited entries with their italics, a search,
-// shared checkmarks that wait for the owner's Sync, and why the collection
-// can't be reached. What each mark and sync saves is the server tests'
+// shared checkmarks that wait for the owner's Sync, an order of the quest's
+// own, and why the collection can't be reached. What each mark and sync saves is the server tests'
 // (test/component-integration/zotero/zotero-lists.server.test.ts).
 
+import type { JSX } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { LIST_ID } from "@/lists/list.ts";
+import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import { ZOTERO_NOTE_ID, ZOTERO_REFERENCE_ID } from "@/zotero/zotero.ts";
 import {
   markZoteroReferenceAction,
+  moveZoteroReferenceAction,
   saveZoteroNoteAction,
   syncZoteroListAction,
 } from "@/zotero/zotero-actions.ts";
@@ -22,11 +25,19 @@ import type {
   ZoteroReference,
   ZoteroReferenceNote,
 } from "@/zotero/zotero-list-store.ts";
+import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
 const QUEST_ID = questIdFixture();
 const LIST = LIST_ID.parse(crypto.randomUUID());
+const REORDER_HANDLE = /^Reorder/u;
+// The reorder tests' references in Works Cited order, with Carroll moved
+// up, and with Austen moved down.
+const WORKS_CITED_ORDER = /Austen.*Brontë.*Carroll/su;
+const CARROLL_FIRST = /Carroll.*Austen.*Brontë/su;
+const AUSTEN_SECOND = /Brontë.*Austen.*Carroll/su;
+const CARROLL_SECOND = /Austen.*Carroll.*Brontë/su;
 
 function reference(
   author: string,
@@ -101,6 +112,7 @@ function checkmark(of: ZoteroReference): ReturnType<typeof page.getByRole> {
 
 afterEach(() => {
   vi.mocked(markZoteroReferenceAction).mockReset();
+  vi.mocked(moveZoteroReferenceAction).mockReset();
   vi.mocked(saveZoteroNoteAction).mockReset();
   vi.mocked(syncZoteroListAction).mockReset();
 });
@@ -372,5 +384,107 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
     await expect
       .element(page.getByRole("button", { name: Notes.editFor("i") }))
       .not.toBeInTheDocument();
+  });
+});
+
+describe("use_case_reorder_zotero_references: the list's own order", () => {
+  const austen = reference("Austen, Jane", "Emma");
+  const bronte = reference("Brontë, Charlotte", "Jane Eyre");
+  const carroll = reference(
+    "Carroll, Lewis",
+    "Alice's Adventures in Wonderland",
+  );
+  const worksCited = [austen, bronte, carroll];
+  const references = page.getByRole("list", { name: "Reading" });
+  const handles = references.getByRole("button", { name: REORDER_HANDLE });
+
+  function shown(order: readonly ZoteroReference[]): JSX.Element {
+    return (
+      <ZoteroListPage
+        questId={QUEST_ID}
+        quest="Thesis"
+        back={`/quests/${QUEST_ID}`}
+        zotero={zoteroList({ references: order, pending: 0 })}
+        owner={false}
+      />
+    );
+  }
+
+  function handleOf(of: ZoteroReference): ReturnType<typeof page.getByRole> {
+    return page.getByRole("button", {
+      name: REORDER_COPY.reorder(plainText(of.entry)),
+    });
+  }
+
+  test("dragging a handle above another reference moves it there", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    const move = holdAction(vi.mocked(moveZoteroReferenceAction));
+    const view = await render(shown(worksCited));
+    await userEvent.dragAndDrop(
+      handleOf(carroll),
+      references.getByRole("listitem").filter({ hasText: "Austen" }),
+      { targetPosition: { x: 8, y: 2 } },
+    );
+
+    expect(await move.called).toEqual([QUEST_ID, LIST, carroll.id, austen.id]);
+    await expect.element(references).toMatchTextContent(CARROLL_FIRST);
+    await view.rerender(shown([carroll, austen, bronte]));
+    move.answer({ ok: true });
+    await expect
+      .element(page.getByText(REORDER_COPY.reordered))
+      .toBeInTheDocument();
+    await expect.element(references).toMatchTextContent(CARROLL_FIRST);
+    await expect.element(handleOf(carroll)).toHaveFocus();
+  });
+
+  test("the down arrow moves a reference and leaves focus on its handle", {
+    tags: ["keyboard-focus"],
+  }, async () => {
+    const move = holdAction(vi.mocked(moveZoteroReferenceAction));
+    const view = await render(shown(worksCited));
+    await handleOf(austen).element().focus();
+    await userEvent.keyboard("{ArrowDown}");
+
+    expect(await move.called).toEqual([QUEST_ID, LIST, austen.id, carroll.id]);
+    await expect.element(references).toMatchTextContent(AUSTEN_SECOND);
+    await expect.element(handleOf(austen)).toHaveFocus();
+    await view.rerender(shown([bronte, austen, carroll]));
+    move.answer({ ok: true });
+    await expect
+      .element(page.getByText(REORDER_COPY.reordered))
+      .toBeInTheDocument();
+    await expect.element(references).toMatchTextContent(AUSTEN_SECOND);
+    await expect.element(handleOf(austen)).toHaveFocus();
+  });
+
+  test("a refused move puts the reference back and shows why", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    const move = holdAction(vi.mocked(moveZoteroReferenceAction));
+    await render(shown(worksCited));
+    await handleOf(carroll).element().focus();
+    await userEvent.keyboard("{ArrowUp}");
+
+    await move.called;
+    await expect.element(references).toMatchTextContent(CARROLL_SECOND);
+    move.answer({ ok: false, message: COPY.moveMissing });
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent(COPY.moveMissing);
+    await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
+    await expect.element(handleOf(carroll)).toHaveFocus();
+  });
+
+  test("a search hides the handles", {
+    tags: ["product-outcome"],
+  }, async () => {
+    await render(shown(worksCited));
+    await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
+
+    await userEvent.fill(page.getByRole("searchbox"), "Br");
+    await expect.element(references.getByRole("listitem")).toHaveLength(1);
+    await expect.element(references.getByText("Jane Eyre")).toBeVisible();
+    await expect.element(handles).toHaveLength(0);
   });
 });

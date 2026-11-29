@@ -4,8 +4,8 @@
 import { expect, type Locator } from "@playwright/test";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 
 const RITE = "Garden rite";
@@ -44,8 +44,7 @@ test.describe("use_case_perform_rite", () => {
       const quest = await testData.quest("Garden");
       await testData.task(quest, "Order seeds");
       await testData.rite(RITE);
-      await logIn(page, account);
-      await page.goto(`/quests/${quest.id}`);
+      await logIn(page, account, `/quests/${quest.id}`);
       const candle = page.getByRole("button", {
         name: QUEST_OVERVIEW_COPY.performRiteOn("Tasks"),
       });

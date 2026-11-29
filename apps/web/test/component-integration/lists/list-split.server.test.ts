@@ -4,15 +4,18 @@
 
 import { expect, test } from "vitest";
 import { readExperience } from "@/experience/experience-store.ts";
-import { readListItems, writeListContents } from "@/lists/list-item-store.ts";
+import {
+  readListItemsNow,
+  writeListContents,
+} from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
-import { testData } from "../../support/test-database/data-test-kit.ts";
-import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addInvitee,
   addMember,
   addRemovedMember,
-} from "../quests/quest-members-test-kit.ts";
+} from "../../support/quests/quest-members-test-kit.ts";
+import { testData } from "../../support/test-database/data-test-kit.ts";
+import { testUser } from "../../support/test-database/user-test-kit.ts";
 
 test("use_case_split_list_item", async () => {
   const [owner, member, pending, removed] = await Promise.all([
@@ -41,7 +44,7 @@ test("use_case_split_list_item", async () => {
     },
     Promise.resolve(),
   );
-  const [mix, shop, bake] = await readListItems(owner.id, quest.id, listId);
+  const [mix, shop, bake] = await readListItemsNow(owner.id, quest.id, listId);
   if (mix === undefined || shop === undefined || bake === undefined) {
     throw new Error("Missing tasks");
   }
@@ -110,7 +113,7 @@ test("use_case_split_list_item: Undo keeps a part changed since", async () => {
     kind: "add",
     text: "Wash and dry",
   });
-  const [wash] = await readListItems(owner.id, quest.id, listId);
+  const [wash] = await readListItemsNow(owner.id, quest.id, listId);
   if (wash === undefined) {
     throw new Error("Missing task");
   }
@@ -139,6 +142,8 @@ test("use_case_split_list_item: Undo keeps a part changed since", async () => {
     ).result,
   ).toBe("unchanged");
   expect(
-    (await readListItems(owner.id, quest.id, listId)).map(({ text }) => text),
+    (await readListItemsNow(owner.id, quest.id, listId)).map(
+      ({ text }) => text,
+    ),
   ).toEqual(["Wash", "Dry"]);
 });

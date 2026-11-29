@@ -23,8 +23,8 @@ import {
   type PageName,
 } from "../audit/options.ts";
 import { auditPages, openSitePanel, seedPages } from "../audit/pages.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 
 // The largest shift allowed: a fraction of a pixel's move.
@@ -214,10 +214,7 @@ test.describe("use_case_content_stays_still", () => {
           tag: "@visual-pointer",
         }, async ({ page, account, testData }) => {
           const path = await seedAction(action, testData, account.id);
-          await logIn(page, account);
-          if (path !== "/") {
-            await page.goto(path);
-          }
+          await logIn(page, account, path);
           const { [action]: scenario } = ACTIONS;
           const { target, outcome } = await scenario.prepare(page);
           const addedTo = ADDS_TO[action]?.(page);
@@ -235,8 +232,7 @@ test.describe("use_case_content_stays_still", () => {
           const seed = await seedPages(testData);
           const { [name]: target } = auditPages(seed);
           const { from, panel, link } = target.change;
-          await logIn(page, account);
-          await page.goto(from);
+          await logIn(page, account, from);
           if (panel === true) {
             await openSitePanel(page);
             // The panel was opened to set up the link click. Wait for its

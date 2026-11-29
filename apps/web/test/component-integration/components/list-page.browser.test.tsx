@@ -4,7 +4,7 @@
 // What each change saves is the server tests'.
 
 import type { JSX } from "react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ListPage } from "@/components/list-page.tsx";
@@ -13,9 +13,10 @@ import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
-import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { REORDER_COPY } from "@/ui/copy/reorder.ts";
+import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { tabForward } from "../../support/keyboard-test-kit.ts";
 
@@ -101,10 +102,6 @@ function row(text: string): ReturnType<typeof page.getByRole> {
   return page.getByRole("listitem").filter({ hasText: text });
 }
 
-afterEach(() => {
-  vi.mocked(changeListItemAction).mockReset();
-});
-
 describe("use_case_quest_lists", () => {
   test("the page links back to the quest and shows done tasks under Done, open", {
     tags: ["navigation-context"],
@@ -147,7 +144,7 @@ describe("use_case_quest_lists", () => {
     await expect
       .element(
         page.getByRole("button", {
-          name: EDITABLE_LIST_COPY.reorder(PASSPORT),
+          name: REORDER_COPY.reorder(PASSPORT),
         }),
       )
       .toBeVisible();
@@ -161,7 +158,7 @@ describe("use_case_quest_lists", () => {
     await expect
       .element(
         page.getByRole("button", {
-          name: EDITABLE_LIST_COPY.reorder(PASSPORT),
+          name: REORDER_COPY.reorder(PASSPORT),
         }),
       )
       .not.toBeInTheDocument();
@@ -178,12 +175,10 @@ describe("use_case_quest_lists", () => {
   test("arrow keys reorder a list item and leave focus on its handle", {
     tags: ["keyboard-focus"],
   }, async () => {
-    const saved =
-      Promise.withResolvers<Awaited<ReturnType<typeof changeListItemAction>>>();
-    vi.mocked(changeListItemAction).mockReturnValue(saved.promise);
+    const place = holdAction(vi.mocked(changeListItemAction));
     const view = await render(shownList(ITEMS));
     const handle = page.getByRole("button", {
-      name: EDITABLE_LIST_COPY.reorder(PASSPORT),
+      name: REORDER_COPY.reorder(PASSPORT),
     });
     const handles = page
       .getByRole("list", { name: TASKS.name })
@@ -197,47 +192,40 @@ describe("use_case_quest_lists", () => {
     const ordered = [DENTIST, PASSPORT, INK].flatMap((text) =>
       ITEMS.filter((item) => item.text === text),
     );
-    const announcement = page.getByText(EDITABLE_LIST_COPY.reordered);
-    await expect
-      .poll(() => vi.mocked(changeListItemAction).mock.lastCall)
-      .toEqual([
-        {
-          questId: QUEST_ID,
-          listId: TASKS.id,
-          change: { kind: "place", id: rowId(PASSPORT), before: undefined },
-        },
-      ]);
+    const announcement = page.getByText(REORDER_COPY.reordered);
+    expect(await place.called).toEqual([
+      {
+        questId: QUEST_ID,
+        listId: TASKS.id,
+        change: { kind: "place", id: rowId(PASSPORT), before: undefined },
+      },
+    ]);
     await view.rerender(shownList(ordered));
-    saved.resolve({ kind: "saved" });
+    place.answer({ kind: "saved" });
     await expect.element(announcement).toBeInTheDocument();
     await expect
       .element(handles.first())
-      .toHaveAccessibleName(EDITABLE_LIST_COPY.reorder(DENTIST));
+      .toHaveAccessibleName(REORDER_COPY.reorder(DENTIST));
     await expect.element(handle).toHaveFocus();
   });
 
   test("Enter adds the text as a new task and empties the box", {
     tags: ["product-outcome"],
   }, async () => {
-    vi.mocked(changeListItemAction).mockResolvedValue({
-      kind: "saved",
-      undoVersion: TASKS.version + 1,
-    });
+    const add = holdAction(vi.mocked(changeListItemAction));
     await renderPage();
     await searchBox().fill("Call the bank");
     await userEvent.keyboard("{Enter}");
 
-    await expect
-      .poll(() => vi.mocked(changeListItemAction).mock.calls)
-      .toEqual([
-        [
-          {
-            questId: QUEST_ID,
-            listId: TASKS.id,
-            change: { kind: "add", text: "Call the bank" },
-          },
-        ],
-      ]);
+    expect(await add.called).toEqual([
+      {
+        questId: QUEST_ID,
+        listId: TASKS.id,
+        change: { kind: "add", text: "Call the bank" },
+      },
+    ]);
+    expect(changeListItemAction).toHaveBeenCalledOnce();
+    add.answer({ kind: "saved", undoVersion: TASKS.version + 1 });
     await expect.element(searchBox()).toHaveValue("");
     await expect
       .element(

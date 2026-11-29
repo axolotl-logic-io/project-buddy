@@ -2,9 +2,9 @@ import { expect } from "@playwright/test";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
-import { test } from "./fixtures.ts";
+import { test } from "../support/playwright/fixtures.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
-import { waitForHydrated } from "./page-helpers.ts";
+import { settled, waitForHydrated } from "./page-helpers.ts";
 
 const SIGNUP_REQUEST = /\/signup(?:\?|$)/u;
 
@@ -22,6 +22,10 @@ test("use_case_change_auth_page", { tag: "@feedback-recovery" }, async ({
     async ({ requested, release }) => {
       await page.goto("/login");
       await waitForHydrated(signUp);
+      // The sign-in header streams and hydrates on its own, after the rest of
+      // the page. Until it has, the band is its loading stand-in, which is
+      // busy already, so the page settles before it changes.
+      await settled(page);
       await signUp.click({ noWaitAfter: true });
       await requested;
       await expect(signInIntro).toBeVisible();

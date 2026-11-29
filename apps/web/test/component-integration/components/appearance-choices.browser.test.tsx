@@ -362,12 +362,15 @@ describe("use_case_choose_theme", () => {
       const texture = material(THEME_COPY.modes[mode]);
       await decodePaint(getComputedStyle(texture).backgroundImage);
       const { selector } = page.elementLocator(texture);
-      const uncovered = await commands.materialPixels(selector);
+      const [uncovered] = await commands.materialPixels([selector]);
       await radio.hover();
       await expect
         .element(page.getByRole("tooltip", { name: THEME_COPY.modes[mode] }))
         .toBeVisible();
-      const covered = await commands.materialPixels(selector);
+      const [covered] = await commands.materialPixels([selector]);
+      if (uncovered === undefined || covered === undefined) {
+        throw new Error("The swatch disappeared while showing its tooltip");
+      }
       const change = materialChange(uncovered, covered);
       expect(
         change.largest,
@@ -407,14 +410,10 @@ describe("use_case_choose_theme", () => {
       const selectors = materials.map(
         (texture) => page.elementLocator(texture).selector,
       );
-      const before = await Promise.all(
-        selectors.map((selector) => commands.materialPixels(selector)),
-      );
+      const before = await commands.materialPixels(selectors);
       await choose(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
       await userEvent.keyboard("{Escape}");
-      const after = await Promise.all(
-        selectors.map((selector) => commands.materialPixels(selector)),
-      );
+      const after = await commands.materialPixels(selectors);
       for (const [index, swatchMode] of THEME_MODES.entries()) {
         const previous = before[index];
         const next = after[index];

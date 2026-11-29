@@ -4,42 +4,70 @@ import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { ReportExperienceTotal } from "@/components/experience/experience-feedback.tsx";
 import { AccountLinks, PageHeader } from "@/components/page-header.tsx";
 import { Trail } from "@/components/pending-page.tsx";
+import { QuickAdd } from "@/components/quick-add.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
+import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { SignedInVisits } from "@/visits/signed-in-visits.tsx";
 
-// Attach the page trail and the site panel for the current session.
+interface HeaderAccount {
+  readonly links: JSX.Element | null;
+  readonly feedback: JSX.Element;
+}
+
+async function readHeaderAccount(): Promise<HeaderAccount> {
+  const user = await currentUser();
+  if (user === undefined) {
+    return { links: null, feedback: <ReportExperienceTotal /> };
+  }
+  const experience = await readExperience(user.id);
+  return {
+    links: (
+      <AccountLinks
+        quickAdd={
+          <QuickAdd loadAction={listQuickAddQuests} saveAction={saveQuickAdd} />
+        }
+      />
+    ),
+    feedback: (
+      <>
+        <ReportExperienceTotal
+          snapshot={{ user: user.id, total: experience.experience }}
+        />
+        <SignedInVisits account={user.id} key={user.id} />
+      </>
+    ),
+  };
+}
+
+// Attach the page trail and the Site panel for the current session.
 async function SignedInHeader({
   breadcrumbs,
 }: {
   readonly breadcrumbs?: readonly Breadcrumb[];
 } = {}): Promise<JSX.Element> {
-  const user = await currentUser();
+  const { links, feedback } = await readHeaderAccount();
   let trail: ReactNode;
   if (breadcrumbs !== undefined) {
     trail = <Trail items={breadcrumbs} />;
   }
-  if (user === undefined) {
-    return (
-      <>
-        <PageHeader trail={trail} />
-        <ReportExperienceTotal />
-      </>
-    );
-  }
-  const experience = await readExperience(user.id);
   return (
     <>
-      <PageHeader
-        panel={<SitePanel links={<AccountLinks />} />}
-        trail={trail}
-      />
-      <ReportExperienceTotal
-        snapshot={{ user: user.id, total: experience.experience }}
-      />
-      <SignedInVisits key={user.id} />
+      <PageHeader panel={<SitePanel links={links} />} trail={trail} />
+      {feedback}
     </>
   );
 }
 
-export { SignedInHeader };
+// The sign-in App Shell can show without waiting for the account read.
+async function SignInHeaderAccount(): Promise<JSX.Element> {
+  const { links, feedback } = await readHeaderAccount();
+  return (
+    <>
+      {links}
+      {feedback}
+    </>
+  );
+}
+
+export { SignedInHeader, SignInHeaderAccount };

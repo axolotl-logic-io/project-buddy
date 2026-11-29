@@ -13,6 +13,7 @@ import { releaseMaintenance } from "@/release-maintenance.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
 import { APPEARANCE_PREFERENCE_PATH } from "@/themes/theme-choice.ts";
 import { TIMER_PATH } from "@/timer/schedule.ts";
+import { VISIT_REPORT_PATH } from "@/visits/visit-report.ts";
 
 // This entry point keeps the access gate on the Edge ahead of page rendering.
 
@@ -58,7 +59,12 @@ export async function middleware(request: NextRequest): Promise<Response> {
   if (pathname === COMPLETE_PAGE_PATH && request.method === "GET") {
     return completePageResponse(request);
   }
-  if (pathname === APPEARANCE_PREFERENCE_PATH) {
+  // These routes read the session themselves. A visit report without one
+  // is answered as unrecorded, not refused.
+  if (
+    pathname === APPEARANCE_PREFERENCE_PATH ||
+    pathname === VISIT_REPORT_PATH
+  ) {
     return NextResponse.next();
   }
   if (isPublicPath(pathname)) {
@@ -87,9 +93,10 @@ export async function middleware(request: NextRequest): Promise<Response> {
 // Files the proxy never sees, which anyone may fetch: Next's assets, the
 // favicon, and the installed app assets, which browsers fetch without the
 // session cookie: the manifest and the icons. Paper textures are public too,
-// including on sign-in.
+// including on sign-in, and so are the sound effects, which a signed-out
+// timer plays, and the licences that Credits links to.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|icons/|textures/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|icons/|textures/|sounds/|licenses/).*)",
   ],
 };

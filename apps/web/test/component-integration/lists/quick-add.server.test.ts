@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { QUEST_ID } from "@/ids.ts";
 import { LIST_ID } from "@/lists/list.ts";
-import { readListItems } from "@/lists/list-item-store.ts";
+import { readListItemsNow } from "@/lists/list-item-store.ts";
 import { readLists, saveList } from "@/lists/list-store.ts";
 import { QUICK_ADD_MAX_LENGTH } from "@/lists/quick-add.ts";
 import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
@@ -9,9 +9,9 @@ import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { createQuest } from "@/quests/store.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { addMember } from "../quests/quest-members-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 
 test("use_case_quick_add", async () => {
@@ -38,12 +38,12 @@ test("use_case_quick_add", async () => {
     text: QUICK_ADD_COPY.tooLongForList,
   });
   expect(
-    await readListItems(owner.id, questId, LIST_ID.parse(second.id)),
+    await readListItemsNow(owner.id, questId, LIST_ID.parse(second.id)),
   ).toMatchObject([
     { text: "First thought", taskNumber: null, createdAt: expect.any(Date) },
   ]);
   expect(
-    await readListItems(owner.id, questId, LIST_ID.parse(first.id)),
+    await readListItemsNow(owner.id, questId, LIST_ID.parse(first.id)),
   ).toMatchObject([{ text: "Fire", taskNumber: 1 }]);
 });
 
@@ -97,7 +97,7 @@ test("use_case_quick_add: Completed and Abandoned quests aren't offered or saved
       listId: list.id,
       text: "Too late",
     });
-    return [result, await readListItems(owner.id, closed.id, list.id)];
+    return [result, await readListItemsNow(owner.id, closed.id, list.id)];
   }
   const refused = [
     { kind: "problem", text: QUICK_ADD_COPY.listUnavailable },
@@ -131,13 +131,13 @@ test("use_case_quick_add: empty or over-long text is refused with its reason", a
       text: "a".repeat(QUICK_ADD_MAX_LENGTH + 1),
     }),
   ).toEqual({ kind: "problem", text: QUICK_ADD_COPY.problem("too-long") });
-  expect(await readListItems(owner.id, quest.id, listId)).toEqual([]);
+  expect(await readListItemsNow(owner.id, quest.id, listId)).toEqual([]);
 
   const longest = "a".repeat(QUICK_ADD_MAX_LENGTH);
   expect(await saveQuickAdd({ ...target, text: `  ${longest}  ` })).toEqual({
     kind: "saved",
   });
-  expect(await readListItems(owner.id, quest.id, listId)).toMatchObject([
+  expect(await readListItemsNow(owner.id, quest.id, listId)).toMatchObject([
     { text: longest },
   ]);
 });
@@ -156,7 +156,7 @@ test("use_case_quick_add: a member is offered the shared quest and saves to it",
   expect(
     await saveQuickAdd({ questId: quest.id, listId, text: "Buy glaze" }),
   ).toEqual({ kind: "saved" });
-  expect(await readListItems(owner.id, quest.id, listId)).toMatchObject([
+  expect(await readListItemsNow(owner.id, quest.id, listId)).toMatchObject([
     { text: "Buy glaze" },
   ]);
 });

@@ -8,8 +8,8 @@ import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 import { fillWhenReady, waitForHydrated } from "./page-helpers.ts";
 
@@ -18,15 +18,13 @@ const TASKS_SECTION_LINK = /^Tasks /u;
 
 test("use_case_join_quest_by_link", { tag: "@product-outcome" }, async ({
   account,
-  browser,
+  newDevice,
   otherAccount,
-  otherClientAddress,
   page,
   testData,
 }) => {
   const quest = await testData.quest("Shared garden");
-  await logIn(page, account);
-  await page.goto(`/quests/${quest.id}?section=members`);
+  await logIn(page, account, `/quests/${quest.id}?section=members`);
   await fillWhenReady(
     page.getByRole("textbox", { name: QUEST_MEMBERS_COPY.emailLabel }),
     otherAccount.email,
@@ -35,28 +33,23 @@ test("use_case_join_quest_by_link", { tag: "@product-outcome" }, async ({
     .getByRole("button", { name: QUEST_MEMBERS_COPY.invite, exact: true })
     .click();
   const [email] = await waitForEmailsTo(otherAccount.email, 1);
-  const invitee = await browser.newContext();
-  await invitee.setExtraHTTPHeaders({ "x-forwarded-for": otherClientAddress });
-  try {
-    const joinedPage = await invitee.newPage();
-    await joinedPage.goto(signInLinkIn(email));
-    const accept = joinedPage.getByRole("button", {
-      name: LINK_PAGE_COPY.continue,
-    });
-    await waitForHydrated(accept);
-    await accept.click();
-    await expect(joinedPage).toHaveURL(`/quests/${quest.id}`);
-    const heading = joinedPage.getByRole("heading", {
-      name: quest.name,
-      level: 1,
-      exact: true,
-    });
-    await expect(heading).toBeVisible();
-    await joinedPage.reload();
-    await expect(heading).toBeVisible();
-  } finally {
-    await invitee.close();
-  }
+  const invitee = await newDevice();
+  const joinedPage = await invitee.newPage();
+  await joinedPage.goto(signInLinkIn(email));
+  const accept = joinedPage.getByRole("button", {
+    name: LINK_PAGE_COPY.continue,
+  });
+  await waitForHydrated(accept);
+  await accept.click();
+  await expect(joinedPage).toHaveURL(`/quests/${quest.id}`);
+  const heading = joinedPage.getByRole("heading", {
+    name: quest.name,
+    level: 1,
+    exact: true,
+  });
+  await expect(heading).toBeVisible();
+  await joinedPage.reload();
+  await expect(heading).toBeVisible();
 });
 
 test("use_case_send_message", { tag: "@product-outcome" }, async ({
@@ -67,8 +60,7 @@ test("use_case_send_message", { tag: "@product-outcome" }, async ({
   const quest = await testData.quest("Garden");
   const rite = await testData.rite("Garden rite");
   const message = "Order sunflower seeds";
-  await logIn(page, account);
-  await page.goto(`/quests/${quest.id}`);
+  await logIn(page, account, `/quests/${quest.id}`);
   const perform = page.getByRole("button", {
     name: QUEST_OVERVIEW_COPY.performRiteOn("Tasks"),
   });
@@ -116,8 +108,7 @@ test("use_case_quick_add", { tag: "@product-outcome" }, async ({
     type: "quick-note",
   });
   const note = "Sketch the blue bowl";
-  await logIn(page, account);
-  await page.goto(`/quests/${quest.id}`);
+  await logIn(page, account, `/quests/${quest.id}`);
   const panel = page.getByRole("button", { name: SITE_PANEL_COPY.title });
   await waitForHydrated(panel);
   await panel.click();
@@ -155,8 +146,7 @@ test("use_case_quest_lists", { tag: "@product-outcome" }, async ({
   const quest = await testData.quest("Travel");
   const task = await testData.task(quest, "Renew the passport");
   await saveList(account.id, quest.id, { name: "Errands", type: "task" });
-  await logIn(page, account);
-  await page.goto(`/quests/${quest.id}`);
+  await logIn(page, account, `/quests/${quest.id}`);
   await page.getByRole("link", { name: TASKS_SECTION_LINK }).click();
   // The overview shows the same Tasks list and row, so the list page must
   // have replaced it before the row's menu opens, or the menu goes with it.

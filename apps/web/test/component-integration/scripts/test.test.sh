@@ -2,7 +2,8 @@
 # The test run (scripts/test.sh) against a fake mise: which tasks it runs,
 # how it reports them, and the rerun commands it collects. The fake fails the
 # tasks named in FAIL_TASKS; a failing test:browser prints a RERUN line, as
-# the Vitest failure reporter does.
+# the Vitest failure reporter does, and test:system prints TIME lines, as its
+# web server and Playwright reporter do.
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 script="$(cd -- "$here/../../../scripts" && pwd)/test.sh"
@@ -13,7 +14,12 @@ cat > "$work/bin/mise" <<'FAKE'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$CALLS"
 task="${3#//apps/web:}"
+printf '%s %s\n' "$task" "${PB_USE_CASE_LANE-}" >> "$LANES"
 echo "output of $task"
+if [[ "$task" == test:system ]]; then
+  echo '[WebServer] TIME: built the site in 40s'
+  echo 'TIME: 9 tests ran in 50.0s'
+fi
 for failing in $FAIL_TASKS; do
   if [[ "$task" == "$failing" ]]; then
     if [[ "$task" == test:browser ]]; then
@@ -24,13 +30,14 @@ for failing in $FAIL_TASKS; do
 done
 FAKE
 chmod +x "$work/bin/mise"
-export PATH="$work/bin:$PATH" CALLS="$work/calls"
+export PATH="$work/bin:$PATH" CALLS="$work/calls" LANES="$work/lanes"
 
 die() { echo "FAIL: $*" >&2; exit 1; }
 contains() { grep -Fq -- "$2" "$1" || die "$1 must contain: $2"; }
 not_contains() { if grep -Fq -- "$2" "$1"; then die "$1 must not contain: $2"; fi; }
 test_run() {
   : > "$CALLS"
+  : > "$LANES"
   FAIL_TASKS="$1" bash "$script" > "$work/output" 2>&1
 }
 
@@ -42,7 +49,15 @@ for task in test:doctor test:scripts test:repository test:server \
   contains "$CALLS" "run --skip-deps //apps/web:$task"
   contains "$work/output" "PASS $task"
 done
+for lane in repository server browser system; do
+  contains "$LANES" "test:$lane $lane"
+done
 [[ "$(wc -l < "$CALLS")" -eq 7 ]] || die 'Each stage must run exactly once'
+# A stage's TIME lines follow its result, the web server's among them.
+grep -A2 '^PASS test:system (' "$work/output" > "$work/system-times"
+contains "$work/system-times" '  built the site in 40s'
+contains "$work/system-times" '  9 tests ran in 50.0s'
+not_contains "$work/output" 'TIME:'
 not_contains "$work/output" 'output of'
 not_contains "$work/output" 'Rerun'
 

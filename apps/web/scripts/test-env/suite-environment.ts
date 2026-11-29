@@ -4,28 +4,51 @@
 // DATABASE_URL or a real email setting never reaches a test.
 //
 // Each suite has a database of its own (scripts/db/database-names.ts), so
-// the two run at once, and an outbox of its own.
+// the two run at once. Each run's outbox stays outside runner-managed output.
+// Both talk to the run's fake Zotero (test/support/zotero/fake-zotero.ts) as
+// the client it knows.
 import process from "node:process";
+import { fakeZoteroClientEnvironment } from "../../test/support/zotero/fake-zotero-client.ts";
 import { localDatabase } from "../db/database-names.ts";
 
 type Suite = "server" | "system";
+type SuiteEnvironment = Record<
+  "DATABASE_URL" | "EMAIL_TRANSPORT" | "EMAIL_OUTBOX_DIR" | "SESSION_SECRET",
+  string
+>;
 
 // Signs the tests' session cookies only; nothing outside a test trusts it.
 const TEST_SESSION_SECRET = "test-only-session-secret-not-for-any-real-site";
 
-function suiteEnvironment(suite: Suite): Record<string, string> {
+function suiteEnvironment(
+  suite: Suite,
+  runId: string = crypto.randomUUID(),
+): SuiteEnvironment {
   return {
     DATABASE_URL: localDatabase(suite).url,
     EMAIL_TRANSPORT: "outbox",
-    EMAIL_OUTBOX_DIR: `test-results/email-outbox/${suite}`,
+    EMAIL_OUTBOX_DIR: `test-email-outbox/${suite}/${runId}`,
     SESSION_SECRET: TEST_SESSION_SECRET,
+    ...fakeZoteroClientEnvironment(),
   };
 }
 
 // Applies suite's settings to this process, and so to the processes it
 // starts, such as Playwright's workers and web server.
-function applySuiteEnvironment(suite: Suite): void {
-  Object.assign(process.env, suiteEnvironment(suite));
+function applySuiteEnvironment(suite: Suite, runId: string): void {
+  Object.assign(process.env, suiteEnvironment(suite, runId));
+}
+
+// Playwright reloads the config in forked workers. They write to the
+// runner's directory, while a new runner always claims a new directory.
+function playwrightRunId(): string {
+  const { BUDDY_PLAYWRIGHT_RUN_ID: inherited } = process.env;
+  if (process.send !== undefined && inherited?.startsWith(`${process.ppid}-`)) {
+    return inherited;
+  }
+  const id = `${process.pid}-${crypto.randomUUID()}`;
+  Object.assign(process.env, { BUDDY_PLAYWRIGHT_RUN_ID: id });
+  return id;
 }
 
 // Throws unless this process has one suite's settings, so no test runs
@@ -44,4 +67,9 @@ function checkSuiteEnvironment(): void {
 }
 
 export type { Suite };
-export { applySuiteEnvironment, checkSuiteEnvironment, suiteEnvironment };
+export {
+  applySuiteEnvironment,
+  checkSuiteEnvironment,
+  playwrightRunId,
+  suiteEnvironment,
+};

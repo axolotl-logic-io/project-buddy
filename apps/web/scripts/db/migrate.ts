@@ -8,23 +8,16 @@
 // `mise run doctor` reads migrationState.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
-import pg from "pg";
 import { type LocalDatabase, localDatabase } from "./database-names.ts";
 import {
   databaseExists,
   migrateDatabase,
   resetDatabase,
+  WrongServerError,
 } from "./local-databases.ts";
-
-const MIGRATIONS_FOLDER = join(
-  resolve(dirname(fileURLToPath(import.meta.url)), "../.."),
-  "drizzle",
-);
-const CONNECTION_TIMEOUT_MS = 3000;
-const UNDEFINED_TABLE = "42P01";
+import { appliedMigrations, MIGRATIONS_FOLDER } from "./migrations.ts";
 
 type MigrationState = "current" | "pending" | "diverged";
 
@@ -33,49 +26,25 @@ type MigrationState = "current" | "pending" | "diverged";
 async function migrationState(
   database: LocalDatabase,
 ): Promise<MigrationState> {
-  const client = new pg.Client({
-    connectionString: database.url,
-    connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
-  });
-  await client.connect();
-  try {
-    await client.query("SET statement_timeout = 3000");
-    await client.query("BEGIN READ ONLY");
-    let applied: Set<string>;
-    try {
-      const { rows } = await client.query<{ hash: string }>(
-        "SELECT hash FROM drizzle.__drizzle_migrations",
-      );
-      applied = new Set(rows.map(({ hash }) => hash));
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        "code" in error &&
-        error.code === UNDEFINED_TABLE
-      ) {
-        return "pending";
-      }
-      throw error;
-    }
-    const known = new Set(
-      readdirSync(MIGRATIONS_FOLDER)
-        .filter((file) => file.endsWith(".sql"))
-        .map((file) =>
-          createHash("sha256")
-            .update(readFileSync(join(MIGRATIONS_FOLDER, file)))
-            .digest("hex"),
-        ),
-    );
-    if ([...applied].some((hash) => !known.has(hash))) {
-      return "diverged";
-    }
-    if ([...known].some((hash) => !applied.has(hash))) {
-      return "pending";
-    }
-    return "current";
-  } finally {
-    await client.end();
+  const applied = new Set(
+    (await appliedMigrations(database.url)).map(({ hash }) => hash),
+  );
+  const known = new Set(
+    readdirSync(MIGRATIONS_FOLDER)
+      .filter((file) => file.endsWith(".sql"))
+      .map((file) =>
+        createHash("sha256")
+          .update(readFileSync(join(MIGRATIONS_FOLDER, file)))
+          .digest("hex"),
+      ),
+  );
+  if ([...applied].some((hash) => !known.has(hash))) {
+    return "diverged";
   }
+  if ([...known].some((hash) => !applied.has(hash))) {
+    return "pending";
+  }
+  return "current";
 }
 
 // Brings the database to the checkout's migrations, and says whether that
@@ -108,11 +77,15 @@ if (import.meta.main) {
     } else {
       console.log(`${database.name} has this checkout's migrations.`);
     }
-  } catch {
-    // The error may hold connection details, so it isn't printed.
-    console.error(
-      "The development database is unavailable or its migrations failed: run mise run doctor, and check Docker.",
-    );
+  } catch (error) {
+    if (error instanceof WrongServerError) {
+      console.error(error.message);
+    } else {
+      // The error may hold connection details, so it isn't printed.
+      console.error(
+        "The development database is unavailable or its migrations failed: run mise run doctor, and check Docker.",
+      );
+    }
     process.exitCode = 1;
   }
 }

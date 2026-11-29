@@ -8,9 +8,12 @@
 import { expect, type Page } from "@playwright/test";
 import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
-import { emailsTo } from "../support/email/outbox-files.ts";
-import { test } from "./fixtures.ts";
-import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import {
+  signInLinkIn,
+  waitForEmailsTo,
+  waitForOutboxEntriesTo,
+} from "./outbox.ts";
 import {
   askForSignInLink,
   continueSignIn,
@@ -44,7 +47,6 @@ async function connectFrom(page: Page, clientAddress: string): Promise<void> {
 test("use_case_too_many_sign_in_requests", { tag: "@product-outcome" }, async ({
   account,
   clientAddress,
-  otherAccount,
   otherClientAddress,
   page,
 }) => {
@@ -54,12 +56,16 @@ test("use_case_too_many_sign_in_requests", { tag: "@product-outcome" }, async ({
 
     await askForSignInLink(page, account.email);
     await expect(formStatus(page)).toHaveText(LOGIN_COPY.checkEmail);
-    // An email asked for later, which arrives after any more for account.
-    await askForSignInLink(page, otherAccount.email);
-    await waitForEmailsTo(otherAccount.email, 1);
-    expect(await emailsTo(account.email)).toHaveLength(
-      PER_ADDRESS_AND_CONNECTION,
+    // The refused request's work after the response has finished, and it
+    // withheld the email.
+    const entries = await waitForOutboxEntriesTo(
+      account.email,
+      PER_ADDRESS_AND_CONNECTION + 1,
     );
+    expect(entries.map((entry) => entry.kind)).toEqual([
+      ...Array.from({ length: PER_ADDRESS_AND_CONNECTION }, () => "email"),
+      "withheld",
+    ]);
   });
 
   await test.step("from another connection, an email to that address is still sent", async () => {

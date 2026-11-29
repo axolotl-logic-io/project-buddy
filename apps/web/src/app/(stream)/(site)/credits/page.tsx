@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 // A navigation here shows the page at once, from its App Shell.
 export const instant = true;
 
-// Public attribution for adapted content and place icons, on a panel as the
-// not-found and error pages are.
+// Public attribution for adapted content, place icons and sound effects, on
+// a panel as the not-found and error pages are.
 export default function CreditsPage(): JSX.Element {
   return (
     <div className="page-column">
@@ -30,6 +30,27 @@ export default function CreditsPage(): JSX.Element {
               rel="license"
             >
               {CREDITS_COPY.iconLicense}
+            </Link>,
+          )}
+        </p>
+        <p>
+          {CREDITS_COPY.soundCredit(
+            <a
+              className="text-link"
+              href="https://opengameart.org/content/512-sound-effects-8-bit-style"
+              key="collection"
+            >
+              {CREDITS_COPY.soundCollection}
+            </a>,
+            CREDITS_COPY.soundAuthor,
+            <Link
+              className="text-link"
+              href="/licenses/retro-sound-effects.txt"
+              key="cc0"
+              prefetch={false}
+              rel="license"
+            >
+              {CREDITS_COPY.soundLicense}
             </Link>,
           )}
         </p>

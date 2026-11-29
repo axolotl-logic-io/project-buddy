@@ -36,7 +36,7 @@ function deliverPage(request: NextRequest): NextResponse {
   const headers = new Headers(request.headers);
   headers.set(PAGE_ADDRESS_HEADER, `${pathname}${search}`);
   if (request.cookies.get(COMPLETE_PAGE_COOKIE)?.value === "true") {
-    const destination = request.nextUrl.clone();
+    const destination = new URL(request.url);
     destination.pathname = COMPLETE_ROUTE_PREFIX;
     if (pathname !== "/") {
       destination.pathname += pathname;

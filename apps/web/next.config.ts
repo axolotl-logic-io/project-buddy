@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+import { isSystemTestBuild } from "./src/env.ts";
+
+const NEXT_CACHE_WRAPPER =
+  /next\/dist\/(?:esm\/)?server\/use-cache\/use-cache-wrapper\.js$/u;
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -19,6 +24,12 @@ const nextConfig: NextConfig = {
   },
   turbopack: {
     rules: {
+      "use-cache-wrapper.js": {
+        condition: {
+          all: ["foreign", { path: NEXT_CACHE_WRAPPER }],
+        },
+        loaders: ["./scripts/dependencies/patch-next-cache.mts"],
+      },
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
@@ -27,4 +38,25 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// The build the system tests run against skips Next's type check, which the
+// required CI lint job runs (`mise run lint`: `next typegen`, then
+// `tsc --noEmit` over the same files and more), and writes no server source
+// maps, which `next start` doesn't read. What it serves is the production
+// build's.
+if (isSystemTestBuild()) {
+  nextConfig.typescript = { ignoreBuildErrors: true };
+  nextConfig.experimental = {
+    ...nextConfig.experimental,
+    turbopackSourceMaps: false,
+  };
+}
+
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_DEVELOPMENT_SERVER) {
+    // Keep the bind address in request.url and in complete page rewrites.
+    // Next's normalization changes loopback IPs to localhost, which the
+    // router then treats as a different origin and proxies through middleware.
+    return { ...nextConfig, skipProxyUrlNormalize: true };
+  }
+  return nextConfig;
+}
