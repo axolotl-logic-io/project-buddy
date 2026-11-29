@@ -188,6 +188,25 @@ const ZOTERO_COPY = {
     count: (count: number): string => plural(count, "reference", "references"),
     more: (count: number, list: string): string => `${count} more in ${list}`,
   },
+  // The Filter menu beside the search on a Zotero Collection list's page,
+  // and what it hides.
+  filters: {
+    open: "Filter",
+    // The Filter button's name, with how many filters are on.
+    openWith: (on: number): string => {
+      if (on === 0) {
+        return "Filter";
+      }
+      return `Filter, ${on} on`;
+    },
+    label: "Filter references",
+    hideChecked: "Hide checked",
+    withNotes: "Only with notes",
+    clear: "Clear filters",
+    hidden: (hidden: number, of: number): string =>
+      `${hidden} of ${plural(of, "reference", "references")} hidden by filters.`,
+    noMatch: "No references match these filters.",
+  },
   // Notes on references: Zotero child notes, shown beside their entries.
   notes: {
     works: "Works Cited",

@@ -94,7 +94,7 @@ Permission a user grants Project Buddy through [Zotero's OAuth authorization flo
 
 ### Zotero Collection list
 
-A list linked to one collection from the connected Zotero account. The quest owner chooses the collection from their personal library when they set up the list, and chooses **Create and sync** to import it. Each imported reference is a read-only list item displayed as a Modern Language Association (MLA) Works Cited entry. The list's search box filters references. The references start in Works Cited order, and the quest owner and quest members can reorder them; everyone in the quest shares the order, which stays in Project Buddy. The list takes no new list items and stays out of Quick Add, moves and performances. Zotero supplies the reference text and determines which references belong to the list.
+A list linked to one collection from the connected Zotero account. The quest owner chooses the collection from their personal library when they set up the list, and chooses **Create and sync** to import it. Each imported reference is a read-only list item displayed as a Modern Language Association (MLA) Works Cited entry. The list's search box and its Filter menu narrow the references: the menu can hide checked references or show only the ones with notes, for the person viewing the page alone. [Filter references use case](../apps/web/use-cases/zotero.md#use_case_filter_zotero_references) The references start in Works Cited order, and the quest owner and quest members can reorder them; everyone in the quest shares the order, which stays in Project Buddy. The list takes no new list items and stays out of Quick Add, moves and performances. Zotero supplies the reference text and determines which references belong to the list.
 
 ### Zotero sync
 

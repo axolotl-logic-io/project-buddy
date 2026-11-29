@@ -7,6 +7,7 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_choose_sounds",
     "use_case_choose_theme",
     "use_case_experience_feedback",
+    "use_case_filter_zotero_references",
     "use_case_find_quest",
     "use_case_follow_latest_messages",
     "use_case_grimoire_page",

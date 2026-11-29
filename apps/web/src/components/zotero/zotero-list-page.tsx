@@ -18,11 +18,13 @@ import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
+import { NO_FILTERS, type ReferenceFilters } from "@/zotero/reference-view.ts";
 import {
   connectZoteroAction,
   syncZoteroListAction,
 } from "@/zotero/zotero-actions.ts";
 import type { ZoteroList } from "@/zotero/zotero-list-store.ts";
+import { ZoteroFilterMenu } from "./zotero-filters.tsx";
 import { ZoteroListSettings } from "./zotero-list-settings.tsx";
 import { ZoteroReferences } from "./zotero-references.tsx";
 
@@ -193,8 +195,8 @@ function ListNotices({
 
 // A Zotero Collection list on its own page: a link back to the quest, the
 // list's name and size, and for the quest's owner its settings and Sync;
-// then the last sync, a search field and the references in Works Cited
-// order.
+// then the last sync, a search field with the Filter menu, and the
+// references in the list's order.
 function ZoteroListPage({
   questId,
   quest,
@@ -214,6 +216,8 @@ function ZoteroListPage({
   const searchId = useId();
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<ReferenceFilters>(NO_FILTERS);
+  const clearFilters = useCallback((): void => setFilters(NO_FILTERS), []);
   const toggleSettings = useCallback(
     (): void => setSettingsOpen((shown) => !shown),
     [],
@@ -230,6 +234,11 @@ function ZoteroListPage({
   } else if (zotero.checkmarksShown) {
     checkmarks = "shown";
   }
+  // Hide checked waits while the list shows no checkmarks.
+  const inEffect: ReferenceFilters = {
+    ...filters,
+    hideChecked: filters.hideChecked && checkmarks !== "hidden",
+  };
   return (
     <div className="page-workspace quest-folio zotero-list-page list-page">
       <header className="list-page-top">
@@ -288,6 +297,11 @@ function ZoteroListPage({
           value={search}
           onChange={changeSearch}
         />
+        <ZoteroFilterMenu
+          filters={inEffect}
+          checkable={checkmarks !== "hidden"}
+          onChange={setFilters}
+        />
       </div>
       {zotero.references.length === 0 && (
         <p className="list-page-empty">{COPY.empty}</p>
@@ -300,6 +314,8 @@ function ZoteroListPage({
         checkmarks={checkmarks}
         notesOpen={zotero.unavailable === undefined}
         search={search}
+        filters={inEffect}
+        onClearFilters={clearFilters}
       />
     </div>
   );

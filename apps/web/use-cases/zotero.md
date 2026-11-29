@@ -25,12 +25,13 @@ The quest owner imports a Zotero collection as a list.
   - The owner selects one collection in the New list dialog.
   - Optional: they turn on **Checkable** and name a checkmark tag. When the connection can't change the library, they choose to connect again and approve changes in Zotero first.
   - They choose **Create and sync**.
-- **Outcome:** the list appears on Overview with the collection's name, after the quest's other lists. Its List page shows one read-only MLA Works Cited entry for each work directly in that collection, with the work's notes beside it, as `use_case_note_zotero_reference` describes; attachments and works only in subcollections stay out. Entries start in Works Cited order, which skips opening quotation marks and articles, until someone in the quest reorders them, as `use_case_reorder_zotero_references` describes. They keep their italics and wrap across lines. A subcollection can be chosen for a list of its own, and an empty collection makes an empty list. The search box filters the references, and each reference opens its item in Zotero. The list can't take new list items, and it stays out of Quick Add, the add box's lists, moves and performances. In a shared quest, the dialog says that everyone in the quest can see the references and checkmarks and mark them. It also says that a checkmark tag applies to the item everywhere in Zotero. A checkable list starts with the checkmarks Zotero already holds as that tag. When the import fails, the dialog keeps the selection and shows the reason, and the owner can try again.
+- **Outcome:** the list appears on Overview with the collection's name, after the quest's other lists. Its List page shows one read-only MLA Works Cited entry for each work directly in that collection, with the work's notes beside it, as `use_case_note_zotero_reference` describes; attachments and works only in subcollections stay out. Entries start in Works Cited order, which skips opening quotation marks and articles, until someone in the quest reorders them, as `use_case_reorder_zotero_references` describes. They keep their italics and wrap across lines. A subcollection can be chosen for a list of its own, and an empty collection makes an empty list. The search box and the Filter menu narrow the references, as `use_case_filter_zotero_references` describes, and each reference opens its item in Zotero. The list can't take new list items, and it stays out of Quick Add, the add box's lists, moves and performances. In a shared quest, the dialog says that everyone in the quest can see the references and checkmarks and mark them. It also says that a checkmark tag applies to the item everywhere in Zotero. A checkable list starts with the checkmarks Zotero already holds as that tag. When the import fails, the dialog keeps the selection and shows the reason, and the owner can try again.
 - **Next:**
   - `use_case_sync_zotero_collection_list`: refresh the list.
   - `use_case_check_zotero_reference`: change a checkmark.
   - `use_case_note_zotero_reference`: add or edit a note.
   - `use_case_reorder_zotero_references`: put the references in an order of your own.
+  - `use_case_filter_zotero_references`: hide checked references, or show only the ones with notes.
 
 ## use_case_sync_zotero_collection_list
 
@@ -73,7 +74,18 @@ The quest owner or a quest member puts the references of a Zotero Collection lis
 - **Prerequisites:** `use_case_create_zotero_collection_list`.
 - **Steps:**
   - The user drags a reference's handle to a new place, or focuses the handle and uses the up and down arrow keys.
-- **Outcome:** the reference moves at once, and focus stays on its handle. Mouse, pen and touch all drag the handle. The handles stay in view, and they go while a search narrows the list. Everyone in the quest sees the same order, after a reload too. The order stays in Project Buddy: a Zotero collection has no order of its own, so a sync sends nothing to Zotero for it, and each later sync keeps it, as `use_case_sync_zotero_collection_list` describes. A refused move puts the reference back and shows the reason. Moves earn no experience. Other users can't see or reorder the list.
+- **Outcome:** the reference moves at once, and focus stays on its handle. Mouse, pen and touch all drag the handle. The handles stay in view, and they go while a search or a filter narrows the list. Everyone in the quest sees the same order, after a reload too. The order stays in Project Buddy: a Zotero collection has no order of its own, so a sync sends nothing to Zotero for it, and each later sync keeps it, as `use_case_sync_zotero_collection_list` describes. A refused move puts the reference back and shows the reason. Moves earn no experience. Other users can't see or reorder the list.
+
+## use_case_filter_zotero_references
+
+The quest owner or a quest member narrows a Zotero Collection list to the references they want to work on, such as the unchecked ones with notes.
+
+- **Prerequisites:** `use_case_create_zotero_collection_list`.
+- **Steps:**
+  - The user chooses **Filter** beside the list's search box.
+  - In the menu, they turn on **Hide checked**, **Only with notes**, or both.
+  - Optional: they choose **Clear filters** to turn every filter off.
+- **Outcome:** **Hide checked** hides every reference the page shows as checked, and **Only with notes** shows only the references with at least one note. A waiting checkmark change or note counts the same as a synced one, so a reference checked while **Hide checked** is on leaves the view at once. The filters combine with each other and with the search. While any filter is on, the **Filter** button shows how many are on, and while they hide references, the page says how many, such as "3 of 4 references hidden by filters", with **Clear filters**. When no reference is left, the list says so. **Hide checked** appears only while the list shows checkmarks. The reorder handles go while a filter is on. The filters change only this user's view of this page: other people in the quest and Zotero see no change, and the filters reset when the user leaves the page. The search box and the **Filter** button share one row at any width, and the menu works with the keyboard, touch and a screen reader.
 
 ## use_case_change_zotero_checkmark_tag
 
