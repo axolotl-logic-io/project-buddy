@@ -2,14 +2,19 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { recordVisitAction } from "@/visits/record-visit-action.ts";
+import type { UserId } from "@/ids.ts";
+import { noteAddedDay } from "@/visits/added-days.ts";
+import { reportVisit } from "@/visits/visit-report.ts";
 
 // Mounted only in the signed-in header, keyed by account. A visible page
 // entry, navigation, tab return or foreground interaction qualifies. There
 // is no timer: leaving an idle page open cannot manufacture visiting days.
 // The date here only suppresses duplicate traffic; the server dates and
 // deduplicates every report. Failed reports can retry on the next event.
-function SignedInVisits(): null {
+// The report leaves the page free to hydrate while it waits. A date a
+// report adds is noted for the page, so a total on it counts today
+// (added-days.ts); the page is not fetched again.
+function SignedInVisits({ account }: { readonly account: UserId }): null {
   const pathname = usePathname();
   const reportedRef = useRef<string | undefined>(undefined);
   const pendingRef = useRef(false);
@@ -33,9 +38,12 @@ function SignedInVisits(): null {
       }
       pendingRef.current = true;
       try {
-        const result = await recordVisitAction();
-        if (result !== "unavailable") {
+        const answer = await reportVisit();
+        if (answer.outcome !== "unrecorded") {
           reportedRef.current = date;
+        }
+        if (answer.outcome === "added") {
+          noteAddedDay(account, answer.day);
         }
       } finally {
         pendingRef.current = false;
@@ -57,7 +65,7 @@ function SignedInVisits(): null {
       window.removeEventListener("focus", visit);
       window.removeEventListener("pageshow", visit);
     };
-  }, [pathname]);
+  }, [account, pathname]);
 
   return null;
 }

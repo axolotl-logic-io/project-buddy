@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { usePagePending } from "@/components/pending-page-context.ts";
+import { useSettling } from "@/components/use-hydrated.ts";
 import { subscribeToPageChanges } from "@/instrumentation-client.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 
@@ -45,6 +46,8 @@ function PageChangeBand({
   readonly loading: boolean | undefined;
 }): JSX.Element {
   const bandRef = useRef<HTMLElement>(null);
+  // The header's measurements are on the page once it has hydrated.
+  const settling = useSettling();
 
   // Message jumps clear the pinned header, and the panel controls match
   // the breadcrumb row even when the page title wraps.
@@ -101,6 +104,7 @@ function PageChangeBand({
       aria-label={SITE_COPY.breadcrumbs}
       className="trail-band"
       data-loading={animating}
+      data-settling={settling}
       ref={bandRef}
     >
       {children}

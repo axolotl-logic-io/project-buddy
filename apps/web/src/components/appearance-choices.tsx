@@ -7,6 +7,7 @@ import {
   useEffect,
   useId,
 } from "react";
+import { useSettling } from "@/components/use-hydrated.ts";
 import { chooseMode } from "@/themes/choose-theme.ts";
 import { THEME_SWATCHES } from "@/themes/theme-choice.ts";
 import { useThemeChoice } from "@/themes/use-theme-choice.ts";
@@ -64,10 +65,12 @@ export function AppearanceChoices({
   }
   useEffect(listenForTooltipEscape, []);
   const choice = useThemeChoice();
+  // The saved theme and mode are chosen once hydrated.
+  const settling = useSettling();
   const modeGroupId = useId();
 
   return (
-    <fieldset className={groupClass}>
+    <fieldset className={groupClass} data-settling={settling}>
       <legend className="panel-label">{THEME_COPY.modeLabel}</legend>
       <div className="panel-modes">
         {THEME_SWATCHES.map(({ mode, attributes }) => (

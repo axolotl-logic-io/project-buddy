@@ -15,6 +15,7 @@ import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
+import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 
@@ -232,7 +233,10 @@ describe("use_case_daily_streaks", () => {
     );
     await expect.element(note).toBeVisible();
     const text = row(STRETCH).getByRole("button", {
-      name: LISTS_COPY.editListItem(LIST.type),
+      name: EDITABLE_LIST_COPY.edit(
+        LISTS_COPY.editListItem(LIST.type),
+        STRETCH,
+      ),
     });
     expect(note.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
       text.element().getBoundingClientRect().bottom,

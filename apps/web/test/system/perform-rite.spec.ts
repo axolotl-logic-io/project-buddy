@@ -44,8 +44,7 @@ test.describe("use_case_perform_rite", () => {
       const quest = await testData.quest("Garden");
       await testData.task(quest, "Order seeds");
       await testData.rite(RITE);
-      await logIn(page, account);
-      await page.goto(`/quests/${quest.id}`);
+      await logIn(page, account, `/quests/${quest.id}`);
       const candle = page.getByRole("button", {
         name: QUEST_OVERVIEW_COPY.performRiteOn("Tasks"),
       });

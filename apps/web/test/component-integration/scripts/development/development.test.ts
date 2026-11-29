@@ -1,7 +1,8 @@
-// `mise run setup` and `mise run doctor`, run from a copy of their scripts
-// with fake docker, npm and mise, so nothing is installed or started.
+// The development commands, run from a copy of their scripts with fake
+// tools, so nothing is installed or started.
 import {
   execFile,
+  execFileSync,
   type SpawnSyncOptionsWithStringEncoding,
   spawn,
   spawnSync,
@@ -29,6 +30,7 @@ const SECRET_MODE = 0o600;
 const FILE_MODE_RANGE = 0o1000;
 const EXECUTABLE = 0o755;
 const SESSION_SETTING = /SESSION_SECRET=\S+/u;
+const DEVELOPMENT_URL = /open http:\/\/localhost:(?<port>2\d{4})\./u;
 // Each fake tool logs its command line to `commands` in its working folder.
 const LOGGING_TOOL =
   '#!/bin/sh\nprintf "%s %s\\n" "$(basename "$0")" "$*" >> commands\n';
@@ -83,12 +85,29 @@ beforeEach(() => {
   cpSync(resolve("scripts/development"), join(web, "scripts/development"), {
     recursive: true,
   });
-  for (const task of ["setup", "doctor"]) {
+  cpSync(resolve("scripts/db"), join(web, "scripts/db"), { recursive: true });
+  for (const task of ["setup", "doctor", "dev"]) {
     cpSync(resolve(`scripts/${task}.ts`), join(web, `scripts/${task}.ts`));
   }
-  for (const name of ["docker", "npm", "mise"]) {
+  for (const name of ["docker", "npm", "mise", "next"]) {
     tool(name, LOGGING_TOOL);
   }
+  const options = commandOptions();
+  execFileSync("git", ["init", "--quiet"], options);
+  execFileSync(
+    "git",
+    [
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.test",
+      "commit",
+      "--quiet",
+      "--allow-empty",
+      "--message=start",
+    ],
+    options,
+  );
 });
 
 afterEach(() => {
@@ -108,6 +127,22 @@ describe("mise run setup", () => {
       "mise run //apps/web:db:migrate",
       "mise run //apps/web:browsers:install",
     ]);
+  });
+
+  test("advertises the port used by the development server", () => {
+    const setup = run("setup");
+    expect(setup.status).toBe(0);
+    const { port } = DEVELOPMENT_URL.exec(String(setup.stdout))?.groups ?? {};
+    expect(port).toBeDefined();
+    const dev = spawnSync(
+      process.execPath,
+      ["scripts/dev.ts", "--hostname", "localhost"],
+      { ...commandOptions(), cwd: web },
+    );
+    expect(dev.status).toBe(0);
+    expect(logged(web)).toContain(
+      `next dev --port ${port} --hostname localhost`,
+    );
   });
 
   test("adds local sign-in settings once and keeps them on repeat runs", () => {

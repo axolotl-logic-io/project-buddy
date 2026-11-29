@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { questOpenTo } from "@/accounts/owner-scope.ts";
+import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { inTransaction, type Transaction } from "@/db/client.ts";
 import { expireReads } from "@/db/read-cache.ts";
 import { quests } from "@/db/tables/quests.ts";
@@ -67,6 +68,9 @@ async function changeQuestStatus(
 ): Promise<StatusChange | undefined> {
   const changed = await withAppErrors("change quest status", () =>
     inTransaction(async (tx) => {
+      if (!(await lockAccountForWrite(tx, user))) {
+        return;
+      }
       const quest = await lockedQuest(tx, user, change.questId);
       if (
         quest === undefined ||

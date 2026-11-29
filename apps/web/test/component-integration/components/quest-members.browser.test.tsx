@@ -15,6 +15,7 @@ import { THEME_MODES } from "@/themes/themes.ts";
 import { PENDING_COPY, QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { animationsSettled } from "../../support/animations-test-kit.ts";
+import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
 import { tabForward } from "../../support/keyboard-test-kit.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
@@ -82,7 +83,6 @@ const answer =
   >();
 
 beforeEach(() => {
-  vi.clearAllMocks();
   invite.mockResolvedValue({ kind: "saved" });
   remove.mockResolvedValue({ kind: "saved" });
 });
@@ -394,13 +394,12 @@ describe("member management inside a drawer", () => {
     });
     await animationsDone();
     expect(hitAtMiddle(confirm.element())).toBe(confirm.element());
+    const leaving = holdAction(remove);
     await confirm.click();
-    await vi.waitFor(() =>
-      expect(remove).toHaveBeenCalledWith({
-        questId: QUEST_ID,
-        person: MEMBER.id,
-      }),
-    );
+    expect(await leaving.called).toEqual([
+      { questId: QUEST_ID, person: MEMBER.id },
+    ]);
+    leaving.answer({ kind: "saved" });
   });
 
   test("at 1280 px the sidebar is no drawer, and Remove still asks first", {

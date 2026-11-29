@@ -4,8 +4,10 @@ import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { ReportExperienceTotal } from "@/components/experience/experience-feedback.tsx";
 import { AccountLinks, PageHeader } from "@/components/page-header.tsx";
 import { Trail } from "@/components/pending-page.tsx";
+import { QuickAdd } from "@/components/quick-add.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
+import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { SignedInVisits } from "@/visits/signed-in-visits.tsx";
 
 // Attach the page trail and the site panel for the current session.
@@ -31,13 +33,26 @@ async function SignedInHeader({
   return (
     <>
       <PageHeader
-        panel={<SitePanel links={<AccountLinks />} />}
+        panel={
+          <SitePanel
+            links={
+              <AccountLinks
+                quickAdd={
+                  <QuickAdd
+                    loadAction={listQuickAddQuests}
+                    saveAction={saveQuickAdd}
+                  />
+                }
+              />
+            }
+          />
+        }
         trail={trail}
       />
       <ReportExperienceTotal
         snapshot={{ user: user.id, total: experience.experience }}
       />
-      <SignedInVisits key={user.id} />
+      <SignedInVisits account={user.id} key={user.id} />
     </>
   );
 }

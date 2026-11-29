@@ -2,7 +2,7 @@
 // Zotero (test/support/zotero/fake-zotero.ts): connecting through OAuth,
 // importing a collection, syncing it, marking its references, changing its
 // checkmark tag and recovering it, with who in a quest may do what.
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import { GET as zoteroCallback } from "@/app/api/zotero/callback/route.ts";
 import { readExperience } from "@/experience/experience-store.ts";
@@ -60,11 +60,11 @@ import {
   addMember,
   addRemovedMember,
 } from "../quests/quest-members-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 import {
   requestWithSession,
   signIn,
 } from "../test-database/session-test-kit.ts";
-import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
 import {
   bookBib,
   connectZotero,
@@ -74,9 +74,6 @@ import {
   zoteroListOf,
   zoteroQuest,
 } from "./zotero-test-kit.ts";
-
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
 
 const SITE = "http://localhost:3494";
 const READ = "read";
@@ -113,8 +110,11 @@ function mark(
   );
 }
 
-function sync(quest: ZoteroQuest): ReturnType<typeof syncZoteroList> {
-  return syncZoteroList(quest.owner.id, quest.questId, quest.listId);
+function sync(
+  quest: ZoteroQuest,
+  now?: () => Date,
+): ReturnType<typeof syncZoteroList> {
+  return syncZoteroList(quest.owner.id, quest.questId, quest.listId, now);
 }
 
 // The tags of the item as the fake Zotero holds it.
@@ -365,7 +365,14 @@ describe("Zotero Collection list access", () => {
     const where = { questId: quest.questId, listId: quest.listId };
     const emma = referenceBy(await zoteroListOf(owner, quest), "Austen");
 
-    expect(await mark(member, quest, emma.id, true)).toBe("saved");
+    expect(
+      await writeExpiresRead(
+        () => zoteroListOf(owner, quest),
+        async () => {
+          expect(await mark(member, quest, emma.id, true)).toBe("saved");
+        },
+      ),
+    ).toBe(true);
     const seen = await zoteroListOf(owner, quest);
     expect(referenceBy(seen, "Austen").pending).toBe(true);
     expect(
@@ -441,11 +448,17 @@ describe("Zotero Collection list access", () => {
 describe("use_case_sync_zotero_collection_list", () => {
   test("a sync picks up additions, edits, removals and renames", async () => {
     const owner = await testUser();
-    const quest = await zoteroQuest(owner, { items: THREE_BOOKS });
+    const importedAt = new Date("2026-11-20T09:00:00Z");
+    const syncedAt = new Date("2026-11-20T10:00:00Z");
+    const quest = await zoteroQuest(owner, {
+      items: THREE_BOOKS,
+      now: () => importedAt,
+    });
     const origin = fakeZoteroOrigin();
     const { zoteroUserId } = quest.account;
     const [zola, austen, morrison] = quest.itemKeys;
     const before = await zoteroListOf(owner, quest);
+    expect(before.syncedAt).toEqual(importedAt);
     const emma = referenceBy(before, "Austen");
 
     await addZoteroItem(origin, zoteroUserId, {
@@ -469,7 +482,7 @@ describe("use_case_sync_zotero_collection_list", () => {
       quest.collectionKey,
       "Reading list",
     );
-    expect(await sync(quest)).toBe("synced");
+    expect(await sync(quest, () => syncedAt)).toBe("synced");
 
     const after = await zoteroListOf(owner, quest);
     expect(entriesOf(after)).toEqual([
@@ -491,9 +504,7 @@ describe("use_case_sync_zotero_collection_list", () => {
       skipped: [],
       waiting: 0,
     });
-    expect(after.syncedAt.getTime()).toBeGreaterThanOrEqual(
-      before.syncedAt.getTime(),
-    );
+    expect(after.syncedAt).toEqual(syncedAt);
     expect(zola).toBeDefined();
 
     // A custom name stays through later renames.
@@ -938,7 +949,7 @@ describe("use_case_recover_zotero_collection_list", () => {
   });
 
   test("disconnecting, another account or a deleted collection make the list unavailable", async () => {
-    const owner = await testUser();
+    const [owner, member] = await Promise.all([testUser(), testUser()]);
     const quest = await zoteroQuest(owner, {
       items: [{ bib: bookBib("Austen, Jane", "Emma") }],
       tag: READ,
@@ -946,9 +957,17 @@ describe("use_case_recover_zotero_collection_list", () => {
     const origin = fakeZoteroOrigin();
     const emma = referenceBy(await zoteroListOf(owner, quest), "Austen");
     await mark(owner, quest, emma.id, true);
+    await addMember(owner, quest.questId, member);
 
-    await disconnectZotero(owner.id);
-    expect((await zoteroListOf(owner, quest)).unavailable).toBe("access-ended");
+    expect(
+      await writeExpiresRead(
+        () => zoteroListOf(member, quest),
+        () => disconnectZotero(owner.id),
+      ),
+    ).toBe(true);
+    expect((await zoteroListOf(member, quest)).unavailable).toBe(
+      "access-ended",
+    );
     expect(await sync(quest)).toBe("access-ended");
 
     await connectZotero(owner, await zoteroAccount(), true);

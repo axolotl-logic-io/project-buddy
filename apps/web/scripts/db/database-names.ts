@@ -1,4 +1,4 @@
-// This checkout's local databases, and the site port its system tests use.
+// This checkout's local databases and site ports.
 // Each name is made from the branch checked out and the repository's git
 // directory, so every branch of every clone on a machine has its own
 // databases without extra configuration. A detached HEAD gets databases of
@@ -42,8 +42,9 @@ const EDGE_UNDERSCORES = /^_+|_+$/gu;
 const SLUG_LENGTH = 24;
 const MAX_NAME_LENGTH = 63;
 const KEY_LENGTH = 8;
-// System test site ports: 30000-39999, clear of the development site's 3000.
-const FIRST_SITE_PORT = 30_000;
+// Development and system tests use separate ranges.
+const FIRST_DEVELOPMENT_PORT = 20_000;
+const FIRST_SYSTEM_TEST_PORT = 30_000;
 const SITE_PORTS = 10_000;
 // The only names this module makes, so the only ones a reset may drop: a
 // role's database, or a scratch database beside it.
@@ -77,16 +78,20 @@ function checkoutOwner(): DatabaseOwner {
   return checkout;
 }
 
+function checkoutKey(repository: string, place: string): string {
+  return createHash("sha256")
+    .update(`${repository}\0${place}`)
+    .digest("hex")
+    .slice(0, KEY_LENGTH);
+}
+
 // A short hash of the owner: the same for the same branch of a repository.
 function ownerKey(owner: DatabaseOwner): string {
   let place = owner.worktree;
   if (owner.branch !== null) {
     place = `refs/heads/${owner.branch}`;
   }
-  return createHash("sha256")
-    .update(`${owner.repository}\0${place}`)
-    .digest("hex")
-    .slice(0, KEY_LENGTH);
+  return checkoutKey(owner.repository, place);
 }
 
 function slug(owner: DatabaseOwner): string {
@@ -114,10 +119,19 @@ function localDatabase(
   return { name, url: url.href };
 }
 
+// The development server keeps its port when a checkout switches branches.
+function developmentPort(): number {
+  const { repository, worktree } = checkoutOwner();
+  return (
+    FIRST_DEVELOPMENT_PORT +
+    (Number.parseInt(checkoutKey(repository, worktree), 16) % SITE_PORTS)
+  );
+}
+
 // The port the system tests serve the built site on.
 function systemTestPort(): number {
   return (
-    FIRST_SITE_PORT +
+    FIRST_SYSTEM_TEST_PORT +
     (Number.parseInt(ownerKey(checkoutOwner()), 16) % SITE_PORTS)
   );
 }
@@ -139,6 +153,7 @@ function isLocalDatabaseName(name: string): boolean {
 export type { DatabaseOwner, DatabaseRole, LocalDatabase };
 export {
   checkoutOwner,
+  developmentPort,
   isLocalDatabaseName,
   localDatabase,
   scratchDatabase,

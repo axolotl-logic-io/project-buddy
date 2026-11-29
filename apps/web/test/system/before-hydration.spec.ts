@@ -1,0 +1,47 @@
+// A page shows its server's HTML before its scripts arrive. A control that
+// works only through its handlers must refuse input until they do, so the
+// user never loses a click. Each test holds the scripts until it has
+// checked the page in between.
+
+import { expect } from "@playwright/test";
+import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
+import { test } from "./fixtures.ts";
+import { logIn } from "./log-in.ts";
+
+// The site's scripts, but not its stylesheets, which hold the page's own
+// inline scripts back.
+const SCRIPT_CHUNK = /\/_next\/static\/chunks\/[^?]+\.js(?:\?|$)/u;
+
+test.describe("use_case_new_quest", () => {
+  test("New quest refuses a click until the page can open its dialog, then opens it", {
+    tag: ["@feedback-recovery", "@webkit"],
+  }, async ({ account, page }) => {
+    await logIn(page, account);
+    const scripts = Promise.withResolvers<void>();
+    // Routing turns off the browser's cache, so the page asks for every
+    // script again.
+    await page.route(SCRIPT_CHUNK, async (route) => {
+      await scripts.promise;
+      await route.fallback();
+    });
+    try {
+      // The held scripts hold the load event too.
+      await page.goto("/quests", { waitUntil: "commit" });
+      const open = page.getByRole("button", {
+        name: NEW_QUEST_COPY.open,
+        exact: true,
+      });
+      await expect(open).toBeDisabled();
+
+      const opened = open.click();
+      scripts.resolve();
+      await opened;
+      await expect(
+        page.getByRole("dialog", { name: NEW_QUEST_COPY.title }),
+      ).toBeVisible();
+    } finally {
+      scripts.resolve();
+      await page.unrouteAll({ behavior: "wait" });
+    }
+  });
+});

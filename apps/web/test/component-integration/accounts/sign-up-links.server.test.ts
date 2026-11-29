@@ -19,6 +19,7 @@ import { users } from "@/db/tables/users.ts";
 import type { UserId } from "@/ids.ts";
 import { LIFE_NAME, listQuests } from "@/quests/store.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
+import { emailsTo } from "../../support/email/outbox-files.ts";
 import {
   createTestAccount,
   testUser,
@@ -27,12 +28,10 @@ import { afterTasksDone } from "../test-database/after-test-kit.ts";
 import {
   continueSignIn,
   emailedLoginToken,
-  type SendEmail,
+  emailLinkToken,
+  emailSentTo,
 } from "../test-database/sign-in-link-test-kit.ts";
 
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
-const SIGN_IN_LINK = /https?:\/\/\S+\/login\/link\?token=[\w-]+/u;
 const TOKEN_LENGTH = 43;
 const LIFETIME_MS = 1_800_000;
 const MABEL = { name: "Mabel", timeZone: "UTC" };
@@ -51,22 +50,18 @@ async function livesOf(user: UserId): Promise<string[]> {
   return quests.filter(({ life }) => life).map(({ name }) => name);
 }
 
-function emailedToken(): string {
-  const [message] = sent.sendEmail.mock.lastCall ?? [];
-  const [link = ""] = SIGN_IN_LINK.exec(message?.text ?? "") ?? [];
-  return new URL(link).searchParams.get("token") ?? "";
-}
-
 async function request(email: string): Promise<string> {
-  await requestSignInLink({
-    email,
-    requestHeaders: new Headers({
-      origin: ORIGIN,
-      "x-forwarded-for": email.trim().toLowerCase(),
+  const address = email.trim().toLowerCase();
+  const message = await emailSentTo(address, () =>
+    requestSignInLink({
+      email,
+      requestHeaders: new Headers({
+        origin: ORIGIN,
+        "x-forwarded-for": address,
+      }),
     }),
-  });
-  await afterTasksDone();
-  return emailedToken();
+  );
+  return emailLinkToken(message);
 }
 
 afterEach(async () => {
@@ -85,7 +80,6 @@ afterEach(async () => {
       ),
     );
   }
-  sent.sendEmail.mockReset();
 });
 
 test("public verification creates one ordinary account only after confirmation", async () => {
@@ -167,8 +161,10 @@ test("verification returns the same account if it was created before confirmatio
 
 test("signing out everywhere revokes pending verification for that account", async () => {
   const user = await testUser();
-  await sendSignUpLink(user.email, ORIGIN);
-  const token = emailedToken();
+  const message = await emailSentTo(user.email, () =>
+    sendSignUpLink(user.email, ORIGIN),
+  );
+  const token = emailLinkToken(message);
   await endEverySession(user.id);
   expect(await confirmSignUp(token, new Date(), MABEL)).toBeUndefined();
 });
@@ -178,7 +174,7 @@ test("sign-up requests share the public email request limits", async () => {
   await request(email);
   await request(email);
   await request(email);
-  sent.sendEmail.mockClear();
+  const sent = await emailsTo(email);
   await requestSignInLink({
     email,
     requestHeaders: new Headers({
@@ -187,7 +183,7 @@ test("sign-up requests share the public email request limits", async () => {
     }),
   });
   await afterTasksDone();
-  expect(sent.sendEmail).not.toHaveBeenCalled();
+  expect(await emailsTo(email)).toEqual(sent);
   expect(await findUserByEmail(email)).toBeUndefined();
 });
 
@@ -249,11 +245,11 @@ test("use_case_life signing up or in makes one Life, before any page reads it", 
     throw new Error("No verified account was created");
   }
   expect(await livesOf(user.id)).toEqual([LIFE_NAME]);
-  await continueSignIn(await emailedLoginToken(user, sent.sendEmail));
+  await continueSignIn(await emailedLoginToken(user));
   expect(await livesOf(user.id)).toEqual([LIFE_NAME]);
 
   const earlier = await testUser();
   expect(await livesOf(earlier.id)).toEqual([]);
-  await continueSignIn(await emailedLoginToken(earlier, sent.sendEmail));
+  await continueSignIn(await emailedLoginToken(earlier));
   expect(await livesOf(earlier.id)).toEqual([LIFE_NAME]);
 });

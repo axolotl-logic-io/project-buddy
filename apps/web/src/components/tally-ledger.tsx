@@ -9,6 +9,7 @@ import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { useBrowserToday } from "@/components/use-browser-today.ts";
+import { useSettling } from "@/components/use-hydrated.ts";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
@@ -289,6 +290,8 @@ function TallyLedger({
 }): JSX.Element {
   const headingId = useId();
   const today = useBrowserToday();
+  // Today, in the browser's time zone, is known once hydrated.
+  const settling = useSettling();
   const [opened, setOpened] = useState<Opened | undefined>();
   const [shown, showChange] = useOptimistic(quests, withChange);
   const { start: startIncrement, ...increment } =
@@ -390,7 +393,11 @@ function TallyLedger({
     );
   }
   return (
-    <section aria-labelledby={headingId} className="streak-panel">
+    <section
+      aria-labelledby={headingId}
+      className="streak-panel"
+      data-settling={settling}
+    >
       <h2 className="section-heading" id={headingId}>
         {TALLIES_COPY.heading}
       </h2>
