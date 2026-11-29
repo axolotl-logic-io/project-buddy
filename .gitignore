@@ -24,6 +24,8 @@ out/
 coverage/
 test-results/
 playwright-report/
+playwright-runs/
+test-email-outbox/
 blob-report/
 # Vitest browser mode's failure screenshots
 .vitest/
