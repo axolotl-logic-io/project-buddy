@@ -5,6 +5,7 @@ import { type JSX, useEffect, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { SavedChoices } from "@/components/ui/saved-choices.tsx";
+import { useSettling } from "@/components/use-hydrated.ts";
 import {
   isUnrecognisedCaseName,
   readAppErrorCase,
@@ -54,6 +55,8 @@ function PageError({
     }
   }, [error.digest]);
 
+  // Its heading's level, under the trail band's or not, is known once hydrated.
+  const settling = useSettling();
   const banded = useSyncExternalStore(
     subscribeToNothing,
     hasTrailHeading,
@@ -69,7 +72,11 @@ function PageError({
     message = PROBLEMS_COPY.unknownError;
   }
   return (
-    <div className="panel flex flex-col gap-4" data-frame="feature">
+    <div
+      className="panel flex flex-col gap-4"
+      data-frame="feature"
+      data-settling={settling}
+    >
       <SavedChoices />
       <Heading className="page-heading">{PROBLEMS_COPY.errorHeading}</Heading>
       <Alert>{message}</Alert>

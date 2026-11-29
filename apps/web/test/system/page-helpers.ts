@@ -1,6 +1,9 @@
 // Interacts with the page once it has hydrated.
 import { expect, type Locator, type Page } from "@playwright/test";
-import { HYDRATED_ATTRIBUTE } from "@/components/use-hydrated.ts";
+import {
+  HYDRATED_ATTRIBUTE,
+  SETTLING_ATTRIBUTE,
+} from "@/components/use-hydrated.ts";
 
 // Waits until target is on a page whose site layout has hydrated, which the
 // page marks on <html> (HydrationMark). A page shows its server-rendered
@@ -24,13 +27,44 @@ async function fillWhenReady(field: Locator, text: string): Promise<void> {
   await expect(field).toHaveValue(text);
 }
 
-// Waits until page has loaded its fonts and every animation and transition
-// on it has finished, such as a dialog's pop-in or a side panel's slide, by
-// each one's finished event. Any that end by starting another are waited for
-// in turn. Those that never end, such as the breadcrumbs' loading bar, and
-// paused ones are left.
+// Waits until page has settled: every part of it has hydrated and made the
+// change hydrating makes, such as a docked panel it restores or the header's
+// measurements, each marked with SETTLING_ATTRIBUTE until then; its fonts
+// have loaded; and every animation and transition on it has finished, such
+// as a dialog's pop-in or a side panel's slide, by each one's finished event.
+// The parts hydrate one by one, after the load event that goto waits for, and
+// each mark goes as its part does: the wait follows the marks' removal, never
+// a timer. Animations that end by starting another are waited for in turn.
+// Those that never end, such as the breadcrumbs' loading bar, and paused
+// ones are left.
 async function settled(page: Page): Promise<void> {
-  await page.evaluate(async () => {
+  await page.evaluate(async (settling) => {
+    const marked = `[${settling}]`;
+    // The document is parsed once its readyState leaves "loading", so every
+    // part's mark is in it by then.
+    function hydrated(): boolean {
+      return (
+        document.readyState !== "loading" &&
+        document.querySelector(marked) === null
+      );
+    }
+    await new Promise<void>((resolve) => {
+      const observer = new MutationObserver(check);
+      function check(): void {
+        if (hydrated()) {
+          observer.disconnect();
+          document.removeEventListener("readystatechange", check);
+          resolve();
+        }
+      }
+      observer.observe(document, {
+        attributeFilter: [settling],
+        childList: true,
+        subtree: true,
+      });
+      document.addEventListener("readystatechange", check);
+      check();
+    });
     await document.fonts.ready;
     async function settle(): Promise<void> {
       const moving = document
@@ -47,7 +81,7 @@ async function settled(page: Page): Promise<void> {
       }
     }
     await settle();
-  });
+  }, SETTLING_ATTRIBUTE);
 }
 
 export { fillWhenReady, settled, waitForHydrated };

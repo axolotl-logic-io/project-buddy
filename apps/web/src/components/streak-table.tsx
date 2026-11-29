@@ -8,6 +8,7 @@ import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { useBrowserToday } from "@/components/use-browser-today.ts";
+import { useSettling } from "@/components/use-hydrated.ts";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
@@ -263,6 +264,8 @@ function StreakTable({
   const headingId = useId();
   const [shown, showMark] = useOptimistic(quests, marked);
   const today = useBrowserToday();
+  // Today, in the browser's time zone, is known once hydrated.
+  const settling = useSettling();
   const { start: startCheck, ...check } = useQuestAction(changeListItemAction);
   const { start: startRecord, ...record } =
     useQuestAction(markTaskPeriodAction);
@@ -332,7 +335,11 @@ function StreakTable({
   }
   const problem = check.problem ?? record.problem;
   return (
-    <section aria-labelledby={headingId} className="streak-panel">
+    <section
+      aria-labelledby={headingId}
+      className="streak-panel"
+      data-settling={settling}
+    >
       <h2 className="section-heading" id={headingId}>
         {HOME_COPY.streaksHeading}
       </h2>

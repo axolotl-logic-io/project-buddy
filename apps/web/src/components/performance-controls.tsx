@@ -23,6 +23,7 @@ import { TranscriptEntry } from "@/components/performance-transcript.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { TextAreaField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { useSettling } from "@/components/use-hydrated.ts";
 import { usePerformanceScroll } from "@/components/use-performance-scroll.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import {
@@ -92,6 +93,8 @@ function MessageComposer({
     [key],
   );
   const stored = useSyncExternalStore(subscribe, snapshot, withoutDraft);
+  // A draft this browser keeps shows once hydrated.
+  const settling = useSettling();
   const saved = draft ?? parseLocalDraft(stored, DRAFT) ?? EMPTY;
   const latestRef = useRef(saved);
   useLayoutEffect(() => {
@@ -210,7 +213,11 @@ function MessageComposer({
   }, [request, send]);
 
   return (
-    <div ref={root} className="performance-thread gap-3">
+    <div
+      className="performance-thread gap-3"
+      data-settling={settling}
+      ref={root}
+    >
       {children}
       {request !== false && request !== undefined && (
         <div className="performance-entry">

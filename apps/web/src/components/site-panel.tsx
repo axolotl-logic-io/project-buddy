@@ -19,6 +19,7 @@ import { AppearanceChoices } from "@/components/appearance-choices.tsx";
 import { slideFromNow, slideOnCancel } from "@/components/panel-slide.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { useSettling } from "@/components/use-hydrated.ts";
 import { useWideScreen } from "@/components/use-wide-screen.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
@@ -187,6 +188,8 @@ function SidePanel({
   readonly side?: "left" | "right";
 }): JSX.Element {
   const wide = useWideScreen();
+  // A docked panel opens once hydrated.
+  const settling = useSettling();
   const readDocked = useCallback(
     (): boolean => storageKey !== undefined && isDocked(storageKey),
     [storageKey],
@@ -360,6 +363,7 @@ function SidePanel({
         aria-labelledby={titleId}
         className={panelClass}
         closedby={closedBy}
+        data-settling={settling}
         id={panelId}
         onCancel={slideOnCancel}
         onClick={closeFromBackdrop}

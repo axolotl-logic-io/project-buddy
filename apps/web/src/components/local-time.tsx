@@ -17,7 +17,8 @@ const TIME_CLASS = "font-body tabular-nums whitespace-nowrap";
 // wrong time; once hydrated, it shows the browser's time. The placeholder is
 // about as wide as the local time: both have the same format and tabular
 // figures, so the line shifts on hydration by no more than the difference
-// between two words, such as "AM" and "PM", a few pixels at most.
+// between two words, such as "AM" and "PM", a few pixels at most. The
+// placeholder is settling (SETTLING_ATTRIBUTE in use-hydrated.ts).
 function LocalTime({
   dateTime,
   detail,
@@ -30,6 +31,7 @@ function LocalTime({
     return (
       <time
         className={`invisible ${TIME_CLASS}`}
+        data-settling=""
         dateTime={dateTime.toISOString()}
       >
         {formatTime(dateTime, detail, SERVER_TIME_ZONE)}

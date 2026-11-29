@@ -18,7 +18,7 @@ import { HYDRATED_ATTRIBUTE } from "@/components/header-panel-control-attribute.
 import { slideFromNow } from "@/components/panel-slide.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import { useHydrated } from "@/components/use-hydrated.ts";
+import { useHydrated, useSettling } from "@/components/use-hydrated.ts";
 import { useWideScreen } from "@/components/use-wide-screen.ts";
 
 // The App Router keeps a page the user left mounted but hidden, with its
@@ -105,6 +105,9 @@ function QuestSidePanel({
   const layoutRef = useRef<HTMLDivElement>(null);
   useHeaderSlot(headerSlot, layoutRef);
   const isHydrated = useHydrated();
+  // Once hydrated, the panel opens docked on a wide screen, and its control
+  // moves into the page header.
+  const settling = useSettling();
   const wide = useWideScreen();
   const [expanded, setExpanded] = useState<boolean | undefined>();
   // On a narrow screen the panel covers the page, so following one of its
@@ -181,6 +184,7 @@ function QuestSidePanel({
   return (
     <div
       className="quest-layout"
+      data-settling={settling}
       data-sidebar-open={expanded ?? "auto"}
       ref={layoutRef}
     >
