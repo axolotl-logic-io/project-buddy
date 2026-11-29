@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
-import { test } from "../system/fixtures.ts";
-import { logIn } from "../system/log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "../system/page-helpers.ts";
 import { ACTIONS, seedAction } from "./actions.ts";
 import { withAuditBrowser } from "./browser.ts";

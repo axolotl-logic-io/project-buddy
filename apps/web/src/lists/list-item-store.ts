@@ -7,6 +7,7 @@ import {
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction, type Transaction } from "@/db/client.ts";
 import { databaseNow } from "@/db/database-clock.ts";
+import { moveBefore } from "@/db/move-before.ts";
 import { expireReads } from "@/db/read-cache.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
@@ -184,7 +185,7 @@ async function applyChange(
   if (row === undefined) {
     return "missing";
   }
-  return applyExisting(write, { rows, index, row }, change);
+  return applyExisting(write, { rows, row }, change);
 }
 
 // The row's text becomes the first of texts, and the rest become new list
@@ -244,15 +245,7 @@ async function split(
 
 async function applyExisting(
   write: ListWrite,
-  {
-    rows,
-    index,
-    row,
-  }: {
-    readonly rows: readonly Row[];
-    readonly index: number;
-    readonly row: Row;
-  },
+  { rows, row }: { readonly rows: readonly Row[]; readonly row: Row },
   change: Exclude<ForwardChange, { kind: "add" }>,
 ): Promise<ChangeResult> {
   const { tx, user, questId, listId } = write;
@@ -349,28 +342,18 @@ async function applyExisting(
       return "saved";
     }
     case "place": {
-      const reordered = rows.filter(({ id }) => id !== row.id);
-      let before = reordered.length;
-      if (change.before !== undefined) {
-        before = reordered.findIndex(({ id }) => id === change.before);
-        if (before < 0) {
-          return "missing";
-        }
-      }
-      if (before === index) {
-        return "unchanged";
-      }
-      reordered.splice(before, 0, row);
-      const positions = sql.join(
-        reordered.map(
-          (item, position) =>
-            sql`when ${item.id}::uuid then ${position}::integer`,
-        ),
-        sql` `,
+      const position = moveBefore(
+        listItems.id,
+        rows.map(({ id }) => id),
+        row.id,
+        change.before,
       );
+      if (typeof position === "string") {
+        return position;
+      }
       await tx
         .update(listItems)
-        .set({ position: sql`case ${listItems.id} ${positions} end` })
+        .set({ position })
         .where(and(eq(listItems.listId, listId), listItemOpenTo(user)));
       return "saved";
     }

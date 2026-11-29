@@ -5,9 +5,9 @@
 import { expect, type Page, type Request } from "@playwright/test";
 import { NEW_QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
-import { test } from "./fixtures.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
-import { logIn } from "./log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 
 const STARTED_QUEST =

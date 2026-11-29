@@ -1,5 +1,6 @@
-// Playwright's `test`, extended for this app. Every spec imports `test` from
-// here and `expect` from Playwright. Each test is named by its use case's
+// Playwright's `test`, extended for this app. Every system and acceptance
+// spec (test/system/, test/acceptance/) imports `test` from here and
+// `expect` from Playwright. Each test is named by its use case's
 // slug in use-cases/. A spec file groups the cases that exercise one part
 // of the site and share its helpers, whichever area's file they
 // are in: when-things-go-wrong.spec.ts, for example, holds Access's
@@ -49,15 +50,12 @@ import { normalizeEmail, type User } from "@/accounts/users-store.ts";
 import { type Database, getDb } from "@/db/client.ts";
 import { signUpLinks } from "@/db/tables/sign-up-links.ts";
 import { users } from "@/db/tables/users.ts";
-import { watchPageProblems } from "../support/page-problems.ts";
+import { watchPageProblems } from "../page-problems.ts";
 import {
   type TestData as AccountData,
   testData,
-} from "../support/test-database/data-test-kit.ts";
-import {
-  deleteTestUsers,
-  testUser,
-} from "../support/test-database/user-test-kit.ts";
+} from "../test-database/data-test-kit.ts";
+import { deleteTestUsers, testUser } from "../test-database/user-test-kit.ts";
 
 // Quests of one account that a test needs before it starts, and
 // the account they are made for.

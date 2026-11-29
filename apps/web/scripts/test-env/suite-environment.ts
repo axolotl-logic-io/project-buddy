@@ -5,7 +5,10 @@
 //
 // Each suite has a database of its own (scripts/db/database-names.ts), so
 // the two run at once. Each run's outbox stays outside runner-managed output.
+// Both talk to the run's fake Zotero (test/support/zotero/fake-zotero.ts) as
+// the client it knows.
 import process from "node:process";
+import { fakeZoteroClientEnvironment } from "../../test/support/zotero/fake-zotero-client.ts";
 import { localDatabase } from "../db/database-names.ts";
 
 type Suite = "server" | "system";
@@ -26,6 +29,7 @@ function suiteEnvironment(
     EMAIL_TRANSPORT: "outbox",
     EMAIL_OUTBOX_DIR: `test-email-outbox/${suite}/${runId}`,
     SESSION_SECRET: TEST_SESSION_SECRET,
+    ...fakeZoteroClientEnvironment(),
   };
 }
 

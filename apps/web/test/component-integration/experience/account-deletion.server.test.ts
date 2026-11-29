@@ -11,10 +11,10 @@ import {
   sendMessage,
   startPerformance,
 } from "@/performances/performance-store.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { spyOnErrorLog } from "../errors/error-log-spy.ts";
-import { addMember } from "../quests/quest-members-test-kit.ts";
 
 const LOCK_DEADLINE_MS = 10_000;
 

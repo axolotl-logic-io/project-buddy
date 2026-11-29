@@ -1,9 +1,9 @@
-// Zotero Collection lists in a server test: a Zotero account of the test's
-// own in the run's fake Zotero (test/support/zotero/fake-zotero.ts),
+// Zotero Collection lists for a server, system or acceptance test: a Zotero
+// account of the test's own in the run's fake Zotero (fake-zotero.ts),
 // connected through the OAuth flow the site uses, and a quest with a list
-// imported from one of its collections.
-import { inject } from "vitest";
+// imported from one of its collections, made through the site's stores.
 import type { User } from "@/accounts/users-store.ts";
+import { readZoteroOrigins } from "@/env.ts";
 import type { QuestId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
@@ -21,13 +21,23 @@ import {
   addZoteroUser,
   answerZoteroAuthorization,
   type FakeItemSeed,
-} from "../../support/zotero/fake-zotero-kit.ts";
+} from "./fake-zotero-kit.ts";
 
 const SITE = "http://localhost:3494";
 
-// The run's fake Zotero.
+// Where the fake Zotero listens (fake-zotero.ts).
+const FAKE_ZOTERO_HOST = "http://127.0.0.1:";
+
+// The run's fake Zotero, as ZOTERO_API_ORIGIN names it: the server tests'
+// setup (vitest.server-setup.ts) sets it, and Playwright copies it from the
+// fake's web server (playwright.config.ts). Seeding goes to the fake alone,
+// never to zotero.org.
 function fakeZoteroOrigin(): string {
-  return inject("zoteroOrigin");
+  const { api } = readZoteroOrigins();
+  if (!api.startsWith(FAKE_ZOTERO_HOST)) {
+    throw new Error(`The fake Zotero didn't start; Zotero is at ${api}`);
+  }
+  return api;
 }
 
 // A Zotero account in the fake: its user ID and username.

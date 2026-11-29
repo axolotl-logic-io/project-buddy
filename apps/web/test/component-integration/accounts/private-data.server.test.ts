@@ -81,10 +81,13 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import {
+  addInvitee,
+  addMember,
+} from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { expectQuestNotFound } from "../quests/missing-quest-test-kit.tsx";
-import { addInvitee, addMember } from "../quests/quest-members-test-kit.ts";
 import { formOf } from "../test-database/form-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 import { twoUsers } from "../test-database/two-users-test-kit.ts";

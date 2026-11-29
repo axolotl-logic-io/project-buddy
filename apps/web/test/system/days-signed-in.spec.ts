@@ -4,8 +4,8 @@
 import { expect } from "@playwright/test";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
-import { test } from "./fixtures.ts";
-import { addSession, logIn } from "./log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { addSession, logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 
 test.describe("use_case_days_signed_in", () => {

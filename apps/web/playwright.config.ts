@@ -1,7 +1,8 @@
-// The system tests, against the built site on this branch's system test
-// database and port (scripts/test-env/suite-environment.ts). The web server
-// script empties and migrates the database while it builds the site. Pass
-// a file to mise run //apps/web:test:system to run only that file.
+// The system and acceptance tests (test/system/, test/acceptance/), against
+// the built site on this branch's system test database and port
+// (scripts/test-env/suite-environment.ts). The web server script empties
+// and migrates the database while it builds the site. Pass a file to
+// mise run //apps/web:test:system to run only that file.
 import {
   defineConfig,
   devices,
@@ -19,7 +20,6 @@ import {
   isContinuousIntegration,
   readEmailFromAddress,
 } from "./src/env.ts";
-import { fakeZoteroClientEnvironment } from "./test/support/zotero/fake-zotero-client.ts";
 
 const SERVER_START_TIMEOUT_MS = 180_000;
 // Playwright clears test output before starting web servers and replaces
@@ -109,16 +109,14 @@ function testWebServers(
       // Never use URL health as readiness: this process must bind successfully.
       reuseExistingServer: false,
       timeout: SERVER_START_TIMEOUT_MS,
-      env: {
-        ...serverEmailEnvironment,
-        ...fakeZoteroClientEnvironment(),
-      },
+      env: serverEmailEnvironment,
     },
   ];
 }
 
 export default defineConfig({
-  testDir: "./test/system",
+  testDir: "./test",
+  testMatch: ["system/**/*.spec.ts", "acceptance/**/*.spec.ts"],
   outputDir: `${runDirectory}/results`,
   fullyParallel: true,
   forbidOnly: run.forbidOnly,

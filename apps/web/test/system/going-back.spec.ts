@@ -5,9 +5,6 @@
 // through.
 
 import { expect, type Page } from "@playwright/test";
-import type { User } from "@/accounts/users-store.ts";
-import type { QuestId } from "@/ids.ts";
-import { answerInvitation, inviteToQuest } from "@/quests/membership-store.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FINDER_COPY } from "@/ui/copy/finder.ts";
@@ -23,9 +20,10 @@ import {
   QUEST_FINDER_COPY,
 } from "@/ui/copy/quests.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
+import { addMember } from "../support/quests/quest-members-test-kit.ts";
 import { testData as dataOf } from "../support/test-database/data-test-kit.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 
 // Tab names, which end in their counts, and addresses the tests wait for.
@@ -71,25 +69,6 @@ async function openFromQuests(page: Page, name: string): Promise<void> {
   await page.getByRole("link", { name: "Quests", exact: true }).click();
   await listedQuests(page).getByRole("link", { name, exact: true }).click();
   await expectTrail(page, name, ["Home", "Quests"]);
-}
-
-// Makes member an accepted member of the owner's quest.
-async function addMember(
-  owner: User,
-  questId: QuestId,
-  member: User,
-): Promise<void> {
-  const invited = await inviteToQuest(
-    owner.id,
-    { questId, email: member.email, origin: "http://localhost" },
-    new Date(),
-  );
-  if (invited.kind !== "invited") {
-    throw new Error(`Inviting a member answered ${invited.kind}`);
-  }
-  if (!(await answerInvitation(member.id, questId, true))) {
-    throw new Error("The member's invitation wasn't accepted");
-  }
 }
 
 test.describe("use_case_open_quest", () => {

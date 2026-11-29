@@ -8,8 +8,8 @@ import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 import { fillWhenReady, waitForHydrated } from "./page-helpers.ts";
 

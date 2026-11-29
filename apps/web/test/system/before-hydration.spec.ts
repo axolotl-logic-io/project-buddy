@@ -5,8 +5,8 @@
 
 import { expect } from "@playwright/test";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 
 // The site's scripts, but not its stylesheets, which hold the page's own
 // inline scripts back.

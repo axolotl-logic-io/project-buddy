@@ -33,6 +33,7 @@ import {
   inTransaction,
   type Transaction,
 } from "@/db/client.ts";
+import { moveBefore } from "@/db/move-before.ts";
 import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { lists } from "@/db/tables/lists.ts";
 import { quests } from "@/db/tables/quests.ts";
@@ -569,6 +570,77 @@ async function markZoteroReference(
             zoteroReferenceOpenTo(user),
           ),
         );
+      return "saved";
+    }),
+  );
+  if (outcome === "saved") {
+    expireReads({ quests: [questId] });
+  }
+  return outcome;
+}
+
+// Moves the reference to just before the reference before, or to the end
+// of the list when before is undefined, for everyone in the quest. From
+// then on a sync keeps the list's order. The order stays in Project Buddy:
+// a Zotero collection has none.
+async function moveZoteroReference(
+  user: UserId,
+  {
+    questId,
+    listId,
+    referenceId,
+  }: {
+    readonly questId: QuestId;
+    readonly listId: ListId;
+    readonly referenceId: ZoteroReferenceId;
+  },
+  before: ZoteroReferenceId | undefined,
+): Promise<"saved" | "unchanged" | "missing"> {
+  const outcome = await withAppErrors("moveZoteroReference", () =>
+    inTransaction(async (tx) => {
+      // The list's row first, as a sync's finish locks it, so neither waits
+      // on the other's references.
+      const [zotero] = await tx
+        .select({ listId: zoteroLists.listId })
+        .from(zoteroLists)
+        .where(
+          and(
+            eq(zoteroLists.listId, listId),
+            eq(zoteroLists.questId, questId),
+            zoteroListOpenTo(user),
+          ),
+        )
+        .for("update");
+      if (zotero === undefined) {
+        return "missing";
+      }
+      const rows = await tx
+        .select({ id: zoteroReferences.id })
+        .from(zoteroReferences)
+        .where(
+          and(eq(zoteroReferences.listId, listId), zoteroReferenceOpenTo(user)),
+        )
+        .orderBy(zoteroReferences.position, zoteroReferences.id)
+        .for("update");
+      const position = moveBefore(
+        zoteroReferences.id,
+        rows.map(({ id }) => id),
+        referenceId,
+        before,
+      );
+      if (typeof position === "string") {
+        return position;
+      }
+      await tx
+        .update(zoteroReferences)
+        .set({ position })
+        .where(
+          and(eq(zoteroReferences.listId, listId), zoteroReferenceOpenTo(user)),
+        );
+      await tx
+        .update(zoteroLists)
+        .set({ reordered: true })
+        .where(and(eq(zoteroLists.listId, listId), zoteroListOpenTo(user)));
       return "saved";
     }),
   );
@@ -1195,10 +1267,33 @@ async function applySentNotes(
   return waiting;
 }
 
+// Each item's place once a sync leaves the list: its Works Cited place, or
+// once someone reordered the list, its place among the references the list
+// keeps, given in their order, with items new to the list after them in
+// Works Cited order.
+function syncedPlaces(
+  items: readonly SyncedReference[],
+  kept: readonly ReferenceRow[] | undefined,
+): ReadonlyMap<string, number> {
+  if (kept === undefined) {
+    return new Map(items.map(({ key }, index) => [key, index]));
+  }
+  const places = new Map(kept.map(({ itemKey }, index) => [itemKey, index]));
+  for (const { key } of items) {
+    if (!places.has(key)) {
+      places.set(key, places.size);
+    }
+  }
+  return places;
+}
+
 async function applySynced(
   tx: Transaction,
   owner: UserId,
-  start: SyncStart,
+  {
+    start,
+    reordered,
+  }: { readonly start: SyncStart; readonly reordered: boolean },
   end: Extract<SyncEnd, { kind: "synced" }>,
 ): Promise<void> {
   const { questId, listId } = start;
@@ -1219,7 +1314,8 @@ async function applySynced(
     .from(zoteroReferences)
     .where(
       and(eq(zoteroReferences.listId, listId), zoteroReferenceOwnedBy(owner)),
-    );
+    )
+    .orderBy(zoteroReferences.position, zoteroReferences.id);
   const byKey = new Map(current.map((row) => [row.itemKey, row]));
   const started = new Map(
     start.references.map((reference) => [reference.id, reference]),
@@ -1228,13 +1324,22 @@ async function applySynced(
     { questId, listId, tag: start.checkmarkTag },
     end.items,
   );
+  let kept: readonly ReferenceRow[] | undefined;
+  if (reordered) {
+    kept = current;
+  }
+  const places = syncedPlaces(end.items, kept);
   const rows = values.map((value) => {
     const row = byKey.get(value.itemKey);
     let pending: boolean | null = null;
     if (row !== undefined) {
       pending = pendingAfter(row, started.get(row.id), value.checked ?? null);
     }
-    return { ...value, pending };
+    return {
+      ...value,
+      position: places.get(value.itemKey) ?? value.position,
+      pending,
+    };
   });
   const notesWaiting = await applySyncedNotes(tx, owner, start, end);
   const waiting =
@@ -1366,10 +1471,12 @@ async function applyFailed(
 }
 
 // Saves what the sync found and did, and lets the list go for the next
-// sync. A successful sync replaces the references with the items, in their
-// order, and keeps only pending changes marked while it ran that differ
-// from the new checkmarks. A failed one keeps the references, records the
-// changes Zotero confirmed, and leaves the rest pending.
+// sync. A successful sync replaces the references with the items: in Works
+// Cited order, or once someone reordered the list, in the list's order
+// with new items at the end. It keeps only pending changes marked while it
+// ran that differ from the new checkmarks. A failed one keeps the
+// references, records the changes Zotero confirmed, and leaves the rest
+// pending. Nothing changes when the list went while the sync ran.
 async function finishZoteroSync(
   owner: UserId,
   start: SyncStart,
@@ -1377,8 +1484,18 @@ async function finishZoteroSync(
 ): Promise<void> {
   await withAppErrors("finishZoteroSync", () =>
     inTransaction(async (tx) => {
+      // The list's row first, as a move locks it before the references.
+      const zotero = await lockOwned(tx, owner, start.questId, start.listId);
+      if (zotero === undefined) {
+        return;
+      }
       if (end.kind === "synced") {
-        await applySynced(tx, owner, start, end);
+        await applySynced(
+          tx,
+          owner,
+          { start, reordered: zotero.reordered },
+          end,
+        );
       } else {
         await applyFailed(tx, owner, start, end);
       }
@@ -1404,6 +1521,7 @@ export {
   finishZoteroSync,
   insertZoteroList,
   markZoteroReference,
+  moveZoteroReference,
   readZoteroList,
   readZoteroLists,
   removeZoteroList,

@@ -9,13 +9,13 @@ import {
   writeListContents,
 } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
-import { testData } from "../../support/test-database/data-test-kit.ts";
-import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addInvitee,
   addMember,
   addRemovedMember,
-} from "../quests/quest-members-test-kit.ts";
+} from "../../support/quests/quest-members-test-kit.ts";
+import { testData } from "../../support/test-database/data-test-kit.ts";
+import { testUser } from "../../support/test-database/user-test-kit.ts";
 
 test("use_case_split_list_item", async () => {
   const [owner, member, pending, removed] = await Promise.all([

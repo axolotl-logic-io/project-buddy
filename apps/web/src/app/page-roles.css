@@ -1882,21 +1882,25 @@
     @apply grid-cols-[auto_minmax(0,1fr)_auto];
   }
 
-  .editable-row[data-dragging="true"] {
+  /* A reorderable list (src/components/ui/reorderable-list.tsx), such as
+     a list's items or a Zotero Collection list's references: a dragged
+     item fades, and a line marks where it would go. */
+  [data-reorder-list],
+  [data-reorder-item] {
+    @apply relative;
+  }
+
+  [data-reorder-item][data-dragging="true"] {
     @apply opacity-50;
   }
 
-  .editable-row[data-drop-before="true"]::before,
-  .editable-list[data-drop-end="true"]::after {
+  [data-reorder-item][data-drop-before="true"]::before,
+  [data-reorder-list][data-drop-end="true"]::after {
     content: "";
     @apply absolute inset-x-0 border-primary border-t-2;
   }
 
-  .editable-list {
-    @apply relative;
-  }
-
-  .editable-list[data-drop-end="true"]::after {
+  [data-reorder-list][data-drop-end="true"]::after {
     @apply bottom-0;
   }
 
@@ -2312,7 +2316,7 @@
     @apply block text-muted text-xs;
   }
 
-  .editable-grip {
+  .reorder-handle {
     touch-action: none;
     @apply cursor-grab active:cursor-grabbing;
   }

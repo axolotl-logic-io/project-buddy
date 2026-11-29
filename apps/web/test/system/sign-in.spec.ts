@@ -13,7 +13,7 @@ import {
 import { LINK_PAGE_COPY, LOGIN_COPY } from "@/ui/copy/login.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { emailsTo } from "../support/email/outbox-files.ts";
-import { test } from "./fixtures.ts";
+import { test } from "../support/playwright/fixtures.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 import { fillWhenReady } from "./page-helpers.ts";
 import { expireSignInLinksOf } from "./sign-in-clock.ts";

@@ -206,12 +206,14 @@ export default defineConfig({
           // Cheap Vite guards have their own project, also run by test:repository.
           include: ["**/*.test.{ts,mts}"],
           css: SRC_CSS,
-          // Playwright owns test/system/; its specs cannot run under Vitest. The
+          // Playwright owns test/system/ and test/acceptance/; their specs
+          // cannot run under Vitest. The
           // browser projects run the browser tests (test:browser), and
           // vitest.server.config.mts the server tests (test:server).
           exclude: [
             ...configDefaults.exclude,
             "test/system/**",
+            "test/acceptance/**",
             BROWSER_TESTS,
             SERVER_TESTS,
             ...VITE_INTEGRATION_TESTS,

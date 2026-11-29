@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
-import { test } from "./fixtures.ts";
+import { test } from "../support/playwright/fixtures.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
 import { settled, waitForHydrated } from "./page-helpers.ts";
 

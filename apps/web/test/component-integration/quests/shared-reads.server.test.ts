@@ -30,6 +30,10 @@ import {
   renameQuest,
 } from "@/quests/store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
+import {
+  addInvitee,
+  addMember,
+} from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
@@ -37,7 +41,6 @@ import {
   lifetimesOf,
   writeExpiresRead,
 } from "../test-database/read-cache-test-kit.ts";
-import { addInvitee, addMember } from "./quest-members-test-kit.ts";
 
 const SECONDS_IN_A_DAY = 86_400;
 const QUESTS_OVER_TAG_LIMIT = 128;

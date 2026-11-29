@@ -59,7 +59,9 @@ const zoteroAuthorizations = pgTable(
 // checkmarks show only while it is the checkmark tag. sync_started_at holds
 // the time a running sync began. unavailable says why the collection can't
 // be reached, until a sync reaches it. last_sync is the latest sync's
-// result (src/zotero/zotero.ts).
+// result (src/zotero/zotero.ts). reordered says someone in the quest has
+// moved a reference, so syncs keep the references' order rather than
+// setting Works Cited order.
 const zoteroLists = pgTable(
   "zotero_lists",
   {
@@ -77,6 +79,7 @@ const zoteroLists = pgTable(
     syncStartedAt: timestamp("sync_started_at", { withTimezone: true }),
     unavailable: text("unavailable"),
     lastSync: jsonb("last_sync").notNull(),
+    reordered: boolean("reordered").notNull().default(false),
   },
   (table) => [
     foreignKey({
@@ -91,7 +94,8 @@ const zoteroLists = pgTable(
 );
 
 // A reference that a Zotero Collection list imported: one bibliographic
-// item directly in the collection, as its Works Cited entry. checked is the
+// item directly in the collection, as its Works Cited entry. position is its
+// place in the list, which people in the quest may change. checked is the
 // item's checkmark as the last sync read it, or null before a sync read the
 // checkmark tag. pending is the checkmark that the next sync sends to
 // Zotero, or null when there is none; mark_revision counts the marks made

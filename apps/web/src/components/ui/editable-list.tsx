@@ -6,7 +6,6 @@ import {
   createContext,
   type JSX,
   type KeyboardEvent,
-  type PointerEvent,
   type ReactNode,
   useCallback,
   useContext,
@@ -24,6 +23,11 @@ import type {
 } from "@/components/ui/editable-list-contract.ts";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import {
+  ReorderableItem,
+  ReorderableList,
+  ReorderHandle,
+} from "@/components/ui/reorderable-list.tsx";
 import { SplitDialog } from "@/components/ui/split-dialog.tsx";
 import { TaskCheck } from "@/components/ui/task-check.tsx";
 import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
@@ -105,20 +109,9 @@ function EditableListScope({
   );
 }
 
-interface SortContext {
-  readonly dragging: string | undefined;
-  readonly before: string | undefined;
-  readonly start: (id: string) => void;
-  readonly move: (x: number, y: number) => void;
-  readonly drop: () => void;
-  readonly cancel: () => void;
-  readonly keyboard: (id: string, direction: "up" | "down") => void;
-}
-const SortContext = createContext<SortContext | undefined>(undefined);
-
-// Reordering uses pointer events for mouse, pen and touch, with the same
-// before-item operation for the handle's keyboard controls. As cards, the
-// rows wrap into a grid, such as a tally list's counter cards.
+// A list of editable rows, which people may reorder when onMove is given
+// (ReorderableList). As cards, the rows wrap into a grid, such as a tally
+// list's counter cards.
 function EditableList({
   children,
   label,
@@ -132,140 +125,15 @@ function EditableList({
     | ((id: string, before: string | undefined) => Promise<boolean>)
     | undefined;
 }): JSX.Element {
-  const listRef = useRef<HTMLUListElement>(null);
-  const [dragging, setDragging] = useState<string | undefined>();
-  const [before, setBefore] = useState<string | undefined>();
-  const [announcement, setAnnouncement] = useState("");
-  const targetRef = useRef<string | undefined>(undefined);
-  const focusAfterReorderRef = useRef<string | undefined>(undefined);
-  useLayoutEffect(() => {
-    const id = focusAfterReorderRef.current;
-    if (id === undefined) {
-      return;
-    }
-    const row = Array.from(listRef.current?.children ?? []).find(
-      (item) => item.getAttribute("data-list-item") === id,
-    );
-    const handle = row?.querySelector<HTMLButtonElement>(
-      "[data-reorder-handle]:enabled",
-    );
-    if (handle !== undefined && handle !== null) {
-      focusAfterReorderRef.current = undefined;
-      handle.focus();
-    }
-  });
-  const start = useCallback((id: string): void => {
-    setDragging(id);
-    targetRef.current = id;
-    setBefore(id);
-  }, []);
-  const cancel = useCallback((): void => {
-    setDragging(undefined);
-    setBefore(undefined);
-  }, []);
-  const reorder = useCallback(
-    (id: string, target: string | undefined): void => {
-      if (onMove === undefined || id === target) {
-        return;
-      }
-      setAnnouncement("");
-      onMove(id, target)
-        .then((saved) => {
-          if (saved) {
-            // The handle can still be disabled until React commits the save.
-            focusAfterReorderRef.current = id;
-            setAnnouncement(EDITABLE_LIST_COPY.reordered);
-          }
-        })
-        .catch(() => setAnnouncement(EDITABLE_LIST_COPY.failed));
-    },
-    [onMove],
-  );
-  const move = useCallback(
-    (x: number, y: number): void => {
-      const list = listRef.current;
-      if (list === null) {
-        return;
-      }
-      const bounds = list.getBoundingClientRect();
-      if (x < bounds.left || x > bounds.right) {
-        targetRef.current = dragging;
-        setBefore(dragging);
-        return;
-      }
-      const rows = Array.from(list.children).filter(
-        (row) => row instanceof HTMLElement,
-      );
-      const target = rows.find((row) => {
-        const box = row.getBoundingClientRect();
-        return y < box.top + box.height / 2;
-      });
-      const { listItem } = target?.dataset ?? {};
-      targetRef.current = listItem;
-      setBefore(targetRef.current);
-    },
-    [dragging],
-  );
-  const drop = useCallback((): void => {
-    if (dragging !== undefined) {
-      reorder(dragging, targetRef.current);
-    }
-    cancel();
-  }, [cancel, dragging, reorder]);
-  const keyboard = useCallback(
-    (id: string, direction: "up" | "down"): void => {
-      const rows = Array.from(listRef.current?.children ?? []);
-      const index = rows.findIndex((row) => {
-        if (!(row instanceof HTMLElement)) {
-          return false;
-        }
-        const { listItem } = row.dataset;
-        return listItem === id;
-      });
-      if (index < 0) {
-        return;
-      }
-      let target: Element | undefined;
-      if (direction === "up") {
-        if (index === 0) {
-          return;
-        }
-        target = rows[index - 1];
-      } else {
-        if (index === rows.length - 1) {
-          return;
-        }
-        target = rows[index + 2];
-      }
-      let targetId: string | undefined;
-      if (target instanceof HTMLElement) {
-        const { listItem } = target.dataset;
-        targetId = listItem;
-      }
-      reorder(id, targetId);
-    },
-    [reorder],
-  );
-  let context: SortContext | undefined;
-  if (onMove !== undefined) {
-    context = { dragging, before, start, move, drop, cancel, keyboard };
-  }
   return (
-    <SortContext.Provider value={context}>
-      <ul
-        ref={listRef}
-        aria-label={label}
-        className="editable-list"
-        data-layout={layout}
-        data-dragging={dragging !== undefined}
-        data-drop-end={dragging !== undefined && before === undefined}
-      >
-        {children}
-      </ul>
-      <span className="sr-only" aria-live="polite">
-        {announcement}
-      </span>
-    </SortContext.Provider>
+    <ReorderableList
+      label={label}
+      className="editable-list"
+      layout={layout}
+      onMove={onMove}
+    >
+      {children}
+    </ReorderableList>
   );
 }
 
@@ -568,7 +436,6 @@ function EditableListRow({
   // Text being searched for, marked where the item's text holds it.
   readonly match?: string;
 }): JSX.Element {
-  const sort = useContext(SortContext);
   const [editing, setEditing] = useState(false);
   const [splitting, setSplitting] = useState(false);
   const editRef = useRef<HTMLButtonElement>(null);
@@ -594,58 +461,11 @@ function EditableListRow({
     dismissEditing();
     queueMicrotask(() => editRef.current?.focus());
   }, [dismissEditing]);
-  const pointerDown = useCallback(
-    (event: PointerEvent<HTMLButtonElement>): void => {
-      if (event.button !== 0) {
-        return;
-      }
-      event.preventDefault();
-      event.currentTarget.focus();
-      event.currentTarget.setPointerCapture(event.pointerId);
-      sort?.start(id);
-    },
-    [id, sort],
-  );
-  const pointerMove = useCallback(
-    (event: PointerEvent<HTMLButtonElement>): void => {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        sort?.move(event.clientX, event.clientY);
-      }
-    },
-    [sort],
-  );
-  const pointerUp = useCallback(
-    (event: PointerEvent<HTMLButtonElement>): void => {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-        sort?.drop();
-      }
-    },
-    [sort],
-  );
-  const cancelDrag = useCallback((): void => sort?.cancel(), [sort]);
-  const keyDown = useCallback(
-    (event: KeyboardEvent<HTMLButtonElement>): void => {
-      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-        event.preventDefault();
-        let direction: "up" | "down" = "up";
-        if (event.key === "ArrowDown") {
-          direction = "down";
-        }
-        sort?.keyboard(id, direction);
-      } else if (event.key === "Escape") {
-        sort?.cancel();
-      }
-    },
-    [id, sort],
-  );
   return (
-    <li
+    <ReorderableItem
+      id={id}
       className="editable-row"
-      data-list-item={id}
       data-completed={checked === true}
-      data-dragging={sort?.dragging === id}
-      data-drop-before={sort?.dragging !== undefined && sort.before === id}
     >
       {checked !== undefined && (
         <TaskCheck
@@ -682,23 +502,7 @@ function EditableListRow({
       )}
       <span className="editable-actions">
         {badge}
-        {sort !== undefined && (
-          <Button
-            variant="quiet"
-            className="editable-grip"
-            data-reorder-handle={true}
-            aria-label={EDITABLE_LIST_COPY.reorder(text)}
-            title={EDITABLE_LIST_COPY.dragHint}
-            disabled={disabled}
-            onPointerDown={pointerDown}
-            onPointerMove={pointerMove}
-            onPointerUp={pointerUp}
-            onPointerCancel={cancelDrag}
-            onKeyDown={keyDown}
-          >
-            <Icon name="grip" />
-          </Button>
-        )}
+        <ReorderHandle id={id} text={text} disabled={disabled} />
         <DropdownMenu.Root modal={false}>
           <DropdownMenu.Trigger asChild={true}>
             <Button
@@ -748,7 +552,7 @@ function EditableListRow({
       {editing === false && detail !== undefined && (
         <span className="editable-detail">{detail}</span>
       )}
-    </li>
+    </ReorderableItem>
   );
 }
 

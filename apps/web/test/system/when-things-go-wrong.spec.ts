@@ -14,8 +14,8 @@ import {
 import { readSessionSecret } from "@/env.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 import { expectSignedInFor30Days, signInByLink } from "./sign-in-pages.ts";
 

@@ -9,11 +9,14 @@ const CASE_FILES = import.meta.glob<string>("./*.md", {
   import: "default",
   eager: true,
 });
-const E2E_FILES = import.meta.glob<string>("/test/system/**/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
+const E2E_FILES = import.meta.glob<string>(
+  ["/test/system/**/*.ts", "/test/acceptance/**/*.ts"],
+  {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  },
+);
 
 const SLUG = /use_case_[a-z0-9_]+/gu;
 const CASE_HEADING = /^## (?<slug>use_case_[a-z0-9_]+)$/gmu;

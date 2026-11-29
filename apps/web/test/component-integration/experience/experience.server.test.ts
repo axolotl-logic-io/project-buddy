@@ -11,9 +11,9 @@ import {
   startPerformance,
 } from "@/performances/performance-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { addMember } from "../quests/quest-members-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 
 // The experience the first circle ends at, where the second starts.

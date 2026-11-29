@@ -36,6 +36,11 @@ import {
   importZoteroCollection,
   syncZoteroList,
 } from "@/zotero/zotero-sync.ts";
+import {
+  addInvitee,
+  addMember,
+  addRemovedMember,
+} from "../../support/quests/quest-members-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addZoteroCollection,
@@ -56,16 +61,6 @@ import {
   zoteroTagWrites,
 } from "../../support/zotero/fake-zotero-kit.ts";
 import {
-  addInvitee,
-  addMember,
-  addRemovedMember,
-} from "../quests/quest-members-test-kit.ts";
-import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
-import {
-  requestWithSession,
-  signIn,
-} from "../test-database/session-test-kit.ts";
-import {
   bookBib,
   connectZotero,
   fakeZoteroOrigin,
@@ -73,7 +68,12 @@ import {
   zoteroAccount,
   zoteroListOf,
   zoteroQuest,
-} from "./zotero-test-kit.ts";
+} from "../../support/zotero/zotero-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+import {
+  requestWithSession,
+  signIn,
+} from "../test-database/session-test-kit.ts";
 
 const SITE = "http://localhost:3494";
 const READ = "read";

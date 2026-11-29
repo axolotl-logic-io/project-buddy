@@ -60,6 +60,7 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_recover_zotero_collection_list",
     "use_case_recurring_tasks",
     "use_case_remove_quest_member",
+    "use_case_reorder_zotero_references",
     "use_case_rename_quest",
     "use_case_reply_fails",
     "use_case_restore_quest",

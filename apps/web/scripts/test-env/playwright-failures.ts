@@ -18,7 +18,10 @@ const COMMAND = "mise run //apps/web:test:system";
 function reportFileError(error: TestError): void {
   if (error.location !== undefined) {
     const file = relative(process.cwd(), error.location.file);
-    if (file.startsWith("test/system/")) {
+    if (
+      file.startsWith("test/system/") ||
+      file.startsWith("test/acceptance/")
+    ) {
       printRerun(COMMAND, [literalPattern(file)]);
     }
   }

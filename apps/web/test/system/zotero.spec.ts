@@ -9,14 +9,14 @@ import { readZoteroOrigins } from "@/env.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import {
   addZoteroCollection,
   addZoteroItem,
   addZoteroUser,
   zoteroNoteWrites,
 } from "../support/zotero/fake-zotero-kit.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
 
 // Where the fake Zotero listens (test/support/zotero/fake-zotero.ts).
 const FAKE_ZOTERO_HOST = "http://127.0.0.1:";
