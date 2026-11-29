@@ -12,6 +12,7 @@ import { serveAppearancePreference } from "./test/component-integration/componen
 import { prebundledBrowserDeps } from "./vitest.browser-deps.mts";
 import { playwrightProvider } from "./vitest.browser-provider.mts";
 import { servedSyntaxCheck } from "./vitest.browser-syntax.mts";
+import { MOCK_ISOLATION } from "./vitest.mock-isolation.mts";
 
 // Keep source CSS for the repository guards and the browser integrations.
 const SRC_CSS = { include: [/\/src\/.+\.css/u] };
@@ -187,6 +188,7 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
+    ...MOCK_ISOLATION,
     tags: [
       { name: "discoverability" },
       { name: "keyboard-focus" },

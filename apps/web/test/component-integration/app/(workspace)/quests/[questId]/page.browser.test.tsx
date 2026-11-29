@@ -3,7 +3,6 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
-import type { QuestActionResult } from "@/components/use-quest-action.ts";
 import { ITEM_LIST_TYPE, LIST_ID, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
@@ -26,6 +25,7 @@ import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
+import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -151,26 +151,11 @@ test("use_case_open_quest", { tags: ["discoverability"] }, async () => {
     .not.toBeInTheDocument();
 });
 
-// Holds the list item action's next change unsaved until the returned
-// function saves it.
-function holdListItemAction(): () => void {
-  let finish: (result: QuestActionResult) => void = () => undefined;
-  vi.mocked(changeListItemAction)
-    .mockReset()
-    .mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
-  return (): void => finish({ kind: "saved" });
-}
-
 test("use_case_open_quest: a list section checks off its next task and hides it", {
   tags: ["product-outcome"],
 }, async () => {
   mockQuestOverview();
-  const finish = holdListItemAction();
+  const checkOff = holdAction(vi.mocked(changeListItemAction));
   await open(FOX_QUEST);
   const section = page.getByRole("region", { name: TASKS_SECTION });
   await expect.element(section.getByText("5 open")).toBeVisible();
@@ -206,12 +191,14 @@ test("use_case_open_quest: a list section checks off its next task and hides it"
     .not.toBeInTheDocument();
   await expect.element(section.getByText(FOURTH_TASK.text)).toBeVisible();
   await expect.element(section.getByText("4 open")).toBeVisible();
-  expect(changeListItemAction).toHaveBeenLastCalledWith({
-    questId: FOX_QUEST.id,
-    listId: TASKS.id,
-    change: { kind: "check", id: NEXT_TASK.id, checkedOff: true },
-  });
-  finish();
+  expect(await checkOff.called).toEqual([
+    {
+      questId: FOX_QUEST.id,
+      listId: TASKS.id,
+      change: { kind: "check", id: NEXT_TASK.id, checkedOff: true },
+    },
+  ]);
+  checkOff.answer({ kind: "saved" });
 });
 
 // The heading the overview no longer has: recurring tasks show in their lists.
@@ -223,7 +210,7 @@ test("use_case_open_quest: a list section checks off recurring tasks in place, w
   tags: ["product-outcome"],
 }, async () => {
   mockQuestOverview();
-  const finish = holdListItemAction();
+  const checkOff = holdAction(vi.mocked(changeListItemAction));
   await open(FOX_QUEST);
   await expect
     .element(page.getByRole("heading", { name: TODAY_HEADING }))
@@ -236,12 +223,14 @@ test("use_case_open_quest: a list section checks off recurring tasks in place, w
     .element(sketch.getByRole("checkbox", { name: LISTS_COPY.uncheck }))
     .toBeChecked();
   await expect.element(section.getByText("4 open")).toBeVisible();
-  expect(changeListItemAction).toHaveBeenLastCalledWith({
-    questId: FOX_QUEST.id,
-    listId: TASKS.id,
-    change: { kind: "check", id: SKETCH_ID, checkedOff: true },
-  });
-  finish();
+  expect(await checkOff.called).toEqual([
+    {
+      questId: FOX_QUEST.id,
+      listId: TASKS.id,
+      change: { kind: "check", id: SKETCH_ID, checkedOff: true },
+    },
+  ]);
+  checkOff.answer({ kind: "saved" });
 });
 
 describe("use_case_open_quest: the add box", () => {

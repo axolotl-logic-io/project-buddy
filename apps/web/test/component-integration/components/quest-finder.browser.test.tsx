@@ -110,7 +110,6 @@ function questNames(): string[] {
 }
 
 afterEach(() => {
-  vi.clearAllMocks();
   const url = new URL(globalThis.location.href);
   url.search = "";
   globalThis.history.replaceState(null, "", url);
