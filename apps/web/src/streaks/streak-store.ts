@@ -7,6 +7,7 @@ import {
   listOpenTo,
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
+import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction } from "@/db/client.ts";
 import { databaseNow } from "@/db/database-clock.ts";
 import { expireReads } from "@/db/read-cache.ts";
@@ -238,6 +239,18 @@ async function markTaskPeriod(
 ): Promise<boolean> {
   const marked = await withAppErrors("markTaskPeriod", () =>
     inTransaction(async (tx) => {
+      if (!(await lockAccountForWrite(tx, user))) {
+        return false;
+      }
+      // Account deletion cascades to the quest, then to its list items.
+      const [quest] = await tx
+        .select({ id: quests.id })
+        .from(quests)
+        .where(and(eq(quests.id, questId), questOpenTo(user)))
+        .for("key share");
+      if (quest === undefined) {
+        return false;
+      }
       const [task] = await tx
         .select({
           createdAt: listItems.createdAt,

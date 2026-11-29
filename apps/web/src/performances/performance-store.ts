@@ -14,7 +14,7 @@ import {
   performanceOpenTo,
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
-import { readUserName } from "@/accounts/users-store.ts";
+import { lockAccountForWrite, readUserName } from "@/accounts/users-store.ts";
 import {
   type Database,
   getDb,
@@ -351,6 +351,9 @@ async function sendMessage(
   const sent = await withAppErrors("sendMessage", async () => {
     const author = (await readUserName(user)) ?? PERFORMANCE_COPY.unnamed;
     return inTransaction(async (tx) => {
+      if (!(await lockAccountForWrite(tx, user))) {
+        return;
+      }
       if (!(await lockQuest(tx, user, questId))) {
         return;
       }
