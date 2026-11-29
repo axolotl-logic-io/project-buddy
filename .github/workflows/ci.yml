@@ -7,7 +7,8 @@
 #   and built-site Playwright tests to pass on their own runners. It also
 #   verifies the current run's use-case evidence from all four lanes.
 # - migration-upgrade: on PRs that change migrations, test Release's
-#   migration command against records seeded at the PR base.
+#   migration command against records seeded at the integration commit
+#   the PR merges into.
 #
 # CI needs no repository secrets. The server and Playwright jobs start
 # their own database servers from apps/web/compose.test-db.yml and use
@@ -275,19 +276,34 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      MIGRATION_BASE: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          # The PR merge checkout and both parents, including the base SHA.
+          # The PR merge commit and its two parents: the integration commit
+          # it merges into, then the PR head. The event's base SHA can be an
+          # older integration commit that this fetch lacks, so the job
+          # upgrades from the merge commit's first parent.
           fetch-depth: 2
           persist-credentials: false
 
+      - name: Resolve migration base
+        id: base
+        run: |
+          if ! git rev-parse --verify --quiet 'HEAD^2^{commit}' > /dev/null; then
+            echo "::error::HEAD is not a PR merge commit, so the integration commit it merges into is unknown."
+            exit 1
+          fi
+          base="$(git rev-parse --verify 'HEAD^1^{commit}')"
+          echo "Migration base, the integration commit this PR merges into: $(git log -1 --format='%H %s' "$base")"
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+
       - name: Detect migration changes
         id: migrations
+        env:
+          MIGRATION_BASE: ${{ steps.base.outputs.sha }}
         run: |
           git diff --name-only "$MIGRATION_BASE" HEAD -- apps/web/drizzle/ > "$RUNNER_TEMP/migration-changes"
+          cat "$RUNNER_TEMP/migration-changes"
           if [ -s "$RUNNER_TEMP/migration-changes" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
@@ -310,3 +326,5 @@ jobs:
 
       - run: mise run //apps/web:test:migration-upgrade
         if: steps.migrations.outputs.changed == 'true'
+        env:
+          MIGRATION_BASE: ${{ steps.base.outputs.sha }}

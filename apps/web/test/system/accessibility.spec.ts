@@ -152,6 +152,12 @@ test.describe("use_case_accessible_pages", () => {
                 name: LOGIN_COPY.signUpLink,
               });
               await waitForHydrated(signUp);
+              // The sign-in header streams and hydrates on its own, after the
+              // rest of the page. A page change that starts before then keeps
+              // it from hydrating until the new page comes, so the audit would
+              // wait for it, and the band it checks would be the header's
+              // loading stand-in. The page settles before it changes.
+              await settled(page);
               await signUp.click({ noWaitAfter: true });
               await requested;
               const band = page.getByRole("region", {
