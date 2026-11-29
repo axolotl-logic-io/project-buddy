@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import {
+  copyFile,
   mkdir,
   mkdtemp,
   readFile,
@@ -104,6 +105,7 @@ test("a full retry after promotion keeps the gate closed until pending migration
     await mkdir(join(root, ".github"));
     await symlink(join(ROOT, ".github/scripts"), join(root, ".github/scripts"));
     await symlink(join(ROOT, "apps/web/scripts"), join(web, "scripts"));
+    await copyFile(join(ROOT, "apps/web/mise.toml"), join(web, "mise.toml"));
 
     async function git(...args: string[]): Promise<string> {
       const { stdout } = await exec("git", args, {
@@ -165,6 +167,7 @@ test("a full retry after promotion keeps the gate closed until pending migration
         env: {
           ...env,
           DATABASE_URL: databaseUrl,
+          MISE_TRUSTED_CONFIG_PATHS: root,
           PRODUCTION_DATABASE_ISOLATED: isolated,
         },
         timeout: TIMEOUT_MS,
