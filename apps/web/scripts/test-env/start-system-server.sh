@@ -51,7 +51,8 @@ else
   started="$SECONDS"
   # next.config.ts says what this build leaves out and which job checks it.
   run "$system" env BUDDY_SYSTEM_TEST_BUILD=1 next build
-  # On stderr, which Playwright shows (scripts/test.sh prints TIME lines).
+  # On stderr, which Playwright's list reporter and, on CI,
+  # playwright-server-output.ts print (scripts/test.sh prints TIME lines).
   printf 'TIME: built the site in %ss\n' "$((SECONDS - started))" >&2
   if [[ "${2:-}" == --audit && -z "$clean" &&
         "$(git rev-parse HEAD)" == "$commit" && -z "$(git status --porcelain)" ]]; then
