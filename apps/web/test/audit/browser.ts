@@ -40,7 +40,7 @@ async function withAuditBrowser(
     });
     let puppeteer: Browser | undefined;
     try {
-      const problems = watchPageProblems(context);
+      const problems = await watchPageProblems(context);
       const [page] = context.pages();
       const address = await readFile(
         join(directory, "DevToolsActivePort"),

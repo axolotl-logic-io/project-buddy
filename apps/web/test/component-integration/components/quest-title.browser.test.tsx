@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { PageHeader } from "@/components/page-header.tsx";
@@ -18,8 +18,6 @@ vi.mock(
   "@/auth/current-user.ts",
   () => import("../auth/current-user-test-kit.ts"),
 );
-
-beforeEach(() => vi.clearAllMocks());
 
 // The quest's title is the trail band's heading, which the saved title
 // reaches through the action's page refresh. Rename's editor starts from the

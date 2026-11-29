@@ -8,13 +8,7 @@ import {
   SIGN_IN_LINK_LIFETIME_MINUTES,
 } from "@/accounts/sign-in-links.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import {
-  emailedLoginToken,
-  type SendEmail,
-} from "../test-database/sign-in-link-test-kit.ts";
-
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
+import { emailedLoginToken } from "../test-database/sign-in-link-test-kit.ts";
 
 const MS_PER_MINUTE = 60_000;
 
@@ -27,7 +21,7 @@ test("a sign-in link signs its user in for 30 minutes, and then not", async () =
   const sentAt = new Date();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(sentAt);
-  const token = await emailedLoginToken(user, sent.sendEmail);
+  const token = await emailedLoginToken(user);
   const expiry =
     sentAt.getTime() + SIGN_IN_LINK_LIFETIME_MINUTES * MS_PER_MINUTE;
 

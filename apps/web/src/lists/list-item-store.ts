@@ -5,6 +5,7 @@ import {
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
 import { getDb, inTransaction, type Transaction } from "@/db/client.ts";
+import { databaseNow } from "@/db/database-clock.ts";
 import { expireReads } from "@/db/read-cache.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
@@ -37,6 +38,8 @@ import {
   CHECKED_OFF_NOW,
   checkedOffOn,
   LIST_ITEM_COLUMNS,
+  type ListItemColumns,
+  listItemColumnsAt,
 } from "./quest-today.ts";
 import { retype } from "./retype.ts";
 
@@ -67,15 +70,16 @@ type ListItem = ReturnType<typeof toListItem>;
 type ChangeResult = "saved" | "missing" | "invalid-text" | "unchanged";
 type ForwardChange = Exclude<ListItemChange, { kind: "undo" }>;
 
+// The list's items, with each counted checked off as the columns say.
 function listRows(
   tx: Transaction | ReturnType<typeof getDb>,
   user: UserId,
-  questId: QuestId,
-  listId: ListId,
+  { questId, listId }: { readonly questId: QuestId; readonly listId: ListId },
+  columns: ListItemColumns,
 ): Promise<Row[]> {
   return Promise.resolve(
     tx
-      .select(LIST_ITEM_COLUMNS)
+      .select(columns)
       .from(listItems)
       .where(
         and(
@@ -88,16 +92,30 @@ function listRows(
   );
 }
 
+// The list's items, each checked off or not at the instant now. It is read
+// inside a cached read, which it keeps until the quest's next midnight.
 async function readListItems(
+  user: UserId,
+  questId: QuestId,
+  listId: ListId,
+  now: Date,
+): Promise<ListItem[]> {
+  await keepQuestReadToday(user, questId);
+  return await withAppErrors("readListItems", async () =>
+    (
+      await listRows(getDb(), user, { questId, listId }, listItemColumnsAt(now))
+    ).map(toListItem),
+  );
+}
+
+// The list's items now, by the database's clock, for the quest's page.
+async function readListItemsNow(
   user: UserId,
   questId: QuestId,
   listId: ListId,
 ): Promise<ListItem[]> {
   "use cache";
-  await keepQuestReadToday(user, questId);
-  return await withAppErrors("readListItems", async () =>
-    (await listRows(getDb(), user, questId, listId)).map(toListItem),
-  );
+  return await readListItems(user, questId, listId, await databaseNow());
 }
 
 interface ListWrite {
@@ -315,8 +333,8 @@ async function applyExisting(
       const destinationRows = await listRows(
         tx,
         user,
-        questId,
-        change.destination,
+        { questId, listId: change.destination },
+        LIST_ITEM_COLUMNS,
       );
       await tx
         .update(listItems)
@@ -427,7 +445,12 @@ async function inverseFor(
   if (change.kind === "move") {
     ({ destination } = change);
   }
-  const saved = await listRows(tx, user, questId, destination);
+  const saved = await listRows(
+    tx,
+    user,
+    { questId, listId: destination },
+    LIST_ITEM_COLUMNS,
+  );
   const previous = new Set(rows.map(({ id }) => id));
   const added = saved.filter(({ id }) => !previous.has(id));
   let after = saved.find(({ id }) => id === before?.id);
@@ -497,7 +520,7 @@ async function changeWithin(
   if (change.kind === "undo") {
     return undoListChange(tx, user, { questId, listId }, change.version);
   }
-  const rows = await listRows(tx, user, questId, listId);
+  const rows = await listRows(tx, user, { questId, listId }, LIST_ITEM_COLUMNS);
   const { result, inverse } = await inverseFor(
     {
       tx,
@@ -542,7 +565,7 @@ async function listContents(
   if (list === undefined) {
     return undefined;
   }
-  const rows = await listRows(db, user, questId, listId);
+  const rows = await listRows(db, user, { questId, listId }, LIST_ITEM_COLUMNS);
   return { ...list, listItems: rows.map(toListItem) };
 }
 
@@ -644,6 +667,7 @@ export {
   quickAdd,
   readListContents,
   readListItems,
+  readListItemsNow,
   readNextTasks,
   writeListContents,
 };

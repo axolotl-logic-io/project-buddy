@@ -2,7 +2,7 @@
 // checked off in place in any of the last seven periods since a task was
 // added.
 
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { StreakTable } from "@/components/streak-table.tsx";
@@ -13,6 +13,7 @@ import type { StreakQuest } from "@/streaks/streak-store.ts";
 import { CADENCES } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import {
   SKETCH,
@@ -69,10 +70,6 @@ function square(
     exact: true,
   });
 }
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("use_case_home_streaks", () => {
   test("the table links each quest and shows each task's week and streak", {
@@ -173,7 +170,7 @@ describe("use_case_home_streaks", () => {
   test("weekly and monthly tasks have their own tables, by week and by month", {
     tags: ["discoverability"],
   }, async () => {
-    vi.mocked(markTaskPeriodAction).mockResolvedValue({ kind: "saved" });
+    const mark = holdAction(vi.mocked(markTaskPeriodAction));
     await render(<StreakTable quests={[STREAK_QUEST, LONGER_QUEST]} />);
 
     expect(
@@ -219,19 +216,17 @@ describe("use_case_home_streaks", () => {
 
     await square(CALL, "week of Mon 9 Nov").click();
 
-    await expect
-      .poll(() => vi.mocked(markTaskPeriodAction).mock.calls)
-      .toEqual([
-        [
-          {
-            questId: LONGER_QUEST.quest.id,
-            localDate: "2026-11-09",
-            number: 3,
-            done: false,
-          },
-        ],
-      ]);
+    expect(await mark.called).toEqual([
+      {
+        questId: LONGER_QUEST.quest.id,
+        localDate: "2026-11-09",
+        number: 3,
+        done: false,
+      },
+    ]);
+    expect(markTaskPeriodAction).toHaveBeenCalledOnce();
     expect(changeListItemAction).not.toHaveBeenCalled();
+    mark.answer({ kind: "saved" });
   });
 
   test("without a recurring task there is nothing to count yet", {
