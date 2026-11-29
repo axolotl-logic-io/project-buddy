@@ -26,10 +26,14 @@ permissions:
   contents: read
   issues: write
 
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Leave time for checkout and the failure report after a step times out.
+    timeout-minutes: 45
     env:
       # The Vercel CLI links to the project through these two.
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
@@ -40,14 +44,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v5
-        with:
-          # As the root mise.toml says.
-          node-version: 24
-          cache: npm
+      - uses: jdx/mise-action@v5
+        timeout-minutes: 5
 
       # Installs the Vercel CLI that apps/web/package.json pins.
       - run: npm ci
+        timeout-minutes: 5
         working-directory: .
 
       # 1. Build a preview with the Preview environment variables. From the
@@ -55,91 +57,32 @@ jobs:
       # apps/web.
       - name: Build the preview
         id: build
+        timeout-minutes: 25
         working-directory: .
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          set -euo pipefail
-          deploy_json="$RUNNER_TEMP/deploy.json"
-          status=0
-          npx vercel deploy --yes --json \
-            --meta "githubCommitSha=$GITHUB_SHA" \
-            --meta githubCommitRef=integration \
-            --token "$VERCEL_TOKEN" > "$deploy_json" || status=$?
-          # The CLI prints either the deployment or a status wrapping it.
-          url="$(jq -r '(.deployment // .).url // empty' "$deploy_json" 2>/dev/null || true)"
-          # Sometimes with a scheme, sometimes without; keep the host.
-          url="${url#https://}"
-          if [ -n "$url" ]; then
-            echo "url=$url" >> "$GITHUB_OUTPUT"
-            echo "Preview: https://$url"
-          fi
-          if [ "$status" -ne 0 ]; then
-            echo "::error::vercel deploy failed with status $status"
-            exit "$status"
-          fi
-          if [ -z "$url" ]; then
-            echo "::error::vercel deploy printed no deployment URL"
-            exit 1
-          fi
-          inspect_json="$RUNNER_TEMP/inspect.json"
-          "$GITHUB_WORKSPACE/.github/scripts/vercel-deployment.sh" "$url" 1200 > "$inspect_json"
-          state="$(jq -r '.readyState' "$inspect_json")"
-          if [ "$state" != READY ]; then
-            echo "::error::The preview is $state, not READY"
-            exit 1
-          fi
+        run: mise exec -- bash .github/scripts/vercel-build.sh preview
 
       # 2. The release's smoke test, against the preview. Signed-out requests
       # only: no database writes and no Claude calls.
       - name: Smoke test
         id: smoke
+        timeout-minutes: 5
         env:
           PREVIEW_URL: ${{ steps.build.outputs.url }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: node scripts/release/smoke.ts "https://$PREVIEW_URL"
+        run: mise run release:smoke -- "https://$PREVIEW_URL"
 
       # 3. Open an issue for this commit, or comment on the open one.
       # Check this preview before merging a release PR into main.
       - name: Report the failure
         if: failure()
+        timeout-minutes: 3
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BUILD: ${{ steps.build.outcome }}
           SMOKE: ${{ steps.smoke.outcome }}
-          PREVIEW_URL: ${{ steps.build.outputs.url }}
-        run: |
-          set -euo pipefail
-          if [ "$BUILD" = failure ]; then
-            step="1. Build the preview (vercel deploy)"
-          elif [ "$SMOKE" = failure ]; then
-            step="2. Smoke test"
-          else
-            step="Setup (checkout, Node or npm ci)"
-          fi
-          title="Integration preview failed: ${GITHUB_SHA::7}"
-          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          body="$RUNNER_TEMP/issue.md"
-          {
-            echo "The integration preview of $GITHUB_SHA failed at step **$step**. Production is unchanged. Do not merge a release PR for this commit until the preview passes."
-            echo
-            echo "- Commit: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
-            echo "- Preview: ${PREVIEW_URL:+https://$PREVIEW_URL}"
-            echo "- Run: $run_url (attempt $GITHUB_RUN_ATTEMPT)"
-            echo
-            echo "Fix it with a PR into integration, or rerun the workflow if the cause was outside the code."
-          } > "$body"
-          gh label create ops --color B60205 \
-            --description "Production operations" 2>/dev/null || true
-          # Match by title only, so a removed label never opens a duplicate.
-          existing="$(gh issue list --state open \
-            --search "\"$title\" in:title" --json number,title \
-            | jq -r --arg title "$title" \
-              'map(select(.title == $title)) | .[0].number // empty')"
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body-file "$body"
-          else
-            gh issue create --title "$title" --label ops --body-file "$body"
-          fi
+          DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
+        run: bash .github/scripts/report-deployment-failure.sh preview
