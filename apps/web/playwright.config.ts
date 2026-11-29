@@ -36,10 +36,12 @@ interface RunSettings {
 const CI_RUN: RunSettings = {
   forbidOnly: true,
   // Annotations on the PR, and an HTML report with each failure's trace,
-  // which the CI workflow uploads when the run fails.
+  // which the CI workflow uploads when the run fails. Neither prints the
+  // web servers' output, so the last reporter puts it in the job's log.
   reporter: [
     ["github"],
     ["html", { open: "never", outputFolder: `${runDirectory}/report` }],
+    ["./scripts/test-env/playwright-server-output.ts"],
   ],
   // Playwright's default, half the cores: more is unmeasured on CI's runners.
   workers: "50%",
