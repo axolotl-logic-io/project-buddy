@@ -1,14 +1,9 @@
 import type { JSX } from "react";
-import HeaderLinks from "@/app/(stream)/(site)/@header/[...path]/page.tsx";
+import { HeaderLinksAt } from "@/components/header-links.tsx";
 
-// The page header at path, as the shared layout renders it with the
-// @header slot. The slot reads the session, the balance and the stores the trail's
-// names come from, so a test that uses this mocks them.
+// Render the header shared by the explicit @header routes and complete pages.
 function siteHeaderAt(path: readonly string[]): Promise<JSX.Element> {
-  return HeaderLinks({
-    params: Promise.resolve({ path: [...path] }),
-    searchParams: Promise.resolve({}),
-  });
+  return HeaderLinksAt({ path });
 }
 
 export { siteHeaderAt };
