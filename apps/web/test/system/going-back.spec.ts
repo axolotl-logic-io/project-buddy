@@ -13,6 +13,7 @@ import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FINDER_COPY } from "@/ui/copy/finder.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
@@ -162,6 +163,11 @@ test.describe("use_case_home_tasks", () => {
     await waitForHydrated(checkOff);
     await checkOff.click();
     await expect(page.getByRole("list", { name: "Tasks" })).toHaveCount(0);
+    // The quest can hide the task as soon as it is checked. Undo needs
+    // the saved check-off, after which Back should see the updated Home.
+    await expect(
+      page.getByRole("button", { name: LISTS_COPY.undo, exact: true }),
+    ).toBeEnabled();
 
     await page.goBack();
 
