@@ -183,6 +183,7 @@ interface SyncSent {
 type SyncEnd =
   | (SyncSent & {
       readonly kind: "synced";
+      readonly syncedAt: Date;
       readonly collectionName: string;
       readonly items: readonly SyncedReference[];
       readonly notes: readonly ZoteroNote[] | undefined;
@@ -432,9 +433,11 @@ function insertZoteroList(
   {
     items,
     notes,
+    syncedAt,
   }: {
     readonly items: readonly SyncedReference[];
     readonly notes: readonly ZoteroNote[];
+    readonly syncedAt: Date;
   },
 ): Promise<ListId | undefined> {
   return withAppErrors("insertZoteroList", () =>
@@ -468,7 +471,7 @@ function insertZoteroList(
       const listId = LIST_ID.parse(added.id);
       const result: SyncResult = {
         kind: "synced",
-        at: nowResult(),
+        at: syncedAt.toISOString(),
         sent: 0,
         notesSent: 0,
         skipped: [],
@@ -482,6 +485,7 @@ function insertZoteroList(
         collectionName: source.collectionName,
         checkmarkTag: source.checkmarkTag ?? null,
         tagRead: source.checkmarkTag ?? null,
+        syncedAt,
         lastSync: result,
       });
       const values = referenceValues(
@@ -1228,7 +1232,7 @@ async function applySynced(
   }
   const result: SyncResult = {
     kind: "synced",
-    at: nowResult(),
+    at: end.syncedAt.toISOString(),
     sent: end.confirmed.size,
     notesSent: end.notesSent.size,
     skipped: skippedEntries(start, end.skipped),
@@ -1239,7 +1243,7 @@ async function applySynced(
     .set({
       collectionName: end.collectionName,
       tagRead: start.checkmarkTag ?? null,
-      syncedAt: sql`now()`,
+      syncedAt: end.syncedAt,
       syncStartedAt: null,
       unavailable: null,
       lastSync: result,

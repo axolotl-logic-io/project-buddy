@@ -371,6 +371,7 @@ async function syncZoteroList(
   owner: UserId,
   questId: QuestId,
   listId: ListId,
+  now: () => Date = () => new Date(),
 ): Promise<"synced" | "missing" | SyncProblem> {
   const start = await beginZoteroSync(owner, questId, listId);
   if (start === "missing" || start === "already-syncing") {
@@ -383,6 +384,7 @@ async function syncZoteroList(
     const { collectionName, items, notes } = await runSync(start, key, sent);
     await finishZoteroSync(owner, start, {
       kind: "synced",
+      syncedAt: now(),
       collectionName,
       items: syncedReferences(items, sent),
       notes,
@@ -419,6 +421,7 @@ async function importZoteroCollection(
     readonly collectionKey: string;
     readonly checkmarkTag: string | undefined;
   },
+  now: () => Date = () => new Date(),
 ): Promise<ListId | "missing" | SyncProblem> {
   let key: ZoteroConnectionKey | undefined;
   try {
@@ -438,7 +441,11 @@ async function importZoteroCollection(
         collectionName,
         checkmarkTag: source.checkmarkTag,
       },
-      { items: syncedReferences(items, emptySent()), notes: notes ?? [] },
+      {
+        items: syncedReferences(items, emptySent()),
+        notes: notes ?? [],
+        syncedAt: now(),
+      },
     );
     return listId ?? "missing";
   } catch (error) {

@@ -113,8 +113,11 @@ function mark(
   );
 }
 
-function sync(quest: ZoteroQuest): ReturnType<typeof syncZoteroList> {
-  return syncZoteroList(quest.owner.id, quest.questId, quest.listId);
+function sync(
+  quest: ZoteroQuest,
+  now?: () => Date,
+): ReturnType<typeof syncZoteroList> {
+  return syncZoteroList(quest.owner.id, quest.questId, quest.listId, now);
 }
 
 // The tags of the item as the fake Zotero holds it.
@@ -441,11 +444,17 @@ describe("Zotero Collection list access", () => {
 describe("use_case_sync_zotero_collection_list", () => {
   test("a sync picks up additions, edits, removals and renames", async () => {
     const owner = await testUser();
-    const quest = await zoteroQuest(owner, { items: THREE_BOOKS });
+    const importedAt = new Date("2026-11-20T09:00:00Z");
+    const syncedAt = new Date("2026-11-20T10:00:00Z");
+    const quest = await zoteroQuest(owner, {
+      items: THREE_BOOKS,
+      now: () => importedAt,
+    });
     const origin = fakeZoteroOrigin();
     const { zoteroUserId } = quest.account;
     const [zola, austen, morrison] = quest.itemKeys;
     const before = await zoteroListOf(owner, quest);
+    expect(before.syncedAt).toEqual(importedAt);
     const emma = referenceBy(before, "Austen");
 
     await addZoteroItem(origin, zoteroUserId, {
@@ -469,7 +478,7 @@ describe("use_case_sync_zotero_collection_list", () => {
       quest.collectionKey,
       "Reading list",
     );
-    expect(await sync(quest)).toBe("synced");
+    expect(await sync(quest, () => syncedAt)).toBe("synced");
 
     const after = await zoteroListOf(owner, quest);
     expect(entriesOf(after)).toEqual([
@@ -491,9 +500,7 @@ describe("use_case_sync_zotero_collection_list", () => {
       skipped: [],
       waiting: 0,
     });
-    expect(after.syncedAt.getTime()).toBeGreaterThanOrEqual(
-      before.syncedAt.getTime(),
-    );
+    expect(after.syncedAt).toEqual(syncedAt);
     expect(zola).toBeDefined();
 
     // A custom name stays through later renames.
