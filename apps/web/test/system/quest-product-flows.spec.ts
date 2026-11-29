@@ -25,8 +25,7 @@ test("use_case_join_quest_by_link", { tag: "@product-outcome" }, async ({
   testData,
 }) => {
   const quest = await testData.quest("Shared garden");
-  await logIn(page, account);
-  await page.goto(`/quests/${quest.id}?section=members`);
+  await logIn(page, account, `/quests/${quest.id}?section=members`);
   await fillWhenReady(
     page.getByRole("textbox", { name: QUEST_MEMBERS_COPY.emailLabel }),
     otherAccount.email,
@@ -67,8 +66,7 @@ test("use_case_send_message", { tag: "@product-outcome" }, async ({
   const quest = await testData.quest("Garden");
   const rite = await testData.rite("Garden rite");
   const message = "Order sunflower seeds";
-  await logIn(page, account);
-  await page.goto(`/quests/${quest.id}`);
+  await logIn(page, account, `/quests/${quest.id}`);
   const perform = page.getByRole("button", {
     name: QUEST_OVERVIEW_COPY.performRiteOn("Tasks"),
   });
@@ -116,8 +114,7 @@ test("use_case_quick_add", { tag: "@product-outcome" }, async ({
     type: "quick-note",
   });
   const note = "Sketch the blue bowl";
-  await logIn(page, account);
-  await page.goto(`/quests/${quest.id}`);
+  await logIn(page, account, `/quests/${quest.id}`);
   const panel = page.getByRole("button", { name: SITE_PANEL_COPY.title });
   await waitForHydrated(panel);
   await panel.click();
@@ -155,8 +152,7 @@ test("use_case_quest_lists", { tag: "@product-outcome" }, async ({
   const quest = await testData.quest("Travel");
   const task = await testData.task(quest, "Renew the passport");
   await saveList(account.id, quest.id, { name: "Errands", type: "task" });
-  await logIn(page, account);
-  await page.goto(`/quests/${quest.id}`);
+  await logIn(page, account, `/quests/${quest.id}`);
   await page.getByRole("link", { name: TASKS_SECTION_LINK }).click();
   // The overview shows the same Tasks list and row, so the list page must
   // have replaced it before the row's menu opens, or the menu goes with it.

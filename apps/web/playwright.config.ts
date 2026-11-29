@@ -122,7 +122,12 @@ export default defineConfig({
   // No run retries a failed test, in CI or locally: a test that passes only
   // on a retry is a flake, and a flake is a failure (flakes-are-failures).
   retries: 0,
-  reporter: [...run.reporter, ["./scripts/test-env/playwright-failures.ts"]],
+  reporter: [
+    ...run.reporter,
+    ["./scripts/test-env/playwright-failures.ts"],
+    // One TIME line: the web servers' start, then the tests' run.
+    ["./scripts/test-env/playwright-durations.ts", { slowest: 0 }],
+  ],
   workers: run.workers,
   use: {
     baseURL: baseUrl,

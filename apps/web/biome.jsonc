@@ -385,7 +385,11 @@
     // Vitest and Playwright load reporters and global setup through the
     // default export.
     {
-      "includes": ["scripts/test-env/*-failures.ts", "vitest.server-reset.ts"],
+      "includes": [
+        "scripts/test-env/*-failures.ts",
+        "scripts/test-env/playwright-durations.ts",
+        "vitest.server-reset.ts"
+      ],
       "linter": {
         "rules": {
           "style": { "noDefaultExport": "off" }

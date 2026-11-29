@@ -29,7 +29,10 @@ if [[ "${2:-}" == --audit && -z "$clean" && -s .next/BUILD_ID &&
   printf 'Using the audit build of %s\n' "$commit"
 else
   rm -f -- "$stamp" || exit 1
+  started="$SECONDS"
   run "$system" next build
+  # On stderr, which Playwright shows (scripts/test.sh prints TIME lines).
+  printf 'TIME: built the site in %ss\n' "$((SECONDS - started))" >&2
   if [[ "${2:-}" == --audit && -z "$clean" &&
         "$(git rev-parse HEAD)" == "$commit" && -z "$(git status --porcelain)" ]]; then
     printf '%s\n' "$commit" > "$stamp" || exit 1
