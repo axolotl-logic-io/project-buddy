@@ -3,7 +3,7 @@
 // reading Zotero's child notes, writing notes here, and sending them with
 // Sync, with who in a quest may do what.
 import { eq } from "drizzle-orm";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { saveUserName, type User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
 import { users } from "@/db/tables/users.ts";
@@ -28,7 +28,6 @@ import {
 } from "../../support/zotero/fake-zotero-kit.ts";
 import { addInvitee, addMember } from "../quests/quest-members-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
-import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
 import {
   bookBib,
   connectZotero,
@@ -37,9 +36,6 @@ import {
   zoteroListOf,
   zoteroQuest,
 } from "./zotero-test-kit.ts";
-
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
 
 const TWO_BOOKS = [
   { bib: bookBib("Austen, Jane", "Emma") },

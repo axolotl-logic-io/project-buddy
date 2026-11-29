@@ -5,12 +5,12 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { TallyLedger } from "@/components/tally-ledger.tsx";
-import type { QuestActionResult } from "@/components/use-quest-action.ts";
 import {
   incrementTallyAction,
   setTallyDayAction,
 } from "@/tallies/tally-actions.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
+import { holdAction } from "../../support/hold-action-test-kit.ts";
 import {
   BOOKS,
   TALLY_QUEST,
@@ -36,22 +36,8 @@ function cell(
 }
 
 afterEach(async () => {
-  vi.clearAllMocks();
   await setViewport(LAPTOP_VIEWPORT);
 });
-
-// Holds the next increment unanswered until the returned function answers
-// it.
-function holdIncrement(): (result: QuestActionResult) => void {
-  let answer: (result: QuestActionResult) => void = () => undefined;
-  vi.mocked(incrementTallyAction).mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        answer = resolve;
-      }),
-  );
-  return (result: QuestActionResult): void => answer(result);
-}
 
 describe("use_case_home_tallies", () => {
   test("the ledger links each quest and shows each tally's days and total", {
@@ -103,7 +89,7 @@ describe("use_case_home_tallies", () => {
   test("a day's total opens a field that sets it", {
     tags: ["product-outcome"],
   }, async () => {
-    vi.mocked(setTallyDayAction).mockResolvedValue({ kind: "saved" });
+    const save = holdAction(vi.mocked(setTallyDayAction));
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
     await cell(WORDS, "Mon", "23", "1,500.5").click();
@@ -114,18 +100,16 @@ describe("use_case_home_tallies", () => {
     await field.fill("-3.25");
     await page.getByRole("button", { name: TALLIES_COPY.save }).click();
 
-    await expect
-      .poll(() => vi.mocked(setTallyDayAction).mock.calls)
-      .toEqual([
-        [
-          {
-            questId: TALLY_QUEST.quest.id,
-            id: WORDS_ID,
-            date: "2026-11-23",
-            total: "-3.25",
-          },
-        ],
-      ]);
+    expect(await save.called).toEqual([
+      {
+        questId: TALLY_QUEST.quest.id,
+        id: WORDS_ID,
+        date: "2026-11-23",
+        total: "-3.25",
+      },
+    ]);
+    expect(setTallyDayAction).toHaveBeenCalledOnce();
+    save.answer({ kind: "saved" });
     await expect.element(field).not.toBeInTheDocument();
     expect(incrementTallyAction).not.toHaveBeenCalled();
   });
@@ -133,7 +117,7 @@ describe("use_case_home_tallies", () => {
   test("Increment opens a field that adds to today's total, shown before the server replies", {
     tags: ["product-outcome"],
   }, async () => {
-    const answer = holdIncrement();
+    const add = holdAction(vi.mocked(incrementTallyAction));
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
     await page
@@ -146,9 +130,10 @@ describe("use_case_home_tallies", () => {
     await field.fill("0.5");
     await page.getByRole("button", { name: TALLIES_COPY.add }).click();
 
-    expect(vi.mocked(incrementTallyAction).mock.calls).toEqual([
-      [{ questId: TALLY_QUEST.quest.id, id: WORDS_ID, amount: "0.5" }],
+    expect(await add.called).toEqual([
+      { questId: TALLY_QUEST.quest.id, id: WORDS_ID, amount: "0.5" },
     ]);
+    expect(incrementTallyAction).toHaveBeenCalledOnce();
     await expect.element(field).not.toBeInTheDocument();
     await expect.element(cell(WORDS, "Tue", "24", "250.5")).toBeVisible();
     await expect
@@ -156,14 +141,14 @@ describe("use_case_home_tallies", () => {
       .toHaveTextContent(`${WORDS}${TALLIES_COPY.total} 4,739`);
     await expect.element(page.getByText(TALLIES_COPY.saved)).toBeVisible();
 
-    answer({ kind: "saved" });
+    add.answer({ kind: "saved" });
     await expect.element(page.getByText(TALLIES_COPY.saved)).toBeVisible();
   });
 
   test("Escape closes a field without saving, and a refused amount is taken back and says why", {
     tags: ["keyboard-focus"],
   }, async () => {
-    const answer = holdIncrement();
+    const add = holdAction(vi.mocked(incrementTallyAction));
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
     const increment = page.getByRole("button", {
       name: `${TALLIES_COPY.increment} ${WORDS}`,
@@ -182,7 +167,7 @@ describe("use_case_home_tallies", () => {
     await page.getByRole("button", { name: TALLIES_COPY.add }).click();
     await expect.element(cell(WORDS, "Tue", "24", "251")).toBeVisible();
 
-    answer({ kind: "problem", text: TALLIES_COPY.problems["too-large"] });
+    add.answer({ kind: "problem", text: TALLIES_COPY.problems["too-large"] });
 
     await expect
       .element(page.getByText(TALLIES_COPY.problems["too-large"]))

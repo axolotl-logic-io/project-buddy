@@ -1,0 +1,7 @@
+{
+  "name": "@project-buddy/react-doctor-tool",
+  "private": true,
+  "devDependencies": {
+    "react-doctor": "0.9.23"
+  }
+}

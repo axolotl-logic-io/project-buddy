@@ -14,9 +14,11 @@ import { commands, type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { AccountLinks, PageHeader } from "@/components/page-header.tsx";
+import { QuickAdd } from "@/components/quick-add.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
+import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
@@ -103,10 +105,25 @@ function stayOnThisPage(event: MouseEvent): void {
   event.preventDefault();
 }
 
-const SIGNED_IN_PANEL: JSX.Element = <SitePanel links={<AccountLinks />} />;
+function signedInPanel(): JSX.Element {
+  return (
+    <SitePanel
+      links={
+        <AccountLinks
+          quickAdd={
+            <QuickAdd
+              loadAction={listQuickAddQuests}
+              saveAction={saveQuickAdd}
+            />
+          }
+        />
+      }
+    />
+  );
+}
 
 function renderSignedIn(): ReturnType<typeof render> {
-  return render(<PageHeader panel={SIGNED_IN_PANEL} />);
+  return render(<PageHeader panel={signedInPanel()} />);
 }
 
 // The page under the header, in signedInFrame.
@@ -118,7 +135,7 @@ const BESIDE = 20;
 function signedInFrame(): JSX.Element {
   return (
     <>
-      <PageHeader panel={<SitePanel links={<AccountLinks />} />} />
+      <PageHeader panel={signedInPanel()} />
       <main>
         <p>{PAGE_TEXT}</p>
       </main>
@@ -362,7 +379,7 @@ describe("the site panel", () => {
     function framed(label: string): JSX.Element {
       return (
         <PageHeader
-          panel={<SitePanel links={<AccountLinks />} />}
+          panel={signedInPanel()}
           trail={<TrailBand items={[{ label }]} />}
         />
       );
@@ -510,7 +527,7 @@ const QUESTS: Breadcrumb = { label: QUESTS_COPY.heading, href: "/quests" };
 // renders it.
 function bandedHeader(items: readonly Breadcrumb[]): JSX.Element {
   return (
-    <PageHeader panel={SIGNED_IN_PANEL} trail={<TrailBand items={items} />} />
+    <PageHeader panel={signedInPanel()} trail={<TrailBand items={items} />} />
   );
 }
 

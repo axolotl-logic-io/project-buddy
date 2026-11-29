@@ -10,7 +10,7 @@ import { TallyLedger } from "@/components/tally-ledger.tsx";
 import { PageFrame } from "@/components/ui/page-frame.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
 import { todayTotals } from "@/health/health.ts";
-import { readActivity } from "@/health/health-store.ts";
+import { readActivityNow } from "@/health/health-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 import { readTallyQuests } from "@/tallies/tally-store.ts";
 import { readTaskQuests } from "@/tasks/task-store.ts";
@@ -31,7 +31,7 @@ export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
   const [experience, activity, quests, tallies, tasks] = await Promise.all([
     readExperience(user.id),
-    readActivity(user.id),
+    readActivityNow(user.id),
     readStreakQuests(user.id),
     readTallyQuests(user.id),
     readTaskQuests(user.id),
