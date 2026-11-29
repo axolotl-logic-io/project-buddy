@@ -3,19 +3,16 @@
 # - lint: `mise run lint`, including workflow and shell checks, the npm
 #   audit, schema drift, Biome and type checks. On PRs, GitHub also reviews
 #   dependency changes between the base and head.
-# - test: `mise run test`, every test in every app: React Doctor, the
-#   script, repository and server tests, the Vitest browser tests (Chromium
-#   and WebKit), and the Playwright tests against a production build.
+# - test: requires the fast checks, server tests, Vitest browser tests
+#   and built-site Playwright tests to pass on their own runners. It also
+#   verifies the current run's use-case evidence from all four lanes.
 # - migration-upgrade: on PRs that change migrations, test Release's
 #   migration command against records seeded at the PR base.
 #
-# CI needs no repository secrets. The test job starts the database server
-# from apps/web/compose.test-db.yml. Each test suite derives its
-# own database on it from the branch, with the mock model and the email
-# outbox (apps/web/scripts/test-env/suite-environment.ts), so no job can
-# reach the shared Neon database, Claude or Resend. Nothing here deploys.
-# Branch protection on integration requires both jobs, and requires a PR's
-# branch to be up to date with integration before it merges.
+# CI needs no repository secrets. The server and Playwright jobs start
+# their own database servers from apps/web/compose.test-db.yml and use
+# the mock model and email outbox. Branch protection on integration
+# requires lint and test and an up-to-date PR branch.
 name: CI
 
 on:
@@ -66,18 +63,14 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: mise run lint
 
-  test:
-    name: test
+  test-fast:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
 
-      # Node and the tasks, from the root mise.toml.
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
@@ -87,18 +80,126 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      # The browsers and the system libraries WebKit needs, which a local
-      # machine has and a fresh runner doesn't.
+      - run: bash .github/scripts/vercel-promote.test.sh
+      - run: bash .github/scripts/deployment-workflows.test.sh
+      - run: mise run //apps/instruction-counter:test
+      - run: mise run //apps/web:test:doctor
+      - run: mise run //apps/web:test:scripts
+      - run: mise run //apps/web:test:repository
+        env:
+          PB_USE_CASE_LANE: repository
+          PB_USE_CASE_EVIDENCE_DIR: ${{ runner.temp }}/use-case-evidence-repository
+      - name: Upload use-case evidence
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: use-case-evidence-repository
+          path: ${{ runner.temp }}/use-case-evidence-repository/evidence.json
+          if-no-files-found: error
+          # A rerun of this job replaces its evidence within this workflow run.
+          overwrite: true
+
+  test-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: docker compose --file compose.test-db.yml up --detach --wait
+        working-directory: apps/web
+
+      - run: mise run //apps/web:test:server
+        env:
+          PB_USE_CASE_LANE: server
+          PB_USE_CASE_EVIDENCE_DIR: ${{ runner.temp }}/use-case-evidence-server
+      - name: Upload use-case evidence
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: use-case-evidence-server
+          path: ${{ runner.temp }}/use-case-evidence-server/evidence.json
+          if-no-files-found: error
+          # A rerun of this job replaces its evidence within this workflow run.
+          overwrite: true
+
+  test-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci --no-audit --no-fund
+
       - run: npx playwright install --with-deps chromium webkit
         working-directory: apps/web
 
-      # Only the test server: the tests need no development database.
+      - run: mise run --skip-deps //apps/web:test:browser
+        env:
+          PB_USE_CASE_LANE: browser
+          PB_USE_CASE_EVIDENCE_DIR: ${{ runner.temp }}/use-case-evidence-browser
+      - name: Upload use-case evidence
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: use-case-evidence-browser
+          path: ${{ runner.temp }}/use-case-evidence-browser/evidence.json
+          if-no-files-found: error
+          # A rerun of this job replaces its evidence within this workflow run.
+          overwrite: true
+
+  test-system:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: apps/web
+
       - run: docker compose --file compose.test-db.yml up --detach --wait
         working-directory: apps/web
-      # Runs the fast checks, the server tests, and the browser and system
-      # tests in parallel lanes. The server and system tests each reset and
-      # migrate a database of their own first.
-      - run: mise run test
+
+      - run: mise run --skip-deps //apps/web:test:system
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          PB_USE_CASE_LANE: system
+          PB_USE_CASE_EVIDENCE_DIR: ${{ runner.temp }}/use-case-evidence-system
+      - name: Upload use-case evidence
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: use-case-evidence-system
+          path: ${{ runner.temp }}/use-case-evidence-system/evidence.json
+          if-no-files-found: error
+          # A rerun of this job replaces its evidence within this workflow run.
+          overwrite: true
 
       # Upload only Playwright diagnostics. Suite outboxes live outside this tree.
       - name: Upload the Playwright report
@@ -110,6 +211,64 @@ jobs:
             apps/web/playwright-runs/*/report/
             apps/web/playwright-runs/*/results/
           retention-days: 14
+
+  test:
+    name: test
+    needs: [lint, test-fast, test-server, test-browser, test-system, migration-upgrade]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # A skipped required check can satisfy branch protection. Evaluate the
+      # gate even when a dependency fails, is cancelled or is skipped.
+      - name: Check required job results
+        if: always()
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          node <<'JS'
+          const needs = JSON.parse(process.env.CI_NEEDS);
+          const expected = {
+            lint: "success",
+            "test-fast": "success",
+            "test-server": "success",
+            "test-browser": "success",
+            "test-system": "success",
+            "migration-upgrade": "success",
+          };
+          if (process.env.GITHUB_EVENT_NAME === "push") {
+            expected["migration-upgrade"] = "skipped";
+          }
+          for (const [job, required] of Object.entries(expected)) {
+            const result = needs[job]?.result ?? "missing";
+            if (result !== required) {
+              console.error(`${job}: ${result} (expected ${required})`);
+              process.exitCode = 1;
+            }
+          }
+          JS
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Download current-run use-case evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: use-case-evidence-*
+          path: ${{ runner.temp }}/use-case-evidence
+
+      - name: Verify use-case evidence
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON apps/web/scripts/test-env/verify-use-case-evidence.ts "$RUNNER_TEMP/use-case-evidence"
 
   migration-upgrade:
     name: migration-upgrade

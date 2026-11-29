@@ -3,7 +3,7 @@ import process from "node:process";
 import type { Reporter, TestModule, TestRunEndReason } from "vitest/node";
 import { literalPattern, printRerun } from "./rerun-command.ts";
 import {
-  reportUseCaseProblems,
+  checkUseCaseEvidence,
   type UseCaseEvidence,
 } from "./use-case-evidence.ts";
 
@@ -80,7 +80,7 @@ function reportRun(
   if (
     reason === "passed" &&
     (lane === "repository" || lane === "browser" || lane === "server") &&
-    reportUseCaseProblems(lane, collectCaseEvidence(modules))
+    checkUseCaseEvidence(lane, collectCaseEvidence(modules))
   ) {
     process.exitCode = 1;
   }
