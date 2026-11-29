@@ -30,7 +30,10 @@
   "overrides": [
     // Subprocess fixtures use the platform's environment variable names.
     {
-      "includes": ["test/component-integration/scripts/development/*.test.ts"],
+      "includes": [
+        "test/component-integration/scripts/development/*.test.ts",
+        "test/component-integration/scripts/release/migrate.server.test.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -40,7 +43,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "PATH|NODE_NO_WARNINGS|NODE_ENV|(.+)"
+                    "match": "PATH|NODE_NO_WARNINGS|NODE_ENV|DATABASE_URL|DEPLOYMENT_ID|DEPLOYMENT_URL|GITHUB_OUTPUT|LOCAL_VERCEL|PRODUCTION_(?:HOST|DATABASE_ISOLATED)|RELEASE_GATE_(?:DRAIN_PADDING_SECONDS|POLL_ATTEMPTS|POLL_DELAY_SECONDS)|VERCEL_(?:AUTOMATION_BYPASS_SECRET|ORG_ID|RELEASE_CONFIG_ID|RELEASE_CONFIG_TOKEN|TOKEN)|(.+)"
                   }
                 ]
               }
@@ -385,11 +388,12 @@
       }
     },
 
-    // `mise run ops:query` is tested the same way, with its env file in a
-    // temporary directory that the child's environment names.
+    // The ops query and release commands get test settings through the
+    // environment of their child processes.
     {
       "includes": [
-        "test/component-integration/scripts/ops/query.server.test.ts"
+        "test/component-integration/scripts/ops/query.server.test.ts",
+        "test/component-integration/scripts/release/migrate.server.test.ts"
       ],
       "linter": {
         "rules": {
@@ -399,6 +403,18 @@
           "style": {
             "noProcessEnv": "off"
           }
+        }
+      }
+    },
+
+    // The release scripts reach a local Vercel API over HTTP in their test.
+    {
+      "includes": [
+        "test/component-integration/scripts/release/release-vercel-test-kit.ts"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" }
         }
       }
     },

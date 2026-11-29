@@ -1,0 +1,236 @@
+import { execFile } from "node:child_process";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { expect, test } from "vitest";
+import { openPool } from "@/db/client.ts";
+import { scratchDatabase } from "../../../../scripts/db/database-names.ts";
+import {
+  dropDatabase,
+  resetDatabase,
+} from "../../../../scripts/db/local-databases.ts";
+import { migrationState } from "../../../../scripts/db/migrations.ts";
+import {
+  parseWorkflow,
+  stepOf,
+  textAt,
+} from "../../release-config-test-kit.ts";
+import {
+  CANDIDATE_HOST,
+  PRODUCTION_HOST,
+  serveReleaseVercel,
+} from "./release-vercel-test-kit.ts";
+
+const ROOT = fileURLToPath(new URL("../../../../../../", import.meta.url));
+const TIMEOUT_MS = 8000;
+const exec = promisify(execFile);
+const ISOLATION_MESSAGE = /Isolate production database access/u;
+const UNKNOWN_HISTORY = /could not verify the applied migration history/u;
+const MIGRATION_FAILURE = /Applying the pending migrations failed/u;
+const GATE_FAILURE = /curl:.*400/u;
+
+// Only the host transport changes. Real curl sends the method, headers, JSON
+// and probe to the same local Vercel service for the whole release.
+const LOCAL_CURL = `#!/usr/bin/env bash
+set -euo pipefail
+args=()
+while [ "$#" -gt 1 ]; do
+  args+=("$1")
+  shift
+done
+case "$1" in
+  https://*) exec /usr/bin/curl "\${args[@]}" "$LOCAL_VERCEL/\${1#https://}" ;;
+  *) exit 1 ;;
+esac
+`;
+
+async function releaseStep(id: string): Promise<string> {
+  const workflow = parseWorkflow(
+    await readFile(join(ROOT, ".github/workflows/release.yml"), "utf8"),
+  );
+  const step = stepOf(workflow, "release", "id", id);
+  return textAt(step, "run");
+}
+
+async function writeMigrations(
+  folder: string,
+  includePending: boolean,
+): Promise<void> {
+  await mkdir(join(folder, "meta"), { recursive: true });
+  const entries = [{ tag: "0000_notes", when: 1, breakpoints: true }];
+  await writeFile(
+    join(folder, "0000_notes.sql"),
+    "create table release_notes (body text not null)",
+  );
+  if (includePending) {
+    entries.push({ tag: "0001_nonempty", when: 2, breakpoints: true });
+    await writeFile(
+      join(folder, "0001_nonempty.sql"),
+      "alter table release_notes add constraint release_notes_nonempty check (body <> '')",
+    );
+  }
+  await writeFile(
+    join(folder, "meta", "_journal.json"),
+    JSON.stringify({ entries }),
+  );
+}
+
+test("a full retry after promotion keeps the gate closed until pending migrations apply", async () => {
+  const migrate = await releaseStep("migrate");
+  const root = await mkdtemp(join(tmpdir(), "pb-release-"));
+  const database = scratchDatabase("release_retry");
+  const pool = openPool(database.url);
+  try {
+    const bin = join(root, "bin");
+    const web = join(root, "apps/web");
+    const migrations = join(web, "drizzle");
+    await mkdir(bin);
+    await writeFile(join(bin, "curl"), LOCAL_CURL, { mode: 0o755 });
+    await writeMigrations(migrations, false);
+    await writeFile(
+      join(web, "vercel.json"),
+      '{"functions":{"src/app/**/*":{"maxDuration":0}}}',
+    );
+    await mkdir(join(root, ".github"));
+    await symlink(join(ROOT, ".github/scripts"), join(root, ".github/scripts"));
+    await symlink(join(ROOT, "apps/web/scripts"), join(web, "scripts"));
+
+    async function git(...args: string[]): Promise<string> {
+      const { stdout } = await exec("git", args, {
+        cwd: root,
+        timeout: TIMEOUT_MS,
+      });
+      return stdout.trim();
+    }
+
+    async function commitSubject(subject: string): Promise<void> {
+      await git("add", "apps/web");
+      await git(
+        "-c",
+        "user.name=Release Test",
+        "-c",
+        "user.email=release@example.test",
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "core.hooksPath=/dev/null",
+        "commit",
+        "--quiet",
+        "-m",
+        subject,
+      );
+    }
+
+    await git("init", "--quiet");
+    await commitSubject("Live");
+
+    const live = { id: "dpl_live", sha: await git("rev-parse", "HEAD") };
+    const candidateId = "dpl_candidate";
+    await using vercel = await serveReleaseVercel(live, candidateId);
+
+    const { NODE_ENV, PATH } = process.env;
+    const env = {
+      DEPLOYMENT_URL: CANDIDATE_HOST,
+      GITHUB_OUTPUT: join(root, "output"),
+      LOCAL_VERCEL: vercel.origin,
+      NODE_ENV,
+      PATH: [bin, PATH].join(delimiter),
+      PRODUCTION_HOST,
+      RELEASE_GATE_DRAIN_PADDING_SECONDS: "0",
+      RELEASE_GATE_POLL_ATTEMPTS: "1",
+      RELEASE_GATE_POLL_DELAY_SECONDS: "0",
+      VERCEL_AUTOMATION_BYPASS_SECRET: "test-bypass",
+      VERCEL_ORG_ID: "test-team",
+      VERCEL_RELEASE_CONFIG_ID: "test-config",
+      VERCEL_RELEASE_CONFIG_TOKEN: "test-config-token",
+      VERCEL_TOKEN: "test-token",
+    };
+
+    function runMigration(
+      isolated = "true",
+      databaseUrl = database.url,
+    ): ReturnType<typeof exec> {
+      return exec("bash", ["-c", migrate], {
+        cwd: web,
+        env: {
+          ...env,
+          DATABASE_URL: databaseUrl,
+          PRODUCTION_DATABASE_ISOLATED: isolated,
+        },
+        timeout: TIMEOUT_MS,
+      });
+    }
+
+    async function gate(id: string, deploymentId: string): Promise<void> {
+      await exec("bash", ["-c", await releaseStep(id)], {
+        cwd: root,
+        env: { ...env, DEPLOYMENT_ID: deploymentId },
+        timeout: TIMEOUT_MS,
+      });
+    }
+
+    await resetDatabase(database, migrations);
+    await pool.query("insert into release_notes values ('')");
+    await writeMigrations(migrations, true);
+    await commitSubject("Candidate");
+    const candidate = { id: candidateId, sha: await git("rev-parse", "HEAD") };
+
+    await gate("close", candidateId);
+    vercel.promote(candidate);
+    await expect(runMigration()).rejects.toThrow(MIGRATION_FAILURE);
+    expect(await migrationState(database.url, migrations)).toBe("pending");
+    expect(vercel.gate()).toBe("closed:dpl_candidate");
+
+    // A full retry builds a new deployment of the commit already live.
+    const retryId = "dpl_retry";
+    vercel.stage(retryId);
+    await gate("close", retryId);
+    vercel.promote({ ...candidate, id: retryId });
+    const unavailable = scratchDatabase("release_absent");
+    await expect(runMigration("true", unavailable.url)).rejects.toThrow(
+      UNKNOWN_HISTORY,
+    );
+    expect(vercel.gate()).toBe("closed:dpl_retry");
+    await expect(runMigration("false")).rejects.toThrow(ISOLATION_MESSAGE);
+    expect(vercel.gate()).toBe("closed:dpl_retry");
+    await pool.query("update release_notes set body = 'kept'");
+    await runMigration();
+    await expect(
+      pool.query("insert into release_notes values ('')"),
+    ).rejects.toThrow();
+    expect(await migrationState(database.url, migrations)).toBe("current");
+    expect((await pool.query("select body from release_notes")).rows).toEqual([
+      { body: "kept" },
+    ]);
+    expect(vercel.gate()).toBe("closed:dpl_retry");
+
+    vercel.rejectNextUpdate();
+    await expect(gate("verify", retryId)).rejects.toThrow(GATE_FAILURE);
+    expect(vercel.gate()).toBe("closed:dpl_retry");
+    await gate("verify", retryId);
+    expect(vercel.gate()).toBe("verify:dpl_retry");
+    await gate("reopen", retryId);
+    expect(vercel.gate()).toBe("open:dpl_retry");
+
+    // Once applied, the same release requires no migration permission.
+    await expect(runMigration("false")).resolves.toMatchObject({
+      stdout: expect.stringContaining("already applied"),
+    });
+  } finally {
+    await pool.end();
+    await Promise.all([
+      dropDatabase(database),
+      rm(root, { recursive: true, force: true }),
+    ]);
+  }
+});
