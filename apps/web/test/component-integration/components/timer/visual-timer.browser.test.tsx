@@ -14,6 +14,7 @@ import {
 } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { tabForward } from "../../../support/keyboard-test-kit.ts";
+import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
 import { timerRouter } from "../../../support/timer/timer-router.ts";
 import {
   countdown,
@@ -44,6 +45,7 @@ vi.mock("@/auth/current-user.ts", () => ({
 }));
 
 const ONE_SECOND_MS = 1000;
+const HALF_MINUTE_MS = 30_000;
 const WORK = 50;
 const BREAK = 10;
 const CYCLE: number = WORK + BREAK;
@@ -133,6 +135,26 @@ describe("Feature: Visual work and break timer", () => {
       expect(progressShown()).toBe(0);
     });
 
+    test("Scenario: Hear each period begin", {
+      tags: ["product-outcome"],
+    }, async () => {
+      const played = listenForSounds();
+      await renderTimer(FIFTY_TEN);
+      await expect.element(phaseHeading("Work")).toBeVisible();
+      expect(played()).toEqual([]);
+
+      returnToTabAt(minutesAfter(FIFTY_TEN, WORK));
+      await expect.element(phaseHeading("Break")).toBeVisible();
+      await expect.poll(played).toEqual(effects("break-begins"));
+      returnToTabAt(minutesAfter(FIFTY_TEN, WORK) + ONE_SECOND_MS);
+      await expect.element(countdown()).toHaveTextContent("09:59");
+
+      // A background tab that reads its clock a little late still hears it.
+      returnToTabAt(minutesAfter(FIFTY_TEN, CYCLE) + HALF_MINUTE_MS);
+      await expect.element(phaseHeading("Work")).toBeVisible();
+      await expect.poll(played).toEqual(effects("break-begins", "work-begins"));
+    });
+
     test("Scenario: Return after missed periods", {
       tags: ["product-outcome"],
     }, async () => {
@@ -145,6 +167,21 @@ describe("Feature: Visual work and break timer", () => {
       await expect
         .element(page.getByRole("status").filter({ hasText: "Work time." }))
         .toBeInTheDocument();
+    });
+
+    test("Scenario: Coming back plays no sound for missed periods", {
+      tags: ["product-outcome"],
+    }, async () => {
+      const played = listenForSounds();
+      await renderTimer(FIFTY_TEN);
+      await expect.element(phaseHeading("Work")).toBeVisible();
+
+      returnToTabAt(minutesAfter(FIFTY_TEN, RESUMED_AT));
+      await expect.element(countdown()).toHaveTextContent("45:00");
+      // Two minutes into a break the tab slept through.
+      returnToTabAt(minutesAfter(FIFTY_TEN, CYCLE * 2 + WORK + 2));
+      await expect.element(countdown()).toHaveTextContent("08:00");
+      expect(played()).toEqual([]);
     });
   });
 

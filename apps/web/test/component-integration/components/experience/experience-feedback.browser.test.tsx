@@ -5,7 +5,9 @@ import { render } from "vitest-browser-react";
 import { ExperienceFeedback } from "@/components/experience/experience-feedback.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
 import { type Experience, experienceOf } from "@/experience/experience.ts";
+import { chooseSound } from "@/sounds/sound-effects.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
+import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -30,6 +32,10 @@ const BEFORE = experienceOf({
   "completing-quests": 0,
 });
 const AFTER = experienceOf({ ...BEFORE.counts, "checking-off": 1 });
+// Circle 2 starts at 5 experience and circle 3 at 15: BEFORE has 2, AFTER
+// reaches circle 2 with 5, a check-off more makes 8 and an item added 9.
+const LATER = experienceOf({ ...AFTER.counts, "checking-off": 2 });
+const LATEST = experienceOf({ ...LATER.counts, adding: 3 });
 
 async function frame(
   experience: Experience,
@@ -89,4 +95,34 @@ test("shows a still gain with reduced motion and starts fresh after sign-out", {
   signInAs(SIGNED_IN_USER);
   await screen.rerender(await frame(AFTER));
   expect(status.element()).toBeEmptyDOMElement();
+});
+
+test("plays coins for a gain, a fanfare for a new circle, and nothing until switched on", {
+  tags: ["product-outcome"],
+}, async () => {
+  const played = listenForSounds();
+  signInAs(SIGNED_IN_USER);
+  const screen = await render(await frame(BEFORE));
+  const status = page.getByRole("status", { name: EXPERIENCE_COPY.heading });
+
+  await screen.rerender(await frame(AFTER));
+  await expect.element(status.getByText("+3 experience")).toBeVisible();
+  expect(played()).toEqual([]);
+
+  chooseSound("experience", true);
+  await screen.rerender(await frame(BEFORE));
+  await screen.rerender(await frame(AFTER));
+  await expect.poll(played).toEqual(effects("circle-reached"));
+  await screen.rerender(await frame(LATER));
+  await expect.poll(played).toEqual(effects("circle-reached", "middle-gain"));
+  await screen.rerender(await frame(LATEST));
+  await expect
+    .poll(played)
+    .toEqual(effects("circle-reached", "middle-gain", "small-gain"));
+
+  // Experience taken back plays nothing.
+  await screen.rerender(await frame(LATER));
+  expect(played()).toEqual(
+    effects("circle-reached", "middle-gain", "small-gain"),
+  );
 });

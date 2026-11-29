@@ -4,6 +4,7 @@ const PRIMARY_USE_CASE_LANES = {
   browser: [
     "use_case_activity_log",
     "use_case_breadcrumbs_in_long_performance",
+    "use_case_choose_sounds",
     "use_case_choose_theme",
     "use_case_experience_feedback",
     "use_case_find_quest",

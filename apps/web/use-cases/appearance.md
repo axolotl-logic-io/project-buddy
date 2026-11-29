@@ -15,6 +15,19 @@ The user picks a fixed textured appearance for this browser.
 - **Next:**
   - [`use_case_view_quests`](quests.md#use_case_view_quests): carry on in the chosen appearance.
 
+## use_case_choose_sounds
+
+The user chooses which retro sound effects this browser plays.
+
+- **Prerequisites:** none. Only Experience sounds need them to be signed in.
+- **Steps:**
+  - They open Sounds in Settings, or Timer preferences on a running timer, signed in or not.
+  - They switch Timer sounds or Experience sounds on or off.
+- **Outcome:** Settings offers both switches, each with a line saying what it plays; Timer preferences offers Timer sounds alone. A new visitor has Timer sounds on and Experience sounds off. A change applies at once, to the next sound, and this browser keeps it, in every tab, signed in or out. A sound plays only for the user's own timer or their own gain, never for a quest member's change. Every sound is under a second, plays quietly and never loops, and everything it signals still shows on the page and reaches a screen reader. A browser that won't play sound until the user has acted on the page, or a sound that fails, leaves the page and the timer as they were.
+- **Next:**
+  - [`use_case_timer_follow_cycle`](timer.md#use_case_timer_follow_cycle): hear each work period and break begin.
+  - [`use_case_experience_feedback`](experience.md#use_case_experience_feedback): hear experience earned.
+
 ## use_case_use_on_phone
 
 The user uses the site on their phone, in any theme, as the user does on their computer.

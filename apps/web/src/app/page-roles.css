@@ -3373,6 +3373,24 @@
     @apply flex items-center gap-2;
   }
 
+  .sound-choices {
+    @apply flex flex-col gap-2 border-0 p-0;
+  }
+
+  .sound-choice-label {
+    min-block-size: var(--target-size);
+    @apply flex cursor-pointer items-center gap-2;
+  }
+
+  /* The checkbox itself is a target a finger can hit. */
+  .sound-choice-label input {
+    @apply m-0 size-6 shrink-0 cursor-pointer accent-accent;
+  }
+
+  .sound-choice-hint {
+    @apply text-muted text-sm;
+  }
+
   .zotero-collection-choice,
   .zotero-checkable {
     @apply flex flex-col gap-1 border-0 p-0;

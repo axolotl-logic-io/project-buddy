@@ -41,9 +41,10 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Prerequisites:** [`use_case_timer_start`](#use_case_timer_start), [`use_case_timer_join_link`](#use_case_timer_join_link) or [`use_case_timer_join_global`](#use_case_timer_join_global).
 - **Steps:**
   - They read the period and the countdown, and may leave the tab in the background or let the device sleep, then come back.
-- **Outcome:** at exactly the end of work the timer shows Break with the whole break left, and at exactly the end of the break Work with the whole work period left; the ring starts empty or the hourglass resets with a full upper bowl each time. Coming back after missed periods shows the current period and time left at once, without replaying the ones missed. A screen reader hears the period's name as each one begins, not every second. The timer writes no message, completes no step, adds no list item, sends no notification and makes no model request.
+- **Outcome:** at exactly the end of work the timer shows Break with the whole break left, and at exactly the end of the break Work with the whole work period left; the ring starts empty or the hourglass resets with a full upper bowl each time. Coming back after missed periods shows the current period and time left at once, without replaying the ones missed. A screen reader hears the period's name as each one begins, not every second. With Timer sounds on, as they are at first, a retro power-up plays as each break begins and a menu chime as each work period begins, in a background tab too. A period that began more than a minute before the timer shows it plays nothing, so coming back never replays missed periods, and neither does the period the timer opens in. The timer writes no message, completes no step, adds no list item, sends no notification and makes no model request.
 - **Next:**
   - [`use_case_timer_return_to_setup`](#use_case_timer_return_to_setup): change the timer.
+  - [`use_case_choose_sounds`](appearance.md#use_case_choose_sounds): switch the timer's sounds off or on.
 
 ## use_case_timer_see_others
 
@@ -81,7 +82,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Prerequisites:** a running timer is open, signed in or not.
 - **Steps:**
   - They open Timer preferences and choose Copy link.
-- **Outcome:** Timer preferences shows Copy link and Show only the timer on separate rows in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
+- **Outcome:** Timer preferences shows Copy link, Show only the timer and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) on separate rows in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
 
 ## use_case_timer_quest_panel
 

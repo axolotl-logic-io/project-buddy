@@ -88,7 +88,7 @@ describe("use_case_see_icon_credit", () => {
     });
   }
 
-  test("Credits preserves attribution for a signed-out visitor", {
+  test("Credits preserves attribution for icons and sounds for a signed-out visitor", {
     tags: ["discoverability"],
   }, async () => {
     signOut();
@@ -117,5 +117,22 @@ describe("use_case_see_icon_credit", () => {
       .focus();
     await tabForward();
     await expect.element(iconLicense).toHaveFocus();
+
+    await expect
+      .element(page.getByText(CREDITS_COPY.soundAuthor, { exact: false }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: CREDITS_COPY.soundCollection }))
+      .toHaveAttribute(
+        "href",
+        "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      );
+    const soundLicense = page.getByRole("link", {
+      name: CREDITS_COPY.soundLicense,
+    });
+    await expect
+      .element(soundLicense)
+      .toHaveAttribute("href", "/licenses/retro-sound-effects.txt");
+    await expect.element(soundLicense).toHaveAttribute("rel", "license");
   });
 });

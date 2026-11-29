@@ -1,8 +1,10 @@
-// Installed app assets remain public.
+// Installed app assets, sound effects and the licences Credits links to
+// remain public.
 
 import { unstable_doesMiddlewareMatch as doesProxyMatch } from "next/experimental/testing/server";
 import { expect, test } from "vitest";
 import { config } from "@/middleware.ts";
+import { SOUNDS } from "@/sounds/sound-effects.ts";
 import { APP_ICONS } from "@/ui/web-app.ts";
 
 const PUBLIC_FILES: readonly string[] = [
@@ -10,12 +12,15 @@ const PUBLIC_FILES: readonly string[] = [
   "/textures/ivory-vellum.webp",
   "/textures/soot-brass.webp",
   "/textures/espresso-leather.webp",
+  ...Object.values(SOUNDS).map(({ file }) => file),
+  "/licenses/lucide.txt",
+  "/licenses/retro-sound-effects.txt",
   APP_ICONS.small.src,
   APP_ICONS.large.src,
   APP_ICONS.apple.src,
 ];
 
-test("public app assets and appearance textures are available without a session", () => {
+test("public app assets, textures, sounds and licences are available without a session", () => {
   for (const path of PUBLIC_FILES) {
     expect(
       doesProxyMatch({ config, url: `http://localhost${path}` }),
@@ -32,6 +37,8 @@ test("the pages around them still need a session", () => {
     "/sw.js",
     "/iconsettings",
     "/texturesettings",
+    "/soundsettings",
+    "/licensesettings",
     "/api/images/private",
   ]) {
     expect(
