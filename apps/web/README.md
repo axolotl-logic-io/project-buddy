@@ -84,6 +84,18 @@ The system tests run in Chromium. Tests tagged `@webkit` also run in WebKit,
 such as Back and Forward and forms without JavaScript. To run a test in
 WebKit too, add the tag.
 
+Each stage of `mise run //apps/web:test` prints its wall time. The system
+tests also print how long the site's build took and how long the tests ran
+once the web servers were ready. To list the 15 slowest tests and spec files
+too, run the system tests with the durations reporter:
+
+```sh
+mise run //apps/web:test:system -- --reporter=list,./scripts/test-env/playwright-durations.ts
+```
+
+That list replaces the run's usual reporters, so a failure prints no rerun
+command.
+
 To rerun only the failed tests from an earlier Playwright run, pass
 `--last-failed --last-failed-file` followed by the path to that run's
 `results/.last-run.json`.

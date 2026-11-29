@@ -20,14 +20,16 @@ async function anotherBrowser(
   address: string,
 ): Promise<Page> {
   const other = await (await newDevice()).newPage();
-  await logIn(other, account);
-  await other.goto(address);
+  await logIn(other, account, address);
   return other;
 }
 
-// Opens Settings, where both sign-out actions are visible.
+// Settings at its security section, where both sign-out actions are visible.
+const SECURITY_PATH = "/settings#security";
+
+// Opens Settings at its security section.
 async function openSecurity(page: Page): Promise<void> {
-  await page.goto("/settings#security");
+  await page.goto(SECURITY_PATH);
 }
 
 test("use_case_sign_out", { tag: "@product-outcome" }, async ({
@@ -36,8 +38,7 @@ test("use_case_sign_out", { tag: "@product-outcome" }, async ({
   page,
 }) => {
   const link = await newSignInLink(page, account.email);
-  await logIn(page, account);
-  await openSecurity(page);
+  await logIn(page, account, SECURITY_PATH);
   const other = await anotherBrowser(newDevice, account, "/quests");
 
   await test.step("Sign out shows the sign-in page", async () => {
@@ -111,8 +112,7 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
 }) => {
   const quest = await testData.quest();
   const link = await newSignInLink(page, account.email);
-  await logIn(page, account);
-  await openSecurity(page);
+  await logIn(page, account, SECURITY_PATH);
   const other = await anotherBrowser(newDevice, account, `/quests/${quest.id}`);
 
   await test.step("cancelling changes nothing", async () => {
@@ -120,7 +120,7 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
 
     await expect(signOutEverywhereDialog(page)).toBeHidden();
     await page.reload();
-    await expect(page).toHaveURL("/settings#security");
+    await expect(page).toHaveURL(SECURITY_PATH);
     await openSecurity(page);
   });
 
@@ -159,8 +159,7 @@ test.describe("use_case_sign_out", () => {
   }, async ({ account, newDevice }) => {
     const device = await newDevice({ javaScriptEnabled: false });
     const page = await device.newPage();
-    await logIn(page, account);
-    await page.goto("/settings");
+    await logIn(page, account, "/settings");
     await page
       .getByRole("button", { name: ACCOUNT_COPY.signOut, exact: true })
       .click();
@@ -178,9 +177,8 @@ test.describe("use_case_sign_out_everywhere", () => {
       await newDevice({ javaScriptEnabled: false })
     ).newPage();
     const other = await (await newDevice()).newPage();
-    await logIn(page, account);
+    await logIn(page, account, "/settings");
     await logIn(other, account);
-    await page.goto("/settings");
     await page
       .locator("noscript")
       .getByRole("button", {

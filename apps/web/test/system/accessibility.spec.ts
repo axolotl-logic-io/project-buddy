@@ -39,13 +39,22 @@ const AXE_TAGS = [
   "best-practice",
 ];
 
+// Audits the page in its current state. axe runs in the page itself, as
+// axe.run: its default instead opens a blank page in the test's browser to
+// combine each frame's results there, which more than doubles an audit's
+// time, and the site's pages have no frames. Both find the same results on
+// every state below. Every rule of AXE_TAGS runs, but axe describes the
+// elements of violations alone, the only results the audit reads.
 async function audit(page: Page, state: string): Promise<void> {
   await test.step(`Audit: ${state}`, async () => {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
+    // options() replaces every option, so it comes before withTags.
     const { violations } = await new AxeBuilder({ page })
+      .options({ resultTypes: ["violations"] })
       .withTags(AXE_TAGS)
+      .setLegacyMode()
       .analyze();
     const problems = violations.flatMap(({ id, nodes }) =>
       nodes.map(
@@ -177,8 +186,7 @@ test.describe("use_case_accessible_pages", () => {
 
         test("Quests and New quest", async ({ account, page, testData }) => {
           await testData.quest("Garden");
-          await logIn(page, account);
-          await page.goto("/quests");
+          await logIn(page, account, "/quests");
           await expect(
             page.getByRole("link", { name: "Garden", exact: true }),
           ).toBeVisible();
@@ -212,8 +220,7 @@ test.describe("use_case_accessible_pages", () => {
           const quest = await testData.quest("Garden");
           await testData.task(quest, "Order seeds");
           await testData.rite("Morning pages");
-          await logIn(page, account);
-          await page.goto(`/quests/${quest.id}`);
+          await logIn(page, account, `/quests/${quest.id}`);
           await expect(page.getByRole("list", { name: "Tasks" })).toBeVisible();
           await audit(page, "Quest Overview");
 
@@ -328,8 +335,7 @@ test.describe("use_case_accessible_pages", () => {
 
         test("Grimoire", async ({ account, page, testData }) => {
           const rite = await testData.rite("Morning pages");
-          await logIn(page, account);
-          await page.goto("/grimoire");
+          await logIn(page, account, "/grimoire");
           await expect(
             page.getByRole("link", { name: rite.name }),
           ).toBeVisible();
@@ -342,8 +348,7 @@ test.describe("use_case_accessible_pages", () => {
 
         test("Rite and its edit form", async ({ account, page, testData }) => {
           const rite = await testData.rite("Morning pages");
-          await logIn(page, account);
-          await page.goto(`/grimoire/${rite.id}`);
+          await logIn(page, account, `/grimoire/${rite.id}`);
           const name = page.getByRole("textbox", { name: GRIMOIRE_COPY.name });
           await expect(name).toHaveValue(rite.name);
           await audit(page, "Own rite editor");
@@ -377,8 +382,7 @@ test.describe("use_case_accessible_pages", () => {
         });
 
         test("Timer", async ({ account, page }) => {
-          await logIn(page, account);
-          await page.goto("/timer");
+          await logIn(page, account, "/timer");
           const start = page.getByRole("button", {
             name: TIMER_COPY.start,
             exact: true,
@@ -405,8 +409,7 @@ test.describe("use_case_accessible_pages", () => {
 
         test("Profile and its name editor", async ({ account, page }) => {
           await saveUserName(account.id, "River");
-          await logIn(page, account);
-          await page.goto("/profile");
+          await logIn(page, account, "/profile");
           const rename = page.getByRole("button", {
             name: ACCOUNT_COPY.rename,
           });
@@ -427,8 +430,7 @@ test.describe("use_case_accessible_pages", () => {
         });
 
         test("the Activity Log", async ({ account, page }) => {
-          await logIn(page, account);
-          await page.goto("/activity-log");
+          await logIn(page, account, "/activity-log");
           await expect(
             page.getByRole("table", { name: TODAY_TABLE }),
           ).toBeVisible();
@@ -439,8 +441,7 @@ test.describe("use_case_accessible_pages", () => {
           account,
           page,
         }) => {
-          await logIn(page, account);
-          await page.goto("/settings");
+          await logIn(page, account, "/settings");
           const signOut = page.getByRole("button", {
             name: ACCOUNT_COPY.signOutEverywhere,
           });
