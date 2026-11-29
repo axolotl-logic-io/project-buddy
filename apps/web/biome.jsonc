@@ -226,7 +226,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "NODE_ENV|CI|BUDDY_AUDIT|(.+)"
+                    "match": "NODE_ENV|CI|BUDDY_AUDIT|PATH|(.+)"
                   }
                 ]
               }
@@ -427,6 +427,7 @@
         "scripts/dependencies/patch-next-cache.mts",
         "scripts/test-env/*-failures.ts",
         "scripts/test-env/playwright-durations.ts",
+        "scripts/test-env/playwright-server-output.ts",
         "vitest.server-reset.ts"
       ],
       "linter": {
