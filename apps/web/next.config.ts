@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { isSystemTestBuild } from "./src/env.ts";
 
 const NEXT_CACHE_WRAPPER =
   /next\/dist\/(?:esm\/)?server\/use-cache\/use-cache-wrapper\.js$/u;
@@ -35,5 +36,18 @@ const nextConfig: NextConfig = {
     },
   },
 };
+
+// The build the system tests run against skips Next's type check, which the
+// required CI lint job runs (`mise run lint`: `next typegen`, then
+// `tsc --noEmit` over the same files and more), and writes no server source
+// maps, which `next start` doesn't read. What it serves is the production
+// build's.
+if (isSystemTestBuild()) {
+  nextConfig.typescript = { ignoreBuildErrors: true };
+  nextConfig.experimental = {
+    ...nextConfig.experimental,
+    turbopackSourceMaps: false,
+  };
+}
 
 export default nextConfig;
