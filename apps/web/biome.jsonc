@@ -395,6 +395,32 @@
       }
     },
 
+    // The browser projects' provider launches the browsers with this
+    // process's environment, read through Node's process module, and the
+    // variable that has WebKit paint on the CPU (#1263).
+    {
+      "includes": ["vitest.browser-provider.mts"],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" },
+          "style": {
+            "noProcessEnv": "off",
+            "useNamingConvention": {
+              "level": "error",
+              "options": {
+                "conventions": [
+                  {
+                    "selector": { "kind": "objectLiteralProperty" },
+                    "match": "WEBKIT_SKIA_ENABLE_CPU_RENDERING|(.+)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+
     // Vitest and Playwright load reporters and global setup through the
     // default export.
     {
