@@ -13,6 +13,7 @@ import {
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
 import { type Database, getDb } from "@/db/client.ts";
+import { databaseNow } from "@/db/database-clock.ts";
 import { events } from "@/db/tables/events.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
@@ -30,7 +31,7 @@ import {
   type WatchedTask,
 } from "@/health/health.ts";
 import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
-import { CHECKED_OFF_NOW } from "@/lists/quest-today.ts";
+import { checkedOffAt } from "@/lists/quest-today.ts";
 import { keepQuestsReadToday } from "@/quests/quest-reads.ts";
 import { CADENCES, type Cadence } from "@/streaks/streaks.ts";
 
@@ -184,11 +185,12 @@ async function recordedEvents(
 }
 
 // The recurring tasks of the Active quests open to the user, in Home's
-// order, with the moments anyone checked each off.
+// order, with the moments anyone checked each off, and each done or not at
+// the instant now.
 async function watchedTasks(
   db: Database,
   user: UserId,
-  since: Date,
+  { since, now }: { readonly since: Date; readonly now: Date },
 ): Promise<readonly WatchedTask[]> {
   const rows = await db
     .select({
@@ -200,7 +202,7 @@ async function watchedTasks(
       text: listItems.text,
       cadence: listItems.cadence,
       createdAt: listItems.createdAt,
-      done: CHECKED_OFF_NOW.mapWith(Boolean),
+      done: checkedOffAt(now).mapWith(Boolean),
     })
     .from(listItems)
     .innerJoin(lists, eq(lists.id, listItems.listId))
@@ -276,30 +278,25 @@ async function watchedTasks(
   });
 }
 
-// The user's health and Activity Log. Kept until the next midnight of the
-// quests open to them, which their own Life's is among, and expired by any
-// write to those quests or to the user's events.
-async function readActivity(user: UserId): Promise<Activity> {
-  "use cache";
+// The user's health and Activity Log at the instant now. It is read inside
+// a cached read, which it keeps until the next midnight of the quests open
+// to them, which their own Life's is among. Any write to those quests or to
+// the user's events expires it.
+async function readActivity(user: UserId, now: Date): Promise<Activity> {
   await keepQuestsReadToday(user);
   const experience = await readExperience(user);
   return await withAppErrors("readActivity", async () => {
     const db = getDb();
     const [me] = await db
-      .select({
-        since: users.healthSince,
-        timeZone: users.timeZone,
-        now: sql<number>`(extract(epoch from now()) * 1000)::float8`,
-      })
+      .select({ since: users.healthSince, timeZone: users.timeZone })
       .from(users)
       .where(eq(users.id, user));
-    const now = new Date(me?.now ?? 0);
     const since = me?.since ?? now;
     const timeZone = me?.timeZone ?? "UTC";
     const open = await openQuests(db, user);
     const [recorded, tasks] = await Promise.all([
       recordedEvents(db, user, { since, timeZone }, open),
-      watchedTasks(db, user, since),
+      watchedTasks(db, user, { since, now }),
     ]);
     return activityOf({
       now,
@@ -312,4 +309,11 @@ async function readActivity(user: UserId): Promise<Activity> {
   });
 }
 
-export { readActivity };
+// The user's health and Activity Log now, by the database's clock, for Home
+// and the Activity Log.
+async function readActivityNow(user: UserId): Promise<Activity> {
+  "use cache";
+  return await readActivity(user, await databaseNow());
+}
+
+export { readActivity, readActivityNow };

@@ -3,16 +3,12 @@
 import { z } from "zod";
 import { requireUser } from "@/auth/current-user.ts";
 import { QUEST_ID } from "@/ids.ts";
-import { checkQuickAddText, type QuickAddTarget } from "@/lists/quick-add.ts";
+import { checkQuickAddText, type QuickAddQuest } from "@/lists/quick-add.ts";
 import { listQuests } from "@/quests/store.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { LIST_ID } from "./list.ts";
 import { quickAdd } from "./list-item-store.ts";
 import { readLists } from "./list-store.ts";
-
-interface QuickAddQuest extends QuickAddTarget {
-  readonly lists: readonly { readonly id: string; readonly name: string }[];
-}
 
 type QuickAddResult =
   | { readonly kind: "saved" }
@@ -76,5 +72,4 @@ async function saveQuickAdd(request: unknown): Promise<QuickAddResult> {
   return { kind: "saved" };
 }
 
-export type { QuickAddQuest };
 export { listQuickAddQuests, saveQuickAdd };

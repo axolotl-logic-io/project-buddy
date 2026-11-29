@@ -2,7 +2,7 @@
 // many of its recurring tasks are done today and one of them, picked at
 // random, to check off where it is suggested.
 
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { LifePin } from "@/components/life-pin.tsx";
@@ -53,10 +53,6 @@ function life(
     suggestion,
   };
 }
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("use_case_life", () => {
   test("shows today's progress, a way into Life and only the suggested task", {

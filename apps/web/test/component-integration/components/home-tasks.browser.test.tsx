@@ -1,17 +1,17 @@
 // "use_case_home_tasks": Home's open one-off tasks across quests, checked
 // off in place, with Undo.
 
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { HomeTasks } from "@/components/home-tasks.tsx";
-import type { QuestActionResult } from "@/components/use-quest-action.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { OneOffTask, TaskQuest } from "@/tasks/task-store.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 
 const POST = "Post the parcel";
@@ -31,22 +31,6 @@ const ERRANDS: TaskQuest = {
   },
   tasks: [{ id: POST_ID, listId: LIST, text: POST }, BANK_TASK],
 };
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
-
-// Holds the next change unanswered until the returned function answers it.
-function holdChange(): (result: QuestActionResult) => void {
-  let answer: (result: QuestActionResult) => void = () => undefined;
-  vi.mocked(changeListItemAction).mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        answer = resolve;
-      }),
-  );
-  return (result: QuestActionResult): void => answer(result);
-}
 
 describe("use_case_home_tasks", () => {
   test("each quest links to itself above its open tasks, with their count", {
@@ -69,7 +53,8 @@ describe("use_case_home_tasks", () => {
   test("a task checked off leaves at once, says so, focus moves on, and Undo brings it back at once", {
     tags: ["feedback-recovery"],
   }, async () => {
-    const [checkOff, undo] = [holdChange(), holdChange()];
+    const changes = vi.mocked(changeListItemAction);
+    const [checkOff, undo] = [holdAction(changes), holdAction(changes)];
     const screen = await render(<HomeTasks quests={[ERRANDS]} />);
 
     // From the keyboard, since WebKit doesn't focus a clicked checkbox.
@@ -83,14 +68,16 @@ describe("use_case_home_tasks", () => {
       .element(page.getByRole("checkbox", { name: BANK }))
       .toHaveFocus();
     await expect.element(page.getByText(LISTS_COPY.checkedOff)).toBeVisible();
-    expect(vi.mocked(changeListItemAction)).toHaveBeenCalledWith({
-      questId: ERRANDS.quest.id,
-      listId: LIST,
-      change: { kind: "check", id: POST_ID, checkedOff: true },
-    });
+    expect(await checkOff.called).toEqual([
+      {
+        questId: ERRANDS.quest.id,
+        listId: LIST,
+        change: { kind: "check", id: POST_ID, checkedOff: true },
+      },
+    ]);
 
     // The saved check-off comes back with Home without the task.
-    checkOff({ kind: "saved", undoVersion: 1 });
+    checkOff.answer({ kind: "saved", undoVersion: 1 });
     await screen.rerender(
       <HomeTasks quests={[{ ...ERRANDS, tasks: [BANK_TASK] }]} />,
     );
@@ -101,14 +88,15 @@ describe("use_case_home_tasks", () => {
 
     await page.getByRole("button", { name: LISTS_COPY.undo }).click();
 
-    expect(vi.mocked(changeListItemAction)).toHaveBeenLastCalledWith({
-      questId: ERRANDS.quest.id,
-      listId: LIST,
-      change: { kind: "check", id: POST_ID, checkedOff: false },
-    });
-    await expect
-      .element(page.getByRole("checkbox", { name: POST }))
-      .not.toBeChecked();
+    expect(await undo.called).toEqual([
+      {
+        questId: ERRANDS.quest.id,
+        listId: LIST,
+        change: { kind: "check", id: POST_ID, checkedOff: false },
+      },
+    ]);
+    const restoredTask = page.getByRole("checkbox", { name: POST });
+    await expect.element(restoredTask).not.toBeChecked();
     await expect.element(page.getByText(LISTS_COPY.unchecked)).toBeVisible();
     await expect
       .element(page.getByRole("button", { name: LISTS_COPY.undo }))
@@ -117,18 +105,24 @@ describe("use_case_home_tasks", () => {
       .element(page.getByRole("heading", { name: HOME_COPY.tasksHeading }))
       .toHaveFocus();
 
-    undo({ kind: "saved" });
+    // Deliver the saved Home data while the Undo transition still holds.
     await screen.rerender(<HomeTasks quests={[ERRANDS]} />);
+    const restoredCount = restoredTask.elements().length;
+
+    undo.answer({ kind: "saved" });
+    await screen.rerender(<HomeTasks quests={[ERRANDS]} />);
+    expect(restoredCount).toBe(1);
     await expect.element(page.getByText(LISTS_COPY.unchecked)).toBeVisible();
+    await expect.element(restoredTask).not.toBeChecked();
     await expect
-      .element(page.getByRole("checkbox", { name: POST }))
-      .not.toBeChecked();
+      .element(page.getByRole("heading", { name: HOME_COPY.tasksHeading }))
+      .toHaveFocus();
   });
 
   test("a check-off the server refuses brings the task back where it was and says why", {
     tags: ["feedback-recovery"],
   }, async () => {
-    const checkOff = holdChange();
+    const checkOff = holdAction(vi.mocked(changeListItemAction));
     await render(<HomeTasks quests={[ERRANDS]} />);
 
     page.getByRole("checkbox", { name: POST }).element().focus();
@@ -137,7 +131,7 @@ describe("use_case_home_tasks", () => {
       .element(page.getByRole("checkbox", { name: POST }))
       .not.toBeInTheDocument();
 
-    checkOff({ kind: "problem", text: LISTS_COPY.saveFailed });
+    checkOff.answer({ kind: "problem", text: LISTS_COPY.saveFailed });
 
     await expect.element(page.getByText(LISTS_COPY.saveFailed)).toBeVisible();
     await expect

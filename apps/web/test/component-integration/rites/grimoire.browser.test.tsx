@@ -6,6 +6,7 @@ import GrimoirePage from "@/app/(stream)/(site)/(workspace)/grimoire/page.tsx";
 import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
 import { changeRiteAction } from "@/rites/rite-actions.ts";
 import { listRites, readRite } from "@/rites/rite-store.ts";
+import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
@@ -88,20 +89,17 @@ function forgottenTab(search: SearchParams): ReturnType<typeof GrimoirePage> {
   });
 }
 
-// What the last form submitted to changeRiteAction held.
-function lastChange(): Record<string, FormDataEntryValue> {
-  const [form] = vi.mocked(changeRiteAction).mock.lastCall ?? [];
-  if (form === undefined) {
-    throw new Error("No rite change was submitted");
-  }
+// What the next form submitted to changeRiteAction holds, once it is
+// submitted. The change is answered at once.
+async function nextChange(): Promise<Record<string, FormDataEntryValue>> {
+  const change = holdAction(vi.mocked(changeRiteAction));
+  const [form] = await change.called;
+  change.answer();
   return Object.fromEntries(form);
 }
 
 beforeEach(() => {
   signInAs(SIGNED_IN_USER);
-  vi.mocked(changeRiteAction).mockClear();
-  vi.mocked(listRites).mockReset();
-  vi.mocked(readRite).mockReset();
 });
 
 afterEach(async () => {
@@ -244,10 +242,9 @@ describe("use_case_grimoire_page", () => {
     await expect
       .element(page.getByRole("button", { name: "Make a copy" }))
       .toBeVisible();
+    const forget = nextChange();
     await page.getByRole("button", { name: "Forget" }).click();
-    await vi.waitFor(() => {
-      expect(lastChange()).toEqual({ id: ACTIVE_PLAN.id, change: "forget" });
-    });
+    expect(await forget).toEqual({ id: ACTIVE_PLAN.id, change: "forget" });
   });
 });
 
@@ -447,10 +444,9 @@ describe("use_case_restore_retired_definition", () => {
   }, async () => {
     storeHolds([], [PLAN, SKETCH]);
     const view = await renderForgottenTab();
+    const restore = nextChange();
     await row("Plan").getByRole("button", { name: "Restore" }).click();
-    await vi.waitFor(() =>
-      expect(lastChange()).toEqual({ id: PLAN.id, change: "restore" }),
-    );
+    expect(await restore).toEqual({ id: PLAN.id, change: "restore" });
     storeHolds([], [SKETCH]);
     vi.mocked(readRite).mockResolvedValue(ACTIVE_PLAN);
     await view.rerender(
@@ -500,6 +496,7 @@ describe("use_case_delete_retired_definition", () => {
   }, async () => {
     storeHolds([], [PLAN, SKETCH]);
     const view = await renderForgottenTab();
+    const deletion = nextChange();
     await page
       .getByRole("listitem")
       .filter({ has: page.getByRole("link", { name: "Plan" }) })
@@ -509,9 +506,7 @@ describe("use_case_delete_retired_definition", () => {
       .getByRole("alertdialog")
       .getByRole("button", { name: "Delete forever" })
       .click();
-    await vi.waitFor(() => {
-      expect(lastChange()).toEqual({ id: PLAN.id, change: "delete" });
-    });
+    expect(await deletion).toEqual({ id: PLAN.id, change: "delete" });
     storeHolds([], [SKETCH]);
     await view.rerender(
       await forgottenTab({ changed: "delete", rite: PLAN.id }),
@@ -542,14 +537,13 @@ describe("use_case_delete_retired_definition", () => {
     await dialog.getByRole("button", { name: "Keep forgotten" }).click();
     await expect.element(dialog).not.toBeInTheDocument();
     expect(changeRiteAction).not.toHaveBeenCalled();
+    const deletion = nextChange();
     await page.getByRole("button", { name: "Delete forever" }).click();
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Delete forever" })
       .click();
-    await vi.waitFor(() => {
-      expect(lastChange()).toEqual({ id: PLAN.id, change: "delete" });
-    });
+    expect(await deletion).toEqual({ id: PLAN.id, change: "delete" });
   });
 
   test("a refused change says the rite is unavailable", {

@@ -12,6 +12,7 @@ import {
   type User,
 } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
+import { quests } from "@/db/tables/quests.ts";
 import { users } from "@/db/tables/users.ts";
 
 // The users this test has made and not yet deleted.
@@ -54,9 +55,12 @@ function testAddress(): string {
 
 // Deletes every user the test made, with everything they own and their
 // address's rate-limit rows. The stores have no delete, so this names the
-// table. One statement deletes them all: deleting a team quest's owner
+// tables. One statement deletes them all: deleting a team quest's owner
 // and its member apart, at once, would deadlock on the membership row that
-// both cascade to.
+// both cascade to. Their quests go first, so a write the site is still
+// running when the test ends, which locks its quest and then adds rows that
+// name its user, finishes before the delete locks the user, rather than
+// deadlocking with it.
 async function deleteTestUsers(): Promise<void> {
   const invited = await Promise.all(
     madeAddresses.splice(0).map((address) => findUserByEmail(address)),
@@ -70,14 +74,9 @@ async function deleteTestUsers(): Promise<void> {
   if (made.length === 0) {
     return;
   }
-  await getDb()
-    .delete(users)
-    .where(
-      inArray(
-        users.id,
-        made.map(({ id }) => id),
-      ),
-    );
+  const ids = made.map(({ id }) => id);
+  await getDb().delete(quests).where(inArray(quests.userId, ids));
+  await getDb().delete(users).where(inArray(users.id, ids));
   await Promise.all(
     made.map(({ email }) => endRateLimitWindowsFor({ address: email })),
   );

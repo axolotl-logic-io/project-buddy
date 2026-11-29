@@ -19,13 +19,10 @@ import {
   writeExpiresRead,
 } from "../test-database/read-cache-test-kit.ts";
 import { lapsed, signIn, signOut } from "../test-database/session-test-kit.ts";
-import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
 import { deleteAccount } from "../test-database/two-users-test-kit.ts";
 
 const DISTINCT_BOUNDARY_DATES = 8;
 
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
 afterEach(() => vi.useRealTimers());
 
 describe("use_case_days_signed_in", () => {
