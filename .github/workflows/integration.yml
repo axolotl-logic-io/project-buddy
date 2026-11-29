@@ -22,15 +22,17 @@ concurrency:
   group: integration-preview
   cancel-in-progress: true
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
   preview:
+    name: preview
+    permissions:
+      contents: read
+      issues: write # Report preview failures.
     runs-on: ubuntu-latest
     # Leave time for checkout and the failure report after a step times out.
     timeout-minutes: 45
@@ -42,9 +44,11 @@ jobs:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         timeout-minutes: 5
 
       # Installs the Vercel CLI that apps/web/package.json pins.
