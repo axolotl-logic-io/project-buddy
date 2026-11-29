@@ -95,9 +95,8 @@ describe("use_case_home_tasks", () => {
         change: { kind: "check", id: POST_ID, checkedOff: false },
       },
     ]);
-    await expect
-      .element(page.getByRole("checkbox", { name: POST }))
-      .not.toBeChecked();
+    const restoredTask = page.getByRole("checkbox", { name: POST });
+    await expect.element(restoredTask).not.toBeChecked();
     await expect.element(page.getByText(LISTS_COPY.unchecked)).toBeVisible();
     await expect
       .element(page.getByRole("button", { name: LISTS_COPY.undo }))
@@ -106,12 +105,18 @@ describe("use_case_home_tasks", () => {
       .element(page.getByRole("heading", { name: HOME_COPY.tasksHeading }))
       .toHaveFocus();
 
+    // Deliver the saved Home data while the Undo transition still holds.
+    await screen.rerender(<HomeTasks quests={[ERRANDS]} />);
+    const restoredCount = restoredTask.elements().length;
+
     undo.answer({ kind: "saved" });
     await screen.rerender(<HomeTasks quests={[ERRANDS]} />);
+    expect(restoredCount).toBe(1);
     await expect.element(page.getByText(LISTS_COPY.unchecked)).toBeVisible();
+    await expect.element(restoredTask).not.toBeChecked();
     await expect
-      .element(page.getByRole("checkbox", { name: POST }))
-      .not.toBeChecked();
+      .element(page.getByRole("heading", { name: HOME_COPY.tasksHeading }))
+      .toHaveFocus();
   });
 
   test("a check-off the server refuses brings the task back where it was and says why", {
