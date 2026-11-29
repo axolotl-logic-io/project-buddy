@@ -1,0 +1,11 @@
+{
+  "$comment": "Production has applied 0035 as written, and Release checks each applied migration's hash, so the file can't change. Its DISABLE ROW LEVEL SECURITY comes just before it drops that table.",
+  "ignore": {
+    "overrides": [
+      {
+        "files": ["drizzle/0035_drop_monthly_spend.sql"],
+        "rules": ["react-doctor/supabase-rls-policy-risk"]
+      }
+    ]
+  }
+}
