@@ -2,11 +2,11 @@
 
 How users use Project Buddy, described from the user's side of the screen. Tests are derived from these cases.
 
-Each case is tested in the lane that can see its risk, as `docs/project-practices.md` describes: a Playwright e2e test in `test/system/` for a journey through the built site, a server test for a case that needs a real server or database, and a browser-mode component integration or feature-entrypoint test (`*.browser.test.tsx`) for a case that needs only the UI.
+Choose each case's primary lane in `scripts/test-env/primary-use-case-lanes.ts`. Use the test levels and lane guidance in `docs/project-practices.md` to choose the lane that can observe the case's main risk.
 
-`test/component-integration/use-cases/use-cases.test.ts` guards the use cases themselves: slugs are unique and known, each titles a test, every area file is in the Areas index, and every relative link in the cases leads to an existing file and heading.
+Name a test with the use-case slug, or put tests for the case in a group named with the slug. In the full test gate, each lane's runner must report a passing test for every case assigned to that lane. A group needs a passing descendant. Review the test's assertions to confirm they exercise the risk.
 
-A case written before its test is listed in `test/component-integration/use-cases/pending-cases.ts` with the lane that will write the test. Once a real test names the case, that lane removes the entry.
+The repository guard checks slug uniqueness, lane assignments, Areas index entries, and relative links.
 
 ## Who uses the site
 

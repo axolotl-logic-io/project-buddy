@@ -1,23 +1,7 @@
 /// <reference types="vite/client" />
-// The use cases and their tests stay in step: each case's slug is unique
-// and titles a test or group of tests, either an e2e test or a Vitest test
-// in a test/**/*.test.tsx file (a component or browser test) or a
-// test/**/*.server.test.ts file (a server test), or is pending
-// in `pending-cases.ts` until a lane writes that test; each slug the e2e
-// files or the cases name is a case, and so is each slug that titles a Vitest
-// test; each e2e test is titled by a slug or sits in a group titled by one;
-// every area appears in the index; and each relative link
-// in these files leads to a file and a heading that exist. In
-// Vitest files only the titles are checked: a Vitest test may have a plain title,
-// and other text there may name any slug.
+// The use-case documents and their primary lane map stay in step.
 import { describe, expect, test } from "vitest";
-import { PENDING_CASES } from "./pending-cases.ts";
-import {
-  type Declaration,
-  declarationsIn,
-  testsOutsideCases,
-  unknownSlugTitles,
-} from "./test-declarations.ts";
+import { PRIMARY_USE_CASE_LANES } from "../../../scripts/test-env/primary-use-case-lanes.ts";
 
 const CASE_FILES = import.meta.glob<string>("./*.md", {
   base: "/use-cases",
@@ -31,13 +15,6 @@ const E2E_FILES = import.meta.glob<string>("/test/system/**/*.ts", {
   eager: true,
 });
 
-// The component and browser tests (*.browser.test.tsx) in test/, and the
-// server tests, which run against the test database.
-const SRC_FILES = import.meta.glob<string>(
-  ["/test/**/*.test.tsx", "/test/**/*.server.test.ts"],
-  { query: "?raw", import: "default", eager: true },
-);
-
 const SLUG = /use_case_[a-z0-9_]+/gu;
 const CASE_HEADING = /^## (?<slug>use_case_[a-z0-9_]+)$/gmu;
 const HEADING = /^#{1,6} (?<heading>.+)$/gmu;
@@ -48,8 +25,6 @@ const RELATIVE_LINK =
 const LINKED_SLUG = /^`(?<slug>use_case_[a-z0-9_]+)`$/u;
 const NOT_IN_ANCHOR = /[^\p{L}\p{N}\s_-]/gu;
 const SPACE = /\s/gu;
-// An e2e spec, including specs in subfolders.
-const E2E_SPEC = /^\/test\/system\/(?:[^/]+\/)*[^/]+\.spec\.ts$/u;
 // The group `name` of every match of pattern in text.
 function capturesIn(
   text: string,
@@ -101,40 +76,9 @@ function linkProblems(
 const CASES = Object.values(CASE_FILES).flatMap((text) =>
   capturesIn(text, CASE_HEADING, "slug"),
 );
-const SRC_DECLARATIONS: readonly Declaration[] = Object.entries(
-  SRC_FILES,
-).flatMap(([path, text]) => declarationsIn(path, text));
-const E2E_DECLARATIONS: readonly Declaration[] = Object.entries(
-  E2E_FILES,
-).flatMap(([path, text]) => declarationsIn(path, text));
-const DECLARATIONS: readonly Declaration[] = [
-  ...E2E_DECLARATIONS,
-  ...SRC_DECLARATIONS,
-];
-const TESTED: ReadonlySet<string> = new Set(
-  DECLARATIONS.flatMap(({ slug }) => slug ?? []),
-);
-const PENDING: ReadonlySet<string> = new Set(
-  PENDING_CASES.map(({ slug }) => slug),
-);
+const MAPPED = Object.values(PRIMARY_USE_CASE_LANES).flat();
 
 describe("the use cases", () => {
-  test("are read from every area's file, every e2e file and every test in test/", () => {
-    const srcPaths = Object.keys(SRC_FILES);
-
-    expect(CASES.length).toBeGreaterThan(0);
-    expect(Object.keys(E2E_FILES).some((path) => E2E_SPEC.test(path))).toBe(
-      true,
-    );
-    expect(srcPaths.some((path) => path.endsWith(".browser.test.tsx"))).toBe(
-      true,
-    );
-    expect(srcPaths.some((path) => path.endsWith(".server.test.ts"))).toBe(
-      true,
-    );
-    expect(SRC_DECLARATIONS.some(({ slug }) => slug !== undefined)).toBe(true);
-  });
-
   test("each have a slug no other case has", () => {
     const repeated = CASES.filter(
       (slug, index) => CASES.indexOf(slug) !== index,
@@ -143,32 +87,9 @@ describe("the use cases", () => {
     expect(repeated).toStrictEqual([]);
   });
 
-  test("each name a test or group of tests, e2e or Vitest, or are pending", () => {
-    expect(
-      CASES.filter((slug) => !(TESTED.has(slug) || PENDING.has(slug))),
-    ).toStrictEqual([]);
-  });
-
-  test("stay pending only until a real test names them", () => {
-    expect([...PENDING].filter((slug) => TESTED.has(slug))).toStrictEqual([]);
-  });
-
-  test("are pending only when the slug is a case", () => {
-    expect([...PENDING].filter((slug) => !CASES.includes(slug))).toStrictEqual(
-      [],
-    );
-  });
-
-  test("name only cases by the slug titles in Vitest tests", () => {
-    expect(unknownSlugTitles(SRC_DECLARATIONS, CASES)).toStrictEqual([]);
-  });
-
-  test("name every e2e test, by its title or its group's", () => {
-    const outside = Object.entries(E2E_FILES).flatMap(([path, text]) =>
-      testsOutsideCases(path, text),
-    );
-
-    expect(outside).toStrictEqual([]);
+  test("each have exactly one primary lane", () => {
+    expect([...MAPPED].sort()).toEqual([...CASES].sort());
+    expect(CASES.length).toBeGreaterThan(0);
   });
 });
 
