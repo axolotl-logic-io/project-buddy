@@ -196,6 +196,30 @@
         }
       }
     },
+    // Exercise Playwright's real file cleanup with the subprocess environment.
+    {
+      "includes": [
+        "test/component-integration/scripts/test-env/playwright-output.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" },
+          "style": {
+            "useNamingConvention": {
+              "level": "error",
+              "options": {
+                "conventions": [
+                  {
+                    "selector": { "kind": "objectLiteralProperty" },
+                    "match": "NODE_ENV|CI|BUDDY_AUDIT|(.+)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
 
     // Chromium's active debugging port filename triggers the entropy
     // heuristic. This boundary reads the browser-generated filename.
@@ -284,7 +308,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "DATABASE_URL|EMAIL_FROM_ADDRESS|EMAIL_TRANSPORT|EMAIL_OUTBOX_DIR|SESSION_SECRET|(.+)"
+                    "match": "BUDDY_PLAYWRIGHT_RUN_ID|DATABASE_URL|EMAIL_FROM_ADDRESS|EMAIL_TRANSPORT|EMAIL_OUTBOX_DIR|SESSION_SECRET|(.+)"
                   }
                 ]
               }
