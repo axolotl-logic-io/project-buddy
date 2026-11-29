@@ -1,12 +1,21 @@
+"use client";
+
 import type { JSX } from "react";
+import type { UserId } from "@/ids.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
+import { useSignedInDays } from "@/visits/added-days.ts";
 import type { SignedInDays } from "@/visits/signed-in-days-store.ts";
 
+// account's Days signed in, as rendered, counting a date this page's visit
+// report added since.
 function SignedInDaysCard({
-  days,
+  account,
+  days: rendered,
 }: {
+  readonly account: UserId;
   readonly days: SignedInDays;
 }): JSX.Element {
+  const days = useSignedInDays(account, rendered);
   return (
     <section
       aria-label={PROFILE_COPY.daysHeading}

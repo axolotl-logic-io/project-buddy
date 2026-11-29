@@ -9,8 +9,11 @@ import { requestWithSession } from "../test-database/session-test-kit.ts";
 
 const SITE = "http://localhost:3000";
 
-// The route's answers, as report returns them.
-const ADDED = { outcome: "added" };
+// The route's answers, as report returns them. A report that adds a date
+// names it.
+function addedOn(day: string): { outcome: "added"; day: string } {
+  return { outcome: "added", day };
+}
 const KNOWN = { outcome: "known" };
 const UNRECORDED = { outcome: "unrecorded" };
 
@@ -38,4 +41,4 @@ async function report(origin = SITE): Promise<unknown> {
   return body;
 }
 
-export { ADDED, KNOWN, report, UNRECORDED };
+export { addedOn, KNOWN, report, UNRECORDED };

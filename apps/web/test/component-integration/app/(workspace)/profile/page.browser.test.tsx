@@ -200,7 +200,11 @@ test.each([0, 1, 24])(
     if (total === 0) {
       trackedSince = null;
     }
-    readSignedInDays.mockResolvedValueOnce({ total, trackedSince });
+    readSignedInDays.mockResolvedValueOnce({
+      total,
+      trackedSince,
+      lastDay: trackedSince,
+    });
     await renderProfile();
     const card = page.getByRole("region", { name: PROFILE_COPY.daysHeading });
     const label = `${total} ${PROFILE_COPY.daysUnit(total)}`;
