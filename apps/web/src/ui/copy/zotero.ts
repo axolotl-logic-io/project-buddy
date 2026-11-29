@@ -180,6 +180,10 @@ const ZOTERO_COPY = {
     openInZotero: "Open in Zotero",
     openInZoteroFor: (entry: string): string => `Open in Zotero: ${entry}`,
     check: (entry: string): string => `Checkmark for ${entry}`,
+    // A move whose reference, or the one it went before, left the list,
+    // as a sync can make it.
+    moveMissing:
+      "That reference is no longer where it was. Reload the page to see the list as it is now.",
     waiting: "Waiting to sync",
     count: (count: number): string => plural(count, "reference", "references"),
     more: (count: number, list: string): string => `${count} more in ${list}`,

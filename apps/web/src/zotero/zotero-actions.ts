@@ -26,6 +26,7 @@ import {
 import {
   discardZoteroChanges,
   markZoteroReference,
+  moveZoteroReference,
   removeZoteroList,
   saveZoteroListSettings,
   saveZoteroNote,
@@ -74,6 +75,11 @@ const SETTINGS_FORM = z.object({
 });
 
 const LIST_ARGUMENTS = z.object({ questId: QUEST_ID, listId: LIST_ID });
+
+const MOVE_ARGUMENTS = LIST_ARGUMENTS.extend({
+  referenceId: ZOTERO_REFERENCE_ID,
+  before: ZOTERO_REFERENCE_ID.optional(),
+});
 
 const MARK_ARGUMENTS = LIST_ARGUMENTS.extend({
   referenceId: ZOTERO_REFERENCE_ID,
@@ -265,6 +271,39 @@ async function markZoteroReferenceAction(
   }
 }
 
+// Moves the reference to just before another, or to the end of the list
+// when before is undefined, for everyone in the quest.
+async function moveZoteroReferenceAction(
+  questId: string,
+  listId: string,
+  referenceId: string,
+  before: string | undefined,
+): Promise<ZoteroResult> {
+  const user = await requireUser();
+  const input = MOVE_ARGUMENTS.safeParse({
+    questId,
+    listId,
+    referenceId,
+    before,
+  });
+  if (!input.success) {
+    return { ok: false, message: ZOTERO_COPY.settings.unavailable };
+  }
+  try {
+    const { before: target, ...where } = input.data;
+    const outcome = await moveZoteroReference(user.id, where, target);
+    if (outcome === "missing") {
+      return { ok: false, message: ZOTERO_COPY.list.moveMissing };
+    }
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof AppError) {
+      return { ok: false, message: error.message };
+    }
+    throw error;
+  }
+}
+
 // Saves the user's note on a reference, new or edited, as a note the
 // list's next sync sends to Zotero.
 async function saveZoteroNoteAction(
@@ -394,6 +433,7 @@ export {
   discardZoteroChangesAction,
   disconnectZoteroAction,
   markZoteroReferenceAction,
+  moveZoteroReferenceAction,
   removeZoteroListAction,
   saveZoteroListSettingsAction,
   saveZoteroNoteAction,
