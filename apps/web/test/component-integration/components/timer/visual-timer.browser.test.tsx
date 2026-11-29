@@ -1,7 +1,4 @@
-// Feature: Visual work and break timer. One test for each of the
-// issue's scenarios that the browser shows, in Chromium and WebKit, with a
-// clock the test sets. visual-timer.server.test.ts has the ones the server
-// decides.
+// Timer components and page rendering with a controlled clock and router.
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -16,8 +13,8 @@ import {
   type TimerSchedule,
 } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
-import { tabForward } from "../../support/keyboard-test-kit.ts";
-import { timerRouter } from "../../support/timer/timer-router.ts";
+import { tabForward } from "../../../support/keyboard-test-kit.ts";
+import { timerRouter } from "../../../support/timer/timer-router.ts";
 import {
   countdown,
   minutesAfter,
@@ -27,9 +24,12 @@ import {
   renderTimer,
   returnToTabAt,
   T,
-} from "../../support/timer/timer-test-kit.tsx";
+} from "../../../support/timer/timer-test-kit.tsx";
 
-vi.mock("next/navigation", () => import("../../support/timer/timer-router.ts"));
+vi.mock(
+  "next/navigation",
+  () => import("../../../support/timer/timer-router.ts"),
+);
 vi.mock("@/auth/current-user.ts", () => ({
   requireUser: vi.fn(() =>
     Promise.resolve({

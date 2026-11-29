@@ -14,6 +14,7 @@ cat > "$work/bin/mise" <<'FAKE'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$CALLS"
 task="${3#//apps/web:}"
+printf '%s %s\n' "$task" "${PB_USE_CASE_LANE-}" >> "$LANES"
 echo "output of $task"
 if [[ "$task" == test:system ]]; then
   echo '[WebServer] TIME: built the site in 40s'
@@ -29,13 +30,14 @@ for failing in $FAIL_TASKS; do
 done
 FAKE
 chmod +x "$work/bin/mise"
-export PATH="$work/bin:$PATH" CALLS="$work/calls"
+export PATH="$work/bin:$PATH" CALLS="$work/calls" LANES="$work/lanes"
 
 die() { echo "FAIL: $*" >&2; exit 1; }
 contains() { grep -Fq -- "$2" "$1" || die "$1 must contain: $2"; }
 not_contains() { if grep -Fq -- "$2" "$1"; then die "$1 must not contain: $2"; fi; }
 test_run() {
   : > "$CALLS"
+  : > "$LANES"
   FAIL_TASKS="$1" bash "$script" > "$work/output" 2>&1
 }
 
@@ -46,6 +48,9 @@ for task in test:doctor test:scripts test:repository test:server \
   browsers:install test:browser test:system; do
   contains "$CALLS" "run --skip-deps //apps/web:$task"
   contains "$work/output" "PASS $task"
+done
+for lane in repository server browser system; do
+  contains "$LANES" "test:$lane $lane"
 done
 [[ "$(wc -l < "$CALLS")" -eq 7 ]] || die 'Each stage must run exactly once'
 # A stage's TIME lines follow its result, the web server's among them.

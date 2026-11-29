@@ -27,7 +27,8 @@ stage() {
   local task="$1" started="$SECONDS" status
   shift
   local key="${task//:/-}"
-  mise run --skip-deps "//apps/web:$task" "$@" > "$logs/$key.log" 2>&1
+  # The reporters check primary use cases when a whole gated lane runs.
+  PB_USE_CASE_LANE="${task#test:}" mise run --skip-deps "//apps/web:$task" "$@" > "$logs/$key.log" 2>&1
   status=$?
   if (( status == 0 )); then
     report PASS "$task" "$started" "$logs/$key.log"

@@ -43,7 +43,7 @@ Tests are sorted by the ISTQB (CTFL v4.0) test levels. A test lives in `test/<le
 | Component integration | components together, or one with a real dependency such as a database, a browser, Git, the filesystem or a subprocess | `component-integration/` |
 | System | the whole built program through its entry points, with external services faked | `system/` |
 | System integration | the program against real external services; opt-in, never in the default gates | `system-integration/` |
-| Acceptance | an issue's Gherkin scenarios, one test each, run against the system | `acceptance/` |
+| Acceptance | an issue's Gherkin scenarios, one test each, through the built program's entry points | `acceptance/` |
 
 - **A flake is a failure**. Fix the cause or the measurement; never rerun until it passes. A passing repeat adds no evidence, and no test may depend on timing.
 - **Fix a known flake first, on its own,** before other work that would trip on it. A flake left open costs a run in every branch that meets it.
@@ -90,7 +90,7 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 
 See [Project Buddy test practices](project-practices-tests.md) for product test categories, mock assertions, and the audit checklist.
 
-- Give each use case a primary test in the lane that can observe its risk. Use browser tests for rendering and interaction, Playwright system tests for outcomes that depend on the built site and its router, and server tests for real server or database behavior that needs no page.
+- Give each use case a primary test in the lane that can observe its risk. Use the repository lane for behavior a component can establish on its own, browser tests for rendering and interaction, Playwright system tests for outcomes that depend on the built site and its router, and server tests for real server or database behavior that needs no page.
 - Add a second test only for a distinct risk. Run a regression test with the bug present and confirm it fails for the expected reason.
 - Run `mise run test` again after fixing failures.
 - Use the real rites in tests and inject only the storage or reply fault the case exercises. Keep server and Playwright runs isolated in separate test databases.
