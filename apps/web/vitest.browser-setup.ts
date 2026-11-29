@@ -155,6 +155,11 @@ vi.mock("@/rites/rite-actions.ts", () => ({
   changeRiteAction: vi.fn(),
 }));
 
+vi.mock("@/lists/quick-add-actions.ts", () => ({
+  listQuickAddQuests: vi.fn(() => Promise.resolve([])),
+  saveQuickAdd: vi.fn(),
+}));
+
 vi.mock("@/streaks/streak-actions.ts", () => ({
   markTaskPeriodAction: vi.fn(),
 }));
