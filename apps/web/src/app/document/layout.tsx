@@ -14,10 +14,12 @@ export const viewport: Viewport = SITE_VIEWPORT;
 // Every complete page is rendered for its request, as a whole.
 export const instant = false;
 
-// The route directories here link to the site's pages and actions. This
-// root layout gives those same entry points a complete HTML response,
-// outside the streaming boundary and in the saved appearance, for a
-// browser that cannot run scripts.
+// The route files here re-export the site's streamed pages, layouts and
+// error boundaries at the same addresses, with their segment config. They
+// are files, not links: `next dev` waits for its watcher to see every page,
+// and its watcher doesn't follow links. This root layout gives those same
+// entry points a complete HTML response, outside the streaming boundary and
+// in the saved appearance, for a browser that cannot run scripts.
 export default async function DocumentLayout({
   children,
 }: {
