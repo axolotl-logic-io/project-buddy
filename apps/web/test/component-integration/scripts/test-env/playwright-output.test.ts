@@ -20,12 +20,20 @@ const RUN_TIMEOUT_MS = 20_000;
 const TEST_TIMEOUT_MS = 45_000;
 const DIAGNOSTIC = "active-diagnostic.txt";
 const SYSTEM_EMAIL = "active-system-email.json";
+// Exits 1, or 2 if Playwright gave it an outbox an earlier run left.
+const REFUSING_SERVER = 'test ! -e "$EMAIL_OUTBOX_DIR" || exit 2; exit 1';
+// What start-system-server.sh prints on stderr when its build fails.
+const SETUP_OUTPUT = [
+  "The build failed: a compiler error.",
+  "RERUN: mise run //apps/web:test:system",
+  "TIME: built the site in 1s",
+];
 
-function fixtureConfig(config: string, refuse: boolean): string {
+function fixtureConfig(config: string, server: string | undefined): string {
   let webServer = "undefined";
-  if (refuse) {
+  if (server !== undefined) {
     webServer = `{
-      command: 'test ! -e "$EMAIL_OUTBOX_DIR" || exit 2; exit 1',
+      command: ${JSON.stringify(server)},
       wait: { stdout: /server ready/u },
     }`;
   }
@@ -46,25 +54,34 @@ function fixtureConfig(config: string, refuse: boolean): string {
   `;
 }
 
+interface RunOptions {
+  // The web server's command; the fixture starts none without one.
+  readonly server?: string;
+  readonly ci?: boolean;
+}
+
 function runPlaywright(
   root: string,
   config: string,
-  refuse = false,
+  { server, ci = true }: RunOptions = {},
 ): { status: number | null; output: string } {
   writeFileSync(
     join(root, "playwright.config.cjs"),
-    fixtureConfig(config, refuse),
+    fixtureConfig(config, server),
   );
   const auditDirectory = mkdtempSync(join(root, "audit-"));
+  const env: NodeJS.ProcessEnv = {
+    NODE_ENV: "test",
+    BUDDY_AUDIT: JSON.stringify({ samples: 1, directory: auditDirectory }),
+  };
+  if (ci === true) {
+    Object.assign(env, { CI: "1" });
+  }
   const result = spawnSync(process.execPath, [PLAYWRIGHT, "test"], {
     cwd: root,
     encoding: "utf8",
     timeout: RUN_TIMEOUT_MS,
-    env: {
-      NODE_ENV: "test",
-      CI: "1",
-      BUDDY_AUDIT: JSON.stringify({ samples: 1, directory: auditDirectory }),
-    },
+    env,
   });
   if (result.error !== undefined) {
     throw result.error;
@@ -152,7 +169,9 @@ test.each([
         serverOutboxMessage(root),
       ].map((path) => ({ path, content: readFileSync(path, "utf8") }));
 
-      const second = runPlaywright(root, refusedConfig, true);
+      const second = runPlaywright(root, refusedConfig, {
+        server: REFUSING_SERVER,
+      });
       expect(second.status, second.output).toBe(1);
       expect(second.output).toContain(
         "Process from config.webServer was not able to start. Exit code: 1",
@@ -164,6 +183,39 @@ test.each([
         )
         .map(({ path }) => path);
       expect(changed).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
+
+// Playwright gives reporters the web servers' stderr without a test, which
+// CI's github and html reporters drop (scripts/test-env/playwright-server-output.ts).
+test.each([
+  { run: "CI", ci: true },
+  { run: "local", ci: false },
+])(
+  "a $run system test run prints the site's failed setup output once",
+  { timeout: TEST_TIMEOUT_MS },
+  ({ ci }) => {
+    const root = mkdtempSync(resolve("../../node_modules/buddy-playwright-"));
+    try {
+      writeFileSync(join(root, "package.json"), "{}");
+      writeFileSync(
+        join(root, "probe.spec.cjs"),
+        `require("@playwright/test").test("never runs", () => {});`,
+      );
+      const lines = SETUP_OUTPUT.map((line) => `'${line}'`).join(" ");
+      const { status, output } = runPlaywright(root, SYSTEM_CONFIG, {
+        server: `printf '%s\\n' ${lines} >&2; exit 1`,
+        ci,
+      });
+      expect(status, output).toBe(1);
+      const printed = output.split("\n");
+      for (const line of SETUP_OUTPUT) {
+        const copies = printed.filter((text) => text === `[WebServer] ${line}`);
+        expect(copies, output).toHaveLength(1);
+      }
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
