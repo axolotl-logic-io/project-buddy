@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { setNameAction } from "@/app/(stream)/(site)/(workspace)/profile/actions.ts";
@@ -23,16 +23,14 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock("@/app/(stream)/(site)/(workspace)/profile/actions.ts", () => actions);
 vi.mock("@/auth/current-user.ts", () => ({
-  requireUser: vi
-    .fn()
-    .mockResolvedValue({ id: "user", name: "Mabel", role: "user" }),
+  requireUser: vi.fn(() =>
+    Promise.resolve({ id: "user", name: "Mabel", role: "user" }),
+  ),
 }));
 vi.mock(
   "@/experience/experience-store.ts",
   () => import("../../../experience/experience-store-test-kit.ts"),
 );
-
-beforeEach(() => vi.clearAllMocks());
 
 async function renderProfile(): Promise<void> {
   await render(ProfileLayout({ children: await ProfilePage() }));
@@ -202,7 +200,11 @@ test.each([0, 1, 24])(
     if (total === 0) {
       trackedSince = null;
     }
-    readSignedInDays.mockResolvedValueOnce({ total, trackedSince });
+    readSignedInDays.mockResolvedValueOnce({
+      total,
+      trackedSince,
+      lastDay: trackedSince,
+    });
     await renderProfile();
     const card = page.getByRole("region", { name: PROFILE_COPY.daysHeading });
     const label = `${total} ${PROFILE_COPY.daysUnit(total)}`;

@@ -7,6 +7,7 @@ import {
   type ReplyChoice,
   type RiteDefinition,
 } from "@/rites/rite.ts";
+import { seededRandom } from "../seeded-random-test-kit.ts";
 
 const RITE: RiteDefinition = {
   name: "Plan",
@@ -64,7 +65,7 @@ describe("use_case_reply_order", () => {
 
   test("a rite without repeats gives every reply once in each round", () => {
     const rite: RiteDefinition = { ...RITE, order: "random-no-repeats" };
-    const picks = indexes(run(rite, ROUND * 2, Math.random));
+    const picks = indexes(run(rite, ROUND * 2, seededRandom()));
     expect(picks.slice(0, ROUND).toSorted()).toEqual(PLACES);
     expect(picks.slice(ROUND).toSorted()).toEqual(PLACES);
   });
@@ -98,7 +99,7 @@ test("use_case_conclude_rite", () => {
   const rite: RiteDefinition = { ...RITE, loop: false, finalReply: "Done." };
   expect(indexes(run(rite, ROUND + 1))).toEqual([...PLACES, "final"]);
   const shuffled = indexes(
-    run({ ...rite, order: "random-no-repeats" }, ROUND + 1, Math.random),
+    run({ ...rite, order: "random-no-repeats" }, ROUND + 1, seededRandom()),
   );
   expect(shuffled.at(-1)).toBe("final");
 });

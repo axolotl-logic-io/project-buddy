@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
-import type { QuestActionResult } from "@/components/use-quest-action.ts";
 import { ITEM_LIST_TYPE, LIST_ID, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
@@ -15,7 +14,7 @@ import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { BUILT_IN_RITES } from "@/rites/rite.ts";
 import { listRites } from "@/rites/rite-store.ts";
-import { readTaskHistory } from "@/streaks/streak-store.ts";
+import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
 import type { TaskHistory } from "@/streaks/streaks.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -26,6 +25,7 @@ import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
+import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -78,7 +78,7 @@ beforeEach(async () => {
   vi.mocked(readLists).mockResolvedValue([LIST]);
   vi.mocked(listQuestPeople).mockResolvedValue(undefined);
   vi.mocked(listPerformances).mockResolvedValue([]);
-  vi.mocked(readTaskHistory).mockResolvedValue(HISTORY);
+  vi.mocked(readTaskHistoryNow).mockResolvedValue(HISTORY);
   vi.mocked(readNextTasks).mockResolvedValue([]);
   vi.mocked(listRites).mockResolvedValue([]);
 });
@@ -107,11 +107,8 @@ const HISTORY: TaskHistory = {
   ],
 };
 
-// The quest page with and without an active performance.
-const PERFORMANCE_STATES = [
-  { name: "with an active performance", performances: [PERFORMANCE] },
-  { name: "with no active performance", performances: [] },
-] as const;
+const ONE_SECOND_MS = 1000;
+const CHOSEN_BREAK_MINUTES = 15;
 
 async function open(quest: Quest, section?: string): Promise<void> {
   vi.mocked(getQuest).mockResolvedValue(quest);
@@ -151,26 +148,11 @@ test("use_case_open_quest", { tags: ["discoverability"] }, async () => {
     .not.toBeInTheDocument();
 });
 
-// Holds the list item action's next change unsaved until the returned
-// function saves it.
-function holdListItemAction(): () => void {
-  let finish: (result: QuestActionResult) => void = () => undefined;
-  vi.mocked(changeListItemAction)
-    .mockReset()
-    .mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
-  return (): void => finish({ kind: "saved" });
-}
-
 test("use_case_open_quest: a list section checks off its next task and hides it", {
   tags: ["product-outcome"],
 }, async () => {
   mockQuestOverview();
-  const finish = holdListItemAction();
+  const checkOff = holdAction(vi.mocked(changeListItemAction));
   await open(FOX_QUEST);
   const section = page.getByRole("region", { name: TASKS_SECTION });
   await expect.element(section.getByText("5 open")).toBeVisible();
@@ -206,12 +188,14 @@ test("use_case_open_quest: a list section checks off its next task and hides it"
     .not.toBeInTheDocument();
   await expect.element(section.getByText(FOURTH_TASK.text)).toBeVisible();
   await expect.element(section.getByText("4 open")).toBeVisible();
-  expect(changeListItemAction).toHaveBeenLastCalledWith({
-    questId: FOX_QUEST.id,
-    listId: TASKS.id,
-    change: { kind: "check", id: NEXT_TASK.id, checkedOff: true },
-  });
-  finish();
+  expect(await checkOff.called).toEqual([
+    {
+      questId: FOX_QUEST.id,
+      listId: TASKS.id,
+      change: { kind: "check", id: NEXT_TASK.id, checkedOff: true },
+    },
+  ]);
+  checkOff.answer({ kind: "saved" });
 });
 
 // The heading the overview no longer has: recurring tasks show in their lists.
@@ -223,7 +207,7 @@ test("use_case_open_quest: a list section checks off recurring tasks in place, w
   tags: ["product-outcome"],
 }, async () => {
   mockQuestOverview();
-  const finish = holdListItemAction();
+  const checkOff = holdAction(vi.mocked(changeListItemAction));
   await open(FOX_QUEST);
   await expect
     .element(page.getByRole("heading", { name: TODAY_HEADING }))
@@ -236,12 +220,14 @@ test("use_case_open_quest: a list section checks off recurring tasks in place, w
     .element(sketch.getByRole("checkbox", { name: LISTS_COPY.uncheck }))
     .toBeChecked();
   await expect.element(section.getByText("4 open")).toBeVisible();
-  expect(changeListItemAction).toHaveBeenLastCalledWith({
-    questId: FOX_QUEST.id,
-    listId: TASKS.id,
-    change: { kind: "check", id: SKETCH_ID, checkedOff: true },
-  });
-  finish();
+  expect(await checkOff.called).toEqual([
+    {
+      questId: FOX_QUEST.id,
+      listId: TASKS.id,
+      change: { kind: "check", id: SKETCH_ID, checkedOff: true },
+    },
+  ]);
+  checkOff.answer({ kind: "saved" });
 });
 
 describe("use_case_open_quest: the add box", () => {
@@ -742,63 +728,108 @@ test("use_case_tasks_panel", { tags: ["discoverability"] }, async () => {
 });
 
 describe("use_case_timer_quest_panel", () => {
-  for (const viewport of [LAPTOP_VIEWPORT, NARROWEST_VIEWPORT]) {
-    for (const { name, performances } of PERFORMANCE_STATES) {
-      test(`starts in place at ${viewport.width} px, ${name}`, {
-        tags: ["visual-pointer"],
-      }, async () => {
-        await setViewport(viewport);
-        applyTheme("parchment", "dark");
-        vi.mocked(listPerformances).mockResolvedValue([...performances]);
-        await open(FOX_QUEST);
-        expect(
-          page
-            .getByRole("textbox", { name: PERFORMANCE_COPY.message })
-            .elements(),
-        ).toHaveLength(performances.length);
-        if (viewport === NARROWEST_VIEWPORT) {
-          await page
-            .getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.expand })
-            .click();
-        }
-        const panel = page.getByRole("dialog", {
-          name: QUEST_OVERVIEW_COPY.panel.label,
-        });
-        await panel.getByLabelText(TIMER_COPY.workLabel).selectOptions("25");
-        await panel.getByLabelText(TIMER_COPY.breakLabel).selectOptions("10");
-        await panel
-          .getByRole("button", { name: TIMER_COPY.start, exact: true })
-          .click();
-        await expect
-          .element(
-            panel.getByRole("heading", { name: TIMER_COPY.phase("work") }),
-          )
-          .toBeVisible();
-        await expect
-          .element(
-            panel.getByRole("timer", { name: TIMER_COPY.remainingLabel }),
-          )
-          .toBeVisible();
-        const nextPhase = panel
-          .getByText(TIMER_COPY.nextWithMinutes(TIMER_COPY.next("break"), 10))
-          .element()
-          .getBoundingClientRect();
-        const reset = panel
-          .getByRole("button", { name: TIMER_COPY.startAgain })
-          .element()
-          .getBoundingClientRect();
-        expect(nextPhase.bottom).toBeLessThanOrEqual(reset.top);
-        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
-          viewport.width,
-        );
-        await panel
-          .getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.collapse })
-          .click();
-        await expect.element(panel).not.toBeInTheDocument();
-        await expect
-          .element(page.getByRole("heading", { name: FOX_QUEST.name }))
-          .toBeVisible();
-      });
-    }
-  }
+  beforeEach(async () => {
+    // The side panel slide tests cover motion with real pointer input.
+    await commands.reduceMotion();
+    applyTheme("parchment", "dark");
+  });
+
+  afterEach(async () => {
+    await commands.reduceMotion(false);
+  });
+
+  const panel = page.getByRole("dialog", {
+    name: QUEST_OVERVIEW_COPY.panel.label,
+  });
+  const expand = page.getByRole("button", {
+    name: QUEST_OVERVIEW_COPY.panel.expand,
+  });
+  const start = panel.getByRole("button", {
+    name: TIMER_COPY.start,
+    exact: true,
+  });
+  const composer = page.getByRole("textbox", {
+    name: PERFORMANCE_COPY.message,
+  });
+  const countdown = panel.getByRole("timer", {
+    name: TIMER_COPY.remainingLabel,
+  });
+
+  test("keeps the Timer schedule and active performance when the dock closes and reopens by keyboard", {
+    tags: ["keyboard-focus"],
+  }, async ({ onTestFinished }) => {
+    vi.mocked(listPerformances).mockResolvedValue([PERFORMANCE]);
+    await open(FOX_QUEST);
+    await expect.element(composer).toBeVisible();
+    await panel.getByLabelText(TIMER_COPY.workLabel).selectOptions("25");
+    await panel
+      .getByLabelText(TIMER_COPY.breakLabel)
+      .selectOptions(String(CHOSEN_BREAK_MINUTES));
+
+    const startedAt = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(startedAt);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+      clock.mockRestore();
+    });
+    start.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(countdown).toHaveTextContent("25:00");
+
+    const dialog = panel.element();
+    panel
+      .getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.collapse })
+      .element()
+      .focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(dialog).not.toBeVisible();
+    await expect.element(expand).toHaveFocus();
+    expect(expand.element()).toHaveAttribute("aria-expanded", "false");
+    await expect.element(composer).toBeVisible();
+
+    clock.mockReturnValue(startedAt + ONE_SECOND_MS);
+    await vi.advanceTimersByTimeAsync(ONE_SECOND_MS);
+    await userEvent.keyboard("{Enter}");
+    await expect.element(countdown).toHaveTextContent("24:59");
+    await expect
+      .element(
+        panel.getByText(
+          TIMER_COPY.nextWithMinutes(
+            TIMER_COPY.next("break"),
+            CHOSEN_BREAK_MINUTES,
+          ),
+        ),
+      )
+      .toBeVisible();
+    await expect.element(composer).toBeVisible();
+  });
+
+  test("starts by pointer in the 320 px drawer without an active performance", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    await setViewport(NARROWEST_VIEWPORT);
+    await open(FOX_QUEST);
+    expect(composer.elements()).toHaveLength(0);
+
+    await expand.click();
+    await start.click();
+    await expect
+      .element(panel.getByRole("heading", { name: TIMER_COPY.phase("work") }))
+      .toBeVisible();
+    await expect.element(countdown).toBeVisible();
+
+    const nextBreak = panel.getByText(
+      TIMER_COPY.nextWithMinutes(TIMER_COPY.next("break"), 10),
+    );
+    const nextPhase = nextBreak.element().getBoundingClientRect();
+    const reset = panel
+      .getByRole("button", { name: TIMER_COPY.startAgain })
+      .element()
+      .getBoundingClientRect();
+    expect(nextPhase.bottom).toBeLessThanOrEqual(reset.top);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      NARROWEST_VIEWPORT.width,
+    );
+  });
 });

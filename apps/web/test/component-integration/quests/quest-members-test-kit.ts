@@ -1,10 +1,5 @@
-// Multi-user quests in a server test, made through the membership store as
-// the Members tab and the invitations on Quests do. The test file mocks the email service and
-// passes the mock in, as sign-in-link-test-kit.ts's tests do:
-//   const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-//   vi.mock("@/email/send-email.ts", () => sent);
-
-import type { Mock } from "vitest";
+// Multi-user quests made through the membership store, as on the Members tab
+// and in invitations on Quests.
 import { findUserByEmail, type User } from "@/accounts/users-store.ts";
 import type { QuestId } from "@/ids.ts";
 import {
@@ -13,10 +8,12 @@ import {
   inviteToQuest,
   removeFromQuest,
 } from "@/quests/membership-store.ts";
-import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
+import {
+  emailLinkToken,
+  emailSentTo,
+} from "../test-database/sign-in-link-test-kit.ts";
 
 const SITE = "http://localhost:3494";
-const ACCEPTANCE_LINK = /https?:\/\/\S+\/login\/link\?token=[\w-]+/u;
 
 // Invites the address to the quest as inviter, now.
 function invite(
@@ -31,19 +28,15 @@ function invite(
   );
 }
 
-// The token of the acceptance link last emailed to the address.
-function emailedInvitationToken(
-  sendEmail: Mock<SendEmail>,
+// Invites the address and reads the acceptance link from the delivered email.
+async function emailedInvitationToken(
+  inviter: User,
+  questId: QuestId,
   email: string,
-): string {
-  const message = sendEmail.mock.calls
-    .map(([sent]) => sent)
-    .findLast((sent) => sent.to === email);
-  if (message === undefined) {
-    throw new Error(`No invitation was emailed to ${email}`);
-  }
-  const [url = ""] = ACCEPTANCE_LINK.exec(message.text) ?? [];
-  return new URL(url).searchParams.get("token") ?? "";
+): Promise<string> {
+  return emailLinkToken(
+    await emailSentTo(email, () => invite(inviter, questId, email)),
+  );
 }
 
 // The account the address has, which inviting it made if it had none.

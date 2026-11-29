@@ -11,6 +11,16 @@ logs="$(mktemp -d)" || exit 1
 trap 'rm -rf -- "$logs"' EXIT
 started_all="$SECONDS"
 
+# Prints a stage's result and wall time in one write, so the lanes' lines
+# don't interleave, with the TIME lines its output has under it, such as
+# test:system's build and test times.
+report() {
+  local result="$1" task="$2" started="$3" log="$4" times
+  times="$(sed -n -e 's/^TIME: /  /p' -e 's/^.*\[WebServer\] TIME: /  /p' "$log")"
+  if [[ -n "$times" ]]; then times=$'\n'"$times"; fi
+  printf '%s %s (%ss)%s\n' "$result" "$task" "$((SECONDS - started))" "$times"
+}
+
 # Runs a task, reporting its status at once. A failed stage keeps its output
 # and the rerun commands its reporter printed, or else the task itself.
 stage() {
@@ -20,10 +30,10 @@ stage() {
   mise run --skip-deps "//apps/web:$task" "$@" > "$logs/$key.log" 2>&1
   status=$?
   if (( status == 0 )); then
-    printf 'PASS %s (%ss)\n' "$task" "$((SECONDS - started))"
+    report PASS "$task" "$started" "$logs/$key.log"
     return 0
   fi
-  printf 'FAIL %s (%ss)\n' "$task" "$((SECONDS - started))"
+  report FAIL "$task" "$started" "$logs/$key.log"
   {
     printf '\n%s\n' "$task"
     sed -e '/^RERUN: /d' -e '/\[WebServer\] RERUN: /d' "$logs/$key.log"

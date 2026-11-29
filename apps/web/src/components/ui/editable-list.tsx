@@ -673,7 +673,7 @@ function EditableListRow({
           ref={editRef}
           variant="quiet"
           className="editable-text"
-          aria-label={editLabel}
+          aria-label={EDITABLE_LIST_COPY.edit(editLabel, text)}
           onClick={startEditing}
           disabled={disabled || checked === true}
         >
