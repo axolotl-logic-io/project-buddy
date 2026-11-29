@@ -97,12 +97,9 @@ describe("release configuration", () => {
     expect(textAt(stepOf(release, "release", "id", "build"), "run")).toContain(
       "--prod --skip-domain",
     );
-    expect(textAt(stepOf(release, "release", "id", "migrate"), "run")).toBe(
-      "npx drizzle-kit migrate",
-    );
-    expect(textAt(stepOf(release, "release", "id", "migrate"), "if")).toBe(
-      "steps.close.outputs.migrate == 'true'",
-    );
+    const migrate = stepOf(release, "release", "id", "migrate");
+    expect(textAt(migrate, "if")).toBe("");
+    expect(textAt(migrate, "run")).toContain("scripts/release/migrate.ts");
     expect(textAt(stepOf(release, "release", "id", "smoke"), "run")).toContain(
       'scripts/release/smoke.ts "https://$PRODUCTION_HOST"',
     );
