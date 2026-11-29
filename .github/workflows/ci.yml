@@ -85,14 +85,13 @@ jobs:
       # migrate a database of their own first.
       - run: mise run test
 
-      # The HTML report holds each failed test's trace (playwright.config.ts).
+      # Upload only Playwright diagnostics. Suite outboxes live outside this tree.
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@v5
         with:
           name: playwright-report
           path: |
-            apps/web/playwright-report/
-            apps/web/test-results/
-            !apps/web/test-results/email-outbox/
+            apps/web/playwright-runs/*/report/
+            apps/web/playwright-runs/*/results/
           retention-days: 14
