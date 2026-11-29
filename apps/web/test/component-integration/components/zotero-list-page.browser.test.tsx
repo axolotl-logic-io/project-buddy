@@ -497,7 +497,7 @@ describe("use_case_reorder_zotero_references: the list's own order", () => {
   });
 });
 
-describe("use_case_filter_zotero_references: the Filter menu", () => {
+describe("use_case_filter_zotero_references", () => {
   const Filters = ZOTERO_COPY.filters;
   // Austen is checked in Zotero and Baldwin waits to be checked; Baldwin
   // and Carroll have notes, Baldwin's waiting to sync.
