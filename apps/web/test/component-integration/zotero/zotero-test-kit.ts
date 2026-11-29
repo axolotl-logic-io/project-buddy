@@ -104,6 +104,7 @@ async function zoteroQuest(
     tag,
     collection = "Reading",
     write = tag !== undefined,
+    now,
   }: {
     readonly items: readonly Omit<FakeItemSeed, "collections">[];
     readonly tag?: string;
@@ -111,6 +112,7 @@ async function zoteroQuest(
     // Whether the owner lets Project Buddy change the library: by default,
     // when the list is checkable.
     readonly write?: boolean;
+    readonly now?: () => Date;
   },
 ): Promise<ZoteroQuest> {
   const origin = fakeZoteroOrigin();
@@ -133,10 +135,12 @@ async function zoteroQuest(
       }),
     ),
   );
-  const imported = await importZoteroCollection(owner.id, questId, {
-    collectionKey,
-    checkmarkTag: tag,
-  });
+  const imported = await importZoteroCollection(
+    owner.id,
+    questId,
+    { collectionKey, checkmarkTag: tag },
+    now,
+  );
   const listId = LIST_ID.safeParse(imported).data;
   if (listId === undefined) {
     throw new Error(`Importing the collection answered ${imported}`);
