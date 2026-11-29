@@ -105,20 +105,25 @@ function stayOnThisPage(event: MouseEvent): void {
   event.preventDefault();
 }
 
-const SIGNED_IN_PANEL: JSX.Element = (
-  <SitePanel
-    links={
-      <AccountLinks
-        quickAdd={
-          <QuickAdd loadAction={listQuickAddQuests} saveAction={saveQuickAdd} />
-        }
-      />
-    }
-  />
-);
+function signedInPanel(): JSX.Element {
+  return (
+    <SitePanel
+      links={
+        <AccountLinks
+          quickAdd={
+            <QuickAdd
+              loadAction={listQuickAddQuests}
+              saveAction={saveQuickAdd}
+            />
+          }
+        />
+      }
+    />
+  );
+}
 
 function renderSignedIn(): ReturnType<typeof render> {
-  return render(<PageHeader panel={SIGNED_IN_PANEL} />);
+  return render(<PageHeader panel={signedInPanel()} />);
 }
 
 // The page under the header, in signedInFrame.
@@ -130,7 +135,7 @@ const BESIDE = 20;
 function signedInFrame(): JSX.Element {
   return (
     <>
-      <PageHeader panel={SIGNED_IN_PANEL} />
+      <PageHeader panel={signedInPanel()} />
       <main>
         <p>{PAGE_TEXT}</p>
       </main>
@@ -374,7 +379,7 @@ describe("the site panel", () => {
     function framed(label: string): JSX.Element {
       return (
         <PageHeader
-          panel={SIGNED_IN_PANEL}
+          panel={signedInPanel()}
           trail={<TrailBand items={[{ label }]} />}
         />
       );
@@ -522,7 +527,7 @@ const QUESTS: Breadcrumb = { label: QUESTS_COPY.heading, href: "/quests" };
 // renders it.
 function bandedHeader(items: readonly Breadcrumb[]): JSX.Element {
   return (
-    <PageHeader panel={SIGNED_IN_PANEL} trail={<TrailBand items={items} />} />
+    <PageHeader panel={signedInPanel()} trail={<TrailBand items={items} />} />
   );
 }
 
