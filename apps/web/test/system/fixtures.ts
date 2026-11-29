@@ -190,7 +190,7 @@ async function useNewDevice(
     clientAddresses.push(clientAddress);
     const device = await browser.newContext(options);
     devices.push(device);
-    problems.push(watchPageProblems(device));
+    problems.push(await watchPageProblems(device));
     await device.setExtraHTTPHeaders({ "x-forwarded-for": clientAddress });
     return device;
   });
@@ -210,7 +210,7 @@ async function usePageProblems(
   { context }: { context: BrowserContext },
   use: (problems: readonly string[]) => Promise<void>,
 ): Promise<void> {
-  const problems = watchPageProblems(context);
+  const problems = await watchPageProblems(context);
   await use(problems);
   expect(problems, "errors the pages logged or threw").toStrictEqual([]);
 }

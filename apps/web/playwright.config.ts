@@ -29,7 +29,6 @@ const runDirectory = `playwright-runs/${runId}`;
 interface RunSettings {
   forbidOnly: boolean;
   reporter: ReporterDescription[];
-  trace: "retain-on-failure" | "on-first-retry";
   workers: string;
 }
 
@@ -41,7 +40,6 @@ const CI_RUN: RunSettings = {
     ["github"],
     ["html", { open: "never", outputFolder: `${runDirectory}/report` }],
   ],
-  trace: "retain-on-failure",
   // Playwright's default, half the cores: more is unmeasured on CI's runners.
   workers: "50%",
 };
@@ -49,8 +47,6 @@ const CI_RUN: RunSettings = {
 const LOCAL_RUN: RunSettings = {
   forbidOnly: false,
   reporter: [["list"]],
-  // `-- --retries 1` records a trace of a failing test's retry.
-  trace: "on-first-retry",
   // Playwright's default, half the cores. `-- --workers N` overrides it.
   workers: "50%",
 };
@@ -130,12 +126,22 @@ export default defineConfig({
   workers: run.workers,
   use: {
     baseURL: baseUrl,
-    trace: run.trace,
+    // Every run keeps a failing test's trace, in its run's results.
+    trace: "retain-on-failure",
   },
   projects: [
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
+    },
+    // Only the tests tagged @webkit run in WebKit too: Back and Forward,
+    // the router cache, Server Action redirects, and forms and cookies
+    // without JavaScript, which differ between engines. Tag a test @webkit
+    // to add it here; the rest of the suite runs in Chromium alone.
+    {
+      name: "webkit",
+      grep: /@webkit/u,
+      use: { ...devices["Desktop Safari"] },
     },
   ],
   webServer: testWebServers(),

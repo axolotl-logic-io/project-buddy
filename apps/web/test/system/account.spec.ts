@@ -155,7 +155,7 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
 
 test.describe("use_case_sign_out", () => {
   test("sign out submits without JavaScript", {
-    tag: "@product-outcome",
+    tag: ["@product-outcome", "@webkit"],
   }, async ({ account, newDevice }) => {
     const device = await newDevice({ javaScriptEnabled: false });
     const page = await device.newPage();
@@ -172,7 +172,7 @@ test.describe("use_case_sign_out", () => {
 
 test.describe("use_case_sign_out_everywhere", () => {
   test("sign out everywhere submits without JavaScript and ends other sessions", {
-    tag: "@product-outcome",
+    tag: ["@product-outcome", "@webkit"],
   }, async ({ account, newDevice }) => {
     const page = await (
       await newDevice({ javaScriptEnabled: false })

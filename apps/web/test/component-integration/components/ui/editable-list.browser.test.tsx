@@ -7,6 +7,7 @@ import {
   EditableListScope,
 } from "@/components/ui/editable-list.tsx";
 import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
+import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 
 const EDITOR: EditorOptions = {
   label: "Text",
@@ -58,9 +59,17 @@ test("a second click-away save waits for the first and leaves focus outside", {
       <input aria-label="Outside the list" />
     </EditableListScope>,
   );
-  await page.getByRole("button", { name: "Edit ink" }).click();
+  await page
+    .getByRole("button", {
+      name: EDITABLE_LIST_COPY.edit("Edit ink", "Ink"),
+    })
+    .click();
   await page.getByRole("textbox", { name: "Text" }).fill("Try ink");
-  await page.getByRole("button", { name: "Edit clay" }).click();
+  await page
+    .getByRole("button", {
+      name: EDITABLE_LIST_COPY.edit("Edit clay", "Clay"),
+    })
+    .click();
   await page
     .getByRole("listitem")
     .last()

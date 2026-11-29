@@ -78,15 +78,24 @@ test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
 });
 
 test.describe("use_case_sign_in_by_link", () => {
-  for (const { name, javaScriptEnabled } of [
-    { name: "with JavaScript", javaScriptEnabled: true },
-    { name: "without JavaScript", javaScriptEnabled: false },
+  // The form without JavaScript runs in WebKit too.
+  for (const { name, javaScriptEnabled, tag } of [
+    {
+      name: "with JavaScript",
+      javaScriptEnabled: true,
+      tag: ["@product-outcome"],
+    },
+    {
+      name: "without JavaScript",
+      javaScriptEnabled: false,
+      tag: ["@product-outcome", "@webkit"],
+    },
   ]) {
     test.describe(`Sign-in ${name}`, () => {
       test.use({ javaScriptEnabled });
 
       test("the emailed sign-in link includes the requested page", {
-        tag: "@product-outcome",
+        tag,
       }, async ({ account, page }) => {
         const destination = "/quests";
         const query = new URLSearchParams({

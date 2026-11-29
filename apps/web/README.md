@@ -53,11 +53,16 @@ reports.
 ## Test output
 
 Each Playwright system test or audit run keeps its diagnostics under
-`apps/web/playwright-runs/<run-id>/results/`. On CI, the system tests also
+`apps/web/playwright-runs/<run-id>/results/`, including a trace of each
+failing system test. On CI, the system tests also
 write an HTML report in the same run's `report/` folder. CI uploads both
 folders when the test job fails. Each server test, system test, or audit run
 starts with a fresh outbox under `apps/web/test-email-outbox/`. CI's
 diagnostic upload excludes that directory.
+
+The system tests run in Chromium. Tests tagged `@webkit` also run in WebKit,
+such as Back and Forward and forms without JavaScript. To run a test in
+WebKit too, add the tag.
 
 To rerun only the failed tests from an earlier Playwright run, pass
 `--last-failed --last-failed-file` followed by the path to that run's
