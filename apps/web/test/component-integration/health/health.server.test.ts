@@ -147,7 +147,8 @@ describe("use_case_health", () => {
   test("checking a task off heals more on time than for an earlier day, and unchecking takes it back", async () => {
     const morningQuest = await morning();
     const { owner, quest, stretch, floss } = morningQuest;
-    const today = localDate(new Date(), "UTC");
+    const now = new Date();
+    const today = localDate(now, "UTC");
     const damaged = MAX_HEALTH - 2 * 2 * MISS_DAMAGE;
 
     await check(morningQuest, stretch, true);
@@ -167,11 +168,16 @@ describe("use_case_health", () => {
 
     // A check-off for yesterday heals, but yesterday's damage stands.
     expect(
-      await markTaskPeriod(owner.id, quest.id, {
-        localDate: addDays(today, -1),
-        number: floss.taskNumber ?? 0,
-        done: true,
-      }),
+      await markTaskPeriod(
+        owner.id,
+        quest.id,
+        {
+          localDate: addDays(today, -1),
+          number: floss.taskNumber ?? 0,
+          done: true,
+        },
+        now,
+      ),
     ).toBe(true);
     activity = await readActivity(owner.id);
     expect(healing(activity, quest)).toEqual([

@@ -165,6 +165,7 @@ vi.mock("@/streaks/streak-actions.ts", () => ({
 }));
 vi.mock("@/streaks/streak-store.ts", () => ({
   readTaskHistory: vi.fn(() => Promise.resolve(undefined)),
+  readTaskHistoryNow: vi.fn(() => Promise.resolve(undefined)),
   readRecurringTasks: vi.fn(() => Promise.resolve([])),
   readStreakQuests: vi.fn(() => Promise.resolve([])),
 }));

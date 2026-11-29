@@ -1,6 +1,6 @@
 // The check-off history and recurring tasks of a quest, for its streaks
 // (src/streaks/streaks.ts).
-import { and, asc, eq, exists, gte, lt, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gte, lt, type SQL, sql } from "drizzle-orm";
 import {
   checkOffInQuestOpenTo,
   listItemOpenTo,
@@ -8,6 +8,7 @@ import {
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
 import { getDb, inTransaction } from "@/db/client.ts";
+import { databaseNow } from "@/db/database-clock.ts";
 import { expireReads } from "@/db/read-cache.ts";
 import { events } from "@/db/tables/events.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
@@ -17,7 +18,7 @@ import { withAppErrors } from "@/errors/to-app-error.ts";
 import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
 import { LIST_ITEM_ID, type ListItemId } from "@/lists/list-item.ts";
-import { CHECKED_OFF_NOW } from "@/lists/quest-today.ts";
+import { checkedOffAt } from "@/lists/quest-today.ts";
 import {
   keepQuestReadToday,
   keepQuestsReadToday,
@@ -48,20 +49,26 @@ interface StreakQuest {
   readonly tasks: readonly RecurringTask[];
 }
 
-// The quest's check-off history, in its owner's time zone, or undefined
-// when the quest isn't open to user.
+// An instant as a Postgres timestamptz.
+function instantOf(now: Date): SQL {
+  return sql`${now.toISOString()}::timestamptz`;
+}
+
+// The quest's check-off history at the instant now, in its owner's time
+// zone, or undefined when the quest isn't open to user. It is read inside a
+// cached read, which it keeps until the quest's next midnight.
 async function readTaskHistory(
   user: UserId,
   questId: QuestId,
+  now: Date,
 ): Promise<TaskHistory | undefined> {
-  "use cache";
   await keepQuestReadToday(user, questId);
   return await withAppErrors("readTaskHistory", async () => {
     const db = getDb();
     const [quest] = await db
       .select({
         timeZone: users.timeZone,
-        today: sql<string>`(now() at time zone ${users.timeZone})::date::text`,
+        today: sql<string>`(${instantOf(now)} at time zone ${users.timeZone})::date::text`,
       })
       .from(quests)
       .innerJoin(users, eq(users.id, quests.userId))
@@ -81,7 +88,7 @@ async function readTaskHistory(
           checkOffInQuestOpenTo(user),
           gte(
             events.gainedAt,
-            sql`now() - make_interval(days => ${HISTORY_DAYS + 1})`,
+            sql`${instantOf(now)} - make_interval(days => ${HISTORY_DAYS + 1})`,
           ),
         ),
       );
@@ -103,12 +110,24 @@ async function readTaskHistory(
   });
 }
 
-// The quest's recurring tasks, in list order, across its task lists.
+// The quest's check-off history now, by the database's clock, for the
+// quest's page.
+async function readTaskHistoryNow(
+  user: UserId,
+  questId: QuestId,
+): Promise<TaskHistory | undefined> {
+  "use cache";
+  return await readTaskHistory(user, questId, await databaseNow());
+}
+
+// The quest's recurring tasks, in list order, across its task lists, each
+// done or not at the instant now. It is read inside a cached read, which it
+// keeps until the quest's next midnight.
 async function readRecurringTasks(
   user: UserId,
   questId: QuestId,
+  now: Date,
 ): Promise<RecurringTask[]> {
-  "use cache";
   await keepQuestReadToday(user, questId);
   return await withAppErrors("readRecurringTasks", async () => {
     const rows = await getDb()
@@ -118,7 +137,7 @@ async function readRecurringTasks(
         number: listItems.taskNumber,
         text: listItems.text,
         cadence: listItems.cadence,
-        done: CHECKED_OFF_NOW.mapWith(Boolean),
+        done: checkedOffAt(now).mapWith(Boolean),
         createdAt: listItems.createdAt,
       })
       .from(listItems)
@@ -149,7 +168,8 @@ async function readRecurringTasks(
 }
 
 // Every Active quest open to the user that has a recurring task, oldest
-// first, with its recurring tasks and check-off history.
+// first, with its recurring tasks and check-off history now, by the
+// database's clock.
 async function readStreakQuests(user: UserId): Promise<readonly StreakQuest[]> {
   "use cache";
   await keepQuestsReadToday(user);
@@ -176,6 +196,7 @@ async function readStreakQuests(user: UserId): Promise<readonly StreakQuest[]> {
         ),
       )
       .orderBy(asc(quests.createdAt), asc(quests.id));
+    const now = await databaseNow();
     const found = await Promise.all(
       rows.map(async ({ id, name }) => {
         const questId = parseQuestId(id);
@@ -183,8 +204,8 @@ async function readStreakQuests(user: UserId): Promise<readonly StreakQuest[]> {
           return [];
         }
         const [history, tasks] = await Promise.all([
-          readTaskHistory(user, questId),
-          readRecurringTasks(user, questId),
+          readTaskHistory(user, questId, now),
+          readRecurringTasks(user, questId, now),
         ]);
         if (history === undefined) {
           return [];
@@ -203,7 +224,7 @@ async function readStreakQuests(user: UserId): Promise<readonly StreakQuest[]> {
 // the task's own check, so it is not changed here. False when the quest
 // isn't open to the user and Active, it has no such recurring task, or the
 // period is outside the table's earlier periods or before the one the task
-// was added in.
+// was added in. The current period is the one that holds the instant now.
 async function markTaskPeriod(
   user: UserId,
   questId: QuestId,
@@ -212,6 +233,7 @@ async function markTaskPeriod(
     readonly number: number;
     readonly done: boolean;
   },
+  now: Date,
 ): Promise<boolean> {
   const marked = await withAppErrors("markTaskPeriod", () =>
     inTransaction(async (tx) => {
@@ -220,7 +242,7 @@ async function markTaskPeriod(
           createdAt: listItems.createdAt,
           cadence: listItems.cadence,
           timeZone: users.timeZone,
-          today: sql<string>`(now() at time zone ${users.timeZone})::date::text`,
+          today: sql<string>`(${instantOf(now)} at time zone ${users.timeZone})::date::text`,
         })
         .from(listItems)
         .innerJoin(quests, eq(quests.id, listItems.questId))
@@ -295,4 +317,5 @@ export {
   readRecurringTasks,
   readStreakQuests,
   readTaskHistory,
+  readTaskHistoryNow,
 };

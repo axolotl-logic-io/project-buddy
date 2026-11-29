@@ -15,7 +15,7 @@ import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { BUILT_IN_RITES } from "@/rites/rite.ts";
 import { listRites } from "@/rites/rite-store.ts";
-import { readTaskHistory } from "@/streaks/streak-store.ts";
+import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
 import type { TaskHistory } from "@/streaks/streaks.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -78,7 +78,7 @@ beforeEach(async () => {
   vi.mocked(readLists).mockResolvedValue([LIST]);
   vi.mocked(listQuestPeople).mockResolvedValue(undefined);
   vi.mocked(listPerformances).mockResolvedValue([]);
-  vi.mocked(readTaskHistory).mockResolvedValue(HISTORY);
+  vi.mocked(readTaskHistoryNow).mockResolvedValue(HISTORY);
   vi.mocked(readNextTasks).mockResolvedValue([]);
   vi.mocked(listRites).mockResolvedValue([]);
 });

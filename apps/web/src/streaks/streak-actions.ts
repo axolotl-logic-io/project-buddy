@@ -15,7 +15,7 @@ const MARK_REQUEST = z.object({
 });
 
 // Home's change of whether a recurring task was done in an earlier day, week
-// or month.
+// or month, as of the request's time.
 async function markTaskPeriodAction(
   request: unknown,
 ): Promise<QuestActionResult> {
@@ -24,7 +24,12 @@ async function markTaskPeriodAction(
   if (change === undefined) {
     return { kind: "problem", text: HOME_COPY.markUnavailable };
   }
-  const marked = await markTaskPeriod(user.id, change.questId, change);
+  const marked = await markTaskPeriod(
+    user.id,
+    change.questId,
+    change,
+    new Date(),
+  );
   if (!marked) {
     return { kind: "problem", text: HOME_COPY.markUnavailable };
   }

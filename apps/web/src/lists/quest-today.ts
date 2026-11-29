@@ -11,23 +11,39 @@
 import { getTableColumns, type SQL, sql } from "drizzle-orm";
 import { listItems } from "@/db/tables/lists.ts";
 
-// Today's date, a Postgres date, in the time zone of the owner of the quest
-// of the list_items row the query reads or writes. The outer column is
-// written in full so it stays a correlated subquery.
-const QUEST_TODAY: SQL<string> = sql<string>`(
-  select (now() at time zone owner.time_zone)::date
+// The date at an instant, a Postgres timestamptz, as a Postgres date in the
+// time zone of the owner of the quest of the list_items row the query reads
+// or writes. The outer column is written in full so it stays a correlated
+// subquery.
+function questDateAt(instant: SQL): SQL<string> {
+  return sql<string>`(
+  select (${instant} at time zone owner.time_zone)::date
   from quests as owned
   join users as owner on owner.id = owned.user_id
   where owned.id = "list_items"."quest_id"
 )`;
+}
+
+// Today's date by the database's clock, as questDateAt gives it.
+const QUEST_TODAY: SQL<string> = questDateAt(sql`now()`);
 
 // The Postgres date_trunc field of a recurring task's period.
 const PERIOD_FIELD: SQL<string> = sql<string>`(case ${listItems.cadence} when 'weekly' then 'week' when 'monthly' then 'month' else 'day' end)`;
 
-// Whether a list item counts as checked off now: a one-off task once
-// checked off, and a recurring task only in the period it was. Postgres
-// weeks start on Monday.
-const CHECKED_OFF_NOW: SQL<boolean> = sql<boolean>`(${listItems.checkedOff} and (not ${listItems.recurring} or date_trunc(${PERIOD_FIELD}, ${listItems.checkedOffOn}::timestamp) = date_trunc(${PERIOD_FIELD}, ${QUEST_TODAY}::timestamp)))`;
+// Whether a list item counts as checked off on a date of its quest's: a
+// one-off task once checked off, and a recurring task only in the period
+// it was. Postgres weeks start on Monday.
+function checkedOffOnDate(date: SQL<string>): SQL<boolean> {
+  return sql<boolean>`(${listItems.checkedOff} and (not ${listItems.recurring} or date_trunc(${PERIOD_FIELD}, ${listItems.checkedOffOn}::timestamp) = date_trunc(${PERIOD_FIELD}, ${date}::timestamp)))`;
+}
+
+// Whether a list item counts as checked off now, by the database's clock.
+const CHECKED_OFF_NOW: SQL<boolean> = checkedOffOnDate(QUEST_TODAY);
+
+// Whether a list item counts as checked off at the instant now.
+function checkedOffAt(now: Date): SQL<boolean> {
+  return checkedOffOnDate(questDateAt(sql`${now.toISOString()}::timestamptz`));
+}
 
 // Every list_items column, with checkedOff as it counts now. Every read of
 // list items selects these, so a recurring task checked off on an earlier
@@ -55,4 +71,10 @@ function checkedOffOn({
   return null;
 }
 
-export { CHECKED_OFF_NOW, checkedOffOn, LIST_ITEM_COLUMNS, QUEST_TODAY };
+export {
+  CHECKED_OFF_NOW,
+  checkedOffAt,
+  checkedOffOn,
+  LIST_ITEM_COLUMNS,
+  QUEST_TODAY,
+};

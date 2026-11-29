@@ -29,7 +29,7 @@ import {
 import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { listRites } from "@/rites/rite-store.ts";
-import { readTaskHistory } from "@/streaks/streak-store.ts";
+import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
 import type { TaskHistory } from "@/streaks/streaks.ts";
 import { readQuestTallies } from "@/tallies/tally-store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
@@ -158,7 +158,7 @@ async function questPage(
   }
   const [people, history, lists, performances] = await Promise.all([
     listQuestPeople(user, quest.id),
-    readTaskHistory(user, quest.id),
+    readTaskHistoryNow(user, quest.id),
     readLists(user, quest.id),
     listPerformances(user, quest.id),
   ]);

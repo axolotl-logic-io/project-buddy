@@ -8,6 +8,7 @@ import {
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
 import { getDb } from "@/db/client.ts";
+import { databaseNow } from "@/db/database-clock.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
@@ -53,9 +54,11 @@ interface Repeats {
   readonly streak: number;
 }
 
-// The streak of each found recurring task, read once for each quest.
+// The streak of each found recurring task at the instant now, read once
+// for each quest.
 async function withStreaks(
   user: UserId,
+  now: Date,
   found: readonly (Omit<FoundTask, "repeats"> & {
     readonly number: number | null;
     readonly createdAt: Date;
@@ -69,7 +72,7 @@ async function withStreaks(
   const histories = new Map(
     await Promise.all(
       [...questIds].map(
-        async (id) => [id, await readTaskHistory(user, id)] as const,
+        async (id) => [id, await readTaskHistory(user, id, now)] as const,
       ),
     ),
   );
@@ -140,6 +143,7 @@ async function searchTasks(
       .limit(MAX_FOUND_TASKS);
     return withStreaks(
       user,
+      await databaseNow(),
       rows.flatMap(({ questId, questName, id, listId, ...row }) => {
         const parsed = parseQuestId(questId);
         if (parsed === undefined) {

@@ -14,7 +14,10 @@ import {
 import { type List, readLists } from "@/lists/list-store.ts";
 import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
 import { listRites } from "@/rites/rite-store.ts";
-import { readRecurringTasks, readTaskHistory } from "@/streaks/streak-store.ts";
+import {
+  readRecurringTasks,
+  readTaskHistoryNow,
+} from "@/streaks/streak-store.ts";
 import {
   STREAK_LIST_ID,
   STREAK_QUEST,
@@ -133,7 +136,7 @@ function mockQuestOverview(): void {
     { ...NEXT_TASK, listId: TASKS.id },
   ]);
   vi.mocked(readRecurringTasks).mockResolvedValue([...STREAK_QUEST.tasks]);
-  vi.mocked(readTaskHistory).mockResolvedValue(STREAK_QUEST.history);
+  vi.mocked(readTaskHistoryNow).mockResolvedValue(STREAK_QUEST.history);
   vi.mocked(listRites).mockResolvedValue([...RITES]);
 }
 
