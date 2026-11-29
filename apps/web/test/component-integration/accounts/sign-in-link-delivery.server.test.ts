@@ -1,0 +1,92 @@
+import { eq } from "drizzle-orm";
+import { expect, test, vi } from "vitest";
+import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
+import { requestSignInLink } from "@/accounts/sign-in-links.ts";
+import type { User } from "@/accounts/users-store.ts";
+import { getDb } from "@/db/client.ts";
+import { signInLinks } from "@/db/tables/users.ts";
+import { emailsTo, outboxEntriesTo } from "../../support/email/outbox-files.ts";
+import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { spyOnErrorLog } from "../errors/error-log-spy.ts";
+import { afterTasksDone } from "../test-database/after-test-kit.ts";
+import { deleteAccount } from "../test-database/two-users-test-kit.ts";
+
+const afterLookup = vi.hoisted(() =>
+  vi.fn<(user: User) => void | Promise<void>>(),
+);
+vi.mock(import("@/accounts/users-store.ts"), async (importOriginal) => {
+  const accounts = await importOriginal();
+  return {
+    ...accounts,
+    findUserByEmail: async (email: string): Promise<User | undefined> => {
+      const user = await accounts.findUserByEmail(email);
+      if (user !== undefined) {
+        await afterLookup(user);
+      }
+      return user;
+    },
+  };
+});
+
+async function requestAndFinish(email: string): Promise<void> {
+  const clientKey = `login-link-${crypto.randomUUID()}`;
+  try {
+    await requestSignInLink({
+      email,
+      requestHeaders: new Headers({
+        origin: "http://localhost:3494",
+        "x-forwarded-for": clientKey,
+      }),
+    });
+    await afterTasksDone();
+  } finally {
+    await endRateLimitWindowsFor({ clientKey });
+  }
+}
+
+test("after-response work skips the link when the account disappears after lookup", async () => {
+  const user = await testUser();
+  afterLookup.mockImplementationOnce(deleteAccount);
+  const errorLog = spyOnErrorLog();
+  try {
+    await requestAndFinish(user.email);
+
+    expect(
+      await getDb()
+        .select()
+        .from(signInLinks)
+        .where(eq(signInLinks.userId, user.id)),
+    ).toEqual([]);
+    expect(errorLog).not.toHaveBeenCalled();
+    expect(await outboxEntriesTo(user.email)).toMatchObject([
+      { kind: "withheld" },
+    ]);
+  } finally {
+    afterLookup.mockReset();
+    errorLog.mockRestore();
+  }
+});
+
+test("after-response work reports an unexpected storage failure without sending email", async () => {
+  const user = await testUser();
+  const transaction = vi.spyOn(getDb(), "transaction");
+  afterLookup.mockImplementationOnce(() => {
+    transaction.mockRejectedValueOnce(
+      Object.assign(new Error("Connection refused"), { code: "ECONNREFUSED" }),
+    );
+  });
+  const errorLog = spyOnErrorLog();
+  try {
+    await requestAndFinish(user.email);
+
+    expect(await emailsTo(user.email)).toEqual([]);
+    expect(errorLog.mock.calls.map(([message]) => message)).toEqual([
+      "[app-error] database-unreachable in createSignInLink",
+      "[email-error] retryable in send sign-in link",
+    ]);
+  } finally {
+    afterLookup.mockReset();
+    transaction.mockRestore();
+    errorLog.mockRestore();
+  }
+});
