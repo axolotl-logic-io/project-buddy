@@ -4,7 +4,7 @@
 // stores are stand-ins, so a foreign or unknown id reads as missing, as the
 // acting-user stores answer it.
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import {
   headerBreadcrumbs,
@@ -46,10 +46,6 @@ const RUNNING_TRAIL = [
     timer: { workMinutes: 25, breakMinutes: 15, startMs: 0 },
   },
 ];
-
-beforeEach(() => {
-  vi.resetAllMocks();
-});
 
 describe("header breadcrumbs", () => {
   test("Home is the root", async () => {

@@ -16,6 +16,10 @@ phase="${1:?usage: vercel-release-maintenance.sh close|verify|open}"
 : "${PRODUCTION_HOST:?Missing PRODUCTION_HOST}"
 
 api="https://api.vercel.com/v1/edge-config/$VERCEL_RELEASE_CONFIG_ID"
+# Tests pass a short polling policy and skip the production request drain.
+poll_attempts="${RELEASE_GATE_POLL_ATTEMPTS:-12}"
+poll_delay="${RELEASE_GATE_POLL_DELAY_SECONDS:-2}"
+drain_padding="${RELEASE_GATE_DRAIN_PADDING_SECONDS:-15}"
 headers="$(mktemp)"
 trap 'rm -f "$headers"' EXIT
 
@@ -38,13 +42,13 @@ probe() {
 }
 
 wait_for_gate() {
-  local host="$1" expected="$2"
+  local host="$1" expected="$2" attempt
   shift 2
-  for _ in $(seq 1 12); do
+  for ((attempt = 1; attempt <= poll_attempts; attempt++)); do
     if probe "$host" "$@" && [ "$status" = 503 ] && [ "$gate" = "$expected" ]; then
       return
     fi
-    sleep 2
+    sleep "$poll_delay"
   done
   echo "::error::$host did not serve the expected upgrade response"
   exit 1
@@ -62,14 +66,6 @@ case "$phase" in
       exit 1
     fi
     probe "$PRODUCTION_HOST" -H 'x-project-buddy-release-probe: 1'
-    migrate=true
-    if git diff --quiet "$live_sha" HEAD -- apps/web/drizzle; then
-      migrate=false
-    fi
-    if [ "$migrate" = true ] && [ "${PRODUCTION_DATABASE_ISOLATED:-}" != true ]; then
-      echo "::error::Isolate production database access before running a gated migration."
-      exit 1
-    fi
     # The live build's function limit, or Vercel's default when it sets none.
     duration="$(git show "$live_sha:apps/web/vercel.json" | jq -er '.functions["src/app/**/*"].maxDuration // 300 | numbers')"
     # A legacy live build serves no gate, so it can't be closed. It keeps
@@ -93,14 +89,11 @@ case "$phase" in
     drain=0
     if [ "$legacy" = false ]; then
       wait_for_gate "$PRODUCTION_HOST" "$live_id $state"
-      sleep "$((duration + 15))"
-    elif [ "$migrate" = true ]; then
-      drain="$((duration + 15))"
+      sleep "$((duration + drain_padding))"
+    else
+      drain="$((duration + drain_padding))"
     fi
-    {
-      echo "migrate=$migrate"
-      echo "drain=$drain"
-    } >> "${GITHUB_OUTPUT:?Missing GITHUB_OUTPUT}"
+    echo "drain=$drain" >> "${GITHUB_OUTPUT:?Missing GITHUB_OUTPUT}"
     ;;
   verify)
     state="verify:$DEPLOYMENT_ID"
@@ -111,11 +104,11 @@ case "$phase" in
     state="open:$DEPLOYMENT_ID"
     set_state "$state"
     wait_for_gate "$PRODUCTION_HOST" "$DEPLOYMENT_ID $state" -H 'x-project-buddy-release-probe: 1'
-    for _ in $(seq 1 12); do
+    for ((attempt = 1; attempt <= poll_attempts; attempt++)); do
       if probe "$PRODUCTION_HOST" && [ "$status" = 200 ]; then
         exit 0
       fi
-      sleep 2
+      sleep "$poll_delay"
     done
     echo "::error::$PRODUCTION_HOST did not reopen after the release"
     exit 1

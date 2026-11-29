@@ -1,7 +1,6 @@
 import type { JSX, ReactNode } from "react";
 import { HeaderPanelControl } from "@/components/header-panel-control.tsx";
 import { PageChangeBand } from "@/components/page-change-band.tsx";
-import { QuickAdd } from "@/components/quick-add.tsx";
 import { PanelLink, SitePanel } from "@/components/site-panel.tsx";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
@@ -17,11 +16,15 @@ const PLACES_LABEL_ID = "site-panel-places";
 const YOU_LABEL_ID = "site-panel-you";
 
 // Quick Add, then signed-in destinations, grouped into Places and You.
-function AccountLinks(): JSX.Element {
+function AccountLinks({
+  quickAdd,
+}: {
+  readonly quickAdd?: ReactNode;
+}): JSX.Element {
   return (
     <nav aria-label={SITE_PANEL_COPY.title} className="flex flex-col">
-      <QuickAdd />
-      <hr className="panel-rule" />
+      {quickAdd}
+      {quickAdd !== undefined && <hr className="panel-rule" />}
       <p className="panel-label" id={PLACES_LABEL_ID}>
         {SITE_PANEL_COPY.placesLabel}
       </p>

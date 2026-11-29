@@ -7,7 +7,7 @@ import type { User } from "@/accounts/users-store.ts";
 import type { ListId } from "@/lists/list.ts";
 import {
   type ListItem,
-  readListItems,
+  readListItemsNow,
   writeListContents,
 } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
@@ -31,7 +31,7 @@ async function add(
     throw new Error("The starting lists were not saved");
   }
   await writeListContents(owner.id, quest.id, list.id, { kind: "add", text });
-  const item = (await readListItems(owner.id, quest.id, list.id)).at(-1);
+  const item = (await readListItemsNow(owner.id, quest.id, list.id)).at(-1);
   if (item === undefined) {
     throw new Error("The list item was not saved");
   }

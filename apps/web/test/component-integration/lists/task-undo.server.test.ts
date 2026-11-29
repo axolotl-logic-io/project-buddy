@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
 import { readExperience } from "@/experience/experience-store.ts";
-import { readListItems, writeListContents } from "@/lists/list-item-store.ts";
+import {
+  readListItemsNow,
+  writeListContents,
+} from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
@@ -84,7 +87,11 @@ test("use_case_change_tasks: Undo keeps the changes made since", async () => {
   await change({ kind: "add", text: "Mix" });
   await change({ kind: "add", text: "Proof" });
   await change({ kind: "add", text: "Bake" });
-  const [mix, proof, bake] = await readListItems(owner.id, quest.id, list.id);
+  const [mix, proof, bake] = await readListItemsNow(
+    owner.id,
+    quest.id,
+    list.id,
+  );
   if (mix === undefined || proof === undefined || bake === undefined) {
     throw new Error("Missing tasks");
   }

@@ -13,6 +13,7 @@ type SmokeFetch = (url: string, init: RequestInit) => Promise<Response>;
 const OK = 200;
 const TEMPORARY_REDIRECT = 307;
 const UNAUTHORIZED = 401;
+const REQUEST_TIMEOUT_MS = 30_000;
 const NON_PAGE_CONTENT =
   /<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>|<style\b[^>]*>[\s\S]*?<\/style\s*>/giu;
 const ANCHOR = /<a\b(?<attributes>[^>]*)>(?<label>[\s\S]*?)<\/a\s*>/giu;
@@ -164,7 +165,11 @@ async function smokeFailure(
 ): Promise<string | undefined> {
   const url = new URL(path, baseUrl).href;
   try {
-    const response = await fetchFn(url, { ...init, redirect: "manual" });
+    const response = await fetchFn(url, {
+      ...init,
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
     try {
       const problem = await check(response, baseUrl);
       if (problem !== undefined) {
