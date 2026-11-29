@@ -1,13 +1,17 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
-// Records each error page logs to its console or throws uncaught.
+// Records each error page logs to its console, with where it was logged, or
+// throws uncaught, with its stack, so a failure names its source.
 function watchForProblems(page: Page, problems: string[]): void {
   page.on("pageerror", (error) => {
-    problems.push(`${page.url()} threw: ${error.message}`);
+    problems.push(`${page.url()} threw: ${error.stack ?? error.message}`);
   });
   page.on("console", (message) => {
     if (message.type() === "error") {
-      problems.push(`${page.url()} logged: ${message.text()}`);
+      const { url, lineNumber, columnNumber } = message.location();
+      problems.push(
+        `${page.url()} logged: ${message.text()}\n    at ${url}:${lineNumber}:${columnNumber}`,
+      );
     }
   });
 }

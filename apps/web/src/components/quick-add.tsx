@@ -8,6 +8,7 @@ import {
   type JSX,
   type MouseEvent,
   type SyntheticEvent,
+  startTransition,
   useCallback,
   useId,
   useRef,
@@ -18,15 +19,25 @@ import { Button } from "@/components/ui/button.tsx";
 import { SelectField, TextAreaField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import { useQuestAction } from "@/components/use-quest-action.ts";
-import { checkQuickAddText } from "@/lists/quick-add.ts";
 import {
-  listQuickAddQuests,
+  checkQuickAddText,
   type QuickAddQuest,
-  saveQuickAdd,
-} from "@/lists/quick-add-actions.ts";
+  type QuickAddRequest,
+} from "@/lists/quick-add.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+
+type SaveQuickAdd = (
+  request: QuickAddRequest,
+) => Promise<
+  | { readonly kind: "saved" }
+  | { readonly kind: "problem"; readonly text: string }
+>;
+
+type QuickAddSaveState =
+  | { readonly kind: "idle" }
+  | { readonly kind: "pending" | "saved"; readonly status: string }
+  | { readonly kind: "refused"; readonly problem: string };
 
 const QUEST_PATH = /^\/quests\/(?<questId>[^/]+)$/u;
 
@@ -49,9 +60,11 @@ function chosenQuest(
 function QuickAddForm({
   quests,
   questId,
+  saveAction,
 }: {
   readonly quests: readonly QuickAddQuest[];
   readonly questId: string;
+  readonly saveAction: SaveQuickAdd;
 }): JSX.Element {
   const [chosenId, setQuestId] = useState(questId);
   const [listId, setListId] = useState(
@@ -60,10 +73,9 @@ function QuickAddForm({
   const lists = quests.find(({ id }) => id === chosenId)?.lists ?? [];
   const [text, setText] = useState("");
   const [textProblem, setTextProblem] = useState<string | undefined>();
-  const { start, busy, status, problem } = useQuestAction(
-    saveQuickAdd,
-    QUICK_ADD_COPY.failed,
-  );
+  const [saving, setSaving] = useState<QuickAddSaveState>({ kind: "idle" });
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const busy = saving.kind === "pending";
   const chooseQuest = useCallback(
     (event: ChangeEvent<HTMLSelectElement>): void => {
       const id = event.target.value;
@@ -86,6 +98,10 @@ function QuickAddForm({
   const save = useCallback(
     (event: SyntheticEvent<HTMLFormElement>): void => {
       event.preventDefault();
+      if (busy) {
+        return;
+      }
+      textRef.current?.focus();
       const checked = checkQuickAddText(text);
       if ("problem" in checked) {
         setTextProblem(QUICK_ADD_COPY.problem(checked.problem));
@@ -96,25 +112,40 @@ function QuickAddForm({
       const listName = quest?.lists.find(({ id }) => id === listId)?.name ?? "";
       const added = text;
       setText("");
-      start(
-        { questId: chosenId, listId, text: added },
-        {
-          status: QUICK_ADD_COPY.savedToList(quest?.name ?? "", listName),
-          refused: (): void =>
+      const status = QUICK_ADD_COPY.savedToList(quest?.name ?? "", listName);
+      setSaving({ kind: "pending", status });
+      startTransition(async () => {
+        let result: Awaited<ReturnType<SaveQuickAdd>>;
+        try {
+          result = await saveAction({ questId: chosenId, listId, text: added });
+        } catch {
+          result = { kind: "problem", text: QUICK_ADD_COPY.failed };
+        }
+        const settled = result;
+        startTransition(() => {
+          if (settled.kind === "saved") {
+            setSaving({ kind: "saved", status });
+          } else {
+            setSaving({ kind: "refused", problem: settled.text });
             setText((typed) => {
               if (typed === "") {
                 return added;
               }
               return typed;
-            }),
-        },
-      );
+            });
+          }
+        });
+      });
     },
-    [chosenId, quests, listId, text, start],
+    [busy, chosenId, quests, listId, text, saveAction],
   );
   let saveLabel: string = QUICK_ADD_COPY.save;
   if (busy) {
     saveLabel = QUICK_ADD_COPY.saving;
+  }
+  let status: string | undefined;
+  if (saving.kind === "pending" || saving.kind === "saved") {
+    ({ status } = saving);
   }
   return (
     <>
@@ -149,6 +180,7 @@ function QuickAddForm({
           label={QUICK_ADD_COPY.textLabel}
           name="text"
           onChange={changeText}
+          ref={textRef}
           rows={4}
           value={text}
         />
@@ -161,7 +193,7 @@ function QuickAddForm({
           {saveLabel}
         </Button>
       </form>
-      {problem !== undefined && <Alert>{problem}</Alert>}
+      {saving.kind === "refused" && <Alert>{saving.problem}</Alert>}
       <FormStatus>{status}</FormStatus>
     </>
   );
@@ -174,7 +206,13 @@ function QuickAddForm({
 // chosen, ready for the next one. Closing the dialog returns focus to the
 // panel's button, or to Quick Add in a docked panel. Saving makes no model
 // request.
-function QuickAdd(): JSX.Element {
+function QuickAdd({
+  loadAction,
+  saveAction,
+}: {
+  readonly loadAction: () => Promise<readonly QuickAddQuest[]>;
+  readonly saveAction: SaveQuickAdd;
+}): JSX.Element {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState<boolean>(false);
@@ -219,11 +257,11 @@ function QuickAdd(): JSX.Element {
         setOpen(true);
       }
       setLoading(true);
-      listQuickAddQuests()
+      loadAction()
         .then((offered) => show(offered, undefined))
         .catch(() => show(undefined, QUICK_ADD_COPY.failed));
     },
-    [loading, pathname],
+    [loadAction, loading, pathname],
   );
   const restoreFocus = useCallback((event: Event): void => {
     event.preventDefault();
@@ -274,7 +312,11 @@ function QuickAdd(): JSX.Element {
             </Notice>
           )}
           {quests !== undefined && quests.length > 0 && (
-            <QuickAddForm questId={questId} quests={quests} />
+            <QuickAddForm
+              questId={questId}
+              quests={quests}
+              saveAction={saveAction}
+            />
           )}
           {failure !== undefined && <Alert>{failure}</Alert>}
         </Dialog.Content>

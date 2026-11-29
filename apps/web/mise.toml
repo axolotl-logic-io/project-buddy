@@ -126,6 +126,10 @@ run = "node scripts/db/prune.ts"
 description = "Generate a migration from the changed tables in src/db/tables/"
 run = "drizzle-kit generate"
 
+[tasks."release:migrate"]
+description = "Apply pending production migrations and verify the applied migration history"
+run = "node scripts/release/migrate.ts"
+
 [tasks."release:smoke"]
 description = "Smoke-test a deployment of the site at URL"
 run = "node scripts/release/smoke.ts"

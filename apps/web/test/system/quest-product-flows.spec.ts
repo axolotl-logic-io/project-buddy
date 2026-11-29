@@ -18,9 +18,8 @@ const TASKS_SECTION_LINK = /^Tasks /u;
 
 test("use_case_join_quest_by_link", { tag: "@product-outcome" }, async ({
   account,
-  browser,
+  newDevice,
   otherAccount,
-  otherClientAddress,
   page,
   testData,
 }) => {
@@ -35,28 +34,23 @@ test("use_case_join_quest_by_link", { tag: "@product-outcome" }, async ({
     .getByRole("button", { name: QUEST_MEMBERS_COPY.invite, exact: true })
     .click();
   const [email] = await waitForEmailsTo(otherAccount.email, 1);
-  const invitee = await browser.newContext();
-  await invitee.setExtraHTTPHeaders({ "x-forwarded-for": otherClientAddress });
-  try {
-    const joinedPage = await invitee.newPage();
-    await joinedPage.goto(signInLinkIn(email));
-    const accept = joinedPage.getByRole("button", {
-      name: LINK_PAGE_COPY.continue,
-    });
-    await waitForHydrated(accept);
-    await accept.click();
-    await expect(joinedPage).toHaveURL(`/quests/${quest.id}`);
-    const heading = joinedPage.getByRole("heading", {
-      name: quest.name,
-      level: 1,
-      exact: true,
-    });
-    await expect(heading).toBeVisible();
-    await joinedPage.reload();
-    await expect(heading).toBeVisible();
-  } finally {
-    await invitee.close();
-  }
+  const invitee = await newDevice();
+  const joinedPage = await invitee.newPage();
+  await joinedPage.goto(signInLinkIn(email));
+  const accept = joinedPage.getByRole("button", {
+    name: LINK_PAGE_COPY.continue,
+  });
+  await waitForHydrated(accept);
+  await accept.click();
+  await expect(joinedPage).toHaveURL(`/quests/${quest.id}`);
+  const heading = joinedPage.getByRole("heading", {
+    name: quest.name,
+    level: 1,
+    exact: true,
+  });
+  await expect(heading).toBeVisible();
+  await joinedPage.reload();
+  await expect(heading).toBeVisible();
 });
 
 test("use_case_send_message", { tag: "@product-outcome" }, async ({

@@ -9,7 +9,10 @@ import {
   type ReporterDescription,
 } from "@playwright/test";
 import { systemTestPort } from "./scripts/db/database-names.ts";
-import { applySuiteEnvironment } from "./scripts/test-env/suite-environment.ts";
+import {
+  applySuiteEnvironment,
+  playwrightRunId,
+} from "./scripts/test-env/suite-environment.ts";
 import {
   emailFromAddressEnvironment,
   isContinuousIntegration,
@@ -18,8 +21,10 @@ import {
 import { fakeZoteroClientEnvironment } from "./test/support/zotero/fake-zotero-client.ts";
 
 const SERVER_START_TIMEOUT_MS = 180_000;
-// Next emits this only after its own listening event. URL health alone could
-// accept an unrelated process that won the release/bind interval.
+// Playwright clears test output before starting web servers and replaces
+// HTML output when writing the report. Both directories belong to this run.
+const runId = playwrightRunId();
+const runDirectory = `playwright-runs/${runId}`;
 
 interface RunSettings {
   forbidOnly: boolean;
@@ -32,7 +37,10 @@ const CI_RUN: RunSettings = {
   forbidOnly: true,
   // Annotations on the PR, and an HTML report with each failure's trace,
   // which the CI workflow uploads when the run fails.
-  reporter: [["github"], ["html", { open: "never" }]],
+  reporter: [
+    ["github"],
+    ["html", { open: "never", outputFolder: `${runDirectory}/report` }],
+  ],
   trace: "retain-on-failure",
   // Playwright's default, half the cores: more is unmeasured on CI's runners.
   workers: "50%",
@@ -56,7 +64,7 @@ function runSettings(): RunSettings {
 
 // The runner, its workers and the web server all use the system suite's
 // database, port and email outbox.
-applySuiteEnvironment("system");
+applySuiteEnvironment("system", runId);
 
 // The sender the runner expects on every email (test/system/sign-in.spec.ts), given
 // to the web server too, so it doesn't take .env.local's real one instead.
@@ -66,6 +74,8 @@ const serverEmailEnvironment = emailFromAddressEnvironment(
 
 const run = runSettings();
 const port = systemTestPort();
+// Next emits this only after its own listening event. URL health alone could
+// accept an unrelated process that won the release/bind interval.
 const OWN_SERVER_LISTENING = new RegExp(
   `Local:\\s+http://localhost:${port}\\s[\\s\\S]*Ready in `,
   "u",
@@ -110,6 +120,7 @@ function testWebServers(
 
 export default defineConfig({
   testDir: "./test/system",
+  outputDir: `${runDirectory}/results`,
   fullyParallel: true,
   forbidOnly: run.forbidOnly,
   // No run retries a failed test, in CI or locally: a test that passes only

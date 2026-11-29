@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type {
@@ -16,10 +16,6 @@ vi.mock("@/app/(stream)/(site)/(workspace)/settings/actions.ts", () => actions);
 const signOut = page.getByRole("button", {
   name: ACCOUNT_COPY.signOut,
   exact: true,
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
 });
 
 test("Settings keeps both sign-out actions when the page fails", {

@@ -13,6 +13,7 @@ import {
 import { continueSignInAction } from "@/app/(stream)/(site)/login/link/actions.ts";
 import SignInLinkPage from "@/app/(stream)/(site)/login/link/page.tsx";
 import { currentUser } from "@/auth/current-user.ts";
+import { readEmailOutboxDir } from "@/env.ts";
 import { newPerformanceId } from "@/ids.ts";
 import { readLists } from "@/lists/list-store.ts";
 import {
@@ -42,6 +43,7 @@ import {
 import { HOME_PATH } from "@/routes.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { QUEST_INVITATION_EMAIL_COPY } from "@/ui/copy/quest-members.ts";
+import { emailsTo } from "../../support/email/outbox-files.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import {
   testAddress,
@@ -55,7 +57,7 @@ import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 import { signIn, signOut } from "../test-database/session-test-kit.ts";
 import {
   emailedLoginToken,
-  type SendEmail,
+  emailSentTo,
 } from "../test-database/sign-in-link-test-kit.ts";
 import { expectQuestNotFound } from "./missing-quest-test-kit.tsx";
 import {
@@ -66,8 +68,6 @@ import {
   invite,
 } from "./quest-members-test-kit.ts";
 
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
 vi.mock("next/headers", async () => {
   const { sessionCookies } = await import(
     "../test-database/session-test-kit.ts"
@@ -97,17 +97,6 @@ async function linkPageHtml(token: string): Promise<string> {
       searchParams: Promise.resolve({ token }),
     }),
   );
-}
-
-// The last email sent to the address.
-function lastEmailTo(email: string): { subject: string; text: string } {
-  const message = sent.sendEmail.mock.calls
-    .map(([one]) => one)
-    .findLast((one) => one.to === email);
-  if (message === undefined) {
-    throw new Error(`Nothing was emailed to ${email}`);
-  }
-  return message;
 }
 
 // How the quest with the id is shared, in a list of quests.
@@ -164,11 +153,17 @@ describe("use_case_invite_to_quest", () => {
       testUser(),
     ]);
     const errorLog = spyOnErrorLog();
-    sent.sendEmail.mockRejectedValueOnce(new Error("Mail is down"));
-
-    expect(await invite(owner, first.id, user.email)).toEqual({
-      kind: "unsent",
-    });
+    const outbox = readEmailOutboxDir();
+    // A regular file cannot serve as an outbox directory.
+    vi.stubEnv("EMAIL_OUTBOX_DIR", import.meta.filename);
+    try {
+      expect(await invite(owner, first.id, user.email)).toEqual({
+        kind: "unsent",
+      });
+    } finally {
+      vi.stubEnv("EMAIL_OUTBOX_DIR", outbox);
+    }
+    expect(await emailsTo(user.email)).toEqual([]);
     expect(errorLog).toHaveBeenCalledWith(
       expect.stringContaining("send quest invitation"),
       expect.any(String),
@@ -176,9 +171,14 @@ describe("use_case_invite_to_quest", () => {
     expect(await listPendingQuests(user.id)).toMatchObject([
       { questId: first.id },
     ]);
-    expect(await invite(owner, first.id, user.email)).toEqual({
-      kind: "invited",
+    const message = await emailSentTo(user.email, async () => {
+      expect(await invite(owner, first.id, user.email)).toEqual({
+        kind: "invited",
+      });
     });
+    expect(message.subject).toBe(
+      QUEST_INVITATION_EMAIL_COPY.subject(first.name),
+    );
   });
 
   test("a stranger and a pending invitee can't invite anyone", async () => {
@@ -258,8 +258,9 @@ describe("use_case_invite_to_quest", () => {
     await addMember(owner, first.id, member);
     const address = testAddress();
 
-    await invite(member, first.id, address);
-    const fromMember = lastEmailTo(address);
+    const fromMember = await emailSentTo(address, () =>
+      invite(member, first.id, address),
+    );
     expect(fromMember.subject).toBe(
       QUEST_INVITATION_EMAIL_COPY.subject(first.name),
     );
@@ -272,8 +273,9 @@ describe("use_case_invite_to_quest", () => {
     );
     expect(fromMember.text).toContain(QUEST_INVITATION_EMAIL_COPY.notExpected);
 
-    await invite(owner, first.id, existing.email);
-    const fromOwner = lastEmailTo(existing.email);
+    const fromOwner = await emailSentTo(existing.email, () =>
+      invite(owner, first.id, existing.email),
+    );
     expect(fromOwner.text).toContain(
       QUEST_INVITATION_EMAIL_COPY.intro({
         invitedBy: "Rowan Owner",
@@ -295,8 +297,7 @@ describe("use_case_join_quest_by_link", () => {
     const { owner, first, second } = await ownerWithTwoQuests();
     const email = testAddress();
     await invite(owner, first.id, email);
-    await invite(owner, second.id, email);
-    const token = emailedInvitationToken(sent.sendEmail, email);
+    const token = await emailedInvitationToken(owner, second.id, email);
     const invited = await accountOf(email);
 
     expect(await readInvitationLink(token, new Date())).toMatchObject({
@@ -330,8 +331,7 @@ describe("use_case_join_quest_by_link", () => {
       ownerWithTwoQuests(),
       testUser(),
     ]);
-    await invite(owner, first.id, existing.email);
-    const token = emailedInvitationToken(sent.sendEmail, existing.email);
+    const token = await emailedInvitationToken(owner, first.id, existing.email);
     await invite(owner, second.id, existing.email);
 
     await expectRedirect(
@@ -350,14 +350,11 @@ describe("use_case_join_quest_by_link", () => {
       testUser(),
     ]);
     const email = testAddress();
-    await invite(owner, first.id, email);
+    const token = await emailedInvitationToken(owner, first.id, email);
     await signIn(other);
 
     await expectRedirect(
-      () =>
-        continueSignInAction(
-          continueForm(emailedInvitationToken(sent.sendEmail, email), "Ash"),
-        ),
+      () => continueSignInAction(continueForm(token, "Ash")),
       `/quests/${first.id}`,
     );
     expect((await currentUser())?.email).toBe(email);
@@ -369,16 +366,13 @@ describe("use_case_join_quest_by_link", () => {
       ownerWithTwoQuests(),
       testUser(),
     ]);
-    await invite(owner, first.id, user.email);
-    const used = emailedInvitationToken(sent.sendEmail, user.email);
+    const used = await emailedInvitationToken(owner, first.id, user.email);
     await expectRedirect(
       () => continueSignInAction(continueForm(used)),
       `/quests/${first.id}`,
     );
-    await invite(owner, second.id, user.email);
-    const replaced = emailedInvitationToken(sent.sendEmail, user.email);
-    await invite(owner, second.id, user.email);
-    const fresh = emailedInvitationToken(sent.sendEmail, user.email);
+    const replaced = await emailedInvitationToken(owner, second.id, user.email);
+    const fresh = await emailedInvitationToken(owner, second.id, user.email);
     await removeFromQuest(owner.id, { questId: second.id, person: user.id });
 
     const tokens = [used, replaced, fresh];
@@ -404,8 +398,7 @@ describe("use_case_join_quest_by_link", () => {
       ownerWithTwoQuests(),
       testUser(),
     ]);
-    await invite(owner, first.id, user.email);
-    const token = emailedInvitationToken(sent.sendEmail, user.email);
+    const token = await emailedInvitationToken(owner, first.id, user.email);
     await expectRedirect(
       () => continueSignInAction(continueForm(token)),
       `/quests/${first.id}`,
@@ -435,7 +428,7 @@ describe("use_case_join_quest_by_link", () => {
     const email = testAddress();
     await invite(owner, first.id, email);
     const invited = await accountOf(email);
-    const token = await emailedLoginToken(invited, sent.sendEmail);
+    const token = await emailedLoginToken(invited);
 
     expect(await continueSignInAction(continueForm(token))).toMatchObject({
       kind: "invalid",
@@ -642,8 +635,7 @@ describe("removal and sign-out leave no stuck state", () => {
       ownerWithTwoQuests(),
       testUser(),
     ]);
-    await invite(owner, first.id, user.email);
-    const token = emailedInvitationToken(sent.sendEmail, user.email);
+    const token = await emailedInvitationToken(owner, first.id, user.email);
 
     await endEverySession(user.id);
 

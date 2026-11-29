@@ -28,9 +28,17 @@
 //   the test ends.
 // - Every test fails if a page of its browser logs an error to the console
 //   or throws one it doesn't catch (pageProblems).
+// - `newDevice` opens another browser, such as her phone, which shares
+//   nothing with the test's. Each sends a client address of its own, whose
+//   rate-limit rows are deleted when the test ends, and fails the test if a
+//   page of it logs or throws an error. Every one is closed when the test
+//   ends, whether it passed or not. Specs open browsers only through it
+//   (lint/system-test-devices.grit).
 
 import {
+  type Browser,
   type BrowserContext,
+  type BrowserContextOptions,
   test as base,
   expect,
   type TestInfo,
@@ -57,6 +65,13 @@ interface TestData extends AccountData {
   readonly account: User;
 }
 
+// The settings of another browser. Its x-forwarded-for header is its own
+// client address, so it takes no other headers.
+type DeviceOptions = Omit<BrowserContextOptions, "extraHTTPHeaders">;
+
+// Opens another browser.
+type NewDevice = (options?: DeviceOptions) => Promise<BrowserContext>;
+
 interface Fixtures {
   // The test's account, which logIn signs in as.
   readonly account: User;
@@ -71,6 +86,8 @@ interface Fixtures {
   readonly otherClientAddress: string;
   // An email address no account has yet, for signing up through the site.
   readonly newAddress: string;
+  // Opens another browser, with its own client address.
+  readonly newDevice: NewDevice;
 }
 
 interface AutoFixtures {
@@ -155,6 +172,38 @@ async function useNewAddress(
   await endRateLimitWindowsFor({ address });
 }
 
+// Opens browsers that share nothing with the test's, each with a client
+// address of its own. When the test ends, whether it passed or not, closes
+// them, deletes their addresses' rate-limit rows, and fails the test if a
+// page of one logged or threw an error. It asks for the worker's database,
+// which endRateLimitWindowsFor uses, without reading it.
+async function useNewDevice(
+  { browser, database: _database }: { browser: Browser; database: Database },
+  use: (newDevice: NewDevice) => Promise<void>,
+  testInfo: TestInfo,
+): Promise<void> {
+  const devices: BrowserContext[] = [];
+  const clientAddresses: string[] = [];
+  const problems: (readonly string[])[] = [];
+  await use(async (options) => {
+    const clientAddress = uniqueClientAddress(testInfo);
+    clientAddresses.push(clientAddress);
+    const device = await browser.newContext(options);
+    devices.push(device);
+    problems.push(watchPageProblems(device));
+    await device.setExtraHTTPHeaders({ "x-forwarded-for": clientAddress });
+    return device;
+  });
+  await Promise.all(devices.map((device) => device.close()));
+  await Promise.all(
+    clientAddresses.map((clientKey) => endRateLimitWindowsFor({ clientKey })),
+  );
+  expect(
+    problems.flat(),
+    "errors the other browsers' pages logged or threw",
+  ).toStrictEqual([]);
+}
+
 // Records the errors of every page of the test's browser, and fails the
 // test if there were any.
 async function usePageProblems(
@@ -172,10 +221,12 @@ const test = base.extend<Fixtures & AutoFixtures, WorkerFixtures>({
   clientAddress: useClientAddress,
   otherClientAddress: useClientAddress,
   newAddress: useNewAddress,
+  newDevice: useNewDevice,
   context: useUniqueClientAddress,
   account: useAccount,
   testData: useTestData,
   otherAccount: useAccount,
 });
 
+export type { NewDevice };
 export { test };

@@ -1,30 +1,25 @@
 // use-cases/accounts.md: signing out of one browser or of every one, from
-// Settings. Another browser is a new browser context, which shares
+// Settings. Another browser is one from newDevice, which shares
 // nothing with the test's. The page's usage and name are server and
 // component tests in test/component-integration/app/(workspace)/settings/.
 
-import {
-  type Browser,
-  expect,
-  type Locator,
-  type Page,
-} from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
-import { test } from "./fixtures.ts";
+import { type NewDevice, test } from "./fixtures.ts";
 import { logIn } from "./log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 import { newSignInLink, signInByLink } from "./sign-in-pages.ts";
 
 // A page in another browser, signed in as account, at address.
 async function anotherBrowser(
-  browser: Browser,
+  newDevice: NewDevice,
   account: User,
   address: string,
 ): Promise<Page> {
-  const other = await (await browser.newContext()).newPage();
+  const other = await (await newDevice()).newPage();
   await logIn(other, account);
   await other.goto(address);
   return other;
@@ -37,13 +32,13 @@ async function openSecurity(page: Page): Promise<void> {
 
 test("use_case_sign_out", { tag: "@product-outcome" }, async ({
   account,
-  browser,
+  newDevice,
   page,
 }) => {
   const link = await newSignInLink(page, account.email);
   await logIn(page, account);
   await openSecurity(page);
-  const other = await anotherBrowser(browser, account, "/quests");
+  const other = await anotherBrowser(newDevice, account, "/quests");
 
   await test.step("Sign out shows the sign-in page", async () => {
     await page
@@ -72,7 +67,6 @@ test("use_case_sign_out", { tag: "@product-outcome" }, async ({
 
     await expect(other).toHaveURL("/quests");
   });
-  await other.context().close();
 
   await test.step("a link from the last 30 minutes still signs her in", async () => {
     await page.goto(link);
@@ -111,7 +105,7 @@ async function answerSignOutEverywhere(
 
 test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
   account,
-  browser,
+  newDevice,
   page,
   testData,
 }) => {
@@ -119,7 +113,7 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
   const link = await newSignInLink(page, account.email);
   await logIn(page, account);
   await openSecurity(page);
-  const other = await anotherBrowser(browser, account, `/quests/${quest.id}`);
+  const other = await anotherBrowser(newDevice, account, `/quests/${quest.id}`);
 
   await test.step("cancelling changes nothing", async () => {
     await answerSignOutEverywhere(page, ACCOUNT_COPY.stay);
@@ -141,7 +135,6 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
 
     await expect(other).toHaveURL("/login");
   });
-  await other.context().close();
 
   await test.step("a link sent before no longer signs her in", async () => {
     await page.goto(link);
@@ -163,49 +156,40 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
 test.describe("use_case_sign_out", () => {
   test("sign out submits without JavaScript", {
     tag: "@product-outcome",
-  }, async ({ account, browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    try {
-      const page = await context.newPage();
-      await logIn(page, account);
-      await page.goto("/settings");
-      await page
-        .getByRole("button", { name: ACCOUNT_COPY.signOut, exact: true })
-        .click();
-      await expect(page).toHaveURL("/login");
-      await page.goto("/settings");
-      await expect(page).toHaveURL("/login");
-    } finally {
-      await context.close();
-    }
+  }, async ({ account, newDevice }) => {
+    const device = await newDevice({ javaScriptEnabled: false });
+    const page = await device.newPage();
+    await logIn(page, account);
+    await page.goto("/settings");
+    await page
+      .getByRole("button", { name: ACCOUNT_COPY.signOut, exact: true })
+      .click();
+    await expect(page).toHaveURL("/login");
+    await page.goto("/settings");
+    await expect(page).toHaveURL("/login");
   });
 });
 
 test.describe("use_case_sign_out_everywhere", () => {
   test("sign out everywhere submits without JavaScript and ends other sessions", {
     tag: "@product-outcome",
-  }, async ({ account, browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const otherContext = await browser.newContext();
-    try {
-      const page = await context.newPage();
-      const other = await otherContext.newPage();
-      await logIn(page, account);
-      await logIn(other, account);
-      await page.goto("/settings");
-      await page
-        .locator("noscript")
-        .getByRole("button", {
-          name: ACCOUNT_COPY.signOutEverywhere,
-          exact: true,
-        })
-        .click();
-      await expect(page).toHaveURL("/login");
-      await other.goto("/settings");
-      await expect(other).toHaveURL("/login");
-    } finally {
-      await context.close();
-      await otherContext.close();
-    }
+  }, async ({ account, newDevice }) => {
+    const page = await (
+      await newDevice({ javaScriptEnabled: false })
+    ).newPage();
+    const other = await (await newDevice()).newPage();
+    await logIn(page, account);
+    await logIn(other, account);
+    await page.goto("/settings");
+    await page
+      .locator("noscript")
+      .getByRole("button", {
+        name: ACCOUNT_COPY.signOutEverywhere,
+        exact: true,
+      })
+      .click();
+    await expect(page).toHaveURL("/login");
+    await other.goto("/settings");
+    await expect(other).toHaveURL("/login");
   });
 });
