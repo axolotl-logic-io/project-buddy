@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { HYDRATED_ATTRIBUTE } from "@/components/header-panel-control-attribute.ts";
 import { slideFromNow } from "@/components/panel-slide.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
@@ -22,19 +23,23 @@ import { useWideScreen } from "@/components/use-wide-screen.ts";
 
 // The App Router keeps a page the user left mounted but hidden, with its
 // header slot, so the document can hold several page headers. The quest
-// panel's control belongs in the one on screen.
+// panel's control belongs in the one on screen, once React has hydrated it
+// (header-panel-control.tsx).
 function headerControlOnScreen(): HTMLElement | null {
   for (const header of document.querySelectorAll(".page-header")) {
     if (header.checkVisibility()) {
-      return header.querySelector<HTMLElement>(".header-panel-control");
+      return header.querySelector<HTMLElement>(
+        `.header-panel-control[${HYDRATED_ATTRIBUTE}]`,
+      );
     }
   }
   return null;
 }
 
 // Keeps slot in the header on screen while the page is shown, or in
-// fallback when no header is. Hiding or leaving the page takes it out at
-// once, so the next page's header never holds a quest panel control.
+// fallback when no header is, or until it is hydrated. Hiding or leaving
+// the page takes it out at once, so the next page's header never holds a
+// quest panel control.
 function useHeaderSlot(
   slot: HTMLElement | null,
   fallback: RefObject<HTMLElement | null>,
@@ -52,10 +57,11 @@ function useHeaderSlot(
         home.append(own);
       }
     }
-    // Page changes add headers or hide and show kept ones.
+    // Page changes add headers or hide and show kept ones, and a header
+    // is marked once it is hydrated.
     const observer = new MutationObserver(follow);
     observer.observe(document.body, {
-      attributeFilter: ["style"],
+      attributeFilter: ["style", HYDRATED_ATTRIBUTE],
       childList: true,
       subtree: true,
     });

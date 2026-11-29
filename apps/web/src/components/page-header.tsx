@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from "react";
+import { HeaderPanelControl } from "@/components/header-panel-control.tsx";
 import { PageChangeBand } from "@/components/page-change-band.tsx";
 import { PanelLink, SitePanel } from "@/components/site-panel.tsx";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
@@ -75,7 +76,7 @@ function PageHeader({
       <PageChangeBand loading={loading}>
         {panel}
         {trail}
-        <div className="header-panel-control" />
+        <HeaderPanelControl />
       </PageChangeBand>
     </header>
   );
