@@ -1,5 +1,5 @@
 // Interacts with the page once it has hydrated.
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { HYDRATED_ATTRIBUTE } from "@/components/use-hydrated.ts";
 
 // Waits until target is on a page whose site layout has hydrated, which the
@@ -24,4 +24,30 @@ async function fillWhenReady(field: Locator, text: string): Promise<void> {
   await expect(field).toHaveValue(text);
 }
 
-export { fillWhenReady, waitForHydrated };
+// Waits until page has loaded its fonts and every animation and transition
+// on it has finished, such as a dialog's pop-in or a side panel's slide, by
+// each one's finished event. Any that end by starting another are waited for
+// in turn. Those that never end, such as the breadcrumbs' loading bar, and
+// paused ones are left.
+async function settled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    async function settle(): Promise<void> {
+      const moving = document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.playState === "running" &&
+            animation.effect?.getTiming().iterations !==
+              Number.POSITIVE_INFINITY,
+        );
+      if (moving.length > 0) {
+        await Promise.allSettled(moving.map(({ finished }) => finished));
+        await settle();
+      }
+    }
+    await settle();
+  });
+}
+
+export { fillWhenReady, settled, waitForHydrated };
