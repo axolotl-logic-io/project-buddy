@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
+import axeCore, { type RunOptions } from "axe-core";
 import { saveUserName } from "@/accounts/users-store.ts";
 import { changeRiteAvailability, OWN_RITE_ID } from "@/rites/rite-store.ts";
 import { MODE_ATTRIBUTE, themeChoiceCookie } from "@/themes/theme-choice.ts";
@@ -39,29 +39,43 @@ const AXE_TAGS = [
   "best-practice",
 ];
 
+// Every rule of AXE_TAGS runs, but axe describes the elements of violations
+// alone, the only results the audit reads.
+const AXE_OPTIONS: RunOptions = {
+  runOnly: { type: "tag", values: AXE_TAGS },
+  resultTypes: ["violations"],
+};
+
 // Audits the page in its current state, once its fonts have loaded and
 // whatever was opening, such as a dialog or a side panel, has finished.
-// axe runs in the page itself, as axe.run: its default instead opens a blank
-// page in the test's browser to combine each frame's results there, which
-// more than doubles an audit's time, and the site's pages have no frames.
-// Both find the same results on every state below. Every rule of AXE_TAGS
-// runs, but axe describes the elements of violations alone, the only
-// results the audit reads.
+// axe runs in the page itself, as axe.run, on the whole document: the site's
+// pages have no frames. axe-core's script goes into each document once, at
+// its first audit; the audits after it on the same document run the same
+// axe.run on the document as it is then.
 async function audit(page: Page, state: string): Promise<void> {
   await test.step(`Audit: ${state}`, async () => {
     await settled(page);
-    // options() replaces every option, so it comes before withTags.
-    const { violations } = await new AxeBuilder({ page })
-      .options({ resultTypes: ["violations"] })
-      .withTags(AXE_TAGS)
-      .setLegacyMode()
-      .analyze();
-    const problems = violations.flatMap(({ id, nodes }) =>
-      nodes.map(
-        ({ target, html, failureSummary }) =>
-          `${id}: ${JSON.stringify(target)}\n${html}\n${failureSummary ?? ""}`,
-      ),
-    );
+    const injected = await page.evaluate(() => "axe" in globalThis);
+    if (injected === false) {
+      await page.evaluate(axeCore.source);
+    }
+    const problems = await page.evaluate(async (options) => {
+      // The axe-core script above defines axe on the page's global object.
+      function isAxe(value: unknown): value is typeof axeCore {
+        return typeof value === "object" && value !== null && "run" in value;
+      }
+      const axe: unknown = Reflect.get(globalThis, "axe");
+      if (!isAxe(axe)) {
+        throw new Error("axe-core isn't in the page");
+      }
+      const { violations } = await axe.run(document, options);
+      return violations.flatMap(({ id, nodes }) =>
+        nodes.map(
+          ({ target, html, failureSummary }) =>
+            `${id}: ${JSON.stringify(target)}\n${html}\n${failureSummary ?? ""}`,
+        ),
+      );
+    }, AXE_OPTIONS);
     expect.soft(problems, `${page.url()} — ${state}`).toEqual([]);
   });
 }
