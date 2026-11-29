@@ -124,6 +124,7 @@ vi.mock("@/lists/list-actions.ts", () => ({
 
 vi.mock("@/lists/list-item-store.ts", () => ({
   readListItems: vi.fn(() => Promise.resolve([])),
+  readListItemsNow: vi.fn(() => Promise.resolve([])),
   readNextTasks: vi.fn(() => Promise.resolve([])),
 }));
 
@@ -165,6 +166,7 @@ vi.mock("@/streaks/streak-actions.ts", () => ({
 }));
 vi.mock("@/streaks/streak-store.ts", () => ({
   readTaskHistory: vi.fn(() => Promise.resolve(undefined)),
+  readTaskHistoryNow: vi.fn(() => Promise.resolve(undefined)),
   readRecurringTasks: vi.fn(() => Promise.resolve([])),
   readStreakQuests: vi.fn(() => Promise.resolve([])),
 }));

@@ -6,7 +6,7 @@ import { quests } from "@/db/tables/quests.ts";
 import type { UserId } from "@/ids.ts";
 import {
   type ListItem,
-  readListItems,
+  readListItemsNow,
   writeListContents,
 } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
@@ -49,7 +49,7 @@ async function testTask(
     throw new Error("The quest has no Tasks list");
   }
   await writeListContents(owner, quest.id, tasks.id, { kind: "add", text });
-  const task = (await readListItems(owner, quest.id, tasks.id)).at(-1);
+  const task = (await readListItemsNow(owner, quest.id, tasks.id)).at(-1);
   if (task === undefined) {
     throw new Error("The task was not saved");
   }
