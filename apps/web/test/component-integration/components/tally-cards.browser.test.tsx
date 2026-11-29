@@ -2,11 +2,10 @@
 // counter card, with Increment and Edit today each opening a number field.
 // What they save is the server tests'.
 
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ListItems } from "@/components/list-items.tsx";
-import type { QuestActionResult } from "@/components/use-quest-action.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import { TALLY_DAYS } from "@/tallies/tally.ts";
@@ -17,6 +16,7 @@ import {
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
+import { holdAction } from "../../support/hold-action-test-kit.ts";
 import {
   BOOKS,
   TALLY_LIST_ID,
@@ -60,24 +60,6 @@ async function renderList(): Promise<void> {
     />,
   );
 }
-
-// Holds the action's next reply until the returned function gives it.
-function hold(
-  action: typeof incrementTallyAction | typeof setTallyDayAction,
-): (result: QuestActionResult) => void {
-  let answer: (result: QuestActionResult) => void = () => undefined;
-  vi.mocked(action).mockImplementationOnce(
-    () =>
-      new Promise<QuestActionResult>((resolve) => {
-        answer = resolve;
-      }),
-  );
-  return (result: QuestActionResult): void => answer(result);
-}
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("use_case_tally_lists", () => {
   test("each tally is a card with today's total, its last seven days and its total", {
@@ -127,7 +109,7 @@ describe("use_case_tally_lists", () => {
   test("Increment gives a number field that adds the amount to today's, shown before the server replies", {
     tags: ["product-outcome"],
   }, async () => {
-    const answer = hold(incrementTallyAction);
+    const increment = holdAction(vi.mocked(incrementTallyAction));
     await renderList();
 
     await card(WORDS)
@@ -140,11 +122,10 @@ describe("use_case_tally_lists", () => {
     await field.fill("-2.75");
     await card(WORDS).getByRole("button", { name: TALLIES_COPY.add }).click();
 
-    await expect
-      .poll(() => vi.mocked(incrementTallyAction).mock.calls)
-      .toEqual([
-        [{ questId: TALLY_QUEST.quest.id, id: WORDS_ID, amount: "-2.75" }],
-      ]);
+    expect(await increment.called).toEqual([
+      { questId: TALLY_QUEST.quest.id, id: WORDS_ID, amount: "-2.75" },
+    ]);
+    expect(incrementTallyAction).toHaveBeenCalledOnce();
     await expect.element(field).not.toBeInTheDocument();
     await expect
       .element(card(WORDS).getByText("247.25", { exact: true }))
@@ -153,7 +134,7 @@ describe("use_case_tally_lists", () => {
       .element(page.getByRole("status"))
       .toHaveTextContent(TALLIES_COPY.saved);
 
-    answer({ kind: "saved" });
+    increment.answer({ kind: "saved" });
     await expect
       .element(page.getByRole("status"))
       .toHaveTextContent(TALLIES_COPY.saved);
@@ -162,7 +143,7 @@ describe("use_case_tally_lists", () => {
   test("Edit today gives today's total to change, and a refusal puts it back and opens the field again with the new total", {
     tags: ["product-outcome"],
   }, async () => {
-    const answer = hold(setTallyDayAction);
+    const edit = holdAction(vi.mocked(setTallyDayAction));
     await renderList();
 
     await card(WORDS)
@@ -175,24 +156,21 @@ describe("use_case_tally_lists", () => {
     await field.fill("300.5");
     await page.getByRole("button", { name: TALLIES_COPY.save }).click();
 
-    await expect
-      .poll(() => vi.mocked(setTallyDayAction).mock.calls)
-      .toEqual([
-        [
-          {
-            questId: TALLY_QUEST.quest.id,
-            id: WORDS_ID,
-            date: TALLY_QUEST.today,
-            total: "300.5",
-          },
-        ],
-      ]);
+    expect(await edit.called).toEqual([
+      {
+        questId: TALLY_QUEST.quest.id,
+        id: WORDS_ID,
+        date: TALLY_QUEST.today,
+        total: "300.5",
+      },
+    ]);
+    expect(setTallyDayAction).toHaveBeenCalledOnce();
     await expect.element(field).not.toBeInTheDocument();
     await expect
       .element(card(WORDS).getByText("300.5", { exact: true }))
       .toBeVisible();
 
-    answer({ kind: "problem", text: LISTS_COPY.saveFailed });
+    edit.answer({ kind: "problem", text: LISTS_COPY.saveFailed });
 
     await expect
       .element(page.getByRole("alert"))

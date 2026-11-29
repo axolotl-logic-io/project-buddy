@@ -100,5 +100,8 @@ const MABEL_ACTIVITY: Activity = activityOf({
 const readActivity = vi.fn<typeof store.readActivity>(() =>
   Promise.resolve(MABEL_ACTIVITY),
 );
+const readActivityNow = vi.fn<typeof store.readActivityNow>(() =>
+  Promise.resolve(MABEL_ACTIVITY),
+);
 
-export { MABEL_ACTIVITY, readActivity };
+export { MABEL_ACTIVITY, readActivity, readActivityNow };

@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
 import { suiteEnvironment } from "./scripts/test-env/suite-environment.ts";
+import { MOCK_ISOLATION } from "./vitest.mock-isolation.mts";
 
 // The server tests (test/**/*.server.test.ts): Vitest in Node against this
 // branch's server test database, with real users and sessions from the kit
@@ -25,6 +26,7 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
+    ...MOCK_ISOLATION,
     name: "server",
     environment: "node",
     include: ["test/**/*.server.test.ts"],
