@@ -20,7 +20,7 @@ import {
   MAX_HEALTH,
   MISS_DAMAGE,
 } from "@/health/health.ts";
-import { readActivity } from "@/health/health-store.ts";
+import { readActivity, readActivityNow } from "@/health/health-store.ts";
 import type { ListId } from "@/lists/list.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
@@ -28,10 +28,11 @@ import { readLists } from "@/lists/list-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { markTaskPeriod } from "@/streaks/streak-store.ts";
-import { addDays, localDate } from "@/streaks/streaks.ts";
+import { addDays } from "@/streaks/streaks.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { addMember } from "../quests/quest-members-test-kit.ts";
+import { checkOffAt } from "../streaks/check-off-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 
 interface Morning {
@@ -82,6 +83,26 @@ async function morning(): Promise<Morning> {
   return { owner, quest, tasksList: tasks.id, stretch, floss };
 }
 
+// When the fixed-instant tests below read: noon UTC on Tuesday 10 March
+// 2026, with the owner's health begun at the start of the 8th and their
+// tasks added weeks before, so two midnights have passed with both missed.
+const NOW = new Date("2026-03-10T12:00:00Z");
+const HEALTH_SINCE = new Date("2026-03-08T00:00:00Z");
+const ADDED = new Date("2026-02-18T00:00:00Z");
+
+// Moves the owner's health and tasks to the fixed instants above.
+async function atFixedInstants({ owner, quest }: Morning): Promise<void> {
+  const db = getDb();
+  await db
+    .update(users)
+    .set({ healthSince: HEALTH_SINCE })
+    .where(eq(users.id, owner.id));
+  await db
+    .update(listItems)
+    .set({ createdAt: ADDED })
+    .where(eq(listItems.questId, quest.id));
+}
+
 function check(
   { owner, quest, tasksList }: Morning,
   task: ListItem,
@@ -111,9 +132,11 @@ function healing(activity: Activity, quest: Quest): readonly ActivityEntry[] {
 
 describe("use_case_health", () => {
   test("each midnight a recurring task passed unchecked does damage on the day it ended", async () => {
-    const { owner, quest } = await morning();
-    const activity = await readActivity(owner.id);
-    const today = localDate(new Date(), "UTC");
+    const morningQuest = await morning();
+    const { owner, quest } = morningQuest;
+    await atFixedInstants(morningQuest);
+    const activity = await readActivity(owner.id, NOW);
+    const today = "2026-03-10";
 
     expect(activity.today).toBe(today);
     // Newest day first: last midnight closed yesterday.
@@ -144,15 +167,21 @@ describe("use_case_health", () => {
     ]);
   });
 
-  test("checking a task off heals more on time than for an earlier day, and unchecking takes it back", async () => {
+  test("checking a task off heals more on time than for an earlier day", async () => {
     const morningQuest = await morning();
     const { owner, quest, stretch, floss } = morningQuest;
-    const now = new Date();
-    const today = localDate(now, "UTC");
+    await atFixedInstants(morningQuest);
+    const today = "2026-03-10";
     const damaged = MAX_HEALTH - 2 * 2 * MISS_DAMAGE;
 
-    await check(morningQuest, stretch, true);
-    let activity = await readActivity(owner.id);
+    // 08:00 on the 10th, on time.
+    await checkOffAt(
+      owner,
+      quest,
+      { id: stretch.id, number: stretch.taskNumber ?? 0 },
+      { at: new Date("2026-03-10T08:00:00Z"), timeZone: "UTC" },
+    );
+    let activity = await readActivity(owner.id, NOW);
     expect(healing(activity, quest)).toEqual([
       expect.objectContaining({
         kind: "checking-off",
@@ -176,10 +205,10 @@ describe("use_case_health", () => {
           number: floss.taskNumber ?? 0,
           done: true,
         },
-        now,
+        NOW,
       ),
     ).toBe(true);
-    activity = await readActivity(owner.id);
+    activity = await readActivity(owner.id, NOW);
     expect(healing(activity, quest)).toEqual([
       expect.objectContaining({ task: "Stretch", health: HEALING_ON_TIME }),
       expect.objectContaining({
@@ -190,13 +219,22 @@ describe("use_case_health", () => {
     ]);
     expect(missed(activity, quest)).toHaveLength(2);
     expect(activity.health).toBe(damaged + HEALING_ON_TIME + HEALING_LATE);
+  });
+
+  // Checking off and unchecking are writes, which stamp the database's
+  // clock, so this reads by that clock too, and asserts nothing that
+  // depends on the date.
+  test("unchecking a task takes its healing back", async () => {
+    const morningQuest = await morning();
+    const { owner, quest, stretch } = morningQuest;
+
+    await check(morningQuest, stretch, true);
+    expect(healing(await readActivityNow(owner.id), quest)).toEqual([
+      expect.objectContaining({ task: "Stretch", health: HEALING_ON_TIME }),
+    ]);
 
     await check(morningQuest, stretch, false);
-    activity = await readActivity(owner.id);
-    expect(healing(activity, quest).map((entry) => entry.health)).toEqual([
-      HEALING_LATE,
-    ]);
-    expect(activity.health).toBe(damaged + HEALING_LATE);
+    expect(healing(await readActivityNow(owner.id), quest)).toEqual([]);
   });
 
   test("a member takes no damage from before they joined, and their check-offs heal them, not the owner", async () => {
@@ -208,8 +246,8 @@ describe("use_case_health", () => {
 
     await check(morningQuest, stretch, true, member);
     const [mine, theirs] = await Promise.all([
-      readActivity(member.id),
-      readActivity(owner.id),
+      readActivityNow(member.id),
+      readActivityNow(owner.id),
     ]);
     expect(missed(mine, quest)).toEqual([]);
     expect(healing(mine, quest)).toEqual([
@@ -229,13 +267,13 @@ describe("use_case_health", () => {
     await addMember(owner, quest.id, member);
     expect(
       await writeExpiresRead(
-        () => readActivity(owner.id),
+        () => readActivityNow(owner.id),
         () => check(morningQuest, stretch, true, member),
       ),
     ).toBe(true);
     expect(
       await writeExpiresRead(
-        () => readActivity(member.id),
+        () => readActivityNow(member.id),
         () => check(morningQuest, stretch, false),
       ),
     ).toBe(true);
@@ -249,7 +287,7 @@ describe("use_case_health", () => {
       toStatus: "completed",
       revision: quest.statusRevision,
     });
-    const activity = await readActivity(owner.id);
+    const activity = await readActivityNow(owner.id);
     expect(missed(activity, quest)).toEqual([]);
     expect(activity.atStake).toEqual([]);
     expect(activity.health).toBe(MAX_HEALTH);

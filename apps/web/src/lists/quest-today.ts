@@ -45,18 +45,31 @@ function checkedOffAt(now: Date): SQL<boolean> {
   return checkedOffOnDate(questDateAt(sql`${now.toISOString()}::timestamptz`));
 }
 
-// Every list_items column, with checkedOff as it counts now. Every read of
-// list items selects these, so a recurring task checked off on an earlier
-// day reads, and is changed, as unchecked.
-const LIST_ITEM_COLUMNS: Omit<
+// Every list_items column, with checkedOff as it counts at some instant.
+type ListItemColumns = Omit<
   ReturnType<typeof getTableColumns<typeof listItems>>,
   "checkedOff"
 > & {
   readonly checkedOff: SQL<boolean>;
-} = {
+};
+
+// Every list_items column, with checkedOff as it counts now, by the
+// database's clock. Every write of list items selects these, so a recurring
+// task checked off on an earlier day is changed as unchecked.
+const LIST_ITEM_COLUMNS: ListItemColumns = {
   ...getTableColumns(listItems),
   checkedOff: CHECKED_OFF_NOW.mapWith(Boolean),
 };
+
+// Every list_items column, with checkedOff as it counts at the instant now,
+// for a read of list items, so a recurring task checked off on an earlier
+// day reads as unchecked.
+function listItemColumnsAt(now: Date): ListItemColumns {
+  return {
+    ...getTableColumns(listItems),
+    checkedOff: checkedOffAt(now).mapWith(Boolean),
+  };
+}
 
 // The date a check-off change saves: today for a check-off, and none for
 // an uncheck.
@@ -71,10 +84,12 @@ function checkedOffOn({
   return null;
 }
 
+export type { ListItemColumns };
 export {
   CHECKED_OFF_NOW,
   checkedOffAt,
   checkedOffOn,
   LIST_ITEM_COLUMNS,
+  listItemColumnsAt,
   QUEST_TODAY,
 };

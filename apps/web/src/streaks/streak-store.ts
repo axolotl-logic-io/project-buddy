@@ -224,7 +224,8 @@ async function readStreakQuests(user: UserId): Promise<readonly StreakQuest[]> {
 // the task's own check, so it is not changed here. False when the quest
 // isn't open to the user and Active, it has no such recurring task, or the
 // period is outside the table's earlier periods or before the one the task
-// was added in. The current period is the one that holds the instant now.
+// was added in. The current period is the one that holds the instant now,
+// and a check-off this adds is recorded then.
 async function markTaskPeriod(
   user: UserId,
   questId: QuestId,
@@ -302,6 +303,7 @@ async function markTaskPeriod(
           questId,
           source: String(change.number),
           gainedAt: sql`(${date}::date + time '12:00') at time zone ${task.timeZone}`,
+          recordedAt: now,
         });
       }
       return true;

@@ -8,7 +8,7 @@ import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import {
   type ListItem,
-  readListItems,
+  readListItemsNow,
   readNextTasks,
 } from "@/lists/list-item-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
@@ -123,7 +123,7 @@ const RITES: readonly Rite[] = [...BUILT_IN_RITES, OWN_RITE];
 
 function mockQuestOverview(): void {
   vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES]);
-  vi.mocked(readListItems).mockImplementation((_user, _quest, listId) => {
+  vi.mocked(readListItemsNow).mockImplementation((_user, _quest, listId) => {
     if (listId === TASKS.id) {
       return Promise.resolve([...TASK_ITEMS]);
     }

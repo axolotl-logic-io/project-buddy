@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { readExperience } from "@/experience/experience-store.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
-import { readListItems } from "@/lists/list-item-store.ts";
+import { readListItemsNow } from "@/lists/list-item-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest } from "@/quests/store.ts";
@@ -90,7 +90,7 @@ test("use_case_list_types", async () => {
       change: { kind: "add", text: "Plant basil" },
     }),
   ).toMatchObject({ kind: "saved" });
-  const [added] = await readListItems(owner.id, questId, ideas.id);
+  const [added] = await readListItemsNow(owner.id, questId, ideas.id);
   if (added === undefined) {
     throw new Error("The list item was not saved");
   }
@@ -105,8 +105,10 @@ test("use_case_list_types", async () => {
       change: { kind: "move", id, destination: tasks.id },
     }),
   ).toMatchObject({ kind: "saved" });
-  expect(await readListItems(owner.id, questId, ideas.id)).toEqual([]);
-  expect((await readListItems(owner.id, questId, tasks.id))[0]).toMatchObject({
+  expect(await readListItemsNow(owner.id, questId, ideas.id)).toEqual([]);
+  expect(
+    (await readListItemsNow(owner.id, questId, tasks.id))[0],
+  ).toMatchObject({
     id,
     taskNumber: 1,
     text: "Plant basil",
@@ -129,7 +131,9 @@ test("use_case_list_types", async () => {
     await saveListAction({}, formOf(settings(tasks, "quick-note"))),
   ).toEqual({ saved: true });
   expect((await readExperience(owner.id)).experience).toBe(1);
-  expect((await readListItems(owner.id, questId, tasks.id))[0]).toMatchObject({
+  expect(
+    (await readListItemsNow(owner.id, questId, tasks.id))[0],
+  ).toMatchObject({
     id,
     taskNumber: null,
     createdAt: added.createdAt,
@@ -163,7 +167,9 @@ test("use_case_list_types", async () => {
   expect((await readLists(owner.id, questId))[0]).toMatchObject({
     type: "quick-note",
   });
-  expect((await readListItems(owner.id, questId, tasks.id))[0]).toMatchObject({
+  expect(
+    (await readListItemsNow(owner.id, questId, tasks.id))[0],
+  ).toMatchObject({
     id,
     text: "Basil\nNeeds sun",
   });
@@ -191,7 +197,7 @@ test("use_case_quest_lists", async () => {
     listId: source.id,
     change: { kind: "add", text: "First" },
   });
-  const [second, first] = await readListItems(owner.id, questId, source.id);
+  const [second, first] = await readListItemsNow(owner.id, questId, source.id);
   if (second === undefined || first === undefined) {
     throw new Error("The list items were not saved");
   }
@@ -210,7 +216,9 @@ test("use_case_quest_lists", async () => {
     }),
   ).toMatchObject({ kind: "saved" });
   expect(
-    (await readListItems(owner.id, questId, source.id)).map(({ text }) => text),
+    (await readListItemsNow(owner.id, questId, source.id)).map(
+      ({ text }) => text,
+    ),
   ).toEqual(["First draft", "Second"]);
 
   expect(
@@ -220,7 +228,9 @@ test("use_case_quest_lists", async () => {
       change: { kind: "move", id: first.id, destination: destination.id },
     }),
   ).toMatchObject({ kind: "saved" });
-  expect(await readListItems(owner.id, questId, destination.id)).toMatchObject([
+  expect(
+    await readListItemsNow(owner.id, questId, destination.id),
+  ).toMatchObject([
     {
       id: first.id,
       taskNumber: null,
@@ -236,12 +246,12 @@ test("use_case_quest_lists", async () => {
   expect(await changeListItemAction(removal)).toMatchObject({
     kind: "problem",
   });
-  expect(await readListItems(stranger.id, questId, source.id)).toEqual([]);
-  expect(await readListItems(owner.id, questId, source.id)).toMatchObject([
+  expect(await readListItemsNow(stranger.id, questId, source.id)).toEqual([]);
+  expect(await readListItemsNow(owner.id, questId, source.id)).toMatchObject([
     { id: second.id },
   ]);
 
   await signIn(owner);
   expect(await changeListItemAction(removal)).toMatchObject({ kind: "saved" });
-  expect(await readListItems(owner.id, questId, source.id)).toEqual([]);
+  expect(await readListItemsNow(owner.id, questId, source.id)).toEqual([]);
 });
