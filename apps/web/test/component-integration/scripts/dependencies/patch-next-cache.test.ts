@@ -14,6 +14,14 @@ const BUILD_TIMEOUT_MS = 25_000;
 const REQUEST_TIMEOUT_MS = 8000;
 const EXPECTED_SOURCE_READS = 2;
 const NEXT_ADDRESS = /http:\/\/127\.0\.0\.1:(?<port>\d+)/u;
+// The site's real config, and the module it reads environment variables
+// through, at their paths in the site.
+const CONFIG_FILES = ["next.config.ts", "src/env.ts"];
+// The site's tsconfig.json setting the config's `.ts` imports need. Next's
+// type check adds its defaults to the rest.
+const TSCONFIG = JSON.stringify({
+  compilerOptions: { allowImportingTsExtensions: true },
+});
 const PATCH_DIRECTORY = "scripts/dependencies";
 const PATCH_FILES = [
   "next-cache-commonjs.patch",
@@ -70,6 +78,7 @@ test("an HTTP request after expiry sees the new value during an older cache fill
     const patchDirectory = join(project, PATCH_DIRECTORY);
     await Promise.all([
       mkdir(route),
+      mkdir(join(project, "src")),
       mkdir(patchDirectory, { recursive: true }),
     ]);
     await Promise.all([
@@ -77,8 +86,11 @@ test("an HTTP request after expiry sees the new value during an older cache fill
         new URL("./fixtures/cache-race-route.ts", import.meta.url),
         join(route, "route.ts"),
       ),
-      copyFile(join(web, "next.config.ts"), join(project, "next.config.ts")),
+      ...CONFIG_FILES.map((file) =>
+        copyFile(join(web, file), join(project, file)),
+      ),
       writeFile(join(project, "package.json"), '{"private":true}\n'),
+      writeFile(join(project, "tsconfig.json"), TSCONFIG),
       ...PATCH_FILES.map((file) =>
         copyFile(join(web, PATCH_DIRECTORY, file), join(patchDirectory, file)),
       ),
