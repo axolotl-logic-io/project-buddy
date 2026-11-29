@@ -12,7 +12,12 @@ import { and, eq, exists, type SQL, sql } from "drizzle-orm";
 import { DEFAULT_TIME_ZONE } from "@/accounts/time-zone.ts";
 import { checkUserName } from "@/accounts/user-name.ts";
 import type { SessionUser } from "@/auth/session-token.ts";
-import { type Database, getDb, inTransaction } from "@/db/client.ts";
+import {
+  type Database,
+  getDb,
+  inTransaction,
+  type Transaction,
+} from "@/db/client.ts";
 import { questInvitations } from "@/db/tables/quest-members.ts";
 import { signUpLinks } from "@/db/tables/sign-up-links.ts";
 import { signInLinks, users } from "@/db/tables/users.ts";
@@ -130,6 +135,20 @@ async function readSessionUser(
       .where(and(eq(users.id, id), eq(users.sessionEpoch, sessionEpoch))),
   );
   return toUser(row);
+}
+
+// Keeps an existing account from being deleted until tx finishes. Returns
+// false if the account is gone, so the caller can skip its dependent write.
+async function lockAccountForWrite(
+  tx: Transaction,
+  id: UserId,
+): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, id))
+    .for("key share");
+  return row !== undefined;
 }
 
 // Signs the user out everywhere: raises their session epoch, which every
@@ -295,6 +314,7 @@ export {
   endEverySession,
   findOrInviteAccount,
   findUserByEmail,
+  lockAccountForWrite,
   normalizeEmail,
   readSessionUser,
   readUserName,

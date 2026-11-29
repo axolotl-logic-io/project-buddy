@@ -20,7 +20,7 @@ import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
 import type { QuestId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
-import { readListItems, readNextTasks } from "@/lists/list-item-store.ts";
+import { readListItemsNow, readNextTasks } from "@/lists/list-item-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import {
   listPerformances,
@@ -29,7 +29,7 @@ import {
 import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { listRites } from "@/rites/rite-store.ts";
-import { readTaskHistory } from "@/streaks/streak-store.ts";
+import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
 import type { TaskHistory } from "@/streaks/streaks.ts";
 import { readQuestTallies } from "@/tallies/tally-store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
@@ -86,7 +86,7 @@ async function overviewOf({
         if (type === "zotero-collection") {
           return [];
         }
-        return readListItems(user, quest.id, id);
+        return readListItemsNow(user, quest.id, id);
       }),
     ),
     readNextTasks(user, quest.id, 1),
@@ -158,7 +158,7 @@ async function questPage(
   }
   const [people, history, lists, performances] = await Promise.all([
     listQuestPeople(user, quest.id),
-    readTaskHistory(user, quest.id),
+    readTaskHistoryNow(user, quest.id),
     readLists(user, quest.id),
     listPerformances(user, quest.id),
   ]);
@@ -197,7 +197,7 @@ async function questPage(
       talliesRead = readQuestTallies(user, quest.id);
     }
     const [contents, nextTasks, rites, tallies] = await Promise.all([
-      readListItems(user, quest.id, list.id),
+      readListItemsNow(user, quest.id, list.id),
       readNextTasks(user, quest.id, 1),
       listRites(user),
       talliesRead,
