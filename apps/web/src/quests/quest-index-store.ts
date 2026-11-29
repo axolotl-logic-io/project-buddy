@@ -4,7 +4,6 @@
 // recurring tasks are done today and one not done yet, picked at random
 // each time the read is kept again (src/db/read-cache.ts).
 import { and, desc, eq, isNull, not, sql } from "drizzle-orm";
-import { z } from "zod";
 import {
   checkOffInQuestOpenTo,
   eventOwnedBy,
@@ -16,6 +15,7 @@ import {
   questOwnedBy,
 } from "@/accounts/owner-scope.ts";
 import { getDb } from "@/db/client.ts";
+import { databaseNow } from "@/db/database-clock.ts";
 import { keepRead } from "@/db/read-cache.ts";
 import { events } from "@/db/tables/events.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
@@ -86,11 +86,6 @@ const OUTER_QUEST_ZONE = sql.raw(
 // How long the time Quests' words count to is kept, in seconds: they count
 // whole minutes at the finest.
 const COUNTED_TO_SECONDS = 60;
-
-// The database's answer to what time it is.
-const DATABASE_TIME = z.object({
-  rows: z.tuple([z.object({ now: z.coerce.date() })]),
-});
 
 // Every quest open to the user, newest activity first.
 async function readQuestEntries(user: UserId): Promise<readonly QuestEntry[]> {
@@ -198,11 +193,7 @@ async function readQuestEntries(user: UserId): Promise<readonly QuestEntry[]> {
 async function readFinderTime(user: UserId): Promise<Date> {
   "use cache";
   keepRead(user, [], COUNTED_TO_SECONDS);
-  const result = await withAppErrors("readFinderTime", () =>
-    getDb().execute(sql`select now() as "now"`),
-  );
-  const [{ now }] = DATABASE_TIME.parse(result).rows;
-  return now;
+  return await databaseNow();
 }
 
 // The user's own Life, or undefined before it is made.
@@ -219,11 +210,12 @@ async function readLife(user: UserId): Promise<LifeSummary | undefined> {
       return;
     }
     await keepQuestReadToday(user, id);
-    const tasks = await readRecurringTasks(user, id);
+    const now = await databaseNow();
+    const tasks = await readRecurringTasks(user, id, now);
     const notDone = tasks.filter(({ done }) => !done);
     let waiting: SuggestedTask[] = [];
     if (notDone.length > 0) {
-      const history = await readTaskHistory(user, id);
+      const history = await readTaskHistory(user, id, now);
       let chains: ReadonlyMap<number, { readonly streak: number }> = new Map();
       if (history !== undefined) {
         chains = streakChains(history, notDone);

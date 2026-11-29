@@ -11,7 +11,10 @@ import { saveTimeZone, saveUserName } from "@/accounts/users-store.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import type { UserId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
-import { readListItems, writeListContents } from "@/lists/list-item-store.ts";
+import {
+  readListItemsNow,
+  writeListContents,
+} from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import {
   listPendingQuests,
@@ -67,7 +70,7 @@ describe("a shared quest's kept reads", () => {
       await writeExpiresRead(
         () =>
           Promise.all([
-            readListItems(owner.id, quest.id, listId),
+            readListItemsNow(owner.id, quest.id, listId),
             readQuestEntries(owner.id),
           ]),
         () =>
@@ -78,7 +81,9 @@ describe("a shared quest's kept reads", () => {
       ),
     ).toBe(true);
     expect(
-      (await readListItems(owner.id, quest.id, listId)).map(({ text }) => text),
+      (await readListItemsNow(owner.id, quest.id, listId)).map(
+        ({ text }) => text,
+      ),
     ).toEqual(["Sweep"]);
   });
 
@@ -109,7 +114,7 @@ describe("a shared quest's kept reads", () => {
           Promise.all([
             getQuest(member.id, quest.id),
             listQuests(member.id),
-            readListItems(member.id, quest.id, listId),
+            readListItemsNow(member.id, quest.id, listId),
           ]),
         () =>
           removeFromQuest(owner.id, { questId: quest.id, person: member.id }),
@@ -119,7 +124,7 @@ describe("a shared quest's kept reads", () => {
     expect((await listQuests(member.id)).map(({ id }) => id)).not.toContain(
       quest.id,
     );
-    expect(await readListItems(member.id, quest.id, listId)).toEqual([]);
+    expect(await readListItemsNow(member.id, quest.id, listId)).toEqual([]);
   });
 
   test("a removal expires Quests for a member with more quests than cache tags", async () => {

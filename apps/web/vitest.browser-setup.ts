@@ -5,26 +5,28 @@ import { beforeEach, vi } from "vitest";
 import "./src/app/globals.css";
 
 // Server Actions are RPC boundaries in the site. Keep their server imports
-// out of browser component tests; tests exercising these actions supply
-// their own result-specific mocks. Unexpected mutations fail loudly.
+// out of browser component tests. Every action's default throws, naming
+// it, so a test that reaches an action supplies its own answer, in the test
+// or its beforeEach, rather than passing on a silent default. Each test
+// starts from these defaults again (vitest.mock-isolation.mts).
+function unmocked(name: string): () => never {
+  return (): never => {
+    throw new Error(`Mock ${name} in this test`);
+  };
+}
+
 vi.mock("@/app/(stream)/(site)/(workspace)/quests/status-actions.ts", () => ({
-  changeQuestStatusAction: vi.fn(() => {
-    throw new Error("Mock the quest status action in this test");
-  }),
+  changeQuestStatusAction: vi.fn(unmocked("changeQuestStatusAction")),
 }));
 
 // New quest (src/components/new-quest.tsx) reaches this action from the
 // trail band on Quests; actions run on the server.
 vi.mock("@/app/(stream)/(site)/(workspace)/quests/actions.ts", () => ({
-  startQuestAction: vi.fn(() => {
-    throw new Error("Mock the quest start action in this test");
-  }),
+  startQuestAction: vi.fn(unmocked("startQuestAction")),
 }));
 
 vi.mock("@/quests/rename-quest-action.ts", () => ({
-  renameQuestAction: vi.fn(() => {
-    throw new Error("Mock the quest rename action in this test");
-  }),
+  renameQuestAction: vi.fn(unmocked("renameQuestAction")),
 }));
 
 // A WebKit error's stack lists only its frames, without the "Name: message"
@@ -78,27 +80,19 @@ beforeEach(({ onTestFailed }) => {
 // The site panel's Quick Note dialog and a quest's Quick Notes tab reach these
 // from every signed-in page. Tests of those flows supply their own results.
 
-// A running timer reports its presence as it opens. Tests of the count
-// supply their own answers; by default no one else follows the schedule.
+// A running timer reports its presence as it opens, so a test that runs
+// one supplies the answer.
 vi.mock("@/timer/presence-action.ts", () => ({
-  reportTimerPresenceAction: vi.fn(() =>
-    Promise.resolve({ kind: "count", others: 0 }),
-  ),
+  reportTimerPresenceAction: vi.fn(unmocked("reportTimerPresenceAction")),
 }));
 
 // Quests and a quest's Members tab reach these. Tests of membership flows
 // supply their own results; by default a quest shows no Members tab, the
 // user has no pending invitations, and no emailed link is an invitation's.
 vi.mock("@/quests/membership-actions.ts", () => ({
-  inviteToQuestAction: vi.fn(() => {
-    throw new Error("Mock the quest invitation action in this test");
-  }),
-  removeFromQuestAction: vi.fn(() => {
-    throw new Error("Mock the quest removal action in this test");
-  }),
-  answerInvitationAction: vi.fn(() => {
-    throw new Error("Mock the invitation answer action in this test");
-  }),
+  inviteToQuestAction: vi.fn(unmocked("inviteToQuestAction")),
+  removeFromQuestAction: vi.fn(unmocked("removeFromQuestAction")),
+  answerInvitationAction: vi.fn(unmocked("answerInvitationAction")),
 }));
 
 vi.mock("@/quests/membership-store.ts", () => ({
@@ -107,9 +101,10 @@ vi.mock("@/quests/membership-store.ts", () => ({
   readInvitationLink: vi.fn(() => Promise.resolve(undefined)),
 }));
 
-// Signed-in pages report visible visits. Feature tests override the result.
+// Signed-in pages report visible visits, so a test that renders one supplies
+// the answer.
 vi.mock("@/visits/record-visit-action.ts", () => ({
-  recordVisitAction: vi.fn(() => Promise.resolve("known")),
+  recordVisitAction: vi.fn(unmocked("recordVisitAction")),
 }));
 
 vi.mock("@/lists/list-store.ts", () => ({
@@ -117,20 +112,17 @@ vi.mock("@/lists/list-store.ts", () => ({
 }));
 
 vi.mock("@/lists/list-actions.ts", () => ({
-  saveListAction: vi.fn(() => {
-    throw new Error("Mock the list settings action in this test");
-  }),
+  saveListAction: vi.fn(unmocked("saveListAction")),
 }));
 
 vi.mock("@/lists/list-item-store.ts", () => ({
   readListItems: vi.fn(() => Promise.resolve([])),
+  readListItemsNow: vi.fn(() => Promise.resolve([])),
   readNextTasks: vi.fn(() => Promise.resolve([])),
 }));
 
 vi.mock("@/lists/list-item-actions.ts", () => ({
-  changeListItemAction: vi.fn(() => {
-    throw new Error("Mock the list item action in this test");
-  }),
+  changeListItemAction: vi.fn(unmocked("changeListItemAction")),
 }));
 
 vi.mock("@/performances/performance-store.ts", () => ({
@@ -144,34 +136,35 @@ vi.mock("@/rites/rite-store.ts", () => ({
 }));
 
 vi.mock("@/performances/performance-actions.ts", () => ({
-  startPerformanceAction: vi.fn(),
-  stopPerformanceAction: vi.fn(),
-  sendMessageAction: vi.fn(),
+  startPerformanceAction: vi.fn(unmocked("startPerformanceAction")),
+  stopPerformanceAction: vi.fn(unmocked("stopPerformanceAction")),
+  sendMessageAction: vi.fn(unmocked("sendMessageAction")),
 }));
 
 vi.mock("@/rites/rite-actions.ts", () => ({
-  saveRiteAction: vi.fn(),
-  copyRiteAction: vi.fn(),
-  changeRiteAction: vi.fn(),
+  saveRiteAction: vi.fn(unmocked("saveRiteAction")),
+  copyRiteAction: vi.fn(unmocked("copyRiteAction")),
+  changeRiteAction: vi.fn(unmocked("changeRiteAction")),
 }));
 
 vi.mock("@/lists/quick-add-actions.ts", () => ({
-  listQuickAddQuests: vi.fn(() => Promise.resolve([])),
-  saveQuickAdd: vi.fn(),
+  listQuickAddQuests: vi.fn(unmocked("listQuickAddQuests")),
+  saveQuickAdd: vi.fn(unmocked("saveQuickAdd")),
 }));
 
 vi.mock("@/streaks/streak-actions.ts", () => ({
-  markTaskPeriodAction: vi.fn(),
+  markTaskPeriodAction: vi.fn(unmocked("markTaskPeriodAction")),
 }));
 vi.mock("@/streaks/streak-store.ts", () => ({
   readTaskHistory: vi.fn(() => Promise.resolve(undefined)),
+  readTaskHistoryNow: vi.fn(() => Promise.resolve(undefined)),
   readRecurringTasks: vi.fn(() => Promise.resolve([])),
   readStreakQuests: vi.fn(() => Promise.resolve([])),
 }));
 
 vi.mock("@/tallies/tally-actions.ts", () => ({
-  incrementTallyAction: vi.fn(),
-  setTallyDayAction: vi.fn(),
+  incrementTallyAction: vi.fn(unmocked("incrementTallyAction")),
+  setTallyDayAction: vi.fn(unmocked("setTallyDayAction")),
 }));
 vi.mock("@/tallies/tally-store.ts", () => ({
   readQuestTallies: vi.fn(() => Promise.resolve(undefined)),
@@ -205,13 +198,13 @@ vi.mock("@/zotero/zotero-connection.ts", () => ({
   readZoteroSetup: vi.fn(() => Promise.resolve({ kind: "not-connected" })),
 }));
 vi.mock("@/zotero/zotero-actions.ts", () => ({
-  connectZoteroAction: vi.fn(),
-  createZoteroListAction: vi.fn(),
-  discardZoteroChangesAction: vi.fn(),
-  disconnectZoteroAction: vi.fn(),
-  markZoteroReferenceAction: vi.fn(),
-  saveZoteroNoteAction: vi.fn(),
-  removeZoteroListAction: vi.fn(),
-  saveZoteroListSettingsAction: vi.fn(),
-  syncZoteroListAction: vi.fn(),
+  connectZoteroAction: vi.fn(unmocked("connectZoteroAction")),
+  createZoteroListAction: vi.fn(unmocked("createZoteroListAction")),
+  discardZoteroChangesAction: vi.fn(unmocked("discardZoteroChangesAction")),
+  disconnectZoteroAction: vi.fn(unmocked("disconnectZoteroAction")),
+  markZoteroReferenceAction: vi.fn(unmocked("markZoteroReferenceAction")),
+  saveZoteroNoteAction: vi.fn(unmocked("saveZoteroNoteAction")),
+  removeZoteroListAction: vi.fn(unmocked("removeZoteroListAction")),
+  saveZoteroListSettingsAction: vi.fn(unmocked("saveZoteroListSettingsAction")),
+  syncZoteroListAction: vi.fn(unmocked("syncZoteroListAction")),
 }));
