@@ -25,11 +25,18 @@ function checkQuickAddText(
 }
 
 // An Active quest Quick Add can add to, and how it is shared.
-interface QuickAddTarget {
+interface QuickAddQuest {
   readonly id: string;
   readonly name: string;
   readonly sharing: QuestSharing;
+  readonly lists: readonly { readonly id: string; readonly name: string }[];
 }
 
-export type { QuickAddTarget, QuickAddTextProblem };
+interface QuickAddRequest {
+  readonly questId: string;
+  readonly listId: string;
+  readonly text: string;
+}
+
+export type { QuickAddQuest, QuickAddRequest, QuickAddTextProblem };
 export { checkQuickAddText, QUICK_ADD_MAX_LENGTH };

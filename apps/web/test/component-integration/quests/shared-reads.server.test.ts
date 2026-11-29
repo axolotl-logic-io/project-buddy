@@ -6,7 +6,7 @@
 // name in the Members tab, and the owner's day in every member's counts.
 // Reads that count today are kept no later than the next midnight.
 
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { saveTimeZone, saveUserName } from "@/accounts/users-store.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import type { UserId } from "@/ids.ts";
@@ -34,11 +34,7 @@ import {
   lifetimesOf,
   writeExpiresRead,
 } from "../test-database/read-cache-test-kit.ts";
-import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
 import { addInvitee, addMember } from "./quest-members-test-kit.ts";
-
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
 
 const SECONDS_IN_A_DAY = 86_400;
 const QUESTS_OVER_TAG_LIMIT = 128;
