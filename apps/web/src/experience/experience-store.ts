@@ -3,7 +3,7 @@
 // transaction, so a point is there exactly while what gave it stands.
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { eventOwnedBy } from "@/accounts/owner-scope.ts";
-import { type Database, getDb } from "@/db/client.ts";
+import { type Database, getDb, type Transaction } from "@/db/client.ts";
 import { keepRead } from "@/db/read-cache.ts";
 import { events } from "@/db/tables/events.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
@@ -22,9 +22,10 @@ interface PointGainer {
   readonly questId: QuestId;
 }
 
-// Gives the user a point in the event for each source.
+// Gives the user a point in the event for each source. The transaction
+// must lock the acting account before the quest to match account deletion.
 async function recordEvents(
-  database: Database,
+  tx: Transaction,
   { user, questId }: PointGainer,
   event: Event,
   sources: readonly string[],
@@ -32,7 +33,7 @@ async function recordEvents(
   if (sources.length === 0) {
     return;
   }
-  await database
+  await tx
     .insert(events)
     .values(
       sources.map((source) => ({ userId: user, event, questId, source })),

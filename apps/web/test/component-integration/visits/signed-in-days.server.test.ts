@@ -9,6 +9,7 @@ import {
 } from "@/visits/signed-in-days-store.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { spyOnErrorLog } from "../errors/error-log-spy.ts";
 import {
   addInvitee,
   addMember,
@@ -80,6 +81,25 @@ describe("use_case_days_signed_in", () => {
       total: 1,
       trackedSince: "2026-11-01",
     });
+  });
+
+  test("a visit already in flight adds no date after the account is deleted", async () => {
+    const user = await testUser();
+    await deleteAccount(user);
+
+    const errorLog = spyOnErrorLog();
+    try {
+      await expect(
+        recordSignedInDay(user.id, new Date("2026-11-01T12:00:00Z")),
+      ).resolves.toBe(false);
+      expect(await readSignedInDays(user.id)).toEqual({
+        total: 0,
+        trackedSince: null,
+      });
+      expect(errorLog).not.toHaveBeenCalled();
+    } finally {
+      errorLog.mockRestore();
+    }
   });
 
   test("UTC dates survive DST repeats, offset dates, leap day and year boundaries", async () => {

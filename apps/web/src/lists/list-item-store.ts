@@ -4,6 +4,7 @@ import {
   listOpenTo,
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
+import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction, type Transaction } from "@/db/client.ts";
 import { databaseNow } from "@/db/database-clock.ts";
 import { expireReads } from "@/db/read-cache.ts";
@@ -32,6 +33,8 @@ import {
   CHECK_OFF,
   type Inverse,
   LIST_INVERSE,
+  type PreparedUndo,
+  prepareListUndo,
   undoListChange,
 } from "./list-undo.ts";
 import {
@@ -476,6 +479,8 @@ async function inverseFor(
   };
 }
 
+// The caller holds the acting account's key-share lock before taking any
+// quest lock. Account deletion locks the account before cascading to quests.
 async function changeWithin(
   tx: Transaction,
   user: UserId,
@@ -492,6 +497,10 @@ async function changeWithin(
   },
   change: ListItemChange,
 ): Promise<ChangeResult> {
+  let undo: PreparedUndo | undefined;
+  if (change.kind === "undo") {
+    undo = await prepareListUndo(tx, user, { questId, listId }, change.version);
+  }
   const [quest] = await tx
     .select({
       nextTaskNumber: quests.nextTaskNumber,
@@ -518,7 +527,7 @@ async function changeWithin(
     return "missing";
   }
   if (change.kind === "undo") {
-    return undoListChange(tx, user, { questId, listId }, change.version);
+    return undoListChange(tx, user, { questId, listId }, undo);
   }
   const rows = await listRows(tx, user, { questId, listId }, LIST_ITEM_COLUMNS);
   const { result, inverse } = await inverseFor(
@@ -592,7 +601,10 @@ async function writeListContents(
 }> {
   const written = await withAppErrors("writeListContents", () =>
     inTransaction(async (tx) => {
-      const result = await changeWithin(tx, user, { questId, listId }, change);
+      let result: ChangeResult = "missing";
+      if (await lockAccountForWrite(tx, user)) {
+        result = await changeWithin(tx, user, { questId, listId }, change);
+      }
       if (result !== "saved") {
         return { result };
       }
@@ -610,14 +622,17 @@ async function quickAdd(
   text: string,
 ): Promise<ChangeResult> {
   const result = await withAppErrors("quickAdd", () =>
-    inTransaction((tx) =>
-      changeWithin(
+    inTransaction(async (tx) => {
+      if (!(await lockAccountForWrite(tx, user))) {
+        return "missing";
+      }
+      return changeWithin(
         tx,
         user,
         { ...target, activeOnly: true, atTop: true },
         { kind: "add", text },
-      ),
-    ),
+      );
+    }),
   );
   expireReads({ accounts: [user], quests: [target.questId] });
   return result;

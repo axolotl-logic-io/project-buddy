@@ -41,7 +41,8 @@
       "includes": [
         "test/component-integration/scripts/db/migration-upgrade.spec.ts",
         "test/component-integration/scripts/development/*.test.ts",
-        "test/component-integration/scripts/release/migrate.server.test.ts"
+        "test/component-integration/scripts/release/migrate.server.test.ts",
+        "test/component-integration/scripts/test-env/start-system-server.test.ts"
       ],
       "linter": {
         "rules": {
@@ -414,7 +415,8 @@
     {
       "includes": [
         "test/component-integration/scripts/development/*.test.ts",
-        "test/component-integration/scripts/db/*.test.ts"
+        "test/component-integration/scripts/db/*.test.ts",
+        "test/component-integration/scripts/test-env/start-system-server.test.ts"
       ],
       "linter": {
         "rules": {
