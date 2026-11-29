@@ -13,8 +13,8 @@ import { SignedInHeader } from "@/components/signed-in-header.tsx";
 import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
 
-// Shared header rendering for explicit collection routes and the detail
-// catch-all. A signed-out visitor gets the trail of a page anyone may open,
+// Shared header rendering for streamed and complete pages.
+// A signed-out visitor gets the trail of a page anyone may open,
 // such as a timer link's, and no other.
 async function HeaderLinksAt({
   path,

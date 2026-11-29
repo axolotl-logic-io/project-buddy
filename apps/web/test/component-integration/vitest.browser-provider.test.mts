@@ -3,10 +3,8 @@
 // the browser matcher types vitest/node brings in don't replace the
 // toHaveTextContent(RegExp) that test/component-integration/browser-matchers.d.ts gives the specs.
 import { expect, test } from "vitest";
-import {
-  playwrightProvider,
-  WEBKIT_CPU_RENDERING,
-} from "../../vitest.browser-provider.mts";
+import { WEBKIT_CPU_RENDERING } from "../../scripts/test-env/webkit-cpu-rendering.mts";
+import { playwrightProvider } from "../../vitest.browser-provider.mts";
 
 // With no GPU, WebKit's frames wait on painting through software OpenGL,
 // and the first click after a render can wait seconds for them (#1263).

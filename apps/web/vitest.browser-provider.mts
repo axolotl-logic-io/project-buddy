@@ -6,15 +6,9 @@
 //
 // It changes two things in Vitest's Playwright provider.
 //
-// First, WebKit paints with Skia's CPU rasterizer. With no GPU, as on the
-// CI runners and in Docker, WPE otherwise paints through Skia's GPU backend
-// on Mesa's software OpenGL (llvmpipe), and each animation frame waits for
-// the one before it to be painted. Painting the themed quest page that way
-// took seconds after each render, so the first click after it, which waits
-// for two frames with its target still, took up to 12.7 s on CI (#1263). In
-// Linux WebKit at half a CPU, the first 10 frames after a render took
-// 1550-2538 ms that way and 402-678 ms with the CPU rasterizer. Chromium and
-// macOS WebKit don't read the variable.
+// First, WebKit paints with Skia's CPU rasterizer, since with no GPU each
+// animation frame waits seconds on software OpenGL to paint the themed page
+// (scripts/test-env/webkit-cpu-rendering.mts, #1263).
 //
 // Second, when a test file's vi.mock module fails to resolve, that provider
 // rejects inside a Playwright route handler, where nothing catches it, and
@@ -25,7 +19,6 @@
 // and the mock resolves to no exports. The page then imports the module's
 // mock source, which fails, so only that test file fails, and the run goes
 // on to its summary.
-import process from "node:process";
 import {
   type PlaywrightProviderOptions,
   playwright,
@@ -36,6 +29,7 @@ import type {
   BrowserProviderOption,
   TestProject,
 } from "vitest/node";
+import { cpuRenderingEnvironment } from "./scripts/test-env/webkit-cpu-rendering.mts";
 
 type MockedModule = Parameters<BrowserModuleMocker["register"]>[1];
 
@@ -63,9 +57,6 @@ function withoutRejectedFactory(
   return module;
 }
 
-// The variable that has WebKit paint with Skia's CPU rasterizer.
-const WEBKIT_CPU_RENDERING = { WEBKIT_SKIA_ENABLE_CPU_RENDERING: "1" };
-
 // Playwright's provider, for options, whose browsers paint on the CPU and
 // whose mocks never stop the run. A browser launched with env sees only
 // env, so it keeps this process's environment too.
@@ -77,8 +68,7 @@ function playwrightProvider(
     launchOptions: {
       ...options.launchOptions,
       env: {
-        ...process.env,
-        ...WEBKIT_CPU_RENDERING,
+        ...cpuRenderingEnvironment(),
         ...options.launchOptions?.env,
       },
     },
@@ -103,4 +93,4 @@ function playwrightProvider(
   };
 }
 
-export { playwrightProvider, WEBKIT_CPU_RENDERING };
+export { playwrightProvider };

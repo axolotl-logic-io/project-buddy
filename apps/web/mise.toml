@@ -72,7 +72,7 @@ run = "vitest run --project repository --project vite-integration --reporter=def
 [tasks."test:browser"]
 description = "The Vitest browser tests, in Chromium and WebKit"
 depends = ["browsers:install"]
-run = "vitest run --project 'browser*' --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
+run = "node --import ./scripts/dependencies/patch-vitest-browser.mts ../../node_modules/vitest/vitest.mjs run --project 'browser*' --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
 
 [tasks."test:server"]
 description = "The server tests, against this branch's server test database, which they empty and migrate first"

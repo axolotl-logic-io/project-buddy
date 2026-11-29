@@ -39,6 +39,7 @@
     // Subprocess fixtures use the platform's environment variable names.
     {
       "includes": [
+        "test/component-integration/app/dev-server.test.ts",
         "test/component-integration/scripts/db/migration-upgrade.spec.ts",
         "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
@@ -396,16 +397,13 @@
       }
     },
 
-    // The browser projects' provider launches the browsers with this
-    // process's environment, read through Node's process module, and the
-    // variable that has WebKit paint on the CPU (#1263).
+    // The browsers' launch environment names the variable that has WebKit
+    // paint on the CPU (#1263).
     {
-      "includes": ["vitest.browser-provider.mts"],
+      "includes": ["scripts/test-env/webkit-cpu-rendering.mts"],
       "linter": {
         "rules": {
-          "correctness": { "noNodejsModules": "off" },
           "style": {
-            "noProcessEnv": "off",
             "useNamingConvention": {
               "level": "error",
               "options": {
@@ -444,6 +442,7 @@
     {
       "includes": [
         "test/component-integration/ci-config.test.ts",
+        "test/component-integration/ci-migration-upgrade.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",
         "test/component-integration/scripts/test-env/start-system-server.test.ts",
@@ -459,9 +458,11 @@
     },
 
     // The ops query and release commands get test settings through the
-    // environment of their child processes, as does the Next cache fixture.
+    // environment of their child processes, as do the Next cache fixture and
+    // the development server's.
     {
       "includes": [
+        "test/component-integration/app/dev-server.test.ts",
         "test/component-integration/scripts/db/migration-upgrade.spec.ts",
         "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
         "test/component-integration/scripts/ops/query.server.test.ts",
