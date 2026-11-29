@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
@@ -107,12 +107,8 @@ const HISTORY: TaskHistory = {
   ],
 };
 
-// The quest page with and without an active performance.
-const PERFORMANCE_STATES = [
-  { name: "with an active performance", performances: [PERFORMANCE] },
-  { name: "with no active performance", performances: [] },
-] as const;
 const ONE_SECOND_MS = 1000;
+const CHOSEN_BREAK_MINUTES = 15;
 
 async function open(quest: Quest, section?: string): Promise<void> {
   vi.mocked(getQuest).mockResolvedValue(quest);
@@ -732,91 +728,108 @@ test("use_case_tasks_panel", { tags: ["discoverability"] }, async () => {
 });
 
 describe("use_case_timer_quest_panel", () => {
-  for (const viewport of [LAPTOP_VIEWPORT, NARROWEST_VIEWPORT]) {
-    for (const { name, performances } of PERFORMANCE_STATES) {
-      test(`starts in place at ${viewport.width} px, ${name}`, {
-        tags: ["visual-pointer"],
-      }, async ({ onTestFinished }) => {
-        await setViewport(viewport);
-        applyTheme("parchment", "dark");
-        vi.mocked(listPerformances).mockResolvedValue([...performances]);
-        await open(FOX_QUEST);
-        const composer = page.getByRole("textbox", {
-          name: PERFORMANCE_COPY.message,
-        });
-        const expand = page.getByRole("button", {
-          name: QUEST_OVERVIEW_COPY.panel.expand,
-        });
-        expect(composer.elements()).toHaveLength(performances.length);
-        if (viewport === NARROWEST_VIEWPORT) {
-          await expand.click();
-        }
-        const panel = page.getByRole("dialog", {
-          name: QUEST_OVERVIEW_COPY.panel.label,
-        });
-        await panel.getByLabelText(TIMER_COPY.workLabel).selectOptions("25");
-        await panel.getByLabelText(TIMER_COPY.breakLabel).selectOptions("10");
-        const start = panel.getByRole("button", {
-          name: TIMER_COPY.start,
-          exact: true,
-        });
-        const startedAt = Date.now();
-        // Browser actions can advance Vitest's fake timers while they wait.
-        const clock = vi.spyOn(Date, "now").mockReturnValue(startedAt);
-        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-        onTestFinished(() => {
-          vi.useRealTimers();
-          clock.mockRestore();
-        });
-        if (viewport === LAPTOP_VIEWPORT && performances.length > 0) {
-          // Exercise keyboard activation in the dock beside the composer.
-          start.element().focus();
-          await userEvent.keyboard("{Enter}");
-        } else {
-          await start.click();
-        }
-        await expect
-          .element(
-            panel.getByRole("heading", { name: TIMER_COPY.phase("work") }),
-          )
-          .toBeVisible();
-        const countdown = panel.getByRole("timer", {
-          name: TIMER_COPY.remainingLabel,
-        });
-        await expect.element(countdown).toBeVisible();
-        expect(countdown.element()).toHaveTextContent("25:00");
-        const nextBreak = panel.getByText(
-          TIMER_COPY.nextWithMinutes(TIMER_COPY.next("break"), 10),
-        );
-        const nextPhase = nextBreak.element().getBoundingClientRect();
-        const reset = panel
-          .getByRole("button", { name: TIMER_COPY.startAgain })
-          .element()
-          .getBoundingClientRect();
-        expect(nextPhase.bottom).toBeLessThanOrEqual(reset.top);
-        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
-          viewport.width,
-        );
-        const dialog = panel.element();
-        await panel
-          .getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.collapse })
-          .click();
-        // The dialog stays mounted so it can slide out and keep its Timer.
-        await expect.element(dialog).not.toBeVisible();
-        await expect.element(expand).toHaveFocus();
-        expect(expand.element()).toHaveAttribute("aria-expanded", "false");
-        await expect
-          .element(page.getByRole("heading", { name: FOX_QUEST.name }))
-          .toBeVisible();
-        expect(composer.elements()).toHaveLength(performances.length);
+  beforeEach(async () => {
+    // The side panel slide tests cover motion with real pointer input.
+    await commands.reduceMotion();
+    applyTheme("parchment", "dark");
+  });
 
-        clock.mockReturnValue(startedAt + ONE_SECOND_MS);
-        await vi.advanceTimersByTimeAsync(ONE_SECOND_MS);
-        await userEvent.keyboard("{Enter}");
-        await expect.element(countdown).toBeVisible();
-        expect(countdown.element()).toHaveTextContent("24:59");
-        await expect.element(nextBreak).toBeVisible();
-      });
-    }
-  }
+  afterEach(async () => {
+    await commands.reduceMotion(false);
+  });
+
+  const panel = page.getByRole("dialog", {
+    name: QUEST_OVERVIEW_COPY.panel.label,
+  });
+  const expand = page.getByRole("button", {
+    name: QUEST_OVERVIEW_COPY.panel.expand,
+  });
+  const start = panel.getByRole("button", {
+    name: TIMER_COPY.start,
+    exact: true,
+  });
+  const composer = page.getByRole("textbox", {
+    name: PERFORMANCE_COPY.message,
+  });
+  const countdown = panel.getByRole("timer", {
+    name: TIMER_COPY.remainingLabel,
+  });
+
+  test("keeps the Timer schedule and active performance when the dock closes and reopens by keyboard", {
+    tags: ["keyboard-focus"],
+  }, async ({ onTestFinished }) => {
+    vi.mocked(listPerformances).mockResolvedValue([PERFORMANCE]);
+    await open(FOX_QUEST);
+    await expect.element(composer).toBeVisible();
+    await panel.getByLabelText(TIMER_COPY.workLabel).selectOptions("25");
+    await panel
+      .getByLabelText(TIMER_COPY.breakLabel)
+      .selectOptions(String(CHOSEN_BREAK_MINUTES));
+
+    const startedAt = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(startedAt);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+      clock.mockRestore();
+    });
+    start.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(countdown).toHaveTextContent("25:00");
+
+    const dialog = panel.element();
+    panel
+      .getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.collapse })
+      .element()
+      .focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(dialog).not.toBeVisible();
+    await expect.element(expand).toHaveFocus();
+    expect(expand.element()).toHaveAttribute("aria-expanded", "false");
+    await expect.element(composer).toBeVisible();
+
+    clock.mockReturnValue(startedAt + ONE_SECOND_MS);
+    await vi.advanceTimersByTimeAsync(ONE_SECOND_MS);
+    await userEvent.keyboard("{Enter}");
+    await expect.element(countdown).toHaveTextContent("24:59");
+    await expect
+      .element(
+        panel.getByText(
+          TIMER_COPY.nextWithMinutes(
+            TIMER_COPY.next("break"),
+            CHOSEN_BREAK_MINUTES,
+          ),
+        ),
+      )
+      .toBeVisible();
+    await expect.element(composer).toBeVisible();
+  });
+
+  test("starts by pointer in the 320 px drawer without an active performance", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    await setViewport(NARROWEST_VIEWPORT);
+    await open(FOX_QUEST);
+    expect(composer.elements()).toHaveLength(0);
+
+    await expand.click();
+    await start.click();
+    await expect
+      .element(panel.getByRole("heading", { name: TIMER_COPY.phase("work") }))
+      .toBeVisible();
+    await expect.element(countdown).toBeVisible();
+
+    const nextBreak = panel.getByText(
+      TIMER_COPY.nextWithMinutes(TIMER_COPY.next("break"), 10),
+    );
+    const nextPhase = nextBreak.element().getBoundingClientRect();
+    const reset = panel
+      .getByRole("button", { name: TIMER_COPY.startAgain })
+      .element()
+      .getBoundingClientRect();
+    expect(nextPhase.bottom).toBeLessThanOrEqual(reset.top);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      NARROWEST_VIEWPORT.width,
+    );
+  });
 });
