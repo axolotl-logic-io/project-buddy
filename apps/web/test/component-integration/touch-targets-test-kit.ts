@@ -1,9 +1,6 @@
 // The size of every control a page shows, by WCAG 2.2's 2.5.8 (Target Size
-// (Minimum)), and how wide the page is laid out, by 1.4.10 (Reflow), for
-// the phone checks in test/component-integration/app/phone-pages.touch.browser.test.tsx, which
-// measures the document it runs in. targetIndexes and measureEach each
-// declare their helpers inside themselves, so either can also be passed to
-// a page to run there.
+// (Minimum)), and how wide the page is laid out, by 1.4.10 (Reflow).
+// The measurements are taken in the document the test runs in.
 import { MINIMUM_TARGET_PX } from "./viewports-test-kit.ts";
 
 // Every element a user can touch to do something.
@@ -16,7 +13,7 @@ interface MeasuredTarget {
   readonly height: number;
 }
 
-// Runs in the browser: the indexes, among controls, of those that are
+// Runs in the browser: the controls that are
 // targets. Left out are those WCAG 2.5.8 exempts or that are not targets:
 // - The inline exception: a link in a sentence, where the line of text sets
 //   its size. A link is an <a>, or a button Streamdown renders for a link in
@@ -26,7 +23,7 @@ interface MeasuredTarget {
 //   manual]." or a link inside <strong>.
 // - Disabled controls, such as a task list's read-only checkboxes, are not
 //   targets: touching them does nothing.
-function targetIndexes(controls: Element[]): number[] {
+function touchTargets(controls: Element[]): Element[] {
   function isInline(element: Element): boolean {
     const { display } = getComputedStyle(element);
     return display.startsWith("inline") || display === "contents";
@@ -68,30 +65,25 @@ function targetIndexes(controls: Element[]): number[] {
     );
   }
 
-  return controls.flatMap((control, index) => {
-    if (isTarget(control)) {
-      return [index];
-    }
-    return [];
-  });
+  return controls.filter(isTarget);
 }
 
-// Runs in the browser: the controls at indexes, each with its size.
-// Each control is scrolled to the middle of the screen and measured a frame
-// later. Streamdown draws a code block with `content-visibility: auto`, so
-// until the block has been on screen its buttons (Copy Code, Download file)
-// aren't laid out, and they measure 0×0 while still counting as visible.
-async function measureEach(
-  controls: Element[],
-  indexes: readonly number[],
-): Promise<MeasuredTarget[]> {
+// Runs in the browser: the size of each touch target.
+// Streamdown code blocks use `content-visibility: auto`. Bring a control
+// whose layout the browser has deferred into view before measuring it.
+function measureEach(controls: readonly Element[]): Promise<MeasuredTarget[]> {
   // The control's name, roughly as a screen reader finds it.
-  function label(control: Element): string {
+  function readTarget(control: Element): MeasuredTarget {
     const name =
       control.getAttribute("aria-label") ??
       control.getAttribute("title") ??
       control.textContent.trim();
-    return `${control.tagName.toLowerCase()} "${name}"`;
+    const { width, height } = control.getBoundingClientRect();
+    return {
+      control: `${control.tagName.toLowerCase()} "${name}"`,
+      width,
+      height,
+    };
   }
 
   function nextFrame(): Promise<void> {
@@ -102,33 +94,30 @@ async function measureEach(
     });
   }
 
-  async function measureFrom(
-    unmeasured: readonly Element[],
-    measured: readonly MeasuredTarget[],
+  const targets: MeasuredTarget[] = [];
+  function measureFrom(
+    remaining: readonly Element[],
   ): Promise<MeasuredTarget[]> {
-    const [control, ...rest] = unmeasured;
-    if (control === undefined) {
-      return [...measured];
+    for (const [index, control] of remaining.entries()) {
+      if (!control.checkVisibility({ contentVisibilityAuto: true })) {
+        control.scrollIntoView({ block: "center" });
+        // Read this target before scrolling can move it out of view again.
+        return nextFrame().then(() => {
+          targets.push(readTarget(control));
+          return measureFrom(remaining.slice(index + 1));
+        });
+      }
+      targets.push(readTarget(control));
     }
-    control.scrollIntoView({ block: "center" });
-    await nextFrame();
-    const { width, height } = control.getBoundingClientRect();
-    return await measureFrom(rest, [
-      ...measured,
-      { control: label(control), width, height },
-    ]);
+    return Promise.resolve(targets);
   }
-
-  return await measureFrom(
-    controls.filter((_control, index) => indexes.includes(index)),
-    [],
-  );
+  return measureFrom(controls);
 }
 
 // Every target in the document and its size.
 async function measureTargets(): Promise<MeasuredTarget[]> {
   const controls = [...document.querySelectorAll(CONTROLS)];
-  return await measureEach(controls, targetIndexes(controls));
+  return await measureEach(touchTargets(controls));
 }
 
 // How wide the page is laid out: wider than the viewport means it scrolls
