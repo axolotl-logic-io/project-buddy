@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { smokeChecks } from "../../../../scripts/release/smoke-checks.ts";
 
 test("rejects an appearance texture redirected to sign-in", async () => {
@@ -48,4 +48,25 @@ test("reads or cancels every response body, so no connection stays open", async 
   });
   expect(responses.length).toBeGreaterThan(0);
   expect(responses.filter((response) => !response.bodyUsed)).toEqual([]);
+});
+
+test("reports an expired request deadline and continues checking", async () => {
+  const deadline = vi.spyOn(AbortSignal, "timeout");
+  deadline.mockReturnValueOnce(
+    AbortSignal.abort(new DOMException("Deadline expired", "TimeoutError")),
+  );
+  try {
+    const failures = await smokeChecks(
+      "https://example.test",
+      async (_url: string, { signal }: RequestInit): Promise<Response> => {
+        await Promise.resolve();
+        signal?.throwIfAborted();
+        return new Response(null, { status: 503 });
+      },
+    );
+    expect(failures).toContain("GET /login: request failed: Deadline expired");
+    expect(failures).toContain("GET /api/v1/me: answered 503, expected 401");
+  } finally {
+    deadline.mockRestore();
+  }
 });
