@@ -9,6 +9,11 @@ import {
   useState,
 } from "react";
 import { Alert } from "@/components/ui/form-message.tsx";
+import {
+  ReorderableItem,
+  ReorderableList,
+  ReorderHandle,
+} from "@/components/ui/reorderable-list.tsx";
 import { TaskCheck } from "@/components/ui/task-check.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
@@ -16,7 +21,10 @@ import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { romanNumeral } from "@/ui/roman-numeral.ts";
 import { entryHolds, plainText } from "@/zotero/works-cited.ts";
 import type { WorksCitedEntry, ZoteroReferenceId } from "@/zotero/zotero.ts";
-import { markZoteroReferenceAction } from "@/zotero/zotero-actions.ts";
+import {
+  markZoteroReferenceAction,
+  moveZoteroReferenceAction,
+} from "@/zotero/zotero-actions.ts";
 import type { ZoteroReference } from "@/zotero/zotero-list-store.ts";
 import { ReferenceNotes } from "./zotero-notes.tsx";
 
@@ -51,10 +59,47 @@ interface Mark {
   readonly checked: boolean;
 }
 
+// A reference moved to just before another, or to the end, by their ids.
+interface Move {
+  readonly id: string;
+  readonly before: string | undefined;
+}
+
+type Change =
+  | ({ readonly kind: "mark" } & Mark)
+  | ({ readonly kind: "move" } & Move);
+
 // The reference's checkmark as the page shows it: a change waiting for the
 // next sync, else the checkmark Zotero had at the last sync.
 function shownCheck(reference: ZoteroReference): boolean {
   return reference.pending ?? reference.checked ?? false;
+}
+
+function withMove(
+  references: readonly ZoteroReference[],
+  { id, before }: Move,
+): readonly ZoteroReference[] {
+  const moved = references.find((reference) => reference.id === id);
+  if (moved === undefined) {
+    return references;
+  }
+  const rest = references.filter((reference) => reference.id !== id);
+  let at = rest.findIndex((reference) => reference.id === before);
+  if (at < 0) {
+    at = rest.length;
+  }
+  return [...rest.slice(0, at), moved, ...rest.slice(at)];
+}
+
+// The references as the page shows them while a change saves.
+function withChange(
+  references: readonly ZoteroReference[],
+  change: Change,
+): readonly ZoteroReference[] {
+  if (change.kind === "move") {
+    return withMove(references, change);
+  }
+  return withMark(references, change);
 }
 
 function withMark(
@@ -121,7 +166,8 @@ function ReferenceRow({
     onChange = toggle;
   }
   return (
-    <li
+    <ReorderableItem
+      id={reference.id}
       className="zotero-reference"
       data-pending={reference.pending !== undefined}
     >
@@ -158,6 +204,7 @@ function ReferenceRow({
           )}
         </span>
       </div>
+      <ReorderHandle id={reference.id} text={text} />
       <ReferenceNotes
         place={{ questId, listId, referenceId: reference.id }}
         entry={text}
@@ -165,13 +212,14 @@ function ReferenceRow({
         numerals={numerals}
         open={notesOpen}
       />
-    </li>
+    </ReorderableItem>
   );
 }
 
-// A Zotero Collection list's references in Works Cited order, filtered by
-// the search. Everyone in the quest may mark them when markable; each mark
-// waits for the owner's next sync.
+// A Zotero Collection list's references in the list's order, filtered by
+// the search. Everyone in the quest may reorder them while nothing is
+// searched for, and mark them when markable; each mark waits for the
+// owner's next sync, while the order stays in Project Buddy.
 function ZoteroReferences({
   questId,
   listId,
@@ -191,13 +239,13 @@ function ZoteroReferences({
   readonly notesOpen: boolean;
   readonly search: string;
 }): JSX.Element {
-  const [shown, showMark] = useOptimistic(references, withMark);
+  const [shown, showChange] = useOptimistic(references, withChange);
   const [problem, setProblem] = useState<string | undefined>();
   const mark = useCallback(
     (change: Mark): void => {
       setProblem(undefined);
       startTransition(async () => {
-        showMark(change);
+        showChange({ kind: "mark", ...change });
         const result = await markZoteroReferenceAction(
           questId,
           listId,
@@ -209,11 +257,36 @@ function ZoteroReferences({
         }
       });
     },
-    [listId, questId, showMark],
+    [listId, questId, showChange],
+  );
+  const move = useCallback(
+    (id: string, before: string | undefined): Promise<boolean> => {
+      setProblem(undefined);
+      return new Promise<boolean>((saved) => {
+        startTransition(async () => {
+          showChange({ kind: "move", id, before });
+          const result = await moveZoteroReferenceAction(
+            questId,
+            listId,
+            id,
+            before,
+          );
+          if (!result.ok) {
+            setProblem(result.message);
+          }
+          saved(result.ok);
+        });
+      });
+    },
+    [listId, questId, showChange],
   );
   let inView = shown;
+  // Moving a reference among some of them would leave the hidden ones out
+  // of place, so the references reorder only while nothing is searched for.
+  let onMove: typeof move | undefined = move;
   if (search.trim() !== "") {
     inView = shown.filter((reference) => entryHolds(reference.entry, search));
+    onMove = undefined;
   }
   const numerals = noteNumerals(inView);
   return (
@@ -226,7 +299,11 @@ function ZoteroReferences({
               {ZOTERO_COPY.notes.heading}
             </span>
           </div>
-          <ul aria-label={label} className="zotero-references">
+          <ReorderableList
+            label={label}
+            className="zotero-references"
+            onMove={onMove}
+          >
             {inView.map((reference) => (
               <ReferenceRow
                 key={reference.id}
@@ -239,7 +316,7 @@ function ZoteroReferences({
                 onMark={mark}
               />
             ))}
-          </ul>
+          </ReorderableList>
         </div>
       )}
       {inView.length === 0 && search.trim() !== "" && (

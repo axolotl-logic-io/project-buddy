@@ -203,6 +203,7 @@ vi.mock("@/zotero/zotero-actions.ts", () => ({
   discardZoteroChangesAction: vi.fn(unmocked("discardZoteroChangesAction")),
   disconnectZoteroAction: vi.fn(unmocked("disconnectZoteroAction")),
   markZoteroReferenceAction: vi.fn(unmocked("markZoteroReferenceAction")),
+  moveZoteroReferenceAction: vi.fn(unmocked("moveZoteroReferenceAction")),
   saveZoteroNoteAction: vi.fn(unmocked("saveZoteroNoteAction")),
   removeZoteroListAction: vi.fn(unmocked("removeZoteroListAction")),
   saveZoteroListSettingsAction: vi.fn(unmocked("saveZoteroListSettingsAction")),

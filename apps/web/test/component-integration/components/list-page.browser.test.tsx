@@ -13,9 +13,9 @@ import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
-import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { tabForward } from "../../support/keyboard-test-kit.ts";
@@ -144,7 +144,7 @@ describe("use_case_quest_lists", () => {
     await expect
       .element(
         page.getByRole("button", {
-          name: EDITABLE_LIST_COPY.reorder(PASSPORT),
+          name: REORDER_COPY.reorder(PASSPORT),
         }),
       )
       .toBeVisible();
@@ -158,7 +158,7 @@ describe("use_case_quest_lists", () => {
     await expect
       .element(
         page.getByRole("button", {
-          name: EDITABLE_LIST_COPY.reorder(PASSPORT),
+          name: REORDER_COPY.reorder(PASSPORT),
         }),
       )
       .not.toBeInTheDocument();
@@ -178,7 +178,7 @@ describe("use_case_quest_lists", () => {
     const place = holdAction(vi.mocked(changeListItemAction));
     const view = await render(shownList(ITEMS));
     const handle = page.getByRole("button", {
-      name: EDITABLE_LIST_COPY.reorder(PASSPORT),
+      name: REORDER_COPY.reorder(PASSPORT),
     });
     const handles = page
       .getByRole("list", { name: TASKS.name })
@@ -192,7 +192,7 @@ describe("use_case_quest_lists", () => {
     const ordered = [DENTIST, PASSPORT, INK].flatMap((text) =>
       ITEMS.filter((item) => item.text === text),
     );
-    const announcement = page.getByText(EDITABLE_LIST_COPY.reordered);
+    const announcement = page.getByText(REORDER_COPY.reordered);
     expect(await place.called).toEqual([
       {
         questId: QUEST_ID,
@@ -205,7 +205,7 @@ describe("use_case_quest_lists", () => {
     await expect.element(announcement).toBeInTheDocument();
     await expect
       .element(handles.first())
-      .toHaveAccessibleName(EDITABLE_LIST_COPY.reorder(DENTIST));
+      .toHaveAccessibleName(REORDER_COPY.reorder(DENTIST));
     await expect.element(handle).toHaveFocus();
   });
 
