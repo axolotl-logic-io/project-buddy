@@ -1,5 +1,6 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -16,6 +17,10 @@ import { suiteEnvironment } from "../../../../scripts/test-env/suite-environment
 const PLAYWRIGHT = resolve("../../node_modules/@playwright/test/cli.js");
 const SYSTEM_CONFIG = "playwright.config.ts";
 const AUDIT_CONFIG = "playwright.audit.config.ts";
+const AUDIT_SITE = Symbol("audit site");
+const SITE_STARTUP = "scripts/test-env/start-system-server.sh";
+const NEXT_STDOUT = "Unrelated site startup output";
+const EXECUTABLE = 0o755;
 const RUN_TIMEOUT_MS = 20_000;
 const TEST_TIMEOUT_MS = 45_000;
 const DIAGNOSTIC = "active-diagnostic.txt";
@@ -29,9 +34,12 @@ const SETUP_OUTPUT = [
   "TIME: built the site in 1s",
 ];
 
-function fixtureConfig(config: string, server: string | undefined): string {
+function fixtureConfig(config: string, server: RunOptions["server"]): string {
   let webServer = "undefined";
-  if (server !== undefined) {
+  if (server === AUDIT_SITE) {
+    webServer = `config.webServer.filter(({ command }) =>
+      command.startsWith(${JSON.stringify(`bash ${SITE_STARTUP} `)}))`;
+  } else if (server !== undefined) {
     webServer = `{
       command: ${JSON.stringify(server)},
       wait: { stdout: /server ready/u },
@@ -55,8 +63,8 @@ function fixtureConfig(config: string, server: string | undefined): string {
 }
 
 interface RunOptions {
-  // The web server's command; the fixture starts none without one.
-  readonly server?: string;
+  // A fixture command or the audit configuration's site web server.
+  readonly server?: string | typeof AUDIT_SITE;
   readonly ci?: boolean;
 }
 
@@ -77,6 +85,9 @@ function runPlaywright(
   if (ci === true) {
     Object.assign(env, { CI: "1" });
   }
+  if (server === AUDIT_SITE) {
+    Object.assign(env, { PATH: `${join(root, "bin")}:/usr/bin:/bin` });
+  }
   const result = spawnSync(process.execPath, [PLAYWRIGHT, "test"], {
     cwd: root,
     encoding: "utf8",
@@ -87,6 +98,77 @@ function runPlaywright(
     throw result.error;
   }
   return { status: result.status, output: result.stdout + result.stderr };
+}
+
+function auditCheckout(root: string): string {
+  mkdirSync(join(root, dirname(SITE_STARTUP)), { recursive: true });
+  copyFileSync(resolve(SITE_STARTUP), join(root, SITE_STARTUP));
+  writeFileSync(
+    join(root, ".gitignore"),
+    [
+      "/.next/",
+      "/audit-*/",
+      "/bin/",
+      "/package.json",
+      "/playwright-runs/",
+      "/playwright.config.cjs",
+      "/probe.spec.cjs",
+      "",
+    ].join("\n"),
+  );
+  function git(args: string[]): string {
+    return execFileSync("git", args, {
+      cwd: root,
+      encoding: "utf8",
+      timeout: RUN_TIMEOUT_MS,
+    }).trim();
+  }
+  git(["init", "--quiet"]);
+  git(["add", ".gitignore", SITE_STARTUP]);
+  git([
+    "-c",
+    "user.name=Buddy Test",
+    "-c",
+    "user.email=buddy@example.test",
+    "-c",
+    "core.hooksPath=/dev/null",
+    "commit",
+    "--no-gpg-sign",
+    "--quiet",
+    "-m",
+    "Site startup script",
+  ]);
+  const commit = git(["rev-parse", "HEAD"]);
+
+  mkdirSync(join(root, ".next"));
+  writeFileSync(join(root, ".next", "BUILD_ID"), "audit-build\n");
+  writeFileSync(join(root, ".next", "audit-commit"), `${commit}\n`);
+  mkdirSync(join(root, "bin"));
+  writeFileSync(
+    join(root, "bin", "node"),
+    '#!/usr/bin/env bash\n[[ "$#" == 2 && "$1" == scripts/db/reset.ts && "$2" == system ]]\n',
+    { mode: EXECUTABLE },
+  );
+  writeFileSync(
+    join(root, "bin", "next"),
+    `#!/usr/bin/env bash
+if [[ "$1" == build ]]; then
+  printf 'Unexpected audit build\\n' >&2
+  exit 17
+fi
+[[ "$1" == start && "$2" == --port ]] || exit 2
+printf '%s\\n' '${NEXT_STDOUT}'
+printf 'Local: http://localhost:%s\\nReady in 1ms\\n' "$3"
+read -r
+`,
+    { mode: EXECUTABLE },
+  );
+  writeFileSync(join(root, "package.json"), "{}");
+  writeFileSync(
+    join(root, "probe.spec.cjs"),
+    `require("@playwright/test").test("audit runs", () => {});`,
+  );
+  return commit;
 }
 
 function serverOutboxMessage(root: string): string {
@@ -183,6 +265,33 @@ test.each([
         )
         .map(({ path }) => path);
       expect(changed).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
+
+test.each([
+  { run: "CI", ci: true },
+  { run: "local", ci: false },
+])(
+  "a $run audit prints the audit build reuse line once",
+  { timeout: TEST_TIMEOUT_MS },
+  ({ ci }) => {
+    const root = mkdtempSync(resolve("../../node_modules/buddy-playwright-"));
+    try {
+      const commit = auditCheckout(root);
+      const { status, output } = runPlaywright(root, AUDIT_CONFIG, {
+        server: AUDIT_SITE,
+        ci,
+      });
+      expect(status, output).toBe(0);
+      const reuse = `Using the audit build of ${commit}`;
+      expect(
+        output.split("\n").filter((line) => line.includes(reuse)),
+        output,
+      ).toEqual([`[WebServer] ${reuse}`]);
+      expect(output).not.toContain(NEXT_STDOUT);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
