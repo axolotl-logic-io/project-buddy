@@ -30,6 +30,11 @@ mise run //apps/web:audit
 mise run //apps/web:audit --page quests --samples 1
 ```
 
+Playwright system tests and audits share the checkout's system test database
+and build. Their launcher uses Perl to hold a lock while it resets the database,
+builds the site, and serves it. If another launch reports that a run is already
+active, retry after that run stops.
+
 Use `--profile phone|desktop` to select one device profile and `--samples N` to
 change the default of three samples per page and profile. The command prints
 medians and min–max ranges and writes `summary.json` and Lighthouse JSON reports
