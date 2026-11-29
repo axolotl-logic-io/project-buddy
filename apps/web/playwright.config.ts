@@ -1,7 +1,8 @@
-// The system tests, against the built site on this branch's system test
-// database and port (scripts/test-env/suite-environment.ts). The web server
-// script empties and migrates the database while it builds the site. Pass
-// a file to mise run //apps/web:test:system to run only that file.
+// The system and acceptance tests (test/system/, test/acceptance/), against
+// the built site on this branch's system test database and port
+// (scripts/test-env/suite-environment.ts). The web server script empties
+// and migrates the database while it builds the site. Pass a file to
+// mise run //apps/web:test:system to run only that file.
 import {
   defineConfig,
   devices,
@@ -112,7 +113,8 @@ function testWebServers(
 }
 
 export default defineConfig({
-  testDir: "./test/system",
+  testDir: "./test",
+  testMatch: ["system/**/*.spec.ts", "acceptance/**/*.spec.ts"],
   outputDir: `${runDirectory}/results`,
   fullyParallel: true,
   forbidOnly: run.forbidOnly,
