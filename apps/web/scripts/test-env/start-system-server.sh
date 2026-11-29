@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Playwright's web server (playwright.config.ts): empties and migrates the
-# system test database, builds the site and serves it on port $1 with the
-# environment Playwright gives it. Each setup failure names its rerun
-# command before Playwright has test cases to report.
+# system test database while it builds the site, then serves the site on
+# port $1 with the environment Playwright gives it. Each setup failure names
+# its rerun command before Playwright has test cases to report.
 set -uo pipefail
 system='mise run //apps/web:test:system'
 
@@ -29,7 +29,12 @@ run "$system" perl -MFcntl=:flock -MErrno=EWOULDBLOCK - <<'PERL'
   }
 PERL
 
-run "$system" node scripts/db/reset.ts system
+# The build reads no database (src/db/client.ts connects on first use), so
+# the reset runs beside it, holding the lock's descriptor too. A failure
+# before the site starts exits only once the reset has stopped.
+node scripts/db/reset.ts system &
+reset=$!
+trap 'wait "$reset"' EXIT
 
 # Only an audit build of the clean, current checkout can be reused. A
 # normal system run rebuilds and invalidates the audit's record.
@@ -44,7 +49,8 @@ if [[ "${2:-}" == --audit && -z "$clean" && -s .next/BUILD_ID &&
 else
   rm -f -- "$stamp" || exit 1
   started="$SECONDS"
-  run "$system" next build
+  # next.config.ts says what this build leaves out and which job checks it.
+  run "$system" env BUDDY_SYSTEM_TEST_BUILD=1 next build
   # On stderr, which Playwright shows (scripts/test.sh prints TIME lines).
   printf 'TIME: built the site in %ss\n' "$((SECONDS - started))" >&2
   if [[ "${2:-}" == --audit && -z "$clean" &&
@@ -52,4 +58,6 @@ else
     printf '%s\n' "$commit" > "$stamp" || exit 1
   fi
 fi
+trap - EXIT
+run "$system" wait "$reset"
 exec next start --port "$1"

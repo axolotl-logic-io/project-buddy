@@ -1,6 +1,6 @@
 // The system tests, against the built site on this branch's system test
 // database and port (scripts/test-env/suite-environment.ts). The web server
-// script empties and migrates the database before it builds the site. Pass
+// script empties and migrates the database while it builds the site. Pass
 // a file to mise run //apps/web:test:system to run only that file.
 import {
   defineConfig,
