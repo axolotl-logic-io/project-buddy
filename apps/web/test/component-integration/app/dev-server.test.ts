@@ -9,12 +9,16 @@ import process from "node:process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
+import { suiteEnvironment } from "../../../scripts/test-env/suite-environment.ts";
+import { HTTP_STATUS } from "../../../src/http-status.ts";
 
 const START_TIMEOUT_MS = 20_000;
 const REQUEST_TIMEOUT_MS = 20_000;
+const REQUEST_COUNT = 3;
 // Copying the site and stopping the server.
 const SETUP_TIMEOUT_MS = 10_000;
-const NEXT_ADDRESS = /http:\/\/127\.0\.0\.1:(?<port>\d+)/u;
+const NEXT_ADDRESS =
+  /http:\/\/(?<hostname>localhost|127\.0\.0\.1):(?<port>\d+)/u;
 // What Next reads to start: the route tree, the config with the modules it
 // imports and loads, and the public files. A link in src would be copied as
 // a link, as the checkout has it.
@@ -28,6 +32,7 @@ const SITE_FILES = [
 // A public file: the server answers it without compiling a page or reaching
 // the database.
 const PUBLIC_FILE = "/icons/favicon.svg";
+const DARK_DOCUMENT = /<html\b[^>]*\bdata-mode="dark"/u;
 const next = fileURLToPath(import.meta.resolve("next/dist/bin/next"));
 const web = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -43,9 +48,10 @@ async function awaitEvent<T>(event: Promise<T>, name: string): Promise<T> {
   }
 }
 
-test("the development server answers a request without a file change", {
-  timeout: START_TIMEOUT_MS + REQUEST_TIMEOUT_MS + SETUP_TIMEOUT_MS,
-}, async () => {
+async function withDevelopmentServer(
+  hostname: string,
+  exercise: (origin: string) => Promise<void>,
+): Promise<void> {
   const testOutput = join(web, "../..", "test-results");
   await mkdir(testOutput, { recursive: true });
   const project = await mkdtemp(join(testOutput, "next-dev-"));
@@ -61,11 +67,12 @@ test("the development server answers a request without a file change", {
     ]);
     const site = spawn(
       process.execPath,
-      [next, "dev", "--hostname", "127.0.0.1", "--port", "0"],
+      [next, "dev", "--hostname", hostname, "--port", "0"],
       {
         cwd: project,
         env: {
           ...process.env,
+          ...suiteEnvironment("server"),
           NODE_ENV: "development",
           NEXT_TELEMETRY_DISABLED: "1",
         },
@@ -76,17 +83,15 @@ test("the development server answers a request without a file change", {
     const output = createInterface({ input: site.stdout });
     const listening = Promise.withResolvers<string>();
     output.on("line", (line): void => {
-      const { port } = NEXT_ADDRESS.exec(line)?.groups ?? {};
-      if (port !== undefined) {
-        listening.resolve(`http://127.0.0.1:${port}`);
+      const { hostname: reportedHostname, port } =
+        NEXT_ADDRESS.exec(line)?.groups ?? {};
+      if (reportedHostname === hostname && port !== undefined) {
+        listening.resolve(`http://${hostname}:${port}`);
       }
     });
     try {
       const origin = await awaitEvent(listening.promise, "Next.js to listen");
-      const response = await fetch(`${origin}${PUBLIC_FILE}`, {
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-      expect(response.ok).toBe(true);
+      await exercise(origin);
     } finally {
       output.close();
       site.kill();
@@ -95,4 +100,35 @@ test("the development server answers a request without a file change", {
   } finally {
     await rm(project, { recursive: true, force: true });
   }
-});
+}
+
+test.each(["localhost", "127.0.0.1"])(
+  "the development server on %s serves public files and complete pages without a file change",
+  {
+    timeout:
+      START_TIMEOUT_MS + REQUEST_COUNT * REQUEST_TIMEOUT_MS + SETUP_TIMEOUT_MS,
+  },
+  async (hostname) => {
+    await withDevelopmentServer(hostname, async (origin): Promise<void> => {
+      const response = await fetch(`${origin}${PUBLIC_FILE}`, {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      expect(response.ok).toBe(true);
+      const direct = await fetch(`${origin}/document/login`, {
+        headers: { cookie: "pb-complete-page=true" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      expect(direct.status).toBe(HTTP_STATUS.notFound);
+      const login = await fetch(`${origin}/login`, {
+        headers: { cookie: "pb-complete-page=true; theme=parchment.dark" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      expect(login.status).toBe(HTTP_STATUS.ok);
+      const html = await login.text();
+      expect(html).toMatch(DARK_DOCUMENT);
+      expect(html).toContain(">Email me a link</button>");
+    });
+  },
+);
