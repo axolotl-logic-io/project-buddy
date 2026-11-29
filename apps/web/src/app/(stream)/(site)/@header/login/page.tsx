@@ -1,7 +1,23 @@
-import type { JSX } from "react";
-import { HeaderLinksAt } from "@/components/header-links.tsx";
+import React, { type JSX } from "react";
+import { CompletePageRefresh } from "@/app/(stream)/complete-page-refresh.tsx";
+import { PageHeader } from "@/components/page-header.tsx";
+import { SignInHeaderAccount } from "@/components/signed-in-header.tsx";
+import { SitePanelShell } from "@/components/site-panel.tsx";
 
-// Match this route explicitly so the site panel has its own loading boundary.
-export default function SignInHeader(): Promise<JSX.Element> {
-  return HeaderLinksAt({ path: ["login"] });
+// The sign-in form, trail band and Site panel controls hydrate together.
+// Account links can stream in while the band and panel stay interactive.
+export default function SignInHeader(): JSX.Element {
+  return (
+    <PageHeader
+      panel={
+        <SitePanelShell
+          links={
+            <React.Suspense fallback={<CompletePageRefresh />}>
+              <SignInHeaderAccount />
+            </React.Suspense>
+          }
+        />
+      }
+    />
+  );
 }

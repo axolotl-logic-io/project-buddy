@@ -170,8 +170,8 @@ function containDrawerFocus(event: KeyboardEvent<HTMLDialogElement>): void {
 // click beside it. The page beside it isn't dimmed, so a theme or mode
 // chosen in it shows there at once.
 // Opening it from its button moves focus to the close button, and closing
-// it returns focus to its button. The links are in the page's first HTML,
-// inside the closed panel.
+// it returns focus to its button. The links are rendered inside the closed
+// panel. On the sign-in page, account links can stream in separately.
 function SidePanel({
   children,
   title,
@@ -183,7 +183,7 @@ function SidePanel({
   readonly children: ReactNode;
   readonly title: string;
   readonly closeLabel: string;
-  readonly location?: string;
+  readonly location?: string | undefined;
   readonly storageKey?: string;
   readonly side?: "left" | "right";
 }): JSX.Element {
@@ -394,14 +394,18 @@ function SidePanel({
   );
 }
 
-function SitePanel({ links }: { readonly links: ReactNode }): JSX.Element {
-  const pathname = usePathname();
-  const search = useSearchParams();
+function SitePanelShell({
+  links,
+  location,
+}: {
+  readonly links: ReactNode;
+  readonly location?: string;
+}): JSX.Element {
   return (
     <SidePanel
       title={SITE_PANEL_COPY.title}
       closeLabel={SITE_PANEL_COPY.close}
-      location={`${pathname}?${search}`}
+      location={location}
     >
       {links}
       <hr className="panel-rule" />
@@ -412,4 +416,12 @@ function SitePanel({ links }: { readonly links: ReactNode }): JSX.Element {
   );
 }
 
-export { PanelLink, SidePanel, SitePanel };
+// Pages whose header can persist across addresses close the panel when the
+// address changes. The sign-in App Shell can render without reading the query.
+function SitePanel({ links }: { readonly links: ReactNode }): JSX.Element {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  return <SitePanelShell links={links} location={`${pathname}?${search}`} />;
+}
+
+export { PanelLink, SidePanel, SitePanel, SitePanelShell };
