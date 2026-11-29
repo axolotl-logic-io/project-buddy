@@ -30,7 +30,10 @@
   "overrides": [
     // Subprocess fixtures use the platform's environment variable names.
     {
-      "includes": ["test/component-integration/scripts/development/*.test.ts"],
+      "includes": [
+        "test/component-integration/scripts/development/*.test.ts",
+        "test/component-integration/scripts/test-env/*.test.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -369,12 +372,13 @@
       }
     },
 
-    // The development and database commands are tested in child processes
-    // and temporary repositories, using Node platform APIs.
+    // These script tests use Node APIs for child processes and temporary
+    // repositories.
     {
       "includes": [
         "test/component-integration/scripts/development/*.test.ts",
-        "test/component-integration/scripts/db/*.test.ts"
+        "test/component-integration/scripts/db/*.test.ts",
+        "test/component-integration/scripts/test-env/*.test.ts"
       ],
       "linter": {
         "rules": {

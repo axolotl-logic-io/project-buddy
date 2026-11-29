@@ -15,6 +15,20 @@ run() {
   exit "$status"
 }
 
+# This worktree's Git directory stays in place across builds and test cleanup.
+# Keep the descriptor open through reset, build and exec so the kernel releases
+# the lock only after the processes using these resources have stopped.
+git_dir="$(git rev-parse --absolute-git-dir)" || exit 1
+exec 9>>"$git_dir/project-buddy-system.lock" || exit 1
+run "$system" perl -MFcntl=:flock -MErrno=EWOULDBLOCK -e '
+  open(my $lock, ">&=9") or die "Cannot open the system test lock: $!\n";
+  if (!flock($lock, LOCK_EX | LOCK_NB)) {
+    die "Cannot acquire the system test lock: $!\n" if $! != EWOULDBLOCK;
+    print STDERR "A system test or audit is already running in this checkout. Retry after it stops.\n";
+    exit 1;
+  }
+'
+
 run "$system" node scripts/db/reset.ts system
 
 # Only an audit build of the clean, current checkout can be reused. A
