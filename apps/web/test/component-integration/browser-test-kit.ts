@@ -7,7 +7,7 @@ declare module "vitest/browser" {
   interface BrowserCommands {
     serveAppearancePreference: () => Promise<void>;
     // Composite pixels inside a material, excluding rounded transparent edges.
-    materialPixels: (selector: string) => Promise<MaterialPixels>;
+    materialPixels: (selectors: readonly string[]) => Promise<MaterialPixels[]>;
     // Native touch input, in a touch-enabled browser project.
     tap: (selector: string) => Promise<void>;
     // Native upward wheel input over the rendered list.
