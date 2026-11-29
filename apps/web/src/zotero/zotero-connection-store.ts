@@ -9,13 +9,14 @@ import {
   zoteroListOwnedBy,
 } from "@/accounts/owner-scope.ts";
 import { getDb, inTransaction } from "@/db/client.ts";
+import { expireReads } from "@/db/read-cache.ts";
 import {
   zoteroAuthorizations,
   zoteroConnections,
   zoteroLists,
 } from "@/db/tables/zotero.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
-import type { UserId } from "@/ids.ts";
+import { parseQuestId, type UserId } from "@/ids.ts";
 import type { ZoteroAccess, ZoteroKey } from "./zotero-api.ts";
 
 // How long a user has to approve access on Zotero's site.
@@ -115,12 +116,12 @@ function takeZoteroAuthorization(
 
 // Saves the user's connection with its key, in place of any earlier one,
 // and answers the earlier key, which no longer serves.
-function saveZoteroConnection(
+async function saveZoteroConnection(
   owner: UserId,
   apiKey: string,
   access: ZoteroAccess,
 ): Promise<string | undefined> {
-  return withAppErrors("saveZoteroConnection", () =>
+  const earlierKey = await withAppErrors("saveZoteroConnection", () =>
     inTransaction(async (tx) => {
       const [earlier] = await tx
         .select({ apiKey: zoteroConnections.apiKey })
@@ -146,13 +147,18 @@ function saveZoteroConnection(
       return earlier.apiKey;
     }),
   );
+  expireReads({ accounts: [owner] });
+  return earlierKey;
 }
 
 // Ends the user's connection, if it still has the key, and marks the
 // collections of the lists in quests they own unavailable until a sync
 // reaches them again. Answers whether it ended one.
-function endZoteroConnection(owner: UserId, apiKey: string): Promise<boolean> {
-  return withAppErrors("endZoteroConnection", () =>
+async function endZoteroConnection(
+  owner: UserId,
+  apiKey: string,
+): Promise<boolean> {
+  const changed = await withAppErrors("endZoteroConnection", () =>
     inTransaction(async (tx) => {
       const ended = await tx
         .delete(zoteroConnections)
@@ -165,9 +171,9 @@ function endZoteroConnection(owner: UserId, apiKey: string): Promise<boolean> {
         .returning({ zoteroUserId: zoteroConnections.zoteroUserId });
       const [connection] = ended;
       if (connection === undefined) {
-        return false;
+        return;
       }
-      await tx
+      return tx
         .update(zoteroLists)
         .set({ unavailable: "access-ended" })
         .where(
@@ -175,10 +181,18 @@ function endZoteroConnection(owner: UserId, apiKey: string): Promise<boolean> {
             zoteroListOwnedBy(owner),
             eq(zoteroLists.zoteroUserId, connection.zoteroUserId),
           ),
-        );
-      return true;
+        )
+        .returning({ questId: zoteroLists.questId });
     }),
   );
+  if (changed === undefined) {
+    return false;
+  }
+  expireReads({
+    accounts: [owner],
+    quests: changed.flatMap(({ questId }) => parseQuestId(questId) ?? []),
+  });
+  return true;
 }
 
 export type { ZoteroConnection, ZoteroConnectionKey };

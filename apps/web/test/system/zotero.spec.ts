@@ -4,7 +4,7 @@
 // (test/component-integration/zotero/zotero-lists.server.test.ts) cover
 // each case's rules; this test covers the OAuth round trip through the
 // browser and the pages it lands on.
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { readZoteroOrigins } from "@/env.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -22,6 +22,17 @@ import { logIn } from "./log-in.ts";
 const FAKE_ZOTERO_HOST = "http://127.0.0.1:";
 // The Reading collection's choice, named for it and then its count.
 const READING = /^Reading/u;
+
+async function runtimePrefetch(page: Page, path: string): Promise<string> {
+  // Request the runtime App Shell data the router can use on navigation.
+  const response = await page.request.get(path, {
+    headers: { rsc: "1", "next-router-prefetch": "2" },
+  });
+  await expect(response).toBeOK();
+  const { "content-type": contentType } = response.headers();
+  expect(contentType).toContain("text/x-component");
+  return response.text();
+}
 
 test.describe("use_case_create_zotero_collection_list", () => {
   test("connect Zotero, then Create and sync a collection as a list", {
@@ -140,6 +151,16 @@ test.describe("use_case_create_zotero_collection_list", () => {
           note: "<p>Box Hill &amp; the picnic.</p>",
         },
       ]);
+    });
+
+    await test.step("runtime prefetch includes Zotero references and setup choices", async () => {
+      const { pathname, search } = new URL(page.url());
+      const list = await runtimePrefetch(page, `${pathname}${search}`);
+      expect(list).toContain("Austen, Jane.");
+      expect(list).toContain("Box Hill & the picnic.");
+      expect(
+        await runtimePrefetch(page, `/quests/${quest.id}?section=zotero`),
+      ).toContain('"name":"Reading"');
     });
   });
 });
