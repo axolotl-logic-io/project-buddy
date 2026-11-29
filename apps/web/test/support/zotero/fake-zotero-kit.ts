@@ -1,8 +1,6 @@
 // Sets up and steers the fake Zotero (fake-zotero.ts) from a test, through
-// its /_fake/ control requests. Each helper takes the fake's origin: server
-// tests get it from fakeZoteroOrigin() (zotero-test-kit.ts), and system
-// tests from ZOTERO_API_ORIGIN, which Playwright copies from the fake's
-// web server.
+// its /_fake/ control requests. Each helper takes the fake's origin, which
+// fakeZoteroOrigin() (zotero-test-kit.ts) reads.
 
 interface FakeTag {
   readonly tag: string;

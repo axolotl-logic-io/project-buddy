@@ -19,7 +19,6 @@ import {
   isContinuousIntegration,
   readEmailFromAddress,
 } from "./src/env.ts";
-import { fakeZoteroClientEnvironment } from "./test/support/zotero/fake-zotero-client.ts";
 
 const SERVER_START_TIMEOUT_MS = 180_000;
 // Playwright clears test output before starting web servers and replaces
@@ -107,10 +106,7 @@ function testWebServers(
       // Never use URL health as readiness: this process must bind successfully.
       reuseExistingServer: false,
       timeout: SERVER_START_TIMEOUT_MS,
-      env: {
-        ...serverEmailEnvironment,
-        ...fakeZoteroClientEnvironment(),
-      },
+      env: serverEmailEnvironment,
     },
   ];
 }

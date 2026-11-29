@@ -17,6 +17,10 @@ import {
   type ZoteroReference,
 } from "@/zotero/zotero-list-store.ts";
 import { syncZoteroList } from "@/zotero/zotero-sync.ts";
+import {
+  addInvitee,
+  addMember,
+} from "../../support/quests/quest-members-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addZoteroNote,
@@ -26,8 +30,6 @@ import {
   zoteroItemNow,
   zoteroNoteWrites,
 } from "../../support/zotero/fake-zotero-kit.ts";
-import { addInvitee, addMember } from "../quests/quest-members-test-kit.ts";
-import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 import {
   bookBib,
   connectZotero,
@@ -35,7 +37,8 @@ import {
   type ZoteroQuest,
   zoteroListOf,
   zoteroQuest,
-} from "./zotero-test-kit.ts";
+} from "../../support/zotero/zotero-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 
 const TWO_BOOKS = [
   { bib: bookBib("Austen, Jane", "Emma") },

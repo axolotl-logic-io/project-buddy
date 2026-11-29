@@ -6,8 +6,8 @@ import {
 } from "@playwright/test";
 import type lighthouse from "lighthouse";
 import { SITE_COPY } from "@/ui/copy/site.ts";
-import { test } from "../system/fixtures.ts";
-import { logIn } from "../system/log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "../system/page-helpers.ts";
 import { withAuditBrowser } from "./browser.ts";
 import {

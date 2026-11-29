@@ -4,8 +4,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY, QUEST_COPY } from "@/ui/copy/quests.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 
 // Wide enough that a quest's panel docks beside the page.

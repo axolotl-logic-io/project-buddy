@@ -8,8 +8,8 @@ import type { User } from "@/accounts/users-store.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
-import { type NewDevice, test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
+import { type NewDevice, test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 import { newSignInLink, signInByLink } from "./sign-in-pages.ts";
 

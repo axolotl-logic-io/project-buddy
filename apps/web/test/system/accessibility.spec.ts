@@ -16,9 +16,9 @@ import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
-import { test } from "./fixtures.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
-import { logIn } from "./log-in.ts";
 import { fillWhenReady, settled, waitForHydrated } from "./page-helpers.ts";
 
 // The Activity Log's table of today, by its heading.

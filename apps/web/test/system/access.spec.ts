@@ -3,7 +3,7 @@ import { HTTP_STATUS } from "@/http-status.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
-import { test } from "./fixtures.ts";
+import { test } from "../support/playwright/fixtures.ts";
 import { signInByLink } from "./sign-in-pages.ts";
 
 test("use_case_visit_signed_out", { tag: "@navigation-context" }, async ({

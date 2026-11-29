@@ -4,8 +4,8 @@
 import { expect, type Locator } from "@playwright/test";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 
 const RITE = "Garden rite";

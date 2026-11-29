@@ -12,9 +12,12 @@ import { HTTP_STATUS } from "@/http-status.ts";
 import { removeFromQuest } from "@/quests/membership-store.ts";
 import { listQuests as questsOf } from "@/quests/store.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
+import {
+  addInvitee,
+  addMember,
+} from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { addInvitee, addMember } from "../quests/quest-members-test-kit.ts";
 import { expectRedirect } from "../test-database/navigation-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 import { callApi } from "./api-test-kit.ts";

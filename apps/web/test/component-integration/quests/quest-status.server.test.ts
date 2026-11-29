@@ -12,15 +12,15 @@ import type { QuestStatus, StatusActionState } from "@/quests/quest-status.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
-import { testData } from "../../support/test-database/data-test-kit.ts";
-import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { formOf } from "../test-database/form-test-kit.ts";
-import { signIn } from "../test-database/session-test-kit.ts";
 import {
   addInvitee,
   addMember,
   addRemovedMember,
-} from "./quest-members-test-kit.ts";
+} from "../../support/quests/quest-members-test-kit.ts";
+import { testData } from "../../support/test-database/data-test-kit.ts";
+import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { formOf } from "../test-database/form-test-kit.ts";
+import { signIn } from "../test-database/session-test-kit.ts";
 
 const INVALID: StatusActionState = {
   kind: "invalid",

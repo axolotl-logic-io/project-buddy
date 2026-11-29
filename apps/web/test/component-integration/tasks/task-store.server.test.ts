@@ -14,9 +14,9 @@ import { readLists } from "@/lists/list-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { readTaskQuests } from "@/tasks/task-store.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { addMember } from "../quests/quest-members-test-kit.ts";
 
 // Adds a list item to the end of the quest's first list, Tasks, or its
 // second, Ideas, and gives back the item and its list's id.

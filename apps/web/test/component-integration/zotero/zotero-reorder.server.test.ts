@@ -11,6 +11,11 @@ import {
   type ZoteroList,
 } from "@/zotero/zotero-list-store.ts";
 import { syncZoteroList } from "@/zotero/zotero-sync.ts";
+import {
+  addInvitee,
+  addMember,
+  addRemovedMember,
+} from "../../support/quests/quest-members-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addZoteroItem,
@@ -19,18 +24,13 @@ import {
   zoteroTagWrites,
 } from "../../support/zotero/fake-zotero-kit.ts";
 import {
-  addInvitee,
-  addMember,
-  addRemovedMember,
-} from "../quests/quest-members-test-kit.ts";
-import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
-import {
   bookBib,
   fakeZoteroOrigin,
   type ZoteroQuest,
   zoteroListOf,
   zoteroQuest,
-} from "./zotero-test-kit.ts";
+} from "../../support/zotero/zotero-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 
 // Austen, Brontë and Carroll, in that Works Cited order.
 const THREE_BOOKS = [

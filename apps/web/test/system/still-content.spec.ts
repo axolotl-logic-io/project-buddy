@@ -23,8 +23,8 @@ import {
   type PageName,
 } from "../audit/options.ts";
 import { auditPages, openSitePanel, seedPages } from "../audit/pages.ts";
-import { test } from "./fixtures.ts";
-import { logIn } from "./log-in.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 
 // The largest shift allowed: a fraction of a pixel's move.

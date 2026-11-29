@@ -9,9 +9,9 @@ import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { createQuest } from "@/quests/store.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { addMember } from "../quests/quest-members-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 
 test("use_case_quick_add", async () => {

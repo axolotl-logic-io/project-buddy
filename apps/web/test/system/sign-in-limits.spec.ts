@@ -8,7 +8,7 @@
 import { expect, type Page } from "@playwright/test";
 import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
-import { test } from "./fixtures.ts";
+import { test } from "../support/playwright/fixtures.ts";
 import {
   signInLinkIn,
   waitForEmailsTo,
