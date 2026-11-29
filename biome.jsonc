@@ -81,6 +81,17 @@
   // settings live in an override that applies to every file.
   "overrides": [
     {
+      "includes": ["tools/react-doctor/package.json"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            // The lint task checks the sole dependency against the reviewed release.
+            "noUntrustedLicenses": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["**"],
       "linter": {
         "rules": {

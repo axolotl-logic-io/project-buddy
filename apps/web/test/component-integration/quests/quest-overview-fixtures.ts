@@ -8,13 +8,16 @@ import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import {
   type ListItem,
-  readListItems,
+  readListItemsNow,
   readNextTasks,
 } from "@/lists/list-item-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
 import { listRites } from "@/rites/rite-store.ts";
-import { readRecurringTasks, readTaskHistory } from "@/streaks/streak-store.ts";
+import {
+  readRecurringTasks,
+  readTaskHistoryNow,
+} from "@/streaks/streak-store.ts";
 import {
   STREAK_LIST_ID,
   STREAK_QUEST,
@@ -120,7 +123,7 @@ const RITES: readonly Rite[] = [...BUILT_IN_RITES, OWN_RITE];
 
 function mockQuestOverview(): void {
   vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES]);
-  vi.mocked(readListItems).mockImplementation((_user, _quest, listId) => {
+  vi.mocked(readListItemsNow).mockImplementation((_user, _quest, listId) => {
     if (listId === TASKS.id) {
       return Promise.resolve([...TASK_ITEMS]);
     }
@@ -133,7 +136,7 @@ function mockQuestOverview(): void {
     { ...NEXT_TASK, listId: TASKS.id },
   ]);
   vi.mocked(readRecurringTasks).mockResolvedValue([...STREAK_QUEST.tasks]);
-  vi.mocked(readTaskHistory).mockResolvedValue(STREAK_QUEST.history);
+  vi.mocked(readTaskHistoryNow).mockResolvedValue(STREAK_QUEST.history);
   vi.mocked(listRites).mockResolvedValue([...RITES]);
 }
 

@@ -6,11 +6,15 @@ import {
   localTimeZone,
   timeZoneChoices,
 } from "@/accounts/time-zone.ts";
+import type { continueSignInAction } from "@/app/(stream)/(site)/login/link/actions.ts";
 import { ContinueForm } from "@/app/(stream)/(site)/login/link/continue-form.tsx";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
+import { holdAction } from "../../../support/hold-action-test-kit.ts";
 
-const actions = vi.hoisted(() => ({ continueSignInAction: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  continueSignInAction: vi.fn<typeof continueSignInAction>(),
+}));
 vi.mock("@/app/(stream)/(site)/login/link/actions.ts", () => actions);
 
 const TIME_ZONES = timeZoneChoices();
@@ -73,7 +77,7 @@ test("existing account sign-in offers Continue without asking for a name", {
 test("use_case_sign_up offers the browser's time zone, and sends the one chosen", {
   tags: ["product-outcome"],
 }, async () => {
-  actions.continueSignInAction.mockResolvedValue({ kind: "idle" });
+  const sent = holdAction(actions.continueSignInAction);
   await render(
     <ContinueForm
       token="verification"
@@ -93,9 +97,7 @@ test("use_case_sign_up offers the browser's time zone, and sends the one chosen"
     .getByRole("textbox", { name: ACCOUNT_COPY.nameLabel, exact: true })
     .fill("Mabel");
   await page.getByRole("button", { name: LINK_PAGE_COPY.continue }).click();
-  await expect
-    .poll(() =>
-      actions.continueSignInAction.mock.lastCall?.[0]?.get("timeZone"),
-    )
-    .toBe("Pacific/Auckland");
+  const [form] = await sent.called;
+  expect(form.get("timeZone")).toBe("Pacific/Auckland");
+  sent.answer({ kind: "idle" });
 });

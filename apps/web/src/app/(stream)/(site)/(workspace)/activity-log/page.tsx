@@ -8,7 +8,7 @@ import { Vitals } from "@/components/health/vitals.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
 import { LOG_FILTER, type LogFilter, logPage } from "@/health/activity-log.ts";
-import { readActivity } from "@/health/health-store.ts";
+import { readActivityNow } from "@/health/health-store.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 
@@ -57,7 +57,7 @@ async function ActivityLogPage({
   const from = DATE.safeParse(single(before)).data;
   const [experience, activity] = await Promise.all([
     readExperience(user.id),
-    readActivity(user.id),
+    readActivityNow(user.id),
   ]);
   const page = logPage(activity, filter, from);
   return (

@@ -20,6 +20,14 @@
     {
       "path": "./lint/css-constructs.grit",
       "includes": ["**/apps/web/src/**/*.css"]
+    },
+    // System specs open another browser only through the newDevice fixture.
+    {
+      "path": "./lint/system-test-devices.grit",
+      "includes": [
+        "**/apps/web/test/system/**/*.ts",
+        "!**/apps/web/test/system/fixtures.ts"
+      ]
     }
   ],
   "files": {
@@ -44,7 +52,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "PATH|NODE_NO_WARNINGS|NODE_ENV|DATABASE_URL|DEPLOYMENT_ID|DEPLOYMENT_URL|GITHUB_OUTPUT|LOCAL_VERCEL|PRODUCTION_(?:HOST|DATABASE_ISOLATED)|RELEASE_GATE_(?:DRAIN_PADDING_SECONDS|POLL_ATTEMPTS|POLL_DELAY_SECONDS)|VERCEL_(?:AUTOMATION_BYPASS_SECRET|ORG_ID|RELEASE_CONFIG_ID|RELEASE_CONFIG_TOKEN|TOKEN)|(.+)"
+                    "match": "PATH|NODE_NO_WARNINGS|NODE_ENV|DATABASE_URL|DEPLOYMENT_ID|DEPLOYMENT_URL|GITHUB_OUTPUT|LOCAL_VERCEL|MISE_TRUSTED_CONFIG_PATHS|PRODUCTION_(?:HOST|DATABASE_ISOLATED)|RELEASE_GATE_(?:DRAIN_PADDING_SECONDS|POLL_ATTEMPTS|POLL_DELAY_SECONDS)|VERCEL_(?:AUTOMATION_BYPASS_SECRET|ORG_ID|RELEASE_CONFIG_ID|RELEASE_CONFIG_TOKEN|TOKEN)|(.+)"
                   }
                 ]
               }
@@ -200,6 +208,30 @@
         }
       }
     },
+    // Exercise Playwright's real file cleanup with the subprocess environment.
+    {
+      "includes": [
+        "test/component-integration/scripts/test-env/playwright-output.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" },
+          "style": {
+            "useNamingConvention": {
+              "level": "error",
+              "options": {
+                "conventions": [
+                  {
+                    "selector": { "kind": "objectLiteralProperty" },
+                    "match": "NODE_ENV|CI|BUDDY_AUDIT|(.+)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
 
     // Chromium's active debugging port filename triggers the entropy
     // heuristic. This boundary reads the browser-generated filename.
@@ -288,7 +320,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "DATABASE_URL|EMAIL_FROM_ADDRESS|EMAIL_TRANSPORT|EMAIL_OUTBOX_DIR|SESSION_SECRET|(.+)"
+                    "match": "BUDDY_PLAYWRIGHT_RUN_ID|DATABASE_URL|EMAIL_FROM_ADDRESS|EMAIL_TRANSPORT|EMAIL_OUTBOX_DIR|SESSION_SECRET|(.+)"
                   }
                 ]
               }
@@ -422,12 +454,17 @@
     },
 
     // The tests' email transport writes each email to a file, and the tests
-    // read them: src/email/outbox.ts and test/support/email/outbox-files.ts,
-    // the smallest platform boundary for that file access, use
-    // node:fs/promises and node:path. Only src/email/send-email.ts imports
-    // the first.
+    // read and watch them: src/email/outbox.ts and
+    // test/support/email/outbox-files.ts, the smallest platform boundary for
+    // that file access, use Node's file system, and the reader's test makes
+    // a real outbox folder. Only src/email/send-email.ts and
+    // src/email/withheld-email.ts write through the first.
     {
-      "includes": ["src/email/outbox.ts", "test/support/email/outbox-files.ts"],
+      "includes": [
+        "src/email/outbox.ts",
+        "test/support/email/outbox-files.ts",
+        "test/component-integration/support/email/outbox-files.test.ts"
+      ],
       "linter": {
         "rules": {
           "correctness": {

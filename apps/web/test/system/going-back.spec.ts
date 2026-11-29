@@ -93,7 +93,7 @@ async function addMember(
 
 test.describe("use_case_open_quest", () => {
   test("Back and Forward keep the trail band in step with the page", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Garden");
     await testData.task(quest, "Order seeds");
@@ -142,7 +142,7 @@ test.describe("use_case_open_quest", () => {
 
 test.describe("use_case_home_tasks", () => {
   test("a task checked off in its quest has left Home after Back", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Garden");
     await testData.task(quest, "Order seeds");
@@ -175,7 +175,7 @@ test.describe("use_case_home_tasks", () => {
 
 test.describe("use_case_find_quest", () => {
   test("Back from a found quest brings the search and status back, and typing added no steps to Back", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Garden");
     await logIn(page, account);
@@ -212,7 +212,7 @@ test.describe("use_case_find_quest", () => {
 
 test.describe("use_case_view_quests", () => {
   test("Back to Quests keeps the status chosen there", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
     await page.getByRole("link", { name: "Quests", exact: true }).click();
@@ -232,7 +232,7 @@ test.describe("use_case_view_quests", () => {
 
 test.describe("use_case_grimoire_page", () => {
   test("Back to the Grimoire keeps the tab and search chosen there", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const rite = await testData.rite("Morning pages");
     await logIn(page, account);
@@ -257,7 +257,7 @@ test.describe("use_case_grimoire_page", () => {
 
 test.describe("use_case_retire_definitions", () => {
   test("Back from the Forgotten tab shows the rite forgotten, not editable", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const rite = await testData.rite("Morning pages");
     await logIn(page, account);
@@ -284,7 +284,7 @@ test.describe("use_case_retire_definitions", () => {
 
 test.describe("use_case_delete_retired_definition", () => {
   test("Back to a deleted rite's page says it can't be found", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const rite = await testData.rite("Morning pages");
     await logIn(page, account);
@@ -327,7 +327,7 @@ test.describe("use_case_delete_retired_definition", () => {
 
 test.describe("use_case_remove_quest_member", () => {
   test("Back to a quest the member left shows it as missing", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, otherAccount, page }) => {
     const quest = await dataOf(otherAccount).quest("Shared garden");
     await addMember(otherAccount, quest.id, account);
@@ -370,7 +370,7 @@ test.describe("use_case_remove_quest_member", () => {
 
 test.describe("use_case_timer_return_to_setup", () => {
   test("Back from a timer offers its lengths, and Forward returns to the same timer", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
     await page.getByRole("link", { name: "Timer", exact: true }).click();
@@ -396,7 +396,7 @@ test.describe("use_case_timer_return_to_setup", () => {
 
 test.describe("use_case_sign_out", () => {
   test("Back after signing out shows nothing of the account", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Private garden");
     await logIn(page, account);
@@ -411,7 +411,10 @@ test.describe("use_case_sign_out", () => {
     await signOut.click();
     await expect(page).toHaveURL(SIGN_IN_PAGE);
 
+    // Each Back lands before the next: Settings, signed out, sends the
+    // browser on to sign in.
     await page.goBack();
+    await expect(page).toHaveURL(SIGN_IN_PAGE);
     await page.goBack();
 
     await expect(page.getByText(quest.name)).toHaveCount(0);
@@ -421,7 +424,7 @@ test.describe("use_case_sign_out", () => {
 
 test.describe("use_case_new_quest", () => {
   test("Back from a new quest returns to Quests with it listed once and the dialog closed", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
     await page.getByRole("link", { name: "Quests", exact: true }).click();
@@ -451,7 +454,7 @@ test.describe("use_case_new_quest", () => {
 
 test.describe("use_case_rename_quest", () => {
   test("Back to Quests after renaming a quest lists it by its new name", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     await testData.quest("Garden");
     await logIn(page, account);
@@ -479,7 +482,7 @@ test.describe("use_case_rename_quest", () => {
 
 test.describe("use_case_change_quest_status", () => {
   test("Back to Quests after completing a quest lists it under Completed, not Active", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     await testData.quest("Garden");
     await logIn(page, account);
@@ -513,7 +516,7 @@ test.describe("use_case_change_quest_status", () => {
 
 test.describe("use_case_open_missing_page", () => {
   test("Back from a missing quest brings Quests back whole", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     await testData.quest("Garden");
     await logIn(page, account);
@@ -538,7 +541,7 @@ test.describe("use_case_open_missing_page", () => {
 
 test.describe("use_case_see_icon_credit", () => {
   test("Back from Credits brings Home's header back with the page", {
-    tag: "@navigation-context",
+    tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
     const panelButton = page.getByRole("button", {
