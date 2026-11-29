@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+const NEXT_CACHE_WRAPPER =
+  /next\/dist\/(?:esm\/)?server\/use-cache\/use-cache-wrapper\.js$/u;
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -19,6 +22,12 @@ const nextConfig: NextConfig = {
   },
   turbopack: {
     rules: {
+      "use-cache-wrapper.js": {
+        condition: {
+          all: ["foreign", { path: NEXT_CACHE_WRAPPER }],
+        },
+        loaders: ["./scripts/dependencies/patch-next-cache.mts"],
+      },
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",

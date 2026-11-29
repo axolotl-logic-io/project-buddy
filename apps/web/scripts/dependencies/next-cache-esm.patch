@@ -1,0 +1,18 @@
+--- dist/esm/server/use-cache/use-cache-wrapper.js
++++ dist/esm/server/use-cache/use-cache-wrapper.js
+@@ -14,4 +14,5 @@
+ import { NEXT_CACHE_ROOT_PARAM_TAG_ID } from '../../lib/constants';
+ import { getCacheHandler, getDevTieredCacheHandler, getPrivateCacheHandler, isBuiltInCacheHandler, isCustomCacheHandler, isMemoryCacheDisabled } from './handlers';
++import { areTagsExpired } from '../lib/incremental-cache/tags-manifest.external';
+ import { cloneCacheEntry } from './clone-cache-entry';
+ import { NEXT_INSTANT_TEST_COOKIE } from '../../client/components/app-router-headers';
+@@ -2071,4 +2072,9 @@
+                                 continue; // stream is not used → retry with new key
+                             }
++                        }
++                        // A write may have expired this fill while the handler wrote it.
++                        if (isBuiltInCacheHandler(kind) && areTagsExpired(metadata.tags, metadata.timestamp)) {
++                            cacheSignal?.endRead();
++                            continue;
+                         }
+                         // Key matches — safe to fork.
