@@ -10,6 +10,7 @@ import {
   type LocalDatabase,
 } from "./database-names.ts";
 import { applyMigrations } from "./migrations.ts";
+import { pinnedVersionProblem } from "./servers.ts";
 
 // The database a client connects to while it makes or drops another.
 const MAINTENANCE_DATABASE = "postgres";
@@ -39,7 +40,13 @@ function urlOn(database: LocalDatabase, name: string): string {
   return url.href;
 }
 
-// Runs work on the maintenance database of database's server.
+// A local server that isn't the pinned image of the Compose server on its
+// port. Its message holds no credentials, so callers may print it.
+class WrongServerError extends Error {}
+
+// Runs work on the maintenance database of database's server, refusing a
+// server that isn't the Compose image's version. The check rides on the
+// statement-timeout query each connection makes anyway.
 async function onServer<T>(
   database: LocalDatabase,
   work: (client: pg.Client) => Promise<T>,
@@ -50,7 +57,17 @@ async function onServer<T>(
   });
   await client.connect();
   try {
-    await client.query(`SET statement_timeout = ${OPERATION_TIMEOUT_MS}`);
+    const { rows } = await client.query<{ version: string }>(
+      "SELECT set_config('statement_timeout', $1, false), current_setting('server_version') AS version",
+      [String(OPERATION_TIMEOUT_MS)],
+    );
+    const problem = pinnedVersionProblem(
+      database.url,
+      rows.at(0)?.version ?? "unknown",
+    );
+    if (problem !== undefined) {
+      throw new WrongServerError(problem);
+    }
     return await work(client);
   } finally {
     await client.end();
@@ -140,4 +157,5 @@ export {
   migrateDatabase,
   resetDatabase,
   serverDatabases,
+  WrongServerError,
 };

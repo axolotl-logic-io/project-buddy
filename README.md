@@ -35,7 +35,9 @@ the PR. GitHub also reviews dependency changes against the PR base.
 `mise run test` runs the full suite. Locally, the fast checks and the server tests
 run alongside the browser lane, which runs Vitest and then Playwright. The
 database tests need the servers that `mise run setup` starts
-(`mise run //apps/web:db:up` starts them again). Each suite makes its own
+(`mise run //apps/web:db:up` starts them again). When a server can't start,
+`db:up` and `mise run doctor` say why, such as the program that holds its
+port. Each suite makes its own
 [test database](docs/project-practices.md#site-tests).
 
 If a stage fails, run the rerun commands the summary prints. Run `mise run test` again after fixing the failures. To run only the browser and Playwright suites, use `mise run test:e2e`.

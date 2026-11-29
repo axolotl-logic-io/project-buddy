@@ -1,6 +1,10 @@
 # Persistent development data, separate from the disposable test databases.
 # Each branch has its own database on this server (mise run
 # //apps/web:db:migrate makes it; scripts/db/database-names.ts names it).
+# The PostgreSQL version of the pinned image below, as server_version reports
+# it. Change it with the image: the local database scripts and the test
+# setup refuse a server on this port that reports another version.
+x-server-version: "17.11"
 name: project-buddy-dev-db
 services:
   postgres:

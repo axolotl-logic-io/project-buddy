@@ -1,8 +1,10 @@
 // `mise run doctor`: checks the development prerequisites, the local
-// settings and this branch's development database, changing nothing.
+// settings, the database servers and this branch's development database,
+// changing nothing.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
+import { databaseServers, serverProblem } from "./db/servers.ts";
 import {
   configurationProblems,
   localSettings,
@@ -24,6 +26,17 @@ function report(ok: boolean, message: string): void {
     prefix = "FAIL";
   }
   console.log(`${prefix}: ${message}`);
+}
+
+function checkServers(): void {
+  for (const server of databaseServers()) {
+    const problem = serverProblem(server);
+    let message = `The ${server.label}'s Compose container is up on 127.0.0.1:${server.port}.`;
+    if (problem !== undefined) {
+      message = problem;
+    }
+    report(problem === undefined, message);
+  }
 }
 
 // Imports pg, so it runs only once dependencies are installed.
@@ -74,6 +87,7 @@ async function doctor(): Promise<void> {
   for (const problem of problems) {
     report(false, problem);
   }
+  checkServers();
   if (dependencies) {
     await checkDatabase();
   } else {

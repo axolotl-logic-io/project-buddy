@@ -10,7 +10,11 @@ import {
   type DatabaseRole,
   localDatabase,
 } from "./database-names.ts";
-import { dropDatabase, serverDatabases } from "./local-databases.ts";
+import {
+  dropDatabase,
+  serverDatabases,
+  WrongServerError,
+} from "./local-databases.ts";
 
 // One role on each Compose server.
 const SERVERS: readonly { role: DatabaseRole; label: string }[] = [
@@ -52,7 +56,10 @@ async function pruneServer(
   let databases: Awaited<ReturnType<typeof serverDatabases>>;
   try {
     databases = await serverDatabases(localDatabase(role));
-  } catch {
+  } catch (error) {
+    if (error instanceof WrongServerError) {
+      return [`Skipped the ${label} server. ${error.message}`];
+    }
     return [`Skipped the ${label} server: it isn't running.`];
   }
   const gone = databases.filter(({ owner }) => isGone(owner));

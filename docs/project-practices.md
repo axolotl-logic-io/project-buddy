@@ -67,6 +67,7 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 ## Tasks
 
 - Keep local resources isolated per checkout and discoverable without configuration. Test commands must derive their own database and port settings.
+- Run the local database servers only from their Compose files, with `mise run //apps/web:db:up`. Never start a PostgreSQL server of your own in their place, such as an embedded or Homebrew one. The tests would run against a build other than the pinned image, and its data would outlive a reset. If Docker isn't running or a server's port is held, report it instead of working around it.
 
 ## Site design
 
