@@ -1,7 +1,9 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import type { UserId } from "@/ids.ts";
+import { noteAddedDay } from "@/visits/added-days.ts";
 import { reportVisit } from "@/visits/visit-report.ts";
 
 // Mounted only in the signed-in header, keyed by account. A visible page
@@ -9,11 +11,11 @@ import { reportVisit } from "@/visits/visit-report.ts";
 // is no timer: leaving an idle page open cannot manufacture visiting days.
 // The date here only suppresses duplicate traffic; the server dates and
 // deduplicates every report. Failed reports can retry on the next event.
-// The report leaves the page free to hydrate while it waits. A report that
-// adds a date refreshes the page, so a total on it counts today.
-function SignedInVisits(): null {
+// The report leaves the page free to hydrate while it waits. A date a
+// report adds is noted for the page, so a total on it counts today
+// (added-days.ts); the page is not fetched again.
+function SignedInVisits({ account }: { readonly account: UserId }): null {
   const pathname = usePathname();
-  const router = useRouter();
   const reportedRef = useRef<string | undefined>(undefined);
   const pendingRef = useRef(false);
 
@@ -36,12 +38,12 @@ function SignedInVisits(): null {
       }
       pendingRef.current = true;
       try {
-        const result = await reportVisit();
-        if (result !== "unrecorded") {
+        const answer = await reportVisit();
+        if (answer.outcome !== "unrecorded") {
           reportedRef.current = date;
         }
-        if (result === "added") {
-          router.refresh();
+        if (answer.outcome === "added") {
+          noteAddedDay(account, answer.day);
         }
       } finally {
         pendingRef.current = false;
@@ -63,7 +65,7 @@ function SignedInVisits(): null {
       window.removeEventListener("focus", visit);
       window.removeEventListener("pageshow", visit);
     };
-  }, [pathname, router]);
+  }, [account, pathname]);
 
   return null;
 }

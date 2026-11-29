@@ -1,4 +1,4 @@
-import { count, eq, min, sql } from "drizzle-orm";
+import { count, eq, max, min, sql } from "drizzle-orm";
 import { signedInDayOwnedBy } from "@/accounts/owner-scope.ts";
 import { getDb } from "@/db/client.ts";
 import { expireReads, keepRead } from "@/db/read-cache.ts";
@@ -7,9 +7,16 @@ import { users } from "@/db/tables/users.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import type { UserId } from "@/ids.ts";
 
+// An account's distinct signed-in dates: how many, the first and the latest.
 interface SignedInDays {
   readonly total: number;
   readonly trackedSince: string | null;
+  readonly lastDay: string | null;
+}
+
+// The UTC date a visit at now counts on, as YYYY-MM-DD.
+function signedInDate(now: Date): string {
+  return now.toISOString().slice(0, 10);
 }
 
 // Records only owner's server-dated visit. The unique account/date index makes
@@ -25,9 +32,7 @@ async function recordSignedInDay(owner: UserId, now: Date): Promise<boolean> {
         db
           .select({
             userId: users.id,
-            visitedOn: sql<string>`${now.toISOString().slice(0, 10)}::date`.as(
-              "visited_on",
-            ),
+            visitedOn: sql<string>`${signedInDate(now)}::date`.as("visited_on"),
           })
           .from(users)
           .where(eq(users.id, owner))
@@ -46,18 +51,23 @@ async function recordSignedInDay(owner: UserId, now: Date): Promise<boolean> {
   return added;
 }
 
-// Reads owner's total and first tracked date without recording a visit.
+// Reads owner's total, first tracked date and latest date without recording
+// a visit.
 async function readSignedInDays(owner: UserId): Promise<SignedInDays> {
   "use cache";
   keepRead(owner, []);
   return await withAppErrors("read signed-in days", async () => {
     const [row] = await getDb()
-      .select({ total: count(), trackedSince: min(signedInDays.visitedOn) })
+      .select({
+        total: count(),
+        trackedSince: min(signedInDays.visitedOn),
+        lastDay: max(signedInDays.visitedOn),
+      })
       .from(signedInDays)
       .where(signedInDayOwnedBy(owner));
-    return row ?? { total: 0, trackedSince: null };
+    return row ?? { total: 0, trackedSince: null, lastDay: null };
   });
 }
 
 export type { SignedInDays };
-export { readSignedInDays, recordSignedInDay };
+export { readSignedInDays, recordSignedInDay, signedInDate };
