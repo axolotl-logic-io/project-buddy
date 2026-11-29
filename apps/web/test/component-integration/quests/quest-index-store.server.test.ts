@@ -7,7 +7,10 @@ import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import type { ListId } from "@/lists/list.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
-import { readListItems, writeListContents } from "@/lists/list-item-store.ts";
+import {
+  readListItemsNow,
+  writeListContents,
+} from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { finderQuests } from "@/quests/quest-finder-entries.ts";
 import { readLife, readQuestEntries } from "@/quests/quest-index-store.ts";
@@ -53,7 +56,7 @@ async function addTask(
 ): Promise<ListItem> {
   const tasks = { id: await tasksOf(user, quest) };
   await writeListContents(user.id, quest.id, tasks.id, { kind: "add", text });
-  const added = (await readListItems(user.id, quest.id, tasks.id)).find(
+  const added = (await readListItemsNow(user.id, quest.id, tasks.id)).find(
     (item) => item.text === text,
   );
   if (added === undefined) {

@@ -26,7 +26,6 @@ import {
   zoteroNoteWrites,
 } from "../../support/zotero/fake-zotero-kit.ts";
 import { addInvitee, addMember } from "../quests/quest-members-test-kit.ts";
-import type { SendEmail } from "../test-database/sign-in-link-test-kit.ts";
 import {
   bookBib,
   connectZotero,
@@ -36,8 +35,6 @@ import {
   zoteroQuest,
 } from "./zotero-test-kit.ts";
 
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const TWO_BOOKS = [

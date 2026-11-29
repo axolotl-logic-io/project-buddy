@@ -8,17 +8,15 @@
 // each test still exercises concurrent submissions explicitly.
 
 import { like } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   countSignInLinkRequest,
   endRateLimitWindowsFor,
 } from "@/accounts/rate-limits.ts";
 import { getDb } from "@/db/client.ts";
 import { rateLimits } from "@/db/tables/rate-limits.ts";
-import { sendEmail } from "@/email/send-email.ts";
 import { readSessionSecret } from "@/env.ts";
 
-vi.mock("@/email/send-email.ts", () => ({ sendEmail: vi.fn() }));
 vi.mock("next/headers", async () => {
   const { sessionCookies } = await import(
     "../test-database/session-test-kit.ts"
@@ -84,9 +82,6 @@ function minutesLater(start: Date, minutes: number): Date {
   return new Date(start.getTime() + minutes * MS_PER_MINUTE);
 }
 
-beforeEach(() => {
-  vi.mocked(sendEmail).mockReset().mockResolvedValue();
-});
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
