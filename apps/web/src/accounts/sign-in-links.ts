@@ -26,6 +26,7 @@ import { signInLinks, users } from "@/db/tables/users.ts";
 import { EmailFailure, type EmailProblem } from "@/email/email-failure.ts";
 import { sendEmail } from "@/email/send-email.ts";
 import { signInLinkEmail } from "@/email/sign-in-link-email.ts";
+import { withholdEmail } from "@/email/withheld-email.ts";
 import { AppError } from "@/errors/app-error.ts";
 import { logEmailFailure } from "@/errors/error-log.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
@@ -136,16 +137,19 @@ async function emailSignInLink(
 
 // Takes a request for a sign-in link. The request counts against the rate
 // limits now, so a storage failure throws its AppError for the form to
-// show. Within the limits, the link is made and emailed after the response
-// is sent, so the response takes as long whether or not the address has an
-// account, and reveals neither that nor the limits.
+// show. After the response is sent, the link is made and emailed if the
+// request is within the limits, or the email is withheld if not, so the
+// response takes as long whether or not the address has an account, and
+// reveals neither that nor the limits.
 async function requestSignInLink(request: SignInLinkRequest): Promise<void> {
+  const address = normalizeEmail(request.email);
   const withinLimits = await countSignInLinkRequest(
-    normalizeEmail(request.email),
+    address,
     clientKeyFromHeaders(request.requestHeaders),
     new Date(),
   );
   if (!withinLimits) {
+    after(() => withholdEmail(address));
     return;
   }
   const origin = linkOrigin(request.requestHeaders);

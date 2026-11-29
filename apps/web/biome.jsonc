@@ -428,12 +428,17 @@
     },
 
     // The tests' email transport writes each email to a file, and the tests
-    // read them: src/email/outbox.ts and test/support/email/outbox-files.ts,
-    // the smallest platform boundary for that file access, use
-    // node:fs/promises and node:path. Only src/email/send-email.ts imports
-    // the first.
+    // read and watch them: src/email/outbox.ts and
+    // test/support/email/outbox-files.ts, the smallest platform boundary for
+    // that file access, use Node's file system, and the reader's test makes
+    // a real outbox folder. Only src/email/send-email.ts and
+    // src/email/withheld-email.ts write through the first.
     {
-      "includes": ["src/email/outbox.ts", "test/support/email/outbox-files.ts"],
+      "includes": [
+        "src/email/outbox.ts",
+        "test/support/email/outbox-files.ts",
+        "test/component-integration/support/email/outbox-files.test.ts"
+      ],
       "linter": {
         "rules": {
           "correctness": {
