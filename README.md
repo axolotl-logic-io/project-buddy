@@ -24,6 +24,12 @@ mise run lint
 mise run test
 ```
 
+`mise run lint` checks workflows with actionlint and zizmor, shell scripts with
+ShellCheck, and repository and app code with Biome and TypeScript. It audits
+the npm lockfile and checks whether the site's tables need a migration. To
+generate one, run `mise run //apps/web:db:generate` and include its output in
+the PR. GitHub also reviews dependency changes against the PR base.
+
 `mise run test` runs the full suite: the fast checks, the server tests, the Vitest browser tests and the Playwright tests, in parallel. The database tests need the database servers that `mise run setup` starts (`mise run //apps/web:db:up` starts them again); each suite makes its own [test database](docs/project-practices.md#site-tests).
 
 If a stage fails, run the rerun commands the summary prints. Run `mise run test` again after fixing the failures. To run only the browser and Playwright suites, use `mise run test:e2e`.

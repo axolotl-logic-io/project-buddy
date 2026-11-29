@@ -98,10 +98,14 @@ describe("release configuration", () => {
     expect(stages).toEqual(["build", "smoke"]);
   });
 
-  test("only grant repository read and issue write permissions", () => {
+  test("only deployment jobs have repository read and issue write permissions", () => {
     const permissions = { contents: "read", issues: "write" };
-    expect(at(release, "permissions")).toEqual(permissions);
-    expect(at(integration, "permissions")).toEqual(permissions);
+    expect(textAt(release, "permissions")).toBe("{}");
+    expect(textAt(integration, "permissions")).toBe("{}");
+    expect(at(release, "jobs", "release", "permissions")).toEqual(permissions);
+    expect(at(integration, "jobs", "preview", "permissions")).toEqual(
+      permissions,
+    );
   });
 
   // With no npm scripts and no build command, Vercel builds with plain
