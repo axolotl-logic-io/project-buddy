@@ -16,15 +16,17 @@ concurrency:
   group: production-release
   cancel-in-progress: false
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
   release:
+    name: release
+    permissions:
+      contents: read
+      issues: write # Report release failures.
     runs-on: ubuntu-latest
     # Keep this above the sum of the step limits below plus setup and
     # the report, so a slow step fails on its own limit and the failure
@@ -44,13 +46,14 @@ jobs:
         working-directory: apps/web
     steps:
       # Pin the build and report to the push that started this release.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
           # The maintenance gate checks that the candidate includes the live commit.
           fetch-depth: 0
 
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
       # Installs the Vercel CLI that apps/web/package.json pins, and
       # drizzle-kit, for every workspace from the root package-lock.json.

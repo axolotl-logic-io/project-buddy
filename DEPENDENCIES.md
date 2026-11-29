@@ -1,9 +1,10 @@
 # Dependency security overrides
 
-Run `npm ci` at the root to install the workspace lockfile, then `npm audit`.
-Audit the complete tree, including development tools: the Vercel CLI runs the
-preview and production builds. `npm audit` must report 0 vulnerabilities at
-every severity.
+Run `mise run lint:dependencies` to audit the workspace lockfile. `mise run
+lint` also runs this audit. It includes development tools because the Vercel
+CLI runs the preview and production builds. The audit requires zero
+vulnerabilities at every severity. GitHub Dependency Review separately checks
+dependencies introduced by a pull request.
 
 ## Vercel CLI
 

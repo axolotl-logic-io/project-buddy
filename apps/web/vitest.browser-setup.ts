@@ -103,8 +103,8 @@ vi.mock("@/quests/membership-store.ts", () => ({
 
 // Signed-in pages report visible visits, so a test that renders one supplies
 // the answer.
-vi.mock("@/visits/record-visit-action.ts", () => ({
-  recordVisitAction: vi.fn(unmocked("recordVisitAction")),
+vi.mock("@/visits/visit-report.ts", () => ({
+  reportVisit: vi.fn(unmocked("reportVisit")),
 }));
 
 vi.mock("@/lists/list-store.ts", () => ({
