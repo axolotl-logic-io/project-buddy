@@ -5,6 +5,8 @@
 # - test: `mise run test`, every test in every app: React Doctor, the
 #   script, repository and server tests, the Vitest browser tests (Chromium
 #   and WebKit), and the Playwright tests against a production build.
+# - migration-upgrade: on PRs that change migrations, test Release's
+#   migration command against records seeded at the PR base.
 #
 # It needs no secrets and reaches no outside service but the package, image
 # and browser downloads. The test job starts the test database server from
@@ -96,3 +98,43 @@ jobs:
             apps/web/test-results/
             !apps/web/test-results/email-outbox/
           retention-days: 14
+
+  migration-upgrade:
+    name: migration-upgrade
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MIGRATION_BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The PR merge checkout and both parents, including the base SHA.
+          fetch-depth: 2
+
+      - name: Detect migration changes
+        id: migrations
+        run: |
+          git diff --name-only "$MIGRATION_BASE" HEAD -- apps/web/drizzle/ > "$RUNNER_TEMP/migration-changes"
+          if [ -s "$RUNNER_TEMP/migration-changes" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: jdx/mise-action@v5
+        if: steps.migrations.outputs.changed == 'true'
+
+      - uses: actions/cache@v5
+        if: steps.migrations.outputs.changed == 'true'
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci --no-audit --no-fund
+        if: steps.migrations.outputs.changed == 'true'
+
+      - run: docker compose --file compose.test-db.yml up --detach --wait
+        if: steps.migrations.outputs.changed == 'true'
+        working-directory: apps/web
+
+      - run: mise run //apps/web:test:migration-upgrade
+        if: steps.migrations.outputs.changed == 'true'
