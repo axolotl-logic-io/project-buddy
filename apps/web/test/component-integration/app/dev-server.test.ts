@@ -14,9 +14,11 @@ import { HTTP_STATUS } from "../../../src/http-status.ts";
 
 const START_TIMEOUT_MS = 20_000;
 const REQUEST_TIMEOUT_MS = 20_000;
+const REQUEST_COUNT = 3;
 // Copying the site and stopping the server.
 const SETUP_TIMEOUT_MS = 10_000;
-const NEXT_ADDRESS = /http:\/\/localhost:(?<port>\d+)/u;
+const NEXT_ADDRESS =
+  /http:\/\/(?<hostname>localhost|127\.0\.0\.1):(?<port>\d+)/u;
 // What Next reads to start: the route tree, the config with the modules it
 // imports and loads, and the public files. A link in src would be copied as
 // a link, as the checkout has it.
@@ -46,9 +48,10 @@ async function awaitEvent<T>(event: Promise<T>, name: string): Promise<T> {
   }
 }
 
-test("the development server serves public files and complete pages without a file change", {
-  timeout: START_TIMEOUT_MS + 2 * REQUEST_TIMEOUT_MS + SETUP_TIMEOUT_MS,
-}, async () => {
+async function withDevelopmentServer(
+  hostname: string,
+  exercise: (origin: string) => Promise<void>,
+): Promise<void> {
   const testOutput = join(web, "../..", "test-results");
   await mkdir(testOutput, { recursive: true });
   const project = await mkdtemp(join(testOutput, "next-dev-"));
@@ -64,8 +67,7 @@ test("the development server serves public files and complete pages without a fi
     ]);
     const site = spawn(
       process.execPath,
-      // Next normalizes loopback IPs to localhost in middleware rewrites.
-      [next, "dev", "--hostname", "localhost", "--port", "0"],
+      [next, "dev", "--hostname", hostname, "--port", "0"],
       {
         cwd: project,
         env: {
@@ -81,17 +83,43 @@ test("the development server serves public files and complete pages without a fi
     const output = createInterface({ input: site.stdout });
     const listening = Promise.withResolvers<string>();
     output.on("line", (line): void => {
-      const { port } = NEXT_ADDRESS.exec(line)?.groups ?? {};
-      if (port !== undefined) {
-        listening.resolve(`http://localhost:${port}`);
+      const { hostname: reportedHostname, port } =
+        NEXT_ADDRESS.exec(line)?.groups ?? {};
+      if (reportedHostname === hostname && port !== undefined) {
+        listening.resolve(`http://${hostname}:${port}`);
       }
     });
     try {
       const origin = await awaitEvent(listening.promise, "Next.js to listen");
+      await exercise(origin);
+    } finally {
+      output.close();
+      site.kill();
+      await exited;
+    }
+  } finally {
+    await rm(project, { recursive: true, force: true });
+  }
+}
+
+test.each(["localhost", "127.0.0.1"])(
+  "the development server on %s serves public files and complete pages without a file change",
+  {
+    timeout:
+      START_TIMEOUT_MS + REQUEST_COUNT * REQUEST_TIMEOUT_MS + SETUP_TIMEOUT_MS,
+  },
+  async (hostname) => {
+    await withDevelopmentServer(hostname, async (origin): Promise<void> => {
       const response = await fetch(`${origin}${PUBLIC_FILE}`, {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       expect(response.ok).toBe(true);
+      const direct = await fetch(`${origin}/document/login`, {
+        headers: { cookie: "pb-complete-page=true" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      expect(direct.status).toBe(HTTP_STATUS.notFound);
       const login = await fetch(`${origin}/login`, {
         headers: { cookie: "pb-complete-page=true; theme=parchment.dark" },
         redirect: "manual",
@@ -101,12 +129,6 @@ test("the development server serves public files and complete pages without a fi
       const html = await login.text();
       expect(html).toMatch(DARK_DOCUMENT);
       expect(html).toContain(">Email me a link</button>");
-    } finally {
-      output.close();
-      site.kill();
-      await exited;
-    }
-  } finally {
-    await rm(project, { recursive: true, force: true });
-  }
-});
+    });
+  },
+);
