@@ -397,16 +397,13 @@
       }
     },
 
-    // The browser projects' provider launches the browsers with this
-    // process's environment, read through Node's process module, and the
-    // variable that has WebKit paint on the CPU (#1263).
+    // The browsers' launch environment names the variable that has WebKit
+    // paint on the CPU (#1263).
     {
-      "includes": ["vitest.browser-provider.mts"],
+      "includes": ["scripts/test-env/webkit-cpu-rendering.mts"],
       "linter": {
         "rules": {
-          "correctness": { "noNodejsModules": "off" },
           "style": {
-            "noProcessEnv": "off",
             "useNamingConvention": {
               "level": "error",
               "options": {
