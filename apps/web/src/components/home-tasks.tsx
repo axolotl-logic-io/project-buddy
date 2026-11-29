@@ -67,6 +67,10 @@ function withTask(
   if (entry === undefined) {
     return quests.toSpliced(questAt, 0, { quest, tasks: [task] });
   }
+  // Saved Home data can already include the task while Undo is pending.
+  if (entry.tasks.some((each) => each.id === task.id)) {
+    return quests;
+  }
   return quests.map((each) => {
     if (each !== entry) {
       return each;

@@ -1,10 +1,6 @@
 // Making, migrating, listing and dropping the local databases that
 // database-names.ts names. Each database made here records its owner in its
 // Postgres comment, so a prune can tell which ones a deleted branch left.
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 import { z } from "zod";
 import {
@@ -13,11 +9,8 @@ import {
   isLocalDatabaseName,
   type LocalDatabase,
 } from "./database-names.ts";
+import { applyMigrations } from "./migrations.ts";
 
-const MIGRATIONS_FOLDER = join(
-  resolve(dirname(fileURLToPath(import.meta.url)), "../.."),
-  "drizzle",
-);
 // The database a client connects to while it makes or drops another.
 const MAINTENANCE_DATABASE = "postgres";
 // Bound an unavailable server or a stuck statement.
@@ -88,14 +81,7 @@ async function databaseExists(database: LocalDatabase): Promise<boolean> {
 // Applies the checkout's migrations that the database doesn't have yet.
 async function migrateDatabase(database: LocalDatabase): Promise<void> {
   checkedName(database);
-  const pool = new pg.Pool({ connectionString: database.url, max: 1 });
-  try {
-    await migrate(drizzle({ client: pool }), {
-      migrationsFolder: MIGRATIONS_FOLDER,
-    });
-  } finally {
-    await pool.end();
-  }
+  await applyMigrations(database.url);
 }
 
 // Drops the database if it exists, closing its connections. Dropping one
@@ -109,7 +95,10 @@ async function dropDatabase(database: LocalDatabase): Promise<void> {
 
 // Drops the database if it exists and makes it afresh for this checkout,
 // with the checkout's migrations and no rows.
-async function resetDatabase(database: LocalDatabase): Promise<void> {
+async function resetDatabase(
+  database: LocalDatabase,
+  migrationsFolder?: string,
+): Promise<void> {
   const name = checkedName(database);
   const owner = JSON.stringify(checkoutOwner());
   await onServer(database, async (client) => {
@@ -119,7 +108,7 @@ async function resetDatabase(database: LocalDatabase): Promise<void> {
       `COMMENT ON DATABASE ${name} IS ${client.escapeLiteral(owner)}`,
     );
   });
-  await migrateDatabase(database);
+  await applyMigrations(database.url, migrationsFolder);
 }
 
 // The databases database-names.ts names on database's server, from any
