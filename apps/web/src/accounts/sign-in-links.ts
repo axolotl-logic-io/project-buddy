@@ -16,6 +16,7 @@ import { countSignInLinkRequest } from "@/accounts/rate-limits.ts";
 import { sendSignUpLink } from "@/accounts/sign-up-links.ts";
 import {
   findUserByEmail,
+  lockAccountForWrite,
   normalizeEmail,
   type User,
 } from "@/accounts/users-store.ts";
@@ -26,6 +27,7 @@ import { signInLinks, users } from "@/db/tables/users.ts";
 import { EmailFailure, type EmailProblem } from "@/email/email-failure.ts";
 import { sendEmail } from "@/email/send-email.ts";
 import { signInLinkEmail } from "@/email/sign-in-link-email.ts";
+import { withholdEmail } from "@/email/withheld-email.ts";
 import { AppError } from "@/errors/app-error.ts";
 import { logEmailFailure } from "@/errors/error-log.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
@@ -44,27 +46,30 @@ interface SignInLinkRequest {
 
 // A new link for the user, saved as its token's hash, which works until
 // SIGN_IN_LINK_LIFETIME_MINUTES from now. The user's expired links are
-// deleted with it. Returns the token and its hash.
+// deleted with it. Returns the token and its hash if the account still exists.
 async function createSignInLink(
   userId: SessionUser["id"],
   now: Date,
-): Promise<{ token: string; tokenHash: string }> {
+): Promise<{ token: string; tokenHash: string } | undefined> {
   const token = newToken();
   const tokenHash = await hashToken(token);
   const expiresAt = new Date(
     now.getTime() + SIGN_IN_LINK_LIFETIME_MINUTES * MS_PER_MINUTE,
   );
-  await withAppErrors("createSignInLink", () =>
+  return withAppErrors("createSignInLink", () =>
     inTransaction(async (tx) => {
+      if (!(await lockAccountForWrite(tx, userId))) {
+        return;
+      }
       await tx
         .delete(signInLinks)
         .where(
           and(eq(signInLinks.userId, userId), lte(signInLinks.expiresAt, now)),
         );
       await tx.insert(signInLinks).values({ tokenHash, userId, expiresAt });
+      return { token, tokenHash };
     }),
   );
-  return { token, tokenHash };
 }
 
 // What to log an unsent email as: the email's own problem, or, when the
@@ -79,40 +84,28 @@ function unsentProblem(error: unknown): EmailProblem {
   return "our-bug";
 }
 
-// A new sign-in link for the user, at origin, with its token's hash. With a
-// destination, a local path (LOCAL_PATH), continuing signs her in and opens
-// it instead of the home page.
-async function newSignInLinkUrl(
-  user: SessionUser["id"],
-  origin: string,
-  destination?: string | undefined,
-): Promise<{ url: URL; tokenHash: string }> {
-  const { token, tokenHash } = await createSignInLink(user, new Date());
-  const url = new URL(SIGN_IN_LINK_PATH, origin);
-  url.searchParams.set("token", token);
-  if (destination !== undefined) {
-    url.searchParams.set(SIGN_IN_DESTINATION_PARAMETER, destination);
-  }
-  return { url, tokenHash };
-}
-
-// Sends a normal, reusable sign-in link, which opens destination once
-// continued, if given, reporting delivery failures to the caller.
+// Sends a reusable sign-in link if the account still exists. Continuing
+// from the link opens destination, a local path, when given.
 async function sendSignInLink(
   user: User,
   origin: string,
   destination: string | undefined,
 ): Promise<void> {
-  const { url, tokenHash } = await newSignInLinkUrl(
-    user.id,
-    origin,
-    destination,
-  );
+  const link = await createSignInLink(user.id, new Date());
+  if (link === undefined) {
+    await withholdEmail(user.email);
+    return;
+  }
+  const url = new URL(SIGN_IN_LINK_PATH, origin);
+  url.searchParams.set("token", link.token);
+  if (destination !== undefined) {
+    url.searchParams.set(SIGN_IN_DESTINATION_PARAMETER, destination);
+  }
   await sendEmail(
     signInLinkEmail({
       to: user.email,
       url: url.href,
-      idempotencyKey: `login-link/${tokenHash}`,
+      idempotencyKey: `login-link/${link.tokenHash}`,
     }),
   );
 }
@@ -136,16 +129,19 @@ async function emailSignInLink(
 
 // Takes a request for a sign-in link. The request counts against the rate
 // limits now, so a storage failure throws its AppError for the form to
-// show. Within the limits, the link is made and emailed after the response
-// is sent, so the response takes as long whether or not the address has an
-// account, and reveals neither that nor the limits.
+// show. After the response is sent, the link is made and emailed if the
+// request is within the limits, or the email is withheld if not, so the
+// response takes as long whether or not the address has an account, and
+// reveals neither that nor the limits.
 async function requestSignInLink(request: SignInLinkRequest): Promise<void> {
+  const address = normalizeEmail(request.email);
   const withinLimits = await countSignInLinkRequest(
-    normalizeEmail(request.email),
+    address,
     clientKeyFromHeaders(request.requestHeaders),
     new Date(),
   );
   if (!withinLimits) {
+    after(() => withholdEmail(address));
     return;
   }
   const origin = linkOrigin(request.requestHeaders);

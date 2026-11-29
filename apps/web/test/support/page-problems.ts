@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, ConsoleMessage, Page } from "@playwright/test";
 
 // What a document tells the runner about itself.
 type DocumentMark = "started" | "leaving";
@@ -18,7 +18,24 @@ function markDocument(): void {
   });
 }
 
-// Records each error page logs to its console or throws uncaught, except
+// WebKit on Linux logs this error itself, from no script, for the quest
+// page's viewport. Chrome on Android resizes the page for the on-screen
+// keyboard by that key; WebKit ignores the key, which harms nothing.
+const WEBKIT_IGNORED_VIEWPORT_KEY =
+  'Viewport argument key "interactive-widget" not recognized and ignored.';
+
+// Whether WebKit logged that it ignores interactive-widget. A script's
+// console call always passes arguments; WebKit's own message has none.
+function isWebKitViewportNotice(page: Page, message: ConsoleMessage): boolean {
+  return (
+    page.context().browser()?.browserType().name() === "webkit" &&
+    message.text() === WEBKIT_IGNORED_VIEWPORT_KEY &&
+    message.args().length === 0
+  );
+}
+
+// Records each error page logs to its console, with where it was logged, or
+// throws uncaught, with its stack, so a failure names its source, except
 // from a document the browser is leaving. WebKit cancels that document's
 // requests and rejects them inside it, where the user sees nothing:
 // Next.js's prefetches, or a Server Action that sends Next.js's router to
@@ -30,12 +47,18 @@ function watchForProblems(
 ): void {
   page.on("pageerror", (error) => {
     if (!leaving.has(page)) {
-      problems.push(`${page.url()} threw: ${error.message}`);
+      problems.push(`${page.url()} threw: ${error.stack ?? error.message}`);
     }
   });
   page.on("console", (message) => {
+    if (isWebKitViewportNotice(page, message)) {
+      return;
+    }
     if (message.type() === "error" && !leaving.has(page)) {
-      problems.push(`${page.url()} logged: ${message.text()}`);
+      const { url, lineNumber, columnNumber } = message.location();
+      problems.push(
+        `${page.url()} logged: ${message.text()}\n    at ${url}:${lineNumber}:${columnNumber}`,
+      );
     }
   });
 }

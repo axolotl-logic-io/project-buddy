@@ -25,6 +25,20 @@ Browser and system tests of product flows must verify an outcome the user can ob
 
 For example, a mock can return a refusal so the test can verify that Quick Add restores the draft. Clicking Sign out and checking that an action was called adds no evidence beyond a system test that verifies the session ended. A visit reporting test can check how often the browser reports when duplicate requests are the regression it protects against.
 
+### Mock setup
+
+Vitest resets every mock to the implementation it was made with before each test (`apps/web/vitest.mock-isolation.mts`). So set up each answer a test relies on in the test or its `beforeEach`, never at the top of the file or in `beforeAll`. In the browser tests, the default of every Server Action throws `Mock <name> in this test`, so a test that reaches an action supplies its answer.
+
+To wait for a mocked action, hold its next call with `holdAction` (`test/support/hold-action-test-kit.ts`). Await its `called` promise for the call's arguments, then give the reply with `answer`. Don't poll a mock's calls with `expect.poll` or `vi.waitFor`.
+
+To draw random inputs, use `seededRandom` (`test/component/seeded-random-test-kit.ts`). A failing test names its seed, which draws the same numbers again.
+
+### Quick Add and server email pilot
+
+Exercise the real behavior that owns the contract. Supply controlled inputs, clocks, and local service substitutes at its boundaries. Render Quick Add with controlled replies to check pending feedback, success, draft recovery, and focus. Use the built site to check that the Server Action saves the list item in the intended list.
+
+For the server email cases, let the real email code deliver to the test outbox. Read the delivered message or check that the outbox received none for the request. Cause a failure at the transport boundary when the test covers recovery.
+
 ## Audit checklist
 
 1. Identify the use case or regression and the observable outcome. Assign the primary category to each product test, including parameterized cases.

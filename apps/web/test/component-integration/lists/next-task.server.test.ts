@@ -3,7 +3,7 @@
 
 import { expect, test } from "vitest";
 import {
-  readListItems,
+  readListItemsNow,
   readNextTasks,
   writeListContents,
 } from "@/lists/list-item-store.ts";
@@ -39,7 +39,7 @@ test("use_case_ask_whats_next", async () => {
     kind: "add",
     text: "In the first list",
   });
-  const [firstTask] = await readListItems(user.id, quest.id, first.id);
+  const [firstTask] = await readListItemsNow(user.id, quest.id, first.id);
   if (firstTask === undefined) {
     throw new Error("The task was not saved");
   }

@@ -9,7 +9,7 @@ import type { User } from "@/accounts/users-store.ts";
 import { AppError } from "@/errors/app-error.ts";
 import { newPerformanceId, type PerformanceId } from "@/ids.ts";
 import { listItemLimit } from "@/lists/list.ts";
-import { readListItems } from "@/lists/list-item-store.ts";
+import { readListItemsNow } from "@/lists/list-item-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import {
   sendMessageAction,
@@ -90,7 +90,7 @@ async function listItemTexts({
   quest,
   list,
 }: Performing): Promise<string[]> {
-  const listItems = await readListItems(user.id, quest.id, list.id);
+  const listItems = await readListItemsNow(user.id, quest.id, list.id);
   return listItems.map(({ text }) => text);
 }
 
@@ -101,9 +101,9 @@ test("use_case_send_message", async () => {
 
   expect(await sendMessageAction(sent)).toBeUndefined();
 
-  expect(await readListItems(user.id, setup.quest.id, list.id)).toMatchObject([
-    { text: sent.text },
-  ]);
+  expect(
+    await readListItemsNow(user.id, setup.quest.id, list.id),
+  ).toMatchObject([{ text: sent.text }]);
   const [entry] = await readPerformanceMessages(user.id, performance.id);
   expect(entry).toMatchObject({ id: sent.id, text: sent.text, added: 1 });
   expect(performance.rite.replies).toContain(entry?.reply);
@@ -161,7 +161,7 @@ test("use_case_performance_required", async () => {
 
   const lists = await readLists(user.id, quest.id);
   const contents = await Promise.all(
-    lists.map(({ id }) => readListItems(user.id, quest.id, id)),
+    lists.map(({ id }) => readListItemsNow(user.id, quest.id, id)),
   );
   expect(contents.flat()).toEqual([]);
   expect(await listPerformances(user.id, quest.id)).toEqual([]);

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
 import { requestSignInLink } from "@/accounts/sign-in-links.ts";
 import { findUserByEmail } from "@/accounts/users-store.ts";
@@ -7,16 +7,14 @@ import { continueSignInAction } from "@/app/(stream)/(site)/login/link/actions.t
 import { currentUser } from "@/auth/current-user.ts";
 import { getDb } from "@/db/client.ts";
 import { signInLinks } from "@/db/tables/users.ts";
-import type { EmailMessage } from "@/email/email-message.ts";
 import { HOME_PATH } from "@/routes.ts";
-import { afterTasksDone } from "../test-database/after-test-kit.ts";
 import { expectRedirect } from "../test-database/navigation-test-kit.ts";
 
-const sent = vi.hoisted(() => ({
-  sendEmail: vi.fn<(message: EmailMessage) => Promise<void>>(),
-}));
-vi.mock("@/email/send-email.ts", () => sent);
-const SIGN_IN_LINK = /https?:\/\/\S+\/login\/link\?token=[\w-]+/u;
+import {
+  emailLinkToken,
+  emailSentTo,
+} from "../test-database/sign-in-link-test-kit.ts";
+
 const ADMIN_EMAIL = "me@modestprogress.com";
 const CLIENT = "initial-admin-test";
 
@@ -25,18 +23,16 @@ test("the initial admin must prove ownership by normal emailed-link confirmation
   expect(admin?.role).toBe("admin");
   expect(await currentUser()).toBeUndefined();
   try {
-    await requestSignInLink({
-      email: ` ${ADMIN_EMAIL.toUpperCase()} `,
-      requestHeaders: new Headers({
-        origin: "http://localhost:3494",
-        "x-forwarded-for": CLIENT,
+    const message = await emailSentTo(ADMIN_EMAIL, () =>
+      requestSignInLink({
+        email: ` ${ADMIN_EMAIL.toUpperCase()} `,
+        requestHeaders: new Headers({
+          origin: "http://localhost:3494",
+          "x-forwarded-for": CLIENT,
+        }),
       }),
-    });
-    await afterTasksDone();
-    const [message] = sent.sendEmail.mock.lastCall ?? [];
-    expect(message?.to).toBe(ADMIN_EMAIL);
-    const [url = ""] = SIGN_IN_LINK.exec(message?.text ?? "") ?? [];
-    const token = new URL(url).searchParams.get("token") ?? "";
+    );
+    const token = emailLinkToken(message);
     expect(await currentUser()).toBeUndefined();
     const data = new FormData();
     data.set("token", token);

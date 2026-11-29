@@ -27,6 +27,18 @@ async function testSessionCookie(
   };
 }
 
+// Signs the page's browser in as account, without opening a page.
+export async function addSession(
+  page: Page,
+  account: SessionUser,
+): Promise<void> {
+  const { baseURL } = test.info().project.use;
+  if (baseURL === undefined) {
+    throw new Error("Signing in needs the config's baseURL");
+  }
+  await page.context().addCookies([await testSessionCookie(account, baseURL)]);
+}
+
 // Signs the page's browser in as account, and opens path, Home by default,
 // which a signed-in browser stays on. A test that starts on another page
 // passes its path rather than opening Home first: that one page load proves
@@ -36,11 +48,7 @@ export async function logIn(
   account: SessionUser,
   path = HOME_PATH,
 ): Promise<void> {
-  const { baseURL } = test.info().project.use;
-  if (baseURL === undefined) {
-    throw new Error("Signing in needs the config's baseURL");
-  }
-  await page.context().addCookies([await testSessionCookie(account, baseURL)]);
+  await addSession(page, account);
   await page.goto(path);
   await expect(page).toHaveURL(path);
 }

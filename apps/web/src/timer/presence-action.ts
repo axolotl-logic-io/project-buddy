@@ -8,7 +8,7 @@ import { parseTimerScheduleValue } from "@/timer/schedule.ts";
 
 // Reports that the signed-in user follows the schedule the request names,
 // and answers how many other accounts recently did, or that the count is
-// unavailable, as when the request names no schedule or storage fails.
+// unavailable if the schedule is invalid, the account is gone or storage fails.
 // Reporting makes no model request.
 export async function reportTimerPresenceAction(
   request: unknown,
@@ -20,6 +20,9 @@ export async function reportTimerPresenceAction(
   }
   try {
     const others = await reportTimerPresence(user.id, schedule, new Date());
+    if (others === undefined) {
+      return { kind: "unavailable" };
+    }
     return { kind: "count", others };
   } catch (error) {
     if (error instanceof AppError) {
