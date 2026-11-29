@@ -4,12 +4,13 @@
 // change in any of them, including one that adds the first row the read
 // would find, expires it. A read that depends on today is kept until the
 // next midnight of the quests it reads (src/lists/quest-today.ts).
-import { eq, or, type SQL, sql } from "drizzle-orm";
+import { eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { questOpenTo, questPendingFor } from "@/accounts/owner-scope.ts";
 import { getDb } from "@/db/client.ts";
 import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { users } from "@/db/tables/users.ts";
+import { zoteroNotes } from "@/db/tables/zotero.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
 
@@ -82,15 +83,28 @@ async function keepQuestReadToday(user: UserId, quest: QuestId): Promise<void> {
   );
 }
 
-// Expires the reads that show the user's name or their quests' day: their
-// own, and those of every quest open to them or that they are invited to.
+// Expires reads that show the user's name or their quests' day. A reference
+// note can still show the user's name after they leave its quest.
 async function expireAccountReads(user: UserId): Promise<void> {
-  const rows = await withAppErrors("expireAccountReads", () =>
-    getDb()
+  const rows = await withAppErrors("expireAccountReads", () => {
+    const db = getDb();
+    return db
       .select({ id: quests.id })
       .from(quests)
-      .where(or(questOpenTo(user), questPendingFor(user))),
-  );
+      .where(
+        or(
+          questOpenTo(user),
+          questPendingFor(user),
+          inArray(
+            quests.id,
+            db
+              .select({ questId: zoteroNotes.questId })
+              .from(zoteroNotes)
+              .where(eq(zoteroNotes.writtenBy, user)),
+          ),
+        ),
+      );
+  });
   expireReads({
     accounts: [user],
     quests: rows.flatMap(({ id }) => parseQuestId(id) ?? []),

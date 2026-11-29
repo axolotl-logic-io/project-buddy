@@ -60,6 +60,7 @@ import {
   addMember,
   addRemovedMember,
 } from "../quests/quest-members-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 import {
   requestWithSession,
   signIn,
@@ -361,7 +362,14 @@ describe("Zotero Collection list access", () => {
     const where = { questId: quest.questId, listId: quest.listId };
     const emma = referenceBy(await zoteroListOf(owner, quest), "Austen");
 
-    expect(await mark(member, quest, emma.id, true)).toBe("saved");
+    expect(
+      await writeExpiresRead(
+        () => zoteroListOf(owner, quest),
+        async () => {
+          expect(await mark(member, quest, emma.id, true)).toBe("saved");
+        },
+      ),
+    ).toBe(true);
     const seen = await zoteroListOf(owner, quest);
     expect(referenceBy(seen, "Austen").pending).toBe(true);
     expect(
@@ -934,7 +942,7 @@ describe("use_case_recover_zotero_collection_list", () => {
   });
 
   test("disconnecting, another account or a deleted collection make the list unavailable", async () => {
-    const owner = await testUser();
+    const [owner, member] = await Promise.all([testUser(), testUser()]);
     const quest = await zoteroQuest(owner, {
       items: [{ bib: bookBib("Austen, Jane", "Emma") }],
       tag: READ,
@@ -942,9 +950,17 @@ describe("use_case_recover_zotero_collection_list", () => {
     const origin = fakeZoteroOrigin();
     const emma = referenceBy(await zoteroListOf(owner, quest), "Austen");
     await mark(owner, quest, emma.id, true);
+    await addMember(owner, quest.questId, member);
 
-    await disconnectZotero(owner.id);
-    expect((await zoteroListOf(owner, quest)).unavailable).toBe("access-ended");
+    expect(
+      await writeExpiresRead(
+        () => zoteroListOf(member, quest),
+        () => disconnectZotero(owner.id),
+      ),
+    ).toBe(true);
+    expect((await zoteroListOf(member, quest)).unavailable).toBe(
+      "access-ended",
+    );
     expect(await sync(quest)).toBe("access-ended");
 
     await connectZotero(owner, await zoteroAccount(), true);
