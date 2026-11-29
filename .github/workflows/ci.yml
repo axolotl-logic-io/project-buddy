@@ -1,14 +1,14 @@
-# Runs on each PR and on each push to integration. Each job runs the mise
-# task of the same name, so a failure names its stage:
+# Runs on each PR and on each push to integration.
 #
-# - lint: `mise run lint`, Biome and the type check in every app.
+# - lint: `mise run lint`, including workflow and shell checks, the npm
+#   audit, schema drift, Biome and type checks. On PRs, GitHub also reviews
+#   dependency changes between the base and head.
 # - test: `mise run test`, every test in every app: React Doctor, the
 #   script, repository and server tests, the Vitest browser tests (Chromium
 #   and WebKit), and the Playwright tests against a production build.
 #
-# It needs no secrets and reaches no outside service but the package, image
-# and browser downloads. The test job starts the test database server from
-# apps/web/compose.test-db.yml on the runner. Each test suite derives its
+# CI needs no repository secrets. The test job starts the database server
+# from apps/web/compose.test-db.yml. Each test suite derives its
 # own database on it from the branch, with the mock model and the email
 # outbox (apps/web/scripts/test-env/suite-environment.ts), so no job can
 # reach the shared Neon database, Claude or Resend. Nothing here deploys.
@@ -40,12 +40,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - name: Review dependency changes
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          fail-on-scopes: runtime, development, unknown
+          retry-on-snapshot-warnings: true
+          show-openssf-scorecard: false
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Node and the tasks, from the root mise.toml.
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -60,12 +71,14 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Node and the tasks, from the root mise.toml.
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -88,7 +101,7 @@ jobs:
       # The HTML report holds each failed test's trace (playwright.config.ts).
       - name: Upload the Playwright report
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: playwright-report
           path: |

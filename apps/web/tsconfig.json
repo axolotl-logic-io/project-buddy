@@ -40,7 +40,8 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts",
-    "../../scripts/ops/*.ts"
+    "../../scripts/ops/*.ts",
+    "../../scripts/script-usage.mts"
   ],
   "exclude": ["node_modules"]
 }
