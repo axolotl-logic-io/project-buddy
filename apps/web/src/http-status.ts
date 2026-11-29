@@ -3,7 +3,6 @@
 // specs and the tool configs can all use it.
 export const HTTP_STATUS = {
   ok: 200,
-  created: 201,
   noContent: 204,
   seeOther: 303,
   badRequest: 400,

@@ -2,40 +2,42 @@
 // VISIT_REPORT_PATH, a route handler. The page sends it with fetch, outside
 // the App Router's queue of actions and navigations, so the page hydrates
 // while the report is in flight, however long the server takes.
-import { HTTP_STATUS } from "@/http-status.ts";
+//
+// The route answers every report from this site's pages with OK and the
+// outcome, even one it couldn't record: a session that lapsed, or storage
+// that was unavailable, is an expected answer, not an error the browser
+// would log. Only a report from another site is refused.
+import { z } from "zod";
 
 const VISIT_REPORT_PATH = "/api/visits";
 
 // What the server made of a report: it added today's date, the date was
-// known, the session is gone, or the date could not be recorded.
-type VisitOutcome = "added" | "known" | "signed-out" | "unavailable";
+// known, or nothing was recorded and the next event may report again.
+const VISIT_OUTCOME = z.enum(["added", "known", "unrecorded"]);
+type VisitOutcome = z.infer<typeof VISIT_OUTCOME>;
 
-const OUTCOME_STATUS: Readonly<Record<VisitOutcome, number>> = {
-  added: HTTP_STATUS.created,
-  known: HTTP_STATUS.noContent,
-  "signed-out": HTTP_STATUS.unauthorized,
-  unavailable: HTTP_STATUS.serviceUnavailable,
-};
+const ANSWER = z.object({ outcome: VISIT_OUTCOME });
 
 // The route's answer to a report with outcome.
 function visitReportResponse(outcome: VisitOutcome): Response {
-  return new Response(null, { status: OUTCOME_STATUS[outcome] });
+  return Response.json({ outcome });
 }
 
-// Reports a visit from the browser. Answers whether it added today's date,
-// the date was already known, or nothing was recorded, as when the request
-// failed or the session ended. Never throws.
-async function reportVisit(): Promise<"added" | "known" | "unrecorded"> {
+// Reports a visit from the browser and answers its outcome. A failed
+// request or an answer it can't read is unrecorded. Never throws.
+async function reportVisit(): Promise<VisitOutcome> {
   const response = await fetch(VISIT_REPORT_PATH, { method: "POST" }).catch(
     () => undefined,
   );
-  if (response?.status === HTTP_STATUS.created) {
-    return "added";
+  if (response === undefined || !response.ok) {
+    return "unrecorded";
   }
-  if (response?.status === HTTP_STATUS.noContent) {
-    return "known";
+  const raw: unknown = await response.json().catch(() => undefined);
+  const answer = ANSWER.safeParse(raw);
+  if (!answer.success) {
+    return "unrecorded";
   }
-  return "unrecorded";
+  return answer.data.outcome;
 }
 
 export type { VisitOutcome };
