@@ -20,6 +20,14 @@
     {
       "path": "./lint/css-constructs.grit",
       "includes": ["**/apps/web/src/**/*.css"]
+    },
+    // System specs open another browser only through the newDevice fixture.
+    {
+      "path": "./lint/system-test-devices.grit",
+      "includes": [
+        "**/apps/web/test/system/**/*.ts",
+        "!**/apps/web/test/system/fixtures.ts"
+      ]
     }
   ],
   "files": {

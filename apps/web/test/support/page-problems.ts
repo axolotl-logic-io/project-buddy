@@ -34,7 +34,8 @@ function isWebKitViewportNotice(page: Page, message: ConsoleMessage): boolean {
   );
 }
 
-// Records each error page logs to its console or throws uncaught, except
+// Records each error page logs to its console, with where it was logged, or
+// throws uncaught, with its stack, so a failure names its source, except
 // from a document the browser is leaving. WebKit cancels that document's
 // requests and rejects them inside it, where the user sees nothing:
 // Next.js's prefetches, or a Server Action that sends Next.js's router to
@@ -46,7 +47,7 @@ function watchForProblems(
 ): void {
   page.on("pageerror", (error) => {
     if (!leaving.has(page)) {
-      problems.push(`${page.url()} threw: ${error.message}`);
+      problems.push(`${page.url()} threw: ${error.stack ?? error.message}`);
     }
   });
   page.on("console", (message) => {
@@ -54,7 +55,10 @@ function watchForProblems(
       return;
     }
     if (message.type() === "error" && !leaving.has(page)) {
-      problems.push(`${page.url()} logged: ${message.text()}`);
+      const { url, lineNumber, columnNumber } = message.location();
+      problems.push(
+        `${page.url()} logged: ${message.text()}\n    at ${url}:${lineNumber}:${columnNumber}`,
+      );
     }
   });
 }

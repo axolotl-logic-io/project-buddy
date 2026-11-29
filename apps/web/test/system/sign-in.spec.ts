@@ -1,6 +1,6 @@
 // use-cases/accounts.md: signing in by an emailed link, on this device or
 // another, and what happens to a link that is late or used again. Another
-// device is a new browser context, which shares nothing with the test's.
+// device is a browser from newDevice, which shares nothing with the test's.
 
 import { expect } from "@playwright/test";
 import { SESSION_COOKIE_NAME } from "@/auth/session-token.ts";
@@ -27,8 +27,8 @@ import {
 
 test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
   account,
-  browser,
   newAddress,
+  newDevice,
   page,
   testData,
 }) => {
@@ -41,7 +41,7 @@ test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
     expect(email?.from).toBe(emailSender());
   });
 
-  const device = await browser.newContext();
+  const device = await newDevice();
   const phone = await device.newPage();
   const [email] = await emailsTo(account.email);
   const link = signInLinkIn(email);
@@ -69,7 +69,6 @@ test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
       phone.getByRole("link", { name: quest.name, exact: true }),
     ).toBeVisible();
   });
-  await device.close();
 
   await test.step("an address with no account gets the same answer and a sign-up link", async () => {
     await askForSignInLink(page, newAddress);
@@ -124,21 +123,20 @@ test.describe("use_case_sign_in_by_link", () => {
 
 test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
   account,
-  browser,
   context,
+  newDevice,
   page,
 }) => {
   const link = await newSignInLink(page, account.email);
   await continueSignIn(page, link);
 
   await test.step("the same link signs her in on another device", async () => {
-    const device = await browser.newContext();
+    const device = await newDevice();
     const phone = await device.newPage();
 
     await continueSignIn(phone, link);
 
     await expectSignedInFor30Days(device);
-    await device.close();
   });
 
   await test.step("the first browser stays signed in", async () => {
