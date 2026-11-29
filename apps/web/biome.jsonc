@@ -406,8 +406,8 @@
     // The tests' email transport writes each email to a file, and the tests
     // read them: src/email/outbox.ts and test/support/email/outbox-files.ts,
     // the smallest platform boundary for that file access, use
-    // node:fs/promises and node:path. Only src/email/send-email.ts imports
-    // the first.
+    // node:fs/promises and node:path. Only src/email/send-email.ts and
+    // src/email/withheld-email.ts import the first.
     {
       "includes": ["src/email/outbox.ts", "test/support/email/outbox-files.ts"],
       "linter": {

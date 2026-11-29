@@ -1,15 +1,22 @@
-// The emails the site under test sent: with EMAIL_TRANSPORT "outbox"
-// (scripts/test-env/suite-environment.ts), each is a JSON file in EMAIL_OUTBOX_DIR, which
-// src/email/outbox.ts writes, named by its idempotency key. For the
-// end-to-end tests (test/system/outbox.ts) and the server tests. One of the
-// files that may use Node's file system (biome.jsonc).
+// The emails the site under test sent, and the ones it chose not to send:
+// with EMAIL_TRANSPORT "outbox" (scripts/test-env/suite-environment.ts),
+// each is a JSON file in EMAIL_OUTBOX_DIR, which src/email/outbox.ts writes.
+// For the end-to-end tests (test/system/outbox.ts) and the server tests. One
+// of the files that may use Node's file system (biome.jsonc).
 
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { readEmailOutboxDir } from "@/env.ts";
 
+// Each entry's sequence is greater than every earlier entry's from the same
+// process. Each test's addresses are its own, and one process, the system
+// suite's server or a server test's worker, writes every entry to them.
+const SEQUENCE = z.int().positive();
+
 const OUTBOX_EMAIL = z.object({
+  kind: z.literal("email"),
+  sequence: SEQUENCE,
   from: z.string(),
   to: z.string(),
   subject: z.string(),
@@ -18,13 +25,27 @@ const OUTBOX_EMAIL = z.object({
   sentAt: z.iso.datetime(),
 });
 
+// An email the site was asked for and didn't send (src/email/withheld-email.ts).
+const WITHHELD_EMAIL = z.object({
+  kind: z.literal("withheld"),
+  sequence: SEQUENCE,
+  to: z.string(),
+  withheldAt: z.iso.datetime(),
+});
+
+const OUTBOX_ENTRY = z.discriminatedUnion("kind", [
+  OUTBOX_EMAIL,
+  WITHHELD_EMAIL,
+]);
+
 type OutboxEmail = z.infer<typeof OUTBOX_EMAIL>;
+type OutboxEntry = z.infer<typeof OUTBOX_ENTRY>;
 
-// An email's file; any other name is one src/email/outbox.ts is still writing.
-const EMAIL_FILE = /\.json$/u;
+// An entry's file; any other name is one src/email/outbox.ts is still writing.
+const ENTRY_FILE = /\.json$/u;
 
-// Every email in the outbox, or none if the site has sent none yet.
-async function everyEmail(): Promise<OutboxEmail[]> {
+// Every entry in the outbox, or none if the site has written none yet.
+async function everyEntry(): Promise<OutboxEntry[]> {
   const directory = readEmailOutboxDir();
   const names = await readdir(directory).catch((error: unknown) => {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
@@ -34,22 +55,28 @@ async function everyEmail(): Promise<OutboxEmail[]> {
   });
   return Promise.all(
     names
-      .filter((name) => EMAIL_FILE.test(name))
+      .filter((name) => ENTRY_FILE.test(name))
       .map(async (name) =>
-        OUTBOX_EMAIL.parse(
+        OUTBOX_ENTRY.parse(
           JSON.parse(await readFile(join(directory, name), "utf8")),
         ),
       ),
   );
 }
 
-// The emails sent to address so far, oldest first.
-async function emailsTo(address: string): Promise<OutboxEmail[]> {
-  const emails = await everyEmail();
-  return emails
-    .filter((email) => email.to === address)
-    .toSorted((first, second) => first.sentAt.localeCompare(second.sentAt));
+// The entries to address so far, emails and withheld ones, oldest first.
+async function outboxEntriesTo(address: string): Promise<OutboxEntry[]> {
+  const entries = await everyEntry();
+  return entries
+    .filter((entry) => entry.to === address)
+    .toSorted((first, second) => first.sequence - second.sequence);
 }
 
-export type { OutboxEmail };
-export { emailsTo };
+// The emails sent to address so far, oldest first.
+async function emailsTo(address: string): Promise<OutboxEmail[]> {
+  const entries = await outboxEntriesTo(address);
+  return entries.filter((entry) => entry.kind === "email");
+}
+
+export type { OutboxEmail, OutboxEntry };
+export { emailsTo, outboxEntriesTo };
