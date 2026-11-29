@@ -2,6 +2,26 @@
 
 ## Tests
 
+### Test a PostgreSQL upgrade
+
+When a pull request changes `drizzle/`, CI applies the base branch's
+migrations to a scratch database, seeds accounts, quests and tasks, then runs
+the candidate's Release migration command. It checks the saved records and
+reads the account through the application store.
+
+With the [test database server](compose.test-db.yml) running, use the
+candidate checkout to run the same check against a local base revision.
+
+```sh
+MIGRATION_BASE="$(git merge-base HEAD origin/integration)" mise run //apps/web:test:migration-upgrade
+```
+
+For a stacked pull request, use its target branch in place of
+`origin/integration`. Update the fixture for any intended data transformation.
+The seed SQL must work with the base revision's schema.
+
+### Run the Lighthouse audit
+
 With the [test database server](compose.test-db.yml)
 running and Playwright Chromium installed, run the opt-in Lighthouse audit.
 
@@ -54,3 +74,33 @@ mise run //apps/web:audit:performance --help
 `BASELINE_DIR` is the directory from the earlier run. Each run writes
 `summary.json` with medians, ranges and sample counts, plus the raw Lighthouse
 reports.
+
+## Test output
+
+Each Playwright system test or audit run keeps its diagnostics under
+`apps/web/playwright-runs/<run-id>/results/`, including a trace of each
+failing system test. On CI, the system tests also
+write an HTML report in the same run's `report/` folder. CI uploads both
+folders when the test job fails. Each server test, system test, or audit run
+starts with a fresh outbox under `apps/web/test-email-outbox/`. CI's
+diagnostic upload excludes that directory.
+
+The system tests run in Chromium. Tests tagged `@webkit` also run in WebKit,
+such as Back and Forward and forms without JavaScript. To run a test in
+WebKit too, add the tag.
+
+Each stage of `mise run //apps/web:test` prints its wall time. The system
+tests also print how long the site's build took and how long the tests ran
+once the web servers were ready. To list the 15 slowest tests and spec files
+too, run the system tests with the durations reporter:
+
+```sh
+mise run //apps/web:test:system -- --reporter=list,./scripts/test-env/playwright-durations.ts
+```
+
+That list replaces the run's usual reporters, so a failure prints no rerun
+command.
+
+To rerun only the failed tests from an earlier Playwright run, pass
+`--last-failed --last-failed-file` followed by the path to that run's
+`results/.last-run.json`.

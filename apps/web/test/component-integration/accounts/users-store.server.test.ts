@@ -2,7 +2,7 @@
 // what ending every session leaves. users-store.test.ts reads rows as
 // users.
 
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { readSignInLinkUser } from "@/accounts/sign-in-links.ts";
 import {
   endEverySession,
@@ -10,13 +10,7 @@ import {
   readSessionUser,
 } from "@/accounts/users-store.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import {
-  emailedLoginToken,
-  type SendEmail,
-} from "../test-database/sign-in-link-test-kit.ts";
-
-const sent = vi.hoisted(() => ({ sendEmail: vi.fn<SendEmail>() }));
-vi.mock("@/email/send-email.ts", () => sent);
+import { emailedLoginToken } from "../test-database/sign-in-link-test-kit.ts";
 
 test("an account is found by its address in any case, with spaces around", async () => {
   const user = await testUser();
@@ -28,8 +22,8 @@ test("an account is found by its address in any case, with spaces around", async
 
 test("endEverySession ends the user's sessions and sign-in links, and no one else's", async () => {
   const [user, other] = [await testUser(), await testUser()];
-  const token = await emailedLoginToken(user, sent.sendEmail);
-  const otherToken = await emailedLoginToken(other, sent.sendEmail);
+  const token = await emailedLoginToken(user);
+  const otherToken = await emailedLoginToken(other);
 
   await endEverySession(user.id);
 

@@ -1,3 +1,6 @@
+# shellcheck shell=bash
+# The scripts that source this file use these variables.
+# shellcheck disable=SC2034
 # The Vercel team and project that host the site, sourced by the ops scripts.
 # The release and preview workflows reach the same project through the repo
 # variables VERCEL_ORG_ID and VERCEL_PROJECT_ID.

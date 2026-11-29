@@ -34,11 +34,32 @@ description = "Build every app"
 run = "mise run '//apps/...:build'"
 
 [tasks.lint]
-description = "Check repository scripts, workspace manifests, and every app"
+description = "Check automation, dependencies, repository scripts, workspace manifests, and every app"
+depends = ["lint:workflows", "lint:shell", "lint:dependencies"]
 run = [
-  "biome check --error-on-warnings scripts/ops lint package.json apps/*/package.json",
+  "npm query --workspace @project-buddy/react-doctor-tool --expect-result-count=0 ':scope > :not([name=\"react-doctor\"][version=\"0.9.23\"][license=\"SEE LICENSE IN LICENSE\"])'",
+  "biome check --error-on-warnings scripts lint package.json apps/*/package.json tools/react-doctor/package.json",
   "mise run '//apps/...:lint'",
 ]
+
+[tasks."lint:workflows"]
+description = "Check workflow syntax and security"
+tools = { actionlint = "1.7.12", shellcheck = "0.11.0", zizmor = "1.33.1" }
+run = ["actionlint", "zizmor --offline .github/workflows"]
+
+[tasks."lint:shell"]
+description = "Check repository shell scripts, including the Kindle entry points"
+tools = { shellcheck = "0.11.0" }
+shell = "bash -e -o pipefail -c"
+run = '''
+git ls-files --cached --others --exclude-standard --deduplicate -z -- \
+  '*.sh' '.github/scripts/*' apps/kindle/probe/init 'apps/kindle/rootfs/usr/local/bin/*' |
+  xargs -0 shellcheck --external-sources --source-path=SCRIPTDIR --
+'''
+
+[tasks."lint:dependencies"]
+description = "Audit the complete npm workspace lockfile"
+run = "npm audit --audit-level=info --include=dev --include=optional --include=peer"
 
 [tasks.format]
 description = "Format every app's files with Biome"
@@ -48,6 +69,7 @@ run = "mise run '//apps/...:format'"
 description = "Every test: the release script tests and every app's tests"
 run = [
   "bash .github/scripts/vercel-promote.test.sh",
+  "bash .github/scripts/deployment-workflows.test.sh",
   "mise run '//apps/...:test'",
 ]
 

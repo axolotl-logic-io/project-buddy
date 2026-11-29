@@ -119,6 +119,10 @@ function startedQuestPage(name: QuestName): PendingPage {
 function NewQuest(): JSX.Element {
   const showPage = useShowPage();
   const [open, setOpen] = useState(false);
+  // Each refusal opens a new dialog. A refusal can come back while the
+  // closed dialog is still fading out, and reopening that one would keep
+  // focus where the user left it instead of on the dialog's first control.
+  const [refusals, setRefusals] = useState(0);
   const [entered, setEntered] = useState<Entered>(NOTHING_ENTERED);
   const [problem, setProblem] = useState<string | undefined>();
   const changeOpen = useCallback((next: boolean): void => {
@@ -157,6 +161,7 @@ function NewQuest(): JSX.Element {
         startTransition(() => {
           setEntered(details);
           setProblem(why);
+          setRefusals((count) => count + 1);
           setOpen(true);
         });
       });
@@ -166,6 +171,7 @@ function NewQuest(): JSX.Element {
   return (
     <div className="new-quest-trail-tools">
       <FormDialog
+        key={refusals}
         title={NEW_QUEST_COPY.title}
         closeLabel={NEW_QUEST_COPY.close}
         open={open}
