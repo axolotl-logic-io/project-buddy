@@ -84,6 +84,8 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_change_auth_page",
     "use_case_content_stays_still",
     "use_case_create_zotero_collection_list",
+    "use_case_date_lists",
+    "use_case_home_dates",
     "use_case_join_quest_by_link",
     "use_case_new_quest",
     "use_case_open_missing_page",
