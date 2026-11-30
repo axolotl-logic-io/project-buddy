@@ -7,6 +7,7 @@ import {
   type ChangeEvent,
   type JSX,
   type MouseEvent,
+  type ReactNode,
   type SyntheticEvent,
   startTransition,
   useCallback,
@@ -106,22 +107,17 @@ function chosenQuest(
 }
 
 // The step that asks for a date's day, after its text: the text, the
-// calendar on the quest's today, the chosen day as a leaf and in words,
-// then Back, which returns to the text, and Add date.
+// calendar on the quest's today, and the chosen day as a leaf and in words.
 function QuickAddDateStep({
   text,
   day,
   today,
-  busy,
   onChoose,
-  onBack,
 }: {
   readonly text: string;
   readonly day: LocalDate;
   readonly today: LocalDate;
-  readonly busy: boolean;
   readonly onChoose: (day: LocalDate) => void;
-  readonly onBack: () => void;
 }): JSX.Element {
   const stepRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -144,22 +140,46 @@ function QuickAddDateStep({
           <span>{words.countdown}</span>
         </span>
       </p>
-      <div className="date-form-foot">
-        <Button variant="secondary" onClick={onBack}>
-          {DATES_COPY.quickAdd.back}
-        </Button>
-        <Button aria-busy={busy} disabled={busy} type="submit">
-          {DATES_COPY.dialog.add}
-        </Button>
-      </div>
+    </div>
+  );
+}
+
+// Add's label and Adding…, with its busy mark, in one cell: the button
+// shows the one that fits its aria-busy, and keeps one width as it saves so
+// nothing in it or beside it moves.
+function AddLabel(): JSX.Element {
+  return (
+    <span className="quick-add-label">
+      <span className="quick-add-label-idle">{QUICK_ADD_COPY.save}</span>
+      <span className="quick-add-label-busy">{QUICK_ADD_COPY.saving}</span>
+    </span>
+  );
+}
+
+// The foot of Quick Add's form: a step's buttons, then the status that says
+// where the last text went, beside them. Both steps share it, so the status
+// region stays mounted, and announces, when Add date returns to the text.
+// The status takes the room beside the buttons and never moves them.
+function QuickAddFoot({
+  status,
+  children,
+}: {
+  readonly status: string | undefined;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return (
+    <div className="quick-add-foot">
+      <div className="quick-add-actions">{children}</div>
+      <FormStatus>{status}</FormStatus>
     </div>
   );
 }
 
 // The text to add and the list to add it to, in a quest Quick Add offers.
 // Into a Dates list, Add moves on to the Date step, which asks for its day.
-// Saving shows its notice and clears the text at once; a refusal brings the
-// text back, unless a new one has been started, and says why.
+// Saving shows where the text went beside the button and clears the text
+// at once; a refusal brings the text back, unless a new one has been
+// started, and says why.
 function QuickAddForm({
   quests,
   questId,
@@ -302,16 +322,13 @@ function QuickAddForm({
     },
     [busy, chosenId, day, listId, quests, send, text],
   );
-  let saveLabel: string = QUICK_ADD_COPY.save;
-  if (busy) {
-    saveLabel = QUICK_ADD_COPY.saving;
-  }
   let status: string | undefined;
   if (saving.kind === "pending" || saving.kind === "saved") {
     ({ status } = saving);
   }
-  let form = (
-    <form className="flex flex-col gap-3" noValidate={true} onSubmit={save}>
+  let onSubmit = save;
+  let content = (
+    <>
       <SelectField
         label={QUICK_ADD_COPY.questLabel}
         name="questId"
@@ -346,35 +363,53 @@ function QuickAddForm({
         rows={4}
         value={text}
       />
-      <Button
-        className="self-start"
-        aria-busy={busy}
-        disabled={busy}
-        type="submit"
-      >
-        {saveLabel}
-      </Button>
-    </form>
+    </>
+  );
+  // Each button has its own key. Unkeyed, Back's button would become Add
+  // as its click returns to the text, and the click would then submit.
+  let actions = (
+    <Button
+      aria-busy={busy}
+      className="quick-add-steady"
+      disabled={busy}
+      key="add"
+      type="submit"
+    >
+      <AddLabel />
+    </Button>
   );
   if (step === "date" && chosen !== undefined) {
-    form = (
-      <form noValidate={true} onSubmit={saveDate}>
-        <QuickAddDateStep
-          text={text}
-          day={day ?? chosen.today}
-          today={chosen.today}
-          busy={busy}
-          onChoose={chooseDay}
-          onBack={back}
-        />
-      </form>
+    onSubmit = saveDate;
+    content = (
+      <QuickAddDateStep
+        text={text}
+        day={day ?? chosen.today}
+        today={chosen.today}
+        onChoose={chooseDay}
+      />
+    );
+    actions = (
+      <>
+        <Button key="back" variant="secondary" onClick={back}>
+          {DATES_COPY.quickAdd.back}
+        </Button>
+        <Button aria-busy={busy} disabled={busy} key="add-date" type="submit">
+          {DATES_COPY.dialog.add}
+        </Button>
+      </>
     );
   }
   return (
     <>
-      {form}
+      <form
+        className="flex flex-col gap-3"
+        noValidate={true}
+        onSubmit={onSubmit}
+      >
+        {content}
+        <QuickAddFoot status={status}>{actions}</QuickAddFoot>
+      </form>
       {saving.kind === "refused" && <Alert>{saving.problem}</Alert>}
-      <FormStatus>{status}</FormStatus>
     </>
   );
 }
