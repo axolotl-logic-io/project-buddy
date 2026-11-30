@@ -202,6 +202,7 @@ const ZOTERO_COPY = {
     label: "Filter references",
     hideChecked: "Hide checked",
     withNotes: "Only with notes",
+    uncheckedOrNotes: "Unchecked or with notes",
     clear: "Clear filters",
     hidden: (hidden: number, of: number): string =>
       `${hidden} of ${plural(of, "reference", "references")} hidden by filters.`,

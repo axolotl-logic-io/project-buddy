@@ -31,7 +31,7 @@ The quest owner imports a Zotero collection as a list.
   - `use_case_check_zotero_reference`: change a checkmark.
   - `use_case_note_zotero_reference`: add or edit a note.
   - `use_case_reorder_zotero_references`: put the references in an order of your own.
-  - `use_case_filter_zotero_references`: hide checked references, or show only the ones with notes.
+  - `use_case_filter_zotero_references`: hide checked references, show only the ones with notes, or show the unchecked ones and the ones with notes.
 
 ## use_case_sync_zotero_collection_list
 
@@ -78,14 +78,14 @@ The quest owner or a quest member puts the references of a Zotero Collection lis
 
 ## use_case_filter_zotero_references
 
-The quest owner or a quest member narrows a Zotero Collection list to the references they want to work on, such as the unchecked ones with notes.
+The quest owner or a quest member narrows a Zotero Collection list to the references they want to work on, such as the unchecked ones with notes, or the unchecked ones and every one with notes.
 
 - **Prerequisites:** `use_case_create_zotero_collection_list`.
 - **Steps:**
   - The user chooses **Filter** beside the list's search box.
-  - In the menu, they turn on **Hide checked**, **Only with notes**, or both.
+  - In the menu, they turn on any of **Hide checked**, **Only with notes** and **Unchecked or with notes**.
   - Optional: they choose **Clear filters** to turn every filter off.
-- **Outcome:** **Hide checked** hides every reference the page shows as checked, and **Only with notes** shows only the references with at least one note. A waiting checkmark change or note counts the same as a synced one, so a reference checked while **Hide checked** is on leaves the view at once. The filters combine with each other and with the search. While any filter is on, the **Filter** button shows how many are on, and while they hide references, the page says how many, such as "3 of 4 references hidden by filters", with **Clear filters**. When no reference is left, the list says so. **Hide checked** appears only while the list shows checkmarks. The reorder handles go while a filter is on. The filters change only this user's view of this page: other people in the quest and Zotero see no change, and the filters reset when the user leaves the page. The search box and the **Filter** button share one row at any width, and the menu works with the keyboard, touch and a screen reader.
+- **Outcome:** **Hide checked** hides every reference the page shows as checked, and **Only with notes** shows only the references with at least one note. **Unchecked or with notes** shows every unchecked reference and every reference with a note, checked or not, so it hides only checked references without notes. A waiting checkmark change or note counts the same as a synced one, so a reference checked while **Hide checked** is on leaves the view at once. The filters combine with each other and with the search: a reference shows only when it passes every filter that is on. While any filter is on, the **Filter** button shows how many are on, and while they hide references, the page says how many, such as "3 of 4 references hidden by filters", with **Clear filters**. When no reference is left, the list says so. **Hide checked** and **Unchecked or with notes** appear only while the list shows checkmarks. The reorder handles go while a filter is on. The filters change only this user's view of this page: other people in the quest and Zotero see no change, and the filters reset when the user leaves the page. The search box and the **Filter** button share one row at any width, and the menu works with the keyboard, touch and a screen reader.
 
 ## use_case_change_zotero_checkmark_tag
 

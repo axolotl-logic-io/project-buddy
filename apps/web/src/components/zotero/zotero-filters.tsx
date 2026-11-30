@@ -18,20 +18,28 @@ function keepOpen(event: Event): void {
   event.preventDefault();
 }
 
+// One filter's checkbox item, which turns that filter on or off and leaves
+// the others as they are.
 function FilterItem({
-  checked,
-  onCheckedChange,
+  name,
+  filters,
+  onChange,
   children,
 }: {
-  readonly checked: boolean;
-  readonly onCheckedChange: (checked: boolean) => void;
+  readonly name: keyof ReferenceFilters;
+  readonly filters: ReferenceFilters;
+  readonly onChange: (filters: ReferenceFilters) => void;
   readonly children: ReactNode;
 }): JSX.Element {
+  const change = useCallback(
+    (checked: boolean): void => onChange({ ...filters, [name]: checked }),
+    [filters, name, onChange],
+  );
   return (
     <DropdownMenu.CheckboxItem
       className="editable-menu-item zotero-filter-item"
-      checked={checked}
-      onCheckedChange={onCheckedChange}
+      checked={filters[name]}
+      onCheckedChange={change}
       onSelect={keepOpen}
     >
       <span className="zotero-filter-box" aria-hidden="true">
@@ -45,8 +53,8 @@ function FilterItem({
 }
 
 // The Filter button beside a Zotero Collection list's search, with how
-// many filters are on, and its menu of them. Hide checked is offered only
-// while the list shows checkmarks.
+// many filters are on, and its menu of them. The filters that read
+// checkmarks are offered only while the list shows them.
 function ZoteroFilterMenu({
   filters,
   checkable,
@@ -57,15 +65,6 @@ function ZoteroFilterMenu({
   readonly onChange: (filters: ReferenceFilters) => void;
 }): JSX.Element {
   const on = filtersOn(filters);
-  const { hideChecked, withNotes } = filters;
-  const changeHideChecked = useCallback(
-    (checked: boolean): void => onChange({ hideChecked: checked, withNotes }),
-    [onChange, withNotes],
-  );
-  const changeWithNotes = useCallback(
-    (checked: boolean): void => onChange({ hideChecked, withNotes: checked }),
-    [onChange, hideChecked],
-  );
   const clear = useCallback((): void => onChange(NO_FILTERS), [onChange]);
   return (
     <DropdownMenu.Root modal={false}>
@@ -91,13 +90,22 @@ function ZoteroFilterMenu({
           {COPY.label}
         </DropdownMenu.Label>
         {checkable === true && (
-          <FilterItem checked={hideChecked} onCheckedChange={changeHideChecked}>
+          <FilterItem name="hideChecked" filters={filters} onChange={onChange}>
             {COPY.hideChecked}
           </FilterItem>
         )}
-        <FilterItem checked={withNotes} onCheckedChange={changeWithNotes}>
+        <FilterItem name="withNotes" filters={filters} onChange={onChange}>
           {COPY.withNotes}
         </FilterItem>
+        {checkable === true && (
+          <FilterItem
+            name="uncheckedOrNotes"
+            filters={filters}
+            onChange={onChange}
+          >
+            {COPY.uncheckedOrNotes}
+          </FilterItem>
+        )}
         <DropdownMenu.Separator className="zotero-filter-rule" />
         <DropdownMenu.Item
           className="editable-menu-item"
