@@ -1,5 +1,5 @@
-// Which sound a gain in experience plays: coins by the range the gain falls
-// in, or a fanfare for a new circle.
+// Which sound a gain in experience plays: a chime by the range the gain
+// falls in, or a swell for a new circle.
 import { describe, expect, test } from "vitest";
 import { circleStart } from "@/experience/experience.ts";
 import { experienceSound } from "@/sounds/sound-effects.ts";
@@ -44,7 +44,7 @@ describe("the sound for a gain in experience", () => {
     );
   });
 
-  test("is a fanfare instead when the gain reaches a new circle", () => {
+  test("is a swell instead when the gain reaches a new circle", () => {
     expect(experienceSound(NEXT_CIRCLE - ADDED, NEXT_CIRCLE)).toBe(
       "circle-reached",
     );

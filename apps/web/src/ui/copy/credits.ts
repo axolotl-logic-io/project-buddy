@@ -19,18 +19,45 @@ export const CREDITS_COPY = {
   ],
   iconLibrary: "Lucide",
   iconLicense: "ISC License",
+  // The packs, each a link and its author, run as a list: "A, B and C".
   soundCredit: (
-    collectionLink: ReactNode,
-    author: string,
+    packs: readonly ReactNode[],
     licenseLink: ReactNode,
   ): ReactNode[] => [
     "Sound effects from ",
-    collectionLink,
-    ` by ${author}, released under the `,
+    ...packs.flatMap((pack, index): ReactNode[] => {
+      if (index === 0) {
+        return [pack];
+      }
+      if (index === packs.length - 1) {
+        return [" and ", pack];
+      }
+      return [", ", pack];
+    }),
+    ", licensed under the ",
     licenseLink,
     ".",
   ],
-  soundCollection: "The Essential Retro Video Game Sound Effects Collection",
-  soundAuthor: "Juhani Junkala",
-  soundLicense: "CC0 1.0 Universal Public Domain Dedication",
+  soundPack: (packLink: ReactNode, author: string): ReactNode[] => [
+    packLink,
+    ` by ${author}`,
+  ],
+  soundPacks: [
+    {
+      title: "Fantasy Sound Effects",
+      author: "ivy",
+      href: "https://ivyism.itch.io/fantasy-pack",
+    },
+    {
+      title: "UI Utility Pack Vol 1",
+      author: "JC Sounds",
+      href: "https://opengameart.org/content/jc-sounds-ui-utility-pack-vol-1",
+    },
+    {
+      title: "Packsmithy SFX sampler",
+      author: "Packsmithy (packsmithy.com)",
+      href: "https://opengameart.org/content/packsmithy-sfx-sampler-30-synthesised-sound-effects-ui-retro-horror-sci-fi-glitch",
+    },
+  ],
+  soundLicense: "Creative Commons Attribution 4.0 International License",
 } as const;

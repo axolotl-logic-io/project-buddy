@@ -9,8 +9,9 @@ export const SOUNDS_COPY = {
     experience: "Experience sounds",
   } satisfies Readonly<Record<SoundKind, string>>,
   hints: {
-    timer: "A sound as each work period and break begins.",
+    timer:
+      "A low bell as each work period begins, and a harp as each break begins.",
     experience:
-      "Coins for experience earned, more for a bigger gain, and a fanfare for a new circle.",
+      "A soft chime for experience earned, fuller for a bigger gain, and a slow swell for a new circle.",
   } satisfies Readonly<Record<SoundKind, string>>,
 } as const;
