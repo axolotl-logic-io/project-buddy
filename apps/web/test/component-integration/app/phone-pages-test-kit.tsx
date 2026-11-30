@@ -32,6 +32,9 @@ import CreditsPage from "@/app/(stream)/(site)/credits/page.tsx";
 import SignInLinkPage from "@/app/(stream)/(site)/login/link/page.tsx";
 import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
 import SignUpPage from "@/app/(stream)/(site)/signup/page.tsx";
+import { readComingUp } from "@/lists/date-store.ts";
+import { LIST_ID } from "@/lists/list.ts";
+import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import {
   listQuestPeople,
   type QuestPeople,
@@ -230,10 +233,20 @@ const questPage = questPageFor();
 
 const PHONE_PAGES: readonly PhonePage[] = [
   {
-    name: "Home, with a quest's streaks and tasks",
+    name: "Home, with a quest's streaks, tasks and dates coming up",
     path: [],
     render: workspacePage(
       () => {
+        vi.mocked(readComingUp).mockResolvedValue([
+          {
+            id: LIST_ITEM_ID.parse("6a1d4f8b-2c5e-4a9d-8b3f-7e0c2d5a9b4e"),
+            listId: LIST_ID.parse("8c3e6a0d-4f7b-4c1e-9d5a-2b8f4e6c0a3d"),
+            text: LONG_QUEST_NAME,
+            day: "2026-12-03",
+            today: "2026-11-30",
+            quest: { ...STREAK_QUEST.quest, name: LONG_QUEST_NAME },
+          },
+        ]);
         vi.mocked(readStreakQuests).mockResolvedValue([
           {
             ...STREAK_QUEST,
