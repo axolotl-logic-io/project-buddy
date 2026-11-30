@@ -113,14 +113,15 @@ function useDateDialogs({
   changes,
   onSaved,
 }: {
-  readonly list: List;
+  // The list the dialogs save in, or undefined when there is none.
+  readonly list: List | undefined;
   // The list's items, which a new date mustn't repeat.
   readonly contents: readonly ListItem[];
   // The quest's today, or undefined when no date is shown.
   readonly today: LocalDate | undefined;
   readonly changes: Pick<ListChanges, "runOn" | "problem">;
-  // Called with each draft once it is saved.
-  readonly onSaved: (draft: DateDraft) => void;
+  // Called with each draft once it is saved, and the status that says so.
+  readonly onSaved: (draft: DateDraft, status: string) => void;
 }): DateDialogs {
   const [opened, setOpened] = useState<Opened | undefined>();
   const [open, setOpen] = useState<boolean>(false);
@@ -188,7 +189,7 @@ function useDateDialogs({
   );
   const save = useCallback(
     async (draft: DateDraft): Promise<boolean> => {
-      if (opened === undefined || today === undefined) {
+      if (opened === undefined || today === undefined || list === undefined) {
         return false;
       }
       const status = statusOf(opened, draft, today);
@@ -200,7 +201,7 @@ function useDateDialogs({
       if (opened.kind !== "move") {
         setFresh(draft);
       }
-      onSaved(draft);
+      onSaved(draft, status);
       return true;
     },
     [list, onSaved, opened, runOn, today],
@@ -213,7 +214,7 @@ function useDateDialogs({
     }
   }, []);
   let dialog: JSX.Element | undefined;
-  if (opened !== undefined && today !== undefined) {
+  if (opened !== undefined && today !== undefined && list !== undefined) {
     dialog = (
       <DateDialog
         open={open}

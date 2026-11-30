@@ -4021,6 +4021,202 @@
   .log-pages {
     @apply flex items-center gap-4;
   }
+
+  /* A date's calendar leaf (src/components/date-leaf.tsx): its month on a
+     dark band over its day of the month, in the heading face. A past
+     date's band is muted. */
+  .date-leaf {
+    inline-size: 2.5rem;
+    @apply flex shrink-0 flex-col overflow-hidden rounded-sm border border-line bg-surface text-center;
+  }
+
+  .date-leaf-month {
+    letter-spacing: 0.06em;
+    @apply bg-primary font-bold text-[0.5625rem] text-on-primary uppercase leading-[1.6];
+  }
+
+  .date-leaf[data-past="true"] .date-leaf-month {
+    background: var(--muted);
+    color: var(--surface);
+  }
+
+  .date-leaf-day {
+    @apply py-0.5 font-bold font-heading text-foreground text-lg leading-tight;
+  }
+
+  /* A date on its list: the leaf beside its text and, under the text,
+     when it is. The leaf opens Change date. */
+  .editable-row:has(> .editable-leading > .date-mark) {
+    @apply grid-cols-[auto_minmax(0,1fr)_auto] gap-x-1 py-0.5;
+  }
+
+  .editable-row:has(> .editable-leading > .date-mark) > .editable-leading {
+    @apply row-span-2 self-center;
+  }
+
+  .editable-row:has(> .editable-leading > .date-mark) > .editable-detail {
+    @apply col-start-2 col-end-3;
+  }
+
+  .date-leaf-button {
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+    @apply grid cursor-pointer place-items-center rounded-control disabled:cursor-not-allowed;
+  }
+
+  .date-when {
+    @apply block text-muted text-xs;
+  }
+
+  /* Home's Coming up: each date's leaf beside its text, with when it is
+     and its quest under it. A long text wraps beside its leaf. */
+  .coming-dates {
+    @apply grid;
+  }
+
+  .coming-date {
+    @apply flex min-w-0 items-center gap-3 rounded-control border-line/40 border-t px-1.5 py-1.5 first:border-t-0;
+  }
+
+  .coming-date-body {
+    @apply grid min-w-0 flex-1;
+  }
+
+  .coming-date-text {
+    @apply wrap-anywhere;
+  }
+
+  .coming-date-quest {
+    @apply wrap-anywhere text-muted underline underline-offset-2 hover:text-foreground;
+  }
+
+  /* A past date's text, in the Past fold. */
+  .date-past .editable-row .editable-text {
+    @apply text-muted;
+  }
+
+  /* A date on today: a wash of the accent, and its text bold. */
+  .editable-row:has(.date-mark[data-today="true"]),
+  .coming-date[data-today="true"] {
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+
+  .editable-row:has(.date-mark[data-today="true"]) .editable-text,
+  .coming-date[data-today="true"] .coming-date-text {
+    @apply font-bold;
+  }
+
+  /* The date just saved, where it landed. */
+  .editable-row:has(.date-mark[data-fresh="true"]) {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  /* A Dates list's past dates, folded at its top: closed at first, and
+     muted when open. */
+  .date-past {
+    @apply mb-1 border-line/60 border-b border-dashed pb-1;
+  }
+
+  .date-past-head {
+    min-block-size: var(--target-size);
+    @apply flex cursor-pointer list-none items-center gap-1.5 rounded-control px-2.5 font-semibold text-muted text-sm hover:text-foreground;
+  }
+
+  .date-past-head::-webkit-details-marker {
+    display: none;
+  }
+
+  .date-past-head .icon {
+    @apply motion-safe:transition-transform;
+  }
+
+  .date-past[open] > .date-past-head .icon {
+    rotate: 90deg;
+  }
+
+  /* The Add a date dialog's form: the Text field, the calendar, the
+     chosen day in words, then its buttons at the bottom right. */
+  .date-form {
+    @apply grid min-w-0 gap-3;
+  }
+
+  .date-form-text {
+    @apply wrap-anywhere font-semibold;
+  }
+
+  .date-form-chosen {
+    @apply flex min-w-0 items-center gap-3 text-muted text-sm;
+  }
+
+  .date-form-chosen-words {
+    @apply grid min-w-0;
+  }
+
+  .date-form-chosen-name {
+    @apply text-foreground;
+  }
+
+  .date-form-foot {
+    @apply flex flex-wrap justify-end gap-2;
+  }
+
+  /* A month of days, Monday first, in a bordered box under its label:
+     today outlined, the chosen day filled, and the days of the months
+     beside it muted. */
+  .date-calendar {
+    @apply m-0 grid min-w-0 gap-1.5 border-0 p-0;
+  }
+
+  .date-calendar-label {
+    @apply p-0 font-medium text-sm;
+  }
+
+  .date-calendar-box {
+    @apply grid min-w-0 gap-1 rounded-control border border-line/50 p-1.5;
+  }
+
+  .date-calendar-head {
+    @apply flex items-center gap-1 ps-1.5;
+  }
+
+  .date-calendar-month {
+    @apply me-auto font-heading font-semibold text-base;
+  }
+
+  .date-calendar-turn {
+    min-inline-size: var(--target-size);
+    @apply justify-center text-muted hover:text-foreground;
+  }
+
+  .date-calendar-grid {
+    @apply w-full table-fixed border-collapse;
+  }
+
+  .date-calendar-weekday {
+    @apply pb-0.5 text-center font-semibold text-muted text-xs;
+  }
+
+  .date-calendar-cell {
+    @apply p-px text-center;
+  }
+
+  .date-calendar-day {
+    min-block-size: var(--target-size);
+    @apply w-full min-w-6 cursor-pointer rounded-control text-sm tabular-nums hover:bg-field focus-visible:outline-2 focus-visible:outline-focus;
+  }
+
+  .date-calendar-day[data-outside="true"] {
+    @apply text-muted;
+  }
+
+  .date-calendar-day[aria-current="date"] {
+    box-shadow: inset 0 0 0 1px var(--accent);
+    @apply font-semibold;
+  }
+
+  .date-calendar-day[aria-pressed="true"] {
+    @apply bg-primary font-bold text-on-primary hover:bg-primary;
+  }
 }
 
 /* A running timer opened with ?mode=focus: only the timer shows. */

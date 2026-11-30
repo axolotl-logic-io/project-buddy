@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { JSX } from "react";
 import { requireUser } from "@/auth/current-user.ts";
+import { ComingUp } from "@/components/coming-up.tsx";
 import { TodayCard, Vitals } from "@/components/health/vitals.tsx";
 import { HomePlaces } from "@/components/home-places.tsx";
 import { HomeTasks } from "@/components/home-tasks.tsx";
@@ -11,6 +12,7 @@ import { PageFrame } from "@/components/ui/page-frame.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
 import { todayTotals } from "@/health/health.ts";
 import { readActivityNow } from "@/health/health-store.ts";
+import { readComingUp } from "@/lists/date-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 import { readTallyQuests } from "@/tallies/tally-store.ts";
 import { readTaskQuests } from "@/tasks/task-store.ts";
@@ -25,17 +27,20 @@ export const instant = true;
 // Home, where a signed-in user lands: a ribbon of links to Quests, the
 // Grimoire and the Timer, then their health and experience as two bars
 // over today's damage and healing, which open the Activity Log, then the
-// streaks of their recurring tasks, the day ledger of their tallies and
-// their one-off tasks, across their Active quests.
+// streaks of their recurring tasks, the day ledger of their tallies,
+// their one-off tasks and their dates coming up, across their Active
+// quests.
 export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
-  const [experience, activity, quests, tallies, tasks] = await Promise.all([
-    readExperience(user.id),
-    readActivityNow(user.id),
-    readStreakQuests(user.id),
-    readTallyQuests(user.id),
-    readTaskQuests(user.id),
-  ]);
+  const [experience, activity, quests, tallies, tasks, dates] =
+    await Promise.all([
+      readExperience(user.id),
+      readActivityNow(user.id),
+      readStreakQuests(user.id),
+      readTallyQuests(user.id),
+      readTaskQuests(user.id),
+      readComingUp(user.id),
+    ]);
   return (
     <PageFrame>
       <PageWorkspace>
@@ -48,6 +53,7 @@ export default async function HomePage(): Promise<JSX.Element> {
           <StreakTable quests={quests} />
           <TallyLedger quests={tallies} />
           <HomeTasks quests={tasks} />
+          <ComingUp dates={dates} />
         </div>
       </PageWorkspace>
     </PageFrame>

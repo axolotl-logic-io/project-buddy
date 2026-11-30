@@ -71,8 +71,10 @@ const DATES_COPY = {
     parts.push(countdown(distance));
     return parts.join(" · ");
   },
-  // The fold at the top of a Dates list that holds its past dates.
+  // The fold at the top of a Dates list that holds its past dates, with
+  // their count.
   past: "Past",
+  pastCount: (count: number): string => `Past · ${count}`,
   // A date's leaf on its list, which opens Change date.
   changeDay: (text: string, day: string): string =>
     `Change date of ${text}, ${day}`,
@@ -120,6 +122,10 @@ const DATES_COPY = {
   // Home's dates of today or later, across the Active quests.
   home: {
     heading: "Coming up",
+    // Under a date's text, before its quest's name: "in 3 days · ".
+    before: (away: string): string => `${away} · `,
+    // The date's day for screen readers, before when it is.
+    day: (name: string): string => `${name}, `,
     empty:
       "Nothing coming up. To see dates here, choose New list in an Active quest, make a Dates list and add dates to it.",
   },

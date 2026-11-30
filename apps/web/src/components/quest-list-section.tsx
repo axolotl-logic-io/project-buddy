@@ -12,6 +12,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { useDateDialogs } from "@/components/date-dialogs.tsx";
+import { dayWords } from "@/components/date-words.ts";
+import type { DatedRow } from "@/components/dated.ts";
 import { keepFocus } from "@/components/keep-focus.ts";
 import {
   editorFor,
@@ -35,7 +38,11 @@ import type { ListItemChange, ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
-import { streakChains, type TaskHistory } from "@/streaks/streaks.ts";
+import {
+  type LocalDate,
+  streakChains,
+  type TaskHistory,
+} from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -68,6 +75,11 @@ function withCheck(
     }
     return [item];
   });
+}
+
+// What a section does once a date is saved: its status says so.
+function savedNothing(): void {
+  // Nothing more.
 }
 
 // The editor above a list section's items: a field, Add and Done. It stays
@@ -148,7 +160,9 @@ function ListAdder({
 // the list the add box adds to. While the add box holds a search, the
 // section shows every item that holds it, marked, and says so when none
 // does. rites is undefined while a performance runs, which hides the
-// candle.
+// candle. A Dates list's section shows its dates of today or later, each
+// with its leaf, which opens Change date, and its Add button opens the Add
+// a date dialog.
 function QuestListSection({
   questId,
   list,
@@ -160,6 +174,7 @@ function QuestListSection({
   rites,
   target,
   search,
+  today,
 }: {
   readonly questId: QuestId;
   readonly list: List;
@@ -173,6 +188,8 @@ function QuestListSection({
   readonly target: boolean;
   // The add box's search, or "" when there is none.
   readonly search: string;
+  // The quest's today, which its dates are shown against.
+  readonly today?: LocalDate | undefined;
 }): JSX.Element {
   const headingId = useId();
   const sectionRef = useRef<HTMLElement>(null);
@@ -184,9 +201,17 @@ function QuestListSection({
   const { runOn, busy } = changes;
   const tally = useTallyCards(questId, tallies, busy);
   const [shown, showCheck] = useOptimistic(
-    shownItems(list, contents),
+    shownItems(list, contents, today),
     withCheck,
   );
+  const dates = useDateDialogs({
+    list,
+    contents,
+    today,
+    changes,
+    onSaved: savedNothing,
+  });
+  const { add: addDate, change: changeDate, fresh } = dates;
   const runHere = useCallback(
     (change: ListItemChange): Promise<boolean> => runOn(list, change),
     [runOn, list],
@@ -208,7 +233,13 @@ function QuestListSection({
     (text: string): Promise<boolean> => runHere({ kind: "add", text }),
     [runHere],
   );
-  const startAdding = useCallback((): void => setAdding(true), []);
+  const startAdding = useCallback((): void => {
+    if (list.type === "date") {
+      addDate("", openRef.current);
+      return;
+    }
+    setAdding(true);
+  }, [addDate, list.type]);
   const stopAdding = useCallback((): void => {
     setAdding(false);
     queueMicrotask(() => openRef.current?.focus());
@@ -298,6 +329,18 @@ function QuestListSection({
                 if (item.recurring && chain !== undefined) {
                   note = QUEST_OVERVIEW_COPY.streak(chain);
                 }
+                let dated: DatedRow | undefined;
+                if (
+                  list.type === "date" &&
+                  item.day !== null &&
+                  today !== undefined
+                ) {
+                  dated = {
+                    words: dayWords(item.day, today),
+                    fresh: fresh?.day === item.day && fresh.text === item.text,
+                    change: changeDate,
+                  };
+                }
                 return (
                   <ListItemRow
                     key={item.id}
@@ -310,6 +353,7 @@ function QuestListSection({
                     note={note}
                     next={item.id === next}
                     match={search}
+                    dated={dated}
                   />
                 );
               })}
@@ -329,6 +373,7 @@ function QuestListSection({
             <Icon name="chevron-right" />
           </Link>
         )}
+        {dates.dialog}
       </section>
     </EditableListScope>
   );

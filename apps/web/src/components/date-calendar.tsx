@@ -118,79 +118,86 @@ function DateCalendar({
   return (
     <fieldset className="date-calendar">
       <legend className="date-calendar-label">{label}</legend>
-      <div className="date-calendar-head">
-        <h3 id={headingId} className="date-calendar-month" aria-live="polite">
-          {monthName(month)}
-        </h3>
-        <Button
-          variant="quiet"
-          className="date-calendar-turn"
-          aria-label={COPY.previousMonth}
-          title={COPY.previousMonth}
-          onClick={previous}
+      <div className="date-calendar-box">
+        <div className="date-calendar-head">
+          <h3 id={headingId} className="date-calendar-month" aria-live="polite">
+            {monthName(month)}
+          </h3>
+          <Button
+            variant="quiet"
+            className="date-calendar-turn"
+            aria-label={COPY.previousMonth}
+            title={COPY.previousMonth}
+            onClick={previous}
+          >
+            <Icon name="chevron-left" />
+          </Button>
+          <Button
+            variant="quiet"
+            className="date-calendar-turn"
+            aria-label={COPY.nextMonth}
+            title={COPY.nextMonth}
+            onClick={next}
+          >
+            <Icon name="chevron-right" />
+          </Button>
+        </div>
+        <table
+          ref={gridRef}
+          className="date-calendar-grid"
+          aria-labelledby={headingId}
+          aria-describedby={keysId}
         >
-          <Icon name="chevron-left" />
-        </Button>
-        <Button
-          variant="quiet"
-          className="date-calendar-turn"
-          aria-label={COPY.nextMonth}
-          title={COPY.nextMonth}
-          onClick={next}
-        >
-          <Icon name="chevron-right" />
-        </Button>
-      </div>
-      <table
-        ref={gridRef}
-        className="date-calendar-grid"
-        aria-labelledby={headingId}
-        aria-describedby={keysId}
-      >
-        <thead>
-          <tr>
-            {firstWeek.map((day) => (
-              <th key={day} scope="col" abbr={weekdayOf(day)}>
-                {weekdayOf(day).slice(0, 1)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {weeks.map((week) => (
-            <tr key={week[0]}>
-              {week.map((day) => {
-                let current: "date" | undefined;
-                if (day === today) {
-                  current = "date";
-                }
-                let tabIndex = -1;
-                if (day === focused) {
-                  tabIndex = 0;
-                }
-                return (
-                  <td key={day}>
-                    <button
-                      type="button"
-                      className="date-calendar-day"
-                      data-day={day}
-                      data-outside={monthStart(day) !== month}
-                      aria-label={dayWords(day, today).name}
-                      aria-current={current}
-                      aria-pressed={day === chosen}
-                      tabIndex={tabIndex}
-                      onClick={choose}
-                      onKeyDown={move}
-                    >
-                      {Number(day.slice(-2))}
-                    </button>
-                  </td>
-                );
-              })}
+          <thead>
+            <tr>
+              {firstWeek.map((day) => (
+                <th
+                  key={day}
+                  scope="col"
+                  abbr={weekdayOf(day)}
+                  className="date-calendar-weekday"
+                >
+                  {weekdayOf(day).slice(0, 1)}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {weeks.map((week) => (
+              <tr key={week[0]}>
+                {week.map((day) => {
+                  let current: "date" | undefined;
+                  if (day === today) {
+                    current = "date";
+                  }
+                  let tabIndex = -1;
+                  if (day === focused) {
+                    tabIndex = 0;
+                  }
+                  return (
+                    <td key={day} className="date-calendar-cell">
+                      <button
+                        type="button"
+                        className="date-calendar-day"
+                        data-day={day}
+                        data-outside={monthStart(day) !== month}
+                        aria-label={dayWords(day, today).name}
+                        aria-current={current}
+                        aria-pressed={day === chosen}
+                        tabIndex={tabIndex}
+                        onClick={choose}
+                        onKeyDown={move}
+                      >
+                        {Number(day.slice(-2))}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p id={keysId} className="sr-only">
         {COPY.keys}
       </p>

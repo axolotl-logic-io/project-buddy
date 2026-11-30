@@ -81,7 +81,7 @@ async function overviewOf({
   if (lists.some(({ type }) => type === "tally")) {
     talliesRead = readQuestTallies(user, quest.id);
   }
-  const [contents, nextTasks, rites, tallies] = await Promise.all([
+  const [contents, nextTasks, rites, tallies, today] = await Promise.all([
     Promise.all(
       lists.map(({ id, type }) => {
         if (type === "zotero-collection") {
@@ -93,6 +93,7 @@ async function overviewOf({
     readNextTasks(user, quest.id, 1),
     listRites(user),
     talliesRead,
+    readQuestToday(user, quest.id),
   ]);
   let sectionRites: typeof rites | undefined = rites;
   if (performing) {
@@ -140,6 +141,7 @@ async function overviewOf({
         next={nextTasks[0]?.id}
         rites={sectionRites}
         newListZotero={newListZotero}
+        today={today}
       />
       {runningContent}
     </div>

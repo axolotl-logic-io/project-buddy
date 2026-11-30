@@ -190,11 +190,7 @@ function DateItems({
           <details className="date-past" open={pastOpen} onToggle={toggle}>
             <summary className="date-past-head">
               <Icon name="chevron-right" />
-              {DATES_COPY.past}
-              <span className="list-section-size">
-                <span aria-hidden={true} className="list-section-dot" />{" "}
-                {past.length}
-              </span>
+              {DATES_COPY.pastCount(past.length)}
             </summary>
             <EditableList label={DATES_COPY.past}>{past.map(row)}</EditableList>
           </details>
