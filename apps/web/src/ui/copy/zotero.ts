@@ -180,11 +180,17 @@ const ZOTERO_COPY = {
     openInZotero: "Open in Zotero",
     openInZoteroFor: (entry: string): string => `Open in Zotero: ${entry}`,
     check: (entry: string): string => `Checkmark for ${entry}`,
-    // A move whose reference, or the one it went before, left the list,
-    // as a sync can make it.
-    moveMissing:
+    // A move or burial whose reference, or the one it went before, left
+    // the list, as a sync can make it.
+    referenceGone:
       "That reference is no longer where it was. Reload the page to see the list as it is now.",
     waiting: "Waiting to sync",
+    // A reference's actions menu, and the section of the references
+    // set aside with it.
+    actions: (entry: string): string => `Actions for ${entry}`,
+    bury: "Bury",
+    unbury: "Unbury",
+    buried: "Buried",
     count: (count: number): string => plural(count, "reference", "references"),
     more: (count: number, list: string): string => `${count} more in ${list}`,
   },

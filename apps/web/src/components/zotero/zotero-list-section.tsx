@@ -17,6 +17,7 @@ const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
 // A Zotero Collection list's section on the quest's overview: its name,
 // linking to its page, and its first references, read only. While the
 // add box holds a search, the section shows each reference that holds it.
+// Buried references come after the others.
 function ZoteroListSection({
   zotero,
   href,
@@ -27,7 +28,11 @@ function ZoteroListSection({
   readonly search: string;
 }): JSX.Element {
   const headingId = useId();
-  const { list, references } = zotero;
+  const { list } = zotero;
+  const references = [
+    ...zotero.references.filter(({ buried }) => !buried),
+    ...zotero.references.filter(({ buried }) => buried),
+  ];
   let inView = references.slice(0, SECTION_REFERENCES);
   let rest = references.length - inView.length;
   if (search.trim() !== "") {

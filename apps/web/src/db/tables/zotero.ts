@@ -99,7 +99,9 @@ const zoteroLists = pgTable(
 // item's checkmark as the last sync read it, or null before a sync read the
 // checkmark tag. pending is the checkmark that the next sync sends to
 // Zotero, or null when there is none; mark_revision counts the marks made
-// on it, so a sync can tell a mark made while it ran.
+// on it, so a sync can tell a mark made while it ran. buried says someone
+// in the quest set the reference aside under the list's Buried section; it
+// stays in Project Buddy, and the reference keeps its position meanwhile.
 const zoteroReferences = pgTable(
   "zotero_references",
   {
@@ -116,6 +118,7 @@ const zoteroReferences = pgTable(
     checked: boolean("checked"),
     pending: boolean("pending"),
     markRevision: integer("mark_revision").notNull().default(0),
+    buried: boolean("buried").notNull().default(false),
   },
   (table) => [
     uniqueIndex("zotero_references_list_item_idx").on(
