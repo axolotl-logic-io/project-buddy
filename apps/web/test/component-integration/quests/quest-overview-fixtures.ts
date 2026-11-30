@@ -50,6 +50,7 @@ function item(id: string, text: string, checkedOff = false): ListItem {
     taskNumber: null,
     checkedOff,
     recurring: false,
+    day: null,
     cadence: "daily",
     createdAt: ADDED,
   };
@@ -90,6 +91,7 @@ const RECURRING_ITEMS: readonly ListItem[] = STREAK_QUEST.tasks.map(
     checkedOff: done,
     recurring: true,
     cadence,
+    day: null,
     createdAt,
   }),
 );

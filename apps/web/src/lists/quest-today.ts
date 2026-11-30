@@ -27,6 +27,17 @@ function questDateAt(instant: SQL): SQL<string> {
 // Today's date by the database's clock, as questDateAt gives it.
 const QUEST_TODAY: SQL<string> = questDateAt(sql`now()`);
 
+// Today's date by the database's clock in the time zone of the owner of
+// the quest, for a row that isn't written yet.
+function questTodayOf(questId: string): SQL<string> {
+  return sql<string>`(
+  select (now() at time zone owner.time_zone)::date
+  from quests as owned
+  join users as owner on owner.id = owned.user_id
+  where owned.id = ${questId}
+)`;
+}
+
 // The Postgres date_trunc field of a recurring task's period.
 const PERIOD_FIELD: SQL<string> = sql<string>`(case ${listItems.cadence} when 'weekly' then 'week' when 'monthly' then 'month' else 'day' end)`;
 
@@ -92,4 +103,5 @@ export {
   LIST_ITEM_COLUMNS,
   listItemColumnsAt,
   QUEST_TODAY,
+  questTodayOf,
 };

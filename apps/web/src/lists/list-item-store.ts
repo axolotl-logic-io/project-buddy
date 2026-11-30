@@ -44,6 +44,7 @@ import {
   LIST_ITEM_COLUMNS,
   type ListItemColumns,
   listItemColumnsAt,
+  questTodayOf,
 } from "./quest-today.ts";
 import { retype } from "./retype.ts";
 
@@ -56,6 +57,7 @@ function toListItem(row: Row): {
   checkedOff: boolean;
   recurring: boolean;
   cadence: Cadence;
+  day: string | null;
   createdAt: Date;
 } {
   return {
@@ -65,6 +67,7 @@ function toListItem(row: Row): {
     checkedOff: row.checkedOff,
     recurring: row.recurring,
     cadence: row.cadence,
+    day: row.day,
     createdAt: row.createdAt,
   };
 }
@@ -74,7 +77,8 @@ type ListItem = ReturnType<typeof toListItem>;
 type ChangeResult = "saved" | "missing" | "invalid-text" | "unchanged";
 type ForwardChange = Exclude<ListItemChange, { kind: "undo" }>;
 
-// The list's items, with each counted checked off as the columns say.
+// The list's items, with each counted checked off as the columns say, in
+// their saved order; a Dates list's dates in day order before that.
 function listRows(
   tx: Transaction | ReturnType<typeof getDb>,
   user: UserId,
@@ -92,7 +96,7 @@ function listRows(
           listItemOpenTo(user),
         ),
       )
-      .orderBy(listItems.position, listItems.id),
+      .orderBy(listItems.day, listItems.position, listItems.id),
   );
 }
 
@@ -161,9 +165,15 @@ async function applyChange(
     if (type === "task") {
       [taskNumber = null] = await takeTaskNumbers(write, 1);
     }
-    let position = (rows.at(-1)?.position ?? -1) + 1;
-    if (write.atTop) {
+    // A Dates list keeps its dates in day order, and those on one day in
+    // the order they were added.
+    let position = Math.max(-1, ...rows.map((each) => each.position)) + 1;
+    if (write.atTop && type !== "date") {
       position = (rows[0]?.position ?? 1) - 1;
+    }
+    let day: string | ReturnType<typeof questTodayOf> | null = null;
+    if (type === "date") {
+      day = change.day ?? questTodayOf(questId);
     }
     const [added] = await tx
       .insert(listItems)
@@ -173,6 +183,7 @@ async function applyChange(
         text,
         taskNumber,
         position,
+        day,
       })
       .returning({ id: listItems.id });
     if (added === undefined) {
@@ -231,6 +242,7 @@ async function split(
         position: row.position + 1 + offset,
         recurring: row.recurring,
         cadence: row.cadence,
+        day: row.day,
       })),
     )
     .returning({ id: listItems.id });
@@ -260,6 +272,20 @@ async function applyExisting(
         return "unchanged";
       }
       await tx.update(listItems).set({ text }).where(target);
+      return "saved";
+    }
+    case "date": {
+      if (write.type !== "date") {
+        return "unchanged";
+      }
+      const text = listItemText(write.type).safeParse(change.text).data;
+      if (text === undefined) {
+        return "invalid-text";
+      }
+      if (text === row.text && change.day === row.day) {
+        return "unchanged";
+      }
+      await tx.update(listItems).set({ text, day: change.day }).where(target);
       return "saved";
     }
     case "split":
@@ -332,11 +358,18 @@ async function applyExisting(
         { questId, listId: change.destination },
         LIST_ITEM_COLUMNS,
       );
+      let day: { readonly day?: string } = {};
+      if (to === "date" && change.day !== undefined) {
+        day = { day: change.day };
+      }
       await tx
         .update(listItems)
         .set({
           listId: change.destination,
-          position: (destinationRows.at(-1)?.position ?? -1) + 1,
+          position:
+            Math.max(-1, ...destinationRows.map(({ position }) => position)) +
+            1,
+          ...day,
         })
         .where(target);
       return "saved";

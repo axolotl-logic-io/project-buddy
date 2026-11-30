@@ -8,6 +8,7 @@ import { quests } from "@/db/tables/quests.ts";
 import { takeBackEvents } from "@/experience/experience-store.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import { type ItemListType, listItemText } from "./list.ts";
+import { QUEST_TODAY } from "./quest-today.ts";
 
 interface RetypedRow {
   readonly id: string;
@@ -20,7 +21,9 @@ interface RetypedRow {
 // keeps its task number, check-off and recurrence only while it stays a
 // task; leaving the task type takes back the experience of a check-off
 // that still counts (src/lists/quest-today.ts), and
-// becoming a task takes a new task number. Answers "invalid-text", and
+// becoming a task takes a new task number. A date keeps its day only while
+// it stays a date, and becoming a date takes the quest's today. Answers
+// "invalid-text", and
 // changes nothing, when any row's text doesn't fit the new type.
 async function retype(
   tx: Transaction,
@@ -44,6 +47,10 @@ async function retype(
   const ids = rows.map(({ id }) => id);
   const target = and(inArray(listItems.id, ids), listItemOpenTo(user));
   if (to !== "task") {
+    let day: typeof QUEST_TODAY | null = null;
+    if (to === "date") {
+      day = QUEST_TODAY;
+    }
     await tx
       .update(listItems)
       .set({
@@ -51,6 +58,7 @@ async function retype(
         checkedOff: false,
         checkedOffOn: null,
         recurring: false,
+        day,
       })
       .where(target);
     return "saved";
@@ -77,6 +85,7 @@ async function retype(
       checkedOff: false,
       checkedOffOn: null,
       recurring: false,
+      day: null,
     })
     .where(target);
   return "saved";

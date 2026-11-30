@@ -38,6 +38,7 @@ const TYPES: readonly ListType[] = [
   "plain",
   "quick-note",
   "tally",
+  "date",
   "zotero-collection",
 ];
 
