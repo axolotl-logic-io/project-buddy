@@ -1,8 +1,8 @@
-// Short retro sound effects, from Juhani Junkala's CC0 collection (Credits
-// and /licenses/retro-sound-effects.txt). Each sound belongs to a kind that
-// the user switches on or off, and this browser keeps their choices. A
-// sound that the browser refuses to play, or that fails to load, changes
-// nothing else. Only the browser imports this module's players.
+// Soft fantasy sound effects, from three CC BY 4.0 packs (Credits and
+// /licenses/sound-effects.txt). Each sound belongs to a kind that the user
+// switches on or off, and this browser keeps their choices. A sound that
+// the browser refuses to play, or that fails to load, changes nothing else.
+// Only the browser imports this module's players.
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { circleAt, EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
@@ -27,8 +27,11 @@ type ExperienceSound = Extract<
   "small-gain" | "middle-gain" | "large-gain" | "circle-reached"
 >;
 
-// A sound's file in public/sounds/, under the collection's own name, its
-// kind and how loud it plays, from 0 to 1.
+// A sound's file in public/sounds/, which the licence notice names, its
+// kind and how loudly it plays, from 0 to 1. The volumes even out the
+// files' own loudness: the timer's sounds carry from a background tab, a
+// gain plays softer, a bigger gain a little louder, and a new circle as
+// loudly as a break.
 interface Sound {
   readonly file: string;
   readonly kind: SoundKind;
@@ -37,32 +40,32 @@ interface Sound {
 
 const SOUNDS: Readonly<Record<SoundEffect, Sound>> = {
   "break-begins": {
-    file: "/sounds/sfx_sounds_powerup4.wav",
+    file: "/sounds/harp-2-descending.m4a",
     kind: "timer",
-    volume: 0.5,
+    volume: 0.55,
   },
   "work-begins": {
-    file: "/sounds/sfx_menu_select3.wav",
+    file: "/sounds/halloween-stingers-bell-toll.m4a",
     kind: "timer",
-    volume: 0.5,
+    volume: 0.3,
   },
   "small-gain": {
-    file: "/sounds/sfx_coin_single1.wav",
+    file: "/sounds/ui-single-set-2-01.m4a",
     kind: "experience",
-    volume: 0.25,
+    volume: 0.35,
   },
   "middle-gain": {
-    file: "/sounds/sfx_coin_double3.wav",
+    file: "/sounds/ui-single-swell-up-set-2-01.m4a",
     kind: "experience",
     volume: 0.35,
   },
   "large-gain": {
-    file: "/sounds/sfx_coin_cluster1.wav",
+    file: "/sounds/harp-1-ascending.m4a",
     kind: "experience",
-    volume: 0.4,
+    volume: 0.55,
   },
   "circle-reached": {
-    file: "/sounds/sfx_sounds_fanfare1.wav",
+    file: "/sounds/miscellaneous-1-atmospheric.m4a",
     kind: "experience",
     volume: 0.45,
   },
@@ -83,9 +86,9 @@ const STORED_CHOICES = z.object({
   experience: z.boolean().catch(DEFAULT_SOUND_CHOICES.experience),
 });
 
-// The sound for a gain from experience `before` to `after`: a fanfare when
-// it reaches a new circle, otherwise coins that grow with the gain. The
-// ranges follow the event weights: less than a check-off is worth, less
+// The sound for a gain from experience `before` to `after`: a slow swell
+// when it reaches a new circle, otherwise a chime that grows with the gain.
+// The ranges follow the event weights: less than a check-off is worth, less
 // than a completed quest is worth, and the rest. No gain plays nothing.
 function experienceSound(
   before: number,

@@ -97,7 +97,7 @@ test("shows a still gain with reduced motion and starts fresh after sign-out", {
   expect(status.element()).toBeEmptyDOMElement();
 });
 
-test("plays coins for a gain, a fanfare for a new circle, and nothing until switched on", {
+test("plays a chime for a gain, a swell for a new circle, and nothing until switched on", {
   tags: ["product-outcome"],
 }, async () => {
   const played = listenForSounds();

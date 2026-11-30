@@ -1,0 +1,29 @@
+Project Buddy's sound effects
+
+Every sound effect Project Buddy plays comes from one of three packs, each
+licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Fantasy Sound Effects, © 2022 by ivy (ivyism)
+https://ivyism.itch.io/fantasy-pack
+
+  Harp 2 (Descending).wav              /sounds/harp-2-descending.m4a
+  Harp 1 (Ascending).wav               /sounds/harp-1-ascending.m4a
+  Miscellaneous 1 (Atmospheric).wav    /sounds/miscellaneous-1-atmospheric.m4a
+
+JC Sounds - UI Utility Pack Vol 1, by JC Sounds
+https://opengameart.org/content/jc-sounds-ui-utility-pack-vol-1
+
+  Set 2/UI_Single_Set 2_01.wav             /sounds/ui-single-set-2-01.m4a
+  Set 2/UI_Single Swell Up_Set 2_01.wav    /sounds/ui-single-swell-up-set-2-01.m4a
+
+Packsmithy SFX sampler: 30 synthesised sound effects, by Packsmithy
+(packsmithy.com)
+https://opengameart.org/content/packsmithy-sfx-sampler-30-synthesised-sound-effects-ui-retro-horror-sci-fi-glitch
+
+  halloween-stingers-bell-toll.wav    /sounds/halloween-stingers-bell-toll.m4a
+
+Changes: Project Buddy converted each file from WAV to AAC, in an MPEG-4
+audio file, and renamed it as listed. The sounds are otherwise unchanged;
+the site sets how loudly each one plays.

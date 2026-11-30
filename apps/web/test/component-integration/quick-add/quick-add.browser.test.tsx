@@ -191,6 +191,9 @@ describe("use_case_quick_add", () => {
       .getByRole("combobox", { name: QUICK_ADD_COPY.listLabel })
       .selectOptions("Deadlines");
     await text.fill("Grant deadline");
+    // The status region stays mounted through the Date step, so it
+    // announces the save when Add date returns to the text.
+    const region = dialog.getByRole("status").element();
     await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
 
     // The Date step, in the same dialog, starts on the quest's today.
@@ -226,6 +229,7 @@ describe("use_case_quick_add", () => {
       .toHaveTextContent(
         QUICK_ADD_COPY.savedToList(FOX_QUEST.name, "Deadlines"),
       );
+    expect(dialog.getByRole("status").element()).toBe(region);
     await expect.element(text).toHaveValue("");
     await expect.element(text).toHaveFocus();
     expect(sent).toEqual([

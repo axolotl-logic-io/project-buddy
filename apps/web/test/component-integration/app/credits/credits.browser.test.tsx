@@ -118,21 +118,21 @@ describe("use_case_see_icon_credit", () => {
     await tabForward();
     await expect.element(iconLicense).toHaveFocus();
 
-    await expect
-      .element(page.getByText(CREDITS_COPY.soundAuthor, { exact: false }))
-      .toBeVisible();
-    await expect
-      .element(page.getByRole("link", { name: CREDITS_COPY.soundCollection }))
-      .toHaveAttribute(
-        "href",
-        "https://opengameart.org/content/512-sound-effects-8-bit-style",
-      );
     const soundLicense = page.getByRole("link", {
       name: CREDITS_COPY.soundLicense,
     });
     await expect
       .element(soundLicense)
-      .toHaveAttribute("href", "/licenses/retro-sound-effects.txt");
+      .toHaveAttribute("href", "/licenses/sound-effects.txt");
+    const packLinks = CREDITS_COPY.soundPacks.map(({ title }) =>
+      page.getByRole("link", { name: title }).element().getAttribute("href"),
+    );
+    expect(packLinks).toEqual(CREDITS_COPY.soundPacks.map(({ href }) => href));
+    const soundCredit = soundLicense.element().closest("p")?.textContent ?? "";
+    const uncredited = CREDITS_COPY.soundPacks.filter(
+      ({ title, author }) => !soundCredit.includes(`${title} by ${author}`),
+    );
+    expect(uncredited).toEqual([]);
     await expect.element(soundLicense).toHaveAttribute("rel", "license");
   });
 });

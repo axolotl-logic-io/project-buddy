@@ -35,18 +35,20 @@ export default function CreditsPage(): JSX.Element {
         </p>
         <p>
           {CREDITS_COPY.soundCredit(
-            <a
-              className="text-link"
-              href="https://opengameart.org/content/512-sound-effects-8-bit-style"
-              key="collection"
-            >
-              {CREDITS_COPY.soundCollection}
-            </a>,
-            CREDITS_COPY.soundAuthor,
+            CREDITS_COPY.soundPacks.map(({ title, author, href }) => (
+              <span key={href}>
+                {CREDITS_COPY.soundPack(
+                  <a className="text-link" href={href} key="pack">
+                    {title}
+                  </a>,
+                  author,
+                )}
+              </span>
+            )),
             <Link
               className="text-link"
-              href="/licenses/retro-sound-effects.txt"
-              key="cc0"
+              href="/licenses/sound-effects.txt"
+              key="cc-by"
               prefetch={false}
               rel="license"
             >

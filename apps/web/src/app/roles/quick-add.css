@@ -1,0 +1,50 @@
+/* Quick Add's form foot (QuickAddFoot in src/components/quick-add.tsx). */
+@layer roles {
+  /* A step's buttons, then the status that says where the last text went,
+     in the room beside them. The buttons keep the top of the row, so a
+     status that wraps grows the foot downward and moves no control. */
+  .quick-add-foot {
+    @apply grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4;
+  }
+
+  .quick-add-actions {
+    @apply flex flex-wrap gap-2;
+  }
+
+  /* Plain words beside the buttons, not a boxed notice, centred on the
+     row's height. Empty, it still leaves the flow as an empty .notice
+     does. */
+  .quick-add-foot > .notice {
+    @apply flex items-center self-stretch border-0 bg-transparent p-0;
+  }
+
+  /* Add's label and Adding… in one cell, the unseen one out of the
+     accessible name, so the button keeps one width as it saves. Adding…
+     carries the busy mark in place of the button's own (the busy ::before
+     in actions-and-fields.css), inside the cell, so it moves nothing. */
+  .quick-add-steady[aria-busy="true"]::before {
+    content: none;
+  }
+
+  .quick-add-label {
+    @apply grid justify-items-center;
+  }
+
+  .quick-add-label > * {
+    grid-area: 1 / 1;
+  }
+
+  .quick-add-label-busy {
+    @apply inline-flex items-center gap-2;
+  }
+
+  .quick-add-label-busy::before {
+    content: "";
+    @apply size-4 shrink-0 rounded-full border-current border-2 border-t-transparent;
+  }
+
+  .quick-add-steady[aria-busy="true"] .quick-add-label-idle,
+  .quick-add-steady:not([aria-busy="true"]) .quick-add-label-busy {
+    visibility: hidden;
+  }
+}

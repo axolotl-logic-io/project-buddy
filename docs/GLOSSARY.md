@@ -194,11 +194,11 @@ A user's standing from keeping up their tasks, from 0 to 100. It starts full, wh
 
 ### Damage
 
-What a missed period of a recurring task costs: 2 health for each day, week or month, by its cadence, that ends without a check-off made in it. It lands at the midnight that ends the period, in the quest owner's time zone. A recurring task in an Active quest damages everyone the quest is open to, a member only for periods that end after they joined. A check-off made for an earlier period, from Home's Streaks, heals but doesn't undo that period's damage. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+What a missed period of a recurring task costs: 2 health for each day, week or month, by its cadence, that ends without a check-off. It lands at the midnight that ends the period, in the quest owner's time zone. A recurring task in an Active quest damages everyone the quest is open to, a member only for periods that end after they joined. A check-off made later for an earlier period, from Home's Streaks, takes back that period's damage for everyone, as if the period was never missed. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Healing
 
-What checking off a task gives the user who checked it off: 3 health for a one-off task or a recurring task checked off in its current period, and 2 for a recurring task checked off for an earlier period. Healing belongs to the check-off's event, so unchecking the task takes it back with the experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+What checking off a task gives the user who checked it off: 1 health, whether they check it off in its period or later for an earlier one. Healing belongs to the check-off's event, so unchecking the task takes it back with the experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Activity Log
 
@@ -226,4 +226,4 @@ The count of other signed-in accounts recently following the same schedule. The 
 
 ### Sound effects
 
-The short retro sounds the site plays, from Juhani Junkala's CC0 collection, which Credits names. **Timer sounds** play as each work period and break begins. **Experience sounds** play coins for experience gained, more for a bigger gain, and a fanfare for a new circle. Each kind has a switch that this browser keeps, in Settings and, for Timer sounds, in Timer preferences. Timer sounds start on and experience sounds off. [Choose sounds use case](../apps/web/use-cases/appearance.md#use_case_choose_sounds)
+The soft fantasy sounds the site plays, from three CC BY 4.0 packs, which Credits names. **Timer sounds** play a low bell as each work period begins and a harp as each break begins. **Experience sounds** play a soft chime for experience gained, fuller for a bigger gain, and a slow swell for a new circle. Each kind has a switch that this browser keeps, in Settings and, for Timer sounds, in Timer preferences. Timer sounds start on and experience sounds off. [Choose sounds use case](../apps/web/use-cases/appearance.md#use_case_choose_sounds)
