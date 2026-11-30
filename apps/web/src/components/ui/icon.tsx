@@ -126,7 +126,7 @@ type IconName = keyof typeof ICON_PATHS | keyof typeof PLACE_ICONS;
 
 // A small line icon in the text colour around it, as tall as a line of that
 // text, so it lines up with the first line beside it however many lines
-// wrap (put the two in an .icon-line, src/app/page-roles.css). It is
+// wrap (put the two in an .icon-line, src/app/roles/icons-notices-panels.css). It is
 // decoration: the words beside it carry the meaning, so assistive
 // technology skips it. className adds layout utilities, such as a position
 // or a turn.

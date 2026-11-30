@@ -3,7 +3,8 @@ import type { FocusEvent, KeyboardEvent, MouseEvent } from "react";
 // A Radix tab trigger focuses itself from script when it is clicked, which
 // browsers treat like keyboard focus, so a clicked tab would keep its focus
 // ring (:focus-visible) beside its underline. These handlers mark a tab
-// focused by a click, and page-roles.css draws no ring on a marked tab.
+// focused by a click, and src/app/roles/quests.css draws no ring on a
+// marked tab.
 // Any key pressed on it, or focus leaving it, clears the mark, so keyboard
 // focus always shows its ring: an arrow key moves focus to an unmarked tab.
 const POINTER_FOCUS = "data-pointer-focus";

@@ -1,0 +1,56 @@
+/* A quest's Members page: each person's seal, name and role. */
+@layer components {
+  /* The people on a quest's Members page: a seal with each one's
+     initial, their name over their role, and Remove, Withdraw or Leave
+     quest at the row's end. */
+  .member-rows {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .member-row {
+    @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-control px-2.5 py-2.5 hover:bg-field/60;
+  }
+
+  .member-row + .member-row {
+    @apply rounded-t-none border-line/30 border-t;
+  }
+
+  .member-seal {
+    @apply font-normal;
+  }
+
+  /* An invitation not accepted yet: an outlined seal, waiting to be
+     filled. */
+  .member-row[data-role="invited"] .member-seal {
+    @apply border border-line border-dashed bg-transparent text-muted;
+  }
+
+  .member-who {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .member-name {
+    @apply wrap-anywhere font-heading font-semibold;
+  }
+
+  .member-role {
+    @apply text-muted text-sm;
+  }
+
+  .member-row[data-role="invited"] .member-role {
+    @apply italic;
+  }
+
+  /* The owner's role, gold after a diamond, as the quest's status is. */
+  .member-row[data-role="owner"] .member-role {
+    @apply inline-flex items-center gap-1.5 self-start text-primary;
+  }
+
+  .member-row[data-role="owner"] .member-role::before {
+    content: "";
+    inline-size: --spacing(1);
+    block-size: --spacing(1);
+    rotate: 45deg;
+    background: var(--primary);
+  }
+}

@@ -143,7 +143,7 @@
         "src/components/quick-add.tsx",
         "src/components/ui/field.tsx",
         "src/components/ui/form-message.tsx",
-        "src/app/page-roles.css",
+        "src/app/roles/*.css",
         "src/components/performances.css"
       ],
       "linter": {

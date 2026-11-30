@@ -1,0 +1,355 @@
+/* The quest overview: the quest's name, the add box, the New list dialog,
+   and a section for each list. */
+@layer components {
+  /* Quest overview: the page's frame, holding the quest's name, the add
+     box and a section for each list, between ornamented rules. */
+  .quest-folio {
+    @apply flex flex-col gap-6 px-4 py-6 sm:px-8 sm:pt-8 sm:pb-7;
+  }
+
+  .quest-focus-head {
+    @apply min-w-0;
+  }
+
+  .quest-overview-title,
+  .quest-focus-title {
+    @apply wrap-anywhere font-heading text-page-heading-phone leading-tight font-semibold sm:text-page-heading;
+  }
+
+  /* The quest's name opens with a rubricated initial. */
+  .quest-focus-title::first-letter {
+    font-family: var(--initial-font);
+    font-size: calc(var(--initial-size) * 0.8);
+    font-weight: 400;
+    line-height: 1;
+    color: var(--rubric);
+    margin-inline-end: var(--initial-gap);
+  }
+
+  .quest-focus-title:focus {
+    outline: none;
+  }
+
+  /* The quest's name, then its status and privacy on the same line. On a
+     narrow screen they wrap under the name. */
+  .quest-focus-line {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+  }
+
+  .quest-overview-meta {
+    @apply flex flex-wrap items-center gap-2 text-muted text-sm;
+  }
+
+  .quest-status-mark {
+    @apply inline-flex items-center gap-2 rounded-action border border-line/60 bg-secondary-surface px-2 py-0.5 text-foreground;
+  }
+
+  .quest-status-mark::before {
+    content: "";
+    inline-size: --spacing(1);
+    block-size: --spacing(1);
+    rotate: 45deg;
+    background: var(--primary);
+  }
+
+  .quest-overview-summary {
+    @apply mt-2 max-w-prose wrap-anywhere whitespace-pre-line text-muted;
+  }
+
+  /* The add box under the quest's name: a field over a double keyline,
+     the lists it can add to, as chips, and its hint. */
+  .add-box {
+    box-shadow:
+      inset 0 0 0 3px var(--field),
+      inset 0 0 0 4px color-mix(in oklab, var(--line) 40%, transparent);
+    @apply flex min-w-0 flex-col rounded-box border border-line bg-field p-3.5;
+  }
+
+  .add-box-row {
+    @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5;
+  }
+
+  .add-box-row > .icon {
+    @apply px-1 text-primary;
+  }
+
+  .add-box-field {
+    min-block-size: var(--target-size);
+    border-block-end: var(--rule-width) solid var(--line);
+    @apply w-full min-w-0 bg-transparent px-1 text-base text-foreground outline-none placeholder:text-muted placeholder:italic sm:text-lg;
+  }
+
+  .add-box-field:focus-visible {
+    border-block-end-color: var(--primary);
+    box-shadow: 0 1px 0 var(--primary);
+  }
+
+  .add-box-field[aria-invalid="true"] {
+    @apply border-danger;
+  }
+
+  .add-box-targets {
+    @apply mt-3.5 flex flex-wrap items-center gap-2 text-sm;
+  }
+
+  .add-box-choices {
+    @apply contents;
+  }
+
+  .add-box-choices-label {
+    @apply me-0.5 text-muted;
+  }
+
+  /* A list to add to: its radio covers the chip, unseen, and a diamond
+     before the name marks the choice. */
+  .add-box-choice {
+    min-block-size: var(--target-size);
+    @apply relative inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-action border border-line/60 px-3 hover:border-primary;
+  }
+
+  .add-box-choice input {
+    @apply absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-action opacity-0;
+  }
+
+  .add-box-choice:has(input:checked) {
+    @apply border-primary bg-secondary-surface text-foreground;
+  }
+
+  .add-box-choice:has(input:checked)::before {
+    content: "";
+    inline-size: 5px;
+    block-size: 5px;
+    rotate: 45deg;
+    background: var(--primary);
+    @apply shrink-0;
+  }
+
+  .add-box-choice:has(input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-offset);
+  }
+
+  .add-box .add-box-new {
+    @apply rounded-action border border-dashed border-line/60 px-3 text-muted text-sm font-normal no-underline hover:border-primary hover:text-foreground;
+  }
+
+  .add-box .add-box-new[aria-pressed="true"] {
+    @apply border-primary text-foreground;
+  }
+
+  .add-box-new .icon {
+    @apply size-4;
+  }
+
+  /* The New list dialog, in two steps like a contents page: the list's
+     kind as tiles, then its name or Zotero setup. */
+  .new-list,
+  .new-list-form {
+    @apply flex flex-col gap-4;
+  }
+
+  /* Where the dialog is: Kind, a gold diamond, Details, with the current
+     step's number filled in rubric. */
+  .new-list-steps {
+    font-family: var(--label-font);
+    letter-spacing: var(--label-tracking);
+    font-variant-caps: all-small-caps;
+    @apply -mt-1 m-0 flex list-none items-center gap-2 p-0 text-muted text-sm font-semibold;
+  }
+
+  .new-list-step {
+    @apply inline-flex items-center gap-1.5;
+  }
+
+  .new-list-step + .new-list-step::before {
+    content: "";
+    inline-size: 5px;
+    block-size: 5px;
+    rotate: 45deg;
+    background: var(--header-gold);
+    @apply me-1 shrink-0;
+  }
+
+  .new-list-step[aria-current="step"] {
+    @apply text-foreground;
+  }
+
+  .new-list-step-number {
+    font-variant-caps: normal;
+    letter-spacing: 0;
+    @apply inline-grid size-4.5 place-items-center rounded-full border border-current text-[0.6875rem] leading-none;
+  }
+
+  .new-list-step[aria-current="step"] .new-list-step-number {
+    background: var(--rubric);
+    border-color: var(--rubric);
+    color: var(--field);
+  }
+
+  /* The kinds of list as large tiles, three across; Zotero Collection
+     takes two. A diamond before the name marks the choice. */
+  .new-list-kinds {
+    @apply m-0 grid grid-cols-3 gap-2 border-0 p-0;
+  }
+
+  .new-list-kind {
+    min-block-size: var(--target-size);
+    @apply relative flex cursor-pointer flex-col items-center gap-1 rounded-control border border-line/45 bg-field px-2 pt-3 pb-2.5 text-center hover:border-primary;
+  }
+
+  .new-list-kind input {
+    @apply absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-control opacity-0;
+  }
+
+  .new-list-kind[data-kind="zotero-collection"] {
+    @apply col-span-2 flex-row gap-2.5 px-3 text-start;
+  }
+
+  .new-list-kind-icon {
+    @apply h-auto shrink-0 text-line;
+  }
+
+  .new-list-kind-icon > svg {
+    @apply size-6;
+  }
+
+  .new-list-kind-text {
+    @apply flex min-w-0 flex-col gap-0.5;
+  }
+
+  .new-list-kind-name {
+    @apply font-heading font-semibold leading-tight;
+  }
+
+  .new-list-kind-hint {
+    @apply text-muted text-xs leading-snug;
+  }
+
+  .new-list-kind:has(input:checked) {
+    box-shadow: inset 0 0 0 1px var(--line);
+    @apply border-line bg-secondary-surface;
+  }
+
+  .new-list-kind:has(input:checked) .new-list-kind-name::before {
+    content: "";
+    inline-size: 5px;
+    block-size: 5px;
+    rotate: 45deg;
+    background: var(--header-gold);
+    vertical-align: 0.2em;
+    @apply me-1.5 inline-block;
+  }
+
+  .new-list-kind:has(input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-offset);
+  }
+
+  /* Keep the step's actions reachable while the dialog scrolls. Reserve
+     space above the footer when a field takes keyboard focus. */
+  .dialog-panel:has(> .new-list) {
+    scroll-padding-block-end: calc(2 * var(--target-size));
+  }
+
+  .new-list-foot {
+    @apply sticky bottom-0 z-10 mt-1 flex flex-wrap items-center justify-end gap-2 border-line/30 border-t bg-surface pt-3;
+  }
+
+  .new-list-back {
+    @apply me-auto;
+  }
+
+  .add-box-hint {
+    @apply mt-4 text-muted text-sm;
+  }
+
+  .add-box > .notice,
+  .list-section > :where(.notice-slot) > .notice {
+    @apply mt-2 rounded-none border-0 bg-transparent p-0 text-muted;
+  }
+
+  .add-box > .button-quiet {
+    @apply self-start;
+  }
+
+  /* A list's section on the overview: a small-capital heading with its
+     size, linked to the whole list, a rule, Add and the rite candle, then
+     its editor, its first items and a link to the rest. */
+  .list-section {
+    @apply flex min-w-0 flex-col;
+  }
+
+  /* A list section's heading row. On a phone the name and size wrap
+     before Add and the candle do, so they stay on the row's end. */
+  .list-section-head {
+    @apply -me-2 mb-1 flex items-center gap-x-3;
+  }
+
+  .list-section-title {
+    @apply flex min-w-0 flex-1 items-center gap-2 font-heading text-sm font-semibold tracking-wider text-muted uppercase sm:flex-initial sm:shrink;
+  }
+
+  .list-section-name {
+    min-block-size: var(--target-size);
+    @apply flex min-w-0 flex-wrap items-baseline gap-x-1.5 self-center text-foreground no-underline hover:underline;
+    padding-block: 0.75rem;
+  }
+
+  .list-section-size {
+    @apply shrink-0 font-body font-normal tracking-normal text-muted normal-case;
+  }
+
+  /* A middle dot between a section's name and its size, hidden from screen
+     readers. */
+  .list-section-dot::before {
+    content: "·";
+    @apply font-body font-normal text-muted;
+  }
+
+  .list-section-rule {
+    border-block-start: var(--rule-width) solid
+      color-mix(in oklab, var(--line) 45%, transparent);
+    @apply hidden min-w-4 flex-1 sm:block;
+  }
+
+  /* The add box's list: its heading in gold, after a diamond. */
+  .list-section-mark {
+    inline-size: 6px;
+    block-size: 6px;
+    rotate: 45deg;
+    background: var(--primary);
+    @apply hidden shrink-0;
+  }
+
+  .list-section[data-target="true"] .list-section-mark {
+    @apply block;
+  }
+
+  .list-section[data-target="true"] .list-section-name {
+    @apply text-primary;
+  }
+
+  .list-section-head .list-section-add {
+    @apply shrink-0 gap-1.5 px-2.5 text-primary underline decoration-1 underline-offset-4;
+  }
+
+  .list-section-add .icon {
+    @apply size-4;
+  }
+
+  .list-section-head .rite-open {
+    @apply shrink-0 px-0;
+  }
+
+  .list-section-head .rite-open-room {
+    @apply w-(--target-size) shrink-0;
+  }
+
+  .list-section .editable-list {
+    @apply text-base;
+  }
+
+  .list-section .editable-row + .editable-row {
+    @apply border-line/30 border-t;
+  }
+}

@@ -1,0 +1,94 @@
+/* Loading skeletons, the pinned page header, and the experience feedback
+   under it. */
+@layer roles {
+  /* A shape that stands in for content while it loads: an empty card, in
+     the theme's surface and a fainter line. */
+  .skeleton {
+    @apply rounded-control border border-line/50 bg-surface motion-safe:animate-pulse;
+  }
+
+  /* The page header stays pinned. These sizes apply until the browser
+     measures the breadcrumb row. */
+  html {
+    --header-gutter: --spacing(4);
+    --trail-band-padding: --spacing(1);
+    --panel-tab-width: var(--target-size);
+    --trail-row-min-height: calc(
+      var(--target-size) +
+      2 *
+      var(--trail-band-padding)
+    );
+    --panel-tab-height: var(--trail-row-min-height);
+    --trail-band-min-height: calc(
+      var(--trail-row-min-height) +
+      var(--line-width)
+    );
+    --trail-heading-leading: 1.15;
+    --page-header-height: 0px;
+    --site-panel-width: 18rem;
+    --quest-panel-width: 22rem;
+    /* How long a side panel takes to slide in or out, and how it eases:
+       it speeds up as it goes, arriving or leaving. */
+    --panel-slide-time: 125ms;
+    --panel-slide-easing: ease-in;
+    scroll-padding-top: var(--page-header-height);
+  }
+
+  html:has(.trail-band) {
+    --page-header-height: var(--trail-band-min-height);
+  }
+
+  @media (width >= 40rem) {
+    html {
+      --header-gutter: --spacing(6);
+      --trail-heading-leading: 1.2;
+    }
+  }
+
+  /* Leave room under the pinned trail band when jumping to a message. */
+  html:has(.quest-workspace) {
+    scroll-padding-top: calc(var(--page-header-height) + --spacing(4));
+  }
+
+  .page-header {
+    @apply sticky top-0 z-20 shadow-raised;
+  }
+
+  /* Keep the gain below the pinned page header. */
+  .experience-feedback {
+    inset-block-start: calc(var(--page-header-height) + --spacing(3));
+    inset-inline: var(--header-gutter);
+    @apply pointer-events-none fixed z-30 flex justify-end;
+  }
+
+  .experience-feedback > .notice {
+    background: var(--hud-ink);
+    border-color: var(--hud-gold);
+    color: var(--hud-paper);
+    @apply px-3 py-2 font-semibold text-sm shadow-raised;
+  }
+
+  @media (width >= --theme(--breakpoint-lg)) {
+    html:has(.quest-sidebar-frame[open]) .experience-feedback {
+      inset-inline-end: calc(var(--quest-panel-width) + var(--header-gutter));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .experience-feedback > .notice {
+      animation: experience-arrival 360ms ease-out;
+    }
+  }
+
+  @keyframes experience-arrival {
+    from {
+      opacity: 0;
+      transform: translateY(--spacing(2)) scale(0.95);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+}
