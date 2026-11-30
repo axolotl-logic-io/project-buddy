@@ -1,4 +1,12 @@
-import { ListChecks, Pencil, Repeat, Settings, Split } from "lucide-react";
+import {
+  ArchiveRestore,
+  ListChecks,
+  Pencil,
+  Repeat,
+  Settings,
+  Shovel,
+  Split,
+} from "lucide-react";
 import type { JSX } from "react";
 
 // The outline each icon draws on a 16 by 16 grid.
@@ -107,8 +115,11 @@ const ICON_PATHS = {
   },
 } as const;
 
-// Shared symbols for Tasks and editing controls.
+// Shared symbols for Tasks and editing controls: a shovel buries a
+// Zotero reference, and a box opening unburies it.
 const PLACE_ICONS = {
+  bury: Shovel,
+  unbury: ArchiveRestore,
   checklist: ListChecks,
   pencil: Pencil,
   repeat: Repeat,

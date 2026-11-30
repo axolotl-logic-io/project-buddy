@@ -206,6 +206,7 @@ vi.mock("@/zotero/zotero-connection.ts", () => ({
   readZoteroSetup: vi.fn(() => Promise.resolve({ kind: "not-connected" })),
 }));
 vi.mock("@/zotero/zotero-actions.ts", () => ({
+  buryZoteroReferenceAction: vi.fn(unmocked("buryZoteroReferenceAction")),
   connectZoteroAction: vi.fn(unmocked("connectZoteroAction")),
   createZoteroListAction: vi.fn(unmocked("createZoteroListAction")),
   discardZoteroChangesAction: vi.fn(unmocked("discardZoteroChangesAction")),

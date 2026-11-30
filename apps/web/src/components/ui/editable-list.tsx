@@ -1,6 +1,5 @@
 "use client";
 
-import { DropdownMenu } from "radix-ui";
 import {
   type ChangeEvent,
   createContext,
@@ -16,6 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ActionsMenu, MenuAction } from "@/components/ui/actions-menu.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import type {
   EditorOptions,
@@ -503,41 +503,20 @@ function EditableListRow({
       <span className="editable-actions">
         {badge}
         <ReorderHandle id={id} text={text} disabled={disabled} />
-        <DropdownMenu.Root modal={false}>
-          <DropdownMenu.Trigger asChild={true}>
-            <Button
-              ref={moreRef}
-              variant="quiet"
-              className="editable-more"
-              aria-label={actionsLabel}
-              title={actionsLabel}
-              disabled={disabled}
-            >
-              <Icon name="more" />
-            </Button>
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Content
-            className="editable-menu"
-            align="end"
-            onCloseAutoFocus={keepFocusForSplit}
-          >
-            {menuLabel !== undefined && (
-              <DropdownMenu.Label className="editable-menu-label">
-                {menuLabel}
-              </DropdownMenu.Label>
-            )}
-            {split !== undefined && (
-              <DropdownMenu.Item
-                className="editable-menu-item"
-                onSelect={startSplitting}
-              >
-                <Icon name="split" />
-                {split.label}
-              </DropdownMenu.Item>
-            )}
-            {children}
-          </DropdownMenu.Content>
-        </DropdownMenu.Root>
+        <ActionsMenu
+          label={actionsLabel}
+          heading={menuLabel}
+          disabled={disabled}
+          triggerRef={moreRef}
+          onCloseAutoFocus={keepFocusForSplit}
+        >
+          {split !== undefined && (
+            <MenuAction icon="split" onSelect={startSplitting}>
+              {split.label}
+            </MenuAction>
+          )}
+          {children}
+        </ActionsMenu>
         {split !== undefined && (
           <SplitDialog
             open={splitting}
@@ -631,50 +610,9 @@ function AddListItem({
   );
 }
 
-// A heading in a row's menu, over the choices after it.
-function EditableListMenuLabel({
-  children,
-}: {
-  readonly children: ReactNode;
-}): JSX.Element {
-  return (
-    <DropdownMenu.Label className="editable-menu-label">
-      {children}
-    </DropdownMenu.Label>
-  );
-}
-
-function EditableListAction({
-  children,
-  icon,
-  onSelect,
-  disabled = false,
-  label,
-}: {
-  readonly children: ReactNode;
-  readonly icon: "trash" | "checklist" | "repeat" | "chevron-right";
-  readonly onSelect: () => Promise<void>;
-  readonly disabled?: boolean;
-  readonly label?: string;
-}): JSX.Element {
-  return (
-    <DropdownMenu.Item
-      className="editable-menu-item"
-      onSelect={onSelect}
-      disabled={disabled}
-      aria-label={label}
-    >
-      <Icon name={icon} />
-      {children}
-    </DropdownMenu.Item>
-  );
-}
-
 export {
   AddListItem,
   EditableList,
-  EditableListAction,
-  EditableListMenuLabel,
   EditableListRow,
   EditableListScope,
   NewListItem,

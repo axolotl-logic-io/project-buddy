@@ -35,6 +35,7 @@ function reference(author: string): ZoteroReference {
     href: undefined,
     checked: false,
     pending: undefined,
+    buried: false,
     notes: [],
   };
 }

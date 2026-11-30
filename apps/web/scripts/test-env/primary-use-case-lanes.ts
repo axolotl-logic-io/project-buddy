@@ -36,6 +36,7 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_api_quest_records",
     "use_case_api_quests",
     "use_case_ask_whats_next",
+    "use_case_bury_zotero_reference",
     "use_case_change_quest_status",
     "use_case_change_tasks",
     "use_case_change_zotero_checkmark_tag",

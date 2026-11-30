@@ -2,7 +2,7 @@
 // describes it: read-only Works Cited entries with their italics, a search
 // and the Filter menu,
 // shared checkmarks that wait for the owner's Sync, an order of the quest's
-// own, and why the collection can't be reached. What each mark and sync saves is the server tests'
+// own, buried references, and why the collection can't be reached. What each mark and sync saves is the server tests'
 // (test/component-integration/zotero/zotero-lists.server.test.ts).
 
 import type { JSX } from "react";
@@ -16,6 +16,7 @@ import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import { ZOTERO_NOTE_ID, ZOTERO_REFERENCE_ID } from "@/zotero/zotero.ts";
 import {
+  buryZoteroReferenceAction,
   markZoteroReferenceAction,
   moveZoteroReferenceAction,
   saveZoteroNoteAction,
@@ -44,6 +45,10 @@ const WORKS_CITED_ORDER = /Austen.*Brontë.*Carroll/su;
 const CARROLL_FIRST = /Carroll.*Austen.*Brontë/su;
 const AUSTEN_SECOND = /Brontë.*Austen.*Carroll/su;
 const CARROLL_SECOND = /Austen.*Carroll.*Brontë/su;
+// The bury tests' list with Brontë buried.
+const AUSTEN_THEN_CARROLL = /Austen.*Carroll/su;
+const AUSTEN_TEXT = /Austen/u;
+const BRONTE = /Brontë/u;
 // The filter tests' unchecked references, in order, and those with the
 // checked ones that have notes.
 const UNCHECKED = /Carroll.*Dickens/su;
@@ -65,6 +70,7 @@ function reference(
     href: `https://www.zotero.org/reader/items/${title.length}`,
     checked: false,
     pending: undefined,
+    buried: false,
     notes: [],
     ...more,
   };
@@ -122,6 +128,7 @@ function checkmark(of: ZoteroReference): ReturnType<typeof page.getByRole> {
 }
 
 afterEach(() => {
+  vi.mocked(buryZoteroReferenceAction).mockReset();
   vi.mocked(markZoteroReferenceAction).mockReset();
   vi.mocked(moveZoteroReferenceAction).mockReset();
   vi.mocked(saveZoteroNoteAction).mockReset();
@@ -479,10 +486,10 @@ describe("use_case_reorder_zotero_references: the list's own order", () => {
 
     await move.called;
     await expect.element(references).toMatchTextContent(CARROLL_SECOND);
-    move.answer({ ok: false, message: COPY.moveMissing });
+    move.answer({ ok: false, message: COPY.referenceGone });
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent(COPY.moveMissing);
+      .toHaveTextContent(COPY.referenceGone);
     await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
     await expect.element(handleOf(carroll)).toHaveFocus();
   });
@@ -497,6 +504,115 @@ describe("use_case_reorder_zotero_references: the list's own order", () => {
     await expect.element(references.getByRole("listitem")).toHaveLength(1);
     await expect.element(references.getByText("Jane Eyre")).toBeVisible();
     await expect.element(handles).toHaveLength(0);
+  });
+});
+
+describe("use_case_bury_zotero_reference", () => {
+  const austen = reference("Austen, Jane", "Emma");
+  const bronte = reference("Brontë, Charlotte", "Jane Eyre");
+  const carroll = reference(
+    "Carroll, Lewis",
+    "Alice's Adventures in Wonderland",
+  );
+  const references = page.getByRole("list", { name: "Reading" });
+  const buried = page.getByRole("list", { name: COPY.buried });
+
+  function shown(order: readonly ZoteroReference[]): JSX.Element {
+    return (
+      <ZoteroListPage
+        questId={QUEST_ID}
+        quest="Thesis"
+        back={`/quests/${QUEST_ID}`}
+        zotero={zoteroList({ references: order, pending: 0 })}
+        owner={false}
+      />
+    );
+  }
+
+  function actionsOf(of: ZoteroReference): ReturnType<typeof page.getByRole> {
+    return page.getByRole("button", {
+      name: COPY.actions(plainText(of.entry)),
+    });
+  }
+
+  test("burying a reference moves it under Buried, keeping focus on its actions", {
+    tags: ["keyboard-focus"],
+  }, async () => {
+    const bury = holdAction(vi.mocked(buryZoteroReferenceAction));
+    const view = await render(shown([austen, bronte, carroll]));
+    await userEvent.click(actionsOf(bronte));
+    await userEvent.click(page.getByRole("menuitem", { name: COPY.bury }));
+
+    expect(await bury.called).toEqual([QUEST_ID, LIST, bronte.id, true]);
+    await expect.element(references).toMatchTextContent(AUSTEN_THEN_CARROLL);
+    await expect.element(references).not.toMatchTextContent(BRONTE);
+    await expect
+      .element(page.getByRole("heading", { name: `${COPY.buried} 1` }))
+      .toBeVisible();
+    await expect.element(buried).toMatchTextContent(BRONTE);
+    await expect.element(actionsOf(bronte)).toHaveFocus();
+    await view.rerender(shown([austen, { ...bronte, buried: true }, carroll]));
+    bury.answer({ ok: true });
+    await expect.element(buried).toMatchTextContent(BRONTE);
+    await expect.element(actionsOf(bronte)).toHaveFocus();
+  });
+
+  test("unburying a reference puts it back in its place, without handles under Buried", {
+    tags: ["product-outcome"],
+  }, async () => {
+    const bury = holdAction(vi.mocked(buryZoteroReferenceAction));
+    const view = await render(
+      shown([austen, { ...bronte, buried: true }, carroll]),
+    );
+    await expect
+      .element(buried.getByRole("button", { name: REORDER_HANDLE }))
+      .not.toBeInTheDocument();
+
+    await userEvent.click(actionsOf(bronte));
+    await userEvent.click(page.getByRole("menuitem", { name: COPY.unbury }));
+
+    expect(await bury.called).toEqual([QUEST_ID, LIST, bronte.id, false]);
+    await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
+    await expect.element(buried).not.toBeInTheDocument();
+    await view.rerender(shown([austen, bronte, carroll]));
+    bury.answer({ ok: true });
+    await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
+    await expect.element(actionsOf(bronte)).toHaveFocus();
+  });
+
+  test("a refused burial puts the reference back and shows why", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    const bury = holdAction(vi.mocked(buryZoteroReferenceAction));
+    await render(shown([austen, bronte, carroll]));
+    await userEvent.click(actionsOf(austen));
+    await userEvent.click(page.getByRole("menuitem", { name: COPY.bury }));
+
+    await bury.called;
+    await expect.element(buried).toMatchTextContent(AUSTEN_TEXT);
+    bury.answer({ ok: false, message: COPY.referenceGone });
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent(COPY.referenceGone);
+    await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
+    await expect.element(buried).not.toBeInTheDocument();
+  });
+
+  test("the search narrows Buried too", {
+    tags: ["product-outcome"],
+  }, async () => {
+    await render(
+      shown([
+        austen,
+        { ...bronte, buried: true },
+        { ...carroll, buried: true },
+      ]),
+    );
+    await expect.element(buried.getByRole("listitem")).toHaveLength(2);
+
+    await userEvent.fill(page.getByRole("searchbox"), "Alice");
+    await expect.element(buried.getByRole("listitem")).toHaveLength(1);
+    await expect.element(references).not.toBeInTheDocument();
   });
 });
 

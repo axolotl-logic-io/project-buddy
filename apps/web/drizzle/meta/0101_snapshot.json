@@ -1,5 +1,5 @@
 {
-  "id": "72ad7075-47e6-44d4-9082-f84fd39a2670",
+  "id": "8165878e-7221-4813-b8f3-96f889cd8f37",
   "prevId": "6a9816fb-a84b-4877-8f32-7035eb4d5e75",
   "version": "7",
   "dialect": "postgresql",
@@ -267,12 +267,6 @@
           "notNull": true,
           "default": "'daily'"
         },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -449,7 +443,7 @@
       "checkConstraints": {
         "lists_type_valid": {
           "name": "lists_type_valid",
-          "value": "\"lists\".\"type\" in ('plain', 'task', 'quick-note', 'tally', 'date', 'zotero-collection')"
+          "value": "\"lists\".\"type\" in ('plain', 'task', 'quick-note', 'tally', 'zotero-collection')"
         }
       },
       "isRLSEnabled": false
@@ -2293,6 +2287,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "buried": {
+          "name": "buried",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {

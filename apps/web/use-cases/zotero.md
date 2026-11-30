@@ -31,6 +31,7 @@ The quest owner imports a Zotero collection as a list.
   - `use_case_check_zotero_reference`: change a checkmark.
   - `use_case_note_zotero_reference`: add or edit a note.
   - `use_case_reorder_zotero_references`: put the references in an order of your own.
+  - `use_case_bury_zotero_reference`: set a reference aside under Buried, and bring it back.
   - `use_case_filter_zotero_references`: hide checked references, show only the ones with notes, or show the unchecked ones and the ones with notes.
 
 ## use_case_sync_zotero_collection_list
@@ -75,6 +76,16 @@ The quest owner or a quest member puts the references of a Zotero Collection lis
 - **Steps:**
   - The user drags a reference's handle to a new place, or focuses the handle and uses the up and down arrow keys.
 - **Outcome:** the reference moves at once, and focus stays on its handle. Mouse, pen and touch all drag the handle. The handles stay in view, and they go while a search or a filter narrows the list. Everyone in the quest sees the same order, after a reload too. The order stays in Project Buddy: a Zotero collection has no order of its own, so a sync sends nothing to Zotero for it, and each later sync keeps it, as `use_case_sync_zotero_collection_list` describes. A refused move puts the reference back and shows the reason. Moves earn no experience. Other users can't see or reorder the list.
+
+## use_case_bury_zotero_reference
+
+The quest owner or a quest member sets aside a reference of a Zotero Collection list that they are done with for now, such as one they've decided not to cite, and can bring it back later.
+
+- **Prerequisites:** `use_case_create_zotero_collection_list`.
+- **Steps:**
+  - The user opens a reference's actions menu with its **⋯** button and chooses **Bury**.
+  - Optional: later, they choose **Unbury** in a buried reference's menu.
+- **Outcome:** a buried reference leaves the list at once for the **Buried** section under it, which works like a task list's **Done**: a heading with how many references it holds, then the buried references in the list's order. Focus moves to the reference's actions button in its new place. A buried reference keeps its checkmark, notes and link to Zotero, and can still be checked and noted, but it can't be reordered. Unburying puts it back at its place in the list's order: a buried reference keeps that place while the others are reordered around it, so it returns beside the references it sat among, as far as their moves allow. The search and the filters narrow the Buried section as well as the list. Everyone in the quest sees the same Buried section, after a reload too. Burials stay in Project Buddy: a sync sends nothing to Zotero for them and keeps the references buried, though a reference that leaves the collection leaves the Buried section too. On Overview, the list's section shows buried references after the others. A refused burial puts the reference back and shows the reason. Burying earns no experience. Other users can't see or bury the list's references.
 
 ## use_case_filter_zotero_references
 
