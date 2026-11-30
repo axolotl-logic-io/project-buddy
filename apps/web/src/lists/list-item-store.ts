@@ -635,7 +635,7 @@ async function writeListContents(
 async function quickAdd(
   user: UserId,
   target: { readonly questId: QuestId; readonly listId: ListId },
-  text: string,
+  { text, day }: { readonly text: string; readonly day?: string | undefined },
 ): Promise<ChangeResult> {
   const result = await withAppErrors("quickAdd", () =>
     inTransaction(async (tx) => {
@@ -646,7 +646,7 @@ async function quickAdd(
         tx,
         user,
         { ...target, activeOnly: true, atTop: true },
-        { kind: "add", text },
+        { kind: "add", text, day },
       );
     }),
   );
