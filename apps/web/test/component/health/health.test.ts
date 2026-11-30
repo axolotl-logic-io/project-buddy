@@ -7,8 +7,7 @@ import { DAYS_PER_PAGE, type LogRow, logPage } from "@/health/activity-log.ts";
 import {
   type ActivityFacts,
   activityOf,
-  HEALING_LATE,
-  HEALING_ON_TIME,
+  HEALING,
   MAX_HEALTH,
   MISS_DAMAGE,
   type QuestRef,
@@ -77,6 +76,15 @@ function daily(text: string, rest: Partial<WatchedTask> = {}): WatchedTask {
   };
 }
 
+// A weekly task watched since Monday 9 November, checked off at checkOffs.
+function weekly(checkOffs: readonly Date[]): WatchedTask {
+  return daily("Water plants", {
+    cadence: "weekly",
+    watchedFrom: new Date("2026-11-09T00:00:00Z"),
+    checkOffs,
+  });
+}
+
 function facts(rest: Partial<ActivityFacts> = {}): ActivityFacts {
   return {
     now: NOW,
@@ -132,12 +140,7 @@ describe("activityOf", () => {
       facts({
         tasks: [
           daily("Floss", {
-            checkOffs: [
-              {
-                gainedAt: new Date("2026-11-26T20:00:00Z"),
-                recordedAt: new Date("2026-11-26T20:00:00Z"),
-              },
-            ],
+            checkOffs: [new Date("2026-11-26T20:00:00Z")],
           }),
         ],
       }),
@@ -145,22 +148,58 @@ describe("activityOf", () => {
     expect(activity.health).toBe(MAX_HEALTH - MISS_DAMAGE);
   });
 
-  test("still damages a period checked off after it ended", () => {
+  // The check-offs below are made today; each counts for an earlier day.
+  test("does no damage for a period checked off after it ended, however long after", () => {
     const activity = activityOf(
       facts({
         tasks: [
           daily("Floss", {
-            checkOffs: [
-              {
-                gainedAt: new Date("2026-11-26T20:00:00Z"),
-                recordedAt: new Date("2026-11-27T08:00:00Z"),
-              },
-            ],
+            checkOffs: [new Date("2026-11-26T12:00:00Z")],
           }),
+          daily("Stretch", {
+            checkOffs: [new Date("2026-11-27T12:00:00Z")],
+          }),
+        ],
+        events: [
+          checkOff("Floss", "2026-11-28T09:00:00Z", "2026-11-26T12:00:00Z"),
+          checkOff("Stretch", "2026-11-28T09:05:00Z", "2026-11-27T12:00:00Z"),
         ],
       }),
     );
-    expect(activity.health).toBe(MAX_HEALTH - 2 * MISS_DAMAGE);
+    const missedTasks = activity.days.flatMap((day) =>
+      day.entries.flatMap((entry) => {
+        if (entry.kind === "missing") {
+          return [...entry.tasks];
+        }
+        return [];
+      }),
+    );
+    // Floss missed the 27th and Stretch the 26th; the days checked off late
+    // did no damage.
+    expect(missedTasks).toEqual(["Floss", "Stretch"]);
+    expect(todayTotals(activity).damage).toEqual({
+      amount: MISS_DAMAGE,
+      tasks: ["Floss"],
+    });
+    // Health and each day's start and end read as if those days were done.
+    expect(activity.health).toBe(MAX_HEALTH - MISS_DAMAGE);
+    const [today, yesterday, first] = activity.days;
+    expect(first?.end.health).toBe(MAX_HEALTH - MISS_DAMAGE);
+    expect(yesterday?.end.health).toBe(MAX_HEALTH - 2 * MISS_DAMAGE);
+    expect(today?.end.health).toBe(MAX_HEALTH - 2 * MISS_DAMAGE + 2 * HEALING);
+  });
+
+  test("does no damage for a weekly task checked off for its week after the week ended", () => {
+    const missedWeek = activityOf(
+      facts({ since: new Date("2026-11-09T00:00:00Z"), tasks: [weekly([])] }),
+    );
+    const caughtUp = activityOf(
+      facts({
+        since: new Date("2026-11-09T00:00:00Z"),
+        tasks: [weekly([new Date("2026-11-10T12:00:00Z")])],
+      }),
+    );
+    expect(caughtUp.health - missedWeek.health).toBe(MISS_DAMAGE);
   });
 
   test("does no damage for periods that ended before the user watched the task", () => {
@@ -174,7 +213,7 @@ describe("activityOf", () => {
     expect(activity.health).toBe(MAX_HEALTH - MISS_DAMAGE);
   });
 
-  test("heals more for a check-off in its own period than for an earlier one, never past full", () => {
+  test("heals the same for a check-off in its own period as for an earlier one, never past full", () => {
     const activity = activityOf(
       facts({
         tasks: [daily("Floss"), daily("Stretch")],
@@ -186,14 +225,11 @@ describe("activityOf", () => {
       }),
     );
     const today = activity.days[0]?.entries ?? [];
-    expect(today.map((entry) => entry.health)).toEqual([
-      HEALING_ON_TIME,
-      HEALING_LATE,
-    ]);
+    expect(today.map((entry) => entry.health)).toEqual([HEALING, HEALING]);
     expect(today[1]).toMatchObject({ lateFor: "2026-11-26" });
     // The check-off at full health heals nothing.
     expect(activity.health).toBe(
-      MAX_HEALTH - 2 * 2 * 2 + HEALING_ON_TIME + HEALING_LATE,
+      MAX_HEALTH - 2 * 2 * MISS_DAMAGE + 2 * HEALING,
     );
   });
 
@@ -255,7 +291,7 @@ describe("todayTotals", () => {
     expect(todayTotals(activity)).toEqual({
       damage: { amount: 2 * MISS_DAMAGE, tasks: ["Floss", "Stretch"] },
       healing: {
-        amount: HEALING_ON_TIME + HEALING_LATE,
+        amount: 2 * HEALING,
         tasks: ["Brush teeth", "Journal"],
       },
     });

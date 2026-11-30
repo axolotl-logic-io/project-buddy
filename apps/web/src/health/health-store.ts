@@ -25,7 +25,6 @@ import { readExperience } from "@/experience/experience-store.ts";
 import {
   type Activity,
   activityOf,
-  type CheckOffMoment,
   type QuestRef,
   type RecordedEvent,
   type WatchedTask,
@@ -236,7 +235,6 @@ async function watchedTasks(
       questId: events.questId,
       source: events.source,
       gainedAt: events.gainedAt,
-      recordedAt: events.recordedAt,
     })
     .from(events)
     .where(
@@ -249,10 +247,10 @@ async function watchedTasks(
         ),
       ),
     );
-  const moments = new Map<string, CheckOffMoment[]>();
-  for (const { questId, source, gainedAt, recordedAt } of checkOffs) {
+  const moments = new Map<string, Date[]>();
+  for (const { questId, source, gainedAt } of checkOffs) {
     const key = `${questId} ${source}`;
-    moments.set(key, [...(moments.get(key) ?? []), { gainedAt, recordedAt }]);
+    moments.set(key, [...(moments.get(key) ?? []), gainedAt]);
   }
   return rows.flatMap((row) => {
     const questId = parseQuestId(row.questId);

@@ -1,5 +1,5 @@
 import type { LogFilter } from "@/health/activity-log.ts";
-import { HEALING_LATE, HEALING_ON_TIME, MISS_DAMAGE } from "@/health/health.ts";
+import { HEALING, MISS_DAMAGE } from "@/health/health.ts";
 import type { Cadence } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { pageTitle } from "@/ui/copy/site.ts";
@@ -11,7 +11,7 @@ export const ACTIVITY_LOG_COPY = {
   heading: "Activity Log",
   intro:
     "Every event and every missed task since your health began, a row each, with what it did to your health and experience.",
-  rules: `Missing a recurring task costs ${MISS_DAMAGE}. Checking off a task heals ${HEALING_ON_TIME} on its day, or ${HEALING_LATE} later.`,
+  rules: `Missing a recurring task costs ${MISS_DAMAGE}, until someone checks it off for the day, week or month it missed. Checking off a task heals ${HEALING}.`,
   filterLabel: "Show",
   filters: {
     everything: "Everything",
