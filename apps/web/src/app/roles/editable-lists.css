@@ -1,0 +1,82 @@
+/* Compact editors for Tasks and Ideas, reorderable lists, and task checks. */
+@layer components {
+  /* Shared compact editors for Tasks and Ideas. */
+  .tasks,
+  .editable-list {
+    @apply flex min-w-0 flex-col gap-0 font-body text-sm;
+  }
+
+  .editable-row {
+    @apply relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start rounded-control hover:bg-field/60 focus-within:bg-field/60;
+  }
+
+  .editable-row:has(.task-check) {
+    @apply grid-cols-[auto_minmax(0,1fr)_auto];
+  }
+
+  /* A reorderable list (src/components/ui/reorderable-list.tsx), such as
+     a list's items or a Zotero Collection list's references: a dragged
+     item fades, and a line marks where it would go. */
+  [data-reorder-list],
+  [data-reorder-item] {
+    @apply relative;
+  }
+
+  [data-reorder-item][data-dragging="true"] {
+    @apply opacity-50;
+  }
+
+  [data-reorder-item][data-drop-before="true"]::before,
+  [data-reorder-list][data-drop-end="true"]::after {
+    content: "";
+    @apply absolute inset-x-0 border-primary border-t-2;
+  }
+
+  [data-reorder-list][data-drop-end="true"]::after {
+    @apply bottom-0;
+  }
+
+  /* A task's checkbox (TaskCheck, src/components/ui/task-check.tsx): the
+     streak's square, centred in a target. The native checkbox covers the
+     target, unseen, so the whole target checks it. */
+  .task-check {
+    inline-size: var(--target-size);
+    block-size: var(--target-size);
+    @apply relative grid shrink-0 place-items-center;
+  }
+
+  .task-check input {
+    @apply absolute inset-0 m-0 size-full cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed;
+  }
+
+  .task-check:has(input:disabled) {
+    @apply opacity-60;
+  }
+
+  .task-check:has(input:enabled:hover) .check-square {
+    @apply border-primary;
+  }
+
+  .task-check:has(input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: calc(-1 * var(--focus-offset));
+  }
+
+  .editable-text {
+    @apply wrap-anywhere whitespace-pre-wrap min-w-0 justify-start px-0 py-2.5 text-left font-body font-normal text-foreground no-underline hover:underline disabled:opacity-100;
+  }
+
+  .editable-row[data-completed="true"] .editable-text {
+    @apply text-muted line-through;
+  }
+
+  .editable-actions {
+    @apply flex items-center;
+  }
+
+  .editable-actions .button-quiet,
+  .editable-form .button-quiet {
+    min-inline-size: var(--target-size);
+    @apply shrink-0 justify-center text-muted hover:text-foreground hover:no-underline;
+  }
+}

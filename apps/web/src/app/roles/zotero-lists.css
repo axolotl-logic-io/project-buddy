@@ -1,0 +1,263 @@
+/* Zotero Collection lists: setup, the search and filters, and the
+   collection picker. */
+@layer components {
+  /* Zotero Collection lists: setup, the list's page and its section. */
+  .zotero-setup,
+  .zotero-list-page {
+    @apply flex flex-col gap-4;
+  }
+
+  .zotero-form,
+  .zotero-settings {
+    @apply flex flex-col gap-3;
+  }
+
+  .zotero-hint {
+    @apply text-muted text-sm;
+  }
+
+  .zotero-actions,
+  .zotero-account,
+  .zotero-sync {
+    @apply flex flex-wrap items-center gap-3;
+  }
+
+  .zotero-pending,
+  .zotero-reference-waiting {
+    @apply text-muted text-sm italic;
+  }
+
+  .zotero-sync-time {
+    @apply ms-auto;
+  }
+
+  .zotero-sync-error {
+    @apply basis-full;
+  }
+
+  /* The search field and, on its row at every width, the Filter button.
+     While a filter is on, the button takes the secondary fill and a count
+     of the filters on. On the narrowest row the button drops its word for
+     its funnel, so the search keeps room for its placeholder. */
+  .zotero-search {
+    container-type: inline-size;
+    @apply flex items-center gap-2;
+  }
+
+  @container (width < 18rem) {
+    .zotero-filter-label {
+      @apply sr-only;
+    }
+  }
+
+  .zotero-search > .input-field {
+    min-block-size: var(--target-size);
+    @apply min-w-0 flex-1;
+  }
+
+  .zotero-filter-open {
+    min-block-size: var(--target-size);
+    @apply shrink-0 gap-2;
+  }
+
+  .zotero-filter-open[data-on="true"] {
+    @apply border-primary bg-secondary-surface;
+  }
+
+  .zotero-filter-count {
+    min-inline-size: 1.25rem;
+    block-size: 1.25rem;
+    @apply inline-grid place-items-center rounded-full bg-primary px-1.5 font-bold text-on-primary text-xs;
+  }
+
+  .zotero-filter-box {
+    @apply grid size-5 shrink-0 place-items-center rounded-control border border-line bg-field;
+  }
+
+  .zotero-filter-item[data-state="checked"] .zotero-filter-box {
+    @apply border-primary bg-primary text-on-primary;
+  }
+
+  .zotero-filter-rule {
+    @apply mx-1 my-1 h-px bg-line/40;
+  }
+
+  /* How many references the filters hide, with Clear filters, in one
+     notice box with a rubric edge. With nothing hidden, it leaves the flow,
+     as an empty .notice does, and shows no box. */
+  .zotero-filter-status {
+    @apply flex flex-wrap items-center gap-x-3 rounded-box border border-line bg-surface py-1 ps-3 pe-1;
+    border-inline-start: 3px solid var(--rubric);
+  }
+
+  .zotero-filter-status > .notice {
+    @apply border-0 bg-transparent px-0 py-1.5;
+  }
+
+  .zotero-filter-status:has(> .notice:empty) {
+    @apply absolute border-0 p-0;
+  }
+
+  .zotero-choice {
+    min-block-size: var(--target-size);
+    @apply flex items-center gap-2;
+  }
+
+  .zotero-collection-choice,
+  .zotero-checkable {
+    @apply flex flex-col gap-1 border-0 p-0;
+  }
+
+  .zotero-collection-choice > legend {
+    @apply font-heading font-semibold;
+  }
+
+  /* Zotero setup's numbered path: a check once a step is done, a rubric
+     numeral on the step to do now, and a rail down to the next. */
+  .zotero-steps {
+    @apply m-0 flex list-none flex-col p-0;
+  }
+
+  .zotero-step {
+    --zotero-mark: 1.375rem;
+    grid-template-columns: var(--zotero-mark) minmax(0, 1fr);
+    @apply relative grid gap-x-2.5 pb-3;
+  }
+
+  .zotero-step:not(:last-child)::after {
+    content: "";
+    inset-block: var(--zotero-mark) 0.25rem;
+    inset-inline-start: calc(var(--zotero-mark) / 2);
+    @apply absolute w-px bg-line/30;
+  }
+
+  .zotero-step-mark {
+    inline-size: var(--zotero-mark);
+    block-size: var(--zotero-mark);
+    @apply relative grid place-items-center rounded-full border border-line bg-field font-heading text-xs font-semibold;
+  }
+
+  .zotero-step[data-state="done"] .zotero-step-mark {
+    @apply border-primary bg-primary text-on-primary;
+  }
+
+  .zotero-step[data-state="now"] .zotero-step-mark {
+    background: var(--rubric);
+    border-color: var(--rubric);
+    color: var(--field);
+  }
+
+  .zotero-step-body {
+    @apply flex min-w-0 flex-col gap-1.5;
+  }
+
+  .zotero-step-title {
+    @apply m-0 pt-0.5 font-heading text-base font-semibold leading-tight;
+  }
+
+  .zotero-step-aside {
+    @apply ms-1 font-normal font-body text-muted text-sm;
+  }
+
+  .zotero-step-change {
+    @apply ms-1.5 cursor-pointer border-0 bg-transparent p-0 text-muted underline underline-offset-2 hover:text-foreground;
+  }
+
+  .zotero-step-change::before {
+    content: "· ";
+    @apply inline-block whitespace-pre no-underline;
+  }
+
+  .zotero-step-change:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-offset);
+  }
+
+  /* The collections, in a field that scrolls so the dialog keeps its
+     size. The chosen one has a gold diamond and the secondary fill. */
+  .zotero-collection-box {
+    box-shadow: inset 0 1px 2px
+      color-mix(in oklab, var(--foreground) 12%, transparent);
+    @apply max-h-52 overflow-y-auto rounded-control border border-line bg-field p-1;
+  }
+
+  .zotero-collections {
+    @apply m-0 list-none p-0;
+  }
+
+  /* Each subcollection sits under its parent, indented. */
+  .zotero-collections .zotero-collections {
+    @apply ps-5;
+  }
+
+  .zotero-collection {
+    min-block-size: 2.25rem;
+    @apply relative flex cursor-pointer items-center gap-2 rounded-control px-3 py-1;
+  }
+
+  .zotero-collection input {
+    @apply m-0 grid size-3.5 shrink-0 appearance-none place-items-center rounded-full border border-line bg-field;
+  }
+
+  .zotero-collection input:checked::before {
+    content: "";
+    @apply size-2 rounded-full bg-primary;
+  }
+
+  .zotero-collection input:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-offset);
+  }
+
+  @media (forced-colors: active) {
+    .zotero-collection input {
+      @apply appearance-auto;
+    }
+
+    .zotero-collection input:checked::before {
+      content: none;
+    }
+  }
+
+  .zotero-collection-name {
+    @apply min-w-0 wrap-anywhere;
+  }
+
+  .zotero-collection-count {
+    @apply ms-auto shrink-0 text-muted text-xs;
+  }
+
+  .zotero-collection:has(input:checked) {
+    @apply bg-secondary-surface font-semibold;
+  }
+
+  .zotero-collection:has(input:checked)::before {
+    content: "";
+    inline-size: 5px;
+    block-size: 5px;
+    rotate: 45deg;
+    background: var(--header-gold);
+    inset-inline-start: 0.25rem;
+    @apply absolute;
+  }
+
+  .zotero-skipped ul {
+    @apply list-disc ps-6;
+  }
+
+  .zotero-references {
+    @apply flex flex-col;
+  }
+
+  .zotero-reference {
+    @apply flex items-start gap-2 px-2.5 py-2;
+  }
+
+  .zotero-reference + .zotero-reference {
+    @apply border-line/30 border-t;
+  }
+
+  .zotero-reference-body {
+    @apply flex min-w-0 flex-1 flex-col gap-1;
+  }
+}

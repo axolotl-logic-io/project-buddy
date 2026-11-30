@@ -1,0 +1,287 @@
+/* The timer: its dial, panel and trail tools, and focus mode. */
+@layer components {
+  /* The illustration is printed directly on the site's material. */
+  .timer-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: --spacing(5);
+    padding-block: var(--timer-stage-padding);
+    color: var(--foreground);
+    font-family: var(--timer-body-font);
+  }
+
+  .timer-face {
+    position: relative;
+    display: grid;
+    place-items: center;
+    grid-template-columns: var(--timer-face-columns);
+    gap: --spacing(2.5);
+    inline-size: var(--timer-face-width);
+    min-block-size: var(--timer-face-height);
+    padding: var(--timer-face-padding);
+    aspect-ratio: var(--timer-face-ratio);
+    container-type: inline-size;
+  }
+
+  .timer-ring {
+    display: var(--timer-ring-display);
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .timer-guide-lines {
+    fill: none;
+    stroke: var(--timer-ornament-ink);
+    stroke-width: 1.1px;
+  }
+
+  .timer-outer-guide {
+    r: var(--timer-guide-outer);
+  }
+  .timer-middle-guide {
+    r: var(--timer-guide-middle);
+  }
+  .timer-inner-guide {
+    r: var(--timer-guide-inner);
+  }
+
+  .timer-seal {
+    display: var(--timer-seal-display);
+  }
+
+  .timer-dial-labels {
+    fill: var(--foreground);
+    font-family: var(--timer-body-font);
+    font-size: 11px;
+  }
+
+  .timer-inscription {
+    display: var(--timer-inscription-display);
+    letter-spacing: 3px;
+  }
+
+  /* The writing as the dial's masks cut it from the lines: each glyph and a
+     narrow margin round it. */
+  .timer-knockout {
+    fill: black;
+    stroke: black;
+    stroke-width: 6px;
+    stroke-linejoin: round;
+  }
+
+  .timer-marker {
+    color: var(--timer-ornament-ink);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2px;
+  }
+
+  .timer-marker[data-passed="true"] {
+    color: var(--timer-marker-active);
+    stroke-width: 2.2px;
+    filter: var(--timer-mark-glow);
+  }
+
+  .timer-marker[data-passed="true"] .timer-marker-fill {
+    fill: currentColor;
+  }
+
+  .timer-sigil {
+    display: var(--timer-sigil-display);
+  }
+  .timer-chapter {
+    display: var(--timer-chapter-display);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .timer-marker {
+      transition:
+        color 160ms ease-out,
+        stroke-width 160ms ease-out;
+    }
+  }
+
+  .timer-ring :is(.progress-track, .progress-arc) {
+    r: var(--timer-radius);
+    stroke-width: var(--timer-stroke);
+  }
+
+  .timer-ring .progress-track {
+    stroke: var(--timer-track);
+    opacity: 0.2;
+  }
+
+  .timer-gilt {
+    fill: var(--timer-arc);
+  }
+
+  .timer-gilt-grain {
+    fill: none;
+    stroke: var(--background);
+    stroke-width: 0.7px;
+    opacity: var(--timer-hatch-opacity);
+  }
+
+  .timer-ring-rest .progress-arc {
+    stroke: var(--accent);
+  }
+
+  .timer-readout {
+    justify-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: var(--timer-readout-align);
+    text-align: var(--timer-readout-align);
+  }
+
+  .timer-value {
+    position: relative;
+  }
+
+  .timer-phase {
+    position: var(--timer-phase-position);
+    margin-block-end: var(--timer-phase-gap);
+    inset-inline: 0;
+    inset-block-end: calc(100% + --spacing(1));
+    font-family: var(--timer-phase-font);
+    font-size: var(--timer-phase-size);
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  .timer-countdown {
+    font-family: var(--timer-numeral-font);
+    font-size: var(--timer-number-size);
+    font-weight: 500;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -0.05em;
+    line-height: var(--timer-number-leading);
+  }
+
+  /* Hours share one size in every appearance; an appearance whose dial
+     frames them in a smaller space sets --timer-hours-fit to shrink them. */
+  .timer-countdown[data-hours="true"] {
+    font-size: min(
+      var(--timer-hours-size),
+      var(--timer-hours-fit, var(--timer-hours-size))
+    );
+  }
+
+  .timer-next {
+    @apply text-foreground text-sm;
+    font-family: var(--timer-next-font);
+    position: var(--timer-next-position);
+    inset-block-start: var(--timer-next-offset);
+    margin-block-start: var(--timer-next-margin);
+    padding-block-start: var(--timer-next-padding);
+    letter-spacing: 0.08em;
+  }
+
+  .timer-next::before {
+    content: "";
+    display: var(--timer-next-rule);
+    position: absolute;
+    inset-block-start: 0;
+    inline-size: 3rem;
+    border-block-start: 1px solid var(--line);
+  }
+
+  .timer-hourglass {
+    display: var(--timer-hourglass-display);
+    inline-size: 100%;
+    max-inline-size: 14.375rem;
+  }
+
+  .timer-hourglass-wood {
+    fill: var(--foreground);
+  }
+
+  .timer-hourglass-frame,
+  .timer-hourglass-glass {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 2px;
+  }
+
+  .timer-hourglass-glass {
+    stroke-width: 1.3px;
+  }
+
+  .timer-sand {
+    fill: var(--timer-sand);
+  }
+
+  .timer-sand-grain {
+    stroke: var(--background);
+    stroke-width: 0.7px;
+    opacity: 0.35;
+  }
+
+  .timer-sand-stream {
+    fill: none;
+    stroke: var(--timer-sand);
+    stroke-width: 1.7px;
+    stroke-dasharray: 1 4;
+  }
+
+  @media (width <= 28.75rem) {
+    .timer-hourglass {
+      max-inline-size: 8.25rem;
+    }
+
+    .timer-next::before {
+      inset-inline-start: calc(50% - 1.5rem);
+    }
+  }
+
+  .timer-panel {
+    inset-inline: auto 0;
+    border-inline: var(--line-width) solid var(--line);
+    border-inline-end: 0;
+    background-color: var(--sidebar-surface);
+  }
+
+  .timer-panel-toggle {
+    inset-inline: auto 0;
+  }
+
+  .timer-panel .site-panel-heading {
+    flex-direction: row-reverse;
+  }
+
+  .trail-band:has(.timer-panel) .trail-content {
+    margin-inline-end: calc(var(--panel-tab-width) + var(--header-gutter));
+  }
+
+  @media (width >= 64rem) {
+    .trail-band:has(.timer-panel[open]) .trail-content {
+      margin-inline-end: calc(var(--site-panel-width) + var(--header-gutter));
+    }
+  }
+
+  .page-column.page-frame-timer {
+    max-inline-size: 49rem;
+  }
+
+  .workspace-content:has(> .timer-stage) {
+    padding: 0;
+  }
+
+  /* A running timer's count of others and preferences panel at the
+     right end of the trail band. */
+  .timer-trail-tools {
+    @apply ml-auto flex min-w-min items-center gap-3 self-center;
+  }
+
+  .timer-others {
+    @apply min-w-0 truncate text-muted text-sm;
+  }
+
+  /* A running timer opened with ?mode=focus: only the timer shows. */
+  html:has(.timer-only) .page-header {
+    display: none;
+  }
+}

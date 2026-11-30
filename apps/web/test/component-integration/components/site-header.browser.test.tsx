@@ -65,7 +65,7 @@ vi.mock(
 );
 
 // The height of a button, as --target-size sets it in
-// src/app/page-roles.css.
+// src/app/roles/page.css.
 const BUTTON_HEIGHT_PX = 44;
 const MAX_SINGLE_ROW_HEIGHT_PX = 56;
 
