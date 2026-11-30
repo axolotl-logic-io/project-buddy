@@ -40,6 +40,7 @@ import {
   type ListId,
   type ListType,
 } from "@/lists/list.ts";
+import { LIST_ITEM_DAY } from "@/lists/list-item.ts";
 import { changeWithin } from "@/lists/list-item-store.ts";
 import { keepQuestRead } from "@/quests/quest-reads.ts";
 import {
@@ -295,6 +296,8 @@ const PERFORMANCE_MESSAGE = z.object({
   performanceId: PERFORMANCE_ID,
   text: z.string().refine((text) => text.trim() !== ""),
   reply: REPLY_CHOICE.optional(),
+  // The day of the date a message adds to a Dates list.
+  day: LIST_ITEM_DAY.optional(),
 });
 type PerformanceMessageRequest = z.infer<typeof PERFORMANCE_MESSAGE>;
 const PERFORMANCE_MESSAGE_COLUMNS: {
@@ -428,7 +431,7 @@ async function addPerformanceMessage(
     tx,
     user,
     { questId, listId },
-    { kind: "add", text: input.text },
+    { kind: "add", text: input.text, day: input.day },
   );
   let added = 0;
   let reply = refusedNote(list.type);

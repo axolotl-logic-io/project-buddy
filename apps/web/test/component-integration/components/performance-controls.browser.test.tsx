@@ -4,12 +4,14 @@
 // server saves is the server tests'.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { commands, page } from "vitest/browser";
+import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { z } from "zod";
+import { dayWords } from "@/components/date-words.ts";
 import { sendMessageAction } from "@/performances/performance-actions.ts";
 import type { PerformanceMessage } from "@/performances/performance-store.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
+import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
 import {
@@ -134,6 +136,75 @@ describe("use_case_send_message", () => {
     expect(page.getByText(rule, { exact: true }).elements()).toHaveLength(1);
     expect(box(saved).top).toBe(top);
     expect(box(composer).top - top).toBe(below);
+  });
+});
+
+describe("use_case_send_message: on a Dates list", () => {
+  const Today = "2026-11-30";
+  const dialog = page.getByRole("dialog", {
+    name: DATES_COPY.dialog.addTitle("Deadlines"),
+  });
+
+  test("Send opens the Add a date dialog on the message, Cancel keeps the draft, and Add date sends it with its day", {
+    tags: ["product-outcome", "keyboard-focus"],
+  }, async () => {
+    await render(
+      performanceView({
+        performance: {
+          ...PERFORMANCE,
+          listType: "date",
+          listName: "Deadlines",
+        },
+        questId: QUEST_ID,
+        viewer: VIEWER,
+        entries: [],
+        author: AUTHOR,
+        today: Today,
+      }),
+    );
+    await composer.fill("Book the venue");
+    await send.click();
+    await expect.element(dialog).toBeVisible();
+    await expect
+      .element(dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }))
+      .toHaveValue("Book the venue");
+    await expect
+      .element(
+        dialog.getByRole("button", { name: dayWords(Today, Today).name }),
+      )
+      .toHaveFocus();
+    expect(sendMessageAction).not.toHaveBeenCalled();
+
+    // Cancel sends nothing and keeps the draft.
+    await dialog
+      .getByRole("button", { name: DATES_COPY.dialog.cancel })
+      .click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(composer).toHaveValue("Book the venue");
+    await expect.element(composer).toHaveFocus();
+    expect(sendMessageAction).not.toHaveBeenCalled();
+
+    vi.mocked(sendMessageAction).mockResolvedValueOnce(undefined);
+    await send.click();
+    await dialog
+      .getByRole("button", { name: dayWords("2026-12-04", Today).name })
+      .click();
+    await userEvent.click(
+      dialog.getByRole("button", { name: DATES_COPY.dialog.add }),
+    );
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(sendMessageAction).toHaveBeenCalledWith({
+      questId: QUEST_ID,
+      performanceId: PERFORMANCE.id,
+      text: "Book the venue",
+      id: expect.any(String),
+      reply: { kind: "reply", index: 0 },
+      day: "2026-12-04",
+    });
+    const [rule = ""] = PERFORMANCE.rite.replies;
+    await expect.element(page.getByText(rule, { exact: true })).toBeVisible();
+    await expect.element(composer).toHaveValue("");
+    await expect.element(composer).toHaveFocus();
   });
 });
 

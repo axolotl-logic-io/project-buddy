@@ -12,6 +12,7 @@ import type {
   Performance,
   PerformanceMessage,
 } from "@/performances/performance-store.ts";
+import type { LocalDate } from "@/streaks/streaks.ts";
 
 const PERFORMANCE: Performance = {
   id: PERFORMANCE_ID.parse("0b6c1d55-2f0e-4b8a-9c3d-6e7f8a9b0c1d"),
@@ -70,12 +71,15 @@ function performanceView({
   viewer,
   entries,
   author = "Robin",
+  today,
 }: {
   readonly performance?: Performance;
   readonly questId: QuestId;
   readonly viewer: UserId;
   readonly entries: readonly PerformanceMessage[];
   readonly author?: string;
+  // The quest's today, for a performance on a Dates list.
+  readonly today?: LocalDate;
 }): JSX.Element {
   return (
     <MessageComposer
@@ -83,6 +87,7 @@ function performanceView({
       performance={performance}
       viewer={viewer}
       author={author}
+      today={today}
       answered={entries.map((entry) => entry.id)}
       given={entries.flatMap((entry) => entry.replyIndex ?? [])}
     >

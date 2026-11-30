@@ -31,7 +31,7 @@ import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { listRites } from "@/rites/rite-store.ts";
 import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
-import type { TaskHistory } from "@/streaks/streaks.ts";
+import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import { readQuestTallies } from "@/tallies/tally-store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -67,6 +67,7 @@ async function overviewOf({
   performing,
   zoteroLists,
   newListZotero,
+  today,
 }: {
   readonly user: User["id"];
   readonly quest: Quest;
@@ -76,12 +77,13 @@ async function overviewOf({
   readonly performing: boolean;
   readonly zoteroLists: readonly ZoteroList[];
   readonly newListZotero: NewListZotero | undefined;
+  readonly today: LocalDate | undefined;
 }): Promise<JSX.Element> {
   let talliesRead: ReturnType<typeof readQuestTallies> | undefined;
   if (lists.some(({ type }) => type === "tally")) {
     talliesRead = readQuestTallies(user, quest.id);
   }
-  const [contents, nextTasks, rites, tallies, today] = await Promise.all([
+  const [contents, nextTasks, rites, tallies] = await Promise.all([
     Promise.all(
       lists.map(({ id, type }) => {
         if (type === "zotero-collection") {
@@ -93,7 +95,6 @@ async function overviewOf({
     readNextTasks(user, quest.id, 1),
     listRites(user),
     talliesRead,
-    readQuestToday(user, quest.id),
   ]);
   let sectionRites: typeof rites | undefined = rites;
   if (performing) {
@@ -159,11 +160,12 @@ async function questPage(
   if (quest === undefined) {
     return undefined;
   }
-  const [people, history, lists, performances] = await Promise.all([
+  const [people, history, lists, performances, today] = await Promise.all([
     listQuestPeople(user, quest.id),
     readTaskHistoryNow(user, quest.id),
     readLists(user, quest.id),
     listPerformances(user, quest.id),
+    readQuestToday(user, quest.id),
   ]);
   const zoteroLists = await readZoteroLists(
     user,
@@ -199,12 +201,11 @@ async function questPage(
     if (list.type === "tally") {
       talliesRead = readQuestTallies(user, quest.id);
     }
-    const [contents, nextTasks, rites, tallies, today] = await Promise.all([
+    const [contents, nextTasks, rites, tallies] = await Promise.all([
       readListItemsNow(user, quest.id, list.id),
       readNextTasks(user, quest.id, 1),
       listRites(user),
       talliesRead,
-      readQuestToday(user, quest.id),
     ]);
     let listRitesShown: typeof rites | undefined = rites;
     if (runningPerformance !== undefined) {
@@ -233,6 +234,7 @@ async function questPage(
     questId: quest.id,
     viewer: user,
     author: viewer.name ?? PERFORMANCE_COPY.unnamed,
+    today,
   };
   let running: ReactNode;
   if (runningPerformance !== undefined) {
@@ -289,6 +291,7 @@ async function questPage(
       performing: runningPerformance !== undefined,
       zoteroLists,
       newListZotero,
+      today,
     });
   }
   return (

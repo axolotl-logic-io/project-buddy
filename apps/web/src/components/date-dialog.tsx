@@ -61,7 +61,7 @@ function DateForm({
   readonly draft: DateDraft;
   readonly fixedText: boolean;
   readonly today: LocalDate;
-  readonly check: (draft: DateDraft) => string | undefined;
+  readonly check: ((draft: DateDraft) => string | undefined) | undefined;
   readonly problem: string | undefined;
   readonly onSave: (draft: DateDraft) => Promise<boolean>;
 }): JSX.Element {
@@ -96,7 +96,7 @@ function DateForm({
         }
         saved = checked.text;
       }
-      const taken = check({ text: saved, day });
+      const taken = check?.({ text: saved, day });
       if (taken !== undefined) {
         setRefused(taken);
         return;
@@ -189,7 +189,8 @@ function DateDialog({
   readonly draft: DateDraft;
   readonly fixedText?: boolean | undefined;
   readonly today: LocalDate;
-  readonly check: (draft: DateDraft) => string | undefined;
+  // Why a draft is refused before it is saved, if it can be.
+  readonly check?: ((draft: DateDraft) => string | undefined) | undefined;
   readonly problem: string | undefined;
   readonly onSave: (draft: DateDraft) => Promise<boolean>;
   readonly onClosed?: ((event: Event) => void) | undefined;

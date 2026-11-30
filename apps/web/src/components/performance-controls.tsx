@@ -13,6 +13,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import { z } from "zod";
+import { DateDialog } from "@/components/date-dialog.tsx";
+import type { DateDraft } from "@/components/dated.ts";
 import {
   keepLocalDraft,
   parseLocalDraft,
@@ -26,6 +28,7 @@ import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import { usePerformanceScroll } from "@/components/use-performance-scroll.ts";
 import type { QuestId, UserId } from "@/ids.ts";
+import { LIST_ITEM_DAY } from "@/lists/list-item.ts";
 import {
   sendMessageAction,
   stopPerformanceAction,
@@ -34,6 +37,8 @@ import type { Performance } from "@/performances/performance-store.ts";
 import { answerMessage } from "@/performances/performance-turn.ts";
 import { REPLY_CHOICE } from "@/rites/rite.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
+import type { LocalDate } from "@/streaks/streaks.ts";
+import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 
 // A message being sent, with the reply the rite gave it in this browser.
@@ -42,6 +47,8 @@ const REQUEST = z.object({
   text: z.string(),
   reply: REPLY_CHOICE.optional(),
   answer: z.string(),
+  // The day of the date the message adds to a Dates list.
+  day: LIST_ITEM_DAY.optional(),
 });
 const DRAFT = z.object({ text: z.string(), request: REQUEST.optional() });
 type Draft = z.infer<typeof DRAFT>;
@@ -53,12 +60,15 @@ function withoutDraft(): null {
 
 // The active performance's composer, under its transcript. The rite answers
 // each message here in the browser, so its reply shows at once, while the
-// server saves the message, its list item and the reply.
+// server saves the message, its list item and the reply. On a Dates list,
+// Send opens the Add a date dialog with the message as its text: Add date
+// sends it with its day, and Cancel sends nothing and keeps the draft.
 function MessageComposer({
   questId,
   performance,
   viewer,
   author,
+  today,
   answered,
   given,
   children,
@@ -67,6 +77,8 @@ function MessageComposer({
   readonly performance: Performance;
   readonly viewer: UserId;
   readonly author: string;
+  // The quest's today, which a message's date starts on.
+  readonly today: LocalDate | undefined;
   // The ids of the messages saved in the performance.
   readonly answered: readonly string[];
   // The replies the rite has given in the performance, by place, in order.
@@ -84,6 +96,8 @@ function MessageComposer({
   // holds it.
   const [sentId, setSentId] = useState<string>();
   const [draft, setDraft] = useState<Draft | null>(null);
+  // The message the Add a date dialog is open on.
+  const [dating, setDating] = useState<DateDraft | undefined>();
   const subscribe = useCallback(
     (changed: () => void): (() => void) => subscribeToLocalDraft(key, changed),
     [key],
@@ -142,6 +156,7 @@ function MessageComposer({
           id: next.id,
           text: next.text,
           reply: next.reply,
+          day: next.day,
         });
         if (result === undefined) {
           setSentId(next.id);
@@ -183,6 +198,10 @@ function MessageComposer({
       if (text.trim() === "") {
         return;
       }
+      if (performance.listType === "date" && today !== undefined) {
+        setDating({ text: text.trim(), day: today });
+        return;
+      }
       update({ text: "" });
       const { reply, choice } = answerMessage(
         performance,
@@ -197,8 +216,41 @@ function MessageComposer({
         answer: reply,
       });
     },
-    [author, given, performance, performanceId, questId, send, update],
+    [author, given, performance, performanceId, questId, send, today, update],
   );
+
+  // Add date sends the message with its day, and the dialog closes.
+  const sendDate = useCallback(
+    async ({ text, day }: DateDraft): Promise<boolean> => {
+      setDating(undefined);
+      update({ text: "" });
+      const { reply, choice } = answerMessage(
+        performance,
+        given,
+        { text, author },
+        Math.random,
+      );
+      await send({
+        text,
+        id: crypto.randomUUID(),
+        reply: choice,
+        answer: reply,
+        day,
+      });
+      return true;
+    },
+    [author, given, performance, send, update],
+  );
+  const closeDate = useCallback((open: boolean): void => {
+    if (!open) {
+      setDating(undefined);
+    }
+  }, []);
+  // Focus returns to the message once the dialog closes.
+  const focusMessage = useCallback((event: Event): void => {
+    event.preventDefault();
+    inputRef.current?.focus();
+  }, []);
 
   // While the message saves, the words beside Send say so.
   let status = "";
@@ -277,6 +329,22 @@ function MessageComposer({
           </Alert>
         )}
       </form>
+      {today !== undefined && performance.listType === "date" && (
+        <DateDialog
+          open={dating !== undefined}
+          onOpenChange={closeDate}
+          purpose={{
+            title: DATES_COPY.dialog.addTitle(performance.listName),
+            submit: DATES_COPY.dialog.add,
+            saving: DATES_COPY.dialog.adding,
+          }}
+          draft={dating ?? { text: "", day: today }}
+          today={today}
+          problem={undefined}
+          onSave={sendDate}
+          onClosed={focusMessage}
+        />
+      )}
     </div>
   );
 }
