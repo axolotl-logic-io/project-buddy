@@ -11,6 +11,7 @@ const LIST_NOUNS: Readonly<
   task: { one: "task", many: "tasks" },
   "quick-note": { one: "note", many: "notes" },
   tally: { one: "tally", many: "tallies" },
+  date: { one: "date", many: "dates" },
   "zotero-collection": { one: "reference", many: "references" },
 };
 
@@ -28,7 +29,7 @@ const LISTS_COPY = {
   changeProblems: {
     missing: "This list or item is unavailable.",
     "invalid-text":
-      "Use 1 to 200 characters on one line for items, tasks and tallies, or 1 to 1000 characters for notes.",
+      "Use 1 to 200 characters on one line for items, tasks, tallies and dates, or 1 to 1000 characters for notes.",
     unchanged: "Nothing changed.",
   },
   makeOneOff: "Make one-off",
@@ -110,6 +111,7 @@ const LISTS_COPY = {
     task: "Tasks",
     "quick-note": "Notes",
     tally: "Tallies",
+    date: "Dates",
     "zotero-collection": "Zotero Collection",
   },
 };

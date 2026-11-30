@@ -41,6 +41,7 @@ import { tallyDays } from "@/db/tables/tallies.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import type { UserId } from "@/ids.ts";
 import { newPerformanceId } from "@/ids.ts";
+import { readComingUp, readQuestToday } from "@/lists/date-store.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
@@ -538,6 +539,8 @@ describe("use_case_quest_member_access", () => {
           readTallyQuests(outsider.id),
           readQuestTallies(outsider.id, quest.id),
           readTaskQuests(outsider.id),
+          readQuestToday(outsider.id, quest.id),
+          readComingUp(outsider.id),
         ]),
       ).toEqual([
         [],
@@ -550,6 +553,8 @@ describe("use_case_quest_member_access", () => {
         [],
         [],
         [],
+        [],
+        undefined,
         [],
         undefined,
         [],

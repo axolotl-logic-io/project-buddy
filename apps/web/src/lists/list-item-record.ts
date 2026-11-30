@@ -2,7 +2,7 @@ import { z } from "zod";
 import { QUEST_ID } from "@/ids.ts";
 import { CADENCES } from "@/streaks/streaks.ts";
 import { LIST_ID } from "./list.ts";
-import { LIST_ITEM_ID } from "./list-item.ts";
+import { LIST_ITEM_DAY, LIST_ITEM_ID } from "./list-item.ts";
 
 const LIST_ITEM_RECORD = z.object({
   id: LIST_ITEM_ID,
@@ -15,6 +15,7 @@ const LIST_ITEM_RECORD = z.object({
   checkedOffOn: z.iso.date().nullable(),
   recurring: z.boolean(),
   cadence: z.enum(CADENCES),
+  day: LIST_ITEM_DAY.nullable(),
   createdAt: z.union([
     z.date(),
     z.iso.datetime().transform((value) => new Date(value)),

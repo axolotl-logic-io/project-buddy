@@ -3,6 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { type JSX, useCallback, useId, useState } from "react";
+import { DateItems } from "@/components/date-items.tsx";
 import { ListItems } from "@/components/list-items.tsx";
 import { ListSettings } from "@/components/list-settings.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
@@ -13,7 +14,7 @@ import type { ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
-import type { TaskHistory } from "@/streaks/streaks.ts";
+import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -34,6 +35,7 @@ function ListPage({
   tallies,
   next,
   rites,
+  today,
 }: {
   readonly questId: QuestId;
   // The quest's name, for the link back to it.
@@ -46,6 +48,8 @@ function ListPage({
   readonly tallies: TallyQuest | undefined;
   readonly next: ListItemId | undefined;
   readonly rites: readonly Rite[] | undefined;
+  // The quest's today, which its dates are shown against.
+  readonly today: LocalDate | undefined;
 }): JSX.Element {
   const settingsId = useId();
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
@@ -98,15 +102,27 @@ function ListPage({
           <ListSettings questId={questId} list={list} />
         </div>
       </header>
-      <ListItems
-        questId={questId}
-        list={list}
-        contents={contents}
-        destinations={destinations}
-        history={history}
-        tallies={tallies}
-        next={next}
-      />
+      {list.type === "date" && today !== undefined && (
+        <DateItems
+          questId={questId}
+          list={list}
+          contents={contents}
+          destinations={destinations}
+          today={today}
+        />
+      )}
+      {list.type !== "date" && (
+        <ListItems
+          questId={questId}
+          list={list}
+          contents={contents}
+          destinations={destinations}
+          history={history}
+          tallies={tallies}
+          next={next}
+          today={today}
+        />
+      )}
     </div>
   );
 }

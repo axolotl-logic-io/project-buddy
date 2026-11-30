@@ -6,7 +6,9 @@ import { QUEST_ID } from "@/ids.ts";
 import { checkQuickAddText, type QuickAddQuest } from "@/lists/quick-add.ts";
 import { listQuests } from "@/quests/store.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { readQuestToday } from "./date-store.ts";
 import { LIST_ID } from "./list.ts";
+import { LIST_ITEM_DAY } from "./list-item.ts";
 import { quickAdd } from "./list-item-store.ts";
 import { readLists } from "./list-store.ts";
 
@@ -25,30 +27,41 @@ const REQUEST = z.object({
   questId: QUEST_ID,
   listId: LIST_ID,
   text: z.string(),
+  day: LIST_ITEM_DAY.optional(),
 });
 
 async function listQuickAddQuests(): Promise<QuickAddQuest[]> {
   const user = await requireUser();
   const quests = await listQuests(user.id);
-  return Promise.all(
+  const offered = await Promise.all(
     quests
       .filter(({ status }) => status === "active")
       .map(async ({ id, name, sharing }) => {
-        const lists = await readLists(user.id, id);
-        return {
-          id,
-          name,
-          sharing,
-          // A Zotero Collection list takes no list items.
-          lists: lists
-            .filter(({ type }) => type !== "zotero-collection")
-            .map(({ id: listId, name: listName }) => ({
-              id: listId,
-              name: listName,
-            })),
-        };
+        const [lists, today] = await Promise.all([
+          readLists(user.id, id),
+          readQuestToday(user.id, id),
+        ]);
+        if (today === undefined) {
+          return [];
+        }
+        return [
+          {
+            id,
+            name,
+            sharing,
+            today,
+            // A Zotero Collection list takes no list items.
+            lists: lists.flatMap(({ id: listId, name: listName, type }) => {
+              if (type === "zotero-collection") {
+                return [];
+              }
+              return [{ id: listId, name: listName, type }];
+            }),
+          },
+        ];
       }),
   );
+  return offered.flat();
 }
 
 async function saveQuickAdd(request: unknown): Promise<QuickAddResult> {
@@ -62,7 +75,11 @@ async function saveQuickAdd(request: unknown): Promise<QuickAddResult> {
     return { kind: "problem", text: QUICK_ADD_COPY.problem(checked.problem) };
   }
   const { questId, listId } = input;
-  const result = await quickAdd(user.id, { questId, listId }, checked.text);
+  const result = await quickAdd(
+    user.id,
+    { questId, listId },
+    { text: checked.text, day: input.day },
+  );
   if (result === "invalid-text") {
     return { kind: "problem", text: QUICK_ADD_COPY.tooLongForList };
   }

@@ -22,7 +22,10 @@ function revealFocusedControl(event: FocusEvent<HTMLDivElement>): void {
 // for making something new. The dialog is named by its heading, also
 // title, takes focus when it opens and keeps it, and Escape, its close
 // button or a click beside it closes it, returning focus to the button.
-// Opening and closing it creates nothing; only the form can.
+// Opening and closing it creates nothing; only the form can. With trigger
+// null, the dialog has no button and opens only by open; onOpenAutoFocus
+// and onCloseAutoFocus may then place focus themselves, by preventing the
+// event.
 export function FormDialog({
   title,
   closeLabel,
@@ -31,14 +34,18 @@ export function FormDialog({
   portalContainer,
   open,
   onOpenChange,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
 }: {
   title: string;
   closeLabel: string;
   children: ReactNode;
-  trigger?: ReactNode;
+  trigger?: ReactNode | null;
   portalContainer?: HTMLElement | undefined;
   open?: boolean | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
+  onOpenAutoFocus?: ((event: Event) => void) | undefined;
+  onCloseAutoFocus?: ((event: Event) => void) | undefined;
 }): JSX.Element {
   let triggerButton = trigger;
   if (triggerButton === undefined) {
@@ -51,13 +58,17 @@ export function FormDialog({
   }
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Trigger asChild={true}>{triggerButton}</Dialog.Trigger>
+      {triggerButton !== null && (
+        <Dialog.Trigger asChild={true}>{triggerButton}</Dialog.Trigger>
+      )}
       <Dialog.Portal container={portalContainer}>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content
           aria-describedby={undefined}
           className="dialog-panel"
           onFocusCapture={revealFocusedControl}
+          onOpenAutoFocus={onOpenAutoFocus}
+          onCloseAutoFocus={onCloseAutoFocus}
         >
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="section-heading">{title}</Dialog.Title>

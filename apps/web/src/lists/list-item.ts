@@ -5,11 +5,19 @@ import { LIST_ID } from "./list.ts";
 const LIST_ITEM_ID = z.guid().toLowerCase().brand<"ListItemId">();
 type ListItemId = z.infer<typeof LIST_ITEM_ID>;
 
+// A date's calendar day, such as 2026-12-03.
+const LIST_ITEM_DAY = z.iso.date();
+
 // How many list items a split can make from one.
 const SPLIT_PARTS = { min: 2, max: 20 } as const;
 
 const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("add"), text: z.string() }),
+  // A new list item; on a Dates list, a date on day, or today without one.
+  z.object({
+    kind: z.literal("add"),
+    text: z.string(),
+    day: LIST_ITEM_DAY.optional(),
+  }),
   z.object({ kind: z.literal("undo"), version: z.number().int().positive() }),
   // A task made recurring with a cadence, or one-off with none.
   z.object({
@@ -18,6 +26,13 @@ const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
     cadence: z.enum(CADENCES).nullable(),
   }),
   z.object({ kind: z.literal("edit"), id: LIST_ITEM_ID, text: z.string() }),
+  // A date's text and day changed together, as Change date saves them.
+  z.object({
+    kind: z.literal("date"),
+    id: LIST_ITEM_ID,
+    text: z.string(),
+    day: LIST_ITEM_DAY,
+  }),
   // A list item replaced by its parts, in its place: the first part keeps
   // the item, and the rest are new list items after it.
   z.object({
@@ -31,7 +46,14 @@ const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
     checkedOff: z.boolean(),
   }),
   z.object({ kind: z.literal("remove"), id: LIST_ITEM_ID }),
-  z.object({ kind: z.literal("move"), id: LIST_ITEM_ID, destination: LIST_ID }),
+  // A list item moved to the end of another list; into a Dates list, as a
+  // date on day, or today without one.
+  z.object({
+    kind: z.literal("move"),
+    id: LIST_ITEM_ID,
+    destination: LIST_ID,
+    day: LIST_ITEM_DAY.optional(),
+  }),
   z.object({
     kind: z.literal("place"),
     id: LIST_ITEM_ID,
@@ -42,4 +64,4 @@ const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
 type ListItemChange = z.infer<typeof LIST_ITEM_CHANGE>;
 
 export type { ListItemChange, ListItemId };
-export { LIST_ITEM_CHANGE, LIST_ITEM_ID, SPLIT_PARTS };
+export { LIST_ITEM_CHANGE, LIST_ITEM_DAY, LIST_ITEM_ID, SPLIT_PARTS };

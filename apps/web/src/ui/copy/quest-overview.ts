@@ -9,6 +9,7 @@ const NEW_LIST_HINTS: Readonly<Record<ListType, string>> = {
   plain: "Anything to keep, one line each.",
   "quick-note": "Thoughts of up to 1000 characters, each with its date.",
   tally: "Counts of something done each day.",
+  date: "Days to keep in mind, such as deadlines and birthdays, in day order.",
   "zotero-collection":
     "Works Cited entries from one of your Zotero collections.",
 };
@@ -18,6 +19,7 @@ const NEW_LIST_TILES: Readonly<Record<ListType, string>> = {
   plain: "To keep",
   "quick-note": "Dated thoughts",
   tally: "Daily counts",
+  date: "Days ahead",
   "zotero-collection": "Works Cited from your library",
 };
 

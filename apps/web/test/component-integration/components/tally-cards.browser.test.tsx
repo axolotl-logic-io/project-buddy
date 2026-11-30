@@ -40,6 +40,7 @@ const CONTENTS: readonly ListItem[] = TALLY_QUEST.tallies.map(
     taskNumber: null,
     checkedOff: false,
     recurring: false,
+    day: null,
     cadence: "daily",
     createdAt: new Date("2026-11-10T08:00:00Z"),
   }),

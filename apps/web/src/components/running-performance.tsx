@@ -50,6 +50,7 @@ function RunningPerformance({
         performance={performance}
         viewer={stage.viewer}
         author={stage.author}
+        today={stage.today}
         answered={answered}
         given={given}
       >

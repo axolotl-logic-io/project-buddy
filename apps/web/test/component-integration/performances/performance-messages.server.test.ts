@@ -10,7 +10,7 @@ import { AppError } from "@/errors/app-error.ts";
 import { newPerformanceId, type PerformanceId } from "@/ids.ts";
 import { listItemLimit } from "@/lists/list.ts";
 import { readListItemsNow } from "@/lists/list-item-store.ts";
-import { type List, readLists } from "@/lists/list-store.ts";
+import { type List, readLists, saveList } from "@/lists/list-store.ts";
 import {
   sendMessageAction,
   startPerformanceAction,
@@ -48,6 +48,7 @@ interface SendMessageRequest {
   readonly id: string;
   readonly text: string;
   readonly reply?: ReplyChoice;
+  readonly day?: string;
 }
 
 // A signed-in user with a Brainstorm performance active on the quest's
@@ -114,6 +115,44 @@ test("use_case_send_message", async () => {
   expect(await readPerformanceMessages(user.id, performance.id)).toHaveLength(
     1,
   );
+});
+
+test("use_case_send_message: a message to a Dates list adds a date on its day", async () => {
+  const user = await testUser();
+  const quest = await createQuest(user.id, QUEST_NAME.parse("Thesis"));
+  await signIn(user);
+  const list = await saveList(user.id, quest.id, {
+    name: "Deadlines",
+    type: "date",
+  });
+  if (list === undefined || list === "invalid-text") {
+    throw new Error("The Dates list was not saved");
+  }
+  await startPerformanceAction({
+    id: newPerformanceId(),
+    questId: quest.id,
+    listId: list.id,
+    riteId: "brainstorm",
+  });
+  const [performance] = await listPerformances(user.id, quest.id);
+  if (performance === undefined) {
+    throw new Error("The performance was not started");
+  }
+  const setup = { user, quest, list, performance };
+
+  expect(
+    await sendMessageAction({
+      ...request(setup, "Book the venue"),
+      day: "2026-12-04",
+    }),
+  ).toBeUndefined();
+
+  expect(await readListItemsNow(user.id, quest.id, list.id)).toMatchObject([
+    { text: "Book the venue", day: "2026-12-04" },
+  ]);
+  const [entry] = await readPerformanceMessages(user.id, performance.id);
+  expect(entry).toMatchObject({ text: "Book the venue", added: 1 });
+  expect(performance.rite.replies).toContain(entry?.reply);
 });
 
 test("use_case_send_message: a message the list can't hold adds nothing", async () => {

@@ -6,11 +6,14 @@ import {
   type JSX,
   type KeyboardEvent,
   type MouseEvent,
+  type SubmitEvent,
   useCallback,
   useEffect,
   useId,
   useState,
 } from "react";
+import { useDateDialogs } from "@/components/date-dialogs.tsx";
+import type { DateDraft } from "@/components/dated.ts";
 import { FolioDivider } from "@/components/folio-divider.tsx";
 import { editorFor, useListChanges } from "@/components/list-changes.ts";
 import { holds, sameText, shownItems } from "@/components/list-filters.ts";
@@ -28,8 +31,9 @@ import type { ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
-import type { TaskHistory } from "@/streaks/streaks.ts";
+import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
+import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { entryHolds } from "@/zotero/works-cited.ts";
@@ -63,7 +67,8 @@ type IconName = Parameters<typeof Icon>[0]["name"];
 // list marked in gold, unless that list has the text already. The lists
 // to add to are chips below it, with New list, which opens a dialog that
 // makes a list of any type. Each add empties the field and keeps focus in
-// it.
+// it. Into a Dates list, Add opens the Add a date dialog on the field's
+// text, and the field empties once the date is saved.
 function AddBox({
   questId,
   lists,
@@ -71,6 +76,7 @@ function AddBox({
   target,
   taken,
   matches,
+  today,
   onTarget,
   onMade,
   onSearch,
@@ -85,6 +91,8 @@ function AddBox({
   readonly taken: readonly ListItem[];
   // How many of the items the lists' sections show hold the search.
   readonly matches: number;
+  // The quest's today, which a new date starts on.
+  readonly today: LocalDate | undefined;
   readonly onTarget: (list: ListId) => void;
   // Called when a new list is made, with the lists there were before it.
   readonly onMade: (known: readonly ListId[]) => void;
@@ -122,6 +130,34 @@ function AddBox({
     validate,
     add,
   );
+  const savedDate = useCallback(
+    (_draft: DateDraft, status: string): void => {
+      clear();
+      setSaid(status);
+    },
+    [clear],
+  );
+  const dates = useDateDialogs({
+    list: target,
+    contents: taken,
+    today,
+    changes,
+    onSaved: savedDate,
+  });
+  const { add: addDate } = dates;
+  const dated = target?.type === "date";
+  const submitDate = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      event.preventDefault();
+      setSaid(undefined);
+      addDate(text.trim(), inputRef.current);
+    },
+    [addDate, inputRef, text],
+  );
+  let submitted: (event: SubmitEvent<HTMLFormElement>) => unknown = submit;
+  if (dated) {
+    submitted = submitDate;
+  }
   const search = text.trim();
   let label = COPY.searchOnly;
   let placeholder = COPY.searchOnly;
@@ -131,7 +167,12 @@ function AddBox({
     placeholder = LIST_PAGE_COPY.search(target.type);
     const same = taken.find((item) => sameText(item, search));
     hint = LIST_PAGE_COPY.hint(target.type);
-    if (same !== undefined) {
+    if (dated) {
+      ({ hint } = DATES_COPY);
+      if (search !== "") {
+        hint = DATES_COPY.matches(matches, search);
+      }
+    } else if (same !== undefined) {
       hint = LIST_PAGE_COPY.already(same.text, same.checkedOff);
     } else if (search !== "") {
       hint = LIST_PAGE_COPY.matches(target.type, matches, search);
@@ -187,7 +228,7 @@ function AddBox({
     [clear, text],
   );
   return (
-    <form className="add-box" aria-label={COPY.label} onSubmit={submit}>
+    <form className="add-box" aria-label={COPY.label} onSubmit={submitted}>
       <div className="add-box-row">
         <Icon name={icon} />
         <input
@@ -245,6 +286,7 @@ function AddBox({
           status: said,
         }}
       />
+      {dates.dialog}
     </form>
   );
 }
@@ -261,6 +303,7 @@ function QuestFolio({
   next,
   rites,
   newListZotero,
+  today,
 }: {
   readonly questId: QuestId;
   readonly lists: readonly FolioList[];
@@ -270,6 +313,8 @@ function QuestFolio({
   readonly rites: readonly Rite[] | undefined;
   // Zotero setup in New list, for the quest's owner alone.
   readonly newListZotero: NewListZotero | undefined;
+  // The quest's today, which its dates are shown against.
+  readonly today: LocalDate | undefined;
 }): JSX.Element {
   const [chosen, setChosen] = useState<ListId | undefined>();
   const [search, setSearch] = useState("");
@@ -297,7 +342,7 @@ function QuestFolio({
   if (search !== "") {
     matches =
       lists
-        .flatMap(({ list, contents }) => shownItems(list, contents))
+        .flatMap(({ list, contents }) => shownItems(list, contents, today))
         .filter((item) => holds(item, search)).length +
       lists
         .flatMap(({ zotero }) => zotero?.references ?? [])
@@ -312,6 +357,7 @@ function QuestFolio({
         target={target}
         taken={taken ?? []}
         matches={matches}
+        today={today}
         onTarget={setChosen}
         onMade={setAwaited}
         onSearch={setSearch}
@@ -344,6 +390,7 @@ function QuestFolio({
             rites={rites}
             target={list.id === target?.id}
             search={search}
+            today={today}
           />,
         ];
       })}

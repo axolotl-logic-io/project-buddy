@@ -32,7 +32,7 @@ const lists = pgTable(
     uniqueIndex("lists_quest_position_idx").on(table.questId, table.position),
     check(
       "lists_type_valid",
-      sql`${table.type} in ('plain', 'task', 'quick-note', 'tally', 'zotero-collection')`,
+      sql`${table.type} in ('plain', 'task', 'quick-note', 'tally', 'date', 'zotero-collection')`,
     ),
   ],
 );
@@ -57,6 +57,9 @@ const listItems = pgTable(
     cadence: text("cadence", { enum: ["daily", "weekly", "monthly"] })
       .notNull()
       .default("daily"),
+    // A date's calendar day, in its quest owner's time zone, on a Dates
+    // list's items alone.
+    day: date("day", { mode: "string" }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

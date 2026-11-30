@@ -1,0 +1,678 @@
+// Issue #1311's scenarios, one test each, through the built site: a Dates
+// list keeps each date's day, shows its dates in day order with its past
+// ones under a Past fold, and takes new dates through the Add a date
+// dialog, Quick Add and a performance; Home's Coming up shows the dates of
+// today and later. In each, the quest "Thesis" has a Dates list
+// "Deadlines". The Background's today is 30 November 2026; the site's
+// clock is real, so each day is counted from the quest's today as the
+// database reads it, and the scenario's dates keep their distance from it.
+import { expect, type Locator, type Page } from "@playwright/test";
+import { saveTimeZone, type User } from "@/accounts/users-store.ts";
+import { dayWords } from "@/components/date-words.ts";
+import { readExperience } from "@/experience/experience-store.ts";
+import { PERFORMANCE_ID, type QuestId } from "@/ids.ts";
+import { readQuestToday } from "@/lists/date-store.ts";
+import type { ListId } from "@/lists/list.ts";
+import {
+  readListItemsNow,
+  writeListContents,
+} from "@/lists/list-item-store.ts";
+import { type List, saveList } from "@/lists/list-store.ts";
+import { startPerformance } from "@/performances/performance-store.ts";
+import { readLife } from "@/quests/quest-index-store.ts";
+import { changeQuestStatus } from "@/quests/quest-status-store.ts";
+import { ensureLife } from "@/quests/store.ts";
+import { addDays, type LocalDate } from "@/streaks/streaks.ts";
+import { DATES_COPY } from "@/ui/copy/dates.ts";
+import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
+import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
+import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import type { TestData } from "../support/test-database/data-test-kit.ts";
+import { waitForHydrated } from "../system/page-helpers.ts";
+
+// How many days from the quest's today each of the Background's dates is.
+const COMMITTEE = -12;
+const ABSTRACT = 3;
+const VENUE = 4;
+const BIRTHDAY = 12;
+const GRANT = 46;
+const DEFENSE = 92;
+// Enough dates for the page to scroll on the test's screen.
+const MANY_DATES = 30;
+const MONTHS_IN_A_YEAR = 12;
+const DESKTOP_WIDTH = 1280;
+// The Capture rite's replies, with the list's name.
+const CAPTURE_REPLY = /^(?:Added|Saved) to Deadlines\.$/u;
+
+interface Thesis {
+  readonly owner: User;
+  readonly questId: QuestId;
+  readonly deadlines: List;
+  readonly today: LocalDate;
+}
+
+function saved(list: Awaited<ReturnType<typeof saveList>>): List {
+  if (list === undefined || list === "invalid-text") {
+    throw new Error("The list was not saved");
+  }
+  return list;
+}
+
+// The owner's quest "Thesis" with the Dates list "Deadlines", and its today.
+async function thesis(owner: User, testData: TestData): Promise<Thesis> {
+  const quest = await testData.quest("Thesis");
+  const deadlines = saved(
+    await saveList(owner.id, quest.id, { name: "Deadlines", type: "date" }),
+  );
+  const today = await readQuestToday(owner.id, quest.id);
+  if (today === undefined) {
+    throw new Error("The quest has no today");
+  }
+  return { owner, questId: quest.id, deadlines, today };
+}
+
+// Adds the dates to the list in turn, each that many days from today.
+async function addDates(
+  { owner, questId, today }: Thesis,
+  listId: ListId,
+  dates: readonly (readonly [string, number])[],
+): Promise<void> {
+  await dates.reduce(async (previous, [text, away]) => {
+    await previous;
+    await writeListContents(owner.id, questId, listId, {
+      kind: "add",
+      text,
+      day: addDays(today, away),
+    });
+  }, Promise.resolve());
+}
+
+async function datesOf(
+  { owner, questId }: Thesis,
+  listId: ListId,
+): Promise<readonly { readonly text: string; readonly day: string | null }[]> {
+  const items = await readListItemsNow(owner.id, questId, listId);
+  return items.map(({ text, day }) => ({ text, day }));
+}
+
+function listPath({ questId, deadlines }: Thesis): string {
+  return `/quests/${questId}?section=${deadlines.id}`;
+}
+
+// The list's dates of today and later, in the order it shows them.
+function comingOn(page: Page): Locator {
+  return page.getByRole("list", { name: "Deadlines", exact: true });
+}
+
+function pastFold(page: Page): Locator {
+  return page.locator("details.date-past");
+}
+
+function dateRow(page: Page, text: string): Locator {
+  return page.getByRole("listitem").filter({ hasText: text });
+}
+
+function searchBox(page: Page): Locator {
+  return page.getByRole("searchbox", {
+    name: LIST_PAGE_COPY.searchIn("date", "Deadlines"),
+  });
+}
+
+function addButton(page: Page): Locator {
+  return page.getByRole("button", { name: LIST_PAGE_COPY.add, exact: true });
+}
+
+function addDialog(page: Page): Locator {
+  return page.getByRole("dialog", {
+    name: DATES_COPY.dialog.addTitle("Deadlines"),
+  });
+}
+
+// The day's button in the calendar within scope.
+function dayButton(scope: Locator, today: LocalDate, day: LocalDate): Locator {
+  return scope.getByRole("button", {
+    name: dayWords(day, today).name,
+    exact: true,
+  });
+}
+
+// How many months on from from's month day's month is.
+function monthsFrom(from: LocalDate, day: LocalDate): number {
+  const [fromYear = 0, fromMonth = 0] = from.split("-").map(Number);
+  const [year = 0, month = 0] = day.split("-").map(Number);
+  return (year - fromYear) * MONTHS_IN_A_YEAR + month - fromMonth;
+}
+
+// Turns the calendar within scope, which shows from's month, to day's
+// month, and chooses day.
+async function chooseDay(
+  scope: Locator,
+  today: LocalDate,
+  from: LocalDate,
+  day: LocalDate,
+): Promise<void> {
+  const next = scope.getByRole("button", { name: DATES_COPY.dialog.nextMonth });
+  const turns = monthsFrom(from, day);
+  await Array.from({ length: turns }).reduce<Promise<void>>(
+    async (previous) => {
+      await previous;
+      await next.click();
+    },
+    Promise.resolve(),
+  );
+  await dayButton(scope, today, day).click();
+}
+
+// Types text into the list's search box once the page has hydrated, and
+// opens the Add a date dialog on it with Add.
+async function openAddDialog(page: Page, text: string): Promise<Locator> {
+  const box = searchBox(page);
+  await waitForHydrated(box);
+  await box.fill(text);
+  await addButton(page).click();
+  const dialog = addDialog(page);
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+// The same day a year on. day isn't 29 February.
+function aYearOn(day: LocalDate): LocalDate {
+  const [year = 0] = day.split("-").map(Number);
+  return `${year + 1}${day.slice("YYYY".length)}`;
+}
+
+test.describe("use_case_date_lists", () => {
+  test("dates sort by day", { tag: "@product-outcome" }, async ({
+    account,
+    page,
+    testData,
+  }) => {
+    const setup = await thesis(account, testData);
+    await addDates(setup, setup.deadlines.id, [
+      ["Grant deadline", GRANT],
+      ["Advisor check-in", 0],
+    ]);
+
+    await logIn(page, account, listPath(setup));
+
+    const rows = comingOn(page).getByRole("listitem");
+    await expect(rows).toHaveCount(2);
+    await expect(rows).toContainText(["Advisor check-in", "Grant deadline"]);
+    await expect(dateRow(page, "Advisor check-in")).toContainText(
+      DATES_COPY.countdown({ kind: "today" }),
+    );
+    await expect(dateRow(page, "Grant deadline")).toContainText("in 7 weeks");
+  });
+
+  test("past dates fold under Past", { tag: "@product-outcome" }, async ({
+    account,
+    page,
+    testData,
+  }) => {
+    const setup = await thesis(account, testData);
+    await addDates(setup, setup.deadlines.id, [
+      ["Committee meeting", COMMITTEE],
+      ["Advisor check-in", 0],
+    ]);
+
+    await logIn(page, account, listPath(setup));
+
+    const fold = pastFold(page);
+    await expect(fold.locator("summary")).toContainText(
+      DATES_COPY.pastCount(1),
+    );
+    await expect(fold).not.toHaveAttribute("open");
+    await expect(fold.getByText("Committee meeting")).toBeAttached();
+    await expect(fold.getByText("Committee meeting")).toBeHidden();
+    await expect(
+      comingOn(page).getByText("Advisor check-in", { exact: true }),
+    ).toBeVisible();
+    await expect(fold.getByText("Advisor check-in")).toHaveCount(0);
+  });
+
+  test("a date becomes past when its day ends", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    // Twenty-six hours apart, so the east's today is always a day or two
+    // after the west's: moving the owner east passes midnight.
+    await saveTimeZone(account.id, "Etc/GMT+12");
+    const setup = await thesis(account, testData);
+    await addDates(setup, setup.deadlines.id, [["Advisor check-in", 0]]);
+    await saveTimeZone(account.id, "Etc/GMT-14");
+
+    await logIn(page, account, listPath(setup));
+
+    const fold = pastFold(page);
+    await expect(fold.locator("summary")).toContainText(
+      DATES_COPY.pastCount(1),
+    );
+    await fold.locator("summary").click();
+    await expect(fold.getByText("Advisor check-in")).toBeVisible();
+    await expect(comingOn(page)).toHaveCount(0);
+  });
+
+  test("Add opens the dialog with the search text", {
+    tag: "@keyboard-focus",
+  }, async ({ account, page, testData }) => {
+    const setup = await thesis(account, testData);
+    await logIn(page, account, listPath(setup));
+
+    const dialog = await openAddDialog(page, "Abstract due");
+
+    await expect(
+      dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }),
+    ).toHaveValue("Abstract due");
+    const today = dayButton(dialog, setup.today, setup.today);
+    await expect(today).toHaveAttribute("aria-pressed", "true");
+    await expect(today).toHaveAttribute("aria-current", "date");
+    await expect(today).toBeFocused();
+  });
+
+  test("adding a date puts it in its place", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    const setup = await thesis(account, testData);
+    const { today } = setup;
+    await addDates(setup, setup.deadlines.id, [
+      ["Advisor check-in", 0],
+      ["Mom's birthday", BIRTHDAY],
+    ]);
+    await logIn(page, account, listPath(setup));
+    const before = (await readExperience(account.id)).counts.adding;
+
+    const dialog = await openAddDialog(page, "Abstract due");
+    const abstract = addDays(today, ABSTRACT);
+    await chooseDay(dialog, today, today, abstract);
+    await dialog
+      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
+      .click();
+
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByText(
+        DATES_COPY.added("Abstract due", dayWords(abstract, today).inStatus),
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: LISTS_COPY.undo, exact: true }),
+    ).toBeVisible();
+    await expect(comingOn(page).getByRole("listitem")).toContainText([
+      "Advisor check-in",
+      "Abstract due",
+      "Mom's birthday",
+    ]);
+    await expect
+      .poll(async () => (await readExperience(account.id)).counts.adding)
+      .toBe(before + 1);
+  });
+
+  test("Enter picks a date with the keyboard", {
+    tag: "@keyboard-focus",
+  }, async ({ account, page, testData }) => {
+    const setup = await thesis(account, testData);
+    await logIn(page, account, listPath(setup));
+    const box = searchBox(page);
+    await waitForHydrated(box);
+    await box.fill("Abstract due");
+
+    await box.press("Enter");
+    const dialog = addDialog(page);
+    await expect(dayButton(dialog, setup.today, setup.today)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await dialog
+      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
+      .click();
+
+    await expect(dialog).toBeHidden();
+    await expect(comingOn(page).getByText("Abstract due")).toBeVisible();
+    await expect
+      .poll(() => datesOf(setup, setup.deadlines.id))
+      .toEqual([{ text: "Abstract due", day: addDays(setup.today, ABSTRACT) }]);
+  });
+
+  test("Cancel adds nothing", { tag: "@feedback-recovery" }, async ({
+    account,
+    page,
+    testData,
+  }) => {
+    const setup = await thesis(account, testData);
+    await logIn(page, account, listPath(setup));
+
+    const dialog = await openAddDialog(page, "Abstract due");
+    await page.keyboard.press("Escape");
+
+    await expect(dialog).toBeHidden();
+    await expect(searchBox(page)).toHaveValue("Abstract due");
+    expect(await datesOf(setup, setup.deadlines.id)).toEqual([]);
+  });
+
+  test("a duplicate needs the same text and the same day", {
+    tag: "@feedback-recovery",
+  }, async ({ account, page, testData }) => {
+    const setup = await thesis(account, testData);
+    const { today } = setup;
+    // A day that is there a year on too.
+    let away = BIRTHDAY;
+    if (addDays(today, away).endsWith("-02-29")) {
+      away += 1;
+    }
+    const birthday = addDays(today, away);
+    await addDates(setup, setup.deadlines.id, [["Mom's birthday", away]]);
+    await logIn(page, account, listPath(setup));
+
+    const dialog = await openAddDialog(page, "Mom's birthday");
+    await chooseDay(dialog, today, today, birthday);
+    const add = dialog.getByRole("button", {
+      name: DATES_COPY.dialog.add,
+      exact: true,
+    });
+    await add.click();
+
+    await expect(
+      dialog.getByText(
+        DATES_COPY.dialog.already(
+          "Mom's birthday",
+          dayWords(birthday, today).inStatus,
+        ),
+      ),
+    ).toBeVisible();
+    const nextYear = aYearOn(birthday);
+    await chooseDay(dialog, today, birthday, nextYear);
+    await add.click();
+
+    await expect(dialog).toBeHidden();
+    await expect
+      .poll(() => datesOf(setup, setup.deadlines.id))
+      .toEqual([
+        { text: "Mom's birthday", day: birthday },
+        { text: "Mom's birthday", day: nextYear },
+      ]);
+  });
+
+  test("the dialog doesn't move the page", {
+    tag: "@visual-pointer",
+  }, async ({ account, page, testData }) => {
+    const setup = await thesis(account, testData);
+    await addDates(
+      setup,
+      setup.deadlines.id,
+      Array.from(
+        { length: MANY_DATES },
+        (_, index) => [`Milestone ${index + 1}`, index] as const,
+      ),
+    );
+    await logIn(page, account, listPath(setup));
+    const add = addButton(page);
+    await waitForHydrated(add);
+    // A screen a little shorter than the page, so at its bottom the page
+    // has scrolled and Add is still in view.
+    const box = await add.boundingBox();
+    const height = await page.evaluate(
+      () => document.documentElement.scrollHeight,
+    );
+    if (box === null) {
+      throw new Error("Add isn't on the page");
+    }
+    await page.setViewportSize({
+      width: DESKTOP_WIDTH,
+      height: Math.round(height - box.y / 2),
+    });
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    function shape(): Promise<readonly number[]> {
+      return page.evaluate(() => [
+        window.scrollY,
+        document.documentElement.scrollHeight,
+      ]);
+    }
+    const before = await shape();
+    expect(before[0]).toBeGreaterThan(0);
+    await expect(add).toBeInViewport();
+
+    await add.click();
+
+    await expect(addDialog(page)).toBeVisible();
+    expect(await shape()).toEqual(before);
+  });
+
+  test("changing a date's day", { tag: "@product-outcome" }, async ({
+    account,
+    page,
+    testData,
+  }) => {
+    const setup = await thesis(account, testData);
+    const { today } = setup;
+    const abstract = addDays(today, ABSTRACT);
+    await addDates(setup, setup.deadlines.id, [["Abstract due", ABSTRACT]]);
+    await logIn(page, account, listPath(setup));
+
+    const leaf = page.getByRole("button", {
+      name: DATES_COPY.changeDay(
+        "Abstract due",
+        dayWords(abstract, today).name,
+      ),
+    });
+    await waitForHydrated(leaf);
+    await leaf.click();
+    const dialog = page.getByRole("dialog", {
+      name: DATES_COPY.dialog.changeTitle,
+    });
+    const venue = addDays(today, VENUE);
+    await chooseDay(dialog, today, abstract, venue);
+    await dialog
+      .getByRole("button", { name: DATES_COPY.dialog.save, exact: true })
+      .click();
+
+    await expect(dialog).toBeHidden();
+    await expect
+      .poll(() => datesOf(setup, setup.deadlines.id))
+      .toEqual([{ text: "Abstract due", day: venue }]);
+  });
+
+  test("Quick Add asks for the day in a second step", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    const setup = await thesis(account, testData);
+    const { today } = setup;
+    await logIn(page, account, `/quests/${setup.questId}`);
+    const panel = page.getByRole("button", { name: SITE_PANEL_COPY.title });
+    await waitForHydrated(panel);
+    await panel.click();
+    await page
+      .getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
+    await dialog
+      .getByRole("combobox", { name: QUICK_ADD_COPY.questLabel })
+      .selectOption({ label: "Thesis" });
+    await dialog
+      .getByRole("combobox", { name: QUICK_ADD_COPY.listLabel })
+      .selectOption({ label: "Deadlines" });
+    await dialog
+      .getByRole("textbox", { name: QUICK_ADD_COPY.textLabel })
+      .fill("Grant deadline");
+    await dialog
+      .getByRole("button", { name: QUICK_ADD_COPY.save, exact: true })
+      .click();
+
+    const step = dialog.getByRole("group", { name: DATES_COPY.quickAdd.step });
+    await expect(step).toBeVisible();
+    const grant = addDays(today, GRANT);
+    await chooseDay(step, today, today, grant);
+    await dialog
+      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
+      .click();
+
+    await expect(dialog.getByRole("status")).toHaveText(
+      QUICK_ADD_COPY.savedToList("Thesis", "Deadlines"),
+    );
+    await expect
+      .poll(() => datesOf(setup, setup.deadlines.id))
+      .toEqual([{ text: "Grant deadline", day: grant }]);
+  });
+
+  test("a performance message asks for its day", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    const setup = await thesis(account, testData);
+    const { today } = setup;
+    await startPerformance(account.id, setup.questId, {
+      id: PERFORMANCE_ID.parse(crypto.randomUUID()),
+      listId: setup.deadlines.id,
+      riteId: "capture",
+    });
+    await logIn(page, account, `/quests/${setup.questId}`);
+    const performance = page.getByRole("region", {
+      name: "Capture",
+      exact: true,
+    });
+    const message = performance.getByRole("textbox", {
+      name: PERFORMANCE_COPY.message,
+    });
+    await waitForHydrated(message);
+    await message.fill("Book the venue");
+    await performance
+      .getByRole("button", { name: PERFORMANCE_COPY.send, exact: true })
+      .click();
+
+    const dialog = addDialog(page);
+    await expect(
+      dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }),
+    ).toHaveValue("Book the venue");
+    const venue = addDays(today, VENUE);
+    await chooseDay(dialog, today, today, venue);
+    await dialog
+      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
+      .click();
+
+    await expect(dialog).toBeHidden();
+    await expect(performance.getByText(CAPTURE_REPLY)).toBeVisible();
+    await expect
+      .poll(() => datesOf(setup, setup.deadlines.id))
+      .toEqual([{ text: "Book the venue", day: venue }]);
+  });
+
+  test("changing a list to Dates dates every item today", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    const setup = await thesis(account, testData);
+    const someday = saved(
+      await saveList(account.id, setup.questId, {
+        name: "Someday",
+        type: "plain",
+      }),
+    );
+    await writeListContents(account.id, setup.questId, someday.id, {
+      kind: "add",
+      text: "Visit Lisbon",
+    });
+    await logIn(
+      page,
+      account,
+      `/quests/${setup.questId}?section=${someday.id}`,
+    );
+
+    const settings = page.getByRole("button", { name: LISTS_COPY.settings });
+    await waitForHydrated(settings);
+    await settings.click();
+    const form = page.getByRole("form", { name: LISTS_COPY.settings });
+    await form
+      .getByRole("combobox", { name: LISTS_COPY.fields.type })
+      .selectOption({ label: LISTS_COPY.types.date });
+    await form
+      .getByRole("button", { name: LISTS_COPY.save, exact: true })
+      .click();
+
+    await expect(form.getByText(LISTS_COPY.saved)).toBeVisible();
+    expect(await datesOf(setup, someday.id)).toEqual([
+      { text: "Visit Lisbon", day: setup.today },
+    ]);
+  });
+});
+
+test.describe("use_case_home_dates", () => {
+  // Home's Coming up, and the dates it shows.
+  function comingUp(page: Page): Locator {
+    return page.getByRole("list", { name: DATES_COPY.home.heading });
+  }
+
+  test("Home shows every current and future date", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    const setup = await thesis(account, testData);
+    await addDates(setup, setup.deadlines.id, [
+      ["Committee meeting", COMMITTEE],
+      ["Advisor check-in", 0],
+      ["Thesis defense", DEFENSE],
+    ]);
+    await ensureLife(account.id);
+    const life = (await readLife(account.id))?.quest;
+    if (life === undefined) {
+      throw new Error("The account has no Life");
+    }
+    const lifeDates = saved(
+      await saveList(account.id, life.id, { name: "Dates", type: "date" }),
+    );
+    await addDates({ ...setup, questId: life.id }, lifeDates.id, [
+      ["Mom's birthday", BIRTHDAY],
+    ]);
+
+    await logIn(page, account);
+
+    const coming = ["Advisor check-in", "Mom's birthday", "Thesis defense"];
+    const rows = comingUp(page).getByRole("listitem");
+    await expect(rows).toHaveCount(coming.length);
+    await expect(rows).toContainText(coming);
+    await expect(
+      dateRow(page, "Advisor check-in").getByRole("link", { name: "Thesis" }),
+    ).toBeVisible();
+    await expect(
+      dateRow(page, "Mom's birthday").getByRole("link", { name: "Life" }),
+    ).toBeVisible();
+    await expect(comingUp(page).getByText("Committee meeting")).toHaveCount(0);
+  });
+
+  test("Home leaves out quests that aren't open", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    const setup = await thesis(account, testData);
+    await addDates(setup, setup.deadlines.id, [["Advisor check-in", 0]]);
+    await changeQuestStatus(account.id, {
+      questId: setup.questId,
+      fromStatus: "active",
+      toStatus: "completed",
+      revision: 0,
+    });
+
+    await logIn(page, account);
+
+    await expect(page.getByText(DATES_COPY.home.empty)).toBeVisible();
+    await expect(page.getByText("Advisor check-in")).toHaveCount(0);
+  });
+
+  test("a member sees a shared quest's dates", {
+    tag: "@product-outcome",
+  }, async ({ account, otherAccount, page, testData }) => {
+    const setup = await thesis(account, testData);
+    await addMember(account, setup.questId, otherAccount);
+    await addDates(setup, setup.deadlines.id, [["Advisor check-in", 0]]);
+
+    await logIn(page, otherAccount);
+
+    const row = dateRow(page, "Advisor check-in");
+    await expect(row).toBeVisible();
+    await expect(row.getByRole("link", { name: "Thesis" })).toHaveAttribute(
+      "href",
+      `/quests/${setup.questId}`,
+    );
+  });
+});

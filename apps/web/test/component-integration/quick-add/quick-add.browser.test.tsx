@@ -5,10 +5,12 @@ import type { ComponentProps, JSX } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { dayWords } from "@/components/date-words.ts";
 import { AccountLinks, PageHeader } from "@/components/page-header.tsx";
 import { QuickAdd } from "@/components/quick-add.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
-import type { QuickAddQuest } from "@/lists/quick-add.ts";
+import type { QuickAddQuest, QuickAddRequest } from "@/lists/quick-add.ts";
+import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
@@ -26,9 +28,20 @@ import {
   setViewport,
 } from "../viewports-test-kit.ts";
 
-const LISTS = [
-  { id: "6b778253-0b8a-4c2f-9072-3768bccb3e56", name: "Plans" },
-  { id: "ddd24b82-23a2-4b82-80c5-886b70093227", name: "Sketches" },
+const TODAY = "2026-11-30";
+
+const LISTS: QuickAddQuest["lists"] = [
+  { id: "6b778253-0b8a-4c2f-9072-3768bccb3e56", name: "Plans", type: "task" },
+  {
+    id: "ddd24b82-23a2-4b82-80c5-886b70093227",
+    name: "Sketches",
+    type: "plain",
+  },
+  {
+    id: "0f4f3c38-6a55-4d8e-9a43-0f8f7f1f6d21",
+    name: "Deadlines",
+    type: "date",
+  },
 ];
 
 const OTHER_QUEST: QuickAddQuest = {
@@ -36,12 +49,14 @@ const OTHER_QUEST: QuickAddQuest = {
   name: "Kiln",
   lists: LISTS,
   sharing: { kind: "private" },
+  today: TODAY,
 };
 const JOINED_QUEST: QuickAddQuest = {
   id: "33333333-3333-4333-8333-333333333333",
   name: "Kiln",
   lists: LISTS,
   sharing: { kind: "joined", owner: "Rowan" },
+  today: TODAY,
 };
 
 const route = vi.hoisted(() => ({ pathname: "/" }));
@@ -61,6 +76,7 @@ const OFFERED: readonly QuickAddQuest[] = [
     name: FOX_QUEST.name,
     sharing: FOX_QUEST.sharing,
     lists: LISTS,
+    today: TODAY,
   },
 ];
 
@@ -154,6 +170,72 @@ describe("use_case_quick_add", () => {
     await userEvent.keyboard("{Escape}");
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(panelButton()).toHaveFocus();
+  });
+
+  test("into a Dates list, Add moves to the Date step, whose Back keeps the text and whose Add date sends the day", {
+    tags: ["product-outcome", "keyboard-focus"],
+  }, async () => {
+    route.pathname = `/quests/${FOX_QUEST.id}`;
+    const sent: QuickAddRequest[] = [];
+    await openQuickAdd({
+      saveAction: (request: QuickAddRequest): Promise<QuickAddResult> => {
+        sent.push(request);
+        return Promise.resolve({ kind: "saved" });
+      },
+    });
+    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
+    const text = dialog.getByRole("textbox", {
+      name: QUICK_ADD_COPY.textLabel,
+    });
+    await dialog
+      .getByRole("combobox", { name: QUICK_ADD_COPY.listLabel })
+      .selectOptions("Deadlines");
+    await text.fill("Grant deadline");
+    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+
+    // The Date step, in the same dialog, starts on the quest's today.
+    const step = dialog.getByRole("group", { name: DATES_COPY.quickAdd.step });
+    await expect.element(step).toBeVisible();
+    await expect.element(text).not.toBeInTheDocument();
+    await expect.element(dialog.getByText("Grant deadline")).toBeVisible();
+    await expect
+      .element(step.getByRole("button", { name: dayWords(TODAY, TODAY).name }))
+      .toHaveFocus();
+    expect(sent).toEqual([]);
+
+    // Back keeps the text, which takes focus.
+    await dialog
+      .getByRole("button", { name: DATES_COPY.quickAdd.back })
+      .click();
+    await expect.element(text).toHaveValue("Grant deadline");
+    await expect.element(text).toHaveFocus();
+
+    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    const next = step.getByRole("button", {
+      name: DATES_COPY.dialog.nextMonth,
+    });
+    await next.click();
+    await next.click();
+    await step
+      .getByRole("button", { name: dayWords("2027-01-15", TODAY).name })
+      .click();
+    await dialog.getByRole("button", { name: DATES_COPY.dialog.add }).click();
+
+    await expect
+      .element(dialog.getByRole("status"))
+      .toHaveTextContent(
+        QUICK_ADD_COPY.savedToList(FOX_QUEST.name, "Deadlines"),
+      );
+    await expect.element(text).toHaveValue("");
+    await expect.element(text).toHaveFocus();
+    expect(sent).toEqual([
+      {
+        questId: FOX_QUEST.id,
+        listId: "0f4f3c38-6a55-4d8e-9a43-0f8f7f1f6d21",
+        text: "Grant deadline",
+        day: "2027-01-15",
+      },
+    ]);
   });
 
   test("Quick Add opens whole once the quests load, with the item busy and the trail band's animation running meanwhile", {

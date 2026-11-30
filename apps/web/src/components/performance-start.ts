@@ -5,12 +5,15 @@ import type { QuestId, UserId } from "@/ids.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Performance } from "@/performances/performance-store.ts";
 import type { Rite } from "@/rites/rite.ts";
+import type { LocalDate } from "@/streaks/streaks.ts";
 
 // Who is on the quest page, which a performance's composer needs.
 interface Stage {
   readonly questId: QuestId;
   readonly viewer: UserId;
   readonly author: string;
+  // The quest's today, which a message's date starts on.
+  readonly today: LocalDate | undefined;
 }
 
 interface PerformanceStart {

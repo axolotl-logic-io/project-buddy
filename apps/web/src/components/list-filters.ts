@@ -1,5 +1,7 @@
+import { isPast } from "@/lists/dates.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
+import type { LocalDate } from "@/streaks/streaks.ts";
 
 // Whether an item's text holds the search, ignoring case.
 function holds({ text }: ListItem, search: string): boolean {
@@ -12,9 +14,17 @@ function sameText({ text }: ListItem, search: string): boolean {
 }
 
 // What a list section shows of its list: a task list's open one-off tasks
-// and every recurring task, done in its current period or not, and every
-// item of any other list.
-function shownItems(list: List, contents: readonly ListItem[]): ListItem[] {
+// and every recurring task, done in its current period or not; a Dates
+// list's dates of today, the quest's, or later; and every item of any
+// other list.
+function shownItems(
+  list: List,
+  contents: readonly ListItem[],
+  today: LocalDate | undefined,
+): ListItem[] {
+  if (list.type === "date" && today !== undefined) {
+    return contents.filter(({ day }) => day === null || !isPast(day, today));
+  }
   if (list.type !== "task") {
     return [...contents];
   }
