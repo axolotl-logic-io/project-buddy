@@ -1,0 +1,36 @@
+/* A page's workspace: its heading, introduction and content. */
+@layer components {
+  .page-workspace {
+    position: relative;
+    @apply min-w-0 bg-surface;
+  }
+
+  .page-workspace-heading {
+    @apply flex min-w-0 flex-wrap items-start justify-between gap-4 p-4 sm:p-6;
+  }
+
+  .page-workspace-heading > :first-child {
+    flex: 1 1 16rem;
+  }
+
+  .workspace-intro {
+    @apply text-muted text-sm;
+  }
+
+  .workspace-content {
+    @apply flex min-w-0 flex-col gap-4 p-4 sm:p-6;
+  }
+
+  .quest-workspace > .workspace-content {
+    @apply rounded-box border border-line bg-surface;
+  }
+
+  .workspace-content[hidden] {
+    display: none;
+  }
+
+  .workspace-content > .panel,
+  .workspace-content > form.panel {
+    @apply rounded-none border-0 bg-transparent p-0 shadow-none;
+  }
+}

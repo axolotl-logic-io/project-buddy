@@ -1,0 +1,221 @@
+/* The site panel, its links and appearance pickers, and modal dialogs. */
+@layer roles {
+  /* The site panel (src/components/site-panel.tsx), the quest side panel's
+     mirror on the left: under the header, for the rest of the screen's
+     height. Its expand button starts the breadcrumb row; the close button
+     lines up with it inside the open panel. It opens over the page's left edge and never
+     changes the page's size or flow. Below the lg breakpoint it is a drawer
+     that slides in over a page it leaves undimmed, so a theme or mode
+     chosen in it shows on the page beside it, and the page under it doesn't
+     scroll. From lg it docks over the page. A closed <dialog> is hidden
+     by the browser's own display: none, so the panel is a flex column only
+     while open. Its surface is slightly translucent, blurring the page
+     beneath it. Each theme dresses it through the panel tokens
+     (src/themes/themes.ts). */
+  .site-panel {
+    inset-block-start: 0;
+    block-size: 100dvh;
+    inline-size: min(var(--site-panel-width), calc(100% - 3rem));
+    max-block-size: none;
+    @apply fixed inset-s-0 inset-e-auto m-0 max-w-none flex-col gap-1 overflow-y-auto border-0 border-line bg-navigation-surface/85 p-3 text-foreground shadow-raised backdrop-blur-md open:flex;
+    border-inline-end-width: 1px;
+    padding-block-start: 0;
+    padding-inline: var(--header-gutter);
+    background-image: var(--panel-decoration);
+  }
+
+  .site-panel-toggle {
+    @apply absolute inset-y-0 start-0 bg-navigation-surface;
+    block-size: auto;
+  }
+
+  .site-panel-toggle:has(+ .site-panel[open]) {
+    visibility: hidden;
+  }
+
+  /* The close button starts the panel's heading. */
+  .site-panel-heading {
+    margin-inline: calc(-1 * var(--header-gutter));
+    border-block-end-width: 1px;
+    @apply flex items-center gap-4 border-line;
+  }
+
+  /* Inside the open panel, the close button lets the panel's own
+     translucent surface show through rather than painting a patch. */
+  .site-panel-close {
+    @apply m-0 bg-transparent;
+  }
+
+  .site-panel::backdrop {
+    @apply bg-transparent;
+  }
+
+  html:has(.site-panel:modal) {
+    overflow: hidden;
+  }
+
+  /* Once the user opens or closes a side panel (src/components/panel-slide.ts),
+     it slides in from its edge and back out, docked or as a drawer, and the
+     breadcrumbs and the quest page give it room or take it back over the
+     same time. A panel the page opens itself, as it loads, shows at once.
+     The site panel comes from the left; the Timer panel, which is a site
+     panel, and the quest panel come from the right. WebKit hides a closing
+     dialog at once rather than transition the browser's own display: none,
+     so from then on a closed panel stays laid out, beyond its edge, and is
+     hidden once it has slid there; a drawer keeps its place in the top
+     layer until then. The first slide in starts from there too. */
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.site-panel, .quest-sidebar-frame)[data-slides] {
+      transition:
+        translate var(--panel-slide-time) var(--panel-slide-easing),
+        overlay var(--panel-slide-time) allow-discrete;
+    }
+
+    /* Shown at once as it opens, and hidden only once it has slid out. */
+    :is(.site-panel, .quest-sidebar-frame)[data-slides]:not([open]) {
+      display: block;
+      visibility: hidden;
+      transition:
+        translate var(--panel-slide-time) var(--panel-slide-easing),
+        visibility var(--panel-slide-time),
+        overlay var(--panel-slide-time) allow-discrete;
+    }
+
+    /* A site panel sliding out keeps its open layout, so its rows keep
+       their spacing. */
+    .site-panel[data-slides]:not([open]) {
+      display: flex;
+      translate: -100% 0;
+    }
+
+    :is(.timer-panel, .quest-sidebar-frame)[data-slides]:not([open]) {
+      translate: 100% 0;
+    }
+
+    .trail-band:has(.site-panel[data-slides]) .trail-content,
+    html:has(.quest-sidebar-frame[data-slides])
+      .trail-band:has(.quest-sidebar-expand)
+      .trail-content {
+      transition:
+        margin-inline-start var(--panel-slide-time) var(--panel-slide-easing),
+        margin-inline-end var(--panel-slide-time) var(--panel-slide-easing);
+    }
+
+    .quest-layout:has(> .quest-sidebar-frame[data-slides]) {
+      transition: padding-inline-end var(--panel-slide-time)
+        var(--panel-slide-easing);
+    }
+  }
+
+  .panel-label {
+    @apply px-2 pt-2 pb-1 font-heading text-muted text-xs;
+    letter-spacing: var(--panel-label-tracking);
+    text-transform: var(--panel-label-case);
+  }
+
+  /* A link in the site panel: a row a target's height, highlighted when pointed
+     at or focused. */
+  .panel-link {
+    @apply flex min-h-(--target-size) items-center gap-2 rounded-action px-2 text-action-ink hover:bg-field hover:underline hover:underline-offset-4;
+  }
+
+  .panel-link:focus-visible {
+    outline-style: dashed;
+    @apply bg-field text-action-ink;
+  }
+
+  /* Both pickers use native radios with decorative material previews. */
+  .panel-modes {
+    @apply mx-2 grid max-w-md grid-cols-3 gap-3 pt-10;
+  }
+
+  .panel-mode {
+    border-width: 1px;
+    @apply relative block min-h-(--target-size) min-w-0 cursor-pointer rounded-control border-solid border-transparent p-1 hover:border-muted has-checked:border-primary;
+  }
+
+  .panel-mode:focus-within {
+    outline: var(--focus-outline);
+    outline-style: dashed;
+    outline-offset: var(--focus-offset);
+  }
+
+  .theme-choice-input {
+    @apply absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-control;
+  }
+
+  /* Focus and selection surround the texture instead of covering it. */
+  .theme-choice-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* WebKit draws a scaled image at low quality for 500 ms after its box is
+     painted at another size, such as while the site panel slides in or the
+     window resizes, and every later paint restarts that wait. The swatch's
+     texture is drawn at about an eighth of its size, so low quality sharpens
+     it visibly; optimizeQuality keeps WebKit's high quality every time.
+     Chromium and Firefox treat the value as auto. */
+  .theme-swatch {
+    @apply pointer-events-none relative block h-16 w-full rounded-control bg-background bg-(image:--page-decoration) bg-cover;
+    image-rendering: optimizeQuality;
+  }
+
+  @supports (mask: none) {
+    .theme-swatch::before,
+    .theme-swatch::after {
+      position: absolute;
+      inset: 0.25rem;
+      content: "";
+    }
+
+    .theme-swatch::before {
+      background: var(--ornament-ink);
+      mask: var(--orn-swatch) center / contain no-repeat;
+    }
+
+    .theme-swatch::after {
+      background: var(--ornament-accent-ink);
+      mask: var(--orn-swatch-accent) center / contain no-repeat;
+    }
+  }
+
+  /* The padded bridge keeps the tooltip hoverable without covering a tile. */
+  .theme-choice-tooltip {
+    @apply invisible absolute bottom-full left-1/2 z-10 -translate-x-1/2 pb-2;
+  }
+
+  .theme-choice-name {
+    @apply block whitespace-nowrap rounded-control border border-line bg-surface px-2 py-1 text-xs text-foreground;
+  }
+
+  .panel-mode:first-child .theme-choice-tooltip {
+    @apply left-0 translate-x-0;
+  }
+
+  .panel-mode:last-child .theme-choice-tooltip {
+    @apply right-0 left-auto translate-x-0;
+  }
+
+  .panel-mode:not([data-tooltip-dismissed]):hover .theme-choice-tooltip,
+  .panel-mode:not([data-tooltip-dismissed]):focus-within .theme-choice-tooltip {
+    visibility: visible;
+  }
+
+  /* The rule between the site panel's groups. */
+  .panel-rule {
+    @apply mx-1 my-2 border-0;
+    block-size: var(--panel-separator-size);
+    background: var(--panel-separator);
+  }
+
+  /* A modal dialog: the veiled page behind it, and its panel, which scrolls
+     when its content is taller than the screen, as a form's can be. */
+  .dialog-overlay {
+    @apply fixed inset-0 z-40 bg-background/75 backdrop-blur-sm data-[state=closed]:motion-safe:animate-pop-out data-[state=open]:motion-safe:animate-pop-in;
+  }
+
+  .dialog-panel {
+    @apply fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto -translate-x-1/2 -translate-y-1/2 flex-col gap-3 bg-surface p-5 data-[state=closed]:motion-safe:animate-pop-out data-[state=open]:motion-safe:animate-pop-in sm:p-6;
+  }
+}

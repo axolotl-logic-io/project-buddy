@@ -78,7 +78,7 @@
      theme's unit. */
   --spacing: var(--space-unit);
 
-  /* The headings' and titles' sizes, which src/app/page-roles.css's heading
+  /* The headings' and titles' sizes, which src/app/roles/page.css's heading
      and title roles use. Each line height is a ratio, so it follows the
      theme's size: Tailwind's for the size the role had before themes set it
      (text-4xl, from sm text-5xl, text-3xl, text-xl, and for the header's

@@ -1,0 +1,342 @@
+/* Quests: invitations, the Life pin, and the finder of quests, tasks and
+   rites. */
+@layer roles {
+  /* Quests: invitations, the Life pin and the finder, in one column. */
+  .quests-workspace {
+    @apply gap-3.5;
+  }
+
+  /* A small label on Quests, set as the theme sets labels: Invitation,
+     Suggested, Resting and the search's group headings. */
+  .quests-label {
+    font-family: var(--label-font);
+    color: var(--label-ink);
+    font-variant-caps: var(--label-caps);
+    letter-spacing: var(--label-tracking);
+    text-transform: var(--label-case);
+    @apply shrink-0 text-sm font-semibold;
+  }
+
+  .quest-invitations {
+    @apply flex min-w-0 flex-col gap-2;
+  }
+
+  /* An invitation, as a notice with a rubric edge: who invited the user
+     to which quest, with Accept and Decline at its end. */
+  .quest-invitation {
+    border-inline-start: 3px solid var(--rubric);
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-line bg-field px-3 py-2 text-sm;
+  }
+
+  .quest-invitation-text {
+    flex: 1 1 12rem;
+    @apply min-w-0 wrap-anywhere;
+  }
+
+  .quest-invitation-answer {
+    @apply flex flex-wrap gap-2;
+  }
+
+  /* A quest's seal: an ink disc with its name's initial, or Life's sun,
+     in gold. */
+  .quest-seal {
+    font-family: var(--initial-font);
+    @apply grid size-8.5 shrink-0 place-items-center rounded-full bg-header-ink text-[1.2rem] leading-none text-header-gold;
+  }
+
+  .quest-seal .icon {
+    @apply size-4;
+  }
+
+  .quest-seal-small {
+    @apply size-6 text-sm;
+  }
+
+  .quest-seal-small .icon {
+    @apply size-3.5;
+  }
+
+  /* New quest, in the trail band: only its plus on the narrowest phones,
+     so the page's title keeps its line. */
+  .new-quest-label {
+    @apply max-[22.5rem]:sr-only;
+  }
+
+  /* Life, pinned above the finder: a plain box, since the page's box
+     carries the page's one frame. */
+  .life-pin {
+    @apply flex min-w-0 flex-col gap-2.5 rounded-box border border-line bg-surface px-3.5 py-4 sm:px-4;
+  }
+
+  .life-pin-head {
+    @apply flex min-w-0 items-center gap-3;
+  }
+
+  /* Life's name, which opens it like Open does. */
+  /* Life's name, a link at least 24 px tall, as a touch target must be. */
+  .life-pin-name {
+    min-block-size: 1.5rem;
+    @apply inline-flex items-center hover:text-primary;
+  }
+
+  /* The suggested task, under Life's name. */
+  .life-pin-suggestion {
+    @apply flex min-w-0 flex-wrap items-center gap-x-2.5 rounded-control border border-line/45 bg-field/85 py-0 ps-2.5 pe-3 text-sm sm:ms-11.5;
+  }
+
+  .life-pin-check {
+    @apply flex min-w-0 flex-[1_1_10rem] cursor-pointer items-center;
+  }
+
+  .life-pin-task {
+    @apply min-w-0 wrap-anywhere;
+  }
+
+  .life-pin-suggestion-done .life-pin-task {
+    @apply text-muted line-through;
+  }
+
+  .life-pin-recurring {
+    @apply ms-auto flex items-center gap-1.5 pb-2 text-muted text-xs sm:pb-0;
+  }
+
+  .life-pin-recurring .icon,
+  .quest-finder-tag .icon,
+  .quest-finder-task-quest .icon {
+    @apply size-3;
+  }
+
+  /* A quest's name on Quests. */
+  .quest-finder-name {
+    @apply font-heading text-[1.03rem] leading-snug font-semibold wrap-anywhere;
+  }
+
+  .quest-finder-meta {
+    @apply text-muted text-[0.8rem];
+  }
+
+  .quest-finder {
+    @apply flex min-w-0 flex-col gap-3.5;
+  }
+
+  /* The search, with "/" to reach it, or Clear once it holds a search. */
+  .quest-finder-search {
+    @apply flex min-w-0 items-center gap-2.5 rounded-control border border-line bg-field ps-3 pe-1 text-muted;
+  }
+
+  .quest-finder-search:focus-within {
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 25%, transparent);
+    @apply border-primary text-foreground;
+  }
+
+  .quest-finder-search input {
+    min-block-size: var(--target-size);
+    @apply min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted;
+  }
+
+  .quest-finder-search input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .quest-finder-search kbd {
+    @apply me-2 rounded-control border border-line px-1.5 font-mono text-muted text-xs;
+  }
+
+  .quest-finder-clear {
+    inline-size: var(--target-size);
+    block-size: var(--target-size);
+    @apply grid shrink-0 place-items-center rounded-control text-muted hover:text-foreground;
+  }
+
+  .quest-finder-filters {
+    @apply flex min-w-0 flex-wrap items-center gap-2;
+  }
+
+  /* The statuses, as one segmented control. */
+  .quest-finder-statuses {
+    @apply inline-flex max-w-full overflow-hidden rounded-control border border-line;
+  }
+
+  .quest-finder-status {
+    min-block-size: 2rem;
+    @apply inline-flex items-center gap-1 border-line border-e px-2 sm:gap-1.5 sm:px-2.5 text-muted text-[0.8rem] last:border-e-0 hover:text-foreground;
+  }
+
+  .quest-finder-status[data-state="active"] {
+    @apply bg-primary font-bold text-on-primary;
+  }
+
+  .quest-finder-status[data-pointer-focus]:focus-visible {
+    outline: none;
+  }
+
+  .quest-finder-count {
+    @apply tabular-nums opacity-75;
+  }
+
+  /* Shared: narrows the list to quests with others in them. */
+  .quest-finder-chip {
+    min-block-size: 2rem;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line/55 bg-field/60 px-2.5 text-[0.8rem];
+  }
+
+  .quest-finder-chip .icon {
+    @apply size-3.5 text-primary;
+  }
+
+  .quest-finder-chip[aria-pressed="true"] {
+    @apply border-primary bg-primary text-on-primary;
+  }
+
+  .quest-finder-sort {
+    @apply relative ms-auto flex items-center text-muted text-[0.8rem];
+  }
+
+  .quest-finder-sort select {
+    min-block-size: 2rem;
+    @apply cursor-pointer appearance-none rounded-control bg-transparent ps-1 pe-5 hover:text-foreground;
+  }
+
+  .quest-finder-sort .icon {
+    @apply pointer-events-none absolute end-0 size-3.5;
+  }
+
+  .quest-finder-chip[aria-pressed="true"] .icon {
+    @apply text-on-primary;
+  }
+
+  .quest-finder-rows {
+    @apply flex min-w-0 flex-col border-line border-t;
+  }
+
+  /* A quest: seal, name and what is happening in it, its open tasks and a
+     chevron. The whole row is its link's target. */
+  .quest-finder-row {
+    @apply relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_0.875rem] items-center gap-x-3.5 gap-y-2 border-line/40 border-b px-2 py-2.75 last:border-b-0;
+  }
+
+  .quest-finder-row:hover,
+  .quest-finder-row:has(.quest-finder-link:focus-visible),
+  .quest-finder-hit:hover,
+  .quest-finder-hit:has(.quest-finder-link:focus-visible) {
+    @apply bg-field/70;
+  }
+
+  .quest-finder-link {
+    @apply after:absolute after:inset-0 hover:text-primary;
+  }
+
+  .quest-finder-link:focus-visible {
+    outline: none;
+  }
+
+  .quest-finder-link:focus-visible::after {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-offset);
+  }
+
+  .quest-finder-top {
+    @apply flex min-w-0 flex-wrap items-center gap-x-2.25 gap-y-1;
+  }
+
+  /* A rite running in the quest, with a live dot. */
+  .quest-finder-live {
+    @apply inline-flex items-center gap-1.5 text-xs font-bold text-(--rubric);
+  }
+
+  .quest-finder-live::before {
+    content: "";
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--rubric) 20%, transparent);
+    @apply size-1.75 rounded-full bg-(--rubric);
+  }
+
+  .quest-finder-tag {
+    @apply inline-flex items-center gap-1 rounded-control border border-line px-1.5 text-muted text-xs leading-4.5;
+  }
+
+  .quest-finder-open {
+    @apply text-end text-muted text-xs;
+  }
+
+  .quest-finder-open strong {
+    @apply font-heading text-[1.06rem] leading-none font-bold text-foreground;
+  }
+
+  .quest-finder-restore {
+    @apply relative z-10 col-start-2 col-end-5 justify-self-start;
+  }
+
+  .quest-finder-empty {
+    @apply px-2 py-6 text-center text-muted text-sm;
+  }
+
+  .quest-finder-found {
+    @apply flex min-w-0 flex-col gap-4;
+  }
+
+  /* A group of results: its label and count. */
+  .quest-finder-group {
+    @apply flex items-baseline gap-2 border-line border-b px-2 pb-1.5;
+  }
+
+  .quest-finder-group small {
+    @apply font-body font-normal text-muted text-xs;
+  }
+
+  .quest-finder-results {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .quest-finder-found[aria-busy="true"] .quest-finder-results {
+    @apply opacity-70;
+  }
+
+  .quest-finder-results mark {
+    background: color-mix(in oklab, var(--header-gold) 50%, transparent);
+    @apply rounded-[2px] px-px text-inherit;
+  }
+
+  .quest-finder-hit {
+    @apply relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-line/35 border-b px-2 py-2.25 last:border-b-0;
+  }
+
+  .quest-finder-hit .quest-finder-name {
+    @apply text-[0.94rem];
+  }
+
+  /* A found task: its check and text, its quest beneath, and Open. */
+  .quest-finder-task {
+    @apply grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 border-line/35 border-b pe-2 last:border-b-0;
+  }
+
+  .quest-finder-check {
+    @apply col-span-2 grid cursor-pointer grid-cols-subgrid items-center;
+  }
+
+  .quest-finder-task-text {
+    @apply min-w-0 pt-1 text-sm wrap-anywhere;
+  }
+
+  .quest-finder-task[data-done="true"] .quest-finder-task-text {
+    @apply text-muted line-through;
+  }
+
+  .quest-finder-task-quest {
+    @apply col-start-2 row-start-2 -mt-1.5 flex min-w-0 items-center gap-1.5 pb-2 text-muted text-xs;
+  }
+
+  .quest-finder-go {
+    min-block-size: var(--target-size);
+    @apply col-start-3 row-span-2 row-start-1 flex items-center gap-1 rounded-control px-1 text-muted text-xs hover:text-foreground;
+  }
+
+  .quest-finder-more {
+    min-block-size: var(--target-size);
+    @apply px-2 text-muted text-[0.8rem] underline underline-offset-3 hover:text-foreground;
+  }
+
+  /* New quest, at the right of Quests' trail band. */
+  .new-quest-trail-tools {
+    @apply ml-auto flex shrink-0 items-center self-center;
+  }
+}

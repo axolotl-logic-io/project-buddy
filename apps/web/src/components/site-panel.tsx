@@ -70,7 +70,7 @@ function followsHere(event: MouseEvent<HTMLAnchorElement>): boolean {
 }
 
 // A docked site panel closing for a link to another page keeps the
-// breadcrumbs' room until that page shows (page-roles.css), so the page
+// breadcrumbs' room until that page shows (roles/trail-band.css), so the page
 // header doesn't move before the page does. SidePanel clears it then.
 function keepRoomFor(link: HTMLAnchorElement, dialog: HTMLDialogElement): void {
   const { pathname, search } = globalThis.location;

@@ -1,0 +1,202 @@
+/* Icons, error text, notices, panels, cards and their ornaments. */
+@layer roles {
+  /* An icon (the Icon building block in src/components/ui/icon.tsx): a box
+     as tall as a line of the text around it, with the icon centred in it,
+     so the icon lines up with the first line of text beside it. */
+  .icon {
+    @apply flex h-lh shrink-0 items-center;
+  }
+
+  .icon > svg {
+    @apply size-4;
+  }
+
+  :is(
+      .button-primary,
+      .button-secondary,
+      .button-danger,
+      .button-quiet,
+      .button-quiet-danger
+    )
+    > .icon
+    > svg {
+    @apply size-4.5;
+  }
+
+  /* A line of text led by an icon, such as an alert or a search of the
+     manual. The icon stays beside the first line however many wrap. */
+  .icon-line {
+    @apply flex items-start gap-2;
+  }
+
+  /* A message saying what went wrong, such as a form's or a field's (the
+     Alert building block in src/components/ui/form-message.tsx), or a tool
+     call that failed in a saved reply. */
+  .error-text {
+    @apply font-medium text-danger text-sm;
+  }
+
+  /* Shared page feedback and static state. Words carry purpose and severity;
+     an opaque surface, outline and spacing group it without colour alone. */
+  .notice {
+    @apply min-w-0 rounded-box border border-line bg-surface px-4 py-3 text-foreground text-sm;
+    overflow-wrap: anywhere;
+  }
+
+  .notice.error-text {
+    @apply border-danger text-danger;
+  }
+
+  /* An empty status region stays mounted for its announcements but takes
+     no room, not even a flex or grid gap of its own. */
+  .notice:empty {
+    @apply absolute border-0 p-0;
+  }
+
+  /* Feedback after load with the content it replaces (NoticeSlot in
+     src/components/ui/notice-slot.tsx), spaced as the column around it. */
+  .notice-slot {
+    @apply flex min-w-0 flex-col;
+    gap: inherit;
+  }
+
+  .notice a {
+    @apply inline-flex min-h-(--target-size) max-w-full items-center underline underline-offset-4;
+  }
+
+  /* A raised surface that groups a page's part, such as a form. */
+  .panel {
+    position: relative;
+    @apply bg-surface p-5 sm:p-6;
+  }
+
+  /* One item of a list, such as an activity. Cards that sit on the page
+     (this, .current-quest and .quest-start-tile) let the
+     page's decoration show faintly through a slightly translucent
+     surface; notices, panels and dialogs stay opaque. */
+  .card {
+    @apply rounded-box border border-line bg-surface/70 px-4 py-3 shadow-control;
+  }
+
+  /* A page's box, a dialog and a panel that stands on the page carry the
+     appearance's frame. A page has one frame: a panel inside a page's box,
+     another frame or a list is a plain box, with no keyline or corners. */
+  :is(.panel, .dialog-panel, .page-workspace) {
+    border: var(--frame-width) var(--frame-style) var(--frame-ink);
+    border-radius: var(--frame-radius);
+    background-image: var(--frame-decoration);
+    box-shadow:
+      inset 0 0 0 var(--frame-inset) var(--surface),
+      inset 0 0 0 calc(var(--frame-inset) + var(--frame-keyline))
+      var(--frame-ink),
+      var(--raised-shadow);
+  }
+
+  :is(.panel, .dialog-panel, .page-workspace, li) .panel {
+    --frame-inset: 0px;
+    --frame-keyline: 0px;
+  }
+
+  .ornament[data-ornament="emblem"] {
+    --orn-main: var(--orn-emblem);
+    --orn-accent: var(--orn-emblem-accent);
+    inline-size: var(--orn-emblem-size);
+    block-size: var(--orn-emblem-size);
+  }
+
+  .ornament[data-ornament="divider"] {
+    --orn-main: var(--orn-divider);
+    --orn-accent: var(--orn-divider-accent);
+    inline-size: var(--orn-divider-width);
+    block-size: calc(var(--orn-divider-width) / 2);
+  }
+
+  .ornamented-divider {
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+    gap: 0.5rem;
+  }
+
+  .ornamented-divider::before,
+  .ornamented-divider::after {
+    content: "";
+    flex: 1;
+    border-block-start: var(--rule-width) var(--rule-style) var(--rule-ink);
+  }
+
+  .ornament[data-ornament="vignette"] {
+    --orn-main: var(--orn-vignette);
+    --orn-accent: var(--orn-vignette-accent);
+    inline-size: min(var(--orn-vignette-width), 100%);
+    aspect-ratio: var(--orn-vignette-ratio);
+  }
+
+  .ornament {
+    position: relative;
+    display: none;
+    flex: none;
+    pointer-events: none;
+  }
+
+  @supports (mask: none) {
+    .ornament {
+      display: inline-block;
+    }
+
+    .ornament::before,
+    .ornament::after,
+    :is(.panel, .dialog-panel, .page-workspace)::before,
+    :is(.panel, .dialog-panel, .page-workspace)::after {
+      position: absolute;
+      pointer-events: none;
+      content: "";
+    }
+
+    .ornament::before,
+    .ornament::after {
+      inset: 0;
+      background: var(--ornament-ink);
+      mask: var(--orn-main) center / contain no-repeat;
+    }
+
+    .ornament::after {
+      background: var(--ornament-accent-ink);
+      mask-image: var(--orn-accent);
+    }
+
+    .panel {
+      --frame-corner: var(--orn-corner-panel-size);
+    }
+
+    :is(.panel[data-frame="feature"], .page-workspace) {
+      --frame-corner: var(--orn-corner-feature-size);
+    }
+
+    .dialog-panel {
+      --frame-corner: var(--orn-corner-dialog-size);
+    }
+
+    :is(.panel, .dialog-panel, .page-workspace, li) .panel {
+      --frame-corner: 0px;
+    }
+
+    :is(.panel, .dialog-panel, .page-workspace)::before,
+    :is(.panel, .dialog-panel, .page-workspace)::after {
+      inset: max(0px, calc(var(--frame-inset) - var(--frame-corner) / 4));
+      background: var(--ornament-ink);
+      mask:
+        var(--orn-corner-tl) top left / var(--frame-corner) no-repeat,
+        var(--orn-corner-tr) top right / var(--frame-corner) no-repeat,
+        var(--orn-corner-bl) bottom left / var(--frame-corner) no-repeat,
+        var(--orn-corner-br) bottom right / var(--frame-corner) no-repeat;
+    }
+
+    :is(.panel, .dialog-panel, .page-workspace)::after {
+      background: var(--ornament-accent-ink);
+      mask-image:
+        var(--orn-corner-accent-tl), var(--orn-corner-accent-tr),
+        var(--orn-corner-accent-bl), var(--orn-corner-accent-br);
+    }
+  }
+}
