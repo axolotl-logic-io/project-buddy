@@ -19,6 +19,7 @@ import { Notice } from "@/components/ui/form-message.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
 import type { QuestId } from "@/ids.ts";
+import { readQuestToday } from "@/lists/date-store.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
 import { readListItemsNow, readNextTasks } from "@/lists/list-item-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
@@ -196,11 +197,12 @@ async function questPage(
     if (list.type === "tally") {
       talliesRead = readQuestTallies(user, quest.id);
     }
-    const [contents, nextTasks, rites, tallies] = await Promise.all([
+    const [contents, nextTasks, rites, tallies, today] = await Promise.all([
       readListItemsNow(user, quest.id, list.id),
       readNextTasks(user, quest.id, 1),
       listRites(user),
       talliesRead,
+      readQuestToday(user, quest.id),
     ]);
     let listRitesShown: typeof rites | undefined = rites;
     if (runningPerformance !== undefined) {
@@ -221,6 +223,7 @@ async function questPage(
         tallies={tallies}
         next={nextTasks[0]?.id}
         rites={listRitesShown}
+        today={today}
       />
     );
   }

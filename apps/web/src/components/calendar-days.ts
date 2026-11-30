@@ -1,4 +1,4 @@
-// The days, weeks and months Home's tables and a tally's card
+// The days, weeks and months Home's tables, a tally's card and a date
 // show: their weekdays, days of the month, months and names.
 import type { Cadence, LocalDate } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
@@ -11,6 +11,14 @@ const WEEKDAY = new Intl.DateTimeFormat("en", {
 });
 const MONTH = new Intl.DateTimeFormat("en", {
   month: "short",
+  timeZone: "UTC",
+});
+const LONG_WEEKDAY = new Intl.DateTimeFormat("en", {
+  weekday: "long",
+  timeZone: "UTC",
+});
+const LONG_MONTH = new Intl.DateTimeFormat("en", {
+  month: "long",
   timeZone: "UTC",
 });
 const MONTH_AND_YEAR = new Intl.DateTimeFormat("en", {
@@ -36,6 +44,21 @@ function monthOf(date: LocalDate): string {
   return MONTH.format(moment(date));
 }
 
+// A date's weekday in full: "Thursday".
+function longWeekdayOf(date: LocalDate): string {
+  return LONG_WEEKDAY.format(moment(date));
+}
+
+// A date's month in full: "December".
+function longMonthOf(date: LocalDate): string {
+  return LONG_MONTH.format(moment(date));
+}
+
+// A month by its name and year: "December 2026".
+function monthName(date: LocalDate): string {
+  return MONTH_AND_YEAR.format(moment(date));
+}
+
 // The day, week or month whose first date is start, by name: "Wed 25 Nov",
 // "week of Mon 23 Nov" or "November 2026".
 function periodName(cadence: Cadence, start: LocalDate): string {
@@ -49,4 +72,12 @@ function periodName(cadence: Cadence, start: LocalDate): string {
   return day;
 }
 
-export { dayOfMonth, monthOf, periodName, weekdayOf };
+export {
+  dayOfMonth,
+  longMonthOf,
+  longWeekdayOf,
+  monthName,
+  monthOf,
+  periodName,
+  weekdayOf,
+};
