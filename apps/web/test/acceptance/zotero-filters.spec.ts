@@ -1,7 +1,8 @@
-// Issue #1306's scenarios, one test each, through the built site and the
-// run's fake Zotero (test/support/zotero/fake-zotero.ts): the Filter menu
-// on a Zotero Collection list's page, which hides checked references or
-// shows only the ones with notes. In each, a quest owner has a checkable
+// Issues #1306's and #1309's scenarios, one test each, through the built
+// site and the run's fake Zotero (test/support/zotero/fake-zotero.ts): the
+// Filter menu on a Zotero Collection list's page, which hides checked
+// references, shows only the ones with notes, or shows the unchecked ones
+// and the ones with notes. In each, a quest owner has a checkable
 // Zotero Collection list of "Austen", "Brontë", "Carroll" and "Dickens";
 // "Austen" and "Brontë" are checked, and "Brontë" and "Carroll" have notes.
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -226,7 +227,7 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText(ALL);
   });
 
-  test("a list that isn't checkable offers Only with notes and no Hide checked", {
+  test("a list that isn't checkable offers Only with notes alone", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
@@ -271,5 +272,61 @@ test.describe("use_case_filter_zotero_references", () => {
     const members = await (await newDevice()).newPage();
     await logIn(members, otherAccount, listPath(quest));
     await expect(entriesOn(members)).toHaveText(ALL);
+  });
+
+  test("Unchecked or with notes shows Brontë, Carroll and Dickens, and says 1 is hidden", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.uncheckedOrNotes);
+
+    await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL, DICKENS]);
+    await expect(page.getByText(Filters.hidden(1, ALL.length))).toBeVisible();
+  });
+
+  test("checking Dickens under Unchecked or with notes hides it", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    await logIn(page, account, listPath(quest));
+    await turnOn(page, Filters.uncheckedOrNotes);
+    await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL, DICKENS]);
+
+    await entriesOn(page)
+      .filter({ hasText: DICKENS })
+      .getByRole("checkbox")
+      .click();
+
+    await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL]);
+  });
+
+  test("a note on Austen waiting to sync keeps it under Unchecked or with notes", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    const saved = await saveZoteroNote(
+      account.id,
+      { ...quest, referenceId: await idBy(quest, AUSTEN), noteId: undefined },
+      "Box Hill.",
+    );
+    expect(saved).toBe("saved");
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.uncheckedOrNotes);
+
+    await expect(entriesOn(page)).toHaveText(ALL);
+  });
+
+  test("Unchecked or with notes with Hide checked shows Carroll and Dickens", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await fourBooks(account);
+    await logIn(page, account, listPath(quest));
+
+    await turnOn(page, Filters.uncheckedOrNotes, Filters.hideChecked);
+
+    await expect(entriesOn(page)).toHaveText([CARROLL, DICKENS]);
   });
 });

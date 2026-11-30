@@ -44,8 +44,11 @@ const WORKS_CITED_ORDER = /Austen.*Brontë.*Carroll/su;
 const CARROLL_FIRST = /Carroll.*Austen.*Brontë/su;
 const AUSTEN_SECOND = /Brontë.*Austen.*Carroll/su;
 const CARROLL_SECOND = /Austen.*Carroll.*Brontë/su;
-// The filter tests' unchecked references, in order.
+// The filter tests' unchecked references, in order, and those with the
+// checked ones that have notes.
 const UNCHECKED = /Carroll.*Dickens/su;
+const UNCHECKED_OR_NOTED = /Baldwin.*Carroll.*Dickens/su;
+const WITH_NOTES = /Baldwin.*Carroll/su;
 
 function reference(
   author: string,
@@ -581,6 +584,44 @@ describe("use_case_filter_zotero_references", () => {
     await page.getByRole("button", { name: Filters.clear }).click();
     await expect.element(inView).toHaveLength(total);
     await expect.element(filterButton).toBeVisible();
+  });
+
+  test("Unchecked or with notes keeps checked references with notes, and hides one checked without notes before the server answers", {
+    tags: ["product-outcome"],
+  }, async () => {
+    const mark = holdAction(vi.mocked(markZoteroReferenceAction));
+    await renderPage(zoteroList({ references: filtered }), false);
+    await filterButton.click();
+    await page
+      .getByRole("menuitemcheckbox", { name: Filters.uncheckedOrNotes })
+      .click();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(references).toMatchTextContent(UNCHECKED_OR_NOTED);
+    await expect.element(inView).toHaveLength(total - 1);
+    await expect
+      .element(page.getByText(Filters.hidden(1, total)))
+      .toBeVisible();
+
+    await userEvent.click(checkmark(carroll));
+    expect(await mark.called).toEqual([QUEST_ID, LIST, carroll.id, true]);
+    await expect.element(checkmark(carroll)).toBeChecked();
+    await expect.element(inView).toHaveLength(total - 1);
+    mark.answer({ ok: true });
+
+    const markDickens = holdAction(vi.mocked(markZoteroReferenceAction));
+    await userEvent.click(checkmark(dickens));
+    expect(await markDickens.called).toEqual([
+      QUEST_ID,
+      LIST,
+      dickens.id,
+      true,
+    ]);
+    await expect.element(references).toMatchTextContent(WITH_NOTES);
+    await expect.element(inView).toHaveLength(total - 2);
+    await expect
+      .element(page.getByText(Filters.hidden(2, total)))
+      .toBeVisible();
+    markDickens.answer({ ok: true });
   });
 
   test("a list that shows no checkmarks offers only Only with notes", {
