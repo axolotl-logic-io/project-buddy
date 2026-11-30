@@ -14,7 +14,7 @@ const PUBLIC_FILES: readonly string[] = [
   "/textures/espresso-leather.webp",
   ...Object.values(SOUNDS).map(({ file }) => file),
   "/licenses/lucide.txt",
-  "/licenses/retro-sound-effects.txt",
+  "/licenses/sound-effects.txt",
   APP_ICONS.small.src,
   APP_ICONS.large.src,
   APP_ICONS.apple.src,
