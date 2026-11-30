@@ -1,15 +1,15 @@
 // A user's health and their Activity Log. Health runs from 0 to
 // MAX_HEALTH and starts full when the user's health began. Damage lowers it:
 // MISS_DAMAGE for each period of a recurring task, the day, week or month
-// by its cadence, that ended without a check-off made in it. Healing raises
-// it: checking off a task heals the user who did it, more when it is done
-// in its own period than when it is checked off for an earlier one. Health
-// never leaves 0 to MAX_HEALTH, so healing at full health is lost.
+// by its cadence, that ended with no check-off for it. Healing raises it:
+// checking off a task heals the user who did it by HEALING. Health never
+// leaves 0 to MAX_HEALTH, so healing at full health is lost.
 //
 // Like a streak (src/streaks/streaks.ts), health is worked out from what
-// is stored on every read: nothing runs at midnight. A check-off made
-// after its period ended heals, but the period still did its damage. This
-// module imports nothing from the server.
+// is stored on every read: nothing runs at midnight. So a check-off made
+// after its period ended takes back that period's damage, from the moment
+// it landed, as if the period was never missed. This module imports
+// nothing from the server.
 import type { Event } from "@/experience/experience.ts";
 import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 import type { QuestId } from "@/ids.ts";
@@ -25,11 +25,7 @@ import {
 
 const MAX_HEALTH = 100;
 const MISS_DAMAGE = 2;
-// Checking off a task in its own period heals one and a half times what
-// missing a period costs; checking it off for an earlier period heals what
-// missing it cost.
-const HEALING_ON_TIME = 3;
-const HEALING_LATE = 2;
+const HEALING = 1;
 
 interface QuestRef {
   readonly id: QuestId;
@@ -53,17 +49,11 @@ interface RecordedEvent {
   readonly cadence: Cadence | undefined;
 }
 
-// A moment someone checked off a recurring task: when it counts, and when
-// it was made.
-interface CheckOffMoment {
-  readonly gainedAt: Date;
-  readonly recordedAt: Date;
-}
-
 // A recurring task that can damage the user: one in an Active quest open
 // to them. Periods that end by watchedFrom, when their health began or they
 // joined the quest, do them no damage. done says whether it is checked off
-// in its current period.
+// in its current period. checkOffs holds when each of its check-offs
+// counts, a moment in the period it is for.
 interface WatchedTask {
   readonly quest: QuestRef;
   readonly text: string;
@@ -72,7 +62,7 @@ interface WatchedTask {
   readonly timeZone: string;
   readonly watchedFrom: Date;
   readonly done: boolean;
-  readonly checkOffs: readonly CheckOffMoment[];
+  readonly checkOffs: readonly Date[];
 }
 
 // What health and the Activity Log are worked out from: the moment, when
@@ -193,19 +183,14 @@ function eventEntry(event: RecordedEvent): ActivityEntry {
   const at = event.recordedAt;
   const experience = EVENT_KIND_WEIGHTS[event.event];
   if (event.event === "checking-off") {
-    const late = lateFor(event);
-    let health = HEALING_ON_TIME;
-    if (late !== undefined) {
-      health = HEALING_LATE;
-    }
     return {
       kind: "checking-off",
       at,
-      health,
+      health: HEALING,
       experience,
       quest: event.quest,
       task: event.subject,
-      lateFor: late,
+      lateFor: lateFor(event),
     };
   }
   if (event.event === "adding") {
@@ -230,8 +215,8 @@ function eventEntry(event: RecordedEvent): ActivityEntry {
 
 // The periods a task missed that damage the user: each period, from the
 // one it was added in to the one before its current period, that ended
-// after watchedFrom without a check-off made before it ended. Each comes
-// as the moment it ended.
+// after watchedFrom with no check-off for it, whenever made. Each comes as
+// the moment it ended.
 function missedPeriodEnds(task: WatchedTask, now: Date): readonly Date[] {
   const { cadence, timeZone } = task;
   const added = periodOf(localDate(task.createdAt, timeZone), cadence);
@@ -247,9 +232,7 @@ function missedPeriodEnds(task: WatchedTask, now: Date): readonly Date[] {
     const end = startOfDate(next, timeZone);
     const counted = period;
     const done = task.checkOffs.some(
-      (each) =>
-        each.recordedAt < end &&
-        periodOf(localDate(each.gainedAt, timeZone), cadence) === counted,
+      (each) => periodOf(localDate(each, timeZone), cadence) === counted,
     );
     if (!done && end > task.watchedFrom) {
       ends.push(end);
@@ -431,18 +414,10 @@ export type {
   ActivityEntry,
   ActivityFacts,
   AtStake,
-  CheckOffMoment,
   QuestRef,
   RecordedEvent,
   Standing,
   TodayTotals,
   WatchedTask,
 };
-export {
-  activityOf,
-  HEALING_LATE,
-  HEALING_ON_TIME,
-  MAX_HEALTH,
-  MISS_DAMAGE,
-  todayTotals,
-};
+export { activityOf, HEALING, MAX_HEALTH, MISS_DAMAGE, todayTotals };
