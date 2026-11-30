@@ -57,6 +57,7 @@
 @import "./roles/zotero-references.css" layer(components);
 @import "./roles/health-and-log.css" layer(components);
 @import "./roles/dates.css" layer(components);
+@import "./roles/quick-add.css" layer(components);
 
 @import "../components/performances.css" layer(components);
 
