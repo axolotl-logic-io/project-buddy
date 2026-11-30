@@ -99,6 +99,9 @@ interface ZoteroReference {
   readonly checked: boolean | undefined;
   // The checkmark the next sync sends, if any.
   readonly pending: boolean | undefined;
+  // Whether someone in the quest set it aside under the list's Buried
+  // section.
+  readonly buried: boolean;
   // Its notes, oldest first.
   readonly notes: readonly ZoteroReferenceNote[];
 }
@@ -224,6 +227,7 @@ function toReference(
     href: orUndefined(row.href),
     checked: orUndefined(row.checked),
     pending: orUndefined(row.pending),
+    buried: row.buried,
     notes,
   };
 }
@@ -641,6 +645,63 @@ async function moveZoteroReference(
         .update(zoteroLists)
         .set({ reordered: true })
         .where(and(eq(zoteroLists.listId, listId), zoteroListOpenTo(user)));
+      return "saved";
+    }),
+  );
+  if (outcome === "saved") {
+    expireReads({ quests: [questId] });
+  }
+  return outcome;
+}
+
+// Buries the reference, setting it aside under the list's Buried section,
+// or unburies it, for everyone in the quest. The reference keeps its place
+// in the list's order throughout, so it comes back there. Burial stays in
+// Project Buddy: a sync sends nothing for it and keeps it.
+async function buryZoteroReference(
+  user: UserId,
+  {
+    questId,
+    listId,
+    referenceId,
+  }: {
+    readonly questId: QuestId;
+    readonly listId: ListId;
+    readonly referenceId: ZoteroReferenceId;
+  },
+  buried: boolean,
+): Promise<"saved" | "unchanged" | "missing"> {
+  const outcome = await withAppErrors("buryZoteroReference", () =>
+    inTransaction(async (tx) => {
+      const [row] = await tx
+        .select({ buried: zoteroReferences.buried })
+        .from(zoteroReferences)
+        .innerJoin(zoteroLists, eq(zoteroLists.listId, zoteroReferences.listId))
+        .where(
+          and(
+            eq(zoteroReferences.id, referenceId),
+            eq(zoteroReferences.listId, listId),
+            eq(zoteroReferences.questId, questId),
+            zoteroReferenceOpenTo(user),
+            zoteroListOpenTo(user),
+          ),
+        )
+        .for("update", { of: zoteroReferences });
+      if (row === undefined) {
+        return "missing";
+      }
+      if (row.buried === buried) {
+        return "unchanged";
+      }
+      await tx
+        .update(zoteroReferences)
+        .set({ buried })
+        .where(
+          and(
+            eq(zoteroReferences.id, referenceId),
+            zoteroReferenceOpenTo(user),
+          ),
+        );
       return "saved";
     }),
   );
@@ -1517,6 +1578,7 @@ export type {
 };
 export {
   beginZoteroSync,
+  buryZoteroReference,
   discardZoteroChanges,
   finishZoteroSync,
   insertZoteroList,

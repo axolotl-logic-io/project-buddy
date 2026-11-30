@@ -8,10 +8,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { MenuAction } from "@/components/ui/actions-menu.tsx";
 import {
   AddListItem,
   EditableList,
-  EditableListAction,
   EditableListRow,
   EditableListScope,
 } from "@/components/ui/editable-list.tsx";
@@ -88,13 +88,9 @@ function TextRowEditor({
       disabled={false}
       leading={<RowMarker marker={marker} place={place} />}
     >
-      <EditableListAction
-        icon="trash"
-        onSelect={drop}
-        disabled={!removeAllowed}
-      >
+      <MenuAction icon="trash" onSelect={drop} disabled={!removeAllowed}>
         {TEXT_LIST_COPY.remove}
-      </EditableListAction>
+      </MenuAction>
     </EditableListRow>
   );
 }

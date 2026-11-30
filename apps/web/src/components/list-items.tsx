@@ -18,11 +18,10 @@ import {
 import { holds, sameText } from "@/components/list-filters.ts";
 import { LocalTime } from "@/components/local-time.tsx";
 import { TallyCard } from "@/components/tally-card.tsx";
+import { MenuAction, MenuHeading } from "@/components/ui/actions-menu.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   EditableList,
-  EditableListAction,
-  EditableListMenuLabel,
   EditableListRow,
   EditableListScope,
 } from "@/components/ui/editable-list.tsx";
@@ -218,12 +217,12 @@ function ListItemRow({
           <RepeatAction cadence={cadence} id={id} key={cadence} run={run} />
         ))}
       {list.type === "task" && item.recurring && (
-        <EditableListAction icon="repeat" onSelect={oneOff}>
+        <MenuAction icon="repeat" onSelect={oneOff}>
           {LISTS_COPY.makeOneOff}
-        </EditableListAction>
+        </MenuAction>
       )}
       {destinations.length > 0 && (
-        <EditableListMenuLabel>{LISTS_COPY.moveTo}</EditableListMenuLabel>
+        <MenuHeading>{LISTS_COPY.moveTo}</MenuHeading>
       )}
       {destinations.map((destination) => (
         <MoveAction
@@ -233,9 +232,9 @@ function ListItemRow({
           run={run}
         />
       ))}
-      <EditableListAction icon="trash" onSelect={remove}>
+      <MenuAction icon="trash" onSelect={remove}>
         {LISTS_COPY.removeListItem(list.type)}
-      </EditableListAction>
+      </MenuAction>
     </EditableListRow>
   );
 }
@@ -254,9 +253,9 @@ function RepeatAction({
     await run({ kind: "recurring", id, cadence });
   }, [cadence, id, run]);
   return (
-    <EditableListAction icon="repeat" onSelect={repeat}>
+    <MenuAction icon="repeat" onSelect={repeat}>
       {CADENCE_COPY.repeat(cadence)}
-    </EditableListAction>
+    </MenuAction>
   );
 }
 
@@ -276,13 +275,13 @@ function MoveAction({
     await run({ kind: "move", id, destination: listId });
   }, [id, listId, run]);
   return (
-    <EditableListAction
+    <MenuAction
       icon="chevron-right"
       onSelect={move}
       label={LISTS_COPY.moveInto(destination.name)}
     >
       {destination.name}
-    </EditableListAction>
+    </MenuAction>
   );
 }
 
