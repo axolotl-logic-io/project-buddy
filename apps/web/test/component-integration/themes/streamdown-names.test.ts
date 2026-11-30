@@ -148,7 +148,9 @@ describe("Streamdown's names", () => {
       ),
     );
 
-    expect(Object.keys(SOURCES)).toContain("/src/app/page-roles.css");
+    expect(Object.keys(SOURCES)).toContain(
+      "/src/app/roles/actions-and-fields.css",
+    );
     expect(Object.keys(SOURCES)).toContain("/src/components/ui/button.tsx");
     expect(written).toEqual([]);
   });

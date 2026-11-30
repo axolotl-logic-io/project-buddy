@@ -24,13 +24,14 @@ The user adds a list to a quest and sets it up.
 - **Prerequisites:** [`use_case_open_quest`](quests.md#use_case_open_quest).
 - **Steps:**
   - The user chooses New list in Overview's add box.
-  - In the dialog's first step, Kind, they choose the list's type: Tasks, Items, Notes or Tallies. Tasks is chosen at first.
+  - In the dialog's first step, Kind, they choose the list's type: Tasks, Items, Notes, Tallies or Dates. Tasks is chosen at first.
   - They choose **Next**.
   - In the second step, Details, they name the list and choose **Create list**.
   - Optional: later, they open the list's settings with the gear on its page and change its name or type.
 - **Outcome:** the dialog closes, the add box moves to the new list and says so, and the new list appears on Overview after the quest's other lists. It can be chosen for a performance. Each type in the dialog says what its list holds. Marks at the top of the dialog show which of its two steps is open, and the second step's title names the chosen type, such as "New Tallies list". **Back** returns to the first step with the type still chosen. Escape, the close button or a click outside the dialog closes it with no new list. Its pages, menus, feedback and the site's messages during a performance name its items for its type. A name that is empty, longer than one line or too long is refused with the reason, and the dialog keeps the draft. Everyone in the quest sees the same list.
 - **Next:**
-  - [`use_case_connect_zotero`](zotero.md#use_case_connect_zotero): make a Zotero Collection list, the dialog's fifth type, instead.
+  - `use_case_date_lists`: keep the days of deadlines and birthdays in a Dates list.
+  - [`use_case_connect_zotero`](zotero.md#use_case_connect_zotero): make a Zotero Collection list, the dialog's sixth type, instead.
 
 ## use_case_split_list_item
 
@@ -54,7 +55,7 @@ The user changes a list's type, or moves a list item to a list of another type.
 - **Steps:**
   - The user opens the list's settings, chooses another type and saves.
   - Or the user moves a list item to a list of another type.
-- **Outcome:** every list item in the list, or the moved list item, takes the new type and keeps its text and place. A task has a square check-off control and a task number, and counts toward the quest's next task. A quick note shows the date it was added. A tally shows its counts, as `use_case_tally_lists` describes, and gets them back on becoming a tally again. A plain list item shows only its text. A checked-off task that stops being a task takes back its experience, as unchecking does. A plain list item, task or tally holds one line of 1 to 200 characters; a quick note holds 1 to 1000 characters across lines. When any list item is too long for the new type, the site refuses the change, says why and changes nothing.
+- **Outcome:** every list item in the list, or the moved list item, takes the new type and keeps its text and place. A task has a square check-off control and a task number, and counts toward the quest's next task. A quick note shows the date it was added. A tally shows its counts, as `use_case_tally_lists` describes, and gets them back on becoming a tally again. A date shows its leaf and when it is, as `use_case_date_lists` describes. A list changed to Dates gives every list item today's quest day, and a list item moved into a Dates list opens a dialog that chooses its day first; Cancel moves nothing. A date that leaves Dates drops its day. A plain list item shows only its text. A checked-off task that stops being a task takes back its experience, as unchecking does. A plain list item, task, tally or date holds one line of 1 to 200 characters; a quick note holds 1 to 1000 characters across lines. When any list item is too long for the new type, the site refuses the change, says why and changes nothing.
 
 ## use_case_tally_lists
 
@@ -69,6 +70,24 @@ The user counts something every day, such as words written, mantras recited or b
 - **Next:**
   - [`use_case_home_tallies`](home.md#use_case_home_tallies): keep every tally up to date from Home.
 
+## use_case_date_lists
+
+The user keeps the days of things coming up, such as deadlines, meetings and birthdays, in a Dates list.
+
+- **Prerequisites:** `use_case_set_up_list`, with a list of the type Dates.
+- **Steps:**
+  - On the list's page, they type a date's text in the search box and choose Add or press Enter.
+  - In the Add a date dialog, they choose the date's day in the calendar and choose **Add date**.
+  - Optional: they choose a date's leaf, choose another day and choose **Save**.
+- **Outcome:** each list item is a date: one line of 1 to 200 characters with a day. The list shows its dates in day order, and dates on the same day in the order they were added; it has no reorder handles. Beside each date's text is a calendar leaf with its month over its day of the month, and under the text is when it is: "Today", the weekday and "in N days" this week and the next, "in N weeks" or "in N months" further off, with the year first when it isn't this year. A date on today is highlighted and its text is bold. Past dates, those before today's quest day, sit muted under a closed **Past** fold at the top of the list, with their count, oldest first, and each says how many days ago it was; the search narrows the fold too.
+  - The Add a date dialog, titled "Add a date to" and the list's name, holds the box's text in its Text field and a calendar that starts on Monday, with today chosen, marked and in focus. The arrow keys move a day or a week, Page Up and Page Down a month, and Enter or Space chooses the day in focus; the month buttons turn the calendar a month. Under the calendar, the chosen day shows on a leaf and in words. A screen reader hears each day's full date, and whether it is today or chosen. The dialog moves neither the page nor its scroll position, and fits a 320 px screen.
+  - **Add date** closes the dialog, empties the search box and focuses it, and highlights the new date in its place. The page names the date's day and offers Undo. A date added before today opens the Past fold to show it. A date with the same text and the same day as another is refused; the dialog stays open and says why. Escape, Cancel, the close button or a click outside closes the dialog, adds nothing and keeps the box's text.
+  - A date's leaf opens the Change date dialog, which saves its new day with **Save**. Its text edits in place like any list item's. Adding a date earns the experience of adding a list item; changing its day earns none. A split date's new dates keep its day. Days follow the quest owner's time zone, so a date becomes past when its day ends there. Everyone in the quest shares its dates; other users cannot read or change them. These controls make no model request.
+- **Next:**
+  - [`use_case_home_dates`](home.md#use_case_home_dates): see every date coming up on Home.
+  - `use_case_quick_add`: add a date from any page.
+  - [`use_case_send_message`](performances.md#use_case_send_message): add dates by sending messages.
+
 ## use_case_quick_add
 
 The user adds a short thought to a quest from the site panel.
@@ -77,4 +96,5 @@ The user adds a short thought to a quest from the site panel.
 - **Steps:**
   - They open the site panel and choose Quick Add. On a phone the panel closes; docked beside the page on a wide screen, it stays open. The Quick Add dialog opens.
   - They choose the quest and one of its lists, write the text and choose Add.
-- **Outcome:** the dialog offers their Active quests, newest first. On a quest's page that quest is chosen; elsewhere the newest is. With no Active quest, the dialog says so and links to Quests. The text becomes a list item at the top of the chosen list, with the list's type. Saving clears the text at once, before the server replies, keeps the quest and list chosen and says where the text went. Focus moves to the text field when they choose Add. If the server refuses the save, the dialog says why and restores the submitted text if the field is empty. If the user has started another draft, that draft stays. Quick Add takes 1 to 1000 characters once trimmed, and a plain or task list takes one line of up to 200; empty or longer text is refused with the reason, and the text stays. Closing the dialog returns focus to the site panel's button, or to Quick Add when the panel is docked. Another user can't add to the quest. Saving makes no model request.
+  - Into a Dates list, Quick Add moves to its second step, Date. They choose the date's day in its calendar and choose **Add date**, or choose **Back** to change the text.
+- **Outcome:** the dialog offers their Active quests, newest first. On a quest's page that quest is chosen; elsewhere the newest is. With no Active quest, the dialog says so and links to Quests. The text becomes a list item at the top of the chosen list, with the list's type. The Date step shows the text, a calendar with the quest's today chosen and in focus, and the chosen day on a leaf and in words, inside the same dialog; **Back** returns to the text with the text kept. Saving clears the text at once, before the server replies, keeps the quest and list chosen and says where the text went. Focus moves to the text field when they choose Add. If the server refuses the save, the dialog says why and restores the submitted text if the field is empty. If the user has started another draft, that draft stays. Quick Add takes 1 to 1000 characters once trimmed, and a plain, task or Dates list takes one line of up to 200; empty or longer text is refused with the reason, and the text stays. Closing the dialog returns focus to the site panel's button, or to Quick Add when the panel is docked. Another user can't add to the quest. Saving makes no model request.

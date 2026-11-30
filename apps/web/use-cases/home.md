@@ -56,3 +56,20 @@ The user sees, and checks off, every one-off task in one place.
   - A quest that isn't open to them never shows, and its tasks can't be changed from Home.
 - **Next:**
   - [`use_case_change_tasks`](tasks.md#use_case_change_tasks): edit, reorder or remove a task in its list.
+  - `use_case_home_dates`: see the dates coming up below Tasks.
+
+## use_case_home_dates
+
+The user sees every date coming up in one place.
+
+- **Prerequisites:** [`use_case_date_lists`](lists.md#use_case_date_lists), with a date in an Active quest.
+- **Steps:**
+  - They open Home.
+  - They follow a date's quest name.
+- **Outcome:** below Tasks, Coming up lists every date of today or later in the Active quests open to them, in one timeline in day order. Each row has the date's leaf, its text and, under the text, how far off it is, such as "Today" or "in 3 days", and its quest's name, which links to the quest. A screen reader hears each date's full day before how far off it is. A date on today is highlighted and its text is bold. Past dates never show. Each date's today is its quest's, in the owner's time zone. On a phone a long text or quest name wraps, and nothing scrolls sideways.
+- **Variations:**
+  - With no date coming up, Coming up says how to make a Dates list.
+  - A member sees the shared quest's dates too, with days in the owner's time zone.
+  - A quest that isn't Active, or isn't open to them, never shows.
+- **Next:**
+  - [`use_case_date_lists`](lists.md#use_case_date_lists): add or change dates in their list.

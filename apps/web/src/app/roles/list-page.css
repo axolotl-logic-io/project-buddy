@@ -1,0 +1,117 @@
+/* A list's own page: its head, its add editor, and its empty states. */
+@layer components {
+  /* A list's own page, in the page's frame: a link back to its quest, its
+     name with its size, the rite candle and the settings button, then the
+     add box, which searches the list too, its open items and Done. */
+  .list-page-top {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .list-page-back {
+    min-block-size: var(--target-size);
+    @apply -ms-2.5 -mt-2.5 mb-1 inline-flex max-w-full items-center gap-1 self-start rounded-action px-2.5 text-muted no-underline underline-offset-4 hover:text-foreground hover:underline;
+  }
+
+  .list-page-back .icon {
+    @apply size-4 shrink-0;
+  }
+
+  /* A long quest name wraps rather than widening the page. */
+  .list-page-back-name {
+    @apply min-w-0 wrap-anywhere;
+  }
+
+  /* On a phone the name and size wrap before the candle and the settings
+     button do, so they stay on the row's end. */
+  .list-page-head {
+    @apply -me-2 flex items-center gap-x-1;
+  }
+
+  .list-page-name {
+    @apply flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3.5 gap-y-0.5;
+  }
+
+  .list-page-head .rite-open,
+  .list-page-head .list-page-settings-open {
+    @apply shrink-0 px-0;
+  }
+
+  .list-page-head .list-page-settings-open[aria-expanded="true"] {
+    @apply bg-field text-primary;
+  }
+
+  .list-page-settings {
+    @apply mt-4 rounded-box border border-line/70 bg-field/45 p-4;
+  }
+
+  /* The list's name and type, then Save, on one row from a tablet up. */
+  .list-settings-form {
+    @apply grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto] sm:items-end;
+  }
+
+  .list-settings-form > .notice {
+    @apply col-span-full;
+  }
+
+  .list-page .editable-list {
+    @apply text-base;
+  }
+
+  .list-page .editable-row + .editable-row {
+    @apply border-line/30 border-t;
+  }
+
+  /* Where an item's text holds what the add box searches for. */
+  .editable-match {
+    background: color-mix(in oklab, var(--primary) 35%, transparent);
+    border-radius: 2px;
+    @apply px-px text-inherit;
+  }
+
+  .list-page-empty {
+    @apply px-2.5 py-3 text-muted italic;
+  }
+
+  .list-page-done {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .list-page-done-head {
+    @apply flex items-baseline gap-2 px-2.5 pb-1 font-heading text-lg font-semibold;
+  }
+
+  /* The editor above a section's items: a field, Add and Done, with its
+     hint under them. On a phone the field takes its own row. */
+  .list-adder {
+    @apply grid grid-cols-2 items-center gap-2 pt-1 pb-2 sm:grid-cols-[minmax(0,1fr)_auto_auto];
+  }
+
+  .list-adder + .editable-list {
+    @apply border-line/30 border-t;
+  }
+
+  .list-adder > .input-field {
+    min-block-size: var(--target-size);
+    @apply col-span-full border-primary sm:col-span-1;
+  }
+
+  .list-adder-hint {
+    @apply col-span-full text-muted text-sm;
+  }
+
+  .list-section-more {
+    min-block-size: var(--target-size);
+    @apply flex items-center justify-between gap-3 border-line/30 border-t ps-2.5 pe-1 text-muted text-sm no-underline hover:text-foreground;
+  }
+
+  .list-section-more .icon {
+    @apply size-4 shrink-0;
+  }
+
+  /* A section heading that names its rows without linking anywhere, as
+     Members' People does. */
+  .list-section-label {
+    min-block-size: var(--target-size);
+    @apply flex items-center text-foreground;
+  }
+}

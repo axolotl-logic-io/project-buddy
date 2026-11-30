@@ -9,13 +9,23 @@ interface ReferenceFilters {
   readonly hideChecked: boolean;
   // Leave out every reference without a note.
   readonly withNotes: boolean;
+  // Leave out every reference shown as checked that has no note.
+  readonly uncheckedOrNotes: boolean;
 }
 
-const NO_FILTERS: ReferenceFilters = { hideChecked: false, withNotes: false };
+const NO_FILTERS: ReferenceFilters = {
+  hideChecked: false,
+  withNotes: false,
+  uncheckedOrNotes: false,
+};
 
 // How many of the filters are on.
-function filtersOn(filters: ReferenceFilters): number {
-  return Number(filters.hideChecked) + Number(filters.withNotes);
+function filtersOn({
+  hideChecked,
+  withNotes,
+  uncheckedOrNotes,
+}: ReferenceFilters): number {
+  return Number(hideChecked) + Number(withNotes) + Number(uncheckedOrNotes);
 }
 
 // The reference's checkmark as the page shows it: a change waiting for the
@@ -26,12 +36,17 @@ function shownCheck(reference: ZoteroReference): boolean {
 
 function passesFilters(
   reference: ZoteroReference,
-  { hideChecked, withNotes }: ReferenceFilters,
+  { hideChecked, withNotes, uncheckedOrNotes }: ReferenceFilters,
 ): boolean {
-  if (hideChecked && shownCheck(reference)) {
+  const checked = shownCheck(reference);
+  const noted = reference.notes.length > 0;
+  if (hideChecked && checked) {
     return false;
   }
-  return !withNotes || reference.notes.length > 0;
+  if (noted) {
+    return true;
+  }
+  return !(withNotes || (uncheckedOrNotes && checked));
 }
 
 // The references a search leaves, and of those, the ones the filters leave

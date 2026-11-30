@@ -160,3 +160,43 @@ test("use_case_quick_add: a member is offered the shared quest and saves to it",
     { text: "Buy glaze" },
   ]);
 });
+
+test("use_case_quick_add: a date in a Dates list keeps the day chosen, or today", async () => {
+  const { owner, quest } = await ownerWithQuest("Thesis");
+  const deadlines = await saveList(owner.id, quest.id, {
+    name: "Deadlines",
+    type: "date",
+  });
+  if (deadlines === undefined || deadlines === "invalid-text") {
+    throw new Error("The Dates list was not saved");
+  }
+  const [offered] = await listQuickAddQuests();
+  expect(offered?.lists).toContainEqual({
+    id: deadlines.id,
+    name: "Deadlines",
+    type: "date",
+  });
+  const today = offered?.today ?? "";
+  const target = { questId: quest.id, listId: deadlines.id };
+
+  expect(
+    await saveQuickAdd({
+      ...target,
+      text: "Grant deadline",
+      day: "2027-01-15",
+    }),
+  ).toEqual({ kind: "saved" });
+  expect(await saveQuickAdd({ ...target, text: "Advisor check-in" })).toEqual({
+    kind: "saved",
+  });
+  // A date takes one line only.
+  expect(
+    await saveQuickAdd({ ...target, text: "Two\nlines", day: "2027-01-15" }),
+  ).toEqual({ kind: "problem", text: QUICK_ADD_COPY.tooLongForList });
+  expect(
+    await readListItemsNow(owner.id, quest.id, deadlines.id),
+  ).toMatchObject([
+    { text: "Advisor check-in", day: today },
+    { text: "Grant deadline", day: "2027-01-15" },
+  ]);
+});

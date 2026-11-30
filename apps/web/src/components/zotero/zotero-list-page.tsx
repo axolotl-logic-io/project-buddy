@@ -234,10 +234,12 @@ function ZoteroListPage({
   } else if (zotero.checkmarksShown) {
     checkmarks = "shown";
   }
-  // Hide checked waits while the list shows no checkmarks.
+  // The filters that read checkmarks wait while the list shows none.
+  const checkable = checkmarks !== "hidden";
   const inEffect: ReferenceFilters = {
     ...filters,
-    hideChecked: filters.hideChecked && checkmarks !== "hidden",
+    hideChecked: filters.hideChecked && checkable,
+    uncheckedOrNotes: filters.uncheckedOrNotes && checkable,
   };
   return (
     <div className="page-workspace quest-folio zotero-list-page list-page">
@@ -299,7 +301,7 @@ function ZoteroListPage({
         />
         <ZoteroFilterMenu
           filters={inEffect}
-          checkable={checkmarks !== "hidden"}
+          checkable={checkable}
           onChange={setFilters}
         />
       </div>

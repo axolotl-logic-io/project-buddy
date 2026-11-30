@@ -3,7 +3,8 @@
 // when each change lands. Chrome reports every layout shift to a
 // PerformanceObserver; shifts right after input count too, as they do in a
 // Lighthouse timespan. Only a list item an action adds may move what comes
-// after it in its own list.
+// after it: the rest of its own list, and, straight down, what follows that
+// list on the page, such as Home's Coming up under Tasks.
 
 import {
   devices,
@@ -96,7 +97,8 @@ async function recordShifts(page: Page): Promise<JSHandle<Recorder>> {
 }
 
 // The shifts recorded so far, once the page has painted its last change,
-// each with the elements it moved outside the list an action added to.
+// each with the elements it moved outside the list an action added to and
+// what that list pushed straight down after it.
 async function recordedShifts(
   recorder: JSHandle<Recorder>,
   list: ElementHandle | null,
@@ -136,8 +138,29 @@ async function recordedShifts(
         }
         return `${box(previousRect)} to ${box(currentRect)}: ${what}`;
       }
-      function outside({ node }: LayoutShift["sources"][number]): boolean {
-        return addedTo === null || node === null || !addedTo.contains(node);
+      // Content after the list, pushed straight down by what it gained.
+      function pushedDown({
+        node,
+        previousRect,
+        currentRect,
+      }: LayoutShift["sources"][number]): boolean {
+        return (
+          addedTo !== null &&
+          node !== null &&
+          // Only following: neither inside the list nor holding it.
+          addedTo.compareDocumentPosition(node) ===
+            Node.DOCUMENT_POSITION_FOLLOWING &&
+          currentRect.x === previousRect.x &&
+          currentRect.width === previousRect.width &&
+          currentRect.y > previousRect.y
+        );
+      }
+      function outside(source: LayoutShift["sources"][number]): boolean {
+        const { node } = source;
+        if (addedTo === null || node === null) {
+          return true;
+        }
+        return !(addedTo.contains(node) || pushedDown(source));
       }
       return entries
         .filter(isShift)
@@ -184,7 +207,8 @@ function requestsSettle(page: Page): () => Promise<void> {
 }
 
 // Clicks target and records the layout shifts until shown has happened and
-// the page's requests have settled, but for those only within addedTo.
+// the page's requests have settled, but for those only within addedTo or
+// pushed straight down after it.
 async function shiftsOf(
   page: Page,
   target: Locator,

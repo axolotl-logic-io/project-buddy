@@ -175,6 +175,14 @@ vi.mock("@/tasks/task-store.ts", () => ({
   readTaskQuests: vi.fn(() => Promise.resolve([])),
 }));
 
+// Home reads the dates coming up and a quest's page its today. Tests of
+// those pages supply their own answers; by default nothing is coming up
+// and the quest's today is 30 November 2026.
+vi.mock("@/lists/date-store.ts", () => ({
+  readComingUp: vi.fn(() => Promise.resolve([])),
+  readQuestToday: vi.fn(() => Promise.resolve("2026-11-30")),
+}));
+
 // Quests reads these. Tests of the page supply their own answers; by
 // default the user has no quests, no Life yet and no task matches, and
 // the page counts its words to the test's own time.
@@ -198,6 +206,7 @@ vi.mock("@/zotero/zotero-connection.ts", () => ({
   readZoteroSetup: vi.fn(() => Promise.resolve({ kind: "not-connected" })),
 }));
 vi.mock("@/zotero/zotero-actions.ts", () => ({
+  buryZoteroReferenceAction: vi.fn(unmocked("buryZoteroReferenceAction")),
   connectZoteroAction: vi.fn(unmocked("connectZoteroAction")),
   createZoteroListAction: vi.fn(unmocked("createZoteroListAction")),
   discardZoteroChangesAction: vi.fn(unmocked("discardZoteroChangesAction")),

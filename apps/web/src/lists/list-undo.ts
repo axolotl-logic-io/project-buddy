@@ -32,6 +32,7 @@ const LIST_INVERSE = z.object({
   kind: z.enum([
     "add",
     "edit",
+    "date",
     "split",
     "check",
     "recurring",
@@ -118,12 +119,14 @@ async function restoredPosition(
   return (last?.position ?? -1) + 1;
 }
 
+// Whether a row's task and date are as a record saved them.
 function sameTask(a: Row, b: SavedRow): boolean {
   return (
     a.taskNumber === b.taskNumber &&
     a.checkedOff === b.checkedOff &&
     a.recurring === b.recurring &&
-    a.cadence === b.cadence
+    a.cadence === b.cadence &&
+    a.day === b.day
   );
 }
 
@@ -190,6 +193,15 @@ async function reverseExisting(
       }
       await tx.update(listItems).set({ text: before.text }).where(target);
       return true;
+    case "date":
+      if (current.text !== after.text || current.day !== after.day) {
+        return false;
+      }
+      await tx
+        .update(listItems)
+        .set({ text: before.text, day: before.day })
+        .where(target);
+      return true;
     case "split":
       return unsplit(scope, inverse, rows);
     case "check":
@@ -238,6 +250,7 @@ async function reverseExisting(
           ...savedCheckOff(before),
           recurring: before.recurring,
           cadence: before.cadence,
+          day: before.day,
         })
         .where(target);
       // A move to a list of another type changed the item's type.

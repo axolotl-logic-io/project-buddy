@@ -1,0 +1,249 @@
+/* A quest's layout: the quest panel's Members link and status actions,
+   Home's one-off tasks, the quest timer, the quest sidebar, and the
+   buttons that open and close side panels. */
+@layer components {
+  /* The quest panel's link to the quest's Members, with how many are in
+     it, above Complete and Abandon. */
+  .quest-panel-members {
+    min-block-size: var(--target-size);
+    @apply mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-control border border-line/70 bg-field/60 px-3 py-2 no-underline hover:border-primary;
+  }
+
+  .quest-panel-members > .icon {
+    @apply shrink-0 text-muted;
+  }
+
+  .quest-panel-members > .quest-panel-members-icon {
+    @apply text-primary;
+  }
+
+  .quest-panel-members-name {
+    @apply font-heading font-semibold;
+  }
+
+  .quest-panel-members-hint {
+    @apply text-muted text-xs;
+  }
+
+  /* Complete and Abandon side by side, sharing the panel's width, or
+     Restore quest across it, with what they did and Undo beneath. */
+  .quest-panel-status {
+    @apply mt-3 grid gap-2;
+  }
+
+  .quest-panel-status form:has(> [name="fromStatus"]) {
+    @apply grid auto-cols-fr grid-flow-col gap-2;
+  }
+
+  .quest-panel-status .quest-status-feedback {
+    @apply text-sm;
+  }
+
+  .quest-panel-timer {
+    @apply mt-4 border-line/40 border-t pt-3;
+  }
+
+  .quest-panel-label {
+    @apply flex items-center gap-2 font-heading text-lg;
+  }
+
+  .quest-panel-label .icon {
+    @apply text-primary;
+  }
+
+  .quest-today {
+    @apply grid;
+  }
+
+  /* Home's one-off tasks: each quest's name above its tasks. */
+  .home-task-quest {
+    @apply wrap-anywhere border-line border-t-2 pt-2 font-semibold;
+  }
+
+  .quest-today-task {
+    @apply flex flex-wrap items-center justify-between gap-x-3 border-line/40 border-t first:border-t-0;
+  }
+
+  .quest-today-check {
+    @apply grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-1;
+  }
+
+  .quest-timer {
+    @apply grid min-w-0 gap-3 pt-3;
+    --timer-stage-padding: 0;
+    --timer-face-height: auto;
+    --timer-face-width: min(100%, 15rem);
+    --timer-face-padding: 0;
+    --timer-face-columns: var(--timer-panel-columns);
+    --timer-readout-align: var(--timer-panel-align);
+    --timer-phase-size: 1.25rem;
+    --timer-number-size: 2.5rem;
+    --timer-hours-size: 2rem;
+    --timer-next-position: var(--timer-panel-next-position);
+    --timer-next-margin: 0;
+    --timer-next-padding: 0;
+    --timer-next-rule: none;
+  }
+
+  .quest-timer .timer-face {
+    gap: 0;
+  }
+
+  .quest-timer .timer-stage {
+    padding-block-end: var(--timer-panel-stage-end);
+  }
+
+  .quest-timer .timer-next {
+    inset-inline: 0;
+    inset-block-start: 100%;
+    margin-block-start: --spacing(2);
+    text-align: var(--timer-panel-align);
+  }
+
+  .quest-timer .timer-ring {
+    grid-area: 1 / 1;
+  }
+
+  .quest-timer .timer-readout {
+    max-inline-size: 100%;
+  }
+
+  .quest-timer .timer-hourglass {
+    inline-size: --spacing(14);
+    margin-inline-end: --spacing(2);
+  }
+
+  /* The quest sidebar docks to the viewport edge. On phones it becomes a
+     modal drawer, keeping the quest in place behind it. */
+  .page-column.page-frame-quest {
+    @apply max-w-none;
+  }
+
+  .quest-layout {
+    @apply flex min-w-0 flex-1 flex-col;
+  }
+
+  .quest-main {
+    @apply mx-auto flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-8;
+  }
+
+  .quest-sidebar-frame {
+    inset-block-start: 0;
+    block-size: 100dvh;
+    inline-size: min(var(--quest-panel-width), 100%);
+    max-block-size: none;
+    @apply fixed inset-e-0 inset-s-auto m-0 max-w-none overflow-y-auto border-0 border-s border-line/40 bg-sidebar-surface p-0 text-foreground;
+  }
+
+  .quest-sidebar-frame::backdrop {
+    @apply bg-foreground/20;
+  }
+
+  .quest-sidebar {
+    @apply flex min-h-full min-w-0 flex-col p-4 text-sm;
+    padding-block-start: 0;
+    padding-inline: var(--header-gutter);
+  }
+
+  /* The shell header meets the trail band; the domain body scrolls beneath it. */
+  .quest-panel-heading {
+    min-block-size: var(--panel-tab-height);
+    margin-inline: calc(-1 * var(--header-gutter));
+    padding-inline-start: var(--header-gutter);
+    @apply sticky top-0 z-10 flex items-center justify-between border-line/40 border-b bg-sidebar-surface;
+  }
+
+  .quest-sidebar .workspace-content {
+    @apply px-0 py-4;
+  }
+
+  /* The button that opens or closes a side panel: the quest side panel's
+     and the site panel's. */
+  .panel-toggle {
+    inline-size: var(--target-size);
+    block-size: var(--target-size);
+    @apply shrink-0 justify-center rounded-control text-muted hover:bg-field hover:text-foreground hover:no-underline;
+  }
+
+  /* Edge tabs span the breadcrumb row, with an inset divider at their
+     right edge separating the icon from the adjoining content. */
+  .panel-edge-tab {
+    inline-size: var(--panel-tab-width);
+    block-size: var(--panel-tab-height);
+    outline-offset: calc(-1 * var(--focus-offset));
+    background-image: linear-gradient(var(--line), var(--line));
+    background-position: right center;
+    background-size: 1px calc(100% - --spacing(4));
+    background-repeat: no-repeat;
+    @apply rounded-none border-0 text-foreground;
+  }
+
+  .panel-edge-tab .icon > svg {
+    @apply size-7;
+  }
+
+  .quest-sidebar-expand,
+  .quest-sidebar-collapse {
+    @apply bg-sidebar-surface;
+  }
+
+  /* The quest's tab attaches to the opposite end of the breadcrumb row. */
+  .header-panel-control {
+    @apply absolute inset-y-0 end-0 flex items-stretch;
+  }
+
+  .header-panel-control:empty {
+    display: none;
+  }
+
+  /* The quest panel's own slot in the header
+     (src/components/quest-side-panel.tsx), the tab's full height. */
+  .header-panel-slot {
+    @apply flex items-stretch;
+  }
+
+  .header-panel-control:has(.quest-sidebar-expand) {
+    inline-size: var(--panel-tab-width);
+  }
+
+  .header-panel-control .quest-sidebar-expand {
+    block-size: auto;
+  }
+
+  .quest-sidebar-expand[hidden] {
+    display: none;
+  }
+
+  .quest-sidebar .input-field {
+    @apply rounded-control border-line/40 bg-transparent text-sm shadow-none;
+  }
+
+  .editable-form textarea.input-field {
+    @apply basis-full resize-y;
+    min-block-size: calc(3 * var(--target-size));
+  }
+
+  .editable-form .input-field {
+    min-block-size: var(--target-size);
+    @apply min-w-0 flex-[1_1_8rem] rounded-none border-0 bg-transparent px-0 py-2.5 text-sm shadow-none disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .quest-sidebar .notice {
+    @apply rounded-none border-0 bg-transparent p-0 text-sm shadow-none;
+  }
+
+  .quest-sidebar .page-slot {
+    @apply gap-3;
+  }
+
+  @media (width >= --theme(--breakpoint-lg)) {
+    /* Reserve the default dock before the browser hydrates the dialog. */
+    .quest-layout:is([data-sidebar-open="true"], [data-sidebar-open="auto"]) {
+      padding-inline-end: var(--quest-panel-width);
+    }
+
+    .quest-sidebar-frame {
+      @apply z-20;
+    }
+  }
+}

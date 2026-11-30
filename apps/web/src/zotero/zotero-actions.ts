@@ -24,6 +24,7 @@ import {
   disconnectZotero,
 } from "./zotero-connection.ts";
 import {
+  buryZoteroReference,
   discardZoteroChanges,
   markZoteroReference,
   moveZoteroReference,
@@ -79,6 +80,11 @@ const LIST_ARGUMENTS = z.object({ questId: QUEST_ID, listId: LIST_ID });
 const MOVE_ARGUMENTS = LIST_ARGUMENTS.extend({
   referenceId: ZOTERO_REFERENCE_ID,
   before: ZOTERO_REFERENCE_ID.optional(),
+});
+
+const BURY_ARGUMENTS = LIST_ARGUMENTS.extend({
+  referenceId: ZOTERO_REFERENCE_ID,
+  buried: z.boolean(),
 });
 
 const MARK_ARGUMENTS = LIST_ARGUMENTS.extend({
@@ -293,7 +299,40 @@ async function moveZoteroReferenceAction(
     const { before: target, ...where } = input.data;
     const outcome = await moveZoteroReference(user.id, where, target);
     if (outcome === "missing") {
-      return { ok: false, message: ZOTERO_COPY.list.moveMissing };
+      return { ok: false, message: ZOTERO_COPY.list.referenceGone };
+    }
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof AppError) {
+      return { ok: false, message: error.message };
+    }
+    throw error;
+  }
+}
+
+// Buries the reference under the list's Buried section, or unburies it
+// back to its place, for everyone in the quest.
+async function buryZoteroReferenceAction(
+  questId: string,
+  listId: string,
+  referenceId: string,
+  buried: boolean,
+): Promise<ZoteroResult> {
+  const user = await requireUser();
+  const input = BURY_ARGUMENTS.safeParse({
+    questId,
+    listId,
+    referenceId,
+    buried,
+  });
+  if (!input.success) {
+    return { ok: false, message: ZOTERO_COPY.settings.unavailable };
+  }
+  try {
+    const { buried: bury, ...where } = input.data;
+    const outcome = await buryZoteroReference(user.id, where, bury);
+    if (outcome === "missing") {
+      return { ok: false, message: ZOTERO_COPY.list.referenceGone };
     }
     return { ok: true };
   } catch (error) {
@@ -428,6 +467,7 @@ async function disconnectZoteroAction(): Promise<ZoteroResult> {
 
 export type { ZoteroFormState, ZoteroResult };
 export {
+  buryZoteroReferenceAction,
   connectZoteroAction,
   createZoteroListAction,
   discardZoteroChangesAction,

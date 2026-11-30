@@ -8,7 +8,7 @@ Begin by stating the product's intended tone and audience from the available pro
 
 Read the repository's `AGENTS.md` instructions, `docs/project-practices.md`, `docs/docs-style-guide.md`, `docs/GLOSSARY.md` and the relevant use cases under `apps/web/use-cases/`. Distinguish current behavior from tasks and historical design records.
 
-Read the theme rules and semantic tokens in `apps/web/src/themes/themes.ts` and `apps/web/src/themes/contract.css`. Read `apps/web/src/themes/parchment.css`, `apps/web/src/app/page-roles.css` and `apps/web/src/components/chat/chat.css`. Read `docs/button-system.md` for action roles.
+Read the theme rules and semantic tokens in `apps/web/src/themes/themes.ts` and `apps/web/src/themes/contract.css`. Read `apps/web/src/themes/parchment.css` and the shared roles in `apps/web/src/app/roles/`, one file per topic, which `apps/web/src/app/globals.css` lists in cascade order. The action roles are in `actions-and-fields.css`.
 
 The token files tell you what the design intends. The rendered site tells you what users see. Base findings on the rendered site, and use the files to explain causes and to aim recommendations.
 
@@ -55,7 +55,7 @@ Separate craft defects from matters of taste. A clipped label or a stray hex col
 
 Capture screenshots as evidence, citing the screen, appearance, width and state of each. Save them outside the repository and refer to them by path. Open each screenshot and view it before judging that screen; a saved file you haven't looked at is not evidence. Do not claim to have seen a screen, appearance, width or state you did not view. Code inspection can explain a cause, but it does not show how a screen looks.
 
-Aim recommendations at the token contract where possible. Say whether a fix belongs in a component, in a shared role in `page-roles.css` or `chat.css`, or in the theme itself in `parchment.css` or `contract.css`. A finding that recurs across screens usually points to a shared role or token.
+Aim recommendations at the token contract where possible. Say whether a fix belongs in a component, in a shared role in `apps/web/src/app/roles/`, or in the theme itself in `parchment.css` or `contract.css`. A finding that recurs across screens usually points to a shared role or token.
 
 ## Test data
 

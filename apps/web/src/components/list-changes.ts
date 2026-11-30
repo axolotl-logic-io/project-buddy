@@ -26,15 +26,22 @@ import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 // The list a change is in.
 type ListOf = Pick<List, "id" | "type">;
 
+// What a change shows the moment it runs: its change to the page, and the
+// status that says what it saved.
+interface ChangeShown {
+  readonly show?: () => void;
+  readonly status?: string;
+}
+
 // Changes to the quest's list items, in any of its lists, with the last
 // change's status or problem and, when it can be undone, its undo.
 interface ListChanges {
-  // Runs a change, showing show's change to the page and its status at
-  // once.
+  // Runs a change, showing shown's change to the page and its status at
+  // once: shown's status, or the change's own.
   readonly runOn: (
     list: ListOf,
     change: ListItemChange,
-    show?: () => void,
+    shown?: ChangeShown,
   ) => Promise<boolean>;
   readonly undo: (() => Promise<void>) | undefined;
   readonly busy: boolean;
@@ -51,15 +58,17 @@ function useListChanges(questId: QuestId): ListChanges {
     (
       list: ListOf,
       change: ListItemChange,
-      show?: () => void,
+      {
+        show,
+        status: says = LISTS_COPY.changed(change, list.type),
+      }: ChangeShown = {},
     ): Promise<boolean> => {
       lastListRef.current = list;
       const request = { questId, listId: list.id, change };
-      const changed = LISTS_COPY.changed(change, list.type);
       if (show === undefined) {
-        return run(request, { status: changed });
+        return run(request, { status: says });
       }
-      return run(request, { status: changed, show });
+      return run(request, { status: says, show });
     },
     [questId, run],
   );
@@ -185,5 +194,5 @@ function editorFor(type: ListType): EditorOptions {
   };
 }
 
-export type { ListChanges, TallyCards, TallyOf };
+export type { ChangeShown, ListChanges, TallyCards, TallyOf };
 export { editorFor, useListChanges, useTallyCards };

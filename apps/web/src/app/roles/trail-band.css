@@ -1,0 +1,140 @@
+/* The trail band: the parent pages' links, and the page's heading in it. */
+@layer roles {
+  /* The parent pages' links lead into the page heading. */
+  .trail-band {
+    position: relative;
+    min-block-size: var(--trail-band-min-height);
+    padding-block: var(--trail-band-padding);
+    background-image: var(--trail-decoration);
+    @apply flex min-w-0 items-center border-line border-b bg-trail-surface text-foreground;
+  }
+
+  .trail-loading {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: calc(2 * var(--line-width));
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .trail-band[data-loading] > .trail-loading::after {
+    content: "";
+    display: block;
+    inline-size: 35%;
+    block-size: 100%;
+    background: var(--hud-gold);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .trail-band[data-loading] > .trail-loading::after {
+      animation: trail-loading 1.2s linear infinite;
+    }
+  }
+
+  @keyframes trail-loading {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(286%);
+    }
+  }
+
+  .trail-content {
+    margin-inline-start: calc(var(--panel-tab-width) + var(--header-gutter));
+    margin-inline-end: var(--header-gutter);
+    @apply flex min-w-0 flex-1 items-center gap-2;
+  }
+
+  .trail-band:has(.header-panel-control .quest-sidebar-expand) .trail-content {
+    margin-inline-end: calc(var(--panel-tab-width) + var(--header-gutter));
+  }
+
+  @media (width < 32rem) {
+    .trail-content:has(.quest-title) {
+      @apply gap-0;
+    }
+
+    .trail-content:has(.quest-title) .trail-heading {
+      @apply block truncate text-base;
+    }
+  }
+
+  /* Docked panels cover the row's ends, not its breadcrumb actions. */
+  @media (width >= 64rem) {
+    /* A panel leaving for a link keeps the room until that page shows. */
+    .trail-band:has(
+        .site-panel:where(:not(.timer-panel)):is([open], [data-leaving])
+      ) .trail-content {
+      margin-inline-start: calc(var(--site-panel-width) + var(--header-gutter));
+    }
+
+    .trail-band:has(.quest-sidebar-expand[hidden]) .trail-content {
+      margin-inline-end: calc(var(--quest-panel-width) + var(--header-gutter));
+    }
+  }
+
+  /* The parents give up their room before the heading does, while it keeps
+     its words. Each parent's column shrinks toward a target's width and
+     shares what room is left, so a short name, such as Quests, stays whole
+     while a long one ends in an ellipsis. */
+  .trail-parents {
+    flex: 0 1000 auto;
+    @apply text-muted text-sm;
+  }
+
+  .trail-parents ol {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(
+      calc(var(--target-size) + --spacing(4)),
+      max-content
+    );
+    @apply grid items-baseline gap-1.5;
+  }
+
+  .trail-parents li {
+    @apply flex min-w-0 items-baseline gap-1.5;
+  }
+
+  /* A target's height without making the band taller. */
+  .trail-parents a {
+    --target-reach: calc((var(--target-size) - 1lh) / 2);
+    padding-block: var(--target-reach);
+    margin-block: calc(-1 * var(--target-reach));
+    @apply block min-w-(--target-size) truncate rounded-control underline underline-offset-4 hover:text-foreground;
+  }
+
+  .breadcrumb-separator {
+    @apply shrink-0;
+  }
+
+  /* On a phone a deeper trail prioritizes the nearest parent. */
+  @media (width < 32rem) {
+    .trail-parents li:first-child:not(:last-child) {
+      display: none;
+    }
+  }
+
+  /* Under a trail band, a page starts close to it: the band is its
+     heading. */
+  .page-header + main .page-column {
+    @apply pt-4 sm:pt-6;
+  }
+
+  /* The page's one heading: its whole name, on at most two lines. */
+  .trail-heading {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    @apply line-clamp-2 font-heading font-semibold text-section-heading leading-(--trail-heading-leading) tracking-tight sm:text-page-heading-phone;
+  }
+
+  .site-title,
+  .trail-heading {
+    font-family: var(--display-font);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+  }
+}

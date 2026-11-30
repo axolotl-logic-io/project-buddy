@@ -1,0 +1,133 @@
+// "use_case_date_lists" in use-cases/lists.md, in the browser: a list
+// item's Move to a Dates list opens a dialog that chooses its day, and
+// saves the move with it; Cancel moves nothing. What the move saves is the
+// server tests'. Today is the issue's Background's, Monday 30 November 2026.
+
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { dayWords } from "@/components/date-words.ts";
+import { ListItems } from "@/components/list-items.tsx";
+import { LIST_ID } from "@/lists/list.ts";
+import { LIST_ITEM_ID } from "@/lists/list-item.ts";
+import { changeListItemAction } from "@/lists/list-item-actions.ts";
+import type { ListItem } from "@/lists/list-item-store.ts";
+import type { List } from "@/lists/list-store.ts";
+import { DATES_COPY } from "@/ui/copy/dates.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { holdAction } from "../../support/hold-action-test-kit.ts";
+import { questIdFixture } from "../../support/id-fixtures.ts";
+
+const QUEST_ID = questIdFixture();
+const TODAY = "2026-11-30";
+const IDEAS: List = {
+  id: LIST_ID.parse("4b8d2f6a-1c3e-4a7b-9d5f-0e2c4a6b8d1f"),
+  position: 0,
+  name: "Ideas",
+  type: "plain",
+  version: 2,
+};
+const DEADLINES: List = {
+  id: LIST_ID.parse("9e1c5a3d-7b2f-4d6e-8a0c-3f5b7d9e1a2c"),
+  position: 1,
+  name: "Deadlines",
+  type: "date",
+  version: 4,
+};
+const ABSTRACT: ListItem = {
+  id: LIST_ITEM_ID.parse("1f3a5c7e-9b2d-4f6a-8c0e-2d4f6a8c0e1b"),
+  text: "Conference abstract due",
+  taskNumber: null,
+  checkedOff: false,
+  recurring: false,
+  day: null,
+  cadence: "daily",
+  createdAt: new Date("2026-11-10T08:00:00Z"),
+};
+
+const dialog = page.getByRole("dialog", {
+  name: LISTS_COPY.moveInto(DEADLINES.name),
+});
+
+function dayButton(day: string): ReturnType<typeof page.getByRole> {
+  return dialog.getByRole("button", { name: dayWords(day, TODAY).name });
+}
+
+async function moveToDeadlines(): Promise<void> {
+  await render(
+    <ListItems
+      questId={QUEST_ID}
+      list={IDEAS}
+      contents={[ABSTRACT]}
+      destinations={[DEADLINES]}
+      today={TODAY}
+    />,
+  );
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: ABSTRACT.text })
+    .getByRole("button", { name: LISTS_COPY.actions(IDEAS.type) })
+    .click();
+  await page
+    .getByRole("menuitem", { name: LISTS_COPY.moveInto(DEADLINES.name) })
+    .click();
+}
+
+afterEach(() => {
+  vi.mocked(changeListItemAction).mockReset();
+});
+
+describe("use_case_date_lists: moving into a Dates list", () => {
+  test("Move to a Dates list asks for the day, today first, and moves the item with it", {
+    tags: ["product-outcome"],
+  }, async () => {
+    await moveToDeadlines();
+    await expect.element(dialog).toBeVisible();
+    await expect.element(dialog.getByText(ABSTRACT.text)).toBeVisible();
+    await expect
+      .element(dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }))
+      .not.toBeInTheDocument();
+    await expect.element(dayButton(TODAY)).toHaveFocus();
+    await dayButton("2026-12-03").click();
+    const move = holdAction(vi.mocked(changeListItemAction));
+    await dialog.getByRole("button", { name: DATES_COPY.dialog.save }).click();
+    expect(await move.called).toEqual([
+      {
+        questId: QUEST_ID,
+        listId: IDEAS.id,
+        change: {
+          kind: "move",
+          id: ABSTRACT.id,
+          destination: DEADLINES.id,
+          day: "2026-12-03",
+        },
+      },
+    ]);
+    move.answer({ kind: "saved", undoVersion: IDEAS.version + 1 });
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("status"))
+      .toHaveTextContent(
+        DATES_COPY.moved(
+          ABSTRACT.text,
+          DEADLINES.name,
+          dayWords("2026-12-03", TODAY).inStatus,
+        ),
+      );
+  });
+
+  test("Cancel moves nothing", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    await moveToDeadlines();
+    await expect.element(dialog).toBeVisible();
+    await dialog
+      .getByRole("button", { name: DATES_COPY.dialog.cancel })
+      .click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(changeListItemAction).not.toHaveBeenCalled();
+    await expect
+      .element(page.getByRole("listitem").filter({ hasText: ABSTRACT.text }))
+      .toBeVisible();
+  });
+});

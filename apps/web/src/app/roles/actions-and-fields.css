@@ -1,0 +1,131 @@
+/* Actions, the letterpress buttons, and labelled fields. */
+@layer roles {
+  /* Letterpress actions: brass commits, paper offers alternatives, ink
+     edits, and sealing wax confirms removal. Their targets stay generous
+     while the fine keyline and flat resting surface keep them light. */
+  .button-primary,
+  .button-secondary,
+  .button-danger,
+  .button-quiet,
+  .button-quiet-danger {
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+    border-width: var(--action-line-width);
+    @apply inline-flex max-w-full items-center justify-center gap-2 rounded-action border-solid px-3.5 py-2 font-action font-semibold text-base leading-tight;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .button-primary {
+    @apply border-action-fill bg-action-fill text-on-action;
+  }
+
+  .button-secondary {
+    @apply border-line bg-action-paper text-action-ink;
+  }
+
+  .button-danger {
+    @apply border-danger bg-danger text-on-danger;
+  }
+
+  .button-quiet,
+  .button-quiet-danger {
+    @apply justify-start border-transparent bg-transparent px-2 text-action-ink underline underline-offset-4;
+  }
+
+  .button-quiet-danger {
+    @apply text-danger;
+  }
+
+  /* Icons keep a square target. Text actions keep their visible underline;
+     a pencil, handle or ellipsis needs no underline beneath its drawing. */
+  :is(.button-quiet, .button-quiet-danger):has(> .icon:only-child) {
+    @apply justify-center no-underline;
+  }
+
+  :is(
+    .button-primary,
+    .button-secondary,
+    .button-danger,
+    .button-quiet,
+    .button-quiet-danger
+  ):focus-visible {
+    outline: var(--focus-outline);
+    outline-style: dashed;
+    outline-offset: var(--focus-offset);
+  }
+
+  :is(
+    .button-primary,
+    .button-secondary,
+    .button-danger,
+    .button-quiet,
+    .button-quiet-danger
+  ):disabled {
+    @apply cursor-not-allowed opacity-55 shadow-none;
+  }
+
+  /* Busy remains distinct from an unavailable action, even without motion.
+     Status wording belongs to the form's existing live feedback. */
+  :is(
+    .button-primary,
+    .button-secondary,
+    .button-danger,
+    .button-quiet,
+    .button-quiet-danger
+  )[aria-busy="true"] {
+    @apply opacity-100;
+    border-style: dashed;
+  }
+
+  :is(
+    .button-primary,
+    .button-secondary,
+    .button-danger,
+    .button-quiet,
+    .button-quiet-danger
+  )[aria-busy="true"]::before {
+    content: "";
+    @apply size-4 shrink-0 rounded-full border-current border-2 border-t-transparent;
+  }
+
+  @media (hover: hover) {
+    :is(.button-primary, .button-secondary, .button-danger):not(:disabled):not(
+        [aria-busy="true"]
+      ):hover {
+      @apply underline underline-offset-4 shadow-action-hover;
+    }
+
+    :is(.button-quiet, .button-quiet-danger):not(:disabled):hover {
+      text-decoration-thickness: var(--line-width);
+    }
+  }
+
+  :is(.button-primary, .button-secondary, .button-danger):not(:disabled):not(
+    [aria-busy="true"]
+  ):active {
+    box-shadow: var(--action-pressed-shadow);
+  }
+
+  /* A labelled control: its label, the control, a hint and an error, in a
+     column. */
+  .field {
+    @apply flex flex-col gap-1.5;
+  }
+
+  /* A field's label, or the name of a group of choices. */
+  .field-label {
+    @apply font-medium text-sm;
+  }
+
+  /* A field's hint: what to write, or what the value does. */
+  .field-hint {
+    @apply text-muted text-sm;
+  }
+
+  /* A field the user types into or picks from: an input, a textarea or a
+     select. */
+  .input-field {
+    @apply w-full rounded-control border border-line bg-field px-3 py-2 text-foreground shadow-control placeholder:text-muted aria-[invalid=true]:border-danger;
+  }
+}

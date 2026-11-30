@@ -15,7 +15,7 @@ type ListId = z.infer<typeof LIST_ID>;
 
 // The types of list whose list items people write. Every item in a list
 // has the list's type, and a list can change between these types.
-const ITEM_LIST_TYPE = z.enum(["plain", "task", "quick-note", "tally"]);
+const ITEM_LIST_TYPE = z.enum(["plain", "task", "quick-note", "tally", "date"]);
 type ItemListType = z.infer<typeof ITEM_LIST_TYPE>;
 
 // Every list type: the item list types, and the Zotero Collection list,

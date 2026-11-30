@@ -2,6 +2,8 @@
 // without opening it. The item takes the list's type. It imports nothing
 // from the server, so forms and tests can use it.
 import type { QuestSharing } from "@/quests/membership.ts";
+import type { LocalDate } from "@/streaks/streaks.ts";
+import type { ItemListType } from "./list.ts";
 
 // The longest Quick Add text, in characters, once trimmed: a note's
 // limit. A list of items or tasks takes less, and says so when saving.
@@ -24,18 +26,26 @@ function checkQuickAddText(
   return { text };
 }
 
-// An Active quest Quick Add can add to, and how it is shared.
+// An Active quest Quick Add can add to, how it is shared, its today, which
+// a date starts on, and its lists with their types.
 interface QuickAddQuest {
   readonly id: string;
   readonly name: string;
   readonly sharing: QuestSharing;
-  readonly lists: readonly { readonly id: string; readonly name: string }[];
+  readonly today: LocalDate;
+  readonly lists: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly type: ItemListType;
+  }[];
 }
 
+// The text to add to a list and, for a Dates list, its day.
 interface QuickAddRequest {
   readonly questId: string;
   readonly listId: string;
   readonly text: string;
+  readonly day?: LocalDate;
 }
 
 export type { QuickAddQuest, QuickAddRequest, QuickAddTextProblem };

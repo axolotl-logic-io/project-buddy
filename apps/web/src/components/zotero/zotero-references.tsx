@@ -5,9 +5,14 @@ import {
   type ReactNode,
   startTransition,
   useCallback,
+  useEffect,
+  useId,
   useOptimistic,
+  useRef,
   useState,
 } from "react";
+import { FolioDivider } from "@/components/folio-divider.tsx";
+import { ActionsMenu, MenuAction } from "@/components/ui/actions-menu.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import {
@@ -29,6 +34,7 @@ import {
 import { plainText } from "@/zotero/works-cited.ts";
 import type { WorksCitedEntry, ZoteroReferenceId } from "@/zotero/zotero.ts";
 import {
+  buryZoteroReferenceAction,
   markZoteroReferenceAction,
   moveZoteroReferenceAction,
 } from "@/zotero/zotero-actions.ts";
@@ -67,6 +73,11 @@ interface Mark {
   readonly checked: boolean;
 }
 
+interface Burial {
+  readonly id: ZoteroReferenceId;
+  readonly buried: boolean;
+}
+
 // A reference moved to just before another, or to the end, by their ids.
 interface Move {
   readonly id: string;
@@ -75,7 +86,8 @@ interface Move {
 
 type Change =
   | ({ readonly kind: "mark" } & Mark)
-  | ({ readonly kind: "move" } & Move);
+  | ({ readonly kind: "move" } & Move)
+  | ({ readonly kind: "bury" } & Burial);
 
 function withMove(
   references: readonly ZoteroReference[],
@@ -100,6 +112,14 @@ function withChange(
 ): readonly ZoteroReference[] {
   if (change.kind === "move") {
     return withMove(references, change);
+  }
+  if (change.kind === "bury") {
+    return references.map((reference) => {
+      if (reference.id !== change.id) {
+        return reference;
+      }
+      return { ...reference, buried: change.buried };
+    });
   }
   return withMark(references, change);
 }
@@ -166,7 +186,9 @@ function noteNumerals(
 }
 
 // One reference: its checkmark, when the list shows them, its entry keyed
-// to its notes, a link to the item in Zotero, and its notes beside it.
+// to its notes, a link to the item in Zotero, its actions, and its notes
+// beside it. A reference that has just been buried or unburied takes
+// focus on its actions button as it arrives in its new section.
 function ReferenceRow({
   questId,
   listId,
@@ -174,7 +196,9 @@ function ReferenceRow({
   checkmarks,
   numerals,
   notesOpen,
+  arrived,
   onMark,
+  onBury,
 }: {
   readonly questId: QuestId;
   readonly listId: ListId;
@@ -182,14 +206,32 @@ function ReferenceRow({
   readonly checkmarks: "markable" | "shown" | "hidden";
   readonly numerals: readonly string[];
   readonly notesOpen: boolean;
+  readonly arrived: boolean;
   readonly onMark: (mark: Mark) => void;
+  readonly onBury: (burial: Burial) => void;
 }): JSX.Element {
   const text = plainText(reference.entry);
   const checked = shownCheck(reference);
+  const moreRef = useRef<HTMLButtonElement>(null);
   const toggle = useCallback(
     (): void => onMark({ id: reference.id, checked: !checked }),
     [checked, onMark, reference.id],
   );
+  const bury = useCallback(
+    (): void => onBury({ id: reference.id, buried: !reference.buried }),
+    [onBury, reference.buried, reference.id],
+  );
+  useEffect(() => {
+    if (arrived) {
+      moreRef.current?.focus();
+    }
+  }, [arrived]);
+  let burialIcon: "bury" | "unbury" = "bury";
+  let burialLabel = COPY.bury;
+  if (reference.buried) {
+    burialIcon = "unbury";
+    burialLabel = COPY.unbury;
+  }
   let onChange: (() => void) | undefined;
   if (checkmarks === "markable") {
     onChange = toggle;
@@ -233,7 +275,14 @@ function ReferenceRow({
           )}
         </span>
       </div>
-      <ReorderHandle id={reference.id} text={text} />
+      <span className="editable-actions">
+        <ReorderHandle id={reference.id} text={text} />
+        <ActionsMenu label={COPY.actions(text)} triggerRef={moreRef}>
+          <MenuAction icon={burialIcon} onSelect={bury}>
+            {burialLabel}
+          </MenuAction>
+        </ActionsMenu>
+      </span>
       <ReferenceNotes
         place={{ questId, listId, referenceId: reference.id }}
         entry={text}
@@ -246,9 +295,10 @@ function ReferenceRow({
 }
 
 // A Zotero Collection list's references in the list's order, narrowed by
-// the search and the filters. Everyone in the quest may reorder them while
-// nothing narrows them, and mark them when markable; each mark waits for
-// the owner's next sync, while the order stays in Project Buddy.
+// the search and the filters, with the buried ones under Buried. Everyone
+// in the quest may reorder the others while nothing narrows them, bury and
+// unbury them, and mark them when markable; each mark waits for the
+// owner's next sync, while the order and burials stay in Project Buddy.
 function ZoteroReferences({
   questId,
   listId,
@@ -272,8 +322,10 @@ function ZoteroReferences({
   readonly filters: ReferenceFilters;
   readonly onClearFilters: () => void;
 }): JSX.Element {
+  const buriedId = useId();
   const [shown, showChange] = useOptimistic(references, withChange);
   const [problem, setProblem] = useState<string | undefined>();
+  const [arrived, setArrived] = useState<ZoteroReferenceId | undefined>();
   const mark = useCallback(
     (change: Mark): void => {
       setProblem(undefined);
@@ -284,6 +336,25 @@ function ZoteroReferences({
           listId,
           change.id,
           change.checked,
+        );
+        if (!result.ok) {
+          setProblem(result.message);
+        }
+      });
+    },
+    [listId, questId, showChange],
+  );
+  const bury = useCallback(
+    (burial: Burial): void => {
+      setProblem(undefined);
+      setArrived(burial.id);
+      startTransition(async () => {
+        showChange({ kind: "bury", ...burial });
+        const result = await buryZoteroReferenceAction(
+          questId,
+          listId,
+          burial.id,
+          burial.buried,
         );
         if (!result.ok) {
           setProblem(result.message);
@@ -320,7 +391,26 @@ function ZoteroReferences({
   if (search.trim() !== "" || filtersOn(filters) > 0) {
     onMove = undefined;
   }
-  const numerals = noteNumerals(inView);
+  const open = inView.filter((reference) => !reference.buried);
+  const buried = inView.filter((reference) => reference.buried);
+  // The notes are numbered down the page: the list, then Buried.
+  const numerals = noteNumerals([...open, ...buried]);
+  function row(reference: ZoteroReference): JSX.Element {
+    return (
+      <ReferenceRow
+        key={reference.id}
+        questId={questId}
+        listId={listId}
+        reference={reference}
+        checkmarks={checkmarks}
+        numerals={numerals.get(reference.id) ?? []}
+        notesOpen={notesOpen}
+        arrived={reference.id === arrived}
+        onMark={mark}
+        onBury={bury}
+      />
+    );
+  }
   return (
     <>
       <FilterStatus
@@ -328,7 +418,7 @@ function ZoteroReferences({
         of={searched.length}
         onClear={onClearFilters}
       />
-      {inView.length > 0 && (
+      {open.length > 0 && (
         <div className="zotero-works">
           <div className="zotero-works-heads" aria-hidden="true">
             <span className="zotero-works-head">{ZOTERO_COPY.notes.works}</span>
@@ -341,18 +431,7 @@ function ZoteroReferences({
             className="zotero-references"
             onMove={onMove}
           >
-            {inView.map((reference) => (
-              <ReferenceRow
-                key={reference.id}
-                questId={questId}
-                listId={listId}
-                reference={reference}
-                checkmarks={checkmarks}
-                numerals={numerals.get(reference.id) ?? []}
-                notesOpen={notesOpen}
-                onMark={mark}
-              />
-            ))}
+            {open.map(row)}
           </ReorderableList>
         </div>
       )}
@@ -361,6 +440,28 @@ function ZoteroReferences({
       )}
       {inView.length === 0 && searched.length > 0 && (
         <p className="list-page-empty">{FILTERS_COPY.noMatch}</p>
+      )}
+      {buried.length > 0 && (
+        <>
+          <FolioDivider />
+          <section aria-labelledby={buriedId} className="list-page-done">
+            <h3 id={buriedId} className="list-page-done-head">
+              {COPY.buried}
+              <span className="list-section-size">
+                <span aria-hidden={true} className="list-section-dot" />{" "}
+                {buried.length}
+              </span>
+            </h3>
+            <div className="zotero-works">
+              <ReorderableList
+                label={COPY.buried}
+                className="zotero-references"
+              >
+                {buried.map(row)}
+              </ReorderableList>
+            </div>
+          </section>
+        </>
       )}
       {problem !== undefined && <Alert>{problem}</Alert>}
     </>

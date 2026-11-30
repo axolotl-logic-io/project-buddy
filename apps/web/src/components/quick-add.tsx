@@ -10,11 +10,16 @@ import {
   type SyntheticEvent,
   startTransition,
   useCallback,
+  useEffect,
   useId,
   useRef,
   useState,
 } from "react";
 import { closePanelAround } from "@/components/close-panel-around.ts";
+import { DateCalendar } from "@/components/date-calendar.tsx";
+import { DateLeaf } from "@/components/date-leaf.tsx";
+import { dayWords } from "@/components/date-words.ts";
+import { editorFor } from "@/components/list-changes.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField, TextAreaField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
@@ -24,6 +29,8 @@ import {
   type QuickAddQuest,
   type QuickAddRequest,
 } from "@/lists/quick-add.ts";
+import type { LocalDate } from "@/streaks/streaks.ts";
+import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 
@@ -41,6 +48,50 @@ type QuickAddSaveState =
 
 const QUEST_PATH = /^\/quests\/(?<questId>[^/]+)$/u;
 
+// The quest and the list chosen in Quick Add.
+function chosenOf(
+  quests: readonly QuickAddQuest[],
+  questId: string,
+  listId: string,
+): {
+  readonly quest: QuickAddQuest | undefined;
+  readonly list: QuickAddQuest["lists"][number] | undefined;
+} {
+  const quest = quests.find(({ id }) => id === questId);
+  return { quest, list: quest?.lists.find(({ id }) => id === listId) };
+}
+
+// Whether Add asks for a day next, as the chosen list is a Dates list, or
+// "too-long" when the text won't fit a date.
+function dayAsked(
+  quests: readonly QuickAddQuest[],
+  questId: string,
+  listId: string,
+  text: string,
+): boolean | "too-long" {
+  const { list } = chosenOf(quests, questId, listId);
+  if (list?.type !== "date") {
+    return false;
+  }
+  if ("problem" in editorFor("date").validate(text)) {
+    return "too-long";
+  }
+  return true;
+}
+
+// Quick Add's steps: the text and its list, then, for a Dates list, the
+// date's day.
+type QuickAddStep = "text" | "date";
+
+// The day in the calendar that takes Tab: the chosen one.
+function focusChosenDay(within: HTMLElement | null): void {
+  const day = [
+    ...(within?.querySelectorAll<HTMLButtonElement>(".date-calendar-day") ??
+      []),
+  ].find(({ tabIndex }) => tabIndex === 0);
+  day?.focus();
+}
+
 // The quest Quick Add adds to: the quest whose page is open, if it is
 // one of the offered quests, or else the newest.
 function chosenQuest(
@@ -54,7 +105,59 @@ function chosenQuest(
   return quests[0]?.id ?? "";
 }
 
+// The step that asks for a date's day, after its text: the text, the
+// calendar on the quest's today, the chosen day as a leaf and in words,
+// then Back, which returns to the text, and Add date.
+function QuickAddDateStep({
+  text,
+  day,
+  today,
+  busy,
+  onChoose,
+  onBack,
+}: {
+  readonly text: string;
+  readonly day: LocalDate;
+  readonly today: LocalDate;
+  readonly busy: boolean;
+  readonly onChoose: (day: LocalDate) => void;
+  readonly onBack: () => void;
+}): JSX.Element {
+  const stepRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    focusChosenDay(stepRef.current);
+  }, []);
+  const words = dayWords(day, today);
+  return (
+    <div className="date-form" ref={stepRef}>
+      <p className="date-form-text">{text}</p>
+      <DateCalendar
+        label={DATES_COPY.quickAdd.step}
+        chosen={day}
+        today={today}
+        onChoose={onChoose}
+      />
+      <p className="date-form-chosen">
+        <DateLeaf words={words} />
+        <span className="date-form-chosen-words">
+          <strong className="date-form-chosen-name">{words.name}</strong>
+          <span>{words.countdown}</span>
+        </span>
+      </p>
+      <div className="date-form-foot">
+        <Button variant="secondary" onClick={onBack}>
+          {DATES_COPY.quickAdd.back}
+        </Button>
+        <Button aria-busy={busy} disabled={busy} type="submit">
+          {DATES_COPY.dialog.add}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 // The text to add and the list to add it to, in a quest Quick Add offers.
+// Into a Dates list, Add moves on to the Date step, which asks for its day.
 // Saving shows its notice and clears the text at once; a refusal brings the
 // text back, unless a new one has been started, and says why.
 function QuickAddForm({
@@ -70,17 +173,21 @@ function QuickAddForm({
   const [listId, setListId] = useState(
     quests.find((quest) => quest.id === questId)?.lists[0]?.id ?? "",
   );
-  const lists = quests.find(({ id }) => id === chosenId)?.lists ?? [];
+  const { quest: chosen } = chosenOf(quests, chosenId, listId);
+  const lists = chosen?.lists ?? [];
   const [text, setText] = useState("");
   const [textProblem, setTextProblem] = useState<string | undefined>();
   const [saving, setSaving] = useState<QuickAddSaveState>({ kind: "idle" });
+  const [step, setStep] = useState<QuickAddStep>("text");
+  // The day chosen in the Date step, or undefined for the quest's today.
+  const [day, setDay] = useState<LocalDate | undefined>();
   const textRef = useRef<HTMLTextAreaElement>(null);
   const busy = saving.kind === "pending";
   const chooseQuest = useCallback(
     (event: ChangeEvent<HTMLSelectElement>): void => {
       const id = event.target.value;
       setQuestId(id);
-      setListId(quests.find((quest) => quest.id === id)?.lists[0]?.id ?? "");
+      setListId(quests.find((each) => each.id === id)?.lists[0]?.id ?? "");
     },
     [quests],
   );
@@ -95,29 +202,49 @@ function QuickAddForm({
       setText(event.target.value),
     [],
   );
-  const save = useCallback(
-    (event: SyntheticEvent<HTMLFormElement>): void => {
-      event.preventDefault();
-      if (busy) {
-        return;
-      }
-      textRef.current?.focus();
-      const checked = checkQuickAddText(text);
-      if ("problem" in checked) {
-        setTextProblem(QUICK_ADD_COPY.problem(checked.problem));
-        return;
-      }
-      setTextProblem(undefined);
-      const quest = quests.find(({ id }) => id === chosenId);
-      const listName = quest?.lists.find(({ id }) => id === listId)?.name ?? "";
-      const added = text;
+  // Leaving the Date step, by Back or by Add date, focuses the text, as
+  // the button that left it is gone.
+  const leftRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (!leftRef.current) {
+      return;
+    }
+    leftRef.current = false;
+    textRef.current?.focus();
+  });
+  const chooseDay = useCallback((chosenDay: LocalDate): void => {
+    setDay(chosenDay);
+  }, []);
+  const back = useCallback((): void => {
+    leftRef.current = true;
+    setStep("text");
+  }, []);
+  const send = useCallback(
+    (added: string, chosenDay: LocalDate | undefined): void => {
+      const { quest, list } = chosenOf(quests, chosenId, listId);
+      const status = QUICK_ADD_COPY.savedToList(
+        quest?.name ?? "",
+        list?.name ?? "",
+      );
       setText("");
-      const status = QUICK_ADD_COPY.savedToList(quest?.name ?? "", listName);
+      setDay(undefined);
+      if (chosenDay !== undefined) {
+        leftRef.current = true;
+        setStep("text");
+      }
       setSaving({ kind: "pending", status });
       startTransition(async () => {
         let result: Awaited<ReturnType<SaveQuickAdd>>;
         try {
-          result = await saveAction({ questId: chosenId, listId, text: added });
+          let request: QuickAddRequest = {
+            questId: chosenId,
+            listId,
+            text: added,
+          };
+          if (chosenDay !== undefined) {
+            request = { ...request, day: chosenDay };
+          }
+          result = await saveAction(request);
         } catch {
           result = { kind: "problem", text: QUICK_ADD_COPY.failed };
         }
@@ -137,7 +264,43 @@ function QuickAddForm({
         });
       });
     },
-    [busy, chosenId, quests, listId, text, saveAction],
+    [chosenId, listId, quests, saveAction],
+  );
+  const save = useCallback(
+    (event: SyntheticEvent<HTMLFormElement>): void => {
+      event.preventDefault();
+      if (busy) {
+        return;
+      }
+      textRef.current?.focus();
+      const checked = checkQuickAddText(text);
+      if ("problem" in checked) {
+        setTextProblem(QUICK_ADD_COPY.problem(checked.problem));
+        return;
+      }
+      const asked = dayAsked(quests, chosenId, listId, text);
+      if (asked === "too-long") {
+        setTextProblem(QUICK_ADD_COPY.tooLongForList);
+        return;
+      }
+      setTextProblem(undefined);
+      if (asked === true) {
+        setStep("date");
+        return;
+      }
+      send(text, undefined);
+    },
+    [busy, chosenId, listId, quests, send, text],
+  );
+  const saveDate = useCallback(
+    (event: SyntheticEvent<HTMLFormElement>): void => {
+      event.preventDefault();
+      const { quest } = chosenOf(quests, chosenId, listId);
+      if (!busy) {
+        send(text, day ?? quest?.today);
+      }
+    },
+    [busy, chosenId, day, listId, quests, send, text],
   );
   let saveLabel: string = QUICK_ADD_COPY.save;
   if (busy) {
@@ -147,52 +310,69 @@ function QuickAddForm({
   if (saving.kind === "pending" || saving.kind === "saved") {
     ({ status } = saving);
   }
+  let form = (
+    <form className="flex flex-col gap-3" noValidate={true} onSubmit={save}>
+      <SelectField
+        label={QUICK_ADD_COPY.questLabel}
+        name="questId"
+        onChange={chooseQuest}
+        value={chosenId}
+      >
+        {quests.map((each) => (
+          <option key={each.id} value={each.id}>
+            {QUEST_SHARING_COPY.option(each.name, each.sharing)}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        label={QUICK_ADD_COPY.listLabel}
+        name="listId"
+        value={listId}
+        onChange={chooseList}
+      >
+        {lists.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </SelectField>
+      <TextAreaField
+        error={textProblem}
+        hint={QUICK_ADD_COPY.textHint}
+        label={QUICK_ADD_COPY.textLabel}
+        name="text"
+        onChange={changeText}
+        ref={textRef}
+        rows={4}
+        value={text}
+      />
+      <Button
+        className="self-start"
+        aria-busy={busy}
+        disabled={busy}
+        type="submit"
+      >
+        {saveLabel}
+      </Button>
+    </form>
+  );
+  if (step === "date" && chosen !== undefined) {
+    form = (
+      <form noValidate={true} onSubmit={saveDate}>
+        <QuickAddDateStep
+          text={text}
+          day={day ?? chosen.today}
+          today={chosen.today}
+          busy={busy}
+          onChoose={chooseDay}
+          onBack={back}
+        />
+      </form>
+    );
+  }
   return (
     <>
-      <form className="flex flex-col gap-3" noValidate={true} onSubmit={save}>
-        <SelectField
-          label={QUICK_ADD_COPY.questLabel}
-          name="questId"
-          onChange={chooseQuest}
-          value={chosenId}
-        >
-          {quests.map((quest) => (
-            <option key={quest.id} value={quest.id}>
-              {QUEST_SHARING_COPY.option(quest.name, quest.sharing)}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label={QUICK_ADD_COPY.listLabel}
-          name="listId"
-          value={listId}
-          onChange={chooseList}
-        >
-          {lists.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
-        <TextAreaField
-          error={textProblem}
-          hint={QUICK_ADD_COPY.textHint}
-          label={QUICK_ADD_COPY.textLabel}
-          name="text"
-          onChange={changeText}
-          ref={textRef}
-          rows={4}
-          value={text}
-        />
-        <Button
-          className="self-start"
-          aria-busy={busy}
-          disabled={busy}
-          type="submit"
-        >
-          {saveLabel}
-        </Button>
-      </form>
+      {form}
       {saving.kind === "refused" && <Alert>{saving.problem}</Alert>}
       <FormStatus>{status}</FormStatus>
     </>

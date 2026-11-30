@@ -31,7 +31,8 @@ The quest owner imports a Zotero collection as a list.
   - `use_case_check_zotero_reference`: change a checkmark.
   - `use_case_note_zotero_reference`: add or edit a note.
   - `use_case_reorder_zotero_references`: put the references in an order of your own.
-  - `use_case_filter_zotero_references`: hide checked references, or show only the ones with notes.
+  - `use_case_bury_zotero_reference`: set a reference aside under Buried, and bring it back.
+  - `use_case_filter_zotero_references`: hide checked references, show only the ones with notes, or show the unchecked ones and the ones with notes.
 
 ## use_case_sync_zotero_collection_list
 
@@ -76,16 +77,26 @@ The quest owner or a quest member puts the references of a Zotero Collection lis
   - The user drags a reference's handle to a new place, or focuses the handle and uses the up and down arrow keys.
 - **Outcome:** the reference moves at once, and focus stays on its handle. Mouse, pen and touch all drag the handle. The handles stay in view, and they go while a search or a filter narrows the list. Everyone in the quest sees the same order, after a reload too. The order stays in Project Buddy: a Zotero collection has no order of its own, so a sync sends nothing to Zotero for it, and each later sync keeps it, as `use_case_sync_zotero_collection_list` describes. A refused move puts the reference back and shows the reason. Moves earn no experience. Other users can't see or reorder the list.
 
+## use_case_bury_zotero_reference
+
+The quest owner or a quest member sets aside a reference of a Zotero Collection list that they are done with for now, such as one they've decided not to cite, and can bring it back later.
+
+- **Prerequisites:** `use_case_create_zotero_collection_list`.
+- **Steps:**
+  - The user opens a reference's actions menu with its **⋯** button and chooses **Bury**.
+  - Optional: later, they choose **Unbury** in a buried reference's menu.
+- **Outcome:** a buried reference leaves the list at once for the **Buried** section under it, which works like a task list's **Done**: a heading with how many references it holds, then the buried references in the list's order. Focus moves to the reference's actions button in its new place. A buried reference keeps its checkmark, notes and link to Zotero, and can still be checked and noted, but it can't be reordered. Unburying puts it back at its place in the list's order: a buried reference keeps that place while the others are reordered around it, so it returns beside the references it sat among, as far as their moves allow. The search and the filters narrow the Buried section as well as the list. Everyone in the quest sees the same Buried section, after a reload too. Burials stay in Project Buddy: a sync sends nothing to Zotero for them and keeps the references buried, though a reference that leaves the collection leaves the Buried section too. On Overview, the list's section shows buried references after the others. A refused burial puts the reference back and shows the reason. Burying earns no experience. Other users can't see or bury the list's references.
+
 ## use_case_filter_zotero_references
 
-The quest owner or a quest member narrows a Zotero Collection list to the references they want to work on, such as the unchecked ones with notes.
+The quest owner or a quest member narrows a Zotero Collection list to the references they want to work on, such as the unchecked ones with notes, or the unchecked ones and every one with notes.
 
 - **Prerequisites:** `use_case_create_zotero_collection_list`.
 - **Steps:**
   - The user chooses **Filter** beside the list's search box.
-  - In the menu, they turn on **Hide checked**, **Only with notes**, or both.
+  - In the menu, they turn on any of **Hide checked**, **Only with notes** and **Unchecked or with notes**.
   - Optional: they choose **Clear filters** to turn every filter off.
-- **Outcome:** **Hide checked** hides every reference the page shows as checked, and **Only with notes** shows only the references with at least one note. A waiting checkmark change or note counts the same as a synced one, so a reference checked while **Hide checked** is on leaves the view at once. The filters combine with each other and with the search. While any filter is on, the **Filter** button shows how many are on, and while they hide references, the page says how many, such as "3 of 4 references hidden by filters", with **Clear filters**. When no reference is left, the list says so. **Hide checked** appears only while the list shows checkmarks. The reorder handles go while a filter is on. The filters change only this user's view of this page: other people in the quest and Zotero see no change, and the filters reset when the user leaves the page. The search box and the **Filter** button share one row at any width, and the menu works with the keyboard, touch and a screen reader.
+- **Outcome:** **Hide checked** hides every reference the page shows as checked, and **Only with notes** shows only the references with at least one note. **Unchecked or with notes** shows every unchecked reference and every reference with a note, checked or not, so it hides only checked references without notes. A waiting checkmark change or note counts the same as a synced one, so a reference checked while **Hide checked** is on leaves the view at once. The filters combine with each other and with the search: a reference shows only when it passes every filter that is on. While any filter is on, the **Filter** button shows how many are on, and while they hide references, the page says how many, such as "3 of 4 references hidden by filters", with **Clear filters**. When no reference is left, the list says so. **Hide checked** and **Unchecked or with notes** appear only while the list shows checkmarks. The reorder handles go while a filter is on. The filters change only this user's view of this page: other people in the quest and Zotero see no change, and the filters reset when the user leaves the page. The search box and the **Filter** button share one row at any width, and the menu works with the keyboard, touch and a screen reader.
 
 ## use_case_change_zotero_checkmark_tag
 
