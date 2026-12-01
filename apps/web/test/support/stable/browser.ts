@@ -5,7 +5,11 @@ import {
   server,
   userEvent,
 } from "vitest/browser";
-import { nextRenderingUpdate, settle } from "./in-page.ts";
+import {
+  waitForCondition as pollForCondition,
+  nextRenderingUpdate as renderFrame,
+  settle,
+} from "./in-page.ts";
 
 // A screen's size, in CSS px.
 interface ViewportSize {
@@ -65,6 +69,18 @@ async function tabForward(): Promise<void> {
   } else {
     await userEvent.tab();
   }
+}
+
+async function nextRenderingUpdate(): Promise<void> {
+  await renderFrame();
+}
+
+async function waitForCondition(
+  name: string,
+  condition: () => boolean | Promise<boolean>,
+  limit: number,
+): Promise<void> {
+  await pollForCondition(name, condition, limit);
 }
 
 async function reduceMotion(enabled = true): Promise<void> {
@@ -136,7 +152,6 @@ async function gone(target: Locator): Promise<void> {
 }
 
 export type { ViewportSize };
-export { nextRenderingUpdate, waitForCondition } from "./in-page.ts";
 export {
   animationsOf,
   boxOf,
@@ -148,6 +163,7 @@ export {
   LAPTOP_VIEWPORT,
   MINIMUM_TARGET_PX,
   NARROWEST_VIEWPORT,
+  nextRenderingUpdate,
   PHONE_VIEWPORT,
   press,
   reduceMotion,
@@ -155,4 +171,5 @@ export {
   setViewport,
   shown,
   tabForward,
+  waitForCondition,
 };
