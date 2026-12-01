@@ -124,8 +124,8 @@ const DATES_COPY = {
     heading: "Coming up",
     // Under a date's text, before its quest's name: "in 3 days · ".
     before: (away: string): string => `${away} · `,
-    // The date's day for screen readers, before when it is.
-    day: (name: string): string => `${name}, `,
+    row: (text: string, day: string, quest: string): string =>
+      `${text}, ${day}, ${quest}`,
     empty:
       "Nothing coming up. To see dates here, add them to Life's Dates list, or to a Dates list in another Active quest.",
   },

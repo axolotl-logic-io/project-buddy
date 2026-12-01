@@ -1,0 +1,16 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern selector($method) {
+  or {
+    JsStaticMemberExpression(member=$method),
+    JsComputedMemberExpression(member=$method),
+    JsObjectBindingPatternProperty(member=$method),
+    JsObjectBindingPatternShorthandProperty(identifier=$method)
+  }
+}
+
+selector(method=$method) as $site where {
+  $method <: r"^['\x22]?(?:locator|querySelector|querySelectorAll|closest)['\x22]?$",
+  register_diagnostic(span=$site, message="Find it by role with named, or put the selector in its part kit with a comment naming the product gap.")
+}

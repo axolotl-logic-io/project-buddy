@@ -62,6 +62,7 @@ function DateItems({
   readonly today: LocalDate;
 }): JSX.Element {
   const hintId = useId();
+  const pastHeadingId = useId();
   const changes = useListChanges(questId);
   const { runOn, busy } = changes;
   const [text, setText] = useState<string>("");
@@ -187,8 +188,13 @@ function DateItems({
       <FolioDivider />
       <div ref={listRef} className="date-list">
         {past.length > 0 && (
-          <details className="date-past" open={pastOpen} onToggle={toggle}>
-            <summary className="date-past-head">
+          <details
+            aria-labelledby={pastHeadingId}
+            className="date-past"
+            open={pastOpen}
+            onToggle={toggle}
+          >
+            <summary className="date-past-head" id={pastHeadingId}>
               <Icon name="chevron-right" />
               {DATES_COPY.pastCount(past.length)}
             </summary>
