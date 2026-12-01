@@ -2,6 +2,39 @@
 
 Use this guide to plan and audit browser and system tests for the site. The [test levels](project-practices.md#tests) describe how much of the system a test runs. The categories below describe the behavior it protects. Use the smallest [site test lane](project-practices.md#site-tests) that can exercise the risk.
 
+## Local test runs
+
+`mise run test`, the individual test tasks, and the audit tasks share one
+lock across this user's Project Buddy checkouts on the machine. The lock
+covers runs filtered to a file, too. A second run waits and prints the task,
+process ID, checkout, and start time in UTC of the run holding the lock.
+The operating system releases the lock when the processes holding it exit,
+even after a forced stop. The lanes started by a full run share its lock.
+GitHub Actions runs without the local lock.
+
+While a local task holds the lock on macOS, `caffeinate` prevents idle system
+sleep for the life of that task's process. Other operating systems need no
+extra command.
+
+### Test server addresses
+
+Bind test HTTP servers to loopback on port zero so the operating system
+chooses a free port. Give each run's clients a request header or URL prefix
+unique to the run. Reject requests without it before they reach application
+routes, fake service state, or test measurements. The Playwright site and
+Vitest browser server use a header. Chromium can fetch the web app manifest
+without that header during an audit. The site checks that this browser
+request comes from a page on the same test server. The Zotero and Vercel
+fakes and the Next cache regression fixture use private URL paths. Playwright gets its servers'
+addresses from their startup output after they bind.
+
+The Compose PostgreSQL test server keeps its shared port so checkout tasks can
+find it. PostgreSQL uses its own wire protocol. The database collision test
+deliberately occupies a known port with a bare TCP socket. The `next dev`
+startup test uses a random port and exercises Next's own CLI and exact public
+and page URLs. The audit browser's DevTools listener also uses a random port.
+Chromium owns that listener and Puppeteer uses its DevTools protocol.
+
 ## Product test categories
 
 Give each test one primary category. Choose it by asking which regression would justify keeping the test. Setup steps and supporting assertions can cross categories.
@@ -41,17 +74,25 @@ For the server email cases, let the real email code deliver to the test outbox. 
 
 ## Stable reads
 
-Use the runner's verbs in `apps/web/test/support/stable/playwright.ts` or `apps/web/test/support/stable/browser.ts`. Playwright actions wait for hydration where the action needs handlers, then wait for the layout, fonts and finite animations that are still progressing to settle. Use a web-first assertion on the outcome to wait for server replies or client navigation. In Vitest browser tests, use `expect.element` to wait for an observable state, `setViewport` to resize the page and `tabForward` for keyboard focus.
+Use the verbs in `apps/web/test/support/stable/playwright.ts` to open a page and interact with controls. The verbs wait for hydration where the action needs handlers. After an action, they wait for the layout, fonts and finite animations that are still progressing to settle. Use a web-first assertion on the outcome to wait for server replies or client navigation. Pass `destinationUrl` to `open` when the requested route may stream a redirect, so it waits for the destination before checking hydration and layout.
 
-Use `boxOf` and Playwright's `scrollOf` to measure a finished layout. Use `boxOfNow` to measure motion, capture server HTML before hydration, or read several boxes together after one call to `settled`. Use `nextRenderingUpdate` to observe the next paint while motion may still be running.
+Use `boxOf` and `scrollOf` when the test measures a finished layout. Use `boxOfNow` only when the test measures motion. Before reading a finished page through another API, such as an axe scan, use `settled`. Supply the expected title when a navigation changes it, and a destination locator for routes that share a title. This lets the scan wait for the destination even while Next.js replaces its metadata. A scan without an expected title can report a missing document title.
 
-Before a Playwright audit, use `settled` with the expected title when navigation changes it, or a destination locator when routes share a title. This lets the audit wait for the destination while Next.js replaces its metadata.
+When a test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`.
 
-When a Playwright test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`.
+For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from `apps/web/test/support/stable/playwright.ts` in Playwright, or from `apps/web/test/support/stable/browser.ts` in Vitest browser tests. In Playwright, the predicate runs in Node and can use `page.evaluate` to observe the page. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared. For a rendering update alone, use `nextRenderingUpdate`.
 
-For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from your runner's adapter. In Playwright, the predicate runs in Node and can use `page.evaluate` to observe the page. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared.
+In Vitest browser tests, use `expect.element` to wait for an observable state, `setViewport` to resize the page and `tabForward` for keyboard focus. Use `boxOf` for a finished layout and `boxOfNow` when measuring motion or taking several readings after one call to `settled`.
 
 Use the kits under `apps/web/test/support/parts/` to work with the site panel, quest panel, Quick Add and Timer preferences. The kits own the controls' locators and use the runner's stable verbs. Playwright reports each kit action as a named test step.
+
+## Test clocks
+
+Pass an explicit instant to date calculations and stores that already accept a `Date`. When a workflow reads the time at more than one point, pass a `Clock` from `src/clock.ts` so the test controls those reads. A fixed calendar date is suitable for formatting, leap-day and time-zone cases when the test controls the clock that reads it.
+
+When the site reads rows against PostgreSQL time, seed them with [`testDatabaseTime`](../apps/web/test/support/test-database/clock-test-kit.ts). It samples the active test database's `now()` and can offset it by a number of days. For related rows, sample once and derive their dates and expected output from that instant. Use the appropriate quest owner's time zone to derive a quest day. If a product read already exposes the quest's today, you can use that value directly.
+
+A repository guard checks date inputs to live entry points, Playwright fills and navigations, and timestamps on fixture writes. It follows local variables and object properties. When introducing a date input to a live entry point, add it to the guard's boundary list. Run the guard with `mise run //apps/web:test:repository -- test-clock`. [Clock guard](../apps/web/test/component-integration/scripts/test-env/test-clock.test.ts)
 
 ## Audit checklist
 

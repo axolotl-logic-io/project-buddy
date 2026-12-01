@@ -12,7 +12,7 @@ test("use_case_visit_signed_out", { tag: "@navigation-context" }, async ({
   request,
 }) => {
   await test.step("a page shows the sign-in page instead", async () => {
-    await open(page, "/");
+    await open(page, "/", { destinationUrl: "/login" });
 
     await expect(page).toHaveURL("/login");
     await expect(
@@ -21,7 +21,7 @@ test("use_case_visit_signed_out", { tag: "@navigation-context" }, async ({
   });
 
   await test.step("so does an address that doesn't exist", async () => {
-    await open(page, "/no-such-page");
+    await open(page, "/no-such-page", { destinationUrl: "/login" });
 
     await expect(page).toHaveURL("/login");
   });

@@ -84,9 +84,10 @@ describe("header breadcrumbs", () => {
   });
 
   test("a timer link whose start is still ahead carries no schedule", async () => {
-    const later = String(Date.now() + DAY_MS);
+    const now = new Date("2026-03-10T12:00:00Z");
+    const later = String(now.getTime() + DAY_MS);
     expect(
-      await headerBreadcrumbs(MEMBER, ["timer", "25", "15", later]),
+      await headerBreadcrumbs(MEMBER, ["timer", "25", "15", later], () => now),
     ).toEqual([
       HOME,
       { label: "Timer", href: "/timer" },

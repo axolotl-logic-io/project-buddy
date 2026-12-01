@@ -1,6 +1,6 @@
 // The check-off history and recurring tasks of a quest, for its streaks
 // (src/streaks/streaks.ts).
-import { and, asc, eq, exists, gte, lt, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gte, lt, sql } from "drizzle-orm";
 import {
   checkOffInQuestOpenTo,
   listItemOpenTo,
@@ -9,7 +9,7 @@ import {
 } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction } from "@/db/client.ts";
-import { databaseNow } from "@/db/database-clock.ts";
+import { databaseInstant, databaseNow } from "@/db/database-clock.ts";
 import { expireReads } from "@/db/read-cache.ts";
 import { events } from "@/db/tables/events.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
@@ -51,10 +51,6 @@ interface StreakQuest {
 }
 
 // An instant as a Postgres timestamptz.
-function instantOf(now: Date): SQL {
-  return sql`${now.toISOString()}::timestamptz`;
-}
-
 // The quest's check-off history at the instant now, in its owner's time
 // zone, or undefined when the quest isn't open to user. It is read inside a
 // cached read, which it keeps until the quest's next midnight.
@@ -69,7 +65,7 @@ async function readTaskHistory(
     const [quest] = await db
       .select({
         timeZone: users.timeZone,
-        today: sql<string>`(${instantOf(now)} at time zone ${users.timeZone})::date::text`,
+        today: sql<string>`(${databaseInstant(now)} at time zone ${users.timeZone})::date::text`,
       })
       .from(quests)
       .innerJoin(users, eq(users.id, quests.userId))
@@ -89,7 +85,7 @@ async function readTaskHistory(
           checkOffInQuestOpenTo(user),
           gte(
             events.gainedAt,
-            sql`${instantOf(now)} - make_interval(days => ${HISTORY_DAYS + 1})`,
+            sql`${databaseInstant(now)} - make_interval(days => ${HISTORY_DAYS + 1})`,
           ),
         ),
       );
@@ -171,7 +167,10 @@ async function readRecurringTasks(
 // Every Active quest open to the user that has a recurring task, oldest
 // first, with its recurring tasks and check-off history now, by the
 // database's clock.
-async function readStreakQuests(user: UserId): Promise<readonly StreakQuest[]> {
+async function readStreakQuests(
+  user: UserId,
+  at?: Date,
+): Promise<readonly StreakQuest[]> {
   "use cache";
   await keepQuestsReadToday(user);
   return await withAppErrors("readStreakQuests", async () => {
@@ -197,7 +196,7 @@ async function readStreakQuests(user: UserId): Promise<readonly StreakQuest[]> {
         ),
       )
       .orderBy(asc(quests.createdAt), asc(quests.id));
-    const now = await databaseNow();
+    const now = at ?? (await databaseNow());
     const found = await Promise.all(
       rows.map(async ({ id, name }) => {
         const questId = parseQuestId(id);
@@ -256,7 +255,7 @@ async function markTaskPeriod(
           createdAt: listItems.createdAt,
           cadence: listItems.cadence,
           timeZone: users.timeZone,
-          today: sql<string>`(${instantOf(now)} at time zone ${users.timeZone})::date::text`,
+          today: sql<string>`(${databaseInstant(now)} at time zone ${users.timeZone})::date::text`,
         })
         .from(listItems)
         .innerJoin(quests, eq(quests.id, listItems.questId))

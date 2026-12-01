@@ -21,7 +21,6 @@ const TEST_TIMEOUT_MS = 15_000;
 const subprocess = subprocesses(TEST_TIMEOUT_MS);
 
 const EXECUTABLE = 0o755;
-const PORT = "31000";
 const SCRIPT = resolve("scripts/test-env/start-system-server.sh");
 const RESET = "reset scripts/db/reset.ts system";
 const RERUN = "mise run //apps/web:test:system";
@@ -61,9 +60,17 @@ beforeEach(async () => {
   writeFileSync(
     join(bin, "node"),
     `#!/bin/bash
-printf '%s\\n' "reset $*" >> calls
-if [[ -f fail-reset ]]; then
-  exit 23
+if [[ "$1" == scripts/test-env/serve-system.ts ]]; then
+  printf 'start\\n' >> calls
+  if [[ -f hold ]]; then
+    printf 'ready\\n'
+    read -r
+  fi
+else
+  printf '%s\\n' "reset $*" >> calls
+  if [[ -f fail-reset ]]; then
+    exit 23
+  fi
 fi
 `,
     { mode: EXECUTABLE },
@@ -74,10 +81,6 @@ fi
 printf '%s\\n' "$1" >> calls
 if [[ "$1" == build && -f fail-build ]]; then
   exit 17
-fi
-if [[ "$1" == start && "$3" == ${PORT} ]]; then
-  printf 'ready\\n'
-  read -r
 fi
 `,
     { mode: EXECUTABLE },
@@ -98,14 +101,16 @@ function calls(): string[] {
 }
 
 function launch(...args: string[]): Promise<SubprocessResult> {
-  return subprocess.run("bash", [SCRIPT, "31001", ...args], shellOptions());
+  return subprocess.run("bash", [SCRIPT, ...args], shellOptions());
 }
 
 test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
   "protects an active run and allows a later audit after %s",
   { timeout: TEST_TIMEOUT_MS },
   async (signal): Promise<void> => {
-    const first = subprocess.start("bash", [SCRIPT, PORT], shellOptions());
+    const hold = join(checkout, "hold");
+    writeFileSync(hold, "");
+    const first = subprocess.start("bash", [SCRIPT], shellOptions());
     try {
       await first.whileRunning(once(first.stdout, "data"), "the system server");
       const activeCalls = calls();
@@ -129,6 +134,7 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
         signal,
       });
 
+      rmSync(hold);
       await launch("--audit");
       expect(calls()).toEqual([...ONE_LAUNCH, ...ONE_LAUNCH].sort());
     } finally {

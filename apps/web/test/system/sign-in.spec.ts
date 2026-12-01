@@ -150,7 +150,7 @@ test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
 
   await test.step("it signs her in again in the same browser after signing out", async () => {
     await context.clearCookies({ name: SESSION_COOKIE_NAME });
-    await open(page, "/quests");
+    await open(page, "/quests", { destinationUrl: "/login" });
     await expect(page).toHaveURL("/login");
 
     await continueSignIn(page, link);
@@ -179,7 +179,7 @@ test("use_case_sign_in_link_expired", { tag: "@feedback-recovery" }, async ({
   });
 
   await test.step("she is still signed out", async () => {
-    await open(page, "/quests");
+    await open(page, "/quests", { destinationUrl: "/login" });
 
     await expect(page).toHaveURL("/login");
   });

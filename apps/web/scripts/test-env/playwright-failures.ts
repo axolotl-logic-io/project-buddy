@@ -26,8 +26,8 @@ function reportFileError(error: TestError): void {
   if (error.location !== undefined) {
     const file = relative(process.cwd(), error.location.file);
     if (
-      file.startsWith("test/system/") ||
-      file.startsWith("test/acceptance/")
+      laneOf(file) === "system" ||
+      file.startsWith("test/component-integration/stable/")
     ) {
       printRerun(COMMAND, [literalPattern(file)]);
     }
@@ -69,12 +69,13 @@ function* quarantinedResults(suite: Suite): Generator<QuarantinedResult> {
 function* collectCaseEvidence(suite: Suite): Generator<UseCaseEvidence> {
   for (const testCase of suite.allTests()) {
     const { file, line } = testCase.location;
-    const testFile = relative(process.cwd(), file);
-    // Playwright also runs component integration tests of its helpers.
-    if (laneOf(testFile) === "system") {
+    const path = relative(process.cwd(), file);
+    // The same Playwright run exercises the helpers at component integration
+    // level. Only system and acceptance specs supply product use-case evidence.
+    if (laneOf(path) === "system") {
       yield {
         titles: titlesOf(testCase),
-        at: `${testFile}:${line}`,
+        at: `${path}:${line}`,
         skippedAsQuarantined:
           testCase.outcome() === "skipped" &&
           testCase.tags.includes(PLAYWRIGHT_QUARANTINE_TAG),
@@ -113,8 +114,7 @@ class PlaywrightFailures implements Reporter {
       printRerun(COMMAND, [`--project=${project}`, ...filters]);
     }
 
-    // The specs are the system lane's; the quarantined ones a run skips
-    // aren't in its suite.
+    // The quarantined specs a run skips aren't in its suite.
     let quarantined: QuarantinedResult[] = [];
     if (this.suite !== undefined) {
       quarantined = Array.from(quarantinedResults(this.suite));

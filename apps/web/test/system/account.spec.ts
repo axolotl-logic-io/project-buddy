@@ -57,9 +57,9 @@ test("use_case_sign_out", { tag: "@product-outcome" }, async ({
   });
 
   await test.step("every page in this browser shows the sign-in page", async () => {
-    await open(page, "/quests");
+    await open(page, "/quests", { destinationUrl: "/login" });
     await expect(page).toHaveURL("/login");
-    await open(page, "/settings");
+    await open(page, "/settings", { destinationUrl: "/login" });
     await expect(page).toHaveURL("/login");
   });
 
@@ -130,7 +130,7 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
   });
 
   await test.step("the other browser shows the sign-in page at its next page", async () => {
-    await open(other, "/quests");
+    await open(other, "/quests", { destinationUrl: "/login" });
 
     await expect(other).toHaveURL("/login");
   });
@@ -187,7 +187,7 @@ test.describe("use_case_sign_out_everywhere", () => {
       { state: "server" },
     );
     await expect(page).toHaveURL("/login");
-    await open(other, "/settings");
+    await open(other, "/settings", { destinationUrl: "/login" });
     await expect(other).toHaveURL("/login");
   });
 });

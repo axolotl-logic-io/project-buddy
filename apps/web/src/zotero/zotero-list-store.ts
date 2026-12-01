@@ -4,6 +4,7 @@
 // mark their references and write notes on them; the rest is its owner's (src/accounts/owner-scope.ts).
 // The sync (src/zotero/zotero-sync.ts) talks to Zotero between
 // beginZoteroSync and finishZoteroSync, outside any transaction.
+
 import {
   and,
   desc,
@@ -27,12 +28,14 @@ import {
   zoteroReferenceOpenTo,
   zoteroReferenceOwnedBy,
 } from "@/accounts/owner-scope.ts";
+import type { Clock } from "@/clock.ts";
 import {
   type Database,
   getDb,
   inTransaction,
   type Transaction,
 } from "@/db/client.ts";
+import { databaseInstant } from "@/db/database-clock.ts";
 import { moveBefore } from "@/db/move-before.ts";
 import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { lists } from "@/db/tables/lists.ts";
@@ -196,6 +199,7 @@ type SyncEnd =
   | (SyncSent & {
       readonly kind: "failed";
       readonly problem: SyncProblem;
+      readonly clock: Clock;
     });
 
 type ReferenceRow = typeof zoteroReferences.$inferSelect;
@@ -268,10 +272,6 @@ async function readNotes(
     ]);
   }
   return byItem;
-}
-
-function nowResult(): string {
-  return new Date().toISOString();
 }
 
 async function readOne(
@@ -997,6 +997,7 @@ function beginZoteroSync(
   owner: UserId,
   questId: QuestId,
   listId: ListId,
+  now?: Date,
 ): Promise<SyncStart | "missing" | "already-syncing"> {
   return withAppErrors("beginZoteroSync", () =>
     inTransaction(async (tx) => {
@@ -1006,12 +1007,12 @@ function beginZoteroSync(
       }
       const [held] = await tx
         .update(zoteroLists)
-        .set({ syncStartedAt: sql`now()` })
+        .set({ syncStartedAt: databaseInstant(now) })
         .where(
           and(
             eq(zoteroLists.listId, listId),
             zoteroListOwnedBy(owner),
-            sql`(${zoteroLists.syncStartedAt} is null or ${zoteroLists.syncStartedAt} < now() - ${SYNC_HOLD})`,
+            sql`(${zoteroLists.syncStartedAt} is null or ${zoteroLists.syncStartedAt} < ${databaseInstant(now)} - ${SYNC_HOLD})`,
           ),
         )
         .returning({ listId: zoteroLists.listId });
@@ -1510,7 +1511,7 @@ async function applyFailed(
   );
   const result: SyncResult = {
     kind: "failed",
-    at: nowResult(),
+    at: end.clock().toISOString(),
     problem: end.problem,
     sent: end.confirmed.size,
     notesSent: end.notesSent.size,

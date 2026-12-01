@@ -259,7 +259,7 @@ async function answerZoteroAuthorization(
     throw new Error(`The authorize page answered ${page.status}`);
   }
   const token = new URL(authorizeUrl).searchParams.get("oauth_token") ?? "";
-  const answer = await fetch(new URL("/oauth/authorize", authorizeUrl), {
+  const answer = await fetch(authorizeUrl, {
     method: "POST",
     body: new URLSearchParams([
       ["oauth_token", token],

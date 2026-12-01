@@ -6,6 +6,7 @@ import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 // through.
 
 import { expect, type Page } from "@playwright/test";
+import { HTTP_STATUS } from "@/http-status.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FINDER_COPY } from "@/ui/copy/finder.ts";
@@ -506,7 +507,8 @@ test.describe("use_case_open_missing_page", () => {
     await logIn(page, account);
     await click(page.getByRole("link", { name: "Quests", exact: true }));
     await expectTrail(page, "Quests", ["Home"]);
-    await openPage(page, "/quests/no-such-quest");
+    const response = await openPage(page, "/quests/no-such-quest");
+    expect(response?.status()).toBe(HTTP_STATUS.ok);
     await expect(
       page.getByRole("heading", { name: PROBLEMS_COPY.notFoundHeading }),
     ).toBeVisible();

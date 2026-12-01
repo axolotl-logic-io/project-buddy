@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { authenticateEmailedLink } from "@/accounts/authenticate-emailed-link.ts";
 import { sessionCookie } from "@/auth/session-token.ts";
+import { systemNow } from "@/clock.ts";
 import { readSessionSecret } from "@/env.ts";
 import {
   HOME_PATH,
@@ -45,7 +46,7 @@ export async function continueSignInAction(
   const name = TOKEN_FIELD.parse(formData.get("name"));
   const timeZone = TOKEN_FIELD.parse(formData.get("timeZone"));
   const destination = localPath(formData.get(SIGN_IN_DESTINATION_PARAMETER));
-  const now = new Date();
+  const now = systemNow();
   const authentication = await authenticateEmailedLink(
     token,
     { name, timeZone },

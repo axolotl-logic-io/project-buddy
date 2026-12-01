@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { scanAccessibility } from "../../support/playwright/accessibility-scan.ts";
-import { click, waitForCondition } from "../../support/stable/playwright.ts";
+import {
+  click,
+  open,
+  waitForCondition,
+} from "../../support/stable/playwright.ts";
 
 test.describe("Stable Playwright reads @webkit", () => {
   test("an ordinary action works when the title is empty", async ({ page }) => {
@@ -63,6 +67,20 @@ test.describe("Stable Playwright reads @webkit", () => {
     await expect(
       scanAccessibility(page, { title, destination }),
     ).rejects.toThrow("locator.waitFor");
+  });
+
+  test("opening a route waits for its expected redirect", async ({ page }) => {
+    await page.route("**/protected", async (route) => {
+      await route.fulfill({
+        contentType: "text/html",
+        body: "<html data-hydrated><main>Loading</main></html>",
+      });
+    });
+    const deadline = 1000;
+    page.setDefaultNavigationTimeout(deadline);
+    await expect(
+      open(page, "/protected", { destinationUrl: "/login" }),
+    ).rejects.toThrow("waitForURL");
   });
 
   test("the named poll samples in the page and reports its deadline", async ({

@@ -1,6 +1,7 @@
 // The tallies of a quest's tally lists and their totals on each date
 // (src/tallies/tally.ts). Increments and day totals earn no experience, and
 // stay outside a list's undo.
+
 import { and, asc, eq, exists, gte, inArray, lte, sql } from "drizzle-orm";
 import {
   listItemOpenTo,
@@ -9,6 +10,7 @@ import {
   tallyDayOpenTo,
 } from "@/accounts/owner-scope.ts";
 import { getDb, inTransaction } from "@/db/client.ts";
+import { databaseInstant } from "@/db/database-clock.ts";
 import { expireReads } from "@/db/read-cache.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
 import { quests } from "@/db/tables/quests.ts";
@@ -87,6 +89,7 @@ async function readSums(
 async function readQuestTallies(
   user: UserId,
   questId: QuestId,
+  now?: Date,
 ): Promise<TallyQuest | undefined> {
   "use cache";
   await keepQuestReadToday(user, questId);
@@ -95,7 +98,7 @@ async function readQuestTallies(
     const [quest] = await db
       .select({
         name: quests.name,
-        today: sql<string>`(now() at time zone ${users.timeZone})::date::text`,
+        today: sql<string>`(${databaseInstant(now)} at time zone ${users.timeZone})::date::text`,
       })
       .from(quests)
       .innerJoin(users, eq(users.id, quests.userId))
@@ -149,7 +152,10 @@ async function readQuestTallies(
 
 // Every Active quest open to the user that has a tally, oldest first, with
 // its tallies, for Home.
-async function readTallyQuests(user: UserId): Promise<readonly TallyQuest[]> {
+async function readTallyQuests(
+  user: UserId,
+  now?: Date,
+): Promise<readonly TallyQuest[]> {
   "use cache";
   await keepQuestsReadToday(user);
   return await withAppErrors("readTallyQuests", async () => {
@@ -179,7 +185,7 @@ async function readTallyQuests(user: UserId): Promise<readonly TallyQuest[]> {
         if (questId === undefined) {
           return [];
         }
-        const tallies = await readQuestTallies(user, questId);
+        const tallies = await readQuestTallies(user, questId, now);
         if (tallies === undefined) {
           return [];
         }

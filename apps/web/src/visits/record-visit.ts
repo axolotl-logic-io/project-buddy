@@ -1,4 +1,5 @@
 import { currentUser } from "@/auth/current-user.ts";
+import { type Clock, systemNow } from "@/clock.ts";
 import { AppError } from "@/errors/app-error.ts";
 import {
   recordSignedInDay,
@@ -11,13 +12,13 @@ import type { VisitAnswer } from "@/visits/visit-report.ts";
 // account nor a date from the client. A session that expired or was revoked
 // since rendering, or storage that is unavailable, records nothing. A date
 // it adds is answered, so the page can count it.
-async function recordVisit(): Promise<VisitAnswer> {
+async function recordVisit(clock: Clock = systemNow): Promise<VisitAnswer> {
   try {
     const user = await currentUser();
     if (user === undefined) {
       return { outcome: "unrecorded" };
     }
-    const now = new Date();
+    const now = clock();
     if (await recordSignedInDay(user.id, now)) {
       return { outcome: "added", day: signedInDate(now) };
     }
