@@ -7,6 +7,20 @@
   // Biome 2.5 matches plugin globs against the full file path.
   "plugins": [
     {
+      "path": "./lint/unique-test-locators.grit",
+      "includes": [
+        "**/apps/web/test/acceptance/date-lists.spec.ts",
+        "**/apps/web/test/component-integration/components/{coming-up,date-list-page}.browser.test.tsx"
+      ]
+    },
+    {
+      "path": "./lint/role-test-locators.grit",
+      "includes": [
+        "**/apps/web/test/acceptance/date-lists.spec.ts",
+        "**/apps/web/test/component-integration/components/{coming-up,date-list-page}.browser.test.tsx"
+      ]
+    },
+    {
       "path": "./lint/stable-playwright.grit",
       "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
     },

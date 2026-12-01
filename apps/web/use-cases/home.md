@@ -66,7 +66,7 @@ The user sees every date coming up in one place.
 - **Steps:**
   - They open Home.
   - They follow a date's quest name.
-- **Outcome:** below Tasks, Coming up lists every date of today or later in the Active quests open to them, in one timeline in day order. Each row has the date's leaf, its text and, under the text, how far off it is, such as "Today" or "in 3 days", and its quest's name, which links to the quest. A screen reader hears each date's full day before how far off it is. A date on today is highlighted and its text is bold. Past dates never show. Each date's today is its quest's, in the owner's time zone. On a phone a long text or quest name wraps, and nothing scrolls sideways.
+- **Outcome:** below Tasks, Coming up lists every date of today or later in the Active quests open to them, in one timeline in day order. Each row has the date's leaf, its text and, under the text, how far off it is, such as "Today" or "in 3 days", and its quest's name, which links to the quest. A screen reader can identify each row by its text, full day, and quest. The calendar leaf gives the full day before the countdown. A date on today is highlighted and its text is bold. Past dates never show. Each date's today is its quest's, in the owner's time zone. On a phone a long text or quest name wraps, and nothing scrolls sideways.
 - **Variations:**
   - With no date coming up, Coming up says to add dates to Life's Dates list, or to a Dates list in another Active quest.
   - A member sees the shared quest's dates too, with days in the owner's time zone.
