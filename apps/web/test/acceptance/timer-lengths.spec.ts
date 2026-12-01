@@ -38,13 +38,20 @@ function menus(scope: Page | Locator): {
   };
 }
 
-// The minutes a menu offers, in its order.
-function offered(menu: Locator): Promise<string[]> {
-  return menu
-    .getByRole("option", { includeHidden: true })
-    .evaluateAll((options) =>
-      options.map((option) => option.getAttribute("value") ?? ""),
-    );
+// Check the labels and values in the same order the menu offers them.
+async function expectOffered(
+  menu: Locator,
+  minutes: readonly string[],
+): Promise<void> {
+  const options = menu.getByRole("option", { includeHidden: true });
+  await expect(options).toHaveText(
+    minutes.map((value) => TIMER_COPY.minutes(Number(value))),
+  );
+  expect(
+    await options.evaluateAll((elements) =>
+      elements.map((option) => option.getAttribute("value")),
+    ),
+  ).toEqual(minutes);
 }
 
 // Holds the page's clock still at nowMs.
@@ -69,9 +76,10 @@ test.describe("use_case_timer_start", () => {
     await openPage(page, "/timer");
     const { work, rest } = menus(page);
     await whenHydrated(work);
+    await expect(rest).toBeVisible();
 
-    expect(await offered(rest)).toEqual(BREAK_MENU);
-    expect(await offered(work)).toEqual(WORK_MENU);
+    await expectOffered(rest, BREAK_MENU);
+    await expectOffered(work, WORK_MENU);
   });
 
   test("A 5-minute break follows work", {
@@ -120,8 +128,8 @@ test.describe("use_case_timer_quest_panel", () => {
     const { work, rest } = menus(timer);
     await expect(rest).toBeVisible();
 
-    expect(await offered(rest)).toEqual(BREAK_MENU);
-    expect(await offered(work)).toEqual(WORK_MENU);
+    await expectOffered(rest, BREAK_MENU);
+    await expectOffered(work, WORK_MENU);
   });
 });
 
@@ -201,7 +209,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     const { work, rest } = menus(page);
     await expect(work).toHaveValue(String(FINE_WORK));
     await expect(rest).toHaveValue(String(FINE_BREAK));
-    expect(await offered(rest)).toEqual([
+    await expectOffered(rest, [
       "3",
       "5",
       String(FINE_BREAK),

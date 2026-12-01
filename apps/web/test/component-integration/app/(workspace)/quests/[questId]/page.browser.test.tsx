@@ -26,6 +26,7 @@ import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
+import { newListKindName } from "../../../../../support/parts/new-list/names.ts";
 import { questPanel } from "../../../../../support/parts/quest-panel/browser.ts";
 import {
   boxOf,
@@ -396,9 +397,7 @@ describe("use_case_set_up_list: New list", () => {
 
   // A kind's tile, named for the kind and then what it is for.
   function typeChoice(type: ListType): ReturnType<typeof page.getByRole> {
-    return dialog().getByRole(
-      ...named("radio", new RegExp(`^${LISTS_COPY.types[type]} `, "u")),
-    );
+    return dialog().getByRole(...named("radio", newListKindName(type)));
   }
 
   // Chooses the kind on the first step, then goes on with Next.

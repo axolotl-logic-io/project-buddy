@@ -79,7 +79,7 @@ function listedQuests(page: Page): ReturnType<Page["getByRole"]> {
 async function openFromQuests(page: Page, name: string): Promise<void> {
   await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
   await click(listedQuests(page).getByRole(...named("link", name)));
-  await expectTrail(page, name, ["Home", "Quests"]);
+  await expectTrail(page, name, [HOME_COPY.headerLink, QUESTS_COPY.headerLink]);
 }
 
 test.describe("use_case_open_quest", () => {
@@ -93,38 +93,53 @@ test.describe("use_case_open_quest", () => {
 
     await test.step("going forward through the site", async () => {
       await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
-      await expectTrail(page, "Quests", ["Home"]);
+      await expectTrail(page, QUESTS_COPY.headerLink, [HOME_COPY.headerLink]);
       await click(
         page.getByRole("tabpanel").getByRole(...named("link", "Garden")),
       );
-      await expectTrail(page, "Garden", ["Home", "Quests"]);
+      await expectTrail(page, "Garden", [
+        HOME_COPY.headerLink,
+        QUESTS_COPY.headerLink,
+      ]);
       await click(page.getByRole(...named("link", HOME_COPY.headerLink)));
       await click(page.getByRole(...named("link", GRIMOIRE_COPY.heading)));
-      await expectTrail(page, "Grimoire", ["Home"]);
+      await expectTrail(page, GRIMOIRE_COPY.heading, [HOME_COPY.headerLink]);
       await click(page.getByRole(...named("link", rite.name)));
-      await expectTrail(page, rite.name, ["Home", "Grimoire"]);
+      await expectTrail(page, rite.name, [
+        HOME_COPY.headerLink,
+        GRIMOIRE_COPY.heading,
+      ]);
     });
 
     await test.step("Back walks the trail band back", async () => {
       await revisit(page, "back");
-      await expectTrail(page, "Grimoire", ["Home"]);
+      await expectTrail(page, GRIMOIRE_COPY.heading, [HOME_COPY.headerLink]);
       await revisit(page, "back");
       await expectTrail(page, HOME_COPY.heading, []);
       await revisit(page, "back");
-      await expectTrail(page, "Garden", ["Home", "Quests"]);
+      await expectTrail(page, "Garden", [
+        HOME_COPY.headerLink,
+        QUESTS_COPY.headerLink,
+      ]);
       await revisit(page, "back");
-      await expectTrail(page, "Quests", ["Home"]);
+      await expectTrail(page, QUESTS_COPY.headerLink, [HOME_COPY.headerLink]);
     });
 
     await test.step("Forward walks it forward again", async () => {
       await revisit(page, "forward");
-      await expectTrail(page, "Garden", ["Home", "Quests"]);
+      await expectTrail(page, "Garden", [
+        HOME_COPY.headerLink,
+        QUESTS_COPY.headerLink,
+      ]);
       await revisit(page, "forward");
       await expectTrail(page, HOME_COPY.heading, []);
       await revisit(page, "forward");
-      await expectTrail(page, "Grimoire", ["Home"]);
+      await expectTrail(page, GRIMOIRE_COPY.heading, [HOME_COPY.headerLink]);
       await revisit(page, "forward");
-      await expectTrail(page, rite.name, ["Home", "Grimoire"]);
+      await expectTrail(page, rite.name, [
+        HOME_COPY.headerLink,
+        GRIMOIRE_COPY.heading,
+      ]);
       await expect(page).toHaveURL(`/grimoire/${rite.id}`);
     });
   });
@@ -184,13 +199,17 @@ test.describe("use_case_find_quest", () => {
     await expect(page).toHaveURL(COMPLETED_STATUS);
 
     await click(page.getByRole(...named("link", quest.name)));
-    await expectTrail(page, quest.name, ["Home", "Quests"]);
+    await expectTrail(page, quest.name, [
+      HOME_COPY.headerLink,
+      QUESTS_COPY.headerLink,
+    ]);
     await revisit(page, "back");
 
     await expect(page).toHaveURL(GARD_SEARCH);
     await expect(page).toHaveURL(COMPLETED_STATUS);
     await expect(search).toHaveValue("Gard");
-    await expect(page.getByRole(...named("link", quest.name))).toBeVisible();
+    const found = page.getByRole(...named("link", quest.name));
+    await expect(found).toBeVisible();
     // The status tabs give way to the results while a search is typed.
     await click(page.getByRole(...named("button", FINDER_COPY.clear)));
     await expect(completed).toHaveAttribute("aria-selected", "true");
@@ -236,7 +255,10 @@ test.describe("use_case_grimoire_page", () => {
     await expect(page).toHaveURL(MORNING_SEARCH);
 
     await click(page.getByRole(...named("link", rite.name)));
-    await expectTrail(page, rite.name, ["Home", "Grimoire"]);
+    await expectTrail(page, rite.name, [
+      HOME_COPY.headerLink,
+      GRIMOIRE_COPY.heading,
+    ]);
     await revisit(page, "back");
 
     await expect(yours).toHaveAttribute("aria-selected", "true");
@@ -324,7 +346,10 @@ test.describe("use_case_remove_quest_member", () => {
     await click(
       page.getByRole("tabpanel").getByRole(...named("link", quest.name)),
     );
-    await expectTrail(page, quest.name, ["Home", "Quests"]);
+    await expectTrail(page, quest.name, [
+      HOME_COPY.headerLink,
+      QUESTS_COPY.headerLink,
+    ]);
     await openPage(page, `/quests/${quest.id}?section=members`);
     const leave = page.getByRole(...named("button", QUEST_MEMBERS_COPY.leave));
     await click(leave);
@@ -388,7 +413,10 @@ test.describe("use_case_sign_out", () => {
     const quest = await testData.quest("Private garden");
     await logIn(page, account);
     await openPage(page, `/quests/${quest.id}`);
-    await expectTrail(page, quest.name, ["Home", "Quests"]);
+    await expectTrail(page, quest.name, [
+      HOME_COPY.headerLink,
+      QUESTS_COPY.headerLink,
+    ]);
     await openPage(page, "/settings#security");
     const signOut = page.getByRole(...named("button", ACCOUNT_COPY.signOut));
     await click(signOut);
@@ -420,7 +448,10 @@ test.describe("use_case_new_quest", () => {
     );
     await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.start)));
     await expect(page).toHaveURL(QUEST_PAGE);
-    await expectTrail(page, "Pottery", ["Home", "Quests"]);
+    await expectTrail(page, "Pottery", [
+      HOME_COPY.headerLink,
+      QUESTS_COPY.headerLink,
+    ]);
 
     await revisit(page, "back");
 
@@ -499,7 +530,7 @@ test.describe("use_case_open_missing_page", () => {
     await testData.quest("Garden");
     await logIn(page, account);
     await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
-    await expectTrail(page, "Quests", ["Home"]);
+    await expectTrail(page, QUESTS_COPY.headerLink, [HOME_COPY.headerLink]);
     const response = await openPage(page, "/quests/no-such-quest");
     expect(response?.status()).toBe(HTTP_STATUS.ok);
     await expect(
@@ -508,7 +539,7 @@ test.describe("use_case_open_missing_page", () => {
 
     await revisit(page, "back");
 
-    await expectTrail(page, "Quests", ["Home"]);
+    await expectTrail(page, QUESTS_COPY.headerLink, [HOME_COPY.headerLink]);
     await expect(
       page.getByRole(...named("heading", PROBLEMS_COPY.notFoundHeading)),
     ).toHaveCount(0);

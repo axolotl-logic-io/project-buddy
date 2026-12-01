@@ -1,8 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 import { readZoteroOrigins } from "@/env.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
+import { newListKindName } from "../support/parts/new-list/names.ts";
 import { worksCitedTitle } from "../support/parts/zotero/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -79,7 +79,7 @@ test.describe("use_case_create_zotero_collection_list", () => {
       );
       await check(
         kinds.getByRole(
-          ...named("radio", LISTS_COPY.types["zotero-collection"]),
+          ...named("radio", newListKindName("zotero-collection")),
         ),
       );
       await click(

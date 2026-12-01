@@ -15,13 +15,14 @@ or {
     $method <: r"^['\x22]?(?:locator|querySelector|querySelectorAll|closest)['\x22]?$",
     register_diagnostic(span=$site, message="Find it by role with named, or put the selector in its part kit with a comment naming the product gap.")
   },
-  JsCallExpression(
-    callee=JsStaticMemberExpression(member=`getByRole`),
-    arguments=JsCallArguments(args=[$role, JsObjectExpression(members=some or {
+  JsCallExpression(callee=JsStaticMemberExpression(member=`getByRole`), arguments=JsCallArguments(args=[
+    $role,
+
+    JsObjectExpression(members=some or {
       JsPropertyObjectMember(name=r"^['\x22]?name['\x22]?$"),
       JsShorthandPropertyObjectMember(name=`name`)
-    })])
-  ) as $site where {
+    }),
+  ])) as $site where {
     register_diagnostic(span=$site, message="Use named for a whole accessible name, or named with containing for a deliberate substring.")
   }
 }

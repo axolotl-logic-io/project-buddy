@@ -1,3 +1,4 @@
+import { newListKindName } from "../../../../../support/parts/new-list/names.ts";
 // "use_case_date_lists" and "use_case_set_up_list" in use-cases/lists.md, on
 // a quest's overview in the browser: New list offers Dates; a Dates list's
 // section shows its dates of today or later, each with its leaf; and its
@@ -21,7 +22,6 @@ import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest } from "@/quests/store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
 import {
@@ -226,9 +226,7 @@ describe("use_case_set_up_list: New list", () => {
       .element(
         page
           .getByRole(...named("dialog", QUEST_OVERVIEW_COPY.newList.title))
-          .getByRole(
-            ...named("radio", new RegExp(`^${LISTS_COPY.types.date} `, "u")),
-          ),
+          .getByRole(...named("radio", newListKindName("date"))),
       )
       .toBeVisible();
   });

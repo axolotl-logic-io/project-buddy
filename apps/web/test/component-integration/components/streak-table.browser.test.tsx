@@ -172,13 +172,17 @@ describe("use_case_home_streaks", () => {
     const mark = holdAction(vi.mocked(markTaskPeriodAction));
     await render(<StreakTable quests={[STREAK_QUEST, LONGER_QUEST]} />);
 
-    await expect.element(page.getByRole("table")).toHaveLength(CADENCES.length);
+    const tables = page.getByRole("table");
+    await expect.element(tables).toHaveLength(CADENCES.length);
     await Promise.all(
-      CADENCES.map(async (cadence) => {
-        const name = CADENCE_COPY.words(cadence).heading;
+      tables.all().map(async (table, index) => {
+        const cadence = CADENCES[index];
+        if (cadence === undefined) {
+          throw new Error("Found more tables than cadences");
+        }
         await expect
-          .element(page.getByRole(...named("table", name)))
-          .toHaveAccessibleName(name);
+          .element(table)
+          .toHaveAccessibleName(CADENCE_COPY.words(cadence).heading);
       }),
     );
     await expect

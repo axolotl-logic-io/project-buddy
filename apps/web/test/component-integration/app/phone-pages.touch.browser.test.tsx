@@ -143,9 +143,9 @@ function measureWrappedTabRows(): string[] {
   return tabRows().flatMap((row) => {
     const tops = new Set(
       row
-        .getByRole("link")
-        .or(row.getByRole("button"))
-        .or(row.getByRole("tab"))
+        .getByRole("link", { includeHidden: true })
+        .or(row.getByRole("button", { includeHidden: true }))
+        .or(row.getByRole("tab", { includeHidden: true }))
         .elements()
         .map((tab) => Math.round(boxOfNow(tab).top)),
     );
