@@ -259,6 +259,19 @@
       }
     },
 
+    // `mise run deploy` loads integration's quarantine list from a scratch
+    // file, so its loader needs Node modules.
+    {
+      "includes": ["scripts/ops/release-quarantine.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "off"
+          }
+        }
+      }
+    },
+
     // `mise run ops:required-checks` is a standalone Node command that reads
     // the workflows and runs gh, so it needs Node modules.
     {

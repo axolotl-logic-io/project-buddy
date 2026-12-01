@@ -4,35 +4,43 @@ import process from "node:process";
 import { z } from "zod";
 import {
   PRIMARY_USE_CASE_LANES,
+  SLUG_TITLE,
   type UseCaseLane,
 } from "./primary-use-case-lanes.ts";
-import { reportUseCaseProblems, SLUG_TITLE } from "./use-case-evidence.ts";
+import { ciChoice } from "./quarantine.mts";
+import { reportUseCaseProblems } from "./use-case-evidence.ts";
 
 const LANES = Object.keys(PRIMARY_USE_CASE_LANES);
 const ARTIFACT = z.strictObject({
   lane: z.custom<UseCaseLane>(
     (input) => typeof input === "string" && LANES.includes(input),
   ),
-  evidence: z
-    .array(
-      z.strictObject({
-        titles: z.array(z.string().regex(SLUG_TITLE)),
-        at: z.string().min(1),
-        passed: z.boolean(),
-      }),
-    )
-    .min(1),
+  mode: z.enum(["run", "skip", "only"]),
+  evidence: z.array(
+    z.strictObject({
+      titles: z.array(z.string().regex(SLUG_TITLE)),
+      at: z.string().min(1),
+      passed: z.boolean(),
+      skippedAsQuarantined: z.boolean().exactOptional(),
+    }),
+  ),
 });
 
 function verifyLane(directory: string, lane: string): boolean {
   const file = join(directory, `use-case-evidence-${lane}`, "evidence.json");
   try {
     const input: unknown = JSON.parse(readFileSync(file, "utf8"));
-    const { lane: reportedLane, evidence } = ARTIFACT.parse(input);
+    const { lane: reportedLane, mode, evidence } = ARTIFACT.parse(input);
     if (reportedLane !== lane) {
       throw new Error(`Expected ${lane} evidence, received ${reportedLane}`);
     }
-    return !reportUseCaseProblems(reportedLane, evidence);
+    const expected = ciChoice();
+    if (mode !== expected.mode) {
+      throw new Error(
+        `Quarantine mode was ${mode}, expected ${expected.mode} for ${expected.reason}`,
+      );
+    }
+    return !reportUseCaseProblems(reportedLane, evidence, expected);
   } catch (error) {
     process.stderr.write(
       `Cannot verify use-case evidence for test:${lane}: ${error}\n`,

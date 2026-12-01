@@ -6,6 +6,8 @@
 // Each branch should require every CI job from GitHub Actions, and main
 // should also require each Integration preview job. The CI `test` job should
 // need every other CI job, and main should apply its protection to admins.
+// A job with `continue-on-error: true` is advisory: it can't fail the
+// workflow, so no branch requires it and the `test` job doesn't need it.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import process from "node:process";
@@ -24,6 +26,7 @@ const TOP_LEVEL_KEY = /^\S/u;
 const JOB_KEY = /^ {2}(?<id>[\w-]+):\s*$/u;
 const JOB_NAME = /^ {4}name:\s*(?<name>\S.*?)\s*$/u;
 const JOB_NEEDS = /^ {4}needs:\s*\[(?<needs>[^\]]*)\]\s*$/u;
+const JOB_ADVISORY = /^ {4}continue-on-error:\s*true\s*$/u;
 const QUOTES = /^["']|["']$/gu;
 // A branch protection response as lines: "STRICT ENFORCE_ADMINS", then
 // "APP_ID CONTEXT" for each required check.
@@ -53,6 +56,8 @@ interface Workflows {
 interface Job {
   readonly name: string;
   readonly needs: readonly string[];
+  // Whether the job has `continue-on-error: true`, so it can't fail the run.
+  readonly advisory: boolean;
 }
 
 function unquoted(value: string): string {
@@ -74,8 +79,9 @@ function jobLines(workflow: string): string[] {
   return rest.slice(0, end);
 }
 
-// A workflow's jobs by id, each with the check name it reports and the job
-// ids it needs. Reads the block-style YAML the repository's workflows use.
+// A workflow's jobs by id, each with the check name it reports, the job ids
+// it needs and whether it is advisory. Reads the block-style YAML the
+// repository's workflows use.
 function jobsOf(workflow: string): Map<string, Job> {
   const jobs = new Map<string, Job>();
   let id = "";
@@ -83,7 +89,7 @@ function jobsOf(workflow: string): Map<string, Job> {
     const { id: key } = JOB_KEY.exec(line)?.groups ?? {};
     if (key) {
       id = key;
-      jobs.set(id, { name: id, needs: [] });
+      jobs.set(id, { name: id, needs: [], advisory: false });
     }
     const current = jobs.get(id);
     const { name } = JOB_NAME.exec(line)?.groups ?? {};
@@ -95,12 +101,18 @@ function jobsOf(workflow: string): Map<string, Job> {
       const list = needs.split(",").map(unquoted).filter(Boolean);
       jobs.set(id, { ...current, needs: list });
     }
+    if (current && JOB_ADVISORY.test(line)) {
+      jobs.set(id, { ...current, advisory: true });
+    }
   }
   return jobs;
 }
 
+// The checks of the jobs that can fail the run.
 function checkNames(jobs: ReadonlyMap<string, Job>): string[] {
-  return [...jobs.values()].map(({ name }) => name);
+  return [...jobs.values()]
+    .filter(({ advisory }) => !advisory)
+    .map(({ name }) => name);
 }
 
 function listed(names: readonly string[]): string {
@@ -143,9 +155,12 @@ function requiredCheckProblems(
   const ciJobs = jobsOf(workflows.ci);
   const gate = ciJobs.get(GATE);
   if (gate) {
-    const unneeded = [...ciJobs.keys()].filter(
-      (id) => id !== GATE && !gate.needs.includes(id),
-    );
+    const unneeded = [...ciJobs]
+      .filter(
+        ([id, { advisory }]) =>
+          id !== GATE && !advisory && !gate.needs.includes(id),
+      )
+      .map(([id]) => id);
     if (unneeded.length > 0) {
       problems.push(
         `The CI \`${GATE}\` job doesn't need ${listed(unneeded)}. Add them to its \`needs\` and its result check in ${CI}.`,
