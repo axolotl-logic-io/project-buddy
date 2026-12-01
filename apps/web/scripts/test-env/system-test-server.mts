@@ -1,0 +1,62 @@
+import {
+  createServer,
+  type IncomingMessage,
+  type RequestListener,
+  type Server,
+} from "node:http";
+import { HTTP_STATUS } from "../../src/http-status.ts";
+import { isTestRequest, listenForTests } from "./test-http.mts";
+
+const MANIFEST = "/manifest.webmanifest";
+// Next normalizes loopback IPs to localhost in middleware URLs. Use the
+// same hostname for the router's origin and the browser's.
+const HOSTNAME = "localhost";
+
+// Chromium can fetch the manifest outside the page's request headers
+// during an audit. Only accept that fetch from a page on this test server.
+function isSameOriginManifest(
+  request: IncomingMessage,
+  siteOrigin: string,
+): boolean {
+  const {
+    referer,
+    "sec-fetch-dest": destination,
+    "sec-fetch-site": site,
+  } = request.headers;
+  return (
+    request.method === "GET" &&
+    request.url === MANIFEST &&
+    destination === "manifest" &&
+    site === "same-origin" &&
+    referer !== undefined &&
+    URL.parse(referer)?.origin === siteOrigin
+  );
+}
+
+interface SystemTestServer {
+  readonly origin: string;
+  readonly server: Server;
+}
+
+async function startSystemTestServer(
+  token: string,
+  handle: RequestListener,
+): Promise<SystemTestServer> {
+  let origin = "";
+  const server = createServer((request, response) => {
+    if (
+      !(isTestRequest(request, token) || isSameOriginManifest(request, origin))
+    ) {
+      response.writeHead(HTTP_STATUS.notFound).end();
+      return;
+    }
+    handle(request, response);
+  });
+  server.on("upgrade", (_request, socket) => socket.destroy());
+  const binding = await listenForTests(server);
+  const { port } = new URL(binding);
+  origin = `http://${HOSTNAME}:${port}`;
+  return { origin, server };
+}
+
+export { type SystemTestServer, startSystemTestServer };

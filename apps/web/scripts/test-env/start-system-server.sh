@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Playwright's web server (playwright.config.ts): empties and migrates the
-# system test database while it builds the site, then serves the site on
-# port $1 with the environment Playwright gives it. Each setup failure names
-# its rerun command before Playwright has test cases to report.
+# system test database while it builds the site, then serves the site
+# (serve-system.ts) with the environment Playwright gives it, on the port it
+# prints. Each setup failure names its rerun command before Playwright has
+# test cases to report.
 set -uo pipefail
 system='mise run //apps/web:test:system'
 
@@ -39,11 +40,11 @@ trap 'wait "$reset"' EXIT
 # Only an audit build of the clean, current checkout can be reused. A
 # normal system run rebuilds and invalidates the audit's record.
 stamp=.next/audit-commit
-if [[ "${2:-}" == --audit ]]; then
+if [[ "${1:-}" == --audit ]]; then
   commit="$(git rev-parse HEAD)" || exit 1
   clean="$(git status --porcelain)" || exit 1
 fi
-if [[ "${2:-}" == --audit && -z "$clean" && -s .next/BUILD_ID &&
+if [[ "${1:-}" == --audit && -z "$clean" && -s .next/BUILD_ID &&
       -f "$stamp" && "$(cat "$stamp")" == "$commit" ]]; then
   printf 'Using the audit build of %s\n' "$commit" >&2
 else
@@ -54,11 +55,11 @@ else
   # On stderr, which Playwright's list reporter and, on CI,
   # playwright-server-output.ts print (scripts/test.sh prints TIME lines).
   printf 'TIME: built the site in %ss\n' "$((SECONDS - started))" >&2
-  if [[ "${2:-}" == --audit && -z "$clean" &&
+  if [[ "${1:-}" == --audit && -z "$clean" &&
         "$(git rev-parse HEAD)" == "$commit" && -z "$(git status --porcelain)" ]]; then
     printf '%s\n' "$commit" > "$stamp" || exit 1
   fi
 fi
 trap - EXIT
 run "resetting the test database" wait "$reset"
-exec next start --port "$1"
+NODE_ENV=production exec node scripts/test-env/serve-system.ts

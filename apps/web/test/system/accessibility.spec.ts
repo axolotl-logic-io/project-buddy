@@ -68,6 +68,23 @@ async function audit(page: Page, state: string): Promise<void> {
       if (!isAxe(axe)) {
         throw new Error("axe-core isn't in the page");
       }
+      // Next can remove the old metadata before streaming the new title.
+      // Measure the completed page's accessibility after that mutation.
+      if (document.title.trim() === "") {
+        await new Promise<void>((resolve) => {
+          const observer = new MutationObserver(() => {
+            if (document.title.trim() !== "") {
+              observer.disconnect();
+              resolve();
+            }
+          });
+          observer.observe(document.head, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+          });
+        });
+      }
       const { violations } = await axe.run(document, options);
       return violations.flatMap(({ id, nodes }) =>
         nodes.map(
