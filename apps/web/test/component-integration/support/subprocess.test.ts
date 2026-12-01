@@ -1,4 +1,3 @@
-import { once } from "node:events";
 import { expect, test } from "vitest";
 import { subprocesses } from "../../support/subprocess-test-kit.mts";
 
@@ -36,10 +35,9 @@ test("kills a cancelled process and reports the signal and its last output", asy
   );
 
   try {
-    await child.whileRunning(
-      once(child.stdout, "data"),
-      "the child to be ready",
-    );
+    const ready = Promise.withResolvers<void>();
+    child.stdout.once("data", (): void => ready.resolve());
+    await child.whileRunning(ready.promise, "the child to be ready");
     controller.abort();
     await expect(child.finished).rejects.toMatchObject({
       code: null,

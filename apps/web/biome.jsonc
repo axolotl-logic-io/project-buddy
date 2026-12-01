@@ -37,15 +37,13 @@
     "includes": ["**", "!AGENTS.md", "!drizzle/meta", "!design"]
   },
   "overrides": [
-    // The test subprocess runner owns process creation, output and cleanup.
+    // The subprocess runner owns process creation, output and cleanup.
     {
-      "includes": [
-        "test/support/subprocess-test-kit.mts",
-        "test/component-integration/support/subprocess.test.ts"
-      ],
+      "includes": ["test/support/subprocess-test-kit.mts"],
       "linter": {
         "rules": {
-          "correctness": { "noNodejsModules": "off" }
+          "correctness": { "noNodejsModules": "off" },
+          "style": { "noRestrictedImports": "off" }
         }
       }
     },

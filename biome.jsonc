@@ -83,7 +83,7 @@
     // Tests and their kits use the shared subprocess runner for deadlines
     // and process diagnostics.
     {
-      "includes": ["**/test/**", "!**/test/support/subprocess-test-kit.mts"],
+      "includes": ["**/test/**"],
       "linter": {
         "rules": {
           "style": {
