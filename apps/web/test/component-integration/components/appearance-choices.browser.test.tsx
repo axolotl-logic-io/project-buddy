@@ -7,6 +7,7 @@ import {
   describe,
   expect,
   test,
+  vi,
 } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -204,6 +205,59 @@ function materialChange(
   };
 }
 
+// How long a fresh swatch's ornaments take to paint in WebKit. Each layer's
+// mask image loads on its own after the swatch first paints, and nothing
+// signals when it's drawn. Under parallel load in Linux WebKit they showed
+// within 500 ms of the first capture. This allows 10 times that, under the
+// browser test timeout.
+const ORNAMENT_PAINT_TIMEOUT_MS = 5000;
+type OrnamentLayer = "::before" | "::after";
+
+// A style that hides the given ornament layers on every swatch.
+function hiddenLayers(layers: readonly OrnamentLayer[]): string {
+  return layers
+    .map((layer) => `.theme-swatch${layer} { visibility: hidden; }`)
+    .join("\n");
+}
+
+// Waits until every swatch draws both ornament layers. A layer counts as
+// drawn once showing it alone changes each swatch from its bare texture.
+async function ornamentsPainted(selectors: readonly string[]): Promise<void> {
+  const hide = document.createElement("style");
+  document.head.append(hide);
+  try {
+    hide.textContent = hiddenLayers(["::before", "::after"]);
+    const bare = await commands.materialPixels(selectors);
+    // Whether every swatch, with `hidden` hidden, still differs from its
+    // bare texture: whether it draws its other ornament layer.
+    async function drawsWithout(hidden: OrnamentLayer): Promise<boolean> {
+      hide.textContent = hiddenLayers([hidden]);
+      const drawn = await commands.materialPixels(selectors);
+      return drawn.every((pixels, index) => {
+        const plain = bare[index];
+        return (
+          plain !== undefined &&
+          materialChange(plain, pixels).largest > MATERIAL_CHANNEL_TOLERANCE
+        );
+      });
+    }
+    await vi.waitFor(
+      async () => {
+        const before = await drawsWithout("::after");
+        const after = await drawsWithout("::before");
+        if (!(before && after)) {
+          throw new Error(
+            `A swatch hasn't drawn its ornaments: ::before ${before}, ::after ${after}`,
+          );
+        }
+      },
+      { timeout: ORNAMENT_PAINT_TIMEOUT_MS },
+    );
+  } finally {
+    hide.remove();
+  }
+}
+
 // Where name's material changed, for a failure message.
 function changeMessage(name: string, change: MaterialChange): string {
   return `${name}'s material changed by ${change.largest} at ${change.at}; ${change.changedPixels} pixels changed, in ${change.changedBox}`;
@@ -362,6 +416,7 @@ describe("use_case_choose_theme", () => {
       const texture = material(THEME_COPY.modes[mode]);
       await decodePaint(getComputedStyle(texture).backgroundImage);
       const { selector } = page.elementLocator(texture);
+      await ornamentsPainted([selector]);
       const [uncovered] = await commands.materialPixels([selector]);
       await radio.hover();
       await expect
@@ -397,19 +452,14 @@ describe("use_case_choose_theme", () => {
         material(THEME_COPY.modes[swatchMode]),
       );
       await Promise.all(
-        materials.flatMap((texture) =>
-          [
-            getComputedStyle(texture).backgroundImage,
-            getComputedStyle(texture, "::before").maskImage,
-            getComputedStyle(texture, "::after").maskImage,
-          ]
-            .filter((paint) => PAINT_URL.test(paint))
-            .map(decodePaint),
+        materials.map((texture) =>
+          decodePaint(getComputedStyle(texture).backgroundImage),
         ),
       );
       const selectors = materials.map(
         (texture) => page.elementLocator(texture).selector,
       );
+      await ornamentsPainted(selectors);
       const before = await commands.materialPixels(selectors);
       await choose(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
       await userEvent.keyboard("{Escape}");
