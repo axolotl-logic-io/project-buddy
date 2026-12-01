@@ -70,6 +70,14 @@ async function animationsSettled(
     },
     { timeout: SETTLE_TIMEOUT_MS },
   );
+  // Under load WebKit can report a transition finished while the computed
+  // style still holds a value from partway through. The next rendering
+  // update applies the end value.
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => resolve());
+    });
+  });
 }
 
 export { animationsSettled };
