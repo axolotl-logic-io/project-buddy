@@ -1,68 +1,37 @@
-import {
-  createServer,
-  type IncomingMessage,
-  type RequestListener,
-  type ServerResponse,
+import type {
+  IncomingMessage,
+  RequestListener,
+  ServerResponse,
 } from "node:http";
 import process from "node:process";
 import next from "next";
 import { HTTP_STATUS } from "../../src/http-status.ts";
-import { isTestRequest, listenForTests } from "./test-http.mts";
-
-const MANIFEST = "/manifest.webmanifest";
-// Next normalizes loopback IPs to localhost in middleware URLs. Use the
-// same hostname for the router's origin and the browser's.
-const HOSTNAME = "localhost";
+import {
+  type SystemTestServer,
+  startSystemTestServer,
+} from "./system-test-server.mts";
 
 const { BUDDY_PLAYWRIGHT_RUN_ID: token }: NodeJS.ProcessEnv = process.env;
 if (!token) {
   throw new Error("The system test server needs Playwright's run ID");
 }
 
-// Chromium can fetch the manifest outside the page's request headers
-// during an audit. Only accept that fetch from a page on this test server.
-function isSameOriginManifest(
-  request: IncomingMessage,
-  siteOrigin: string,
-): boolean {
-  const {
-    referer,
-    "sec-fetch-dest": destination,
-    "sec-fetch-site": site,
-  } = request.headers;
-  return (
-    request.method === "GET" &&
-    request.url === MANIFEST &&
-    destination === "manifest" &&
-    site === "same-origin" &&
-    referer !== undefined &&
-    URL.parse(referer)?.origin === siteOrigin
-  );
-}
-
 let handle: RequestListener | undefined;
-let origin = "";
-const server = createServer((request, response) => {
-  if (
-    !(isTestRequest(request, token) || isSameOriginManifest(request, origin))
-  ) {
-    response.writeHead(HTTP_STATUS.notFound).end();
-    return;
-  }
-  if (handle === undefined) {
-    response.writeHead(HTTP_STATUS.serviceUnavailable).end();
-    return;
-  }
-  handle(request, response);
-});
-server.on("upgrade", (_request, socket) => socket.destroy());
-const binding: string = await listenForTests(server);
+const { origin, server }: SystemTestServer = await startSystemTestServer(
+  token,
+  (request, response) => {
+    if (handle === undefined) {
+      response.writeHead(HTTP_STATUS.serviceUnavailable).end();
+      return;
+    }
+    handle(request, response);
+  },
+);
 try {
-  const { port } = new URL(binding);
-  origin = `http://${HOSTNAME}:${port}`;
+  const { hostname, port } = new URL(origin);
   const site = next({
     dev: false,
-    hostname: HOSTNAME,
+    hostname,
     port: Number(port),
     httpServer: server,
   });
