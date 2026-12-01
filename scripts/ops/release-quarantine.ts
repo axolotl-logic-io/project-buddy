@@ -1,6 +1,5 @@
-// The release PR's quarantine check: the tests that integration's CI skips
-// as quarantined (apps/web/test/quarantine.mts), which the release PR's CI
-// runs anyway. `mise run deploy` lists them among the release checks.
+// The release PR lists tests CI skips on pull requests into integration (apps/web/test/quarantine.mts). The
+// release PR runs them with the rest of the suite.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,7 +36,7 @@ function quarantineLines(tests: readonly QuarantinedTest[]): string[] {
     return ["- Quarantined tests: none."];
   }
   return [
-    "- Quarantined tests: integration's CI skipped these, and this PR's CI runs them. Check that they pass before merging:",
+    "- Quarantined tests: CI skips these on pull requests into integration. This release runs them with the rest of the suite:",
     ...tests.map(
       ({ file, test, issue, since }) =>
         `  - \`${file}\` > ${test}: #${issue}, quarantined since ${since}.`,

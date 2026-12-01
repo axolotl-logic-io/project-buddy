@@ -5,8 +5,7 @@
 // - "skip": skip them.
 // - "only": run only them, to keep measuring their flakes.
 // - "ci": choose by the GitHub Actions event. A pull request into
-//   integration, or a push to it, skips them; anything else, such as a
-//   release pull request into main, runs them.
+//   integration skips them. Pushes and all other pull requests run them.
 //
 // The Vitest and Playwright configs filter the tests by the mode, and the
 // test reporters log it with the quarantined tests' results, in the job
@@ -74,11 +73,7 @@ function ciChoice(): QuarantineChoice {
   if (event === "") {
     return { mode: "run", reason: "no GitHub Actions event" };
   }
-  let mode: QuarantineMode = "run";
-  if (event === "push" && ref === INTEGRATION) {
-    mode = "skip";
-  }
-  return { mode, reason: `a ${event} event on ${ref}` };
+  return { mode: "run", reason: `a ${event} event on ${ref}` };
 }
 
 // The run's mode from PB_QUARANTINE. Throws on a value it doesn't know, so
@@ -188,7 +183,7 @@ function headline({ mode, reason }: QuarantineChoice, count: number): string {
     return `${title} No test of this run is quarantined.`;
   }
   if (mode === "skip") {
-    return `${title} These quarantined tests didn't run; pull requests into main still run them:`;
+    return `${title} These quarantined tests were skipped. In CI, only pull requests into integration skip them:`;
   }
   if (mode === "only") {
     return `${title} Only these quarantined tests ran:`;
@@ -222,6 +217,7 @@ function reportQuarantine(
 
 export type { QuarantinedResult };
 export {
+  ciChoice,
   laneOf,
   PLAYWRIGHT_QUARANTINE_TAG,
   playwrightFilter,

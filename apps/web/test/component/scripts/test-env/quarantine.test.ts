@@ -69,7 +69,7 @@ describe("the quarantine mode", () => {
       event: "push",
       base: "",
       ref: "integration",
-      mode: "skip",
+      mode: "run",
       reason: "a push event on integration",
     },
     {
@@ -94,7 +94,7 @@ describe("the quarantine mode", () => {
       reason: "no GitHub Actions event",
     },
   ])(
-    "on CI, a $event event into $base$ref chooses $mode",
+    "on CI, selects $mode for $reason",
     ({ event, base, ref, mode, reason }) => {
       vi.stubEnv("PB_QUARANTINE", "ci");
       vi.stubEnv("GITHUB_EVENT_NAME", event);

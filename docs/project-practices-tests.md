@@ -58,14 +58,15 @@ During review, check that each product test has one category and that the tag ma
 
 ## Quarantined tests
 
-A quarantined test is a flaky test that CI skips on the `integration` side while its flake is fixed. Quarantine keeps a known flake from failing every pull request into `integration`. It doesn't excuse the flake: a flake is still a failure, and its issue stays open until the cause is fixed.
+A quarantined test is a flaky test that CI skips on pull requests into `integration` while its flake is fixed. Quarantine keeps a known flake from failing every pull request into `integration`. It doesn't excuse the flake: a flake is still a failure, and its issue stays open until the cause is fixed.
 
 Each runner marks a quarantined test with a tag in the test's options. The list in `apps/web/test/quarantine.mts` names each quarantined test with its issue and the day it was quarantined.
 
 | Run | Quarantined tests |
 | --- | --- |
-| Pull requests into `integration`, and pushes to `integration` | The test jobs skip them. The `test-quarantined` job runs them and writes their results to its job summary. That job can't fail the run, and no branch requires it. |
+| Pull requests into `integration` | The test jobs skip them. The `test-quarantined` job runs them and writes their results to its job summary. That job can't fail the run, and no branch requires it. |
 | Pull requests into `main`, which are releases | Every test runs. A quarantined test that fails blocks the release, and the release pull request lists the quarantined tests among its release checks. |
+| Pushes to `integration` and other CI runs | Every test runs. |
 | Local `mise run test` and the lane tasks | Every test runs, unless you set `PB_QUARANTINE`. |
 
 Each test job's log and job summary say whether it skipped the quarantined tests, and which ones.
@@ -91,9 +92,9 @@ Never quarantine a test that fails because the code is wrong, or one that fails 
 3. Add an entry to `apps/web/test/quarantine.mts` with the test file, the test's titles, the issue number, and today's date as YYYY-MM-DD.
 4. Open the pull request into `integration`.
 
-The quarantine check in `test:repository` fails when a tagged test has no entry, when an entry has no tagged test, or when the tag sits anywhere but a test's options. Give the tagged test and each group around it a literal title, so the entry can name it. In CI, the `test` job also fails when an entry's issue is closed.
+The quarantine check in `test:repository` fails when a tagged test has no entry, when an entry has no tagged test, or when the tag sits anywhere but a test's options. Give the tagged test and each group around it a literal title, so the entry can name it. In CI, the `test` job also checks that each entry refers to an open issue.
 
-When a use case's primary test is quarantined, the use-case evidence check excuses that use case on the `integration` side. A release still needs its evidence.
+When CI skips every primary test for a use case as quarantined, the use-case evidence check accepts that use case on a pull request into `integration`. All other use cases need a passing primary test.
 
 ### Take a test out of quarantine
 
@@ -101,7 +102,7 @@ To take a test out of quarantine, fix the flake's cause in a pull request that r
 
 ### Run the quarantined tests yourself
 
-To skip the quarantined tests in a local run, as the `integration` side does, set `PB_QUARANTINE=skip`:
+To skip the quarantined tests in a local run, as CI does on pull requests into `integration`, set `PB_QUARANTINE=skip`:
 
 ```sh
 PB_QUARANTINE=skip mise run test
@@ -113,4 +114,4 @@ To run only the quarantined tests in a lane, such as when checking a fix, set `P
 PB_QUARANTINE=only mise run //apps/web:test:system
 ```
 
-`PB_QUARANTINE` takes `run`, `skip`, `only` or `ci`. CI sets `ci`, which chooses `skip` for pull requests into `integration` and pushes to it, and `run` for everything else.
+`PB_QUARANTINE` takes `run`, `skip`, `only` or `ci`. CI sets `ci`, which chooses `skip` for pull requests into `integration` and `run` for every other event. Changing the base branch starts a new CI run. The `test` job checks the recorded mode against the current base branch.

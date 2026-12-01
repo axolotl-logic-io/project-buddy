@@ -72,6 +72,9 @@ function* collectCaseEvidence(suite: Suite): Generator<UseCaseEvidence> {
     yield {
       titles: titlesOf(testCase),
       at: `${relative(process.cwd(), file)}:${line}`,
+      skippedAsQuarantined:
+        testCase.outcome() === "skipped" &&
+        testCase.tags.includes(PLAYWRIGHT_QUARANTINE_TAG),
       passed:
         testCase.expectedStatus === "passed" &&
         testCase.results.some(({ status }) => status === "passed"),

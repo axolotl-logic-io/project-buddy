@@ -9,6 +9,11 @@ import {
   type UseCaseLane,
 } from "../../../../scripts/test-env/primary-use-case-lanes.ts";
 import { checkUseCaseEvidence } from "../../../../scripts/test-env/use-case-evidence.ts";
+import {
+  parseWorkflow,
+  stepOf,
+  textAt,
+} from "../../release-config-test-kit.ts";
 
 // In this process, use_case_reply_order's test is quarantined. The
 // verifier's process reads the real quarantine.
@@ -16,10 +21,18 @@ vi.mock("../../../../scripts/test-env/quarantine-scan.ts", () => ({
   quarantinedUseCases: (): Set<string> => new Set(["use_case_reply_order"]),
 }));
 
+const WORKFLOWS = import.meta.glob<string>(
+  "../../../../../../.github/workflows/ci.yml",
+  { query: "?raw", import: "default", eager: true },
+);
+const WORKFLOW = parseWorkflow(
+  WORKFLOWS["../../../../../../.github/workflows/ci.yml"] ?? "",
+);
+
 let root: string;
 
 function laneDirectory(lane: UseCaseLane): string {
-  return join(root, `use-case-evidence-${lane}`);
+  return join(root, "use-case-evidence", `use-case-evidence-${lane}`);
 }
 
 function artifact(lane: UseCaseLane): string {
@@ -27,11 +40,18 @@ function artifact(lane: UseCaseLane): string {
 }
 
 function verify(): { status: number | null; stderr: string } {
-  const result = spawnSync(
-    process.execPath,
-    ["scripts/test-env/verify-use-case-evidence.ts", root],
-    { encoding: "utf8", timeout: 5000 },
-  );
+  const step = stepOf(WORKFLOW, "test", "name", "Verify use-case evidence");
+  const run = `
+    gh() {
+      [[ "$*" == "api repos/example/project/pulls/42 --jq .base.ref" ]] || exit 2
+      echo "$TEST_LIVE_BASE"
+    }
+    ${textAt(step, "run")}
+  `;
+  const result = spawnSync("bash", ["-e", "-c", run], {
+    encoding: "utf8",
+    timeout: 5000,
+  });
   if (result.error !== undefined) {
     throw result.error;
   }
@@ -51,8 +71,14 @@ function reportPassingLane(lane: UseCaseLane): void {
 }
 
 beforeEach(() => {
-  vi.stubEnv("PB_QUARANTINE", "");
+  vi.stubEnv("PB_QUARANTINE", "ci");
+  vi.stubEnv("GITHUB_EVENT_NAME", "pull_request");
+  vi.stubEnv("GITHUB_BASE_REF", "main");
   root = mkdtempSync(join(tmpdir(), "buddy-use-case-evidence-"));
+  vi.stubEnv("GITHUB_REPOSITORY", "example/project");
+  vi.stubEnv("PR_NUMBER", "42");
+  vi.stubEnv("TEST_LIVE_BASE", "main");
+  vi.stubEnv("RUNNER_TEMP", root);
   reportPassingLane("repository");
   reportPassingLane("browser");
   reportPassingLane("server");
@@ -81,19 +107,30 @@ test("rejects missing evidence even when the other lanes pass", () => {
 
 test.each([
   "{",
-  JSON.stringify({ lane: "repository", evidence: [] }),
+  JSON.stringify({ lane: "repository", mode: "skippped", evidence: [] }),
   JSON.stringify({
     lane: "repository",
+    mode: "run",
     evidence: [
       { titles: ["use_case_reply_order"], at: "test/example", passed: "true" },
     ],
   }),
-])("rejects malformed or empty evidence %s", (input) => {
+])("rejects malformed evidence %s", (input) => {
   writeFileSync(artifact("repository"), input);
   const { status, stderr } = verify();
   expect(status).toBe(1);
   expect(stderr).toContain(
     "Cannot verify use-case evidence for test:repository",
+  );
+});
+
+test("rejects skip-mode evidence after a pull request is retargeted to main", () => {
+  vi.stubEnv("GITHUB_BASE_REF", "integration");
+  reportPassingLane("repository");
+  const { status, stderr } = verify();
+  expect(status).toBe(1);
+  expect(stderr).toContain(
+    "Quarantine mode was skip, expected run for a pull request into main",
   );
 });
 
@@ -109,6 +146,7 @@ test("rejects evidence with no passing result for a lane's primary use case", ()
     artifact("repository"),
     JSON.stringify({
       lane: "repository",
+      mode: "run",
       evidence: [
         { titles: ["use_case_reply_order"], at: "test/example", passed: false },
       ],
@@ -126,6 +164,7 @@ test("rejects system evidence for a test without a use-case title", () => {
     artifact("system"),
     JSON.stringify({
       lane: "system",
+      mode: "run",
       evidence: [
         ...PRIMARY_USE_CASE_LANES.system.map((slug) => ({
           titles: [slug],
@@ -160,6 +199,21 @@ describe("with use_case_reply_order's test quarantined", () => {
     expect(process.stdout.write).toHaveBeenCalledWith(
       "use_case_reply_order: no passing test in test:repository, since its quarantined tests were skipped (PB_QUARANTINE=skip).\n",
     );
+  });
+
+  test("a nonpassing primary test without the tag prevents an excuse", () => {
+    vi.stubEnv("PB_QUARANTINE", "skip");
+    expect(
+      checkUseCaseEvidence("repository", [
+        ...failing,
+        {
+          titles: ["use_case_reply_order"],
+          at: "test/other",
+          passed: false,
+          skippedAsQuarantined: false,
+        },
+      ]),
+    ).toBe(true);
   });
 
   test("a run of every test, as on a release pull request, still needs it to pass", () => {

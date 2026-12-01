@@ -45,7 +45,7 @@ test("lists each quarantined test with its issue and day", () => {
       },
     ]),
   ).toEqual([
-    "- Quarantined tests: integration's CI skipped these, and this PR's CI runs them. Check that they pass before merging:",
+    "- Quarantined tests: CI skips these on pull requests into integration. This release runs them with the rest of the suite:",
     "  - `test/system/a.spec.ts` > signing out > signs out: #1346, quarantined since 2026-12-01.",
   ]);
 });

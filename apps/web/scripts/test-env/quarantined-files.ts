@@ -48,4 +48,8 @@ function writeQuarantinedFiles(): void {
   appendFileSync(output, `run=true\n${lines.join("\n")}\n`);
 }
 
-writeQuarantinedFiles();
+if (import.meta.main) {
+  writeQuarantinedFiles();
+}
+
+export { writeQuarantinedFiles };

@@ -64,10 +64,13 @@ function* collectCaseEvidence(
       ) {
         titles.push(group.name);
       }
+      const { state } = test.result();
       yield {
         titles,
         at,
-        passed: test.result().state === "passed" && !test.options.fails,
+        passed: state === "passed" && !test.options.fails,
+        skippedAsQuarantined:
+          state === "skipped" && test.tags.includes(QUARANTINE_TAG),
       };
     }
   }

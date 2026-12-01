@@ -8,6 +8,8 @@ import process from "node:process";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { reportQuarantine } from "../../../../scripts/test-env/quarantine.mts";
 
+import { writeQuarantinedFiles } from "../../../../scripts/test-env/quarantined-files.ts";
+
 const FLAKY = "test/component/flaky.test.ts";
 
 vi.mock("../../../quarantine.mts", () => ({
@@ -19,7 +21,7 @@ vi.mock("../../../quarantine.mts", () => ({
       since: "2026-12-01",
     },
     {
-      file: "test/system/flaky.spec.ts",
+      file: "test/system/flaky.[sign-in]+.spec.ts",
       test: "use_case_sign_out",
       issue: 1350,
       since: "2026-12-02",
@@ -29,6 +31,7 @@ vi.mock("../../../quarantine.mts", () => ({
 
 let directory: string;
 let summary: string;
+let output: string;
 let logged: string[];
 
 function report(
@@ -49,6 +52,10 @@ function report(
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), "buddy-quarantine-report-"));
   summary = join(directory, "summary.md");
+  output = join(directory, "output");
+  vi.stubEnv("GITHUB_OUTPUT", output);
+  vi.stubEnv("GITHUB_BASE_REF", "");
+  vi.stubEnv("GITHUB_REF_NAME", "");
   vi.stubEnv("GITHUB_STEP_SUMMARY", summary);
   logged = [];
   vi.spyOn(process.stdout, "write").mockImplementation((text) => {
@@ -65,12 +72,12 @@ afterEach(() => {
 test("a run that skips the quarantined tests names them and their issues", () => {
   report("skip", ["skipped", "skipped"]);
   const expected = [
-    "Quarantine: skip (PB_QUARANTINE=skip). These quarantined tests didn't run; pull requests into main still run them:",
+    "Quarantine: skip (PB_QUARANTINE=skip). These quarantined tests were skipped. In CI, only pull requests into integration skip them:",
     `  ${FLAKY} > group > case %s: skipped. #1346, quarantined since 2026-12-01.`,
   ];
   expect(logged.join("")).toBe(`${expected.join("\n")}\n`);
   expect(readFileSync(summary, "utf8")).toContain(
-    `- ${FLAKY} > group > case %s: skipped. #1346`,
+    `${expected[0]}\n\n- ${FLAKY} > group > case %s: skipped. #1346`,
   );
 });
 
@@ -98,4 +105,29 @@ test("a run with no quarantined test logs its mode and leaves the summary alone"
     "Quarantine: skip (PB_QUARANTINE=skip). No test of this run is quarantined.\n",
   );
   expect(() => readFileSync(summary, "utf8")).toThrow("ENOENT");
+});
+
+test("lists each lane's files, with literal Playwright path patterns", () => {
+  vi.stubEnv("PB_QUARANTINE", "ci");
+  vi.stubEnv("GITHUB_EVENT_NAME", "pull_request");
+  vi.stubEnv("GITHUB_BASE_REF", "integration");
+  writeQuarantinedFiles();
+  const systemPattern = "test/system/flaky\\.\\[sign-in\\]\\+\\.spec\\.ts";
+  expect(readFileSync(output, "utf8")).toBe(
+    `run=true\nrepository=${FLAKY}\nbrowser=\nserver=\nsystem=${systemPattern}\n`,
+  );
+});
+
+test.each([
+  ["ci", "pull_request", "main", ""],
+  ["ci", "push", "", "integration"],
+  ["run", "pull_request", "integration", ""],
+  ["only", "pull_request", "integration", ""],
+])("writes no output in %s mode on %s %s%s", (mode, event, base, ref) => {
+  vi.stubEnv("PB_QUARANTINE", mode);
+  vi.stubEnv("GITHUB_EVENT_NAME", event);
+  vi.stubEnv("GITHUB_BASE_REF", base);
+  vi.stubEnv("GITHUB_REF_NAME", ref);
+  writeQuarantinedFiles();
+  expect(() => readFileSync(output, "utf8")).toThrow("ENOENT");
 });

@@ -126,10 +126,20 @@ describe("the CI workflow's quarantine", () => {
     expect(textAt(WORKFLOW, "env", "PB_QUARANTINE")).toBe("ci");
   });
 
+  test("starts a new run when a pull request is retargeted", () => {
+    expect(at(WORKFLOW, "on", "pull_request", "types")).toEqual([
+      "opened",
+      "synchronize",
+      "reopened",
+      "edited",
+    ]);
+  });
+
   test("checks the quarantined tests' issues with a token that only reads", () => {
     expect(at(WORKFLOW, "jobs", "test", "permissions")).toEqual({
       contents: "read",
       issues: "read",
+      "pull-requests": "read",
     });
     const step = stepOf(
       WORKFLOW,

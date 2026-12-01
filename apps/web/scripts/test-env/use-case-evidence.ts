@@ -14,6 +14,8 @@ interface UseCaseEvidence {
   readonly titles: readonly string[];
   readonly at: string;
   readonly passed: boolean;
+  // A group observation has no test outcome.
+  readonly skippedAsQuarantined?: boolean;
 }
 
 const KNOWN_SLUGS = new Set<string>(
@@ -29,7 +31,13 @@ function caseCoverageProblems(
 ): { problems: readonly string[]; skipped: readonly string[] } {
   const passed = new Set<string>();
   const problems = new Set<string>();
-  for (const { titles, at, passed: testPassed } of tests) {
+  const unquarantined = new Set<string>();
+  for (const {
+    titles,
+    at,
+    passed: testPassed,
+    skippedAsQuarantined,
+  } of tests) {
     const slugs = titles.filter((title) => SLUG_TITLE.test(title));
     if (lane === "system" && slugs.length === 0) {
       problems.add(`${at}: system test needs a use-case title or group`);
@@ -37,6 +45,9 @@ function caseCoverageProblems(
     for (const slug of slugs) {
       if (!KNOWN_SLUGS.has(slug)) {
         problems.add(`${at}: unknown use case ${slug}`);
+      }
+      if (skippedAsQuarantined === false) {
+        unquarantined.add(slug);
       }
       if (testPassed) {
         passed.add(slug);
@@ -47,7 +58,7 @@ function caseCoverageProblems(
   for (const slug of PRIMARY_USE_CASE_LANES[lane]) {
     if (passed.has(slug)) {
       // Covered.
-    } else if (excused.has(slug)) {
+    } else if (excused.has(slug) && !unquarantined.has(slug)) {
       skipped.push(slug);
     } else {
       problems.add(`${slug}: no passing test in test:${lane}`);
@@ -62,8 +73,8 @@ function caseCoverageProblems(
 function reportUseCaseProblems(
   lane: UseCaseLane,
   tests: Iterable<UseCaseEvidence>,
+  { mode, reason }: ReturnType<typeof quarantineChoice> = quarantineChoice(),
 ): boolean {
-  const { mode, reason } = quarantineChoice();
   if (mode === "only") {
     process.stdout.write(
       `Use-case check skipped: the run has only the quarantined tests (${reason}).\n`,
@@ -100,10 +111,10 @@ function checkUseCaseEvidence(
   // Keep only the fields the gate uses. Unlabelled system tests still need
   // an observation so the verifier can report missing use-case titles.
   const evidence: UseCaseEvidence[] = [];
-  for (const { titles, at, passed } of tests) {
+  for (const { titles, ...observation } of tests) {
     const slugs = titles.filter((title) => SLUG_TITLE.test(title));
     if (slugs.length > 0 || lane === "system") {
-      evidence.push({ titles: slugs, at, passed });
+      evidence.push({ ...observation, titles: slugs });
     }
   }
   if (reportUseCaseProblems(lane, evidence)) {
@@ -112,7 +123,7 @@ function checkUseCaseEvidence(
   mkdirSync(directory, { recursive: true });
   writeFileSync(
     join(directory, "evidence.json"),
-    JSON.stringify({ lane, evidence }),
+    JSON.stringify({ lane, mode: quarantineChoice().mode, evidence }),
   );
   return false;
 }

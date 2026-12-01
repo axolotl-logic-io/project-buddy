@@ -1,6 +1,6 @@
 // The quarantine: the flaky tests that CI skips on pull requests into
-// integration and on pushes to it, until their flake is fixed. Release pull
-// requests into main still run them. Each entry names a test, or a group,
+// integration until their flake is fixed. Pushes and other pull requests
+// run them. Each entry names a test, or a group,
 // that carries the runner's quarantine tag: `tags: ["quarantined"]` in
 // Vitest or `tag: "@quarantined"` in Playwright. A tagged group quarantines
 // every test in it, and a tagged `test.each` every case.
