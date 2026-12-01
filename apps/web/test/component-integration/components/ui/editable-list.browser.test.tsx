@@ -18,6 +18,41 @@ const EDITOR: EditorOptions = {
   validate: (text: string): { text: string } => ({ text }),
 };
 
+test("a failed edit says the text could not be saved and keeps the draft", {
+  tags: ["feedback-recovery"],
+}, async () => {
+  function failSave(): Promise<boolean> {
+    return Promise.reject(new Error("Save failed"));
+  }
+
+  await render(
+    <EditableListScope>
+      <EditableList label="Ideas">
+        <EditableListRow
+          id={crypto.randomUUID()}
+          text="Ink"
+          editor={EDITOR}
+          editLabel="Edit ink"
+          actionsLabel="Ink actions"
+          disabled={false}
+          onSave={failSave}
+        >
+          {null}
+        </EditableListRow>
+      </EditableList>
+    </EditableListScope>,
+  );
+  await page.getByRole("button", { name: "Edit ink “Ink”" }).click();
+  const field = page.getByRole("textbox", { name: "Text" });
+  await field.fill("Try ink");
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent("The text couldn’t be saved. Try again.");
+  await expect.element(field).toHaveValue("Try ink");
+});
+
 test("a second click-away save waits for the first and leaves focus outside", {
   tags: ["keyboard-focus"],
 }, async () => {
