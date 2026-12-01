@@ -12,6 +12,7 @@ import { FINDER_COPY } from "@/ui/copy/finder.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
@@ -25,7 +26,7 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
 import { testData as dataOf } from "../support/test-database/data-test-kit.ts";
-import { waitForHydrated } from "./page-helpers.ts";
+import { settled, waitForHydrated } from "./page-helpers.ts";
 
 // Tab names, which end in their counts, and addresses the tests wait for.
 const COMPLETED_TAB = /^Completed/u;
@@ -401,6 +402,11 @@ test.describe("use_case_sign_out", () => {
     // browser on to sign in.
     await page.goBack();
     await expect(page).toHaveURL(SIGN_IN_PAGE);
+    await expect(page).toHaveTitle(LOGIN_COPY.title);
+    await expect(
+      page.getByRole("button", { name: LOGIN_COPY.send, exact: true }),
+    ).toBeVisible();
+    await settled(page);
     await page.goBack();
 
     await expect(page.getByText(quest.name)).toHaveCount(0);
