@@ -56,10 +56,10 @@ async function settled(
   if (readiness.destination !== undefined) {
     await readiness.destination.waitFor({ state: "visible" });
   }
+  await page.evaluate(settle, {});
   if (readiness.title !== undefined) {
     await waitForTitle(page, readiness.title);
   }
-  await page.evaluate(settle, {});
 }
 
 async function act(
