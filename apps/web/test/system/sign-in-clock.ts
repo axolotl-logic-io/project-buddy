@@ -4,19 +4,18 @@
 // The rate limits' windows end through endRateLimitWindowsFor in
 // src/accounts/rate-limits.ts, which these use too.
 
-import { eq, type SQL, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client.ts";
 import { signInLinks } from "@/db/tables/users.ts";
 import type { UserId } from "@/ids.ts";
 
-// Longer ago than a link's lifetime.
-const LONG_AGO: SQL = sql`now() - interval '1 day'`;
+import { testDatabaseTime } from "../support/test-database/clock-test-kit.ts";
 
 // Every sign-in link of the user's expires, as 30 minutes after sending.
 async function expireSignInLinksOf(userId: UserId): Promise<void> {
   await getDb()
     .update(signInLinks)
-    .set({ expiresAt: LONG_AGO })
+    .set({ expiresAt: await testDatabaseTime(-1) })
     .where(eq(signInLinks.userId, userId));
 }
 

@@ -37,6 +37,7 @@ import {
   STREAK_TABLE_PERIODS,
 } from "@/streaks/streaks.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { checkOffAt } from "./check-off-test-kit.ts";
@@ -403,14 +404,15 @@ describe("use_case_home_streaks", () => {
     // A quest without a recurring task has no streaks to show.
     await testData(owner).quest("Errands");
 
-    const [read] = await readStreakQuests(member.id);
-    expect(await readStreakQuests(owner.id)).toEqual([read]);
+    const now = await testDatabaseTime();
+    const [read] = await readStreakQuests(member.id, now);
+    expect(await readStreakQuests(owner.id, now)).toEqual([read]);
     expect(read).toEqual({
       quest: { id: quest.id, name: "Morning" },
       history: expect.objectContaining({ timeZone: "UTC" }),
       tasks: [expect.objectContaining({ id: stretch.id, listId: tasks.id })],
     });
-    expect(await readStreakQuests(stranger.id)).toEqual([]);
+    expect(await readStreakQuests(stranger.id, now)).toEqual([]);
   });
 
   test("marking an earlier date adds or takes back that day's check-off", async () => {

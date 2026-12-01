@@ -15,6 +15,8 @@ import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 
+const DAYS_UNTIL_DEADLINE = 7;
+
 test("use_case_quick_add", async () => {
   const owner = await testUser();
   await createQuest(owner.id, QUEST_NAME.parse("Pottery"));
@@ -181,7 +183,7 @@ test("use_case_quick_add: a date in a Dates list keeps the day chosen, or today"
     throw new Error("The quest was not offered");
   }
   const { today } = offered;
-  const deadline = addDays(today, 7);
+  const deadline = addDays(today, DAYS_UNTIL_DEADLINE);
   const target = { questId: quest.id, listId: deadlines.id };
 
   expect(

@@ -8,7 +8,7 @@
 // check-offs, and a completed quest does no damage. A check-off expires the
 // health of everyone in its quest.
 
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
@@ -33,12 +33,15 @@ import { readLists } from "@/lists/list-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { markTaskPeriod } from "@/streaks/streak-store.ts";
-import { addDays } from "@/streaks/streaks.ts";
+import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { checkOffAt } from "../streaks/check-off-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+
+const TASK_AGE_DAYS = 20;
 
 interface Morning {
   readonly owner: User;
@@ -50,10 +53,11 @@ interface Morning {
 
 // The user's health began at the start of the day before yesterday.
 async function healthFromTwoDaysAgo(user: User): Promise<void> {
+  const twoDaysAgo = await testDatabaseTime(-2);
   await getDb()
     .update(users)
     .set({
-      healthSince: sql`date_trunc('day', now() at time zone 'UTC') at time zone 'UTC' - interval '2 days'`,
+      healthSince: startOfDate(localDate(twoDaysAgo, "UTC"), "UTC"),
     })
     .where(eq(users.id, user.id));
 }
@@ -82,7 +86,7 @@ async function morning(): Promise<Morning> {
   );
   await getDb()
     .update(listItems)
-    .set({ createdAt: sql`${listItems.createdAt} - interval '20 days'` })
+    .set({ createdAt: await testDatabaseTime(-TASK_AGE_DAYS) })
     .where(eq(listItems.questId, quest.id));
   await healthFromTwoDaysAgo(owner);
   return { owner, quest, tasksList: tasks.id, stretch, floss };
@@ -125,18 +129,18 @@ function check(
 // Streaks, at the fixed instant NOW.
 async function markFloss(
   { owner, quest, floss }: Morning,
-  localDate: string,
+  day: string,
   done: boolean,
   by: User = owner,
 ): Promise<void> {
   const marked = await markTaskPeriod(
     by.id,
     quest.id,
-    { localDate, number: floss.taskNumber ?? 0, done },
+    { localDate: day, number: floss.taskNumber ?? 0, done },
     NOW,
   );
   if (!marked) {
-    throw new Error(`Floss was not marked for ${localDate}`);
+    throw new Error(`Floss was not marked for ${day}`);
   }
 }
 

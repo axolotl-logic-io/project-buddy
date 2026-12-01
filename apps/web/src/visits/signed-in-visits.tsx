@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { type Clock, systemNow } from "@/clock.ts";
 import type { UserId } from "@/ids.ts";
 import { noteAddedDay } from "@/visits/added-days.ts";
 import { reportVisit } from "@/visits/visit-report.ts";
@@ -14,7 +15,13 @@ import { reportVisit } from "@/visits/visit-report.ts";
 // The report leaves the page free to hydrate while it waits. A date a
 // report adds is noted for the page, so a total on it counts today
 // (added-days.ts); the page is not fetched again.
-function SignedInVisits({ account }: { readonly account: UserId }): null {
+function SignedInVisits({
+  account,
+  clock = systemNow,
+}: {
+  readonly account: UserId;
+  readonly clock?: Clock;
+}): null {
   const pathname = usePathname();
   const reportedRef = useRef<string | undefined>(undefined);
   const pendingRef = useRef(false);
@@ -28,7 +35,7 @@ function SignedInVisits({ account }: { readonly account: UserId }): null {
       return;
     }
     async function report(): Promise<void> {
-      const date = new Date().toISOString().slice(0, 10);
+      const date = clock().toISOString().slice(0, 10);
       if (
         document.visibilityState !== "visible" ||
         pendingRef.current ||
@@ -65,7 +72,7 @@ function SignedInVisits({ account }: { readonly account: UserId }): null {
       window.removeEventListener("focus", visit);
       window.removeEventListener("pageshow", visit);
     };
-  }, [account, pathname]);
+  }, [account, clock, pathname]);
 
   return null;
 }

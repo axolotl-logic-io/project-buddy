@@ -15,6 +15,7 @@ import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { readTaskQuests } from "@/tasks/task-store.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 
@@ -43,11 +44,11 @@ describe("use_case_home_tasks", () => {
     const owner = await testUser();
     const errands = await testData(owner).quest(
       "Errands",
-      new Date("2026-01-01T00:00:00Z"),
+      await testDatabaseTime(-2),
     );
     const garden = await testData(owner).quest(
       "Garden",
-      new Date("2026-02-01T00:00:00Z"),
+      await testDatabaseTime(-1),
     );
     // Added one after the other, so they keep this order in the list.
     const post = await add(owner, errands, 0, "Post the parcel");

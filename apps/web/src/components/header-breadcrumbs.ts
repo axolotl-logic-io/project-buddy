@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import { connection } from "next/server";
 import type { User } from "@/accounts/users-store.ts";
+import { type Clock, systemNow } from "@/clock.ts";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { readRite } from "@/rites/rite-store.ts";
@@ -74,6 +75,7 @@ const UNDER_HOME: ReadonlySet<Breadcrumb> = new Set([
 async function timerLinkBreadcrumbs(
   root: Breadcrumb,
   path: readonly string[],
+  clock: Clock,
 ): Promise<readonly HeaderBreadcrumb[]> {
   if (path.length !== TIMER_LINK_DEPTH) {
     return [];
@@ -88,7 +90,7 @@ async function timerLinkBreadcrumbs(
     schedule.breakMinutes,
   );
   await connection();
-  if (timerPhaseAt(schedule, Date.now()).kind === "not-started") {
+  if (timerPhaseAt(schedule, clock().getTime()).kind === "not-started") {
     return [root, { label }];
   }
   return [root, { label, timer: schedule }];
@@ -98,6 +100,7 @@ async function timerLinkBreadcrumbs(
 // and its links. Any other path has none.
 async function publicBreadcrumbs(
   path: readonly string[],
+  clock: Clock = systemNow,
 ): Promise<readonly HeaderBreadcrumb[]> {
   const [section, id] = path;
   if (section !== "timer") {
@@ -106,7 +109,7 @@ async function publicBreadcrumbs(
   if (id === undefined) {
     return [{ label: TIMER_ROOT.label }];
   }
-  return await timerLinkBreadcrumbs(TIMER_ROOT, path);
+  return await timerLinkBreadcrumbs(TIMER_ROOT, path, clock);
 }
 
 // A signed-in user's trail: Home, then Quests, the Grimoire or the Timer
@@ -120,10 +123,11 @@ async function publicBreadcrumbs(
 async function headerBreadcrumbs(
   user: Pick<User, "id" | "role">,
   path: readonly string[],
+  clock: Clock = systemNow,
 ): Promise<readonly HeaderBreadcrumb[]> {
   const [section = "", id, child] = path;
   if (section === "timer") {
-    const trail = await publicBreadcrumbs(path);
+    const trail = await publicBreadcrumbs(path, clock);
     if (trail.length === 0) {
       return trail;
     }
