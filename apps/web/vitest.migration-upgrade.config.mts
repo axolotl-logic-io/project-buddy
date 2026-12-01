@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { MIGRATION_UPGRADE_TEST_TIMEOUT_MS } from "./test/support/test-timeouts.mts";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -6,6 +7,6 @@ export default defineConfig({
     include: [
       "test/component-integration/scripts/db/migration-upgrade.spec.ts",
     ],
-    testTimeout: 60_000,
+    testTimeout: MIGRATION_UPGRADE_TEST_TIMEOUT_MS,
   },
 });

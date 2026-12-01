@@ -1,10 +1,15 @@
-import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { expect, test } from "vitest";
 import { z } from "zod";
+import { subprocesses } from "../support/subprocess-test-kit.mts";
+import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
 
+const FIXTURE_AND_ASSERTION_BUDGET_MS = 2000;
+const subprocess = subprocesses(
+  REPOSITORY_TEST_TIMEOUT_MS - FIXTURE_AND_ASSERTION_BUDGET_MS,
+);
 const ROOT = resolve(import.meta.dirname, "../../../..");
 const CONFIG_FILES: readonly string[] = [
   ".gitignore",
@@ -63,7 +68,9 @@ function partExamples(
   ];
 }
 
-test("stable verbs lint redirects raw reads and guards the part kits", () => {
+test("stable verbs lint redirects raw reads and guards the part kits", async ({
+  signal,
+}) => {
   const fixture = mkdtempSync(join(tmpdir(), "playwright-lint-"));
   try {
     const app = join(fixture, "apps/web");
@@ -137,9 +144,7 @@ test("stable verbs lint redirects raw reads and guards the part kits", () => {
         examples.map(([source]) => source).join("\n"),
       );
     }
-    // Keep the subprocess deadline below Vitest's five-second test deadline.
-    const subprocessDeadline = 3000;
-    const result = spawnSync(
+    const result = await subprocess.run(
       join(ROOT, "node_modules/.bin/biome"),
       [
         "lint",
@@ -148,11 +153,8 @@ test("stable verbs lint redirects raw reads and guards the part kits", () => {
         "--max-diagnostics=none",
         ...Object.keys(samples),
       ],
-      { cwd: app, encoding: "utf8", timeout: subprocessDeadline },
+      { cwd: app, allowFailure: true, signal },
     );
-    if (result.error !== undefined) {
-      throw result.error;
-    }
     expect(result.status, result.stderr).toBe(1);
     const { diagnostics } = REPORT.parse(JSON.parse(result.stdout));
     const expected = Object.entries(samples).flatMap(([file, examples]) =>
