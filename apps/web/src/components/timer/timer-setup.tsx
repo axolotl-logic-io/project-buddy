@@ -20,8 +20,8 @@ import { TimerFrame } from "@/components/ui/page-frame.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import {
   GLOBAL_START_MS,
+  menuMinutes,
   parseTimerDurations,
-  TIMER_MINUTES,
   TIMER_PATH,
   type TimerDurations,
   type TimerSchedule,
@@ -34,12 +34,14 @@ function currentTimeMs(): number {
   return Date.now();
 }
 
-// The preset lengths, as a duration selector's options.
-const MINUTE_OPTIONS = TIMER_MINUTES.map((minutes) => (
-  <option key={minutes} value={minutes}>
-    {TIMER_COPY.minutes(minutes)}
-  </option>
-));
+// The lengths, as a duration selector's options.
+function minuteOptions(lengths: readonly number[]): JSX.Element[] {
+  return lengths.map((minutes) => (
+    <option key={minutes} value={minutes}>
+      {TIMER_COPY.minutes(minutes)}
+    </option>
+  ));
+}
 
 // A timer link's trail, from the Timer's own: the Timer, then the
 // schedule, with its tools. Who else follows it shows once the server's
@@ -146,14 +148,14 @@ function TimerSettings({
         onChange={changeWork}
         value={durations.workMinutes}
       >
-        {MINUTE_OPTIONS}
+        {minuteOptions(menuMinutes("work", remembered.workMinutes))}
       </SelectField>
       <SelectField
         label={TIMER_COPY.breakLabel}
         onChange={changeBreak}
         value={durations.breakMinutes}
       >
-        {MINUTE_OPTIONS}
+        {minuteOptions(menuMinutes("break", remembered.breakMinutes))}
       </SelectField>
     </div>
   );
