@@ -42,7 +42,7 @@ function fixtureConfig(config: string, server: RunOptions["server"]): string {
   } else if (server !== undefined) {
     webServer = `{
       ...config.webServer.find(({ command }) =>
-        command.startsWith(${JSON.stringify(`bash ${SITE_STARTUP} `)})),
+        command.startsWith(${JSON.stringify(`bash ${SITE_STARTUP}`)})),
       command: ${JSON.stringify(server)},
       wait: { stdout: /server ready/u },
     }`;
