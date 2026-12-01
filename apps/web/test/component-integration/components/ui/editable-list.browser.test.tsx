@@ -21,6 +21,10 @@ const EDITOR: EditorOptions = {
 test("a failed edit says the text could not be saved and keeps the draft", {
   tags: ["feedback-recovery"],
 }, async () => {
+  function failSave(): Promise<boolean> {
+    return Promise.reject(new Error("Save failed"));
+  }
+
   await render(
     <EditableListScope>
       <EditableList label="Ideas">
@@ -31,9 +35,7 @@ test("a failed edit says the text could not be saved and keeps the draft", {
           editLabel="Edit ink"
           actionsLabel="Ink actions"
           disabled={false}
-          onSave={(): Promise<boolean> =>
-            Promise.reject(new Error("Save failed"))
-          }
+          onSave={failSave}
         >
           {null}
         </EditableListRow>
