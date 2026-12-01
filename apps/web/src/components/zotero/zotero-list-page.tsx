@@ -8,6 +8,7 @@ import {
   useActionState,
   useCallback,
   useId,
+  useOptimistic,
   useState,
   useTransition,
 } from "react";
@@ -18,7 +19,12 @@ import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
-import { NO_FILTERS, type ReferenceFilters } from "@/zotero/reference-view.ts";
+import {
+  NO_FILTERS,
+  type ReferenceFilters,
+  splitReferences,
+  withReferenceChange,
+} from "@/zotero/reference-view.ts";
 import {
   connectZoteroAction,
   syncZoteroListAction,
@@ -228,6 +234,11 @@ function ZoteroListPage({
     [],
   );
   const { list } = zotero;
+  const [references, showChange] = useOptimistic(
+    zotero.references,
+    withReferenceChange,
+  );
+  const { open } = splitReferences(references);
   let checkmarks: "markable" | "shown" | "hidden" = "hidden";
   if (zotero.markable) {
     checkmarks = "markable";
@@ -257,7 +268,7 @@ function ZoteroListPage({
             <h2 className="quest-focus-title">{list.name}</h2>
             <span className="list-section-size">
               <span aria-hidden={true} className="list-section-dot" />{" "}
-              {COPY.count(zotero.references.length)}
+              {COPY.count(open.length)}
             </span>
           </div>
           {owner === true && (
@@ -312,7 +323,8 @@ function ZoteroListPage({
         questId={questId}
         listId={list.id}
         label={list.name}
-        references={zotero.references}
+        references={references}
+        showChange={showChange}
         checkmarks={checkmarks}
         notesOpen={zotero.unavailable === undefined}
         search={search}
