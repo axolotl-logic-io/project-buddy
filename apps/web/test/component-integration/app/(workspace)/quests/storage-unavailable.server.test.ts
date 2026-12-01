@@ -7,7 +7,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import QuestsPage from "@/app/(stream)/(site)/(workspace)/quests/(list)/page.tsx";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
+import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { startQuestAction } from "@/app/(stream)/(site)/(workspace)/quests/actions.ts";
 import { spyOnErrorLog } from "../../../errors/error-log-spy.ts";
 import { signIn } from "../../../test-database/session-test-kit.ts";
@@ -48,7 +48,7 @@ describe("use_case_storage_unavailable", () => {
         }),
       ).rejects.toMatchObject(UNREACHABLE),
       expect(
-        QuestPage({
+        QuestContent({
           params: Promise.resolve({ questId: crypto.randomUUID() }),
           searchParams: Promise.resolve({}),
         }),

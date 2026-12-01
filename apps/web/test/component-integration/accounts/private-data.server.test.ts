@@ -29,7 +29,7 @@ import {
 } from "@/accounts/owner-scope.ts";
 import type { User } from "@/accounts/users-store.ts";
 import QuestsPage from "@/app/(stream)/(site)/(workspace)/quests/(list)/page.tsx";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
+import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { getDb } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
@@ -113,7 +113,7 @@ function pageArgs<Params>(params: Params): PageArgs<Params> {
 
 // The signed-in user's page of the quest, as HTML.
 async function questPageHtml(questId: string): Promise<string> {
-  return renderToStaticMarkup(await QuestPage(pageArgs({ questId })));
+  return renderToStaticMarkup(await QuestContent(pageArgs({ questId })));
 }
 
 // The signed-in user's Quests page, as HTML.

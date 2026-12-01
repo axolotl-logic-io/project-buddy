@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
+import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { Markdown } from "@/components/markdown.tsx";
 import type { getQuest, listQuests } from "@/quests/store.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
@@ -55,7 +55,7 @@ async function renderQuest(name: string): Promise<void> {
   stores.quests.getQuest.mockResolvedValue({ ...FOX_QUEST, name });
   stores.quests.listQuests.mockResolvedValue([{ ...FOX_QUEST, name }]);
   const params = Promise.resolve({ questId: FOX_QUEST.id });
-  const content = await QuestPage({
+  const content = await QuestContent({
     params,
     searchParams: Promise.resolve({}),
   });
