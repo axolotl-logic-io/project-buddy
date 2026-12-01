@@ -112,11 +112,8 @@ function contains(
     }
   }
   return (
-    ts.forEachChild(node, (child) => {
-      if (contains(child, checker, match, seen)) {
-        return true;
-      }
-    }) === true
+    ts.forEachChild(node, (child) => contains(child, checker, match, seen)) ===
+    true
   );
 }
 
