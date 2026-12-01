@@ -28,7 +28,7 @@ env:
 jobs:
   browser-stress:
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -71,7 +71,7 @@ jobs:
           key: ${{ steps.playwright-cache.outputs.packages }}
 
       - name: Install Playwright system packages
-        timeout-minutes: 5
+        timeout-minutes: 27
         run: bash .github/scripts/playwright-system-packages.sh
 
       - name: Save Playwright system packages

@@ -42,7 +42,10 @@ const BROWSER_SUITE =
 const COMBINED_TEST_TASK =
   /(?:test:e2e\b|^\s*mise\s+run\s+["']?(?:\/\/apps\/(?:web|\.\.\.):)?test(?:["']|\s|$))/mu;
 const QUARANTINE_LANES = ["repository", "browser", "server", "system"];
-const MAX_INSTALL_MINUTES = 6;
+const MAX_BROWSER_INSTALL_MINUTES = 6;
+// Allow a 25-minute cold apt install and time for its cleanup.
+const MIN_PACKAGE_STEP_MINUTES = 26;
+const MAX_PACKAGE_STEP_MINUTES = 30;
 const EVIDENCE_JOBS = [
   "test-fast",
   "test-server",
@@ -295,13 +298,13 @@ describe("CI resilience", () => {
   });
 
   test.each([
-    { workflow: WORKFLOW, job: "test-browser" },
-    { workflow: WORKFLOW, job: "test-system" },
-    { workflow: WORKFLOW, job: "test-quarantined" },
-    { workflow: STRESS, job: "browser-stress" },
+    { workflow: WORKFLOW, job: "test-browser", minutesForRestOfJob: 30 },
+    { workflow: WORKFLOW, job: "test-system", minutesForRestOfJob: 30 },
+    { workflow: WORKFLOW, job: "test-quarantined", minutesForRestOfJob: 50 },
+    { workflow: STRESS, job: "browser-stress", minutesForRestOfJob: 60 },
   ])(
     "$job caches both Playwright downloads and bounds their installs",
-    ({ workflow, job }) => {
+    ({ workflow, job, minutesForRestOfJob }) => {
       const browsers = stepOf(
         workflow,
         job,
@@ -333,11 +336,18 @@ describe("CI resilience", () => {
         "name",
         "Install Playwright system packages",
       );
-      for (const step of [installBrowsers, installPackages]) {
-        const limit = Number(textAt(step, "timeout-minutes"));
-        expect(limit).toBeGreaterThan(0);
-        expect(limit).toBeLessThanOrEqual(MAX_INSTALL_MINUTES);
-      }
+      const browserMinutes = Number(textAt(installBrowsers, "timeout-minutes"));
+      expect(browserMinutes).toBeGreaterThan(0);
+      expect(browserMinutes).toBeLessThanOrEqual(MAX_BROWSER_INSTALL_MINUTES);
+      const packageMinutes = Number(textAt(installPackages, "timeout-minutes"));
+      expect(packageMinutes).toBeGreaterThanOrEqual(MIN_PACKAGE_STEP_MINUTES);
+      expect(packageMinutes).toBeLessThanOrEqual(MAX_PACKAGE_STEP_MINUTES);
+      const jobMinutes = Number(
+        textAt(workflow, "jobs", job, "timeout-minutes"),
+      );
+      expect(
+        jobMinutes - browserMinutes - packageMinutes,
+      ).toBeGreaterThanOrEqual(minutesForRestOfJob);
     },
   );
 

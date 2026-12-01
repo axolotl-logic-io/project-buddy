@@ -195,7 +195,7 @@ jobs:
 
   test-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -243,7 +243,7 @@ jobs:
           key: ${{ steps.playwright-cache.outputs.packages }}
 
       - name: Install Playwright system packages
-        timeout-minutes: 5
+        timeout-minutes: 27
         run: bash .github/scripts/playwright-system-packages.sh
 
       - name: Save Playwright system packages
@@ -291,7 +291,7 @@ jobs:
 
   test-system:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -339,7 +339,7 @@ jobs:
           key: ${{ steps.playwright-cache.outputs.packages }}
 
       - name: Install Playwright system packages
-        timeout-minutes: 5
+        timeout-minutes: 27
         run: bash .github/scripts/playwright-system-packages.sh
 
       - name: Save Playwright system packages
@@ -487,7 +487,7 @@ jobs:
         lane: [repository, browser, server, system]
     continue-on-error: true
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 85
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -546,7 +546,7 @@ jobs:
 
       - name: Install Playwright system packages
         if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != ''
-        timeout-minutes: 5
+        timeout-minutes: 27
         run: bash .github/scripts/playwright-system-packages.sh
 
       - name: Save Playwright system packages

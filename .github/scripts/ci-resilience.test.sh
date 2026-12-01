@@ -57,7 +57,13 @@ FAKE
 cat > bin/timeout <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
-shift 3
+# Advance virtual time in the downloader so this test never waits on a clock.
+case "$2" in
+  *s) export INSTALL_BUDGET_SECONDS="${2%s}" ;;
+  *m) export INSTALL_BUDGET_SECONDS=$((${2%m} * 60)) ;;
+  *) exit 93 ;;
+esac
+shift 3 # Skip the timeout arguments and Node to run the shell fixture.
 exec "$@"
 FAKE
 
@@ -80,7 +86,13 @@ cat > node_modules/.bin/playwright <<'FAKE'
 set -euo pipefail
 [ "$*" = 'install-deps chromium webkit' ]
 echo install >> "$FIXTURES/apt-attempts"
-if [ "$(wc -l < "$FIXTURES/apt-attempts")" -eq 1 ]; then exit 100; fi
+if [[ "${FAIL_APT_INSTALL:-}" == 1 ]]; then exit 100; fi
+elapsed=0
+for ((package = 1; package <= 120; package++)); do
+  elapsed=$((elapsed + 10))
+  if ((elapsed >= INSTALL_BUDGET_SECONDS)); then exit 124; fi
+  echo "Get:$package"
+done
 archives="$(sed -n 's/^Dir::Cache::archives "\(.*\)";$/\1/p' "$FIXTURES/apt.conf")"
 printf 'package archive' > "$archives/browser-package.deb"
 FAKE
@@ -113,15 +125,25 @@ ISSUES='[{"number":9,"title":"npm audit found vulnerable dependencies elsewhere"
   bash "$here/dependency-audit.sh" report
 grep -q '^issue edit 12 ' issue-command || fail "update the exact open issue"
 
-bash "$here/playwright-system-packages.sh" > cold.log
-grep -qF 'Retrying once.' cold.log || fail "a failed apt install should log one retry"
-[ "$(wc -l < apt-attempts)" -eq 2 ] || fail "retry the apt install once"
+bash "$here/playwright-system-packages.sh" > cold.log || fail "let a progressing 20-minute install finish"
+grep -qxF 'Get:120' cold.log || fail "fetch the last package"
+[ "$(wc -l < apt-attempts)" -eq 1 ] || fail "finish the slow install on the first attempt"
+grep -qxF 'Acquire::http::Timeout "20";' apt.conf || fail "bound idle HTTP connections"
+grep -qxF 'Acquire::https::Timeout "20";' apt.conf || fail "bound idle HTTPS connections"
+grep -qE '^Acquire::Retries "[1-9][0-9]*";$' apt.conf || fail "let apt retry failed downloads"
 bash "$here/playwright-system-packages.sh" > warm.log
-[ "$(wc -l < apt-attempts)" -eq 2 ] || fail "a hit should never run install-deps"
+[ "$(wc -l < apt-attempts)" -eq 1 ] || fail "a hit should never run install-deps"
 grep -qxF 'Dir::Etc::sourcelist=/dev/null' apt-args || fail "disable the remote package list"
 grep -qxF 'Dir::Etc::sourceparts=-' apt-args || fail "disable remote package sources"
 grep -qxF "$RUNNER_TEMP/playwright-debs/browser-package.deb" apt-args || fail "install the cached archive"
 grep -qF 'Installed Playwright system packages from cache (1 archives).' warm.log || fail "log the offline install"
+
+mkdir failed-install
+if FAIL_APT_INSTALL=1 RUNNER_TEMP="$work/failed-install" bash "$here/playwright-system-packages.sh"; then
+  fail "report an apt failure after it exhausts its own retries"
+fi
+[ "$(wc -l < apt-attempts)" -eq 2 ] || fail "do not restart the entire install after apt fails"
+[ ! -e "$work/failed-install/playwright-debs/complete" ] || fail "never cache a failed install"
 
 browser_file='test/components/[questId]/example.browser.test.tsx'
 touch "apps/web/$browser_file" apps/web/test/system/example.spec.ts
