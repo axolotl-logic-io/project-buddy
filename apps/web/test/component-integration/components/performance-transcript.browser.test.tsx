@@ -1,5 +1,3 @@
-import { codeColors } from "../../support/parts/highlighting/browser.ts";
-
 // "use_case_read_formatted_reply" in use-cases/performances.md, in Chromium
 // and WebKit: a saved performance whose reply has a heading, emphasis,
 // lists, a table, a manual link and a Python block, after a message the
@@ -21,6 +19,7 @@ import { render } from "vitest-browser-react";
 import { PERFORMANCE_ID } from "@/ids.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
+import { codeColors } from "../../support/parts/highlighting/browser.ts";
 import {
   boxOfNow,
   LAPTOP_VIEWPORT,

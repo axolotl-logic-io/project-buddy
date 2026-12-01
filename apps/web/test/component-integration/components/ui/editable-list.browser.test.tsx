@@ -10,6 +10,8 @@ import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
 import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { named } from "../../../support/stable/named.ts";
 
+const CLAY_ACTIONS = "Clay actions";
+
 const EDITOR: EditorOptions = {
   label: "Text",
   save: "Save",
@@ -85,7 +87,7 @@ test("a second click-away save waits for the first and leaves focus outside", {
           text="Clay"
           editor={EDITOR}
           editLabel="Edit clay"
-          actionsLabel="Clay actions"
+          actionsLabel={CLAY_ACTIONS}
           disabled={false}
           onSave={saveSecond}
         >
@@ -102,7 +104,10 @@ test("a second click-away save waits for the first and leaves focus outside", {
   await page
     .getByRole(...named("button", EDITABLE_LIST_COPY.edit("Edit clay", "Clay")))
     .click();
-  await page.getByRole(...named("textbox", EDITOR.label)).fill("Try clay");
+  const clay = page.getByRole("listitem").filter({
+    has: page.getByRole(...named("button", CLAY_ACTIONS)),
+  });
+  await clay.getByRole(...named("textbox", EDITOR.label)).fill("Try clay");
   const outside = page.getByRole(...named("textbox", "Outside the list"));
   await outside.click();
 

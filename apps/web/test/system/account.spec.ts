@@ -1,5 +1,3 @@
-import { serverSignOut } from "../support/parts/account/playwright.ts";
-
 // use-cases/accounts.md: signing out of one browser or of every one, from
 // Settings. Another browser is one from newDevice, which shares
 // nothing with the test's. The page's usage and name are server and
@@ -10,6 +8,7 @@ import type { User } from "@/accounts/users-store.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
+import { serverSignOut } from "../support/parts/account/playwright.ts";
 import { type NewDevice, test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";

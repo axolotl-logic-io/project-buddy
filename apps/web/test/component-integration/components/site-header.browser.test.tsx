@@ -1,7 +1,3 @@
-import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
-import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
-import { trailContent } from "../../support/parts/header/browser.ts";
-
 // The pinned page header and its site panel in Chromium and WebKit.
 
 import type { JSX } from "react";
@@ -28,12 +24,15 @@ import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
+import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
+import { trailContent } from "../../support/parts/header/browser.ts";
 import {
   closeButton,
   closePanel,

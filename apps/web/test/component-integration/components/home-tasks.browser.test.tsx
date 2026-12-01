@@ -148,12 +148,13 @@ describe("use_case_home_tasks", () => {
       .element(page.getByRole(...named("checkbox", POST)))
       .not.toBeChecked();
     // Back where it was: first, above the bank.
+    const tasks = page.getByRole(...named("region", HOME_COPY.tasksHeading));
     await expect
       .poll(() =>
-        page
-          .getByRole("checkbox")
+        tasks
+          .getByRole("listitem")
           .elements()
-          .map((item) => item.getAttribute("aria-label")),
+          .map((item) => item.textContent),
       )
       .toEqual([POST, BANK]);
     await expect

@@ -1,4 +1,3 @@
-import { controlInSlot } from "../../support/parts/quest-panel/browser.ts";
 // A quest page's header and its content stream in boundaries of their own,
 // and the browser hydrates each when its part arrives, in either order.
 // The quest panel's Open control moves into the header, but only once the
@@ -10,7 +9,10 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
-import { questPanel } from "../../support/parts/quest-panel/browser.ts";
+import {
+  controlInSlot,
+  questPanel,
+} from "../../support/parts/quest-panel/browser.ts";
 import { QuestPage } from "./quest-side-panel-hydration-test-kit.tsx";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));

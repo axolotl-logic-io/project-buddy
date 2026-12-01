@@ -1,3 +1,4 @@
+import { swatchLabel } from "../appearance/browser.ts";
 // For the site panel's browser tests: the panel the way the user meets it
 // (open it, choose a theme or a mode, close it), and the choice the page
 // has applied. On a wide screen, such as the tests' own laptop, the panel
@@ -88,10 +89,7 @@ function choice(group: string, name: string): Locator {
 // label, as the user does: a mode's radio button is hidden under it.
 async function choose(group: string, name: string): Promise<void> {
   const radio = choice(group, name);
-  const label = radio.element().closest("label");
-  if (label === null) {
-    throw new Error(`${name} has no label to click`);
-  }
+  const label = swatchLabel(radio.element());
   await click(label);
   await checked(radio);
 }

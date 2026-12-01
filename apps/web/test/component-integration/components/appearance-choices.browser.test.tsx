@@ -1,9 +1,3 @@
-import {
-  isDecorativeSwatch,
-  swatchLabel,
-  swatchMaterial,
-} from "../../support/parts/appearance/browser.ts";
-
 // Choosing an appearance applies it immediately in Chromium and WebKit.
 
 import {
@@ -31,6 +25,11 @@ import {
 } from "@/themes/themes.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
+import {
+  isDecorativeSwatch,
+  swatchLabel,
+  swatchMaterial,
+} from "../../support/parts/appearance/browser.ts";
 import {
   appliedChoice,
   choice,

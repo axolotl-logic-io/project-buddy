@@ -23,7 +23,6 @@ import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
 const QUEST = "Life";
-const REORDER_HANDLE = /^Reorder/u;
 const TASKS: List = {
   id: LIST_ID.parse(crypto.randomUUID()),
   position: 0,
@@ -179,9 +178,7 @@ describe("use_case_quest_lists", () => {
     const handle = page.getByRole(
       ...named("button", REORDER_COPY.reorder(PASSPORT)),
     );
-    const handles = page
-      .getByRole(...named("list", TASKS.name))
-      .getByRole(...named("button", REORDER_HANDLE));
+    const tasks = page.getByRole(...named("list", TASKS.name));
     await row(PASSPORT).getByRole("checkbox").element().focus();
     await tabForward();
     await tabForward();
@@ -204,9 +201,20 @@ describe("use_case_quest_lists", () => {
     await expect.element(announcement).toBeInTheDocument();
     await expect
       .poll(() =>
-        handles.elements().map((item) => item.getAttribute("aria-label")),
+        tasks
+          .getByRole("listitem")
+          .elements()
+          .map((item) => item.textContent),
       )
-      .toEqual(ordered.map(({ text }) => REORDER_COPY.reorder(text)));
+      .toEqual([
+        expect.stringContaining(DENTIST),
+        expect.stringContaining(PASSPORT),
+      ]);
+    await expect
+      .element(
+        tasks.getByRole(...named("button", REORDER_COPY.reorder(DENTIST))),
+      )
+      .toBeVisible();
     await expect.element(handle).toHaveFocus();
   });
 

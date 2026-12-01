@@ -1,11 +1,11 @@
-import { SITE_COPY } from "@/ui/copy/site.ts";
-import { newListKindName } from "../support/parts/new-list/names.ts";
 // An action's outcome shows before the server replies, in the built site,
 // where only the real App Router and server show when each reply lands.
 // Each test holds the reply until it has checked the page in between.
 
 import { expect, type Page, type Request } from "@playwright/test";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { NEW_QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
+import { SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -101,7 +101,7 @@ test.describe("use_case_new_quest", () => {
 
     await expect(page).toHaveURL(STARTED_QUEST);
     await expect(
-      page.getByRole(...named("radio", newListKindName("task"))),
+      page.getByRole(...named("radio", LISTS_COPY.types.task)),
     ).toBeVisible();
     await revisit(page, "back");
     await expect(page).toHaveURL("/quests");
