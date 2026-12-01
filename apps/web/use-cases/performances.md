@@ -82,7 +82,7 @@ The user follows a link to a missing quest, a missing rite or an unknown address
 - **Steps:**
   - The user opens an old, mistyped or garbled link to a quest or a rite, or an address the site does not have.
   - The site says the quest cannot be found, or, for any other address, that the page cannot be found.
-- **Outcome:** the page says it cannot be found and links back to their quests. A missing quest is named as a quest. A missing rite or an unknown address shows the site's not-found page and returns HTTP 404 on a direct request. Their quests are unchanged.
+- **Outcome:** the page says it cannot be found and links back to their quests. A missing quest is named as a quest. A missing rite or an unknown address gets the generic page notice. Their quests are unchanged.
 - **Next:**
   - [`use_case_view_quests`](quests.md#use_case_view_quests): find what the user was looking for.
 

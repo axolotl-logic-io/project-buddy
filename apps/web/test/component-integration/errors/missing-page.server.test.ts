@@ -1,5 +1,6 @@
-// A missing quest renders its notice and leaves the user's quests intact.
-// The built site's missing rite response is covered in when-things-go-wrong.spec.ts.
+// "use_case_open_missing_page" in use-cases/performances.md: opening a
+// missing quest leaves the user's quests intact. The built site's missing
+// rite response is covered in test/system/when-things-go-wrong.spec.ts.
 
 import { expect, test } from "vitest";
 import { listQuests } from "@/quests/store.ts";

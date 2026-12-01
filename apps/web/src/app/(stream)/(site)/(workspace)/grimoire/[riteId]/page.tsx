@@ -163,8 +163,6 @@ async function RitePage({
   }
   const rite = await readRite(user.id, riteId, true);
   if (rite === undefined) {
-    // The request gate handles the 404 before streaming. A rite removed
-    // between the gate's check and this read still gets the not-found page.
     return <PageNotFound message={PROBLEMS_COPY.pageNotFound} />;
   }
   let body = <ReadOnlyRite rite={rite} />;
