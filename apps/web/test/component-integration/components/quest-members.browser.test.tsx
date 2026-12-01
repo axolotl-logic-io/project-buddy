@@ -14,23 +14,24 @@ import type { PendingQuest, QuestPeople } from "@/quests/membership-store.ts";
 import { THEME_MODES } from "@/themes/themes.ts";
 import { PENDING_COPY, QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
-import { animationsSettled } from "../../support/animations-test-kit.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
-import { tabForward } from "../../support/keyboard-test-kit.ts";
+import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  PHONE_VIEWPORT,
+  settled,
+  setViewport,
+  tabForward,
+  type ViewportSize,
+} from "../../support/stable/browser.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
   measureTargets,
   pageScrollWidth,
   smallTargets,
 } from "../touch-targets-test-kit.ts";
-import {
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  PHONE_VIEWPORT,
-  setViewport,
-  type ViewportSize,
-} from "../viewports-test-kit.ts";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
 
@@ -112,13 +113,13 @@ function sidebarMembers(viewer = OWNER.id): JSX.Element {
 
 // Once the page's animations, such as a dialog's pop-in, have finished.
 async function animationsDone(): Promise<void> {
-  await animationsSettled(document, "The page");
+  await settled(document, "The page");
 }
 
 // The element the browser would hit at the middle of the element: what a
 // tap or a click there would reach.
 function hitAtMiddle(element: Element): Element | null {
-  const box = element.getBoundingClientRect();
+  const box = boxOfNow(element);
   return document.elementFromPoint(
     box.left + box.width / 2,
     box.top + box.height / 2,
@@ -162,9 +163,8 @@ describe("a quest's Members tab", () => {
     const email = page.getByRole("textbox", {
       name: QUEST_MEMBERS_COPY.emailLabel,
     });
-    expect(email.element().getBoundingClientRect().bottom).toBeLessThan(
-      list.element().getBoundingClientRect().top,
-    );
+    await settled();
+    expect(boxOfNow(email).bottom).toBeLessThan(boxOfNow(list).top);
     const [owner, member, invited] = list.getByRole("listitem").elements();
     expect(owner?.textContent).toContain("Morgan (you)");
     expect(member?.textContent).toContain("Rae");
@@ -443,20 +443,19 @@ describe("Members rows", () => {
       await setViewport(viewport);
       applyTheme("parchment");
       await render(members());
-      const row = page
-        .getByRole("list", { name: QUEST_MEMBERS_COPY.listLabel })
-        .getByRole("listitem")
-        .filter({ hasText: "Rae" })
-        .element()
-        .getBoundingClientRect();
-      const nameBox = page
-        .getByText("Rae", { exact: true })
-        .element()
-        .getBoundingClientRect();
-      const removeBox = page
-        .getByRole("button", { name: QUEST_MEMBERS_COPY.removeLabel("Rae") })
-        .element()
-        .getBoundingClientRect();
+      await settled();
+      const row = boxOfNow(
+        page
+          .getByRole("list", { name: QUEST_MEMBERS_COPY.listLabel })
+          .getByRole("listitem")
+          .filter({ hasText: "Rae" }),
+      );
+      const nameBox = boxOfNow(page.getByText("Rae", { exact: true }));
+      const removeBox = boxOfNow(
+        page.getByRole("button", {
+          name: QUEST_MEMBERS_COPY.removeLabel("Rae"),
+        }),
+      );
       // The seal sits between the row's start and the name.
       expect(nameBox.left - row.left).toBeGreaterThan(SEAL_WIDTH);
       expect(removeBox.left).toBeGreaterThan(nameBox.right);
@@ -582,15 +581,13 @@ describe("members and invitations on phones", () => {
       await setViewport(viewport);
       await render(invitations([{ ...QUEST_A, name: WORD_BREAK_NAME }]));
       const title = page.getByText(WORD_BREAK_NAME).element();
-      const accept = page
-        .getByRole("button", {
+      await settled();
+      const accept = boxOfNow(
+        page.getByRole("button", {
           name: PENDING_COPY.acceptLabel(WORD_BREAK_NAME),
-        })
-        .element()
-        .getBoundingClientRect();
-      expect(accept.top).toBeGreaterThanOrEqual(
-        title.getBoundingClientRect().bottom,
+        }),
       );
+      expect(accept.top).toBeGreaterThanOrEqual(boxOfNow(title).bottom);
       // Each word of the name fits on a line: none is split.
       const range = document.createRange();
       range.selectNodeContents(title);
@@ -620,14 +617,13 @@ describe("members and invitations on phones", () => {
   }, async () => {
     await setViewport(TABLET_VIEWPORT);
     await render(invitations([QUEST_A]));
-    const title = page
-      .getByText(QUEST_A.name)
-      .element()
-      .getBoundingClientRect();
-    const accept = page
-      .getByRole("button", { name: PENDING_COPY.acceptLabel(QUEST_A.name) })
-      .element()
-      .getBoundingClientRect();
+    await settled();
+    const title = boxOfNow(page.getByText(QUEST_A.name));
+    const accept = boxOfNow(
+      page.getByRole("button", {
+        name: PENDING_COPY.acceptLabel(QUEST_A.name),
+      }),
+    );
     expect(accept.top).toBeLessThan(title.bottom);
     expect(accept.left).toBeGreaterThan(title.right);
   });

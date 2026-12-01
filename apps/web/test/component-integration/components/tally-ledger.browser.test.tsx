@@ -12,16 +12,16 @@ import {
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import {
+  LAPTOP_VIEWPORT,
+  PHONE_VIEWPORT,
+  setViewport,
+} from "../../support/stable/browser.ts";
+import {
   BOOKS,
   TALLY_QUEST,
   WORDS,
   WORDS_ID,
 } from "../tallies/tally-quest-fixtures.ts";
-import {
-  LAPTOP_VIEWPORT,
-  PHONE_VIEWPORT,
-  setViewport,
-} from "../viewports-test-kit.ts";
 
 function cell(
   tally: string,

@@ -7,7 +7,6 @@ import {
   describe,
   expect,
   test,
-  vi,
 } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -27,25 +26,28 @@ import {
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import {
-  ALL_FONTS_LOADED,
-  fontsLoaded,
-  installThemeFonts,
-  loadFonts,
-} from "../themes/theme-fonts-test-kit.ts";
-import {
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  PHONE_VIEWPORT,
-  setViewport as resize,
-} from "../viewports-test-kit.ts";
-import type { MaterialPixels } from "./appearance-material-test-kit.mts";
-import {
   appliedChoice,
   choice,
   choose,
   closePanel,
   openPanel,
-} from "./site-panel-test-kit.ts";
+} from "../../support/parts/site-panel/browser.ts";
+import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  PHONE_VIEWPORT,
+  setViewport as resize,
+  settled,
+  waitForCondition,
+} from "../../support/stable/browser.ts";
+import {
+  ALL_FONTS_LOADED,
+  fontsLoaded,
+  installThemeFonts,
+  loadFonts,
+} from "../themes/theme-fonts-test-kit.ts";
+import type { MaterialPixels } from "./appearance-material-test-kit.mts";
 
 // Vitest's own viewport for browser tests, restored after each test.
 const MODE_COUNT = 3;
@@ -241,17 +243,14 @@ async function ornamentsPainted(selectors: readonly string[]): Promise<void> {
         );
       });
     }
-    await vi.waitFor(
+    await waitForCondition(
+      "Both ornament layers on every swatch",
       async () => {
         const before = await drawsWithout("::after");
         const after = await drawsWithout("::before");
-        if (!(before && after)) {
-          throw new Error(
-            `A swatch hasn't drawn its ornaments: ::before ${before}, ::after ${after}`,
-          );
-        }
+        return before && after;
       },
-      { timeout: ORNAMENT_PAINT_TIMEOUT_MS },
+      ORNAMENT_PAINT_TIMEOUT_MS,
     );
   } finally {
     hide.remove();
@@ -267,7 +266,7 @@ function changeMessage(name: string, change: MaterialChange): string {
 // to the nearest line.
 function lineCount(element: Element): number {
   return Math.round(
-    element.getBoundingClientRect().height /
+    boxOfNow(element).height /
       Number.parseFloat(getComputedStyle(element).lineHeight),
   );
 }
@@ -383,22 +382,22 @@ describe("use_case_choose_theme", () => {
       const group = page.getByRole("group", { name: THEME_COPY.modeLabel });
       const first = group.getByRole("radio", { name: THEME_COPY.modes.light });
       const last = group.getByRole("radio", { name: THEME_COPY.modes.dark });
-      const rowWidth =
-        last.element().getBoundingClientRect().right -
-        first.element().getBoundingClientRect().left;
+      await settled();
+      const rowWidth = boxOfNow(last).right - boxOfNow(first).left;
       expect(rowWidth).toBeLessThanOrEqual(COMPACT_ROW_MAX_WIDTH);
       await first.hover();
       const tooltip = page.getByRole("tooltip", {
         name: THEME_COPY.modes.light,
       });
+      await settled();
       await expect.element(tooltip).toBeVisible();
       const legend = group.element().querySelector("legend");
       if (legend === null) {
         throw new Error("The theme choices have no legend");
       }
-      expect(
-        tooltip.element().getBoundingClientRect().top,
-      ).toBeGreaterThanOrEqual(legend.getBoundingClientRect().bottom);
+      expect(boxOfNow(tooltip).top).toBeGreaterThanOrEqual(
+        boxOfNow(legend).bottom,
+      );
     },
   );
 
@@ -556,7 +555,7 @@ describe("use_case_choose_theme", () => {
           THEME_COPY.modeLabel,
           THEME_COPY.modes[mode],
         ).element();
-        const { width: targetWidth, height } = radio.getBoundingClientRect();
+        const { width: targetWidth, height } = boxOfNow(radio);
         expect(targetWidth).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
         expect(height).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
       }

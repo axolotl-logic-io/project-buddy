@@ -1,0 +1,110 @@
+name: Browser stress
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Test file relative to apps/web, such as test/system/sign-in.spec.ts
+        required: true
+        type: string
+      repetitions:
+        description: Number of runs per test, from 1 to 50
+        required: true
+        type: number
+        default: 10
+      browser:
+        description: Linux browser
+        required: true
+        type: choice
+        default: webkit
+        options: [webkit, chromium]
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+jobs:
+  browser-stress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Identify Playwright and the runner image
+        id: playwright-cache
+        run: bash .github/scripts/playwright-cache-keys.sh
+
+      - name: Cache Playwright browsers
+        id: playwright-browsers
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.browsers }}
+
+      - name: Install Playwright browsers
+        if: steps.playwright-browsers.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: ./node_modules/.bin/playwright install chromium webkit
+
+      - name: Save Playwright browsers
+        if: steps.playwright-browsers.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.browsers }}
+
+      - name: Cache Playwright system packages
+        id: playwright-packages
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/playwright-debs
+          key: ${{ steps.playwright-cache.outputs.packages }}
+
+      - name: Install Playwright system packages
+        timeout-minutes: 27
+        run: bash .github/scripts/playwright-system-packages.sh
+
+      - name: Save Playwright system packages
+        if: steps.playwright-packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/playwright-debs
+          key: ${{ steps.playwright-cache.outputs.packages }}
+
+      - name: Start the system test database
+        if: startsWith(inputs.file, 'test/system/') || startsWith(inputs.file, 'test/acceptance/')
+        run: docker compose --file compose.test-db.yml up --detach --wait
+        working-directory: apps/web
+
+      - name: Run the file under CPU load
+        timeout-minutes: 55
+        env:
+          TEST_FILE: ${{ inputs.file }}
+          REPETITIONS: ${{ inputs.repetitions }}
+          BROWSER: ${{ inputs.browser }}
+          NEXT_TELEMETRY_DISABLED: 1
+          PB_QUARANTINE: run
+        run: bash .github/scripts/browser-stress.sh
+
+      - name: Upload stress results
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: browser-stress-results
+          path: |
+            ${{ runner.temp }}/browser-stress/
+            apps/web/playwright-runs/*/timings.json
+            apps/web/playwright-runs/*/report/
+            apps/web/playwright-runs/*/results/
+          retention-days: 30
+          overwrite: true

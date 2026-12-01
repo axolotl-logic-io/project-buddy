@@ -25,6 +25,10 @@ import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
 import {
+  LAPTOP_VIEWPORT,
+  setViewport,
+} from "../../../../../support/stable/browser.ts";
+import {
   SIGNED_IN_USER,
   signInAs,
 } from "../../../../auth/current-user-test-kit.ts";
@@ -33,10 +37,6 @@ import {
   PHRASES,
   TASKS,
 } from "../../../../quests/quest-overview-fixtures.ts";
-import {
-  LAPTOP_VIEWPORT,
-  setViewport,
-} from "../../../../viewports-test-kit.ts";
 import { inWorkspace } from "../../../workspace-test-kit.tsx";
 import { FOX_QUEST } from "../../page-fixtures.ts";
 

@@ -28,7 +28,7 @@ import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
-import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
@@ -489,27 +489,9 @@ test.describe("use_case_date_lists", () => {
     const setup = await thesis(account, testData);
     const { today } = setup;
     await logIn(page, account, `/quests/${setup.questId}`);
-    const panel = page.getByRole("button", { name: SITE_PANEL_COPY.title });
-    await click(panel);
-    await click(
-      page.getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true }),
-    );
-    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-    await select(
-      dialog.getByRole("combobox", { name: QUICK_ADD_COPY.questLabel }),
-      { label: "Thesis" },
-    );
-    await select(
-      dialog.getByRole("combobox", { name: QUICK_ADD_COPY.listLabel }),
-      { label: "Deadlines" },
-    );
-    await fill(
-      dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }),
-      "Grant deadline",
-    );
-    await click(
-      dialog.getByRole("button", { name: QUICK_ADD_COPY.save, exact: true }),
-    );
+    const dialog = await quickAdd.open(page);
+    await select(quickAdd.quest(dialog), { label: "Thesis" });
+    await quickAdd.add(dialog, "Grant deadline", "Deadlines");
 
     const step = dialog.getByRole("group", { name: DATES_COPY.quickAdd.step });
     await expect(step).toBeVisible();

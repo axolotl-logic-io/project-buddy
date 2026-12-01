@@ -6,11 +6,11 @@ import { page } from "vitest/browser";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import type { TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { timerPreferences } from "../../../support/parts/timer-preferences/browser.ts";
 import { timerRouter } from "../../../support/timer/timer-router.ts";
 import {
   countdown,
   minutesAfter,
-  openTimerPreferences,
   phaseHeading,
   progressShown,
   renderSetup,
@@ -107,7 +107,7 @@ describe("use_case_timer_see_others", () => {
     await renderTimer(FIFTY_TEN);
 
     await expect.element(page.getByText("2 others here")).toBeVisible();
-    await openTimerPreferences();
+    await timerPreferences.open();
     await expect
       .element(page.getByRole("button", { name: TIMER_COPY.copyLink }))
       .toBeVisible();
@@ -126,7 +126,7 @@ describe("use_case_timer_see_others", () => {
     });
 
     await expect.element(countdown()).toHaveTextContent("45:00");
-    await openTimerPreferences();
+    await timerPreferences.open();
     await expect
       .element(page.getByRole("button", { name: TIMER_COPY.copyLink }))
       .toBeVisible();

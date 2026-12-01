@@ -20,6 +20,13 @@ import { THEME_MODES } from "@/themes/themes.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { QUEST_FINDER_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import {
+  boxOfNow,
+  NARROWEST_VIEWPORT,
+  PHONE_VIEWPORT,
+  settled,
+  setViewport,
+} from "../../support/stable/browser.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
@@ -27,11 +34,6 @@ import {
   pageScrollWidth,
   smallTargets,
 } from "../touch-targets-test-kit.ts";
-import {
-  NARROWEST_VIEWPORT,
-  PHONE_VIEWPORT,
-  setViewport,
-} from "../viewports-test-kit.ts";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
 
@@ -378,8 +380,9 @@ describe("Quests on phones", () => {
         await expect.element(page.getByRole("link", { name })).toBeVisible();
         const active = statusTab("active", 1);
         const completed = statusTab("completed", 0);
+        await settled();
         for (const tab of page.getByRole("tab").elements()) {
-          const box = tab.getBoundingClientRect();
+          const box = boxOfNow(tab);
           expect(box.left).toBeGreaterThanOrEqual(0);
           expect(box.right).toBeLessThanOrEqual(viewport.width);
           expect(box.height).toBeGreaterThanOrEqual(TAB_TARGET_PX);

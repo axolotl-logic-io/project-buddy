@@ -18,8 +18,12 @@ import { NEW_QUEST_COPY, QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
-import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { questPanel } from "../support/parts/quest-panel/playwright.ts";
+import { quickAdd } from "../support/parts/quick-add/playwright.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
+import { timerPreferences } from "../support/parts/timer-preferences/playwright.ts";
 import { scanAccessibility } from "../support/playwright/accessibility-scan.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -61,14 +65,6 @@ async function audit(
 async function closed(page: Page, gone: Locator): Promise<void> {
   await settled(page);
   await expect(gone).toBeHidden();
-}
-
-async function openSitePanel(page: Page): Promise<Locator> {
-  const panel = page.getByRole("dialog", { name: SITE_PANEL_COPY.title });
-  await click(page.getByRole("button", { name: SITE_PANEL_COPY.title }));
-  await expect(panel).toBeVisible();
-  await audit(page, "Site panel open");
-  return panel;
 }
 
 async function openQuestForAudit(
@@ -169,7 +165,8 @@ test.describe("use_case_accessible_pages", () => {
             page.getByRole("heading", { name: CREDITS_COPY.heading }),
           ).toBeVisible();
           await audit(page, "Credits", { title: CREDITS_COPY.title });
-          await openSitePanel(page);
+          await sitePanel.open(page);
+          await audit(page, "Site panel open");
         });
 
         test("Home", async ({ account, page, testData }) => {
@@ -182,25 +179,14 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "Home with an open task", {
             title: HOME_COPY.title,
           });
-          const panel = await openSitePanel(page);
-          await click(
-            panel.getByRole("button", { name: QUICK_ADD_COPY.panelItem }),
-          );
-          const quickAdd = page.getByRole("dialog", {
-            name: QUICK_ADD_COPY.heading,
-          });
-          await expect(
-            quickAdd.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }),
-          ).toBeVisible();
+          const panel = await sitePanel.open(page);
+          await audit(page, "Site panel open");
+          const add = await quickAdd.open(page, panel);
+          await expect(quickAdd.text(add)).toBeVisible();
           await audit(page, "Quick Add");
-          await click(
-            quickAdd.getByRole("button", {
-              name: QUICK_ADD_COPY.save,
-              exact: true,
-            }),
-          );
+          await click(quickAdd.submitButton(add));
           await expect(
-            quickAdd.getByText(QUICK_ADD_COPY.problem("empty")),
+            add.getByText(QUICK_ADD_COPY.problem("empty")),
           ).toBeVisible();
           await audit(page, "Quick Add with empty text");
         });
@@ -343,17 +329,11 @@ test.describe("use_case_accessible_pages", () => {
           );
           await closed(page, rename);
 
-          const { expand, collapse } = QUEST_OVERVIEW_COPY.panel;
-          const closeQuestPanel = page.getByRole("button", { name: collapse });
-          // The panel opens docked on the wide viewport after hydration.
-          await settled(page);
-          if (viewport.width === PHONE_WIDTH) {
-            await click(page.getByRole("button", { name: expand }));
-          }
-          await expect(closeQuestPanel).toBeVisible();
+          await questPanel.open(page, {
+            docked: viewport.width !== PHONE_WIDTH,
+          });
           await audit(page, "Quest panel open");
-          await click(closeQuestPanel);
-          await closed(page, closeQuestPanel);
+          await questPanel.close(page);
 
           await click(
             page
@@ -433,13 +413,7 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "Running timer", {
             title: TIMER_COPY.runningTitle,
           });
-          const preferences = page.getByRole("dialog", {
-            name: TIMER_COPY.preferences,
-          });
-          await click(
-            page.getByRole("button", { name: TIMER_COPY.preferences }),
-          );
-          await expect(preferences).toBeVisible();
+          await timerPreferences.open(page);
           await audit(page, "Timer preferences");
         });
 

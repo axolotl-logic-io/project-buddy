@@ -1,4 +1,5 @@
 // Timer components and page rendering with a controlled clock and router.
+
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -9,8 +10,13 @@ import { TimerSetup } from "@/components/timer/timer-setup.tsx";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import { parseTimerSchedule, type TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
-import { tabForward } from "../../../support/keyboard-test-kit.ts";
 import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
+import {
+  animationsOf,
+  reduceMotion,
+  setViewport,
+  tabForward,
+} from "../../../support/stable/browser.ts";
 import { timerRouter } from "../../../support/timer/timer-router.ts";
 import {
   countdown,
@@ -342,9 +348,9 @@ describe("Feature: Visual work and break timer", () => {
     "Scenario: Use the timer on a phone and with a keyboard ($colorScheme, $width px)",
     { tags: ["visual-pointer"] },
     async ({ colorScheme, width }) => {
-      await commands.reduceMotion();
+      await reduceMotion();
       await commands.emulateColorScheme(colorScheme);
-      await page.viewport(width, PHONE_HEIGHT);
+      await setViewport({ width, height: PHONE_HEIGHT });
       await render(
         <>
           <TimerSetup clock={startTime} />
@@ -364,7 +370,7 @@ describe("Feature: Visual work and break timer", () => {
         .toHaveFocus();
       await userEvent.keyboard("{Enter}");
       expect(timerRouter.push).toHaveBeenCalledWith(`/timer/50/10/${T}`);
-      expect(document.getAnimations()).toEqual([]);
+      expect(animationsOf()).toEqual([]);
     },
   );
 });

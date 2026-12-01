@@ -17,6 +17,7 @@ const GITHUB_ACTIONS = 15_368;
 // The CI job that fails unless every other CI job succeeds.
 const GATE = "test";
 const CI = ".github/workflows/ci.yml";
+const AUDIT = ".github/workflows/dependency-audit.yml";
 const PREVIEW = ".github/workflows/integration.yml";
 const REPOSITORY = "repos/{owner}/{repo}";
 
@@ -51,6 +52,8 @@ interface Workflows {
   readonly ci: string;
   // .github/workflows/integration.yml
   readonly preview: string;
+  // .github/workflows/dependency-audit.yml
+  readonly audit: string;
 }
 
 interface Job {
@@ -152,6 +155,7 @@ function requiredCheckProblems(
   protection: ReadonlyMap<string, BranchProtection>,
 ): string[] {
   const problems: string[] = [];
+  const auditChecks = checkNames(jobsOf(workflows.audit));
   const ciJobs = jobsOf(workflows.ci);
   const gate = ciJobs.get(GATE);
   if (gate) {
@@ -191,12 +195,18 @@ function requiredCheckProblems(
         parts.push(`  doesn't require ${listed(missing)} from GitHub Actions.`);
       }
       if (unknown.length > 0) {
-        const names = unknown.map(
-          ({ context, appId }) => `\`${context}\` (app ${appId})`,
-        );
-        parts.push(
-          `  requires ${names.join(", ")}, which no workflow job reports.`,
-        );
+        for (const { context, appId } of unknown) {
+          const check = `\`${context}\` (app ${appId})`;
+          if (appId === GITHUB_ACTIONS && auditChecks.includes(context)) {
+            parts.push(
+              `  requires ${check}, which runs in the standalone dependency audit.`,
+            );
+          } else {
+            parts.push(
+              `  requires ${check}, which no required workflow job reports.`,
+            );
+          }
+        }
       }
       parts.push(
         "  To require exactly the workflow jobs, run:",
@@ -245,6 +255,7 @@ function protectionOf(branch: string): BranchProtection {
 function main(): void {
   const workflows = {
     ci: readFileSync(CI, "utf8"),
+    audit: readFileSync(AUDIT, "utf8"),
     preview: readFileSync(PREVIEW, "utf8"),
   };
   const protection = new Map(
@@ -256,7 +267,7 @@ function main(): void {
   const problems = requiredCheckProblems(workflows, protection);
   if (problems.length === 0) {
     process.stdout.write(
-      "Branch protection requires every workflow job on integration and main.\n",
+      "Branch protection matches the required jobs on integration and main.\n",
     );
     return;
   }

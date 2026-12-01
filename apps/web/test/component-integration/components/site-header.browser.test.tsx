@@ -10,7 +10,7 @@ import {
   test,
   vi,
 } from "vitest";
-import { commands, type Locator, page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { AccountLinks, PageHeader } from "@/components/page-header.tsx";
@@ -30,29 +30,31 @@ import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
-import { animationsSettled } from "../../support/animations-test-kit.ts";
-import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
-import {
-  installThemeFonts,
-  loadFonts,
-} from "../themes/theme-fonts-test-kit.ts";
-import { applyTheme } from "../themes/theme-test-kit.ts";
-import {
-  IPHONE_15_VIEWPORT,
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  PHONE_VIEWPORT,
-  setViewport,
-  type ViewportSize,
-} from "../viewports-test-kit.ts";
-import { usePathname, useSearchParams } from "./router-test-kit.ts";
 import {
   closeButton,
   closePanel,
   openPanel,
   panelButton,
   sitePanel,
-} from "./site-panel-test-kit.ts";
+} from "../../support/parts/site-panel/browser.ts";
+import {
+  boxOfNow,
+  IPHONE_15_VIEWPORT,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  PHONE_VIEWPORT,
+  reduceMotion,
+  settled,
+  setViewport,
+  type ViewportSize,
+} from "../../support/stable/browser.ts";
+import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
+import {
+  installThemeFonts,
+  loadFonts,
+} from "../themes/theme-fonts-test-kit.ts";
+import { applyTheme } from "../themes/theme-test-kit.ts";
+import { usePathname, useSearchParams } from "./router-test-kit.ts";
 
 // SignedInHeader reads the session and reports experience gains.
 vi.mock(
@@ -88,7 +90,7 @@ const SCREENS: readonly { name: string; viewport: ViewportSize }[] = [
 ];
 
 function heightOf(target: Locator): number {
-  return target.element().getBoundingClientRect().height;
+  return boxOfNow(target).height;
 }
 
 // The names of the links in the panel's list labelled label, in order.
@@ -145,7 +147,7 @@ function signedInFrame(): JSX.Element {
 
 beforeAll(async () => {
   // The layout assertions measure the drawer at rest.
-  await commands.reduceMotion();
+  await reduceMotion();
   installThemeFonts();
 });
 
@@ -176,11 +178,9 @@ describe("use_case_use_on_phone", () => {
               }),
             )
             .not.toBeInTheDocument();
-          const buttonBox = panelButton().element().getBoundingClientRect();
-          const headerBox = page
-            .getByRole("banner")
-            .element()
-            .getBoundingClientRect();
+          await settled();
+          const buttonBox = boxOfNow(panelButton());
+          const headerBox = boxOfNow(page.getByRole("banner"));
           expect(buttonBox.height).toBeGreaterThanOrEqual(BUTTON_HEIGHT_PX);
           expect(
             buttonBox.top,
@@ -197,9 +197,9 @@ describe("use_case_use_on_phone", () => {
           ).toBeLessThanOrEqual(screen.viewport.width);
 
           await openPanel();
-          const panel = sitePanel().element().getBoundingClientRect();
+          const panel = boxOfNow(sitePanel());
           expect(panel.left, "the panel is on the left").toBe(0);
-          const closeBox = closeButton().element().getBoundingClientRect();
+          const closeBox = boxOfNow(closeButton());
           expect(
             [closeBox.left, closeBox.top],
             "the panel's close button lines up with its expand button",
@@ -302,9 +302,7 @@ describe("the site panel", () => {
       await setViewport(viewport);
       await renderSignedIn();
       await openPanel();
-      await sitePanel()
-        .getByRole("button", { name: SITE_PANEL_COPY.close })
-        .click();
+      await closeButton().click();
 
       await expect.poll(() => sitePanel().query()).toBeNull();
       await expect.element(panelButton()).toHaveFocus();
@@ -441,7 +439,7 @@ describe("the site panel", () => {
       await setViewport(viewport);
       await renderSignedIn();
       await openPanel();
-      const panel = sitePanel().element().getBoundingClientRect();
+      const panel = boxOfNow(sitePanel());
       // The page lies under the drawer's backdrop, so the click is forced.
       await userEvent.click(page.elementLocator(document.documentElement), {
         force: true,
@@ -474,12 +472,10 @@ describe("the site panel", () => {
     await render(signedInFrame());
     // Where the page's content starts, and how wide it is.
     function pageBox(): { readonly left: number; readonly width: number } {
-      const { left, width } = page
-        .getByText(PAGE_TEXT)
-        .element()
-        .getBoundingClientRect();
+      const { left, width } = boxOfNow(page.getByText(PAGE_TEXT));
       return { left, width };
     }
+    await settled();
     const closedBox = pageBox();
     await openPanel();
     expect(
@@ -487,7 +483,8 @@ describe("the site panel", () => {
       "the page beside it stays in reach",
     ).toBe(false);
     await expect.element(closeButton()).toHaveFocus();
-    const panel = sitePanel().element().getBoundingClientRect();
+    await settled();
+    const panel = boxOfNow(sitePanel());
     expect(pageBox(), "the page stays where it was").toEqual(closedBox);
     expect(
       panel.right,
@@ -573,13 +570,9 @@ describe("the trail band", () => {
         "Quests' one heading is the band's",
       ).toHaveLength(1);
       await expect.element(trailNavigation()).not.toBeInTheDocument();
-      const before = page
-        .getByRole("banner")
-        .element()
-        .getBoundingClientRect()
-        .toJSON();
+      const before = boxOfNow(page.getByRole("banner")).toJSON();
       const main = page.getByRole("main").element();
-      const origin = main.getBoundingClientRect().y;
+      const origin = boxOfNow(main).y;
       expect(before.top).toBe(0);
       expect(origin).toBeLessThanOrEqual(MAX_SINGLE_ROW_HEIGHT_PX);
       await expect
@@ -589,10 +582,8 @@ describe("the trail band", () => {
       await expect
         .element(pageHeading())
         .toHaveTextContent(SETTINGS_COPY.heading);
-      expect(
-        page.getByRole("banner").element().getBoundingClientRect().toJSON(),
-      ).toEqual(before);
-      expect(main.getBoundingClientRect().y).toBe(origin);
+      expect(boxOfNow(page.getByRole("banner")).toJSON()).toEqual(before);
+      expect(boxOfNow(main).y).toBe(origin);
       await expect
         .element(
           trailNavigation().getByRole("link", { name: QUESTS_COPY.heading }),
@@ -601,10 +592,9 @@ describe("the trail band", () => {
       await openPanel();
       await closePanel();
       await screen.rerender(await location(true));
-      expect(main.getBoundingClientRect().y).toBe(origin);
-      expect(
-        page.getByRole("banner").element().getBoundingClientRect().toJSON(),
-      ).toEqual(before);
+      await settled();
+      expect(boxOfNow(main).y).toBe(origin);
+      expect(boxOfNow(page.getByRole("banner")).toJSON()).toEqual(before);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         viewport.width,
       );
@@ -634,16 +624,14 @@ describe("the trail band", () => {
       page.getByRole("heading", { level: 1 }).elements(),
       "one heading",
     ).toHaveLength(1);
-    const heading = pageHeading().element().getBoundingClientRect();
+    const heading = boxOfNow(pageHeading());
     expect(
-      panelButton().element().getBoundingClientRect().top,
+      boxOfNow(panelButton()).top,
       "the panel's button is alongside the breadcrumb heading",
     ).toBeLessThanOrEqual(heading.bottom);
-    expect(
-      panelButton().element().getBoundingClientRect().bottom,
-    ).toBeGreaterThanOrEqual(heading.top);
+    expect(boxOfNow(panelButton()).bottom).toBeGreaterThanOrEqual(heading.top);
     for (const link of links) {
-      const bounds = link.element().getBoundingClientRect();
+      const bounds = boxOfNow(link);
       expect(bounds.right, "parents lead into the heading").toBeLessThan(
         heading.left,
       );
@@ -672,7 +660,7 @@ describe("the trail band", () => {
     await loadFonts();
     window.scrollTo(0, window.innerHeight);
     await expect
-      .poll(() => pageHeading().element().getBoundingClientRect().top)
+      .poll(() => boxOfNow(pageHeading()).top)
       .toBeGreaterThanOrEqual(0);
     await expect.element(pageHeading()).toBeInViewport({ ratio: 1 });
     await expect
@@ -682,12 +670,13 @@ describe("the trail band", () => {
       .toBeInViewport({ ratio: 1 });
     // The panel's expand button stays pinned with the breadcrumbs.
     await expect.element(panelButton()).toBeInViewport({ ratio: 1 });
-    const expandBounds = panelButton().element().getBoundingClientRect();
+    await settled();
+    const expandBounds = boxOfNow(panelButton());
     panelButton().element().focus({ preventScroll: true });
     await userEvent.keyboard("{Enter}");
     await expect.element(sitePanel()).toBeVisible();
-    await animationsSettled(sitePanel().element(), "The site panel");
-    const closeBounds = closeButton().element().getBoundingClientRect();
+    await settled(sitePanel().element(), "The site panel");
+    const closeBounds = boxOfNow(closeButton());
     expect([closeBounds.left, closeBounds.top]).toEqual([
       expandBounds.left,
       expandBounds.top,
@@ -726,7 +715,7 @@ describe("the trail band", () => {
       );
       parent.element().focus();
       await expect.element(parent).toHaveFocus();
-      const bounds = parent.element().getBoundingClientRect();
+      const bounds = boxOfNow(parent);
       expect(bounds.width).toBeGreaterThanOrEqual(BUTTON_HEIGHT_PX);
       expect(bounds.height).toBeGreaterThanOrEqual(BUTTON_HEIGHT_PX);
       await expect.element(pageHeading()).toHaveTextContent("Members");
@@ -749,11 +738,11 @@ describe("the trail band", () => {
         getComputedStyle(heading).lineHeight,
       );
       expect(
-        heading.getBoundingClientRect().height,
+        boxOfNow(heading).height,
         "on at most two lines",
       ).toBeLessThanOrEqual(lineHeight * 2 + 1);
       expect(
-        heading.getBoundingClientRect().width,
+        boxOfNow(heading).width,
         "the heading takes the room the parents give up",
       ).toBeGreaterThan(NARROWEST_VIEWPORT.width / 2);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(

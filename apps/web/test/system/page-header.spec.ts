@@ -1,8 +1,8 @@
+import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 // The page header across client navigation in the built site, where the
 // App Router keeps a page the user left mounted but hidden.
 
 import { expect, type Locator, type Page } from "@playwright/test";
-import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY, QUEST_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
@@ -19,12 +19,6 @@ const WIDE_SCREEN = { width: 1280, height: 720 };
 
 function newQuest(page: Page): Locator {
   return page.getByRole("button", { name: NEW_QUEST_COPY.open, exact: true });
-}
-
-function openQuestPanel(page: Page): Locator {
-  return page
-    .getByRole("banner")
-    .getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.expand });
 }
 
 // How far New quest sits from the trail band's right edge, in CSS pixels.
@@ -75,16 +69,14 @@ test.describe("use_case_new_quest", () => {
     await openQuests(page);
     const room = await roomAfterNewQuest(page);
     await openQuest(page, "Garden");
-    await click(
-      page.getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.collapse }),
-    );
-    await expect(openQuestPanel(page)).toBeVisible();
+    await questPanel.close(page);
+    await expect(questPanel.trigger(page.getByRole("banner"))).toBeVisible();
 
     await openQuests(page);
     expect(await roomAfterNewQuest(page)).toBe(room);
-    await expect(openQuestPanel(page)).toHaveCount(0);
+    await expect(questPanel.trigger(page.getByRole("banner"))).toHaveCount(0);
 
     await revisit(page, "back");
-    await expect(openQuestPanel(page)).toBeVisible();
+    await expect(questPanel.trigger(page.getByRole("banner"))).toBeVisible();
   });
 });
