@@ -38,11 +38,11 @@ function fixtureConfig(config: string, server: RunOptions["server"]): string {
   let webServer = "undefined";
   if (server === AUDIT_SITE) {
     webServer = `config.webServer.filter(({ command }) =>
-      command.startsWith(${JSON.stringify(`bash ${SITE_STARTUP} `)}))`;
+      command.startsWith(${JSON.stringify(`bash ${SITE_STARTUP}`)}))`;
   } else if (server !== undefined) {
     webServer = `{
       ...config.webServer.find(({ command }) =>
-        command.startsWith(${JSON.stringify(`bash ${SITE_STARTUP} `)})),
+        command.startsWith(${JSON.stringify(`bash ${SITE_STARTUP}`)})),
       command: ${JSON.stringify(server)},
       wait: { stdout: /server ready/u },
     }`;
@@ -146,7 +146,15 @@ async function auditCheckout(root: string): Promise<string> {
   mkdirSync(join(root, "bin"));
   writeFileSync(
     join(root, "bin", "node"),
-    '#!/usr/bin/env bash\n[[ "$#" == 2 && "$1" == scripts/db/reset.ts && "$2" == system ]]\n',
+    `#!/usr/bin/env bash
+if [[ "$1" == scripts/db/reset.ts && "$2" == system ]]; then
+  exit 0
+fi
+[[ "$1" == scripts/test-env/serve-system.ts ]] || exit 2
+printf '%s\\n' '${NEXT_STDOUT}'
+printf 'System test site BUDDY_SYSTEM_TEST_ORIGIN=http://localhost:12345\\n'
+read -r
+`,
     { mode: EXECUTABLE },
   );
   writeFileSync(
@@ -156,17 +164,16 @@ if [[ "$1" == build ]]; then
   printf 'Unexpected audit build\\n' >&2
   exit 17
 fi
-[[ "$1" == start && "$2" == --port ]] || exit 2
-printf '%s\\n' '${NEXT_STDOUT}'
-printf 'Local: http://localhost:%s\\nReady in 1ms\\n' "$3"
-read -r
 `,
     { mode: EXECUTABLE },
   );
   writeFileSync(join(root, "package.json"), "{}");
   writeFileSync(
     join(root, "probe.spec.cjs"),
-    `require("@playwright/test").test("audit runs", () => {});`,
+    `const { test, expect } = require("@playwright/test");
+    test("audit receives the listening address", ({ baseURL }) => {
+      expect(baseURL).toBe("http://localhost:12345");
+    });`,
   );
   return commit;
 }

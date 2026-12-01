@@ -44,7 +44,8 @@ test("an HTTP request after expiry sees the new value during an older cache fill
   const testOutput = join(web, "../..", "test-results");
   await mkdir(testOutput, { recursive: true });
   const project = await mkdtemp(join(testOutput, "next-cache-"));
-  const route = join(project, "app");
+  const runPath = randomUUID();
+  const route = join(project, "app", runPath);
   const selected = Promise.withResolvers<ServerResponse>();
   // Other programs may request any port that opens on this machine, as the
   // T3 Code app does to find web servers. Only a request for this path is the
@@ -68,7 +69,7 @@ test("an HTTP request after expiry sees the new value during an older cache fill
   try {
     const patchDirectory = join(project, PATCH_DIRECTORY);
     await Promise.all([
-      mkdir(route),
+      mkdir(route, { recursive: true }),
       mkdir(join(project, "src")),
       mkdir(patchDirectory, { recursive: true }),
     ]);
@@ -129,7 +130,10 @@ test("an HTTP request after expiry sees the new value during an older cache fill
         listening.promise,
         "Next.js to listen",
       );
-      const url = new URL(origin);
+      const wrongRoute = await fetch(origin, { signal });
+      expect(wrongRoute.status).toBe(HTTP_STATUS.notFound);
+
+      const url = new URL(runPath, origin);
       url.searchParams.set("origin", `${sourceOrigin}${fillPath}`);
       const before = read(url.href, signal);
       const reads = [before];
@@ -140,7 +144,7 @@ test("an HTTP request after expiry sees the new value during an older cache fill
           "the old read",
         );
         value = "new";
-        const write = await fetch(origin, {
+        const write = await fetch(url, {
           method: "POST",
           signal,
         });
