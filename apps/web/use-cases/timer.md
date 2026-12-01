@@ -61,9 +61,9 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Intent:** Leave a timer and choose another schedule.
 - **Prerequisites:** an open timer.
 - **Steps:**
-  - They choose Timer in the page's trail, or Timer in the site panel.
+  - They open Timer preferences and choose Back to controls. They can also choose Timer in the page's trail or in the site panel.
   - They may change the lengths and start again.
-- **Outcome:** setup offers the lengths of the timer last shown in this browser tab; another tab or device offers its own. When such a length isn't in its menu, as from a fine-tuned link, the menu adds it in order, such as 7 minutes between 5 and 10, and chooses it, so Start and Join global timer use it. A new Start makes a new schedule with a new link. Links already shared, and other people's timers, are unchanged.
+- **Outcome:** on phones, Back to controls closes the drawer. Setup offers the lengths of the timer last shown in this browser tab. Each tab or device remembers its own lengths. If a remembered length isn't in its menu, the menu inserts it in order, such as 7 minutes between 5 and 10, and selects it for Start and Join global timer. A new Start makes a new schedule with a new link. Links already shared, and other people's timers, are unchanged.
 - **Next:**
   - [`use_case_timer_start`](#use_case_timer_start) or [`use_case_timer_join_global`](#use_case_timer_join_global): begin another timer.
 
@@ -82,7 +82,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Prerequisites:** a running timer is open, signed in or not.
 - **Steps:**
   - They open Timer preferences and choose Copy link.
-- **Outcome:** Timer preferences shows Copy link, Show only the timer and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) on separate rows in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
+- **Outcome:** Timer preferences shows Back to controls, Copy link, Show only the timer and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
 
 ## use_case_timer_quest_panel
 
