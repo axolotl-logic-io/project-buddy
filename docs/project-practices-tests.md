@@ -39,6 +39,14 @@ Exercise the real behavior that owns the contract. Supply controlled inputs, clo
 
 For the server email cases, let the real email code deliver to the test outbox. Read the delivered message or check that the outbox received none for the request. Cause a failure at the transport boundary when the test covers recovery.
 
+## Test clocks
+
+Pass an explicit instant to date calculations and stores that already accept a `Date`. When a workflow reads the time at more than one point, pass a `Clock` from `src/clock.ts` so the test controls those reads. A fixed calendar date is suitable for formatting, leap-day and time-zone cases when the test controls the clock that reads it.
+
+When the site reads rows against PostgreSQL time, seed them with [`testDatabaseTime`](../apps/web/test/support/test-database/clock-test-kit.ts). It samples the active test database's `now()` and can offset it by a number of days. For related rows, sample once and derive their dates and expected output from that instant. Use the appropriate quest owner's time zone to derive a quest day. If a product read already exposes the quest's today, you can use that value directly.
+
+A repository guard checks date inputs to live entry points, Playwright fills and navigations, and timestamps on fixture writes. It follows local variables and object properties. When introducing a date input to a live entry point, add it to the guard's boundary list. Run the guard with `mise run //apps/web:test:repository -- test-clock`. [Clock guard](../apps/web/test/component-integration/scripts/test-env/test-clock.test.ts)
+
 ## Audit checklist
 
 1. Identify the use case or regression and the observable outcome. Assign the primary category to each product test, including parameterized cases.
