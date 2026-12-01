@@ -36,7 +36,7 @@ contention() {
 
   (
     cd "$work/first checkout"
-    exec perl "$wrapper" test bash -c 'printf "ready\n"; read -r'
+    exec perl "$wrapper" test bash -c 'printf "ready\n"; read -r -t 10'
   ) <&5 >&6 &
   first=$!
   read -r -t 5 ready <&6 || fail "the first run never started"
@@ -78,9 +78,16 @@ contention normal
 contention KILL
 
 # Run a nested lane under a different lock from any enclosing mise test task.
+mkfifo "$work/nested"
+exec 8<>"$work/nested"
 (
   cd "$work/first checkout"
   exec perl "$wrapper" test perl "$wrapper" test:server printf 'nested lane\n'
-) >"$work/nested"
-[[ "$(cat "$work/nested")" == "nested lane" ]] || fail "the nested lane did not execute"
+) >&8 &
+first=$!
+read -r -t 5 line <&8 || fail "the nested lane did not execute"
+[[ "$line" == "nested lane" ]] || fail "unexpected output: $line"
+wait "$first"
+first=
+exec 8>&-
 printf 'Local test run lock passed\n'
