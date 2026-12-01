@@ -135,6 +135,13 @@ describe("the CI workflow's quarantine", () => {
     ]);
   });
 
+  test("lets an edit that keeps the base finish beside the PR's own run", () => {
+    const group = textAt(WORKFLOW, "concurrency", "group");
+    expect(group).toContain(
+      "github.event.action == 'edited' && !github.event.changes.base && github.run_id",
+    );
+  });
+
   test("checks the quarantined tests' issues with a token that only reads", () => {
     expect(at(WORKFLOW, "jobs", "test", "permissions")).toEqual({
       contents: "read",
