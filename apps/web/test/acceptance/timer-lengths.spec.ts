@@ -9,7 +9,7 @@ import { SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
+import { settled, waitForHydrated } from "../system/page-helpers.ts";
 
 const MS_PER_MINUTE = 60_000;
 // The lengths each menu offers, in minutes, shortest first.
@@ -112,6 +112,8 @@ test.describe("use_case_timer_quest_panel", () => {
     const close = page.getByRole("button", { name: collapse });
     const open = page.getByRole("button", { name: expand });
     await waitForHydrated(open.or(close));
+    // The quest panel can hydrate after the site and open as it docks.
+    await settled(page);
     if (!(await close.isVisible())) {
       await open.click();
     }

@@ -2,6 +2,7 @@ import type { Route } from "next";
 import type { JSX, ReactNode } from "react";
 import { z } from "zod";
 import type { User } from "@/accounts/users-store.ts";
+import { requireUser } from "@/auth/current-user.ts";
 import { ListPage } from "@/components/list-page.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
 import { PerformanceTranscript } from "@/components/performance-transcript.tsx";
@@ -41,6 +42,7 @@ import {
   readZoteroLists,
   type ZoteroList,
 } from "@/zotero/zotero-list-store.ts";
+import { QuestNotFound } from "./quest-not-found.tsx";
 
 const SECTION = z.enum(["members", "zotero"]);
 // What Zotero answered when it sent the owner back to setup or a list.
@@ -149,16 +151,19 @@ async function overviewOf({
   );
 }
 
-async function questPage(
-  viewer: User,
-  questId: string,
-  section: unknown,
-  zoteroOutcome?: unknown,
-): Promise<JSX.Element | undefined> {
+async function QuestContent({
+  params,
+  searchParams,
+}: PageProps<"/quests/[questId]">): Promise<JSX.Element> {
+  const [{ questId }, { section, zotero: zoteroOutcome }, viewer] =
+    await Promise.all([params, searchParams, requireUser()]);
   const user = viewer.id;
   const quest = await getQuest(user, questId);
+  // Render a missing quest within the stream. Throwing notFound() inside
+  // the site's loading boundary hands rendering to the browser, which
+  // would log React error #419.
   if (quest === undefined) {
-    return undefined;
+    return <QuestNotFound />;
   }
   const [people, history, lists, performances, today] = await Promise.all([
     listQuestPeople(user, quest.id),
@@ -324,4 +329,4 @@ async function questPage(
   );
 }
 
-export { questPage };
+export { QuestContent };
