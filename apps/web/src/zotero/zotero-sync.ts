@@ -7,6 +7,7 @@
 // sends each waiting note as a child note of its item: a note someone
 // changed in Zotero meanwhile takes the text sent, and a note deleted there
 // is added again.
+import { type Clock, systemNow } from "@/clock.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
 import { noteHtml } from "./note-text.ts";
@@ -371,7 +372,7 @@ async function syncZoteroList(
   owner: UserId,
   questId: QuestId,
   listId: ListId,
-  now: () => Date = () => new Date(),
+  now: Clock = systemNow,
 ): Promise<"synced" | "missing" | SyncProblem> {
   const start = await beginZoteroSync(owner, questId, listId);
   if (start === "missing" || start === "already-syncing") {
@@ -400,6 +401,7 @@ async function syncZoteroList(
     } finally {
       await finishZoteroSync(owner, start, {
         kind: "failed",
+        clock: now,
         problem,
         confirmed: confirmedOf(sent),
         skipped: sent.skipped,
@@ -421,7 +423,7 @@ async function importZoteroCollection(
     readonly collectionKey: string;
     readonly checkmarkTag: string | undefined;
   },
-  now: () => Date = () => new Date(),
+  now: Clock = systemNow,
 ): Promise<ListId | "missing" | SyncProblem> {
   let key: ZoteroConnectionKey | undefined;
   try {

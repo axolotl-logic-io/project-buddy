@@ -8,7 +8,9 @@
 //
 // Reading the owner's time zone is a read across users that owner-scope
 // allows: it names no one and reaches nothing else of the owner's.
+
 import { getTableColumns, type SQL, sql } from "drizzle-orm";
+import { databaseInstant } from "@/db/database-clock.ts";
 import { listItems } from "@/db/tables/lists.ts";
 
 // The date at an instant, a Postgres timestamptz, as a Postgres date in the
@@ -25,13 +27,13 @@ function questDateAt(instant: SQL): SQL<string> {
 }
 
 // Today's date by the database's clock, as questDateAt gives it.
-const QUEST_TODAY: SQL<string> = questDateAt(sql`now()`);
+const QUEST_TODAY: SQL<string> = questDateAt(databaseInstant());
 
 // Today's date by the database's clock in the time zone of the owner of
 // the quest, for a row that isn't written yet.
-function questTodayOf(questId: string): SQL<string> {
+function questTodayOf(questId: string, now?: Date): SQL<string> {
   return sql<string>`(
-  select (now() at time zone owner.time_zone)::date
+  select (${databaseInstant(now)} at time zone owner.time_zone)::date
   from quests as owned
   join users as owner on owner.id = owned.user_id
   where owned.id = ${questId}
@@ -53,7 +55,7 @@ const CHECKED_OFF_NOW: SQL<boolean> = checkedOffOnDate(QUEST_TODAY);
 
 // Whether a list item counts as checked off at the instant now.
 function checkedOffAt(now: Date): SQL<boolean> {
-  return checkedOffOnDate(questDateAt(sql`${now.toISOString()}::timestamptz`));
+  return checkedOffOnDate(questDateAt(databaseInstant(now)));
 }
 
 // Every list_items column, with checkedOff as it counts at some instant.

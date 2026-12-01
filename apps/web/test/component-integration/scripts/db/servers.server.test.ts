@@ -1,7 +1,6 @@
 // The database server checks and `db:up`'s start, against real Docker and
 // real listeners, on a spare port with a throwaway Compose project of their
 // own, so the shared development and test servers are never touched.
-import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,9 +14,12 @@ import {
   serverProblem,
   startServer,
 } from "../../../../scripts/db/servers.ts";
+import { subprocesses } from "../../../support/subprocess-test-kit.mts";
+import { SERVER_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+
+const subprocess = subprocesses(SERVER_TEST_TIMEOUT_MS);
 
 const PINNED_IMAGE = /^\s+image: (?<image>\S+)$/mu;
-const DOCKER_TIMEOUT_MS = 30_000;
 const PROJECT_KEY_BYTES = 4;
 let folder: string;
 let server: DatabaseServer;
@@ -46,15 +48,8 @@ async function sparePort(): Promise<number> {
   return address.port;
 }
 
-function docker(...args: string[]): string {
-  const result = spawnSync("docker", args, {
-    encoding: "utf8",
-    timeout: DOCKER_TIMEOUT_MS,
-  });
-  if (result.status !== 0) {
-    throw new Error(`docker ${args.join(" ")} failed: ${result.stderr}`);
-  }
-  return result.stdout;
+async function docker(...args: string[]): Promise<string> {
+  return (await subprocess.run("docker", args)).stdout;
 }
 
 // A throwaway Compose project's server, whose one service runs command on
@@ -94,23 +89,27 @@ function throwawayServer(
   };
 }
 
-function containerStates(project: string): string {
-  return docker(
-    "ps",
-    "--all",
-    "--filter",
-    `label=com.docker.compose.project=${project}`,
-    "--format",
-    "{{.State}}",
+async function containerStates(project: string): Promise<string> {
+  return (
+    await docker(
+      "ps",
+      "--all",
+      "--filter",
+      `label=com.docker.compose.project=${project}`,
+      "--format",
+      "{{.State}}",
+    )
   ).trim();
 }
 
-function containerIds(project: string): string {
-  return docker(
-    "ps",
-    "--quiet",
-    "--filter",
-    `label=com.docker.compose.project=${project}`,
+async function containerIds(project: string): Promise<string> {
+  return (
+    await docker(
+      "ps",
+      "--quiet",
+      "--filter",
+      `label=com.docker.compose.project=${project}`,
+    )
   ).trim();
 }
 
@@ -122,17 +121,19 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  for (const project of projects) {
-    docker(
-      "compose",
-      "--project-name",
-      project,
-      "down",
-      "--timeout",
-      "0",
-      "--remove-orphans",
-    );
-  }
+  await Promise.all(
+    projects.map((project) =>
+      docker(
+        "compose",
+        "--project-name",
+        project,
+        "down",
+        "--timeout",
+        "0",
+        "--remove-orphans",
+      ),
+    ),
+  );
   if (listener !== undefined) {
     listener.close();
     await once(listener, "close");
@@ -151,15 +152,15 @@ describe("a database server's port held by something else", () => {
     expect(problem).toContain(`(PID ${process.pid})`);
     expect(problem).toContain(`kill ${process.pid}`);
     expect(() => startServer(server)).toThrow(`(PID ${process.pid})`);
-    expect(containerStates(server.project)).toBe("");
+    expect(await containerStates(server.project)).toBe("");
   });
 
-  test("names another project's container holding it and how to stop it", () => {
+  test("names another project's container holding it and how to stop it", async () => {
     const { composeFile, project } = throwawayServer(
       ["sleep", "infinity"],
       server.port,
     );
-    docker("compose", "--file", composeFile, "up", "--detach", "--wait");
+    await docker("compose", "--file", composeFile, "up", "--detach", "--wait");
     const problem = serverProblem(server);
     expect(problem).toContain(`Port ${server.port}`);
     expect(problem).toContain(`docker stop ${project}-postgres-1`);
@@ -172,7 +173,7 @@ describe("a database server's port held by something else", () => {
 describe("a database server whose container has stopped", () => {
   // Its first run leaves a marker in the container, so a stopped one can't
   // start again in place; only a new container starts.
-  test("is reported, then recreated and started", () => {
+  test("is reported, then recreated and started", async () => {
     const stale = throwawayServer(
       [
         "sh",
@@ -181,11 +182,25 @@ describe("a database server whose container has stopped", () => {
       ],
       server.port,
     );
-    docker("compose", "--file", stale.composeFile, "up", "--detach", "--wait");
-    docker("compose", "--file", stale.composeFile, "stop", "--timeout", "0");
+    await docker(
+      "compose",
+      "--file",
+      stale.composeFile,
+      "up",
+      "--detach",
+      "--wait",
+    );
+    await docker(
+      "compose",
+      "--file",
+      stale.composeFile,
+      "stop",
+      "--timeout",
+      "0",
+    );
     expect(serverProblem(stale)).toContain("has stopped (Exited");
     startServer(stale);
-    expect(containerStates(stale.project)).toBe("running");
+    expect(await containerStates(stale.project)).toBe("running");
     expect(serverProblem(stale)).toBeUndefined();
   });
 
@@ -209,11 +224,11 @@ describe("a database server whose container has stopped", () => {
 });
 
 describe("a running database server", () => {
-  test("is left running as it is", () => {
+  test("is left running as it is", async () => {
     startServer(server);
-    const started = containerIds(server.project);
+    const started = await containerIds(server.project);
     startServer(server);
     expect(serverProblem(server)).toBeUndefined();
-    expect(containerIds(server.project)).toBe(started);
+    expect(await containerIds(server.project)).toBe(started);
   });
 });

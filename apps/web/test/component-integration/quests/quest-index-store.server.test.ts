@@ -24,6 +24,7 @@ import {
 import type { Cadence } from "@/streaks/streaks.ts";
 import { searchTasks } from "@/tasks/task-search-store.ts";
 import { QUEST_FINDER_COPY } from "@/ui/copy/quests.ts";
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 
@@ -185,10 +186,9 @@ describe("use_case_view_quests", () => {
       { id: older.id, openTasks: 1 },
       { id: newer.id, openTasks: 0 },
     ]);
-    expect(finderQuests(entries, new Date()).map(({ seal }) => seal)).toEqual([
-      "O",
-      "N",
-    ]);
+    expect(
+      finderQuests(entries, await testDatabaseTime()).map(({ seal }) => seal),
+    ).toEqual(["O", "N"]);
   });
 
   test("counts each quest's check-offs this week, but not one taken back", async () => {
@@ -207,8 +207,9 @@ describe("use_case_view_quests", () => {
       checkedOff: false,
     });
 
-    const entries = await readQuestEntries(user.id);
-    const rows = finderQuests(entries, new Date());
+    const now = await testDatabaseTime();
+    const entries = await readQuestEntries(user.id, now);
+    const rows = finderQuests(entries, now);
 
     expect(
       entries.map(({ quest, doneThisWeek }) => ({

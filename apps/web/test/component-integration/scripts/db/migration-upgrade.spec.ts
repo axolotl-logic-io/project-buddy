@@ -1,7 +1,5 @@
-import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import process from "node:process";
-import { promisify } from "node:util";
 import { expect, test, vi } from "vitest";
 import { findUserByEmail } from "@/accounts/users-store.ts";
 import { closeDb, openPool } from "@/db/client.ts";
@@ -10,17 +8,20 @@ import {
   dropDatabase,
   resetDatabase,
 } from "../../../../scripts/db/local-databases.ts";
+import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 
-const exec = promisify(execFile);
 const DATABASE_SUFFIX_BYTES = 6;
 
-test("Release upgrades existing accounts, quests and tasks", async () => {
+test("Release upgrades existing accounts, quests and tasks", async ({
+  task,
+  signal,
+}) => {
   const { MIGRATION_BASE_FOLDER } = process.env;
   if (!MIGRATION_BASE_FOLDER) {
     throw new Error("Run the migration upgrade task with MIGRATION_BASE set.");
   }
   const suffix = randomBytes(DATABASE_SUFFIX_BYTES).toString("hex");
-  const database = scratchDatabase(`upgrade_${suffix}`);
+  const database = scratchDatabase(`upg_${suffix}`);
   const pool = openPool(database.url);
   const email = "quest-owner@example.test";
   try {
@@ -51,7 +52,7 @@ test("Release upgrades existing accounts, quests and tasks", async () => {
     );
     expect(rows).toHaveLength(2);
 
-    await exec(
+    await subprocesses(task.timeout).run(
       process.execPath,
       [
         "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
@@ -63,7 +64,7 @@ test("Release upgrades existing accounts, quests and tasks", async () => {
           NODE_ENV: "test",
           PRODUCTION_DATABASE_ISOLATED: "true",
         },
-        timeout: 30_000,
+        signal,
       },
     );
 

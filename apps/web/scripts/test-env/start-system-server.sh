@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Playwright's web server (playwright.config.ts): empties and migrates the
-# system test database while it builds the site, then serves the site on
-# port $1 with the environment Playwright gives it. Each setup failure names
-# its rerun command before Playwright has test cases to report.
+# system test database while it builds the site, then serves the site
+# (serve-system.ts) with the environment Playwright gives it, on the port it
+# prints. Each setup failure names its rerun command before Playwright has
+# test cases to report.
 set -uo pipefail
 system='mise run //apps/web:test:system'
 
 run() {
-  local rerun="$1" status
+  local phase="$1" status
   shift
   "$@" && return 0
   status=$?
-  printf 'RERUN: %s\n' "$rerun" >&2
+  printf 'System test server: %s failed (exit %s).\nRERUN: %s\n' "$phase" "$status" "$system" >&2
   exit "$status"
 }
 
@@ -20,7 +21,7 @@ run() {
 # the lock only after the processes using these resources have stopped.
 git_dir="$(git rev-parse --absolute-git-dir)" || exit 1
 exec 9>>"$git_dir/project-buddy-system.lock" || exit 1
-run "$system" perl -MFcntl=:flock -MErrno=EWOULDBLOCK - <<'PERL'
+run "acquiring the checkout lock" perl -MFcntl=:flock -MErrno=EWOULDBLOCK - <<'PERL'
   open(my $lock, ">&=9") or die "Cannot open the system test lock: $!\n";
   if (!flock($lock, LOCK_EX | LOCK_NB)) {
     die "Cannot acquire the system test lock: $!\n" if $! != EWOULDBLOCK;
@@ -39,26 +40,26 @@ trap 'wait "$reset"' EXIT
 # Only an audit build of the clean, current checkout can be reused. A
 # normal system run rebuilds and invalidates the audit's record.
 stamp=.next/audit-commit
-if [[ "${2:-}" == --audit ]]; then
+if [[ "${1:-}" == --audit ]]; then
   commit="$(git rev-parse HEAD)" || exit 1
   clean="$(git status --porcelain)" || exit 1
 fi
-if [[ "${2:-}" == --audit && -z "$clean" && -s .next/BUILD_ID &&
+if [[ "${1:-}" == --audit && -z "$clean" && -s .next/BUILD_ID &&
       -f "$stamp" && "$(cat "$stamp")" == "$commit" ]]; then
   printf 'Using the audit build of %s\n' "$commit" >&2
 else
   rm -f -- "$stamp" || exit 1
   started="$SECONDS"
   # next.config.ts says what this build leaves out and which job checks it.
-  run "$system" env BUDDY_SYSTEM_TEST_BUILD=1 next build
+  run "building the site" env BUDDY_SYSTEM_TEST_BUILD=1 next build
   # On stderr, which Playwright's list reporter and, on CI,
   # playwright-server-output.ts print (scripts/test.sh prints TIME lines).
   printf 'TIME: built the site in %ss\n' "$((SECONDS - started))" >&2
-  if [[ "${2:-}" == --audit && -z "$clean" &&
+  if [[ "${1:-}" == --audit && -z "$clean" &&
         "$(git rev-parse HEAD)" == "$commit" && -z "$(git status --porcelain)" ]]; then
     printf '%s\n' "$commit" > "$stamp" || exit 1
   fi
 fi
 trap - EXIT
-run "$system" wait "$reset"
-exec next start --port "$1"
+run "resetting the test database" wait "$reset"
+NODE_ENV=production exec node scripts/test-env/serve-system.ts

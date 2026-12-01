@@ -8,6 +8,7 @@ import { timeZoneChoices } from "@/accounts/time-zone.ts";
 import { ContinueForm } from "@/app/(stream)/(site)/login/link/continue-form.tsx";
 import { SignInPanel } from "@/app/(stream)/(site)/login/sign-in-panel.tsx";
 import { currentUser } from "@/auth/current-user.ts";
+import { systemNow } from "@/clock.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Notice } from "@/components/ui/form-message.tsx";
 import { readInvitationLink } from "@/quests/membership-store.ts";
@@ -49,7 +50,7 @@ export default async function SignInLinkPage({
   // Waits for the request before reading the clock, which Next forbids in
   // a prerender, such as a prefetch's.
   await connection();
-  const now = new Date();
+  const now = systemNow();
   const [invitation, user, signupEmail] = await Promise.all([
     readInvitationLink(token, now),
     readSignInLinkUser(token, now),
