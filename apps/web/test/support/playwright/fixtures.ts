@@ -50,6 +50,8 @@ import { normalizeEmail, type User } from "@/accounts/users-store.ts";
 import { type Database, getDb } from "@/db/client.ts";
 import { signUpLinks } from "@/db/tables/sign-up-links.ts";
 import { users } from "@/db/tables/users.ts";
+import { playwrightRunId } from "../../../scripts/test-env/suite-environment.ts";
+import { testRequestHeaders } from "../../../scripts/test-env/test-http.mts";
 import { watchPageProblems } from "../page-problems.ts";
 import {
   type TestData as AccountData,
@@ -132,6 +134,15 @@ async function useTestData(
   await use({ account, ...testData(account) });
 }
 
+// The test server's run header travels with every request, including from
+// another client address or a browser the test opens itself.
+function testClientHeaders(clientAddress: string): Record<string, string> {
+  return {
+    ...testRequestHeaders(playwrightRunId()),
+    "x-forwarded-for": clientAddress,
+  };
+}
+
 // Gives the test's browser its own client address.
 async function useUniqueClientAddress(
   {
@@ -140,7 +151,7 @@ async function useUniqueClientAddress(
   }: { context: BrowserContext; clientAddress: string },
   use: (context: BrowserContext) => Promise<void>,
 ): Promise<void> {
-  await context.setExtraHTTPHeaders({ "x-forwarded-for": clientAddress });
+  await context.setExtraHTTPHeaders(testClientHeaders(clientAddress));
   await use(context);
 }
 
@@ -189,7 +200,7 @@ async function useNewDevice(
     const device = await browser.newContext(options);
     devices.push(device);
     problems.push(await watchPageProblems(device));
-    await device.setExtraHTTPHeaders({ "x-forwarded-for": clientAddress });
+    await device.setExtraHTTPHeaders(testClientHeaders(clientAddress));
     return device;
   });
   await Promise.all(devices.map((device) => device.close()));
@@ -227,4 +238,4 @@ const test = base.extend<Fixtures & AutoFixtures, WorkerFixtures>({
 });
 
 export type { NewDevice };
-export { test };
+export { test, testClientHeaders };

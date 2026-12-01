@@ -80,6 +80,26 @@
   // A rule group can be a severity or a rule map, not both, so rule-level
   // settings live in an override that applies to every file.
   "overrides": [
+    // Tests and their kits use the shared subprocess runner for deadlines
+    // and process diagnostics.
+    {
+      "includes": ["**/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:child_process": "Use test/support/subprocess-test-kit.mts.",
+                  "child_process": "Use test/support/subprocess-test-kit.mts."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     {
       "includes": ["tools/react-doctor/package.json"],
       "linter": {
@@ -254,6 +274,19 @@
           },
           "suspicious": {
             "noConsole": "off"
+          }
+        }
+      }
+    },
+
+    // `mise run deploy` loads integration's quarantine list from a scratch
+    // file, so its loader needs Node modules.
+    {
+      "includes": ["scripts/ops/release-quarantine.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "off"
           }
         }
       }

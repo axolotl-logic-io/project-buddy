@@ -1,7 +1,7 @@
 // The system and acceptance tests (test/system/, test/acceptance/), against
-// the built site on this branch's system test database and port
-// (scripts/test-env/suite-environment.ts). The web server script empties
-// and migrates the database while it builds the site. Pass a file to
+// the built site on this branch's system test database and a free local port.
+// The web server script empties and migrates the database while it builds the
+// site. Pass a file to
 // mise run //apps/web:test:system to run only that file.
 import {
   defineConfig,
@@ -9,11 +9,13 @@ import {
   type PlaywrightTestConfig,
   type ReporterDescription,
 } from "@playwright/test";
-import { systemTestPort } from "./scripts/db/database-names.ts";
+import { playwrightFilter } from "./scripts/test-env/quarantine.mts";
 import {
   applySuiteEnvironment,
   playwrightRunId,
+  playwrightSiteOrigin,
 } from "./scripts/test-env/suite-environment.ts";
+import { testRequestHeaders } from "./scripts/test-env/test-http.mts";
 import { cpuRenderingEnvironment } from "./scripts/test-env/webkit-cpu-rendering.mts";
 import {
   emailFromAddressEnvironment,
@@ -22,6 +24,7 @@ import {
 } from "./src/env.ts";
 
 const SERVER_START_TIMEOUT_MS = 180_000;
+const WEBKIT_TESTS = /@webkit/u;
 // Playwright clears test output before starting web servers and replaces
 // HTML output when writing the report. Both directories belong to this run.
 const runId = playwrightRunId();
@@ -62,7 +65,7 @@ function runSettings(): RunSettings {
 }
 
 // The runner, its workers and the web server all use the system suite's
-// database, port and email outbox.
+// database and email outbox.
 applySuiteEnvironment("system", runId);
 
 // The sender the runner expects on every email (test/system/sign-in.spec.ts), given
@@ -72,22 +75,16 @@ const serverEmailEnvironment = emailFromAddressEnvironment(
 );
 
 const run = runSettings();
-const port = systemTestPort();
-// Next emits this only after its own listening event. URL health alone could
-// accept an unrelated process that won the release/bind interval.
-const OWN_SERVER_LISTENING = new RegExp(
-  `Local:\\s+http://localhost:${port}\\s[\\s\\S]*Ready in `,
-  "u",
-);
+const OWN_SERVER_LISTENING =
+  /BUDDY_SYSTEM_TEST_ORIGIN=(?<buddy_system_test_origin>http:\/\/localhost:\d+)\n/u;
 const FAKE_ZOTERO_LISTENING =
   /ZOTERO_API_ORIGIN=(?<zotero_api_origin>\S+) ZOTERO_OAUTH_ORIGIN=(?<zotero_oauth_origin>\S+)/u;
-const baseUrl = `http://localhost:${port}`;
 // Start the same servers for system tests and audits. Only the site's
 // startup command takes the audit flag.
 function testWebServers(
   audit = false,
 ): NonNullable<PlaywrightTestConfig["webServer"]> {
-  const command = ["bash scripts/test-env/start-system-server.sh", port];
+  const command = ["bash scripts/test-env/start-system-server.sh"];
   if (audit) {
     command.push("--audit");
   }
@@ -100,13 +97,18 @@ function testWebServers(
       command:
         "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/support/zotero/serve-fake-zotero.ts",
       wait: { stdout: FAKE_ZOTERO_LISTENING },
+      stdout: "pipe",
+      stderr: "pipe",
       reuseExistingServer: false,
       timeout: SERVER_START_TIMEOUT_MS,
     },
     {
       command: command.join(" "),
       wait: { stdout: OWN_SERVER_LISTENING },
-      // Never use URL health as readiness: this process must bind successfully.
+      // Read the port from the server that actually bound it. Never use URL
+      // health as readiness: this process must bind successfully.
+      stdout: "pipe",
+      stderr: "pipe",
       reuseExistingServer: false,
       timeout: SERVER_START_TIMEOUT_MS,
       env: serverEmailEnvironment,
@@ -131,13 +133,17 @@ export default defineConfig({
   ],
   workers: run.workers,
   use: {
-    baseURL: baseUrl,
+    baseURL: playwrightSiteOrigin(),
+    extraHTTPHeaders: testRequestHeaders(runId),
     // Every run keeps a failing test's trace, in its run's results.
     trace: "retain-on-failure",
   },
+  // Each project runs, skips or runs only the tests tagged @quarantined,
+  // which test/quarantine.mts lists (scripts/test-env/quarantine.mts).
   projects: [
     {
       name: "chromium",
+      ...playwrightFilter(),
       use: { ...devices["Desktop Chrome"] },
     },
     // Only the tests tagged @webkit run in WebKit too: Back and Forward,
@@ -148,7 +154,7 @@ export default defineConfig({
     // page to paint (scripts/test-env/webkit-cpu-rendering.mts, #1275).
     {
       name: "webkit",
-      grep: /@webkit/u,
+      ...playwrightFilter(WEBKIT_TESTS),
       use: {
         ...devices["Desktop Safari"],
         launchOptions: { env: cpuRenderingEnvironment() },

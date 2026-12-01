@@ -1,12 +1,5 @@
 // The development commands, run from a copy of their scripts with fake
 // tools, so nothing is installed or started.
-import {
-  execFile,
-  execFileSync,
-  type SpawnSyncOptionsWithStringEncoding,
-  spawn,
-  spawnSync,
-} from "node:child_process";
 import { once } from "node:events";
 import {
   cpSync,
@@ -21,11 +14,16 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
-import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it as test } from "vitest";
+import {
+  type SubprocessOptions,
+  type SubprocessResult,
+  subprocesses,
+} from "../../../support/subprocess-test-kit.mts";
+import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
 
-const SERVER_EXIT_TIMEOUT_MS = 12_000;
-const SERVER_READY_TIMEOUT_MS = 2000;
+const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
+
 const SECRET_MODE = 0o600;
 const FILE_MODE_RANGE = 0o1000;
 const EXECUTABLE = 0o755;
@@ -38,13 +36,9 @@ let root: string;
 let web: string;
 let bin: string;
 
-const execFileAsync = promisify(execFile);
-
-function commandOptions(): SpawnSyncOptionsWithStringEncoding {
+function commandOptions(): SubprocessOptions {
   return {
     cwd: root,
-    encoding: "utf8",
-    timeout: 10_000,
     env: {
       PATH: `${bin}:/usr/bin:/bin:/usr/sbin`,
       NODE_NO_WARNINGS: "1",
@@ -57,14 +51,14 @@ function tool(name: string, script: string): void {
   writeFileSync(join(bin, name), script, { mode: EXECUTABLE });
 }
 
-function run(
+async function run(
   task: "setup" | "doctor",
   ...args: string[]
-): ReturnType<typeof spawnSync> {
-  return spawnSync(
+): Promise<SubprocessResult> {
+  return await subprocess.run(
     process.execPath,
     [join(web, `scripts/${task}.ts`), ...args],
-    commandOptions(),
+    { ...commandOptions(), allowFailure: true },
   );
 }
 
@@ -76,7 +70,7 @@ function logged(folder: string): string {
   return readFileSync(file, "utf8");
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), "buddy-development-"));
   web = join(root, "apps/web");
   bin = join(root, "bin");
@@ -96,8 +90,8 @@ beforeEach(() => {
     tool(name, LOGGING_TOOL);
   }
   const options = commandOptions();
-  execFileSync("git", ["init", "--quiet"], options);
-  execFileSync(
+  await subprocess.run("git", ["init", "--quiet"], options);
+  await subprocess.run(
     "git",
     [
       "-c",
@@ -118,8 +112,8 @@ afterEach(() => {
 });
 
 describe("mise run setup", () => {
-  test("installs, starts the servers, migrates and installs browsers, in order", () => {
-    const result = run("setup");
+  test("installs, starts the servers, migrates and installs browsers, in order", async () => {
+    const result = await run("setup");
     expect(result.status).toBe(0);
     expect(logged(root)).toContain("npm ci");
     const steps = logged(web)
@@ -132,12 +126,12 @@ describe("mise run setup", () => {
     ]);
   });
 
-  test("advertises the port used by the development server", () => {
-    const setup = run("setup");
+  test("advertises the port used by the development server", async () => {
+    const setup = await run("setup");
     expect(setup.status).toBe(0);
-    const { port } = DEVELOPMENT_URL.exec(String(setup.stdout))?.groups ?? {};
+    const { port } = DEVELOPMENT_URL.exec(setup.stdout)?.groups ?? {};
     expect(port).toBeDefined();
-    const dev = spawnSync(
+    const dev = await subprocess.run(
       process.execPath,
       ["scripts/dev.ts", "--hostname", "localhost"],
       { ...commandOptions(), cwd: web },
@@ -148,8 +142,8 @@ describe("mise run setup", () => {
     );
   });
 
-  test("adds local sign-in settings once and keeps them on repeat runs", () => {
-    expect(run("setup").status).toBe(0);
+  test("adds local sign-in settings once and keeps them on repeat runs", async () => {
+    expect((await run("setup")).status).toBe(0);
     const file = join(web, ".env.local");
     const original = readFileSync(file, "utf8");
     expect(original).toContain("EMAIL_TRANSPORT=outbox");
@@ -157,18 +151,18 @@ describe("mise run setup", () => {
     expect(original).not.toContain("DATABASE_URL");
     expect(statSync(file).mode % FILE_MODE_RANGE).toBe(SECRET_MODE);
     writeFileSync(file, `${original}\n# keep my settings\n`);
-    expect(run("setup").status).toBe(0);
+    expect((await run("setup")).status).toBe(0);
     expect(readFileSync(file, "utf8")).toBe(
       `${original}\n# keep my settings\n`,
     );
   });
 
-  test("fills missing settings without replacing or printing existing values", () => {
+  test("fills missing settings without replacing or printing existing values", async () => {
     const file = join(web, ".env.local");
     const original =
       "# existing configuration\nSESSION_SECRET=existing-local-session-value\nEMAIL_OUTBOX_DIR=custom-outbox\nEMAIL_TRANSPORT=\n";
     writeFileSync(file, original);
-    const result = run("setup");
+    const result = await run("setup");
     expect(result.status).toBe(0);
     const updated = readFileSync(file, "utf8");
     expect(updated.startsWith(original)).toBe(true);
@@ -176,28 +170,28 @@ describe("mise run setup", () => {
     expect(updated).not.toContain(
       "EMAIL_OUTBOX_DIR=test-results/dev-email-outbox",
     );
-    expect(String(result.stdout)).not.toContain("existing-local-session-value");
+    expect(result.stdout).not.toContain("existing-local-session-value");
   });
 
   // `mise run dev` always serves this branch's database, so a DATABASE_URL
   // pulled from Vercel is harmless and stays as it was.
-  test("leaves a pulled DATABASE_URL alone and never prints it", () => {
+  test("leaves a pulled DATABASE_URL alone and never prints it", async () => {
     const file = join(web, ".env.local");
     const contents =
       '# pulled configuration\nDATABASE_URL="postgres://example.invalid/project"\nSESSION_SECRET=kept\n';
     writeFileSync(file, contents);
-    const result = run("setup");
+    const result = await run("setup");
     expect(result.status).toBe(0);
     const updated = readFileSync(file, "utf8");
     expect(updated.startsWith(contents)).toBe(true);
     expect(updated.slice(contents.length)).not.toContain("SESSION_SECRET=");
-    expect(String(result.stdout)).not.toContain("example.invalid");
+    expect(result.stdout).not.toContain("example.invalid");
   });
 
   test("stops the checkout's development server before reinstalling dependencies", async () => {
     const devOutput = join(web, ".next/dev");
     mkdirSync(devOutput, { recursive: true });
-    const server = spawn(
+    const server = subprocess.start(
       process.execPath,
       [
         "-e",
@@ -212,86 +206,86 @@ describe("mise run setup", () => {
       ],
       { cwd: web },
     );
-    const exited = once(server, "exit", {
-      signal: AbortSignal.timeout(SERVER_EXIT_TIMEOUT_MS),
-    }).catch(() => undefined);
     try {
-      await once(server.stdout, "data", {
-        signal: AbortSignal.timeout(SERVER_READY_TIMEOUT_MS),
-      });
+      await server.whileRunning(
+        once(server.stdout, "data"),
+        "the development server",
+      );
       tool(
         "npm",
         '#!/bin/sh\nif [ "$1" = ci ]; then test -f apps/web/.next/dev/stopped; fi\n',
       );
-      await execFileAsync(
+      await subprocess.run(
         process.execPath,
         [join(web, "scripts/setup.ts")],
         commandOptions(),
       );
-      await expect(exited).resolves.toEqual([0, null]);
+      await expect(server.finished).resolves.toMatchObject({
+        status: 0,
+        signal: null,
+      });
     } finally {
-      server.kill();
-      await exited;
+      await server.close();
     }
   });
 
-  test("rejects arguments before changing anything", () => {
-    const result = run("setup", "--hosted");
+  test("rejects arguments before changing anything", async () => {
+    const result = await run("setup", "--hosted");
     expect(result.status).toBe(1);
-    expect(String(result.stderr)).toContain("Usage: mise run setup");
+    expect(result.stderr).toContain("Usage: mise run setup");
     expect(existsSync(join(web, ".env.local"))).toBe(false);
     expect(logged(root)).toBe("");
     expect(logged(web)).toBe("");
   });
 
-  test("stops on a failed dependency install before starting the servers", () => {
+  test("stops on a failed dependency install before starting the servers", async () => {
     tool("npm", '#!/bin/sh\nif [ "$1" = ci ]; then exit 1; fi\n');
-    const result = run("setup");
+    const result = await run("setup");
     expect(result.status).toBe(1);
-    expect(String(result.stderr)).toContain("Dependency install");
+    expect(result.stderr).toContain("Dependency install");
     expect(logged(web)).not.toContain("mise ");
   });
 
-  test("stops when the development database can't be migrated", () => {
+  test("stops when the development database can't be migrated", async () => {
     tool(
       "mise",
       `#!/bin/sh\nif [ "$2" = //apps/web:db:migrate ]; then exit 1; fi\n${LOGGING_TOOL.slice("#!/bin/sh\n".length)}`,
     );
-    const result = run("setup");
+    const result = await run("setup");
     expect(result.status).toBe(1);
-    expect(String(result.stderr)).toContain("Development database");
+    expect(result.stderr).toContain("Development database");
     expect(logged(web)).not.toContain("browsers:install");
   });
 
-  test("stops at the database servers, showing why they didn't start", () => {
+  test("stops at the database servers, showing why they didn't start", async () => {
     tool(
       "mise",
       `#!/bin/sh\nif [ "$2" = //apps/web:db:up ]; then echo "Port 5433 is held by postgres (PID 13047)." >&2; exit 1; fi\n${LOGGING_TOOL.slice("#!/bin/sh\n".length)}`,
     );
-    const result = run("setup");
+    const result = await run("setup");
     expect(result.status).toBe(1);
-    expect(String(result.stderr)).toContain(
+    expect(result.stderr).toContain(
       "Port 5433 is held by postgres (PID 13047).",
     );
     expect(logged(web)).not.toContain("db:migrate");
   });
 
-  test("reports a stopped Docker engine without creating configuration", () => {
+  test("reports a stopped Docker engine without creating configuration", async () => {
     tool("docker", "#!/bin/sh\nexit 1\n");
-    const setup = run("setup");
+    const setup = await run("setup");
     expect(setup.status).toBe(1);
-    expect(String(setup.stderr)).toContain("Docker engine");
+    expect(setup.stderr).toContain("Docker engine");
     expect(existsSync(join(web, ".env.local"))).toBe(false);
   });
 });
 
 describe("mise run doctor", () => {
-  test("collects configuration and dependency problems without changing anything", () => {
+  test("collects configuration and dependency problems without changing anything", async () => {
     tool("docker", "#!/bin/sh\nexit 1\n");
     tool("lsof", "#!/bin/sh\nexit 1\n");
-    const result = run("doctor");
+    const result = await run("doctor");
     expect(result.status).toBe(1);
-    const output = String(result.stdout);
+    const output = result.stdout;
     expect(output).toContain("FAIL: Docker engine");
     expect(output).toContain(
       "FAIL: The test database server needs Docker, which isn't running. Start Docker, then run mise run //apps/web:db:up. Don't start a PostgreSQL server of your own in its place",
@@ -305,7 +299,7 @@ describe("mise run doctor", () => {
     expect(logged(web)).not.toContain("mise ");
   });
 
-  test("names the process and PID holding a database server's port, and how to free it", () => {
+  test("names the process and PID holding a database server's port, and how to free it", async () => {
     tool(
       "lsof",
       '#!/bin/sh\ncase "$*" in *-iTCP:5433*) printf "p13047\\n" ;; esac\n',
@@ -314,9 +308,9 @@ describe("mise run doctor", () => {
       "ps",
       '#!/bin/sh\nprintf "/private/tmp/pb-postgres/bin/postgres\\n"\n',
     );
-    const result = run("doctor");
+    const result = await run("doctor");
     expect(result.status).toBe(1);
-    const output = String(result.stdout);
+    const output = result.stdout;
     expect(output).toContain(
       "FAIL: Port 5433, which the test database server needs, is held by /private/tmp/pb-postgres/bin/postgres (PID 13047)",
     );
@@ -324,15 +318,15 @@ describe("mise run doctor", () => {
     expect(logged(web)).not.toContain("compose --file");
   });
 
-  test("reports a database server's stopped container, changing nothing", () => {
+  test("reports a database server's stopped container, changing nothing", async () => {
     tool(
       "docker",
       `#!/bin/sh\n${LOGGING_TOOL.slice("#!/bin/sh\n".length)}case "$*" in *project=project-buddy-test-db*) echo "project-buddy-test-db-postgres-1|exited|Exited (1) 2 hours ago" ;; *project=project-buddy-dev-db*) echo "project-buddy-dev-db-postgres-1|running|Up 2 hours (healthy)" ;; esac\n`,
     );
     tool("lsof", "#!/bin/sh\nexit 1\n");
-    const result = run("doctor");
+    const result = await run("doctor");
     expect(result.status).toBe(1);
-    const output = String(result.stdout);
+    const output = result.stdout;
     expect(output).toContain(
       "OK: The development database server's Compose container is up",
     );

@@ -37,6 +37,16 @@
     "includes": ["**", "!AGENTS.md", "!drizzle/meta", "!design"]
   },
   "overrides": [
+    // The subprocess runner owns process creation, output and cleanup.
+    {
+      "includes": ["test/support/subprocess-test-kit.mts"],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" },
+          "style": { "noRestrictedImports": "off" }
+        }
+      }
+    },
     // Subprocess fixtures use the platform's environment variable names.
     {
       "includes": [
@@ -209,6 +219,31 @@
       "linter": {
         "rules": {
           "style": { "noDefaultExport": "off" }
+        }
+      }
+    },
+    // Read the job summary that the quarantine report writes to a scratch
+    // file, and mock the quarantine list by its export's name.
+    {
+      "includes": [
+        "test/component-integration/scripts/test-env/quarantine-report.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" },
+          "style": {
+            "useNamingConvention": {
+              "level": "error",
+              "options": {
+                "conventions": [
+                  {
+                    "selector": { "kind": "objectLiteralProperty" },
+                    "match": "QUARANTINED_TESTS|(.+)"
+                  }
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -426,6 +461,7 @@
     {
       "includes": [
         "scripts/dependencies/patch-next-cache.mts",
+        "scripts/stress/vitest-reporter.ts",
         "scripts/test-env/*-failures.ts",
         "scripts/test-env/playwright-durations.ts",
         "scripts/test-env/playwright-server-output.ts",
@@ -447,6 +483,7 @@
         "test/component-integration/drizzle/*.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",
+        "test/component-integration/scripts/stress/results.test.ts",
         "test/component-integration/scripts/test-env/start-system-server.test.ts",
         "test/component-integration/scripts/test-env/test-clock.test.ts",
         "test/component-integration/scripts/test-env/use-case-evidence.test.ts"

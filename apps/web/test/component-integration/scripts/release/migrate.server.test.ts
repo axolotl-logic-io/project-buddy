@@ -1,4 +1,3 @@
-import { execFile } from "node:child_process";
 import {
   copyFile,
   mkdir,
@@ -12,15 +11,19 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { expect, test } from "vitest";
 import { openPool } from "@/db/client.ts";
+import { HTTP_STATUS } from "@/http-status.ts";
 import { scratchDatabase } from "../../../../scripts/db/database-names.ts";
 import {
   dropDatabase,
   resetDatabase,
 } from "../../../../scripts/db/local-databases.ts";
 import { migrationState } from "../../../../scripts/db/migrations.ts";
+import {
+  type SubprocessResult,
+  subprocesses,
+} from "../../../support/subprocess-test-kit.mts";
 import {
   parseWorkflow,
   stepOf,
@@ -33,8 +36,6 @@ import {
 } from "./release-vercel-test-kit.ts";
 
 const ROOT = fileURLToPath(new URL("../../../../../../", import.meta.url));
-const TIMEOUT_MS = 8000;
-const exec = promisify(execFile);
 const ISOLATION_MESSAGE = /Isolate production database access/u;
 const UNKNOWN_HISTORY = /could not verify the applied migration history/u;
 const MIGRATION_FAILURE = /Applying the pending migrations failed/u;
@@ -86,7 +87,11 @@ async function writeMigrations(
   );
 }
 
-test("a full retry after promotion keeps the gate closed until pending migrations apply", async () => {
+test("a full retry after promotion keeps the gate closed until pending migrations apply", async ({
+  task,
+  signal,
+}) => {
+  const subprocess = subprocesses(task.timeout);
   const migrate = await releaseStep("migrate");
   const root = await mkdtemp(join(tmpdir(), "pb-release-"));
   const database = scratchDatabase("release_retry");
@@ -108,9 +113,9 @@ test("a full retry after promotion keeps the gate closed until pending migration
     await copyFile(join(ROOT, "apps/web/mise.toml"), join(web, "mise.toml"));
 
     async function git(...args: string[]): Promise<string> {
-      const { stdout } = await exec("git", args, {
+      const { stdout } = await subprocess.run("git", args, {
         cwd: root,
-        timeout: TIMEOUT_MS,
+        signal,
       });
       return stdout.trim();
     }
@@ -140,6 +145,12 @@ test("a full retry after promotion keeps the gate closed until pending migration
     const candidateId = "dpl_candidate";
     await using vercel = await serveReleaseVercel(live, candidateId);
 
+    const probe = await fetch(
+      new URL(`/${PRODUCTION_HOST}/login`, vercel.origin),
+      { signal },
+    );
+    expect(probe.status).toBe(HTTP_STATUS.notFound);
+
     const { NODE_ENV, PATH } = process.env;
     const env = {
       DEPLOYMENT_URL: CANDIDATE_HOST,
@@ -161,24 +172,31 @@ test("a full retry after promotion keeps the gate closed until pending migration
     function runMigration(
       isolated = "true",
       databaseUrl = database.url,
-    ): ReturnType<typeof exec> {
-      return exec("bash", ["-c", migrate], {
+      allowFailure = false,
+    ): Promise<SubprocessResult> {
+      return subprocess.run("bash", ["-c", migrate], {
         cwd: web,
+        allowFailure,
         env: {
           ...env,
           DATABASE_URL: databaseUrl,
           MISE_TRUSTED_CONFIG_PATHS: root,
           PRODUCTION_DATABASE_ISOLATED: isolated,
         },
-        timeout: TIMEOUT_MS,
+        signal,
       });
     }
 
-    async function gate(id: string, deploymentId: string): Promise<void> {
-      await exec("bash", ["-c", await releaseStep(id)], {
+    async function gate(
+      id: string,
+      deploymentId: string,
+      allowFailure = false,
+    ): Promise<SubprocessResult> {
+      return await subprocess.run("bash", ["-c", await releaseStep(id)], {
         cwd: root,
         env: { ...env, DEPLOYMENT_ID: deploymentId },
-        timeout: TIMEOUT_MS,
+        allowFailure,
+        signal,
       });
     }
 
@@ -190,7 +208,12 @@ test("a full retry after promotion keeps the gate closed until pending migration
 
     await gate("close", candidateId);
     vercel.promote(candidate);
-    await expect(runMigration()).rejects.toThrow(MIGRATION_FAILURE);
+    await expect(
+      runMigration("true", database.url, true),
+    ).resolves.toMatchObject({
+      status: 1,
+      stderr: expect.stringMatching(MIGRATION_FAILURE),
+    });
     expect(await migrationState(database.url, migrations)).toBe("pending");
     expect(vercel.gate()).toBe("closed:dpl_candidate");
 
@@ -200,11 +223,19 @@ test("a full retry after promotion keeps the gate closed until pending migration
     await gate("close", retryId);
     vercel.promote({ ...candidate, id: retryId });
     const unavailable = scratchDatabase("release_absent");
-    await expect(runMigration("true", unavailable.url)).rejects.toThrow(
-      UNKNOWN_HISTORY,
-    );
+    await expect(
+      runMigration("true", unavailable.url, true),
+    ).resolves.toMatchObject({
+      status: 1,
+      stderr: expect.stringMatching(UNKNOWN_HISTORY),
+    });
     expect(vercel.gate()).toBe("closed:dpl_retry");
-    await expect(runMigration("false")).rejects.toThrow(ISOLATION_MESSAGE);
+    await expect(
+      runMigration("false", database.url, true),
+    ).resolves.toMatchObject({
+      status: 1,
+      stderr: expect.stringMatching(ISOLATION_MESSAGE),
+    });
     expect(vercel.gate()).toBe("closed:dpl_retry");
     await pool.query("update release_notes set body = 'kept'");
     await runMigration();
@@ -218,7 +249,10 @@ test("a full retry after promotion keeps the gate closed until pending migration
     expect(vercel.gate()).toBe("closed:dpl_retry");
 
     vercel.rejectNextUpdate();
-    await expect(gate("verify", retryId)).rejects.toThrow(GATE_FAILURE);
+    await expect(gate("verify", retryId, true)).resolves.toMatchObject({
+      status: 22,
+      stderr: expect.stringMatching(GATE_FAILURE),
+    });
     expect(vercel.gate()).toBe("closed:dpl_retry");
     await gate("verify", retryId);
     expect(vercel.gate()).toBe("verify:dpl_retry");
