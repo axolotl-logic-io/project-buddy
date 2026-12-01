@@ -1,0 +1,51 @@
+// `mise run deploy` lists integration's quarantined tests among the release
+// PR's checks (scripts/ops/release-quarantine.ts).
+import { expect, test } from "vitest";
+import {
+  quarantinedTestsIn,
+  quarantineLines,
+} from "../../../../../../scripts/ops/release-quarantine.ts";
+
+const SOURCES = import.meta.glob<string>("../../../quarantine.mts", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const REGISTRY: string = SOURCES["../../../quarantine.mts"] ?? "";
+const EMPTY_LIST = "const QUARANTINED_TESTS: readonly QuarantinedTest[] = [];";
+
+test("loads the list from its source alone", async () => {
+  await expect(quarantinedTestsIn(REGISTRY)).resolves.toEqual([]);
+  const listed = REGISTRY.replace(
+    EMPTY_LIST,
+    'const QUARANTINED_TESTS: readonly QuarantinedTest[] = [{ file: "test/system/a.spec.ts", test: "signs out", issue: 1346, since: "2026-12-01" }];',
+  );
+  await expect(quarantinedTestsIn(listed)).resolves.toEqual([
+    {
+      file: "test/system/a.spec.ts",
+      test: "signs out",
+      issue: 1346,
+      since: "2026-12-01",
+    },
+  ]);
+});
+
+test("says when no test is quarantined", () => {
+  expect(quarantineLines([])).toEqual(["- Quarantined tests: none."]);
+});
+
+test("lists each quarantined test with its issue and day", () => {
+  expect(
+    quarantineLines([
+      {
+        file: "test/system/a.spec.ts",
+        test: "signing out > signs out",
+        issue: 1346,
+        since: "2026-12-01",
+      },
+    ]),
+  ).toEqual([
+    "- Quarantined tests: integration's CI skipped these, and this PR's CI runs them. Check that they pass before merging:",
+    "  - `test/system/a.spec.ts` > signing out > signs out: #1346, quarantined since 2026-12-01.",
+  ]);
+});

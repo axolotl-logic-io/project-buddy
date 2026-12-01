@@ -6,7 +6,8 @@
 //    nothing to release.
 // 2. Waits for CI and Integration preview on integration's head, and stops if
 //    either fails.
-// 3. Lists the new migrations and flags changes that may break the old build.
+// 3. Lists the new migrations and flags changes that may break the old build,
+//    and lists the quarantined tests, which integration's CI skipped.
 // 4. Opens the integration-to-main release PR, or updates the open one, and
 //    lists its changes and release checks.
 // 5. Waits for the PR's required checks, merges it, and follows the Release
@@ -18,6 +19,7 @@ import { execFileSync } from "node:child_process";
 import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { classifyMigrations, type Migration } from "./release-migrations.ts";
+import { quarantinedTestsAt, quarantineLines } from "./release-quarantine.ts";
 
 const MAIN = "origin/main";
 const INTEGRATION = "origin/integration";
@@ -191,7 +193,11 @@ function changeLines(): string[] {
     });
 }
 
-function releaseBody(sha: string, migrations: readonly string[]): string {
+function releaseBody(
+  sha: string,
+  migrations: readonly string[],
+  quarantine: readonly string[],
+): string {
   return [
     "Merges `integration` into `main`.",
     "",
@@ -204,6 +210,7 @@ function releaseBody(sha: string, migrations: readonly string[]): string {
     "- Branch divergence: `main` holds only merge commits that integration already contains; no content differs.",
     `- Integration checks: ${INTEGRATION_WORKFLOWS.join(" and ")} passed on ${shortSha(sha)}.`,
     ...migrations,
+    ...quarantine,
     "",
     "Opened by `mise run deploy`.",
   ].join("\n");
@@ -344,7 +351,8 @@ async function deploy(dryRun: boolean): Promise<void> {
   checkIntegration(sha);
   const migrations = migrationLines(newMigrations());
   const title = `Release ${new Date().toISOString().slice(0, 10)}`;
-  const body = releaseBody(sha, migrations);
+  const quarantine = quarantineLines(await quarantinedTestsAt(sha));
+  const body = releaseBody(sha, migrations, quarantine);
   if (dryRun) {
     say(`${title}\n\n${body}`);
     return;

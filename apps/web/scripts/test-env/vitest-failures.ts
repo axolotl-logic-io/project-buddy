@@ -1,7 +1,12 @@
 import { basename } from "node:path";
 import process from "node:process";
 import type { Reporter, TestModule, TestRunEndReason } from "vitest/node";
-import { literalPattern, printRerun } from "./rerun-command.ts";
+import {
+  QUARANTINE_TAG,
+  type QuarantinedResult,
+  reportQuarantine,
+} from "./quarantine.mts";
+import { literalPattern, printRerun } from "./rerun-command.mts";
 import {
   checkUseCaseEvidence,
   type UseCaseEvidence,
@@ -68,6 +73,27 @@ function* collectCaseEvidence(
   }
 }
 
+function* quarantinedResults(
+  modules: readonly TestModule[],
+): Generator<QuarantinedResult> {
+  for (const module of modules) {
+    for (const test of module.children.allTests()) {
+      if (test.tags.includes(QUARANTINE_TAG)) {
+        const { state } = test.result();
+        let result: QuarantinedResult["state"] = "skipped";
+        if (state === "passed" || state === "failed") {
+          result = state;
+        }
+        yield {
+          file: module.relativeModuleId,
+          test: test.fullName,
+          state: result,
+        };
+      }
+    }
+  }
+}
+
 function reportRun(
   modules: readonly TestModule[],
   _errors: readonly unknown[],
@@ -76,6 +102,11 @@ function reportRun(
   for (const module of modules) {
     reportModule(module);
   }
+  const files = new Set(modules.map((module) => module.relativeModuleId));
+  reportQuarantine(
+    (file) => files.has(file),
+    Array.from(quarantinedResults(modules)),
+  );
   const { PB_USE_CASE_LANE: lane } = process.env;
   if (
     reason === "passed" &&

@@ -55,3 +55,62 @@ Record each finding with the test or use case, its category, the regression, the
 Use runner tag metadata on each product test or on a suite whose cases share the same category. Preserve use-case titles so the existing use-case check can still find them. Vitest uses `tags: ["keyboard-focus"]` and Playwright uses `tag: "@keyboard-focus"`. See the [Vitest tag guide](https://main.vitest.dev/guide/test-tags) and [Playwright annotation guide](https://playwright.dev/docs/test-annotations#tag-tests).
 
 During review, check that each product test has one category and that the tag matches what the test proves. Use the suite tag only when every case in the suite shares that category.
+
+## Quarantined tests
+
+A quarantined test is a flaky test that CI skips on the `integration` side while its flake is fixed. Quarantine keeps a known flake from failing every pull request into `integration`. It doesn't excuse the flake: a flake is still a failure, and its issue stays open until the cause is fixed.
+
+Each runner marks a quarantined test with a tag in the test's options. The list in `apps/web/test/quarantine.mts` names each quarantined test with its issue and the day it was quarantined.
+
+| Run | Quarantined tests |
+| --- | --- |
+| Pull requests into `integration`, and pushes to `integration` | The test jobs skip them. The `test-quarantined` job runs them and writes their results to its job summary. That job can't fail the run, and no branch requires it. |
+| Pull requests into `main`, which are releases | Every test runs. A quarantined test that fails blocks the release, and the release pull request lists the quarantined tests among its release checks. |
+| Local `mise run test` and the lane tasks | Every test runs, unless you set `PB_QUARANTINE`. |
+
+Each test job's log and job summary say whether it skipped the quarantined tests, and which ones.
+
+### When to quarantine a test
+
+Quarantine a test only when all of these are true:
+
+- The test fails intermittently on code that is correct, and passes on other runs of the same commit.
+- An open issue describes the flake, with the failing run.
+- Fixing the flake now would hold up other work.
+
+Never quarantine a test that fails because the code is wrong, or one that fails every time. Fix the code or the test instead.
+
+### Quarantine a test
+
+1. Open an issue about the flake, or find the open one, and link the failing run.
+2. Tag the test, or the group around it:
+   - In a Vitest file, add `"quarantined"` to the test's `tags` option, such as `test("keeps its place", { tags: ["quarantined"] }, () => {})`.
+   - In a Playwright spec, add `"@quarantined"` to the test's `tag` option, such as `test("signs out", { tag: "@quarantined" }, async () => {})`.
+
+   A tagged group quarantines every test in it, and a tagged `test.each` quarantines every case.
+3. Add an entry to `apps/web/test/quarantine.mts` with the test file, the test's titles, the issue number, and today's date as YYYY-MM-DD.
+4. Open the pull request into `integration`.
+
+The quarantine check in `test:repository` fails when a tagged test has no entry, when an entry has no tagged test, or when the tag sits anywhere but a test's options. Give the tagged test and each group around it a literal title, so the entry can name it. In CI, the `test` job also fails when an entry's issue is closed.
+
+When a use case's primary test is quarantined, the use-case evidence check excuses that use case on the `integration` side. A release still needs its evidence.
+
+### Take a test out of quarantine
+
+To take a test out of quarantine, fix the flake's cause in a pull request that removes the test's tag and its entry in `apps/web/test/quarantine.mts`. Then close the issue. Don't close the issue while the test is still quarantined: the `test` job then fails until the entry goes.
+
+### Run the quarantined tests yourself
+
+To skip the quarantined tests in a local run, as the `integration` side does, set `PB_QUARANTINE=skip`:
+
+```sh
+PB_QUARANTINE=skip mise run test
+```
+
+To run only the quarantined tests in a lane, such as when checking a fix, set `PB_QUARANTINE=only`:
+
+```sh
+PB_QUARANTINE=only mise run //apps/web:test:system
+```
+
+`PB_QUARANTINE` takes `run`, `skip`, `only` or `ci`. CI sets `ci`, which chooses `skip` for pull requests into `integration` and pushes to it, and `run` for everything else.

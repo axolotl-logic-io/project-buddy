@@ -4,9 +4,10 @@ import process from "node:process";
 import { z } from "zod";
 import {
   PRIMARY_USE_CASE_LANES,
+  SLUG_TITLE,
   type UseCaseLane,
 } from "./primary-use-case-lanes.ts";
-import { reportUseCaseProblems, SLUG_TITLE } from "./use-case-evidence.ts";
+import { reportUseCaseProblems } from "./use-case-evidence.ts";
 
 const LANES = Object.keys(PRIMARY_USE_CASE_LANES);
 const ARTIFACT = z.strictObject({

@@ -120,3 +120,52 @@ describe("the CI workflow", () => {
     }
   });
 });
+
+describe("the CI workflow's quarantine", () => {
+  test("lets each test task choose from the event and base branch", () => {
+    expect(textAt(WORKFLOW, "env", "PB_QUARANTINE")).toBe("ci");
+  });
+
+  test("checks the quarantined tests' issues with a token that only reads", () => {
+    expect(at(WORKFLOW, "jobs", "test", "permissions")).toEqual({
+      contents: "read",
+      issues: "read",
+    });
+    const step = stepOf(
+      WORKFLOW,
+      "test",
+      "name",
+      "Check the quarantined tests' issues",
+    );
+    expect(textAt(step, "env", "GITHUB_TOKEN")).toContain("github.token");
+    expect(textAt(step, "run")).toContain(
+      "scripts/test-env/quarantine-issues.ts",
+    );
+  });
+
+  test("runs the quarantined tests in a job that can't fail the run", () => {
+    expect(
+      textAt(WORKFLOW, "jobs", "test-quarantined", "continue-on-error"),
+    ).toBe("true");
+    expect(at(WORKFLOW, "jobs", "test", "needs")).not.toContain(
+      "test-quarantined",
+    );
+    const listing = stepOf(
+      WORKFLOW,
+      "test-quarantined",
+      "name",
+      "List the quarantined tests",
+    );
+    expect(textAt(listing, "run")).toContain(
+      "scripts/test-env/quarantined-files.ts",
+    );
+    for (const lane of ["repository", "browser", "server", "system"]) {
+      const step = stepOf(WORKFLOW, "test-quarantined", "id", lane);
+      expect(textAt(step, "env", "PB_QUARANTINE")).toBe("only");
+      expect(textAt(step, "if")).toBe(
+        `steps.quarantined.outputs.${lane} != ''`,
+      );
+      expect(textAt(step, "run")).toContain(`//apps/web:test:${lane}`);
+    }
+  });
+});

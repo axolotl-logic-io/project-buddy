@@ -1,0 +1,137 @@
+// The quarantine check (scripts/test-env/quarantine-scan.ts) finds the tests
+// that carry the quarantine tag and checks them against test/quarantine.mts.
+// The fixtures put the tag in through QUARANTINE_TAG, so this file carries
+// no tag of its own.
+import { describe, expect, test } from "vitest";
+import {
+  PLAYWRIGHT_QUARANTINE_TAG,
+  QUARANTINE_TAG,
+} from "../../../../scripts/test-env/quarantine.mts";
+import {
+  quarantineProblems,
+  scanSource,
+} from "../../../../scripts/test-env/quarantine-scan.ts";
+import type { QuarantinedTest } from "../../../quarantine.mts";
+
+const VITEST_FILE = "test/component/example.test.ts";
+const BROWSER_FILE = "test/component-integration/example.browser.test.tsx";
+const SPEC_FILE = "test/system/example.spec.ts";
+
+const VITEST_SOURCE = `
+describe("use_case_reply_order", () => {
+  test("keeps its place", { tags: ["${QUARANTINE_TAG}"] }, () => {});
+  test("stays", () => {});
+});
+test.each(["a", "b"])("case %s", { tags: ["visual-pointer", "${QUARANTINE_TAG}"] }, () => {});
+`;
+
+const BROWSER_SOURCE = `
+describe("the theme picker", { tags: ["${QUARANTINE_TAG}"] }, () => {
+  test("use_case_choose_theme", () => {});
+});
+`;
+
+const SPEC_SOURCE = `
+test.describe("signing out", () => {
+  test("use_case_sign_out", { tag: "${PLAYWRIGHT_QUARANTINE_TAG}" }, async () => {});
+  test("use_case_sign_out_everywhere", { tag: ["@webkit", "${PLAYWRIGHT_QUARANTINE_TAG}"] }, async () => {});
+});
+`;
+
+const SOURCES: [string, string][] = [
+  [VITEST_FILE, VITEST_SOURCE],
+  [BROWSER_FILE, BROWSER_SOURCE],
+  [SPEC_FILE, SPEC_SOURCE],
+];
+
+function entry(file: string, title: string): QuarantinedTest {
+  return { file, test: title, issue: 1346, since: "2026-12-01" };
+}
+
+const ENTRIES = [
+  entry(VITEST_FILE, "use_case_reply_order > keeps its place"),
+  entry(VITEST_FILE, "case %s"),
+  entry(BROWSER_FILE, "the theme picker"),
+  entry(SPEC_FILE, "signing out > use_case_sign_out"),
+  entry(SPEC_FILE, "signing out > use_case_sign_out_everywhere"),
+];
+
+describe("the quarantine check", () => {
+  test("passes when the list names every tagged test, group and test.each", () => {
+    expect(quarantineProblems(SOURCES, ENTRIES)).toEqual([]);
+  });
+
+  test("passes with no tagged test and an empty list", () => {
+    expect(
+      quarantineProblems([[VITEST_FILE, 'test("stays", () => {});']], []),
+    ).toEqual([]);
+  });
+
+  test("names a tagged test the list is missing", () => {
+    expect(quarantineProblems(SOURCES, ENTRIES.slice(1))).toEqual([
+      `${VITEST_FILE} > use_case_reply_order > keeps its place: carries the quarantine tag but is missing from test/quarantine.mts. Add it with its flake's open issue and today's date.`,
+    ]);
+  });
+
+  test("names an entry whose test carries no tag", () => {
+    const stale = entry(VITEST_FILE, "use_case_reply_order > stays");
+    expect(quarantineProblems(SOURCES, [...ENTRIES, stale])).toEqual([
+      `${VITEST_FILE} > use_case_reply_order > stays: test/quarantine.mts lists it, but no test or group of that title carries the quarantine tag. Tag it, or take it off the list.`,
+    ]);
+  });
+
+  test("rejects an entry without an issue, with a malformed day or listed twice", () => {
+    const title = "use_case_reply_order > keeps its place";
+    const entries = [
+      { ...entry(VITEST_FILE, title), issue: 0, since: "2026-02-30" },
+      entry(VITEST_FILE, title),
+      ...ENTRIES.slice(1),
+    ];
+    expect(quarantineProblems(SOURCES, entries)).toEqual([
+      `${VITEST_FILE} > ${title}: give the number of its flake's issue.`,
+      `${VITEST_FILE} > ${title}: give the day it was quarantined as YYYY-MM-DD, not "2026-02-30".`,
+      `${VITEST_FILE} > ${title}: test/quarantine.mts lists it twice.`,
+    ]);
+  });
+
+  test.each([
+    [
+      "a Playwright title",
+      SPEC_FILE,
+      `test("use_case_sign_out ${PLAYWRIGHT_QUARANTINE_TAG}", async () => {});`,
+    ],
+    [
+      "a variable",
+      VITEST_FILE,
+      `const tags = ["${QUARANTINE_TAG}"];\ntest("stays", { tags }, () => {});`,
+    ],
+    [
+      "the other runner's option",
+      VITEST_FILE,
+      `test("stays", { tag: "${PLAYWRIGHT_QUARANTINE_TAG}" }, () => {});`,
+    ],
+  ])("rejects the tag in %s", (_place, file, source) => {
+    const problems = quarantineProblems([[file, source]], []);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(
+      `${file}:1: quarantine a test only through its options`,
+    );
+  });
+
+  test("rejects a tagged test without a literal title", () => {
+    const source = `describe(name, () => {\n  test("stays", { tags: ["${QUARANTINE_TAG}"] }, () => {});\n});`;
+    expect(quarantineProblems([[VITEST_FILE, source]], [])).toEqual([
+      `${VITEST_FILE}:2: give the quarantined test, and each group around it, a literal title, so test/quarantine.mts can name it.`,
+    ]);
+  });
+});
+
+test("finds the use cases of a tagged test and of the tests in a tagged group", () => {
+  const vitest = scanSource(VITEST_FILE, VITEST_SOURCE).tagged;
+  const browser = scanSource(BROWSER_FILE, BROWSER_SOURCE).tagged;
+  expect([...vitest, ...browser].map(({ useCases }) => useCases)).toEqual([
+    ["use_case_reply_order"],
+    [],
+    ["use_case_choose_theme"],
+  ]);
+});

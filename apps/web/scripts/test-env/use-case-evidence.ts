@@ -3,9 +3,12 @@ import { join } from "node:path";
 import process from "node:process";
 import {
   PRIMARY_USE_CASE_LANES,
+  SLUG_TITLE,
   type UseCaseLane,
 } from "./primary-use-case-lanes.ts";
-import { printRerun } from "./rerun-command.ts";
+import { quarantineChoice } from "./quarantine.mts";
+import { quarantinedUseCases } from "./quarantine-scan.ts";
+import { printRerun } from "./rerun-command.mts";
 
 interface UseCaseEvidence {
   readonly titles: readonly string[];
@@ -13,15 +16,17 @@ interface UseCaseEvidence {
   readonly passed: boolean;
 }
 
-const SLUG_TITLE = /^use_case_[a-z0-9_]+$/u;
 const KNOWN_SLUGS = new Set<string>(
   Object.values(PRIMARY_USE_CASE_LANES).flat(),
 );
 
+// The lane's problems, and the primary use cases it lacks a passing test of
+// whose tests are quarantined and skipped, which `excused` holds.
 function caseCoverageProblems(
   lane: UseCaseLane,
   tests: Iterable<UseCaseEvidence>,
-): readonly string[] {
+  excused: ReadonlySet<string>,
+): { problems: readonly string[]; skipped: readonly string[] } {
   const passed = new Set<string>();
   const problems = new Set<string>();
   for (const { titles, at, passed: testPassed } of tests) {
@@ -38,19 +43,43 @@ function caseCoverageProblems(
       }
     }
   }
+  const skipped: string[] = [];
   for (const slug of PRIMARY_USE_CASE_LANES[lane]) {
-    if (!passed.has(slug)) {
+    if (passed.has(slug)) {
+      // Covered.
+    } else if (excused.has(slug)) {
+      skipped.push(slug);
+    } else {
       problems.add(`${slug}: no passing test in test:${lane}`);
     }
   }
-  return [...problems];
+  return { problems: [...problems], skipped };
 }
 
+// Reports what the lane's evidence lacks, and returns whether it lacks
+// anything. A run that skips the quarantined tests needs no passing test of
+// a use case whose tests are quarantined; a run of only those needs none.
 function reportUseCaseProblems(
   lane: UseCaseLane,
   tests: Iterable<UseCaseEvidence>,
 ): boolean {
-  const problems = caseCoverageProblems(lane, tests);
+  const { mode, reason } = quarantineChoice();
+  if (mode === "only") {
+    process.stdout.write(
+      `Use-case check skipped: the run has only the quarantined tests (${reason}).\n`,
+    );
+    return false;
+  }
+  let excused = new Set<string>();
+  if (mode === "skip") {
+    excused = quarantinedUseCases(lane);
+  }
+  const { problems, skipped } = caseCoverageProblems(lane, tests, excused);
+  for (const slug of skipped) {
+    process.stdout.write(
+      `${slug}: no passing test in test:${lane}, since its quarantined tests were skipped (${reason}).\n`,
+    );
+  }
   if (problems.length === 0) {
     return false;
   }
@@ -89,4 +118,4 @@ function checkUseCaseEvidence(
 }
 
 export type { UseCaseEvidence };
-export { checkUseCaseEvidence, reportUseCaseProblems, SLUG_TITLE };
+export { checkUseCaseEvidence, reportUseCaseProblems };

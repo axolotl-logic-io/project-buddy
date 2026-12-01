@@ -5,10 +5,19 @@
 #   dependency changes between the base and head.
 # - test: requires the fast checks, server tests, Vitest browser tests
 #   and built-site Playwright tests to pass on their own runners. It also
-#   verifies the current run's use-case evidence from all four lanes.
+#   verifies the current run's use-case evidence from all four lanes, and
+#   that each quarantined test's issue is still open.
+# - test-quarantined: on the integration side, runs only the quarantined
+#   tests and writes their results to the job summary. It can't fail the
+#   run, so no branch requires it.
 # - migration-upgrade: on PRs that change migrations, test Release's
 #   migration command against records seeded at the integration commit
 #   the PR merges into.
+#
+# Quarantined tests (apps/web/test/quarantine.mts) follow the base branch:
+# PRs into integration and pushes to integration skip them, and PRs into
+# main, which are releases, run every test. docs/project-practices-tests.md
+# explains the quarantine.
 #
 # CI needs no repository secrets. The server and Playwright jobs start
 # their own database servers from apps/web/compose.test-db.yml and use
@@ -26,8 +35,12 @@ permissions:
   contents: read
 
 # The checkout's mise.toml files define the tasks, so mise runs them unasked.
+# PB_QUARANTINE=ci makes each test task choose from the event and base
+# branch whether to skip the quarantined tests, and say so in its log and
+# job summary (apps/web/scripts/test-env/quarantine.mts).
 env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  PB_QUARANTINE: ci
 
 # A newer push to a PR cancels that PR's older run, since only its newest
 # head can merge. Runs on integration always finish.
@@ -220,6 +233,11 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Reading issues lets the job check that each quarantined test's issue
+    # is still open.
+    permissions:
+      contents: read
+      issues: read
     steps:
       # A skipped required check can satisfy branch protection. Evaluate the
       # gate even when a dependency fails, is cancelled or is skipped.
@@ -269,8 +287,127 @@ jobs:
           pattern: use-case-evidence-*
           path: ${{ runner.temp }}/use-case-evidence
 
+      # A use case whose primary test was skipped as quarantined passes on
+      # the integration side; a PR into main needs every use case's evidence.
       - name: Verify use-case evidence
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON apps/web/scripts/test-env/verify-use-case-evidence.ts "$RUNNER_TEMP/use-case-evidence"
+        working-directory: apps/web
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-env/verify-use-case-evidence.ts "$RUNNER_TEMP/use-case-evidence"
+
+      - name: Check the quarantined tests' issues
+        working-directory: apps/web
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-env/quarantine-issues.ts
+
+  # Runs each lane's quarantined tests, which the test jobs skipped, and
+  # writes their results to the job summary. The listing step needs only
+  # Node, so the job ends there when the test jobs skipped nothing: on a PR
+  # into main, or with no test quarantined.
+  test-quarantined:
+    name: test-quarantined
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+
+      - name: List the quarantined tests
+        id: quarantined
+        working-directory: apps/web
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-env/quarantined-files.ts
+
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        if: steps.quarantined.outputs.run == 'true'
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci --no-audit --no-fund
+        if: steps.quarantined.outputs.run == 'true'
+
+      - run: npx playwright install --with-deps chromium webkit
+        if: steps.quarantined.outputs.browser != '' || steps.quarantined.outputs.system != ''
+        working-directory: apps/web
+
+      - run: docker compose --file compose.test-db.yml up --detach --wait
+        if: steps.quarantined.outputs.server != '' || steps.quarantined.outputs.system != ''
+        working-directory: apps/web
+
+      # Each lane runs even when one before it fails.
+      - name: Run the quarantined repository tests
+        id: repository
+        if: steps.quarantined.outputs.repository != ''
+        continue-on-error: true
+        env:
+          PB_QUARANTINE: only
+          FILES: ${{ steps.quarantined.outputs.repository }}
+        run: |
+          read -ra files <<< "$FILES"
+          mise run //apps/web:test:repository "${files[@]}"
+
+      - name: Run the quarantined browser tests
+        id: browser
+        if: steps.quarantined.outputs.browser != ''
+        continue-on-error: true
+        env:
+          PB_QUARANTINE: only
+          FILES: ${{ steps.quarantined.outputs.browser }}
+        run: |
+          read -ra files <<< "$FILES"
+          mise run --skip-deps //apps/web:test:browser "${files[@]}"
+
+      - name: Run the quarantined server tests
+        id: server
+        if: steps.quarantined.outputs.server != ''
+        continue-on-error: true
+        env:
+          PB_QUARANTINE: only
+          FILES: ${{ steps.quarantined.outputs.server }}
+        run: |
+          read -ra files <<< "$FILES"
+          mise run //apps/web:test:server "${files[@]}"
+
+      - name: Run the quarantined system tests
+        id: system
+        if: steps.quarantined.outputs.system != ''
+        continue-on-error: true
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          PB_QUARANTINE: only
+          FILES: ${{ steps.quarantined.outputs.system }}
+        run: |
+          read -ra files <<< "$FILES"
+          mise run --skip-deps //apps/web:test:system "${files[@]}"
+
+      - name: Summarize the lanes
+        if: always() && steps.quarantined.outputs.run == 'true'
+        env:
+          REPOSITORY: ${{ steps.repository.outcome }}
+          BROWSER: ${{ steps.browser.outcome }}
+          SERVER: ${{ steps.server.outcome }}
+          SYSTEM: ${{ steps.system.outcome }}
+        run: |
+          {
+            echo "### Quarantined tests by lane"
+            echo "- test:repository: ${REPOSITORY}"
+            echo "- test:browser: ${BROWSER}"
+            echo "- test:server: ${SERVER}"
+            echo "- test:system: ${SYSTEM}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the Playwright report
+        if: steps.system.outcome == 'failure'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: playwright-report-quarantined
+          path: |
+            apps/web/playwright-runs/*/report/
+            apps/web/playwright-runs/*/results/
+          retention-days: 14
 
   migration-upgrade:
     name: migration-upgrade

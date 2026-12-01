@@ -3,12 +3,18 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   PRIMARY_USE_CASE_LANES,
   type UseCaseLane,
 } from "../../../../scripts/test-env/primary-use-case-lanes.ts";
 import { checkUseCaseEvidence } from "../../../../scripts/test-env/use-case-evidence.ts";
+
+// In this process, use_case_reply_order's test is quarantined. The
+// verifier's process reads the real quarantine.
+vi.mock("../../../../scripts/test-env/quarantine-scan.ts", () => ({
+  quarantinedUseCases: (): Set<string> => new Set(["use_case_reply_order"]),
+}));
 
 let root: string;
 
@@ -45,6 +51,7 @@ function reportPassingLane(lane: UseCaseLane): void {
 }
 
 beforeEach(() => {
+  vi.stubEnv("PB_QUARANTINE", "");
   root = mkdtempSync(join(tmpdir(), "buddy-use-case-evidence-"));
   reportPassingLane("repository");
   reportPassingLane("browser");
@@ -134,4 +141,42 @@ test("rejects system evidence for a test without a use-case title", () => {
   expect(stderr).toContain(
     "test/unlabelled: system test needs a use-case title or group",
   );
+});
+
+describe("with use_case_reply_order's test quarantined", () => {
+  const failing = [
+    { titles: ["use_case_reply_order"], at: "test/example", passed: false },
+  ];
+
+  beforeEach(() => {
+    vi.stubEnv("PB_USE_CASE_EVIDENCE_DIR", undefined);
+    vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    vi.spyOn(process.stderr, "write").mockReturnValue(true);
+  });
+
+  test("a run that skips the quarantined tests doesn't need it to pass", () => {
+    vi.stubEnv("PB_QUARANTINE", "skip");
+    expect(checkUseCaseEvidence("repository", failing)).toBe(false);
+    expect(process.stdout.write).toHaveBeenCalledWith(
+      "use_case_reply_order: no passing test in test:repository, since its quarantined tests were skipped (PB_QUARANTINE=skip).\n",
+    );
+  });
+
+  test("a run of every test, as on a release pull request, still needs it to pass", () => {
+    vi.stubEnv("PB_QUARANTINE", "run");
+    expect(checkUseCaseEvidence("repository", failing)).toBe(true);
+    expect(process.stderr.write).toHaveBeenCalledWith(
+      "Use-case check failed\nuse_case_reply_order: no passing test in test:repository\n",
+    );
+  });
+
+  test("a run that skips the quarantined tests still needs the other use cases", () => {
+    vi.stubEnv("PB_QUARANTINE", "skip");
+    expect(checkUseCaseEvidence("browser", [])).toBe(true);
+  });
+
+  test("a run of only the quarantined tests checks no use case", () => {
+    vi.stubEnv("PB_QUARANTINE", "only");
+    expect(checkUseCaseEvidence("browser", [])).toBe(false);
+  });
 });
