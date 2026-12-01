@@ -1,4 +1,4 @@
-import { globSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { expect, test } from "vitest";
@@ -6,6 +6,7 @@ import { expect, test } from "vitest";
 const WEB = fileURLToPath(new URL("../../../../", import.meta.url));
 const CALENDAR_DATE = /\b\d{4}-\d{2}-\d{2}(?:\b|T)/u;
 const SQL_NOW = /\b(?:now\s*\(\)|current_(?:date|timestamp)\b)/iu;
+const CLOCK_EXPRESSION = /\b(?:Date\s*\.|new\s+Date\s*\(|systemNow\b)/u;
 const YEAR = /^(?:19|20|21)\d{2}$/u;
 const PLAYWRIGHT = /\/test\/(?:acceptance|system)\//u;
 const FIXTURE_DATE_FIELDS = new Set([
@@ -235,9 +236,16 @@ const OPTIONS: ts.CompilerOptions = {
 };
 
 test("live-clock test inputs and rows use the clock that reads them", () => {
-  const roots = globSync("test/**/*.{ts,tsx,mts}", { cwd: WEB }).map(
-    (file) => `${WEB}${file}`,
-  );
+  const roots = globSync("test/**/*.{ts,tsx,mts}", { cwd: WEB })
+    .map((file) => `${WEB}${file}`)
+    .filter((file) => {
+      const source = readFileSync(file, "utf8");
+      return (
+        CALENDAR_DATE.test(source) ||
+        CLOCK_EXPRESSION.test(source) ||
+        SQL_NOW.test(source)
+      );
+    });
   const program = ts.createProgram(roots, OPTIONS);
   const checker = program.getTypeChecker();
   const problems = program
