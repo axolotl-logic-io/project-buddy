@@ -12,8 +12,9 @@
 #
 # CI needs no repository secrets. The server and Playwright jobs start
 # their own database servers from apps/web/compose.test-db.yml and use
-# the mock model and email outbox. Branch protection on integration
-# requires lint and test and an up-to-date PR branch.
+# the mock model and email outbox. Branch protection on integration and
+# main requires every job here; README.md lists the required checks, and
+# `mise run ops:required-checks` compares them with this file.
 name: CI
 
 on:
