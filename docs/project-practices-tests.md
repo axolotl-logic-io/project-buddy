@@ -80,7 +80,11 @@ Use `boxOf` and `scrollOf` when the test measures a finished layout. Use `boxOfN
 
 When a test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`.
 
-For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from `apps/web/test/support/stable/playwright.ts` in Playwright, or from `in-page.ts` in Vitest browser tests. In Playwright, the predicate runs in Node and can use `page.evaluate` to observe the page. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared. For a rendering update alone, use `nextRenderingUpdate`.
+For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from `apps/web/test/support/stable/playwright.ts` in Playwright, or from `apps/web/test/support/stable/browser.ts` in Vitest browser tests. In Playwright, the predicate runs in Node and can use `page.evaluate` to observe the page. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared. For a rendering update alone, use `nextRenderingUpdate`.
+
+In Vitest browser tests, use `expect.element` to wait for an observable state, `setViewport` to resize the page and `tabForward` for keyboard focus. Use `boxOf` for a finished layout and `boxOfNow` when measuring motion or taking several readings after one call to `settled`.
+
+Use the kits under `apps/web/test/support/parts/` to work with the site panel, quest panel, Quick Add and Timer preferences. The kits own the controls' locators and use the runner's stable verbs. Playwright reports each kit action as a named test step.
 
 ## Test clocks
 

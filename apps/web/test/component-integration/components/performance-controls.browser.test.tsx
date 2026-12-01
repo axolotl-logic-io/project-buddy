@@ -4,7 +4,7 @@
 // server saves is the server tests'.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { commands, page, userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { z } from "zod";
 import { dayWords } from "@/components/date-words.ts";
@@ -14,6 +14,11 @@ import { SIGN_IN_PATH } from "@/routes.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
+import {
+  animationsOf,
+  boxOfNow,
+  reduceMotion,
+} from "../../support/stable/browser.ts";
 import {
   PERFORMANCE,
   performanceView,
@@ -51,14 +56,9 @@ function view(entries: readonly PerformanceMessage[]): React.JSX.Element {
   });
 }
 
-function box(locator: { element: () => Element }): DOMRect {
-  return locator.element().getBoundingClientRect();
-}
-
 // The names of the CSS animations running on the page.
 function motions(): string[] {
-  return document
-    .getAnimations()
+  return animationsOf()
     .filter((animation) => animation instanceof CSSAnimation)
     .map((animation) => animation.animationName);
 }
@@ -72,14 +72,14 @@ async function sendAndWait(
   await composer.fill(text);
   await send.click();
   // The test's checks follow once the busy text shows.
-  await vi.waitFor(() => working.element());
+  await working.findElement();
   return reply;
 }
 
 // Motion is welcome, so a pending reply would move if anything made it.
 beforeEach(async () => {
   applyTheme("parchment", "dark");
-  await commands.reduceMotion(false);
+  await reduceMotion(false);
 });
 
 afterEach(() => {
@@ -98,13 +98,15 @@ describe("use_case_send_message", () => {
       await expect.element(shown).toBeVisible();
       await expect.element(working).toHaveTextContent(PERFORMANCE_COPY.working);
       // On Send's line, and no taller than it.
-      expect(box(working).left).toBeGreaterThan(box(send).right);
-      expect(box(working).top).toBeGreaterThanOrEqual(box(send).top);
-      expect(box(working).bottom).toBeLessThanOrEqual(box(send).bottom);
+      expect(boxOfNow(working).left).toBeGreaterThan(boxOfNow(send).right);
+      expect(boxOfNow(working).top).toBeGreaterThanOrEqual(boxOfNow(send).top);
+      expect(boxOfNow(working).bottom).toBeLessThanOrEqual(
+        boxOfNow(send).bottom,
+      );
       expect(page.getByRole("img").elements()).toEqual([]);
       expect(motions()).toEqual([]);
-      const { top } = box(shown);
-      const below = box(composer).top - top;
+      const { top } = boxOfNow(shown);
+      const below = boxOfNow(composer).top - top;
 
       if (ending === "arrives") {
         saving.resolve(undefined);
@@ -112,8 +114,8 @@ describe("use_case_send_message", () => {
         saving.reject(new Error("The reply could not be saved"));
       }
       await expect.element(working).not.toBeInTheDocument();
-      expect(box(shown).top).toBe(top);
-      expect(box(composer).top - top).toBe(below);
+      expect(boxOfNow(shown).top).toBe(top);
+      expect(boxOfNow(composer).top - top).toBe(below);
     });
   }
 
@@ -123,9 +125,9 @@ describe("use_case_send_message", () => {
     const screen = await render(view([]));
     const saving = await sendAndWait(ASKED);
     const [rule = ""] = PERFORMANCE.rite.replies;
-    const { top } = box(page.getByText(rule, { exact: true }));
+    const { top } = boxOfNow(page.getByText(rule, { exact: true }));
     // The transcript keeps the room the reply took while it saved.
-    const below = box(composer).top - top;
+    const below = boxOfNow(composer).top - top;
     saving.resolve(undefined);
     await expect.element(working).not.toBeInTheDocument();
     const { id } = SENT.parse(vi.mocked(sendMessageAction).mock.calls[0]?.[0]);
@@ -134,8 +136,8 @@ describe("use_case_send_message", () => {
     const saved = page.getByRole("listitem").getByText(rule, { exact: true });
     await expect.element(saved).toBeVisible();
     expect(page.getByText(rule, { exact: true }).elements()).toHaveLength(1);
-    expect(box(saved).top).toBe(top);
-    expect(box(composer).top - top).toBe(below);
+    expect(boxOfNow(saved).top).toBe(top);
+    expect(boxOfNow(composer).top - top).toBe(below);
   });
 });
 

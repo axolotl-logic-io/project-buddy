@@ -1,6 +1,6 @@
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { expect, test } from "vitest";
 import { z } from "zod";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
@@ -37,14 +37,43 @@ const REPORT = z.object({
   ),
 });
 
-test("Playwright lint redirects raw actions and reads to stable verbs", async ({
+const VITEST_EXAMPLES: readonly (readonly [string, string?])[] = [
+  ["control.getBoundingClientRect();", "boxOf"],
+  ["control?.getBoundingClientRect();", "boxOfNow"],
+  ["await vi.waitFor(() => ready());", "waitForCondition"],
+  ["await new Promise(requestAnimationFrame);", "nextRenderingUpdate"],
+  ["window.requestAnimationFrame(frame);", "nextRenderingUpdate"],
+  ["panel.getAnimations({ subtree: true });", "settled"],
+  ["await document.fonts.ready;", "settled"],
+  ["await userEvent.tab();", "tabForward"],
+  ["await boxOf(control);"],
+  ["boxOfNow(control);"],
+  ["await expect.element(control).toBeVisible();"],
+  ["await waitForCondition(name, painted, limit);"],
+  ["await settled();"],
+  ["await nextRenderingUpdate();"],
+  ["animationsOf(panel);"],
+  ["await tabForward();"],
+];
+
+function partExamples(
+  runner: "browser" | "playwright",
+): readonly (readonly [string, string?])[] {
+  const message = "stable browser or Playwright verbs";
+  return [
+    ['import { settle } from "../../stable/in-page.ts";', message],
+    ['import "../../stable/in-page.ts";', message],
+    ['const core = import("../../stable/in-page.ts");', message],
+    [`import { settled } from "../../stable/${runner}.ts";`],
+  ];
+}
+
+test("stable verbs lint redirects raw reads and guards the part kits", async ({
   signal,
 }) => {
   const fixture = mkdtempSync(join(tmpdir(), "playwright-lint-"));
   try {
     const app = join(fixture, "apps/web");
-    mkdirSync(join(app, "test/system"), { recursive: true });
-    mkdirSync(join(app, "test/support/stable"), { recursive: true });
     for (const file of CONFIG_FILES) {
       cpSync(join(ROOT, file), join(fixture, file), { recursive: true });
     }
@@ -92,6 +121,10 @@ test("Playwright lint redirects raw actions and reads to stable verbs", async ({
     ];
     const samples: Record<string, readonly (readonly [string, string?])[]> = {
       "test/system/stable-reads.ts": actions,
+      "test/component-integration/stable-reads.browser.test.tsx":
+        VITEST_EXAMPLES,
+      "test/support/parts/sample/browser.ts": partExamples("browser"),
+      "test/support/parts/sample/playwright.ts": partExamples("playwright"),
       "test/support/ordinary.mts": [
         [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
         ["const { waitForLoadState } = page;", "web-first assertion"],
@@ -105,6 +138,7 @@ test("Playwright lint redirects raw actions and reads to stable verbs", async ({
       ],
     };
     for (const [file, examples] of Object.entries(samples)) {
+      mkdirSync(join(app, dirname(file)), { recursive: true });
       writeFileSync(
         join(app, file),
         examples.map(([source]) => source).join("\n"),

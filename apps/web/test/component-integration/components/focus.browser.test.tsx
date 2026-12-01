@@ -52,20 +52,6 @@ async function focusBefore(): Promise<void> {
   await userEvent.keyboard("{Shift}");
 }
 
-// Waits for locator to have the keyboard's focus, and returns its element.
-async function focused(locator: Locator): Promise<HTMLElement> {
-  const node = locator.element();
-  if (!(node instanceof HTMLElement)) {
-    throw new TypeError("The element is not an HTML element");
-  }
-  await vi.waitFor(() => {
-    if (document.activeElement !== node) {
-      throw new Error("The element does not have focus");
-    }
-  });
-  return node;
-}
-
 // How a focused element draws its focus, as the tests below compare it with
 // what each theme should draw.
 interface DrawnFocus {
@@ -97,9 +83,7 @@ function expectedFocus(expected: FocusShadows): DrawnFocus {
 // its focus, and how far its overlay is from the card's size. WebKit's Tab
 // skips links unless the user turns that on, so the link is focused once
 // the keyboard has been used rather than tabbed to.
-async function linkCardFocus(): Promise<
-  DrawnFocus & { readonly overlayOff: number }
-> {
+async function renderLinkCard(): Promise<Locator> {
   await render(
     <>
       {BEFORE_BUTTON}
@@ -132,7 +116,15 @@ async function linkCardFocus(): Promise<
   await focusBefore();
   const link = page.getByRole("link", { name: QUEST_NAME });
   link.element().focus();
-  const node = await focused(link);
+  return link;
+}
+
+function drawnLinkCardFocus(
+  node: Element,
+): DrawnFocus & { readonly overlayOff: number } {
+  if (!(node instanceof HTMLElement)) {
+    throw new TypeError("The element is not an HTML element");
+  }
   const after = getComputedStyle(node, "::after");
   const card = node.closest("li");
   return {
@@ -154,7 +146,9 @@ describe("use_case_choose_theme", () => {
       test("a focused link card draws no filter, so its overlay covers the card", {
         tags: ["visual-pointer"],
       }, async () => {
-        const focus = await linkCardFocus();
+        const link = await renderLinkCard();
+        await expect.element(link).toHaveFocus();
+        const focus = drawnLinkCardFocus(link.element());
         expect(focus.overlayOff).toBeLessThanOrEqual(OVERLAY_TOLERANCE);
         expect({ ...focus, overlayOff: 0 }).toEqual({
           ...expectedFocus(FOCUS_SHADOWS[id]),

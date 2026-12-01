@@ -4,9 +4,9 @@
 // page's clock is held still where a scenario counts the time left, and
 // moved on where time passes.
 import { expect, type Locator, type Page } from "@playwright/test";
-import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import {
@@ -113,9 +113,7 @@ test.describe("use_case_timer_quest_panel", () => {
     await page.setViewportSize({ width: 320, height: 720 });
     const quest = await testData.quest("Thesis");
     await logIn(page, account, `/quests/${quest.id}`);
-    await click(
-      page.getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.expand }),
-    );
+    await questPanel.open(page);
     const timer = page.getByRole("region", {
       name: TIMER_COPY.heading,
       exact: true,

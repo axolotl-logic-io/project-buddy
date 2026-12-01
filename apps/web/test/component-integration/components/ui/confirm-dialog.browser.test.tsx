@@ -3,7 +3,7 @@
 // in both modes. The screens' own tests check which one each dialog uses.
 
 import type { JSX } from "react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Button } from "@/components/ui/button.tsx";
@@ -42,7 +42,7 @@ async function openDialog(shown: JSX.Element): Promise<Element> {
   const confirm = page
     .getByRole("alertdialog", { name: TITLE })
     .getByRole("button", { name: CONFIRM });
-  return await vi.waitFor(() => confirm.element());
+  return await confirm.findElement();
 }
 
 for (const mode of ["light", "dark"]) {

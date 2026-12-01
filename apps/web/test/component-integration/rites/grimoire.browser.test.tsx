@@ -7,14 +7,16 @@ import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
 import { changeRiteAction } from "@/rites/rite-actions.ts";
 import { listRites, readRite } from "@/rites/rite-store.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
-import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
-import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
+  boxOf,
+  boxOfNow,
   LAPTOP_VIEWPORT,
   MINIMUM_TARGET_PX,
   NARROWEST_VIEWPORT,
   setViewport,
-} from "../viewports-test-kit.ts";
+} from "../../support/stable/browser.ts";
+import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
+import { applyTheme } from "../themes/theme-test-kit.ts";
 
 vi.mock("next/navigation", () => import("../components/router-test-kit.ts"));
 vi.mock(
@@ -413,26 +415,17 @@ describe("use_case_view_retirement", () => {
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         NARROWEST_VIEWPORT.width,
       );
-      const card = row(LONG_NAME).element().getBoundingClientRect();
-      const name = page
-        .getByRole("link", { name: LONG_NAME })
-        .element()
-        .getBoundingClientRect();
-      const count = row(LONG_NAME)
-        .getByText("1 reply")
-        .element()
-        .getBoundingClientRect();
+      const card = await boxOf(row(LONG_NAME));
+      const name = boxOfNow(page.getByRole("link", { name: LONG_NAME }));
+      const count = boxOfNow(row(LONG_NAME).getByText("1 reply"));
       expect(name.right).toBeLessThanOrEqual(count.left);
       for (const action of ["Restore", "Delete forever"]) {
-        const box = page
-          .getByRole("button", { name: action })
-          .element()
-          .getBoundingClientRect();
+        const box = boxOfNow(page.getByRole("button", { name: action }));
         expect(box.top).toBeGreaterThanOrEqual(name.bottom);
         expect(box.right).toBeLessThanOrEqual(card.right);
         expect(box.height).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
       }
-      const notice = page.getByRole("status").element().getBoundingClientRect();
+      const notice = boxOfNow(page.getByRole("status"));
       expect(notice.right).toBeLessThanOrEqual(NARROWEST_VIEWPORT.width);
     });
   }

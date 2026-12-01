@@ -1,7 +1,8 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 import { TIMER_PATH } from "@/timer/schedule.ts";
-import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { questPanel } from "../support/parts/quest-panel/playwright.ts";
+import { timerPreferences } from "../support/parts/timer-preferences/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import {
@@ -24,29 +25,9 @@ const MS_PER_MINUTE = 60_000;
 const SHARED_BREAK_START_MS: number = SHARED_WORK_MINUTES * MS_PER_MINUTE;
 const NEW_TIMER = /\/timer\/25\/10\/\d+$/u;
 
-function preferencesButton(page: Page): Locator {
-  return page.getByRole("button", {
-    name: TIMER_COPY.preferences,
-    exact: true,
-  });
-}
-
-function preferences(page: Page): Locator {
-  return page.getByRole("dialog", { name: TIMER_COPY.preferences });
-}
-
-function backToControls(panel: Locator): Locator {
-  return panel.getByRole("link", { name: TIMER_COPY.backToControls });
-}
-
-async function openPreferences(page: Page): Promise<Locator> {
-  await click(preferencesButton(page));
-  return preferences(page);
-}
-
 // Measures the rows once the panel is open and its link can be followed.
 async function expectFirstRow(panel: Locator): Promise<void> {
-  const back = backToControls(panel);
+  const back = timerPreferences.backToControls(panel);
   await expect(back).toBeVisible();
   await expect(back).toHaveAttribute("href", TIMER_PATH);
   const box = await boxOf(back);
@@ -63,7 +44,7 @@ test.describe("use_case_timer_return_to_setup", () => {
   }, async ({ account, page }) => {
     await reduceMotion(page);
     await logIn(page, account, SHARED_TIMER);
-    const panel = await openPreferences(page);
+    const panel = await timerPreferences.open(page);
     await expect(panel).toBeVisible();
     expect(await panel.evaluate((dialog) => dialog.matches(":modal"))).toBe(
       false,
@@ -80,7 +61,9 @@ test.describe("use_case_timer_return_to_setup", () => {
     }, async ({ page }) => {
       await open(page, `/timer/${work}/${rest}/0`);
       await expect(page.getByRole("timer")).toBeVisible();
-      await click(backToControls(await openPreferences(page)));
+      await click(
+        timerPreferences.backToControls(await timerPreferences.open(page)),
+      );
 
       await expect(page).toHaveURL(TIMER_PATH);
       await expect(
@@ -103,9 +86,9 @@ test.describe("use_case_timer_return_to_setup", () => {
       tag: ["@visual-pointer", "@webkit"],
     }, async ({ page }) => {
       await open(page, SHARED_TIMER);
-      const drawer = await openPreferences(page);
+      const drawer = await timerPreferences.open(page);
       await expectFirstRow(drawer);
-      const back = backToControls(drawer);
+      const back = timerPreferences.backToControls(drawer);
       const fits = await back.evaluate((link) => {
         const { left, right } = link.getBoundingClientRect();
         return left >= 0 && right <= document.documentElement.clientWidth;
@@ -130,8 +113,8 @@ test.describe("use_case_timer_return_to_setup", () => {
     tag: "@discoverability",
   }, async ({ context, page }) => {
     await open(page, SHARED_TIMER);
-    const panel = await openPreferences(page);
-    const back = backToControls(panel);
+    const panel = await timerPreferences.open(page);
+    const back = timerPreferences.backToControls(panel);
     await expect(back).toBeVisible();
 
     const [newTab] = await Promise.all([
@@ -153,7 +136,9 @@ test.describe("use_case_timer_return_to_setup", () => {
     const countdown = other.getByRole("timer");
     await expect(countdown).toHaveText("10:00");
 
-    await click(backToControls(await openPreferences(page)));
+    await click(
+      timerPreferences.backToControls(await timerPreferences.open(page)),
+    );
     const work = page.getByRole("combobox", { name: TIMER_COPY.workLabel });
     await select(work, "25");
     await click(
@@ -180,7 +165,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     await expect(
       page.getByRole("link", { name: TIMER_COPY.invalidAction }),
     ).toHaveAttribute("href", TIMER_PATH);
-    await expect(preferencesButton(page)).toHaveCount(0);
+    await expect(timerPreferences.trigger(page)).toHaveCount(0);
   });
 
   test("A quest's running timer keeps its controls in the quest panel", {
@@ -189,9 +174,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     await page.setViewportSize({ width: PHONE_WIDTH, height: PHONE_HEIGHT });
     const quest = await testData.quest("Garden");
     await logIn(page, testData.account, `/quests/${quest.id}`);
-    await click(
-      page.getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.expand }),
-    );
+    await questPanel.open(page);
     await click(
       page.getByRole("button", { name: TIMER_COPY.start, exact: true }),
     );

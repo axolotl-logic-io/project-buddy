@@ -1,3 +1,4 @@
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 // The browser's Back and Forward buttons across the signed-in site, which
 // only the built site's App Router can show: its router cache, its
 // redirects after a Server Action, the header slot, and choices kept in the
@@ -20,7 +21,6 @@ import {
   QUEST_COPY,
   QUEST_FINDER_COPY,
 } from "@/ui/copy/quests.ts";
-import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
@@ -530,10 +530,7 @@ test.describe("use_case_see_icon_credit", () => {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
-    const panelButton = page.getByRole("button", {
-      name: SITE_PANEL_COPY.title,
-    });
-    await click(panelButton);
+    await sitePanel.open(page);
     await click(
       page.getByRole("link", { name: CREDITS_COPY.panelLink, exact: true }),
     );

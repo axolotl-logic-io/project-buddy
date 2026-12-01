@@ -1,3 +1,4 @@
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 // Content stays still while the user acts and moves between the signed-in
 // pages, in the built site, where only the real App Router and server show
 // when each change lands. Chrome reports every layout shift to a
@@ -23,7 +24,7 @@ import {
   PAGE,
   type PageName,
 } from "../audit/options.ts";
-import { auditPages, openSitePanel, seedPages } from "../audit/pages.ts";
+import { auditPages, seedPages } from "../audit/pages.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { nextRenderingUpdate } from "../support/stable/in-page.ts";
@@ -255,7 +256,7 @@ test.describe("use_case_content_stays_still", () => {
           const { from, panel, link } = target.change;
           await logIn(page, account, from);
           if (panel === true) {
-            await openSitePanel(page);
+            await sitePanel.open(page);
           }
 
           expect(
