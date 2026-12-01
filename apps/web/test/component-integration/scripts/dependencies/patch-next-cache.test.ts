@@ -1,4 +1,5 @@
 import { execFile, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type ServerResponse } from "node:http";
@@ -64,9 +65,18 @@ test("an HTTP request after expiry sees the new value during an older cache fill
   const project = await mkdtemp(join(testOutput, "next-cache-"));
   const route = join(project, "app");
   const selected = Promise.withResolvers<ServerResponse>();
+  // Other programs may request any port that opens on this machine, as the
+  // T3 Code app does to find web servers. Only a request for this path is the
+  // site's fill.
+  const fillPath = `/${randomUUID()}`;
   let value = "old";
   let sourceReads = 0;
-  const source = createServer((_request, response): void => {
+  const source = createServer((request, response): void => {
+    if (request.url !== fillPath) {
+      response.statusCode = HTTP_STATUS.notFound;
+      response.end();
+      return;
+    }
     sourceReads += 1;
     if (value === "old") {
       selected.resolve(response);
@@ -111,6 +121,11 @@ test("an HTTP request after expiry sees the new value during an older cache fill
     if (address === null || typeof address === "string") {
       throw new Error("The test value server has no port");
     }
+    const sourceOrigin = `http://127.0.0.1:${address.port}`;
+    // A request from outside the site, sent first as a port probe would be,
+    // must not be taken for the site's fill.
+    const probe = await fetch(sourceOrigin, { signal: requestSignal() });
+    expect(probe.status).toBe(HTTP_STATUS.notFound);
     const site = spawn(
       process.execPath,
       [next, "start", "--hostname", "127.0.0.1", "--port", "0"],
@@ -132,7 +147,7 @@ test("an HTTP request after expiry sees the new value during an older cache fill
     try {
       const origin = await awaitEvent(listening.promise, "Next.js to listen");
       const url = new URL(origin);
-      url.searchParams.set("origin", `http://127.0.0.1:${address.port}`);
+      url.searchParams.set("origin", `${sourceOrigin}${fillPath}`);
       const before = read(url.href);
       const reads = [before];
       before.catch(() => undefined);
