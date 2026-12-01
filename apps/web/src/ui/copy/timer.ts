@@ -1,6 +1,6 @@
 // The text of the Timer: its setup page, the running timer, and the page
 // for a timer link that names no schedule.
-import { MINUTES_PER_HOUR, type TimerMinutes } from "@/timer/schedule.ts";
+import { MINUTES_PER_HOUR } from "@/timer/schedule.ts";
 import { pageTitle } from "@/ui/copy/site.ts";
 
 // "1 other" or "3 others".
@@ -13,7 +13,10 @@ function othersHere(others: number): string {
 
 // A duration in minutes as an option names it, with its hours when it is
 // whole hours.
-function minutesLabel(minutes: TimerMinutes): string {
+function minutesLabel(minutes: number): string {
+  if (minutes === 1) {
+    return "1 minute";
+  }
   const hours = minutes / MINUTES_PER_HOUR;
   if (hours === 1) {
     return `${minutes} minutes (1 hour)`;
@@ -73,6 +76,6 @@ export const TIMER_COPY = {
   copyFailed: "The link couldn't be copied. Copy it from the address bar.",
   invalidHeading: "This isn't a timer link",
   invalid:
-    "This link doesn't name a timer the site can show. Timer links hold a preset work length, a preset break length and a start time that has already passed.",
+    "This link doesn't name a timer the site can show. Timer links hold a work length and a break length in whole minutes, and a start time that has already passed.",
   invalidAction: "Set up a timer",
 } as const;

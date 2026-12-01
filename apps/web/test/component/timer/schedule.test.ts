@@ -29,6 +29,11 @@ const CYCLES_IN_THREE_YEARS = 26_280;
 const QUARTER_SECOND_MS = 250;
 const HALF_MINUTE_MS = 30_000;
 const HOUR_MS = 3_600_000;
+// The longest a period may be: two of them make a cycle whose length in
+// milliseconds is still a safe integer.
+const LONGEST_MINUTES: number = Math.floor(
+  Number.MAX_SAFE_INTEGER / (2 * MS_PER_MINUTE),
+);
 
 // The schedule's phase the given minutes after its start.
 function at(
@@ -124,7 +129,7 @@ describe("a timer's countdown", () => {
 });
 
 describe("a timer link", () => {
-  test("names the schedule of its preset durations and start", () => {
+  test("names the schedule of its durations and start", () => {
     expect(
       parseTimerSchedule({ work: "25", break: "15", start: String(T) }),
     ).toEqual({ workMinutes: 25, breakMinutes: 15, startMs: T });
@@ -137,13 +142,51 @@ describe("a timer link", () => {
   });
 
   test.each([
+    { work: "52", break: "7", workMinutes: 52, breakMinutes: 7 },
+    { work: "1", break: "1", workMinutes: 1, breakMinutes: 1 },
+    { work: "025", break: "05", workMinutes: 25, breakMinutes: 5 },
+    {
+      work: String(LONGEST_MINUTES),
+      break: String(LONGEST_MINUTES),
+      workMinutes: LONGEST_MINUTES,
+      breakMinutes: LONGEST_MINUTES,
+    },
+  ])(
+    "names a schedule of any whole minutes, such as work $work and break $break",
+    ({ work, break: rest, workMinutes, breakMinutes }) => {
+      expect(
+        parseTimerSchedule({ work, break: rest, start: String(T) }),
+      ).toEqual({ workMinutes, breakMinutes, startMs: T });
+    },
+  );
+
+  test("of the longest lengths still works out its phase exactly", () => {
+    const longest: TimerSchedule = {
+      workMinutes: LONGEST_MINUTES,
+      breakMinutes: LONGEST_MINUTES,
+      startMs: 0,
+    };
+    const workMs = LONGEST_MINUTES * MS_PER_MINUTE;
+    expect(timerPhaseAt(longest, workMs)).toEqual({
+      kind: "break",
+      remainingMs: workMs,
+      elapsedFraction: 0,
+    });
+  });
+
+  test.each([
     { work: undefined, break: "10", start: "0" },
     { work: "50", break: "10", start: "" },
     { work: "50", break: "10", start: undefined },
     { work: "0", break: "10", start: "0" },
     { work: "-50", break: "10", start: "0" },
     { work: "50", break: "-10", start: "0" },
-    { work: "50", break: "11", start: "0" },
+    { work: "50", break: "0", start: "0" },
+    { work: "00", break: "10", start: "0" },
+    { work: "2.5", break: "10", start: "0" },
+    { work: "ten", break: "10", start: "0" },
+    { work: `${LONGEST_MINUTES + 1}`, break: "10", start: "0" },
+    { work: "50", break: "999999999999999", start: "0" },
     { work: "50.0", break: "10", start: "0" },
     { work: "NaN", break: "10", start: "0" },
     { work: "Infinity", break: "10", start: "0" },

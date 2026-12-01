@@ -13,7 +13,9 @@ const MINUTES_PER_HOUR = 60;
 const MS_PER_MINUTE: number = MS_PER_SECOND * SECONDS_PER_MINUTE;
 const SECONDS_PER_HOUR: number = SECONDS_PER_MINUTE * MINUTES_PER_HOUR;
 
-// The preset lengths, in minutes, named where the name says more.
+// The menus' lengths, in minutes, named where the name says more.
+const STRETCH = 3;
+const SHORT_BREAK = 5;
 const QUARTER_HOUR = 15;
 const POMODORO = 25;
 const HALF_HOUR = 30;
@@ -22,18 +24,39 @@ const DEFAULT_WORK_MINUTES = 50;
 const DEFAULT_BREAK_MINUTES = 10;
 const TWO_HOURS = 120;
 
-// The lengths a period may have, in minutes. Links hold one of these only.
-const TIMER_MINUTES = [
-  DEFAULT_BREAK_MINUTES,
-  QUARTER_HOUR,
-  POMODORO,
-  HALF_HOUR,
-  THREE_QUARTER_HOUR,
-  DEFAULT_WORK_MINUTES,
-  MINUTES_PER_HOUR,
-  TWO_HOURS,
-] as const;
-type TimerMinutes = (typeof TIMER_MINUTES)[number];
+// The lengths each setup menu offers, shortest first. A link may name any
+// other length a timer can run.
+const MENU_MINUTES: Readonly<Record<"work" | "break", readonly number[]>> = {
+  work: [
+    DEFAULT_BREAK_MINUTES,
+    QUARTER_HOUR,
+    POMODORO,
+    HALF_HOUR,
+    THREE_QUARTER_HOUR,
+    DEFAULT_WORK_MINUTES,
+    MINUTES_PER_HOUR,
+    TWO_HOURS,
+  ],
+  break: [
+    STRETCH,
+    SHORT_BREAK,
+    DEFAULT_BREAK_MINUTES,
+    QUARTER_HOUR,
+    POMODORO,
+    HALF_HOUR,
+    THREE_QUARTER_HOUR,
+    DEFAULT_WORK_MINUTES,
+    MINUTES_PER_HOUR,
+    TWO_HOURS,
+  ],
+};
+
+// The longest a period may be, in minutes: as long as a whole cycle of two
+// such periods is still a safe integer of milliseconds, so the phase
+// arithmetic stays exact.
+const LONGEST_MINUTES: number = Math.floor(
+  Number.MAX_SAFE_INTEGER / (2 * MS_PER_MINUTE),
+);
 
 // The global timer's start: the Unix epoch. Everyone who joins the global
 // timer with the same durations follows the same schedule.
@@ -49,7 +72,8 @@ const START_CLOCK_SKEW_MS: number = MS_PER_MINUTE;
 const TIMER_PATH = "/timer";
 const DIGITS = /^\d{1,15}$/u;
 
-const MINUTES = z.coerce.number().pipe(z.literal(TIMER_MINUTES));
+// A period's length: a whole number of minutes from 1 up to LONGEST_MINUTES.
+const MINUTES = z.coerce.number().int().min(1).max(LONGEST_MINUTES);
 
 const SCHEDULE = z.object({
   workMinutes: MINUTES,
@@ -85,9 +109,10 @@ type TimerPhase =
   | { readonly kind: "not-started" };
 
 // The schedule a link's path segments name, or undefined unless they are
-// exactly a preset work length, a preset break length and a start of
-// digits. Anything else, such as a missing, negative, fractional or
-// non-numeric value, names no schedule.
+// a work length and a break length of whole minutes a timer can run and a
+// start, all written in digits. Leading zeros are allowed. Anything else,
+// such as a missing, zero, negative, fractional or non-numeric value, or a
+// length too long for the timer to work out, names no schedule.
 function parseTimerSchedule(segments: {
   readonly work: unknown;
   readonly break: unknown;
@@ -107,7 +132,7 @@ function parseTimerSchedule(segments: {
 }
 
 // Durations as a request or storage holds them, or undefined unless both
-// are presets.
+// are lengths a timer can run.
 function parseTimerDurations(value: unknown): TimerDurations | undefined {
   return DURATIONS.safeParse(value).data;
 }
@@ -182,6 +207,20 @@ function msUntilNextSecond(schedule: TimerSchedule, nowMs: number): number {
   return phase.remainingMs % MS_PER_SECOND || MS_PER_SECOND;
 }
 
+// The lengths a setup menu offers for period, shortest first: the menu's
+// own, and also kept, such as the tab's last timer's fine-tuned length,
+// in its place when the menu lacks it.
+function menuMinutes(
+  period: keyof typeof MENU_MINUTES,
+  kept: number,
+): readonly number[] {
+  const { [period]: offered } = MENU_MINUTES;
+  if (offered.includes(kept)) {
+    return offered;
+  }
+  return [...offered, kept].toSorted((a, b) => a - b);
+}
+
 // Two digits, with a leading zero.
 function twoDigits(value: number): string {
   return String(value).padStart(2, "0");
@@ -208,15 +247,14 @@ export {
   formatRemaining,
   GLOBAL_START_MS,
   MINUTES_PER_HOUR,
+  menuMinutes,
   msUntilNextSecond,
   parseTimerDurations,
   parseTimerSchedule,
   parseTimerScheduleValue,
   phaseStartMs,
-  TIMER_MINUTES,
   TIMER_PATH,
   type TimerDurations,
-  type TimerMinutes,
   type TimerPhase,
   type TimerSchedule,
   timerPath,
