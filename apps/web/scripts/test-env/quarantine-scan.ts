@@ -27,11 +27,15 @@ import {
 interface TaggedTest {
   readonly file: string;
   readonly test: string;
-  // The use-case slugs in its titles and in its tests' and groups' titles.
-  readonly useCases: readonly string[];
+}
+
+interface UseCaseTest {
+  readonly slugs: readonly string[];
+  readonly taggedTitles: readonly string[];
 }
 
 interface TagScan {
+  readonly useCaseTests: readonly UseCaseTest[];
   readonly tagged: readonly TaggedTest[];
   readonly problems: readonly string[];
 }
@@ -46,6 +50,25 @@ interface TagOption {
 const TEST_SOURCES = ["test/**/*.{ts,tsx,mts}", "**/*.test.{ts,tsx,mts}"];
 const NOT_SOURCES = ["**/node_modules/**", ".next/**", "playwright-runs/**"];
 const GROUP_CALLS = new Set(["describe", "suite"]);
+const TEST_CALLS = new Set(["it", "test"]);
+const MODIFIERS = new Set([
+  "concurrent",
+  "each",
+  "extend",
+  "fails",
+  "fixme",
+  "for",
+  "only",
+  "parallel",
+  "runIf",
+  "sequential",
+  "serial",
+  "skip",
+  "skipIf",
+  "todo",
+]);
+// Vitest searches the raw source for module-tag directives.
+const MODULE_TAG = /(?:\/\/|\*)\s*@module-tag\s+(?<tag>[\w\-/]+)\b/gu;
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
 const DAY_LENGTH = 10;
 const REGISTRY = "test/quarantine.mts";
@@ -111,45 +134,17 @@ function optionLiterals(
   return literals;
 }
 
-// The call's title and its groups' titles, outermost first, or undefined
-// when one of them isn't a literal.
-function titlePath(call: ts.CallExpression): string[] | undefined {
-  const own = literalText(call.arguments[0]);
-  if (own === undefined) {
-    return undefined;
+function declaration(call: ts.CallExpression): "group" | "test" | undefined {
+  const [first = "", second = ""] = calleeNames(call.expression).filter(
+    (name) => !MODIFIERS.has(name),
+  );
+  if (GROUP_CALLS.has(first) || (first === "test" && second === "describe")) {
+    return "group";
   }
-  const titles = [own];
-  for (let node = call.parent; node !== undefined; node = node.parent) {
-    if (
-      ts.isCallExpression(node) &&
-      calleeNames(node.expression).some((name) => GROUP_CALLS.has(name))
-    ) {
-      const title = literalText(node.arguments[0]);
-      if (title === undefined) {
-        return undefined;
-      }
-      titles.unshift(title);
-    }
+  if (TEST_CALLS.has(first) && second === "") {
+    return "test";
   }
-  return titles;
-}
-
-function slugsWithin(
-  call: ts.CallExpression,
-  titles: readonly string[],
-): string[] {
-  const slugs = new Set(titles.filter((title) => SLUG_TITLE.test(title)));
-  function visit(node: ts.Node): void {
-    const text = literalText(node);
-    if (text !== undefined && SLUG_TITLE.test(text)) {
-      slugs.add(text);
-    }
-    ts.forEachChild(node, visit);
-  }
-  for (const argument of call.arguments) {
-    visit(argument);
-  }
-  return [...slugs];
+  return undefined;
 }
 
 function mentionsTag(node: ts.Node): boolean {
@@ -172,54 +167,79 @@ function mentionsTag(node: ts.Node): boolean {
 // The tests a test file's source tags, and the tags it puts anywhere else.
 function scanSource(file: string, source: string): TagScan {
   const option = optionFor(file);
-  let kind = ts.ScriptKind.TS;
+  let scriptKind = ts.ScriptKind.TS;
   if (file.endsWith(".tsx")) {
-    kind = ts.ScriptKind.TSX;
+    scriptKind = ts.ScriptKind.TSX;
   }
   const root = ts.createSourceFile(
     file,
     source,
     ts.ScriptTarget.Latest,
     true,
-    kind,
+    scriptKind,
   );
   const placed = new Set<ts.Node>();
   const tagged: TaggedTest[] = [];
+  const useCaseTests: UseCaseTest[] = [];
   const problems: string[] = [];
-  function where(node: ts.Node): string {
-    const { line } = root.getLineAndCharacterOfPosition(node.getStart(root));
+  const misplaced = `quarantine a test only through its options, as \`${option.name}: ${JSON.stringify(option.tag)}\` or in an array there.`;
+  function where(position: number): string {
+    const { line } = root.getLineAndCharacterOfPosition(position);
     return `${file}:${line + 1}`;
   }
-  // A call's tag literals are marked before its arguments are visited.
-  function visit(node: ts.Node): void {
+  for (const match of source.matchAll(MODULE_TAG)) {
+    const { tag } = match.groups ?? {};
+    if (tag === QUARANTINE_TAG) {
+      problems.push(`${where(match.index)}: ${misplaced}`);
+    }
+  }
+
+  function visit(
+    node: ts.Node,
+    groups: readonly (string | undefined)[],
+    inheritedTags: readonly string[],
+  ): void {
+    let childGroups = groups;
+    let tags = inheritedTags;
     if (ts.isCallExpression(node)) {
-      const marks = optionLiterals(node, option.name).filter(
-        ({ text }) => text === option.tag,
-      );
-      for (const mark of marks) {
-        placed.add(mark);
-      }
-      const titles = titlePath(node);
-      if (marks.length > 0 && titles === undefined) {
-        problems.push(
-          `${where(node)}: give the quarantined test, and each group around it, a literal title, so ${REGISTRY} can name it.`,
+      const kind = declaration(node);
+      const own = literalText(node.arguments[0]);
+      if (kind !== undefined) {
+        const titles = [...groups, own];
+        const marks = optionLiterals(node, option.name).filter(
+          ({ text }) => text === option.tag,
         );
-      } else if (marks.length > 0 && titles !== undefined) {
-        tagged.push({
-          file,
-          test: titles.join(" > "),
-          useCases: slugsWithin(node, titles),
-        });
+        for (const mark of marks) {
+          placed.add(mark);
+        }
+        if (marks.length > 0) {
+          if (titles.includes(undefined)) {
+            problems.push(
+              `${where(node.getStart(root))}: give the quarantined test, and each group around it, a literal title, so ${REGISTRY} can name it.`,
+            );
+          } else {
+            const test = titles.join(" > ");
+            tagged.push({ file, test });
+            tags = [...tags, test];
+          }
+        }
+        if (kind === "group") {
+          childGroups = titles;
+        } else if (own !== undefined || node.arguments.length > 1) {
+          const slugs = titles.filter(
+            (title): title is string =>
+              title !== undefined && SLUG_TITLE.test(title),
+          );
+          useCaseTests.push({ slugs, taggedTitles: tags });
+        }
       }
     } else if (mentionsTag(node) && !placed.has(node)) {
-      problems.push(
-        `${where(node)}: quarantine a test only through its options, as \`${option.name}: ${JSON.stringify(option.tag)}\` or in an array there.`,
-      );
+      problems.push(`${where(node.getStart(root))}: ${misplaced}`);
     }
-    ts.forEachChild(node, visit);
+    ts.forEachChild(node, (child) => visit(child, childGroups, tags));
   }
-  visit(root);
-  return { tagged, problems };
+  visit(root, [], []);
+  return { tagged, useCaseTests, problems };
 }
 
 function isDay(day: string): boolean {
@@ -285,38 +305,55 @@ function quarantineProblems(
   return [...problems, ...entryProblems(entries, tagged)];
 }
 
-// What disagrees between the site's test files and test/quarantine.mts.
-function siteQuarantineProblems(): string[] {
+function* siteTestSources(lane?: UseCaseLane): Generator<[string, string]> {
   const files = new Set(globSync(TEST_SOURCES, { exclude: NOT_SOURCES }));
-  return quarantineProblems(
-    [...files]
-      .sort()
-      .map((file): [string, string] => [file, readFileSync(file, "utf8")]),
-    QUARANTINED_TESTS,
-  );
+  for (const file of [...files].sort()) {
+    if (lane === undefined || laneOf(file) === lane) {
+      yield [file, readFileSync(file, "utf8")];
+    }
+  }
 }
 
-// The use cases whose tests in the lane's task are quarantined.
-function quarantinedUseCases(lane: UseCaseLane): Set<string> {
-  const entries = quarantinedIn(lane);
+// What disagrees between the site's test files and test/quarantine.mts.
+function siteQuarantineProblems(): string[] {
+  return quarantineProblems(siteTestSources(), QUARANTINED_TESTS);
+}
+
+// Use cases with primary tests that all inherit a registered quarantine
+// tag or carry one themselves. Only test and group titles supply slugs.
+function quarantinedUseCasesIn(
+  sources: Iterable<readonly [string, string]>,
+  entries: readonly QuarantinedTest[],
+): Set<string> {
   const keys = new Set(entries.map(keyOf));
-  const slugs = new Set<string>();
-  for (const file of new Set(entries.map((entry) => entry.file))) {
-    for (const test of scanSource(file, readFileSync(file, "utf8")).tagged) {
-      if (keys.has(keyOf(test))) {
-        for (const slug of test.useCases) {
-          slugs.add(slug);
-        }
+  const quarantined = new Set<string>();
+  const untagged = new Set<string>();
+  for (const [file, source] of sources) {
+    for (const { slugs, taggedTitles } of scanSource(file, source)
+      .useCaseTests) {
+      let cases = untagged;
+      if (taggedTitles.some((test) => keys.has(keyOf({ file, test })))) {
+        cases = quarantined;
+      }
+      for (const slug of slugs) {
+        cases.add(slug);
       }
     }
   }
-  return slugs;
+  return quarantined.difference(untagged);
 }
 
-export type { TaggedTest };
+function quarantinedUseCases(lane: UseCaseLane): Set<string> {
+  const entries = quarantinedIn(lane);
+  if (entries.length === 0) {
+    return new Set();
+  }
+  return quarantinedUseCasesIn(siteTestSources(lane), entries);
+}
+
 export {
   quarantinedUseCases,
+  quarantinedUseCasesIn,
   quarantineProblems,
-  scanSource,
   siteQuarantineProblems,
 };

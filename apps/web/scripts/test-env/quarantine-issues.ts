@@ -14,7 +14,7 @@ import {
 
 type IssueState = "open" | "closed" | "missing";
 
-const ISSUE = z.object({ state: z.enum(["open", "closed"]) });
+const ISSUE = z.object({ state: z.enum(["open", "closed"]) }).loose();
 const NOT_FOUND = 404;
 
 // What is wrong with the entries' issues, given each issue's state; empty
@@ -40,7 +40,10 @@ async function issueProblems(
   return problems;
 }
 
-async function gitHubIssueState(issue: number): Promise<IssueState> {
+async function gitHubIssueState(
+  issue: number,
+  request: typeof fetch = fetch,
+): Promise<IssueState> {
   const {
     GITHUB_API_URL: api = "https://api.github.com",
     GITHUB_REPOSITORY: repository = "",
@@ -51,7 +54,7 @@ async function gitHubIssueState(issue: number): Promise<IssueState> {
       "Set GITHUB_REPOSITORY and a GITHUB_TOKEN that can read its issues",
     );
   }
-  const response = await fetch(`${api}/repos/${repository}/issues/${issue}`, {
+  const response = await request(`${api}/repos/${repository}/issues/${issue}`, {
     headers: {
       accept: "application/vnd.github+json",
       authorization: `Bearer ${token}`,
@@ -63,8 +66,13 @@ async function gitHubIssueState(issue: number): Promise<IssueState> {
   if (!response.ok) {
     throw new Error(`GitHub answered ${response.status} for issue #${issue}`);
   }
-  const { state } = ISSUE.parse(await response.json());
-  return state;
+  const issueData = ISSUE.parse(await response.json());
+  if ("pull_request" in issueData) {
+    throw new Error(
+      `GitHub #${issue} is a pull request. Give the open issue about its flake.`,
+    );
+  }
+  return issueData.state;
 }
 
 async function main(): Promise<void> {
@@ -89,4 +97,4 @@ if (import.meta.main) {
 }
 
 export type { IssueState };
-export { issueProblems };
+export { gitHubIssueState, issueProblems };
