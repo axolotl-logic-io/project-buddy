@@ -41,13 +41,13 @@ For the server email cases, let the real email code deliver to the test outbox. 
 
 ## Stable reads
 
-Use the verbs in `apps/web/test/support/stable/playwright.ts` to open a page and interact with controls. The verbs wait for hydration where the action needs handlers. After an action, they wait for the layout, title, fonts and finite animations to settle. Use a web-first assertion on the outcome to wait for server replies or client navigation.
+Use the verbs in `apps/web/test/support/stable/playwright.ts` to open a page and interact with controls. The verbs wait for hydration where the action needs handlers. After an action, they wait for the layout, fonts and finite animations that are still progressing to settle. Use a web-first assertion on the outcome to wait for server replies or client navigation.
 
-Use `boxOf` and `scrollOf` when the test measures a finished layout. Use `boxOfNow` only when the test measures motion. Before reading a finished page through another API, such as an axe scan, use `settled`. It covers the title gap during Next.js client navigation.
+Use `boxOf` and `scrollOf` when the test measures a finished layout. Use `boxOfNow` only when the test measures motion. Before reading a finished page through another API, such as an axe scan, use `settled`. Supply the expected title when a navigation changes it, and a destination locator for routes that share a title. This lets the scan wait for the destination even while Next.js replaces its metadata. A scan without an expected title can report a missing document title.
 
 When a test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`.
 
-For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from `apps/web/test/support/stable/in-page.ts`. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared. For a rendering update alone, use `nextRenderingUpdate`.
+For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from `apps/web/test/support/stable/playwright.ts` in Playwright, or from `in-page.ts` in Vitest browser tests. In Playwright, the predicate runs in Node and can use `page.evaluate` to observe the page. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared. For a rendering update alone, use `nextRenderingUpdate`.
 
 ## Audit checklist
 

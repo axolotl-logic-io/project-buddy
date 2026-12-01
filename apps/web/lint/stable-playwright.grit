@@ -1,51 +1,152 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
-or {
-  `$_.boundingBox($...)` as $call where {
-    register_diagnostic(span=$call, message="Use boxOf for a settled measurement or boxOfNow to measure motion.")
-  },
+// Generic names such as click and focus also exist in Vitest and the DOM.
+pattern playwrightFile() {
+  within JsModule(items=contains JsImport() as $import where {
+    $import <: r"(?s)^.*from[[:space:]]+['\x22](?:@playwright/test|[^'\x22]*/playwright/fixtures[.]ts)['\x22];?$"
+  })
+}
+
+pattern pageName() { r"^(?:page|[a-zA-Z_$][a-zA-Z0-9_$]*Page)$" }
+
+pattern pageDeclaration($receiver) {
   or {
-    `$_.isVisible($...)`,
-    `$_.isHidden($...)`
-  } as $call where {
-    register_diagnostic(span=$call, message="Use a web-first assertion such as toBeVisible or toBeHidden.")
-  },
-  or {
-    `$_.waitForTimeout($...)`,
-    `$_.waitForLoadState($...)`,
-    `$_.waitForSelector($...)`
-  } as $call where {
-    register_diagnostic(span=$call, message="Use a web-first assertion on the state the test needs.")
-  },
-  `$_.waitForFunction($...)` as $call where {
-    register_diagnostic(span=$call, message="Use a web-first assertion or waitForCondition for an unsignalled state.")
-  },
-  `$_.emulateMedia($options)` as $call where {
-    $options <: contains includes "reducedMotion",
-    register_diagnostic(span=$call, message="Use reduceMotion to apply the user's motion preference.")
-  },
-  `$_.keyboard.press("Tab", $...)` as $call where {
-    register_diagnostic(span=$call, message="Use tabForward to move focus to the next control.")
-  },
-  or {
-    `$_.goto($...)`,
-    `$_.goBack($...)`,
-    `$_.goForward($...)`,
-    `$_.reload($...)`,
-    `$_.click($...)`,
-    `$_.fill($...)`,
-    `$_.check($...)`,
-    `$_.uncheck($...)`,
-    `$_.setChecked($...)`,
-    `$_.selectOption($...)`,
-    `$receiver.press($key, $...)` where {
-      not and { $receiver <: `$_.keyboard`, $key <: `"Tab"` }
+    JsFormalParameter(binding=$receiver) as $parameter where {
+      $parameter <: r"(?s)^.*:[[:space:]]*Page$"
     },
-    `$_.tap($...)`,
-    `$_.focus($...)`,
-    `$_.dragTo($...)`
-  } as $call where {
-    register_diagnostic(span=$call, message="Use the stable Playwright verbs open, revisit, click, fill, check, select, press, tap, focus or drag.")
+    `const $receiver = page`,
+    `const $receiver = $_.page()`
+  }
+}
+
+pattern pageReload() {
+  methodAccess(receiver=$receiver, method=$method) as $site where {
+    $method <: r"^['\x22]?reload['\x22]?$",
+    or {
+      $receiver <: pageName(),
+      $receiver <: `$_.page()`,
+      $site <: playwrightFile() where {
+        $site <: within JsModule(items=contains pageDeclaration(receiver=$receiver))
+      }
+    }
+  }
+}
+
+pattern methodAccess($receiver, $method) {
+  or {
+    JsStaticMemberExpression(object=$receiver, member=$method),
+    JsComputedMemberExpression(object=$receiver, member=$method)
+  }
+}
+
+pattern methodBinding($method) {
+  or {
+    JsObjectBindingPatternProperty(member=$method),
+    JsObjectBindingPatternShorthandProperty(identifier=$method),
+    JsObjectAssignmentPatternProperty(member=$method),
+    JsObjectAssignmentPatternShorthandProperty(identifier=$method)
+  }
+}
+
+pattern rawMethod($method) {
+  or {
+    methodAccess(receiver=$receiver, method=$method),
+    methodBinding(method=$method)
+  }
+}
+
+pattern keyboardBinding($keyboard) {
+  or {
+    `const $keyboard = $_.keyboard`,
+    `const { keyboard: $keyboard } = $_`,
+    `const { $keyboard } = $_` where { $keyboard <: `keyboard` }
+  }
+}
+
+pattern tabCall() {
+  JsCallExpression(callee= methodAccess(receiver=$receiver, method=$method) where {
+    $method <: r"^['\x22]?press['\x22]?$"
+  }, arguments=JsCallArguments(args=[`"Tab"`, ...])) as $call where {
+    or {
+      $receiver <: JsStaticMemberExpression(member=`keyboard`),
+      $call <: within JsModule(items=contains keyboardBinding(keyboard=$receiver))
+    }
+  }
+}
+
+or {
+  rawMethod(method=$method) where {
+    $method <: r"^['\x22]?boundingBox['\x22]?$"
+  } as $site where {
+    register_diagnostic(span=$site, message="Use boxOf for a settled measurement or boxOfNow to measure motion.")
+  },
+  rawMethod(method=$method) where {
+    $method <: r"^['\x22]?(?:isVisible|isHidden)['\x22]?$"
+  } as $site where {
+    register_diagnostic(span=$site, message="Use a web-first assertion such as toBeVisible or toBeHidden.")
+  },
+  rawMethod(method=$method) where {
+    $method <: r"^['\x22]?(?:waitForTimeout|waitForLoadState|waitForSelector)['\x22]?$"
+  } as $site where {
+    register_diagnostic(span=$site, message="Use a web-first assertion on the state the test needs.")
+  },
+  rawMethod(method=$method) where {
+    $method <: r"^['\x22]?waitForFunction['\x22]?$"
+  } as $site where {
+    register_diagnostic(span=$site, message="Use a web-first assertion or waitForCondition for an unsignalled state.")
+  },
+  or {
+    JsCallExpression(callee= methodAccess(receiver=$receiver, method=$method) where {
+      $method <: r"^['\x22]?emulateMedia['\x22]?$"
+    }, arguments=JsCallArguments(args=[$options])) where {
+      $options <: or {
+        not JsObjectExpression(),
+        JsObjectExpression(members=some or {
+          JsSpread(),
+          JsPropertyObjectMember(name=or {
+            JsComputedMemberName(),
+            r"^['\x22]?reducedMotion['\x22]?$"
+          }),
+          JsShorthandPropertyObjectMember(name=`reducedMotion`)
+        })
+      }
+    },
+    methodAccess(receiver=$receiver, method=$method) where {
+      $method <: r"^['\x22]?emulateMedia['\x22]?$"
+    } as $access where {
+      $access <: not within JsCallExpression(callee=$access)
+    },
+    methodBinding(method=$method) where {
+      $method <: r"^['\x22]?emulateMedia['\x22]?$"
+    }
+  } as $site where {
+    register_diagnostic(span=$site, message="Use reduceMotion for motion preferences and inline options for other media features.")
+  },
+  tabCall() as $site where {
+    register_diagnostic(span=$site, message="Use tabForward to move focus to the next control.")
+  },
+  or {
+    rawMethod(method=$method) where {
+      $method <: r"^['\x22]?(?:goBack|goForward)['\x22]?$"
+    },
+    pageReload(),
+    methodBinding(method=$method) where {
+      $method <: r"^['\x22]?reload['\x22]?$"
+    } as $binding where { $binding <: playwrightFile() }
+  } as $site where {
+    register_diagnostic(span=$site, message="Use revisit for a page reload or browser history navigation.")
+  },
+  rawMethod(method=$method) where {
+    $method <: r"^['\x22]?goto['\x22]?$"
+  } as $site where {
+    register_diagnostic(span=$site, message="Use open to navigate to a page.")
+  },
+  rawMethod(method=$method) where {
+    $method <: r"^['\x22]?(?:click|fill|check|uncheck|setChecked|selectOption|press|tap|focus|dragTo)['\x22]?$"
+  } as $site where {
+    $site <: playwrightFile(),
+    $site <: not within tabCall(),
+    register_diagnostic(span=$site, message="Use the stable Playwright verbs click, fill, check, select, press, tap, focus or drag.")
   }
 }

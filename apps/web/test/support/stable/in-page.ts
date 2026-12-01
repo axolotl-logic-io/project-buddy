@@ -20,15 +20,15 @@ async function nextRenderingUpdate(): Promise<number> {
 async function settle(options: SettleOptions = {}): Promise<void> {
   const { target, description = "The page", timeout = 5000 } = options;
   const settling = "data-settling";
-  let waitingFor = "layout and a non-empty document title";
+  let waitingFor = "layout";
+  let moving: Animation[] = [];
   let observer: MutationObserver | undefined;
   let frame = 0;
 
   function ready(): boolean {
     return (
       document.readyState !== "loading" &&
-      document.querySelector(`[${settling}]`) === null &&
-      document.title.trim() !== ""
+      document.querySelector(`[${settling}]`) === null
     );
   }
 
@@ -44,7 +44,6 @@ async function settle(options: SettleOptions = {}): Promise<void> {
     observer = new MutationObserver(inspect);
     observer.observe(document, {
       attributeFilter: [settling],
-      characterData: true,
       childList: true,
       subtree: true,
     });
@@ -53,6 +52,14 @@ async function settle(options: SettleOptions = {}): Promise<void> {
     });
     inspect();
     return check.promise;
+  }
+
+  function progressing(animation: Animation): boolean {
+    return (
+      animation.playbackRate !== 0 &&
+      animation.playState !== "paused" &&
+      (animation.pending || animation.playState === "running")
+    );
   }
 
   function running(): Animation[] {
@@ -65,8 +72,7 @@ async function settle(options: SettleOptions = {}): Promise<void> {
       return (
         typeof end === "number" &&
         Number.isFinite(end) &&
-        animation.playState !== "paused" &&
-        (animation.pending || animation.playState === "running")
+        progressing(animation)
       );
     });
   }
@@ -83,6 +89,20 @@ async function settle(options: SettleOptions = {}): Promise<void> {
 
   const lifetime = new AbortController();
 
+  async function waitForAnimations(): Promise<void> {
+    if (moving.length > 0 && !lifetime.signal.aborted) {
+      await render();
+      moving = moving.filter(progressing);
+      await waitForAnimations();
+    }
+  }
+
+  async function render(): Promise<void> {
+    await new Promise<void>((resolve) => {
+      frame = requestAnimationFrame(() => resolve());
+    });
+  }
+
   // WebKit can start a transition after the first rendering update and
   // apply its end style after its finished promise resolves. Require two
   // quiet rendering updates, restarting when another animation appears.
@@ -93,23 +113,22 @@ async function settle(options: SettleOptions = {}): Promise<void> {
     }
     let quietFrames = previousQuietFrames;
     if (target === undefined) {
-      // Next can remove <title> and add it in a later mutation during a
-      // client navigation. Check again after rendering the new route.
       if (!ready()) {
         quietFrames = 0;
-        waitingFor = "layout and a non-empty document title";
+        waitingFor = "layout";
         await layoutReady();
       }
       waitingFor = "fonts";
       await document.fonts.ready;
     }
     waitingFor = "animations and a rendering update";
-    const moving = running();
+    moving = running();
     let quiet = 0;
     if (moving.length > 0) {
-      await Promise.allSettled(moving.map(({ finished }) => finished));
+      // A captured finished promise can stay pending if playback stops.
+      await waitForAnimations();
     } else if (quietFrames === quietFrameLimit) {
-      // A style read can start another font load or follow a metadata update.
+      // A style read can start another font load.
       if (
         target === undefined &&
         (!ready() || document.fonts.status !== "loaded")
@@ -121,16 +140,14 @@ async function settle(options: SettleOptions = {}): Promise<void> {
       quiet = quietFrames + 1;
     }
     if (!lifetime.signal.aborted) {
-      await new Promise<void>((resolve) => {
-        frame = requestAnimationFrame(() => resolve());
-      });
+      await render();
       await finish(quiet);
     }
   }
 
   const deadline = Promise.withResolvers<never>();
   const timer = setTimeout(() => {
-    const names = running().map(name);
+    const names = moving.map(name);
     if (names.length > 0) {
       deadline.reject(
         new Error(`${description} is still animating: ${names.join(", ")}`),
@@ -159,6 +176,7 @@ async function waitForCondition(
   name: string,
   condition: () => boolean | Promise<boolean>,
   limit: number,
+  nextSample: () => Promise<unknown> = nextRenderingUpdate,
 ): Promise<void> {
   if (!Number.isFinite(limit) || limit <= 0) {
     throw new Error("A readiness condition needs a finite positive limit");
@@ -171,7 +189,7 @@ async function waitForCondition(
   }, limit);
   async function observe(): Promise<void> {
     if (!(expired || (await condition()))) {
-      await nextRenderingUpdate();
+      await nextSample();
       await observe();
     }
   }

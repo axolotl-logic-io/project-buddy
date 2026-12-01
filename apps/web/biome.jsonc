@@ -8,13 +8,7 @@
   "plugins": [
     {
       "path": "./lint/stable-playwright.grit",
-      "includes": [
-        "**/apps/web/test/system/**/*.ts",
-        "**/apps/web/test/acceptance/**/*.ts",
-        "**/apps/web/test/audit/**/*.ts",
-        "**/apps/web/test/support/playwright/**/*.ts",
-        "**/apps/web/test/support/parts/**/playwright.ts"
-      ]
+      "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
     },
     {
       "path": "./lint/server-route.grit",
