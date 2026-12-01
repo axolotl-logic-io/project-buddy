@@ -31,7 +31,7 @@ test("kills a cancelled process and reports the signal and its last output", asy
   const controller = new AbortController();
   const child = subprocesses(task.timeout).start(
     "sh",
-    ["-c", "printf 'waiting\\n' >&2; printf 'ready\\n'; read -r"],
+    ["-c", "printf 'waiting\\n' >&2; printf 'ready\\n'; read -r input"],
     { signal: controller.signal },
   );
 
