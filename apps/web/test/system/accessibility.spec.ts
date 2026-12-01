@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { saveUserName } from "@/accounts/users-store.ts";
+import { saveUserName, type User } from "@/accounts/users-store.ts";
+import type { Quest } from "@/quests/store.ts";
 import { changeRiteAvailability, OWN_RITE_ID } from "@/rites/rite-store.ts";
 import { MODE_ATTRIBUTE, themeChoiceCookie } from "@/themes/theme-choice.ts";
 import { DEFAULT_THEME_CHOICE, THEME_MODES } from "@/themes/themes.ts";
@@ -29,6 +30,7 @@ import {
   settled,
   whenHydrated,
 } from "../support/stable/playwright.ts";
+import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { scanAccessibility } from "./accessibility-scan.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
 
@@ -67,6 +69,19 @@ async function openSitePanel(page: Page): Promise<Locator> {
   await expect(panel).toBeVisible();
   await audit(page, "Site panel open");
   return panel;
+}
+
+async function openQuestForAudit(
+  page: Page,
+  account: User,
+  testData: TestData,
+): Promise<Quest> {
+  const quest = await testData.quest("Garden");
+  await testData.task(quest, "Order seeds");
+  await testData.rite("Morning pages");
+  await logIn(page, account, `/quests/${quest.id}`);
+  await expect(page.getByRole("list", { name: "Tasks" })).toBeVisible();
+  return quest;
 }
 
 test.describe("use_case_accessible_pages", () => {
@@ -222,11 +237,7 @@ test.describe("use_case_accessible_pages", () => {
           page,
           testData,
         }) => {
-          const quest = await testData.quest("Garden");
-          await testData.task(quest, "Order seeds");
-          await testData.rite("Morning pages");
-          await logIn(page, account, `/quests/${quest.id}`);
-          await expect(page.getByRole("list", { name: "Tasks" })).toBeVisible();
+          await openQuestForAudit(page, account, testData);
           await audit(page, "Quest Overview", { title: SITE_COPY.name });
 
           const riteButton = page.getByRole("button", {
@@ -266,7 +277,14 @@ test.describe("use_case_accessible_pages", () => {
             }),
           );
           await closed(page, split);
+        });
 
+        test("Quest Overview task forms", async ({
+          account,
+          page,
+          testData,
+        }) => {
+          await openQuestForAudit(page, account, testData);
           await click(
             page.getByRole("button", { name: LISTS_COPY.editListItem("task") }),
           );
@@ -274,7 +292,7 @@ test.describe("use_case_accessible_pages", () => {
             name: LISTS_COPY.editListItem("task"),
           });
           await expect(editor).toBeVisible();
-          await audit(page, "Task edit form");
+          await audit(page, "Task edit form", { title: SITE_COPY.name });
           await fill(editor.getByRole("textbox"), "");
           await click(
             editor.getByRole("button", { name: LISTS_COPY.saveEdit }),
@@ -297,13 +315,20 @@ test.describe("use_case_accessible_pages", () => {
             add.getByRole("button", { name: QUEST_OVERVIEW_COPY.adder.done }),
           );
           await expect(add).toBeHidden();
+        });
 
+        test("Quest title, quest panel and List settings", async ({
+          account,
+          page,
+          testData,
+        }) => {
+          const quest = await openQuestForAudit(page, account, testData);
           await click(page.getByRole("button", { name: QUEST_COPY.rename }));
           const rename = page.getByRole("dialog", {
             name: QUEST_COPY.titleLabel,
           });
           await expect(rename).toBeVisible();
-          await audit(page, "Quest title editor");
+          await audit(page, "Quest title editor", { title: SITE_COPY.name });
           await fill(
             rename.getByRole("textbox", { name: QUEST_COPY.titleLabel }),
             "",
