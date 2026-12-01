@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { settled } from "../../support/stable/browser.ts";
+
 // For the browser tests (*.browser.test.tsx): every theme's fonts, which
 // next/font/local (theme-fonts.ts) sets up on the site but which can't run
 // under Vitest. installThemeFonts loads each src/themes/fonts/<family>/
@@ -72,7 +74,7 @@ async function loadFonts(): Promise<void> {
       `Not every font token names a loaded face: ${JSON.stringify(loaded)}`,
     );
   }
-  await document.fonts.ready;
+  await settled();
 }
 
 export { ALL_FONTS_LOADED, fontsLoaded, installThemeFonts, loadFonts };

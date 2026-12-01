@@ -1,7 +1,13 @@
+import {
+  boxOfNow,
+  MINIMUM_TARGET_PX,
+  nextRenderingUpdate,
+  settled,
+} from "../support/stable/browser.ts";
+
 // The size of every control a page shows, by WCAG 2.2's 2.5.8 (Target Size
 // (Minimum)), and how wide the page is laid out, by 1.4.10 (Reflow).
 // The measurements are taken in the document the test runs in.
-import { MINIMUM_TARGET_PX } from "./viewports-test-kit.ts";
 
 // Every element a user can touch to do something.
 const CONTROLS = "a[href], button, input, select, textarea, summary";
@@ -78,20 +84,12 @@ function measureEach(controls: readonly Element[]): Promise<MeasuredTarget[]> {
       control.getAttribute("aria-label") ??
       control.getAttribute("title") ??
       control.textContent.trim();
-    const { width, height } = control.getBoundingClientRect();
+    const { width, height } = boxOfNow(control);
     return {
       control: `${control.tagName.toLowerCase()} "${name}"`,
       width,
       height,
     };
-  }
-
-  function nextFrame(): Promise<void> {
-    return new Promise((resolve) => {
-      requestAnimationFrame(() => {
-        resolve();
-      });
-    });
   }
 
   const targets: MeasuredTarget[] = [];
@@ -102,7 +100,7 @@ function measureEach(controls: readonly Element[]): Promise<MeasuredTarget[]> {
       if (!control.checkVisibility({ contentVisibilityAuto: true })) {
         control.scrollIntoView({ block: "center" });
         // Read this target before scrolling can move it out of view again.
-        return nextFrame().then(() => {
+        return nextRenderingUpdate().then(() => {
           targets.push(readTarget(control));
           return measureFrom(remaining.slice(index + 1));
         });
@@ -116,6 +114,7 @@ function measureEach(controls: readonly Element[]): Promise<MeasuredTarget[]> {
 
 // Every target in the document and its size.
 async function measureTargets(): Promise<MeasuredTarget[]> {
+  await settled();
   const controls = [...document.querySelectorAll(CONTROLS)];
   return await measureEach(touchTargets(controls));
 }

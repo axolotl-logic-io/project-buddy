@@ -7,7 +7,7 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
-import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import {
@@ -115,20 +115,9 @@ test("use_case_quick_add", { tag: "@product-outcome" }, async ({
   });
   const note = "Sketch the blue bowl";
   await logIn(page, account, `/quests/${quest.id}`);
-  const panel = page.getByRole("button", { name: SITE_PANEL_COPY.title });
-  await click(panel);
-  await click(
-    page.getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true }),
-  );
-  const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-  await select(
-    dialog.getByRole("combobox", { name: QUICK_ADD_COPY.listLabel }),
-    { label: "Sketches" },
-  );
-  await fill(
-    dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }),
-    note,
-  );
+  const dialog = await quickAdd.open(page);
+  await select(quickAdd.list(dialog), { label: "Sketches" });
+  await fill(quickAdd.text(dialog), note);
   const add = dialog.getByRole("button", {
     name: QUICK_ADD_COPY.save,
     exact: true,

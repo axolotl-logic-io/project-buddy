@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { expect, test } from "vitest";
 import { z } from "zod";
 
@@ -29,32 +29,19 @@ const REPORT = z.object({
   ),
 });
 
-test("Playwright lint redirects raw actions and reads to stable verbs", () => {
-  const fixture = mkdtempSync(join(tmpdir(), "playwright-lint-"));
+type Example = readonly [source: string, replacement?: string];
+
+function lintExamples(
+  sample: string,
+  examples: readonly Example[],
+): ReturnType<typeof REPORT.parse> {
+  const fixture = mkdtempSync(join(tmpdir(), "stable-lint-"));
   try {
     const app = join(fixture, "apps/web");
-    mkdirSync(join(app, "test/system"), { recursive: true });
+    mkdirSync(join(app, dirname(sample)), { recursive: true });
     for (const file of CONFIG_FILES) {
       cpSync(join(ROOT, file), join(fixture, file), { recursive: true });
     }
-    const examples: readonly (readonly [string, string?])[] = [
-      ["control.boundingBox();", "boxOf"],
-      ["control.isVisible();", "toBeVisible"],
-      ["control.isHidden();", "toBeHidden"],
-      [waitFor("waitForTimeout", "100"), "web-first assertion"],
-      [waitFor("waitForLoadState"), "web-first assertion"],
-      [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
-      [waitFor("waitForFunction", "() => true"), "waitForCondition"],
-      ['page.emulateMedia({ reducedMotion: "reduce" });', "reduceMotion"],
-      ['page.keyboard.press("Tab");', "tabForward"],
-      ['page.keyboard.press("Tab", { delay: 2 });', "tabForward"],
-      ["control.click();", "click"],
-      ['page.keyboard.press("Escape");', "press"],
-      ['page.emulateMedia({ colorScheme: "dark" });'],
-      ["await click(control);"],
-      ["await expect(control).toBeVisible();"],
-    ];
-    const sample = "test/system/stable-reads.ts";
     writeFileSync(
       join(app, sample),
       examples.map(([source]) => source).join("\n"),
@@ -67,22 +54,84 @@ test("Playwright lint redirects raw actions and reads to stable verbs", () => {
     if (result.error !== undefined) {
       throw result.error;
     }
-    expect(result.status, result.stderr).toBe(1);
-    const { diagnostics } = REPORT.parse(JSON.parse(result.stdout));
-    const expected = examples.flatMap(([, verb], index) => {
-      if (verb === undefined) {
-        return [];
-      }
-      return [{ line: index + 1, verb }];
-    });
-    expect(diagnostics).toHaveLength(expected.length);
-    for (const { line, verb } of expected) {
-      const diagnostic = diagnostics.find(
-        ({ location }) => location.start.line === line,
+    if (result.status !== 1) {
+      throw new Error(
+        `Expected lint errors in ${sample}. Biome exited with ${result.status}. ${result.stderr}`,
       );
-      expect(diagnostic?.message, `line ${line}`).toContain(verb);
     }
+    return REPORT.parse(JSON.parse(result.stdout));
   } finally {
     rmSync(fixture, { recursive: true, force: true });
+  }
+}
+
+const PLAYWRIGHT_EXAMPLES: readonly Example[] = [
+  ["control.boundingBox();", "boxOf"],
+  ["control.isVisible();", "toBeVisible"],
+  ["control.isHidden();", "toBeHidden"],
+  [waitFor("waitForTimeout", "100"), "web-first assertion"],
+  [waitFor("waitForLoadState"), "web-first assertion"],
+  [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
+  [waitFor("waitForFunction", "() => true"), "waitForCondition"],
+  ['page.emulateMedia({ reducedMotion: "reduce" });', "reduceMotion"],
+  ['page.keyboard.press("Tab");', "tabForward"],
+  ['page.keyboard.press("Tab", { delay: 2 });', "tabForward"],
+  ["control.click();", "click"],
+  ['page.keyboard.press("Escape");', "press"],
+  ['page.emulateMedia({ colorScheme: "dark" });'],
+  ["await click(control);"],
+  ["await expect(control).toBeVisible();"],
+];
+
+const VITEST_EXAMPLES: readonly Example[] = [
+  ["control.getBoundingClientRect();", "boxOf"],
+  ["control?.getBoundingClientRect();", "boxOfNow"],
+  ["await vi.waitFor(() => ready());", "waitForCondition"],
+  ["await new Promise(requestAnimationFrame);", "nextRenderingUpdate"],
+  ["window.requestAnimationFrame(frame);", "nextRenderingUpdate"],
+  ["panel.getAnimations({ subtree: true });", "settled"],
+  ["await document.fonts.ready;", "settled"],
+  ["await userEvent.tab();", "tabForward"],
+  ["await boxOf(control);"],
+  ["boxOfNow(control);"],
+  ["await expect.element(control).toBeVisible();"],
+  ["await waitForCondition(name, painted, limit);"],
+  ["await settled();"],
+  ["await nextRenderingUpdate();"],
+  ["animationsOf(panel);"],
+  ["await tabForward();"],
+];
+
+function partExamples(runner: "browser" | "playwright"): readonly Example[] {
+  const message = "stable browser or Playwright verbs";
+  return [
+    ['import { settle } from "../../stable/in-page.ts";', message],
+    ['import "../../stable/in-page.ts";', message],
+    ['const core = import("../../stable/in-page.ts");', message],
+    [`import { settled } from "../../stable/${runner}.ts";`],
+  ];
+}
+
+const EXAMPLES: readonly (readonly [string, readonly Example[]])[] = [
+  ["test/system/stable-reads.ts", PLAYWRIGHT_EXAMPLES],
+  ["test/component-integration/stable-reads.browser.test.tsx", VITEST_EXAMPLES],
+  ["test/support/parts/sample/browser.ts", partExamples("browser")],
+  ["test/support/parts/sample/playwright.ts", partExamples("playwright")],
+];
+
+test.each(EXAMPLES)("stable verbs lint applies to %s", (sample, examples) => {
+  const { diagnostics } = lintExamples(sample, examples);
+  const expected = examples.flatMap(([, verb], index) => {
+    if (verb === undefined) {
+      return [];
+    }
+    return [{ line: index + 1, verb }];
+  });
+  expect(diagnostics).toHaveLength(expected.length);
+  for (const { line, verb } of expected) {
+    const diagnostic = diagnostics.find(
+      ({ location }) => location.start.line === line,
+    );
+    expect(diagnostic?.message, `line ${line}`).toContain(verb);
   }
 });

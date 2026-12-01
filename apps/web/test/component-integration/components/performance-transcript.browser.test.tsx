@@ -20,6 +20,13 @@ import { PERFORMANCE_ID } from "@/ids.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
 import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  settled,
+  setViewport,
+} from "../../support/stable/browser.ts";
+import {
   MARKDOWN_REPLY,
   PERFORMANCE,
   performanceView,
@@ -27,11 +34,6 @@ import {
 } from "../performances/performance-test-kit.tsx";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import { measureTargets, smallTargets } from "../touch-targets-test-kit.ts";
-import {
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  setViewport,
-} from "../viewports-test-kit.ts";
 import { loadCodeHighlighting } from "./code-highlighting-test-kit.ts";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
@@ -69,10 +71,6 @@ function codeColorCount(): number {
   ).size;
 }
 
-function box(locator: { element: () => Element }): DOMRect {
-  return locator.element().getBoundingClientRect();
-}
-
 // The entry's text other than the message: its author and the reply.
 function replyText(): string {
   return entry.element().textContent.replace(TYPED, "");
@@ -92,7 +90,7 @@ async function openPerformance(
     }),
   );
   // The test's checks follow once the saved reply shows.
-  await vi.waitFor(() => entry.element());
+  await entry.findElement();
   return screen;
 }
 
@@ -160,16 +158,18 @@ describe("use_case_read_formatted_reply", () => {
       await expect.poll(codeColorCount, CODE_COLORED).toBeGreaterThan(1);
       const name = entry.getByText(AUTHOR, { exact: true });
       const typed = entry.getByText(TYPED, { exact: true });
-      expect(box(name).bottom).toBeLessThanOrEqual(box(typed).top);
-      expect(box(typed).bottom).toBeLessThanOrEqual(
-        box(entry.getByRole("heading", { level: 4 })).top,
+      await settled();
+      expect(boxOfNow(name).bottom).toBeLessThanOrEqual(boxOfNow(typed).top);
+      expect(boxOfNow(typed).bottom).toBeLessThanOrEqual(
+        boxOfNow(entry.getByRole("heading", { level: 4 })).top,
       );
       // The reply has no head: no picture and no name over it.
       expect(entry.getByRole("img").elements()).toEqual([]);
       // The reply's text starts where the message's does.
       expect(
-        box(entry.getByRole("paragraph").filter({ hasText: "hard edge" })).left,
-      ).toBe(box(typed).left);
+        boxOfNow(entry.getByRole("paragraph").filter({ hasText: "hard edge" }))
+          .left,
+      ).toBe(boxOfNow(typed).left);
       // With a draft, every composer button can be used.
       await page
         .getByRole("textbox", { name: PERFORMANCE_COPY.message })

@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-
 import { TextField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
-
-import { tabForward } from "../../support/keyboard-test-kit.ts";
-import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
+  boxOf,
+  boxOfNow,
   MINIMUM_TARGET_PX,
   NARROWEST_VIEWPORT,
   setViewport,
-} from "../viewports-test-kit.ts";
+  tabForward,
+} from "../../support/stable/browser.ts";
+
+import { applyTheme } from "../themes/theme-test-kit.ts";
 
 const WARNING = "This quest is completed. ";
 const RESTORE = "Restore this quest";
@@ -43,10 +44,10 @@ for (const mode of ["light", "dark"]) {
       await expect.element(link).toHaveFocus();
       const look = getComputedStyle(link.element());
       expect(look.outlineStyle).not.toBe("none");
-      expect(
-        link.element().getBoundingClientRect().height,
-      ).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
-      expect(link.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+      expect((await boxOf(link)).height).toBeGreaterThanOrEqual(
+        MINIMUM_TARGET_PX,
+      );
+      expect(boxOfNow(link).right).toBeLessThanOrEqual(
         NARROWEST_VIEWPORT.width,
       );
     });

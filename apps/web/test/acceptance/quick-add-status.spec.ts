@@ -9,10 +9,10 @@ import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
-import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { boxOf, click, fill, select } from "../support/stable/playwright.ts";
+import { boxOf, click, select } from "../support/stable/playwright.ts";
 
 async function lifeOf(user: User): Promise<QuestId> {
   await ensureLife(user.id);
@@ -30,26 +30,7 @@ async function openQuickAdd(
   questId: QuestId,
 ): Promise<Locator> {
   await logIn(page, user, `/quests/${questId}`);
-  const panel = page.getByRole("button", { name: SITE_PANEL_COPY.title });
-  await click(panel);
-  await click(
-    page.getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true }),
-  );
-  const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-  await expect(dialog).toBeVisible();
-  return dialog;
-}
-
-function addButton(dialog: Locator): Locator {
-  return dialog.getByRole("button", { name: QUICK_ADD_COPY.save, exact: true });
-}
-
-async function add(dialog: Locator, text: string): Promise<void> {
-  await fill(
-    dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }),
-    text,
-  );
-  await click(addButton(dialog));
+  return quickAdd.open(page);
 }
 
 // The status is on the button's line, to its right.
@@ -68,13 +49,13 @@ test.describe("use_case_quick_add", () => {
   }, async ({ account, page }) => {
     const dialog = await openQuickAdd(page, account, await lifeOf(account));
 
-    await add(dialog, "Buy milk");
+    await quickAdd.add(dialog, "Buy milk");
 
     const status = dialog.getByRole("status");
     await expect(status).toHaveText(
       QUICK_ADD_COPY.savedToList("Life", "Tasks"),
     );
-    await expectBeside(status, addButton(dialog));
+    await expectBeside(status, quickAdd.submitButton(dialog));
   });
 
   test("The status doesn't move the dialog", {
@@ -82,16 +63,16 @@ test.describe("use_case_quick_add", () => {
   }, async ({ account, page }) => {
     const dialog = await openQuickAdd(page, account, await lifeOf(account));
     const before = await boxOf(dialog);
-    const addBefore = await boxOf(addButton(dialog));
+    const addBefore = await boxOf(quickAdd.submitButton(dialog));
 
-    await add(dialog, "Buy milk");
+    await quickAdd.add(dialog, "Buy milk");
 
     await expect(dialog.getByRole("status")).toHaveText(
       QUICK_ADD_COPY.savedToList("Life", "Tasks"),
     );
-    await expect(addButton(dialog)).toBeEnabled();
+    await expect(quickAdd.submitButton(dialog)).toBeEnabled();
     expect((await boxOf(dialog)).height).toBe(before.height);
-    expect(await boxOf(addButton(dialog))).toEqual(addBefore);
+    expect(await boxOf(quickAdd.submitButton(dialog))).toEqual(addBefore);
   });
 
   test("Add date returns to the text with the status beside Add", {
@@ -99,12 +80,9 @@ test.describe("use_case_quick_add", () => {
   }, async ({ account, page }) => {
     const lifeId = await lifeOf(account);
     const dialog = await openQuickAdd(page, account, lifeId);
-    await select(
-      dialog.getByRole("combobox", { name: QUICK_ADD_COPY.listLabel }),
-      { label: "Dates" },
-    );
+    await select(quickAdd.list(dialog), { label: "Dates" });
 
-    await add(dialog, "Dentist");
+    await quickAdd.add(dialog, "Dentist");
     await expect(
       dialog.getByRole("group", { name: DATES_COPY.quickAdd.step }),
     ).toBeVisible();
@@ -116,7 +94,7 @@ test.describe("use_case_quick_add", () => {
     await expect(status).toHaveText(
       QUICK_ADD_COPY.savedToList("Life", "Dates"),
     );
-    await expectBeside(status, addButton(dialog));
+    await expectBeside(status, quickAdd.submitButton(dialog));
   });
 
   test("A screen reader hears the status", {
@@ -127,7 +105,7 @@ test.describe("use_case_quick_add", () => {
     await expect(status).toBeAttached();
     await expect(status).toHaveText("");
 
-    await add(dialog, "Buy milk");
+    await quickAdd.add(dialog, "Buy milk");
 
     await expect(status).toHaveText(
       QUICK_ADD_COPY.savedToList("Life", "Tasks"),

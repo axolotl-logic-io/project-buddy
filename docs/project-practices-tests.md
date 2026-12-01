@@ -41,13 +41,15 @@ For the server email cases, let the real email code deliver to the test outbox. 
 
 ## Stable reads
 
-Use the verbs in `apps/web/test/support/stable/playwright.ts` to open a page and interact with controls. The verbs wait for hydration where the action needs handlers. After an action, they wait for the layout, title, fonts and finite animations to settle. Use a web-first assertion on the outcome to wait for server replies or client navigation.
+Use the runner's verbs in `apps/web/test/support/stable/playwright.ts` or `apps/web/test/support/stable/browser.ts`. The Playwright actions wait for hydration where the action needs handlers, then wait for the layout, title, fonts and finite animations to settle. Use a web-first assertion on the outcome to wait for server replies or client navigation. In Vitest browser tests, use `expect.element` to wait for an observable state, `setViewport` to resize the page and `tabForward` for keyboard focus.
 
-Use `boxOf` and `scrollOf` when the test measures a finished layout. Use `boxOfNow` only when the test measures motion. Before reading a finished page through another API, such as an axe scan, use `settled`. It covers the title gap during Next.js client navigation.
+Use `boxOf` and Playwright's `scrollOf` to measure a finished layout. Use `boxOfNow` to measure motion, capture server HTML before hydration, or read several boxes together after one call to `settled`. Before reading through another API, such as an axe scan, use `settled`. It covers the title gap during Next.js client navigation. Use `nextRenderingUpdate` when the test needs to observe the next paint while motion may still be running.
 
-When a test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`.
+When a Playwright test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`.
 
-For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from `apps/web/test/support/stable/in-page.ts`. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared. For a rendering update alone, use `nextRenderingUpdate`.
+For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition`. In Vitest browser tests, import it from the browser adapter. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared.
+
+Use the kits under `apps/web/test/support/parts/` to work with the site panel, quest panel, Quick Add and Timer preferences. The kits own the controls' locators and use the runner's stable verbs. Playwright reports each kit action as a named test step.
 
 ## Audit checklist
 

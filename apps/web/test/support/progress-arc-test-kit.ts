@@ -1,3 +1,5 @@
+import { boxOfNow } from "./stable/browser.ts";
+
 // How full a drawn progress ring is, read from what the browser draws rather
 // than from class names or markup: the ring's arc is the one stroke inside it
 // that is dashed, and the visible part of its first dash, over the stroke's
@@ -20,7 +22,7 @@ function dashedArcs(within: Element): SVGGeometryElement[] {
     (element): element is SVGGeometryElement =>
       element instanceof SVGGeometryElement &&
       dashed(element) &&
-      element.getBoundingClientRect().width > 0,
+      boxOfNow(element).width > 0,
   );
 }
 

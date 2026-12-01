@@ -14,12 +14,12 @@ import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
-import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
   NARROWEST_VIEWPORT,
   PHONE_VIEWPORT,
   setViewport,
-} from "../viewports-test-kit.ts";
+} from "../../support/stable/browser.ts";
+import { applyTheme } from "../themes/theme-test-kit.ts";
 
 const TODAY = "2026-11-30";
 const THESIS = {

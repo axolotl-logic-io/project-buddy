@@ -12,12 +12,12 @@ import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
 import type { TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
-import { animationsSettled } from "../animations-test-kit.ts";
 import {
   drawsArc,
   filledFraction,
   progressArc,
 } from "../progress-arc-test-kit.ts";
+import { boxOfNow } from "../stable/browser.ts";
 
 const MS_PER_MINUTE = 60_000;
 
@@ -69,16 +69,6 @@ async function renderTimer(
   return { unmount: (): Promise<void> => Promise.resolve(screen.unmount()) };
 }
 
-async function openTimerPreferences(): Promise<void> {
-  await page
-    .getByRole("button", { name: TIMER_COPY.preferences, exact: true })
-    .click();
-  const dialog = page
-    .getByRole("dialog", { name: TIMER_COPY.preferences })
-    .element();
-  await animationsSettled(dialog, "The timer's preferences");
-}
-
 // Sets the clock to nowMs and brings the tab back into view, as when a
 // background tab or a sleeping device returns.
 function returnToTabAt(nowMs: number): void {
@@ -108,7 +98,7 @@ function timerStage(): Element {
 
 // Whether the page draws `element`: it isn't hidden and has a size.
 function drawn(element: Element): boolean {
-  const box = element.getBoundingClientRect();
+  const box = boxOfNow(element);
   return box.width > 0 && box.height > 0;
 }
 
@@ -233,7 +223,6 @@ function progressColor(): string {
 export {
   countdown,
   minutesAfter,
-  openTimerPreferences,
   phaseHeading,
   progressColor,
   progressShown,

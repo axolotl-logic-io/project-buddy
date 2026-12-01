@@ -17,6 +17,22 @@
       ]
     },
     {
+      "path": "./lint/stable-browser.grit",
+      "includes": [
+        "**/apps/web/test/**/*.browser.test.tsx",
+        "**/apps/web/test/component-integration/app/phone-pages-test-kit.tsx",
+        "**/apps/web/test/component-integration/touch-targets-test-kit.ts",
+        "**/apps/web/test/support/parts/**/browser.ts",
+        "**/apps/web/test/support/timer/timer-test-kit.tsx",
+        "**/apps/web/test/support/progress-arc-test-kit.ts",
+        "!**/apps/web/test/component-integration/stable/in-page.browser.test.tsx"
+      ]
+    },
+    {
+      "path": "./lint/stable-parts.grit",
+      "includes": ["**/apps/web/test/support/parts/**"]
+    },
+    {
       "path": "./lint/server-route.grit",
       "includes": [
         "**/apps/web/src/app/**/page.tsx",
