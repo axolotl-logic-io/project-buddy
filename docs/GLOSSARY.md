@@ -102,7 +102,7 @@ A list linked to one collection from the connected Zotero account. The quest own
 
 ### Buried
 
-The section under a Zotero Collection list that holds the references someone in the quest has set aside with **Bury**, like a task list's **Done**. A buried reference keeps its place in the list's order, so **Unbury** puts it back there. Burials are shared with the quest and stay in Project Buddy: Zotero never sees them. [Bury a reference use case](../apps/web/use-cases/zotero.md#use_case_bury_zotero_reference)
+The section under a Zotero Collection list that holds the references someone in the quest has set aside with **Bury**, like a task list's **Done**. A buried reference leaves the list's count on the List page and Overview. It keeps its place in the list's order, so **Unbury** puts it back there. Burials are shared with the quest and stay in Project Buddy: Zotero never sees them. [Bury a reference use case](../apps/web/use-cases/zotero.md#use_case_bury_zotero_reference)
 
 ### Zotero sync
 

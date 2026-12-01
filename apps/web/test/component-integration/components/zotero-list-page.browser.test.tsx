@@ -544,6 +544,9 @@ describe("use_case_bury_zotero_reference", () => {
     await userEvent.click(page.getByRole("menuitem", { name: COPY.bury }));
 
     expect(await bury.called).toEqual([QUEST_ID, LIST, bronte.id, true]);
+    await expect
+      .element(page.getByText("2 references", { exact: true }))
+      .toBeVisible();
     await expect.element(references).toMatchTextContent(AUSTEN_THEN_CARROLL);
     await expect.element(references).not.toMatchTextContent(BRONTE);
     await expect
@@ -572,6 +575,9 @@ describe("use_case_bury_zotero_reference", () => {
     await userEvent.click(page.getByRole("menuitem", { name: COPY.unbury }));
 
     expect(await bury.called).toEqual([QUEST_ID, LIST, bronte.id, false]);
+    await expect
+      .element(page.getByText("3 references", { exact: true }))
+      .toBeVisible();
     await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
     await expect.element(buried).not.toBeInTheDocument();
     await view.rerender(shown([austen, bronte, carroll]));
@@ -590,15 +596,21 @@ describe("use_case_bury_zotero_reference", () => {
 
     await bury.called;
     await expect.element(buried).toMatchTextContent(AUSTEN_TEXT);
+    await expect
+      .element(page.getByText("2 references", { exact: true }))
+      .toBeVisible();
     bury.answer({ ok: false, message: COPY.referenceGone });
     await expect
       .element(page.getByRole("alert"))
       .toHaveTextContent(COPY.referenceGone);
     await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
     await expect.element(buried).not.toBeInTheDocument();
+    await expect
+      .element(page.getByText("3 references", { exact: true }))
+      .toBeVisible();
   });
 
-  test("the search narrows Buried too", {
+  test("search and filters narrow Buried without changing the list count", {
     tags: ["product-outcome"],
   }, async () => {
     await render(
@@ -613,6 +625,23 @@ describe("use_case_bury_zotero_reference", () => {
     await userEvent.fill(page.getByRole("searchbox"), "Alice");
     await expect.element(buried.getByRole("listitem")).toHaveLength(1);
     await expect.element(references).not.toBeInTheDocument();
+    await expect
+      .element(page.getByText("1 reference", { exact: true }))
+      .toBeVisible();
+
+    const { filters } = ZOTERO_COPY;
+    await userEvent.fill(page.getByRole("searchbox"), "");
+    await page.getByRole("button", { name: filters.open }).click();
+    await page
+      .getByRole("menuitemcheckbox", { name: filters.withNotes })
+      .click();
+    await userEvent.keyboard("{Escape}");
+    await expect
+      .element(page.getByText("3 of 3 references hidden by filters."))
+      .toBeVisible();
+    await expect
+      .element(page.getByText("1 reference", { exact: true }))
+      .toBeVisible();
   });
 });
 
