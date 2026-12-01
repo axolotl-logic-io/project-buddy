@@ -1,6 +1,5 @@
 // The local databases' names: one set per branch of a repository, and the
 // prune's rule for which owners are gone.
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +13,10 @@ import {
   systemTestPort,
 } from "../../../../scripts/db/database-names.ts";
 import { isGone } from "../../../../scripts/db/prune.ts";
+import { subprocesses } from "../../../support/subprocess-test-kit.mts";
+import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+
+const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
 
 const MAX_NAME_LENGTH = 63;
 const FIRST_SITE_PORT = 30_000;
@@ -90,14 +93,14 @@ describe("local database names", () => {
 describe("pruning", () => {
   let repository: string;
 
-  function git(...args: string[]): void {
-    execFileSync("git", ["-C", repository, ...args], { stdio: "ignore" });
+  async function git(...args: string[]): Promise<void> {
+    await subprocess.run("git", ["-C", repository, ...args]);
   }
 
-  beforeAll(() => {
+  beforeAll(async () => {
     repository = mkdtempSync(join(tmpdir(), "buddy-prune-"));
-    git("init", "--quiet", "--initial-branch=kept");
-    git(
+    await git("init", "--quiet", "--initial-branch=kept");
+    await git(
       "-c",
       "user.name=Test",
       "-c",

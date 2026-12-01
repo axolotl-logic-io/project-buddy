@@ -1,13 +1,16 @@
 // Guard the CI workflow's isolation: it runs PR code with a test database on
 // the runner, so it holds no secret and can write nothing.
-import { spawnSync } from "node:child_process";
 import { describe, expect, test } from "vitest";
+import { subprocesses } from "../support/subprocess-test-kit.mts";
+import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
 import {
   at,
   parseWorkflow,
   stepOf,
   textAt,
 } from "./release-config-test-kit.ts";
+
+const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
 
 const WORKFLOWS = import.meta.glob<string>(
   "../../../../.github/workflows/ci.yml",
@@ -45,12 +48,12 @@ function requiredResults(
   return runGate(event, JSON.stringify(Object.fromEntries(entries)));
 }
 
-function runGate(
+async function runGate(
   event: string,
   needs: string,
-): { status: number | null; stderr: string } {
+): Promise<{ status: number | null; stderr: string }> {
   const step = stepOf(WORKFLOW, "test", "name", "Check required job results");
-  const result = spawnSync(
+  return await subprocess.run(
     "env",
     [
       `GITHUB_EVENT_NAME=${event}`,
@@ -60,12 +63,8 @@ function runGate(
       "-c",
       textAt(step, "run"),
     ],
-    { encoding: "utf8", timeout: 5000 },
+    { allowFailure: true },
   );
-  if (result.error !== undefined) {
-    throw result.error;
-  }
-  return result;
 }
 
 describe("the CI workflow", () => {
@@ -88,24 +87,32 @@ describe("the CI workflow", () => {
     expect(textAt(step, "env", "CI_NEEDS")).toContain("toJSON(needs)");
   });
 
-  test.each(["pull_request", "push"])("passes a successful %s run", (event) => {
-    const { status, stderr } = requiredResults(event);
-    expect(status, stderr).toBe(0);
-  });
-
-  test.each(REQUIRED_JOBS)(
-    "rejects a non-success result from %s on a PR",
-    (job) => {
-      for (const result of ["failure", "cancelled", "skipped", undefined]) {
-        const outcome = requiredResults("pull_request", { job, result });
-        expect(outcome.status).toBe(1);
-        expect(outcome.stderr).toContain(`${job}: ${result ?? "missing"}`);
-      }
+  test.each(["pull_request", "push"])(
+    "passes a successful %s run",
+    async (event) => {
+      const { status, stderr } = await requiredResults(event);
+      expect(status, stderr).toBe(0);
     },
   );
 
-  test("accepts the migration skip on a push only alongside successful test jobs", () => {
-    const outcome = requiredResults("push", {
+  test.each(REQUIRED_JOBS)(
+    "rejects a non-success result from %s on a PR",
+    async (job) => {
+      await Promise.all(
+        ["failure", "cancelled", "skipped", undefined].map(async (result) => {
+          const outcome = await requiredResults("pull_request", {
+            job,
+            result,
+          });
+          expect(outcome.status).toBe(1);
+          expect(outcome.stderr).toContain(`${job}: ${result ?? "missing"}`);
+        }),
+      );
+    },
+  );
+
+  test("accepts the migration skip on a push only alongside successful test jobs", async () => {
+    const outcome = await requiredResults("push", {
       job: "test-system",
       result: "skipped",
     });
@@ -114,9 +121,12 @@ describe("the CI workflow", () => {
     expect(outcome.stderr).not.toContain("migration-upgrade");
   });
 
-  test("rejects invalid or incomplete job results", () => {
-    for (const input of ["", "{", "{}"]) {
-      expect(runGate("pull_request", input).status).toBe(1);
+  test("rejects invalid or incomplete job results", async () => {
+    const results = await Promise.all(
+      ["", "{", "{}"].map((input) => runGate("pull_request", input)),
+    );
+    for (const { status } of results) {
+      expect(status).toBe(1);
     }
   });
 });

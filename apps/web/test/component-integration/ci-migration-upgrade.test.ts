@@ -2,7 +2,6 @@
 // upgrade test, in a PR merge checkout fetched the way the job fetches it,
 // with the event's base SHA left at the integration commit the PR was opened
 // on, and runs the upgrade script from that checkout with a stand-in vitest.
-import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -13,6 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { subprocesses } from "../support/subprocess-test-kit.mts";
+import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
 import {
   at,
   isMapping,
@@ -21,6 +22,8 @@ import {
   textAt,
   type YamlMapping,
 } from "./release-config-test-kit.ts";
+
+const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
 
 const WORKFLOWS = import.meta.glob<string>(
   "../../../../.github/workflows/ci.yml",
@@ -33,7 +36,6 @@ const JOB = "migration-upgrade";
 const DETECT_STEP = "Detect migration changes";
 const UPGRADE_RUN = "mise run //apps/web:test:migration-upgrade";
 const UPGRADE_SCRIPT = resolve("scripts/test-migration-upgrade.sh");
-const COMMAND_TIMEOUT_MS = 10_000;
 const EXECUTABLE = 0o755;
 const PULL_REF = "refs/pull/1/merge";
 const EXPRESSION = /\$\{\{\s*(?<expression>.+?)\s*\}\}/gu;
@@ -67,63 +69,77 @@ interface JobRun {
 
 let root: string;
 
-function run(
+async function run(
   cwd: string,
   settings: readonly string[],
   command: readonly string[],
-): Outcome {
-  const result = spawnSync("env", [...GIT_SETTINGS, ...settings, ...command], {
-    cwd,
-    encoding: "utf8",
-    timeout: COMMAND_TIMEOUT_MS,
-  });
-  if (result.error !== undefined) {
-    throw result.error;
-  }
-  return result;
+  allowFailure = false,
+): Promise<Outcome> {
+  return await subprocess.run(
+    "env",
+    [...GIT_SETTINGS, ...settings, ...command],
+    {
+      cwd,
+      allowFailure,
+    },
+  );
 }
 
-function git(cwd: string, ...args: string[]): string {
-  const { status, stdout, stderr } = run(cwd, [], ["git", ...args]);
-  if (status !== 0) {
-    throw new Error(`git ${args.join(" ")} failed: ${stderr}`);
-  }
+async function git(cwd: string, ...args: string[]): Promise<string> {
+  const { stdout } = await run(cwd, [], ["git", ...args]);
   return stdout.trim();
 }
 
-function commit(origin: string, message: string, files: string[]): string {
+async function commit(
+  origin: string,
+  message: string,
+  files: string[],
+): Promise<string> {
   for (const file of files) {
     mkdirSync(join(origin, file, ".."), { recursive: true });
     writeFileSync(join(origin, file), `${message}\n`);
   }
-  git(origin, "add", "--all");
-  git(origin, "commit", "--quiet", "--allow-empty", `--message=${message}`);
-  return git(origin, "rev-parse", "HEAD");
+  await git(origin, "add", "--all");
+  await git(
+    origin,
+    "commit",
+    "--quiet",
+    "--allow-empty",
+    `--message=${message}`,
+  );
+  return await git(origin, "rev-parse", "HEAD");
 }
 
 // A repository where a PR was opened on integration's commit `opened`, then
 // integration moved on to `mergedInto`, and GitHub's merge ref merges the PR
 // into that. The PR's commit and integration's later one change the given
 // files.
-function pullRequest(change: { pr: string[]; integration: string[] }): {
+async function pullRequest(change: {
+  pr: string[];
+  integration: string[];
+}): Promise<{
   origin: string;
   opened: string;
   mergedInto: string;
-} {
+}> {
   const origin = join(root, "origin");
   mkdirSync(origin);
-  git(origin, "init", "--quiet", "--initial-branch=integration");
-  const opened = commit(origin, "Start", [
+  await git(origin, "init", "--quiet", "--initial-branch=integration");
+  const opened = await commit(origin, "Start", [
     "apps/web/drizzle/0000_start.sql",
     "README.md",
   ]);
-  git(origin, "switch", "--quiet", "--create", "pr");
-  commit(origin, "PR change", change.pr);
-  git(origin, "switch", "--quiet", "integration");
-  const mergedInto = commit(origin, "Integration moves", change.integration);
-  git(origin, "merge", "--quiet", "--no-ff", "--message=Merge PR", "pr");
-  git(origin, "update-ref", PULL_REF, "HEAD");
-  git(origin, "reset", "--quiet", "--hard", mergedInto);
+  await git(origin, "switch", "--quiet", "--create", "pr");
+  await commit(origin, "PR change", change.pr);
+  await git(origin, "switch", "--quiet", "integration");
+  const mergedInto = await commit(
+    origin,
+    "Integration moves",
+    change.integration,
+  );
+  await git(origin, "merge", "--quiet", "--no-ff", "--message=Merge PR", "pr");
+  await git(origin, "update-ref", PULL_REF, "HEAD");
+  await git(origin, "reset", "--quiet", "--hard", mergedInto);
   return { origin, opened, mergedInto };
 }
 
@@ -139,13 +155,13 @@ function jobStep(key: "run" | "uses", text: string): YamlMapping {
 }
 
 // A checkout of ref fetched the way the job's checkout step fetches it.
-function checkout(origin: string, ref: string): string {
+async function checkout(origin: string, ref: string): Promise<string> {
   const step = jobStep("uses", "actions/checkout@");
   const depth = textAt(step, "with", "fetch-depth");
   const workspace = join(root, "workspace");
   mkdirSync(workspace);
-  git(workspace, "init", "--quiet");
-  git(
+  await git(workspace, "init", "--quiet");
+  await git(
     workspace,
     "fetch",
     "--quiet",
@@ -154,7 +170,13 @@ function checkout(origin: string, ref: string): string {
     `file://${origin}`,
     `+${ref}:refs/remotes/pull/merge`,
   );
-  git(workspace, "checkout", "--quiet", "--detach", "refs/remotes/pull/merge");
+  await git(
+    workspace,
+    "checkout",
+    "--quiet",
+    "--detach",
+    "refs/remotes/pull/merge",
+  );
   return workspace;
 }
 
@@ -211,17 +233,22 @@ function outputsOf(file: string): Map<string, string> {
 
 // Runs the job's shell steps through change detection as the runner does,
 // with bash -e, then reads the environment its upgrade test step gets.
-function runJob(workspace: string, baseSha: string): JobRun {
+async function runJob(workspace: string, baseSha: string): Promise<JobRun> {
   const temp = join(root, "runner-temp");
   mkdirSync(temp);
   const outputs = new Map<string, Map<string, string>>();
   const log: string[] = [];
-  for (const [index, step] of stepsOf(WORKFLOW, JOB).entries()) {
+  const steps = stepsOf(WORKFLOW, JOB);
+  async function runSteps(index: number): Promise<string | undefined> {
+    const step = steps.at(index);
+    if (step === undefined) {
+      return undefined;
+    }
     const script = textAt(step, "run");
     if (script !== "") {
       const output = join(temp, `output-${index}`);
       writeFileSync(output, "");
-      const { status, stdout, stderr } = run(
+      const { status, stdout, stderr } = await run(
         workspace,
         [
           ...settingsOf(step, baseSha, outputs),
@@ -229,22 +256,29 @@ function runJob(workspace: string, baseSha: string): JobRun {
           `RUNNER_TEMP=${temp}`,
         ],
         ["bash", "-e", "-c", script],
+        true,
       );
       log.push(stdout, stderr);
       if (status !== 0) {
-        return {
-          log: log.join(""),
-          failure: `${textAt(step, "name")}: ${stdout}${stderr}`,
-          changed: false,
-          changes: "",
-          upgradeBase: undefined,
-        };
+        return `${textAt(step, "name")}: ${stdout}${stderr}`;
       }
       outputs.set(textAt(step, "id"), outputsOf(output));
     }
     if (textAt(step, "name") === DETECT_STEP) {
-      break;
+      return undefined;
     }
+    return await runSteps(index + 1);
+  }
+
+  const failure = await runSteps(0);
+  if (failure !== undefined) {
+    return {
+      failure,
+      log: log.join(""),
+      changed: false,
+      changes: "",
+      upgradeBase: undefined,
+    };
   }
   const upgrade = jobStep("run", UPGRADE_RUN);
   const base = settingsOf(upgrade, baseSha, outputs)
@@ -261,7 +295,10 @@ function runJob(workspace: string, baseSha: string): JobRun {
 
 // The base migrations the upgrade script hands the upgrade test from
 // workspace, as listed by a stand-in for vitest.
-function upgradeScriptMigrations(workspace: string, base: string): Outcome {
+async function upgradeScriptMigrations(
+  workspace: string,
+  base: string,
+): Promise<Outcome> {
   const bin = join(root, "bin");
   mkdirSync(bin);
   writeFileSync(
@@ -271,7 +308,7 @@ ls "$MIGRATION_BASE_FOLDER"
 `,
     { mode: EXECUTABLE },
   );
-  return run(
+  return await run(
     join(workspace, "apps/web"),
     [`MIGRATION_BASE=${base}`, `STUB_BIN=${bin}`],
     [
@@ -293,14 +330,14 @@ afterEach(() => {
 });
 
 describe("the CI migration-upgrade job", () => {
-  test("upgrades from the integration commit the PR merges into after integration moved", () => {
-    const { origin, opened, mergedInto } = pullRequest({
+  test("upgrades from the integration commit the PR merges into after integration moved", async () => {
+    const { origin, opened, mergedInto } = await pullRequest({
       pr: ["apps/web/drizzle/0002_pr.sql"],
       integration: ["apps/web/drizzle/0001_integration.sql"],
     });
-    const workspace = checkout(origin, PULL_REF);
+    const workspace = await checkout(origin, PULL_REF);
 
-    const job = runJob(workspace, opened);
+    const job = await runJob(workspace, opened);
 
     expect(job.failure).toBeUndefined();
     expect(job.log).toContain("Migration base");
@@ -308,7 +345,10 @@ describe("the CI migration-upgrade job", () => {
     expect(job.changed).toBe(true);
     expect(job.changes).toBe("apps/web/drizzle/0002_pr.sql");
     expect(job.upgradeBase).toBe(mergedInto);
-    const script = upgradeScriptMigrations(workspace, job.upgradeBase ?? "");
+    const script = await upgradeScriptMigrations(
+      workspace,
+      job.upgradeBase ?? "",
+    );
     expect(script.status, script.stderr).toBe(0);
     expect(script.stdout.split("\n").filter((line) => line !== "")).toEqual([
       "0000_start.sql",
@@ -316,13 +356,13 @@ describe("the CI migration-upgrade job", () => {
     ]);
   });
 
-  test("skips the upgrade test when only integration changed migrations", () => {
-    const { origin, opened, mergedInto } = pullRequest({
+  test("skips the upgrade test when only integration changed migrations", async () => {
+    const { origin, opened, mergedInto } = await pullRequest({
       pr: ["README.md"],
       integration: ["apps/web/drizzle/0001_integration.sql"],
     });
 
-    const job = runJob(checkout(origin, PULL_REF), opened);
+    const job = await runJob(await checkout(origin, PULL_REF), opened);
 
     expect(job.failure).toBeUndefined();
     expect(job.log).toContain(mergedInto);
@@ -330,13 +370,16 @@ describe("the CI migration-upgrade job", () => {
     expect(job.changes).toBe("");
   });
 
-  test("fails, rather than skip the upgrade test, without a PR merge checkout", () => {
-    const { origin, mergedInto } = pullRequest({
+  test("fails, rather than skip the upgrade test, without a PR merge checkout", async () => {
+    const { origin, mergedInto } = await pullRequest({
       pr: ["apps/web/drizzle/0002_pr.sql"],
       integration: ["README.md"],
     });
 
-    const job = runJob(checkout(origin, "refs/heads/pr"), mergedInto);
+    const job = await runJob(
+      await checkout(origin, "refs/heads/pr"),
+      mergedInto,
+    );
 
     expect(job.failure).toContain("HEAD is not a PR merge commit");
     expect(job.changed).toBe(false);
