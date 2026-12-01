@@ -59,15 +59,21 @@ test("use_case_return_signed_in", { tag: "@navigation-context" }, async ({
       const status = Array.from(
         busyBand?.querySelectorAll("[role]") ?? [],
       ).find((element) => element.getAttribute("role") === "status");
+      const questStatus = initial.querySelector(
+        'main [role="status"][aria-busy="true"]',
+      );
       return {
         header: header?.textContent,
         status: status?.textContent,
         main: main?.textContent,
+        questStatus: questStatus?.textContent,
       };
     }, html);
     expect(shell.header).toBe(SITE_COPY.loading);
     expect(shell.status).toBe(SITE_COPY.loading);
     expect(shell.main).toBe("");
+    // The quest has its own loading content below the site's shell.
+    expect(shell.questStatus).toBe(SITE_COPY.loading);
 
     await expect(later).toHaveURL(`/quests/${quest.id}`);
     await expect(later.getByRole("main")).not.toBeEmpty();

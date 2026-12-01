@@ -1,11 +1,8 @@
-import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
 import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { listPerformances } from "@/performances/performance-store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
-import { SITE_COPY } from "@/ui/copy/site.ts";
 import { expectQuestNotFound } from "../../../../quests/missing-quest-test-kit.tsx";
 import { twoUsers } from "../../../../test-database/two-users-test-kit.ts";
 
@@ -40,22 +37,6 @@ describe("quest without a performance", () => {
 });
 
 describe("use_case_open_quest", () => {
-  test("the quest shell renders before the requested section is known", async () => {
-    const { herData } = await twoUsers();
-    const quest = await herData.quest("Own fox");
-    const params = Promise.resolve({ questId: quest.id });
-    const search = Promise.withResolvers<Record<string, string>>();
-    try {
-      const shell = renderToStaticMarkup(
-        createElement(QuestPage, { params, searchParams: search.promise }),
-      );
-
-      expect(shell).toContain(SITE_COPY.loading);
-    } finally {
-      search.resolve({});
-    }
-  });
-
   test("another user's quest is not found, and starts nothing", async () => {
     const { her, other, otherData } = await twoUsers();
     const foreign = await otherData.quest("Private den");
