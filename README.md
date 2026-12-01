@@ -64,8 +64,8 @@ job fails when any other job doesn't succeed, such as a skipped
 `migration-upgrade` on a pull request.
 
 CI's `test-quarantined` job runs the [quarantined tests](docs/project-practices-tests.md#quarantined-tests)
-on pull requests into `integration`. It has `continue-on-error: true`, so it can't fail
-the run, and no branch requires it.
+on pull requests into `integration`. It has `continue-on-error: true`, so it
+can't fail the run, and no branch requires it.
 
 To add a CI job, add it to the `test` job's `needs` and to its result check.
 Then a repository admin adds it to both branches' required checks. To list

@@ -94,6 +94,9 @@ function calleeNames(expression: ts.Expression): string[] {
   if (ts.isPropertyAccessExpression(expression)) {
     return [...calleeNames(expression.expression), expression.name.text];
   }
+  if (ts.isTaggedTemplateExpression(expression)) {
+    return calleeNames(expression.tag);
+  }
   if (ts.isCallExpression(expression)) {
     return calleeNames(expression.expression);
   }

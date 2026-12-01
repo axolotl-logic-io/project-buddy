@@ -67,6 +67,21 @@ describe("the quarantine check", () => {
     ).toEqual([]);
   });
 
+  test("accepts a registered test.each written with a table template", () => {
+    const source = `
+test.each\`
+  name
+  \${"a"}
+\`("case $name", { tags: ["${QUARANTINE_TAG}"] }, () => {});
+`;
+    expect(
+      quarantineProblems(
+        [[VITEST_FILE, source]],
+        [entry(VITEST_FILE, "case $name")],
+      ),
+    ).toEqual([]);
+  });
+
   test("names a tagged test the list is missing", () => {
     expect(quarantineProblems(SOURCES, ENTRIES.slice(1))).toEqual([
       `${VITEST_FILE} > use_case_reply_order > keeps its place: carries the quarantine tag but is missing from test/quarantine.mts. Add it with its flake's open issue and today's date.`,

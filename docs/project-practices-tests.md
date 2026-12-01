@@ -58,7 +58,7 @@ During review, check that each product test has one category and that the tag ma
 
 ## Quarantined tests
 
-A quarantined test is a flaky test that CI skips on pull requests into `integration` while its flake is fixed. Quarantine keeps a known flake from failing every pull request into `integration`. It doesn't excuse the flake: a flake is still a failure, and its issue stays open until the cause is fixed.
+A quarantined test is a flaky test that CI skips on pull requests into `integration` while its flake is fixed. Quarantine keeps a known flake from failing every pull request into `integration`. A flake is still a failure. Keep its issue open until the cause is fixed.
 
 Each runner marks a quarantined test with a tag in the test's options. The list in `apps/web/test/quarantine.mts` names each quarantined test with its issue and the day it was quarantined.
 
