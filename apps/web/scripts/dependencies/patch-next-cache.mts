@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const VERSION = "16.4.6";
+const VERSION = "16.5.0-rc.1";
 const HUNK_HEADER = /^@@ .+ @@\n/gmu;
 const ESM_PATH = /[\\/]dist[\\/]esm[\\/]/u;
 
