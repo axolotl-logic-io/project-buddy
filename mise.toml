@@ -107,6 +107,12 @@ arg "[sql]" help="One SQL statement, quoted"
 '''
 run = 'node scripts/ops/query.ts "$usage_environment" "$usage_sql"'
 
+# Compares the workflow jobs with the checks branch protection requires on
+# integration and main. Needs `gh auth login`; see scripts/ops/required-checks.ts.
+[tasks."ops:required-checks"]
+description = "List the CI and preview jobs that integration's or main's branch protection doesn't require, and print the commands that fix it; changes nothing"
+run = 'node scripts/ops/required-checks.ts'
+
 # Releases integration to production: checks, release PR, merge, and the
 # Release workflow. Needs `gh auth login`; see scripts/ops/deploy.ts.
 [tasks.deploy]

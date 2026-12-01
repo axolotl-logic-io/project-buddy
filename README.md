@@ -43,9 +43,33 @@ port. Each suite makes its own
 If a stage fails, run the rerun commands the summary prints. Run `mise run test` again after fixing the failures. To run only the browser and Playwright suites, use `mise run test:e2e`.
 
 In GitHub Actions, Vitest browser tests and built-site Playwright tests run
-on separate runners. The required `test` check verifies the job results and
+on separate runners. The `test` check verifies the other jobs' results and
 the current run's use-case evidence. Open an individual job for its test
 output or download the Playwright report from a failed system job.
+
+### Required checks
+
+Branch protection requires every check below from GitHub Actions. A pull
+request can merge only when each one passes.
+
+| Branch | Required checks | Bypass |
+| --- | --- | --- |
+| `integration` | `lint`, `test-fast`, `test-server`, `test-browser`, `test-system`, `migration-upgrade` and `test` | Admins can merge past a failing or missing check. |
+| `main` | The same seven, and `preview` | None. No one can merge past a failing or missing check or push directly, admins included. A broken release needs a fix or a revert that passes the checks. |
+
+The first seven come from `.github/workflows/ci.yml`. The `preview` check
+comes from `.github/workflows/integration.yml`, which runs on each
+`integration` commit. GitHub counts a skipped check as passed, so the `test`
+job fails when any other job doesn't succeed, such as a skipped
+`migration-upgrade` on a pull request.
+
+To add a CI job, add it to the `test` job's `needs` and to its result check.
+Then a repository admin adds it to both branches' required checks. To list
+what branch protection is missing, and the commands that fix it, run:
+
+```sh
+mise run ops:required-checks
+```
 
 ## Production database
 

@@ -259,6 +259,19 @@
       }
     },
 
+    // `mise run ops:required-checks` is a standalone Node command that reads
+    // the workflows and runs gh, so it needs Node modules.
+    {
+      "includes": ["scripts/ops/required-checks.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "off"
+          }
+        }
+      }
+    },
+
     // `mise run deploy` is a standalone Node command that drives git and gh, so it
     // needs Node modules. It waits on GitHub one step at a time, so its
     // polling loops await in turn on purpose.
