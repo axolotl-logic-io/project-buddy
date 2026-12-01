@@ -428,6 +428,7 @@ test.describe("use_case_accessible_pages", () => {
             page.getByRole("region", { name: TIMER_COPY.displayLabel }),
           ).toBeVisible();
           await audit(page, "Running timer");
+          await expect(page).toHaveTitle(TIMER_COPY.runningTitle);
           const preferences = page.getByRole("dialog", {
             name: TIMER_COPY.preferences,
           });
