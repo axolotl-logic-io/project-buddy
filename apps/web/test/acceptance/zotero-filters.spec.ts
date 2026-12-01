@@ -19,6 +19,7 @@ import { syncZoteroList } from "@/zotero/zotero-sync.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { click, fill, press } from "../support/stable/playwright.ts";
 import {
   addZoteroNote,
   type FakeItemSeed,
@@ -95,12 +96,12 @@ function entriesOn(page: Page): Locator {
 async function openFilters(page: Page): Promise<void> {
   const button = page.getByRole("button", { name: FILTER_BUTTON });
   await expect(button).toBeEnabled();
-  await button.click();
+  await click(button);
 }
 
 async function check(page: Page, name: string): Promise<void> {
   const item = page.getByRole("menuitemcheckbox", { name });
-  await item.click();
+  await click(item);
   await expect(item).toHaveAttribute("aria-checked", "true");
 }
 
@@ -116,7 +117,7 @@ async function turnOn(
   if (second !== undefined) {
     await check(page, second);
   }
-  await page.keyboard.press("Escape");
+  await press(page, "Escape");
 }
 
 test.describe("use_case_filter_zotero_references", () => {
@@ -164,7 +165,7 @@ test.describe("use_case_filter_zotero_references", () => {
     await logIn(page, account, listPath(quest));
 
     await turnOn(page, Filters.withNotes);
-    await page.getByRole("searchbox").fill("Br");
+    await fill(page.getByRole("searchbox"), "Br");
 
     await expect(entriesOn(page)).toHaveText([BRONTE]);
   });
@@ -177,17 +178,16 @@ test.describe("use_case_filter_zotero_references", () => {
     await turnOn(page, Filters.hideChecked);
     await expect(entriesOn(page)).toHaveText([CARROLL, DICKENS]);
 
-    await entriesOn(page)
-      .filter({ hasText: DICKENS })
-      .getByRole("checkbox")
-      .click();
+    await click(
+      entriesOn(page).filter({ hasText: DICKENS }).getByRole("checkbox"),
+    );
 
     await expect(entriesOn(page)).toHaveText([CARROLL]);
     await openFilters(page);
-    await page
-      .getByRole("menuitemcheckbox", { name: Filters.hideChecked })
-      .click();
-    await page.keyboard.press("Escape");
+    await click(
+      page.getByRole("menuitemcheckbox", { name: Filters.hideChecked }),
+    );
+    await press(page, "Escape");
     await expect(entriesOn(page)).toHaveText(ALL);
   });
 
@@ -223,7 +223,7 @@ test.describe("use_case_filter_zotero_references", () => {
     await turnOn(page, Filters.hideChecked, Filters.withNotes);
 
     await expect(page.getByText(Filters.noMatch)).toBeVisible();
-    await page.getByRole("button", { name: Filters.clear }).click();
+    await click(page.getByRole("button", { name: Filters.clear }));
     await expect(entriesOn(page)).toHaveText(ALL);
   });
 
@@ -294,10 +294,9 @@ test.describe("use_case_filter_zotero_references", () => {
     await turnOn(page, Filters.uncheckedOrNotes);
     await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL, DICKENS]);
 
-    await entriesOn(page)
-      .filter({ hasText: DICKENS })
-      .getByRole("checkbox")
-      .click();
+    await click(
+      entriesOn(page).filter({ hasText: DICKENS }).getByRole("checkbox"),
+    );
 
     await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL]);
   });

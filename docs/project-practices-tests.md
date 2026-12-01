@@ -39,6 +39,16 @@ Exercise the real behavior that owns the contract. Supply controlled inputs, clo
 
 For the server email cases, let the real email code deliver to the test outbox. Read the delivered message or check that the outbox received none for the request. Cause a failure at the transport boundary when the test covers recovery.
 
+## Stable reads
+
+Use the verbs in `apps/web/test/support/stable/playwright.ts` to open a page and interact with controls. The verbs wait for hydration where the action needs handlers. After an action, they wait for the layout, title, fonts and finite animations to settle. Use a web-first assertion on the outcome to wait for server replies or client navigation.
+
+Use `boxOf` and `scrollOf` when the test measures a finished layout. Use `boxOfNow` only when the test measures motion. Before reading a finished page through another API, such as an axe scan, use `settled`. It covers the title gap during Next.js client navigation.
+
+When a test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`.
+
+For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from `apps/web/test/support/stable/in-page.ts`. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared. For a rendering update alone, use `nextRenderingUpdate`.
+
 ## Audit checklist
 
 1. Identify the use case or regression and the observable outcome. Assign the primary category to each product test, including parameterized cases.

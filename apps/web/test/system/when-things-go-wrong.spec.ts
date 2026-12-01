@@ -16,7 +16,7 @@ import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "./page-helpers.ts";
+import { click, open } from "../support/stable/playwright.ts";
 import { expectSignedInFor30Days, signInByLink } from "./sign-in-pages.ts";
 
 const MS_PER_DAY = 86_400_000;
@@ -56,14 +56,13 @@ test("use_case_session_expired", { tag: "@feedback-recovery" }, async ({
       name: QUESTS_COPY.headerLink,
       exact: true,
     });
-    await waitForHydrated(quests);
-    await quests.click();
+    await click(quests);
     await expect(page).toHaveURL("/login");
     await expect(
       page.getByRole("region", { name: SITE_COPY.breadcrumbs }),
     ).not.toHaveAttribute("aria-busy");
 
-    await page.goto(`/missing/${crypto.randomUUID()}`);
+    await open(page, `/missing/${crypto.randomUUID()}`);
     await expect(page).toHaveURL("/login");
   });
 
@@ -71,7 +70,7 @@ test("use_case_session_expired", { tag: "@feedback-recovery" }, async ({
     await signInByLink(page, account.email);
 
     await expectSignedInFor30Days(context);
-    await page.goto("/quests");
+    await open(page, "/quests");
     await expect(page).toHaveURL("/quests");
   });
 });

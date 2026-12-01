@@ -1,0 +1,49 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  `$_.boundingBox($...)` as $call where {
+    register_diagnostic(span=$call, message="Use boxOf for a settled measurement or boxOfNow to measure motion.")
+  },
+  or {
+    `$_.isVisible($...)`,
+    `$_.isHidden($...)`
+  } as $call where {
+    register_diagnostic(span=$call, message="Use a web-first assertion such as toBeVisible or toBeHidden.")
+  },
+  or {
+    `$_.waitForTimeout($...)`,
+    `$_.waitForLoadState($...)`,
+    `$_.waitForSelector($...)`
+  } as $call where {
+    register_diagnostic(span=$call, message="Use a web-first assertion on the state the test needs.")
+  },
+  `$_.emulateMedia($options)` as $call where {
+    $options <: contains includes "reducedMotion",
+    register_diagnostic(span=$call, message="Use reduceMotion to apply the user's motion preference.")
+  },
+  `$_.keyboard.press("Tab")` as $call where {
+    register_diagnostic(span=$call, message="Use tabForward to move focus to the next control.")
+  },
+  or {
+    `$_.goto($...)`,
+    `$_.goBack($...)`,
+    `$_.goForward($...)`,
+    `$_.reload($...)`,
+    `$_.click($...)`,
+    `$_.fill($...)`,
+    `$_.check($...)`,
+    `$_.selectOption($...)`,
+    `$receiver.press($key, $...)` where {
+      not and {
+        $receiver <: `$_.keyboard`,
+        $key <: `"Tab"`
+      }
+    },
+    `$_.tap($...)`,
+    `$_.focus($...)`,
+    `$_.dragTo($...)`
+  } as $call where {
+    register_diagnostic(span=$call, message="Use the stable Playwright verbs open, revisit, click, fill, check, select, press, tap, focus or drag.")
+  }
+}

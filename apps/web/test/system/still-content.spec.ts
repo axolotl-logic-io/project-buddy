@@ -26,7 +26,7 @@ import {
 import { auditPages, openSitePanel, seedPages } from "../audit/pages.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "./page-helpers.ts";
+import { click, whenHydrated } from "../support/stable/playwright.ts";
 
 // The largest shift allowed: a fraction of a pixel's move.
 const MOST_SHIFT = 0.001;
@@ -215,12 +215,12 @@ async function shiftsOf(
   shown: () => Promise<void>,
   addedTo?: Locator,
 ): Promise<readonly Shift[]> {
-  await waitForHydrated(target);
+  await whenHydrated(target);
   await expect(target).toBeEnabled();
   const list = (await addedTo?.elementHandle()) ?? null;
   const recorder = await recordShifts(page);
   const settle = requestsSettle(page);
-  await target.click();
+  await click(target, { state: "pending" });
   await shown();
   await settle();
   return (await recordedShifts(recorder, list)).filter(
@@ -259,18 +259,6 @@ test.describe("use_case_content_stays_still", () => {
           await logIn(page, account, from);
           if (panel === true) {
             await openSitePanel(page);
-            // The panel was opened to set up the link click. Wait for its
-            // entrance and the breadcrumbs to reach their starting positions.
-            const trail = page.getByRole("region", { name: "Breadcrumbs" });
-            await trail.getByRole("dialog").waitFor({ state: "visible" });
-            await trail.evaluate(async (element): Promise<void> => {
-              const transitions = element
-                .getAnimations({ subtree: true })
-                .filter((animation) => animation instanceof CSSTransition);
-              await Promise.allSettled(
-                transitions.map((animation) => animation.finished),
-              );
-            });
           }
 
           expect(

@@ -10,7 +10,7 @@ import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { type NewDevice, test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "./page-helpers.ts";
+import { click, open, revisit } from "../support/stable/playwright.ts";
 import { newSignInLink, signInByLink } from "./sign-in-pages.ts";
 
 // A page in another browser, signed in as account, at address.
@@ -29,7 +29,7 @@ const SECURITY_PATH = "/settings#security";
 
 // Opens Settings at its security section.
 async function openSecurity(page: Page): Promise<void> {
-  await page.goto(SECURITY_PATH);
+  await open(page, SECURITY_PATH);
 }
 
 test("use_case_sign_out", { tag: "@product-outcome" }, async ({
@@ -42,9 +42,9 @@ test("use_case_sign_out", { tag: "@product-outcome" }, async ({
   const other = await anotherBrowser(newDevice, account, "/quests");
 
   await test.step("Sign out shows the sign-in page", async () => {
-    await page
-      .getByRole("button", { exact: true, name: ACCOUNT_COPY.signOut })
-      .click();
+    await click(
+      page.getByRole("button", { exact: true, name: ACCOUNT_COPY.signOut }),
+    );
 
     // A native form redirect inherits the current section anchor.
     const signInUrl = new URL("/login", page.url());
@@ -57,24 +57,24 @@ test("use_case_sign_out", { tag: "@product-outcome" }, async ({
   });
 
   await test.step("every page in this browser shows the sign-in page", async () => {
-    await page.goto("/quests");
+    await open(page, "/quests");
     await expect(page).toHaveURL("/login");
-    await page.goto("/settings");
+    await open(page, "/settings");
     await expect(page).toHaveURL("/login");
   });
 
   await test.step("her other browser stays signed in", async () => {
-    await other.reload();
+    await revisit(other, "reload");
 
     await expect(other).toHaveURL("/quests");
   });
 
   await test.step("a link from the last 30 minutes still signs her in", async () => {
-    await page.goto(link);
-    await page.getByRole("button", { name: LINK_PAGE_COPY.continue }).click();
+    await open(page, link);
+    await click(page.getByRole("button", { name: LINK_PAGE_COPY.continue }));
 
     await expect(page).toHaveURL(HOME_PATH);
-    await page.goto("/settings");
+    await open(page, "/settings");
     await expect(page).toHaveURL("/settings");
   });
 });
@@ -96,12 +96,11 @@ async function answerSignOutEverywhere(
   const trigger = page.getByRole("button", {
     name: ACCOUNT_COPY.signOutEverywhere,
   });
-  await waitForHydrated(trigger);
-  await trigger.click();
+  await click(trigger);
   await expect(dialog).toHaveAccessibleDescription(
     ACCOUNT_COPY.signOutEverywhereDescription,
   );
-  await dialog.getByRole("button", { name: answer }).click();
+  await click(dialog.getByRole("button", { name: answer }));
 }
 
 test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
@@ -119,7 +118,7 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
     await answerSignOutEverywhere(page, ACCOUNT_COPY.stay);
 
     await expect(signOutEverywhereDialog(page)).toBeHidden();
-    await page.reload();
+    await revisit(page, "reload");
     await expect(page).toHaveURL(SECURITY_PATH);
     await openSecurity(page);
   });
@@ -131,13 +130,13 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
   });
 
   await test.step("the other browser shows the sign-in page at its next page", async () => {
-    await other.goto("/quests");
+    await open(other, "/quests");
 
     await expect(other).toHaveURL("/login");
   });
 
   await test.step("a link sent before no longer signs her in", async () => {
-    await page.goto(link);
+    await open(page, link);
 
     await expect(page.getByText(LINK_PAGE_COPY.expired)).toBeVisible();
     await expect(
@@ -148,7 +147,7 @@ test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
   await test.step("a new link signs her in as usual", async () => {
     await signInByLink(page, account.email);
 
-    await page.goto("/settings");
+    await open(page, "/settings");
     await expect(page).toHaveURL("/settings");
   });
 });
@@ -159,12 +158,13 @@ test.describe("use_case_sign_out", () => {
   }, async ({ account, newDevice }) => {
     const device = await newDevice({ javaScriptEnabled: false });
     const page = await device.newPage();
-    await logIn(page, account, "/settings");
-    await page
-      .getByRole("button", { name: ACCOUNT_COPY.signOut, exact: true })
-      .click();
+    await logIn(page, account, "/settings", { state: "server" });
+    await click(
+      page.getByRole("button", { name: ACCOUNT_COPY.signOut, exact: true }),
+      { state: "server" },
+    );
     await expect(page).toHaveURL("/login");
-    await page.goto("/settings");
+    await open(page, "/settings", { state: "server" });
     await expect(page).toHaveURL("/login");
   });
 });
@@ -177,17 +177,17 @@ test.describe("use_case_sign_out_everywhere", () => {
       await newDevice({ javaScriptEnabled: false })
     ).newPage();
     const other = await (await newDevice()).newPage();
-    await logIn(page, account, "/settings");
+    await logIn(page, account, "/settings", { state: "server" });
     await logIn(other, account);
-    await page
-      .locator("noscript")
-      .getByRole("button", {
+    await click(
+      page.locator("noscript").getByRole("button", {
         name: ACCOUNT_COPY.signOutEverywhere,
         exact: true,
-      })
-      .click();
+      }),
+      { state: "server" },
+    );
     await expect(page).toHaveURL("/login");
-    await other.goto("/settings");
+    await open(other, "/settings");
     await expect(other).toHaveURL("/login");
   });
 });

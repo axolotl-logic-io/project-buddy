@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
+import { click, open, whenHydrated } from "../support/stable/playwright.ts";
 import { ACTIONS, seedAction } from "./actions.ts";
 import { withAuditBrowser } from "./browser.ts";
 import { ACTION, type ActionName, PROFILE } from "./options.ts";
@@ -82,7 +82,7 @@ async function measure(
   const { page, lighthousePage } = browser;
   const { [action]: scenario } = ACTIONS;
   const { target, outcome } = await scenario.prepare(page);
-  await waitForHydrated(target);
+  await whenHydrated(target);
   await expect(target).toBeEnabled();
   await target.evaluate((node, label) => {
     function record(event: Event): void {
@@ -110,7 +110,7 @@ async function measure(
     },
   });
   try {
-    await target.click();
+    await click(target, { state: "pending" });
     await outcome();
     Object.assign(result.numbers, { outcomeMs: await measureOutcome(page) });
     await interactionReported(page);
@@ -156,7 +156,7 @@ for (const action of ACTION.options.filter(
               try {
                 await logIn(page, testData.account);
                 if (path !== "/") {
-                  await page.goto(path);
+                  await open(page, path);
                 }
                 await expect(page).toHaveURL(new URL(path, baseUrl).href);
                 await measure(browser, sample, result, action);
