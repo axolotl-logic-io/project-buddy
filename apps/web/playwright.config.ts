@@ -102,6 +102,8 @@ function testWebServers(
       command:
         "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/support/zotero/serve-fake-zotero.ts",
       wait: { stdout: FAKE_ZOTERO_LISTENING },
+      stdout: "pipe",
+      stderr: "pipe",
       reuseExistingServer: false,
       timeout: SERVER_START_TIMEOUT_MS,
     },
@@ -109,6 +111,8 @@ function testWebServers(
       command: command.join(" "),
       wait: { stdout: OWN_SERVER_LISTENING },
       // Never use URL health as readiness: this process must bind successfully.
+      stdout: "pipe",
+      stderr: "pipe",
       reuseExistingServer: false,
       timeout: SERVER_START_TIMEOUT_MS,
       env: serverEmailEnvironment,
