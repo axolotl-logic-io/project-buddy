@@ -212,7 +212,7 @@ The private Profile count of distinct dates with a qualifying signed-in visit. D
 
 ### Timer schedule
 
-A repeating work and break cycle defined by a fixed start time and the two period lengths. Anyone with its link sees the current period and time remaining. The same schedule can run on the **Timer** page or in a quest's **quest panel**. Sharing the link shares only the schedule. [Timer use cases](../apps/web/use-cases/timer.md)
+A repeating work and break cycle defined by a fixed start time and the two period lengths. Anyone with its link sees the current period and time remaining. The same schedule can run on the **Timer** page or in a quest's **quest panel**. Sharing the link shares only the schedule. A link may fine-tune either length to any whole number of minutes. [Timer use cases](../apps/web/use-cases/timer.md)
 
 ### Global timer
 

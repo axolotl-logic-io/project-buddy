@@ -10,7 +10,7 @@ import type { UserId } from "@/ids.ts";
 import { TIMER_PRESENCE_EXPIRY_MS } from "@/timer/presence.ts";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import { reportTimerPresence } from "@/timer/presence-store.ts";
-import type { TimerSchedule } from "@/timer/schedule.ts";
+import { LONGEST_MINUTES, type TimerSchedule } from "@/timer/schedule.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { spyOnErrorLog } from "../errors/error-log-spy.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
@@ -114,6 +114,24 @@ describe("use_case_timer_see_others", () => {
       kind: "unavailable",
     });
   });
+
+  test.each([
+    { workMinutes: 52, breakMinutes: 7 },
+    { workMinutes: LONGEST_MINUTES, breakMinutes: LONGEST_MINUTES },
+  ])(
+    "counts others on a fine-tuned schedule of work $workMinutes and break $breakMinutes",
+    async (durations) => {
+      const [a, b] = await Promise.all([testUser(), testUser()]);
+      const schedule = ownSchedule(durations);
+      await reportTimerPresence(b.id, schedule, new Date());
+      await signIn(a);
+
+      expect(await reportTimerPresenceAction(schedule)).toEqual({
+        kind: "count",
+        others: 1,
+      });
+    },
+  );
 
   test("a report already authenticated adds no presence after account deletion", async () => {
     const user = await testUser();

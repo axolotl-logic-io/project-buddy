@@ -7,11 +7,7 @@ import TimerPage from "@/app/(stream)/(site)/(workspace)/timer/[work]/[break]/[s
 import { TimerDisplay } from "@/components/timer/timer-display.tsx";
 import { TimerSetup } from "@/components/timer/timer-setup.tsx";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
-import {
-  parseTimerSchedule,
-  TIMER_MINUTES,
-  type TimerSchedule,
-} from "@/timer/schedule.ts";
+import { parseTimerSchedule, type TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { tabForward } from "../../../support/keyboard-test-kit.ts";
 import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
@@ -54,6 +50,9 @@ const FIFTY_TEN: TimerSchedule = {
   breakMinutes: BREAK,
   startMs: T,
 };
+// The lengths each menu offers, in minutes.
+const WORK_MENU = ["10", "15", "25", "30", "45", "50", "60", "120"];
+const BREAK_MENU = ["3", "5", "10", "15", "25", "30", "45", "50", "60", "120"];
 const JOINED_AT = 55;
 const REFRESHED_AT = 56;
 const RESUMED_AT = 125;
@@ -83,10 +82,8 @@ function breakSelect(): ReturnType<typeof page.getByRole> {
 }
 
 // The options a duration selector offers, in minutes.
-function offeredMinutes(select: Element): number[] {
-  return [...select.querySelectorAll("option")].map((option) =>
-    Number(option.value),
-  );
+function offeredMinutes(select: Element): string[] {
+  return [...select.querySelectorAll("option")].map((option) => option.value);
 }
 
 beforeEach(() => {
@@ -106,8 +103,8 @@ describe("Feature: Visual work and break timer", () => {
 
     await expect.element(workSelect()).toHaveValue(String(WORK));
     await expect.element(breakSelect()).toHaveValue(String(BREAK));
-    expect(offeredMinutes(workSelect().element())).toEqual([...TIMER_MINUTES]);
-    expect(offeredMinutes(breakSelect().element())).toEqual([...TIMER_MINUTES]);
+    expect(offeredMinutes(workSelect().element())).toEqual(WORK_MENU);
+    expect(offeredMinutes(breakSelect().element())).toEqual(BREAK_MENU);
   });
 
   describe("use_case_timer_follow_cycle", () => {
