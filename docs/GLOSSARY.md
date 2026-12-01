@@ -190,15 +190,15 @@ The user's level determined by experience. Progress starts at Circle 1, titled I
 
 ### Health
 
-A user's standing from keeping up their tasks, from 0 to 100. It starts full, when the user signs up or, for an account made before health, when health began. **Damage** lowers it and **healing** raises it, and it never goes below 0 or above 100, so healing at full health is lost. Reaching 0 changes nothing else. Like a streak, health is worked out on each read: nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+A user's standing from keeping up their tasks, from 0 to 100. It starts full, when the user signs up or, for an account made before health, when health began. **Damage** lowers it and **healing** raises it, and it never goes below 0 or above 100, so healing at full health is lost. Reaching 0 changes nothing else. Like a streak, health is worked out on each read: nothing runs at midnight. Each read replays the damage and healing in order and keeps health between 0 and 100 at every step, so a check-off made later for an earlier period heals as if it was made at the end of that period. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Damage
 
-What a missed period of a recurring task costs: 2 health for each day, week or month, by its cadence, that ends without a check-off. It lands at the midnight that ends the period, in the quest owner's time zone. A recurring task in an Active quest damages everyone the quest is open to, a member only for periods that end after they joined. A check-off made later for an earlier period, from Home's Streaks, takes back that period's damage for everyone, as if the period was never missed. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+What a missed period of a recurring task costs: 2 health for each day, week or month, by its cadence, that ends without a check-off. It lands at the midnight that ends the period, in the quest owner's time zone. A recurring task in an Active quest damages everyone the quest is open to, a member only for periods that end after they joined. A check-off made later for an earlier period, from Home's Streaks, counts as made in that period, so the period does no damage to anyone, as if it was never missed. Unchecking it brings the damage back. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Healing
 
-What checking off a task gives the user who checked it off: 1 health, whether they check it off in its period or later for an earlier one. Healing belongs to the check-off's event, so unchecking the task takes it back with the experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+What checking off a task gives the user who checked it off: 1 health, whether they check it off in its period or later for an earlier one. A later check-off heals at the end of the period it was for. Healing belongs to the check-off's event, so unchecking the task takes it back with the experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Activity Log
 

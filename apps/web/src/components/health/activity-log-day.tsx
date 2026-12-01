@@ -176,8 +176,8 @@ function Row({
     );
   } else if (entry.kind === "checking-off") {
     let note: string = ACTIVITY_LOG_COPY.onTime;
-    if (entry.lateFor !== undefined) {
-      note = ACTIVITY_LOG_COPY.lateFor(periodName("daily", entry.lateFor));
+    if (entry.madeOn !== undefined) {
+      note = ACTIVITY_LOG_COPY.madeOn(periodName("daily", entry.madeOn));
     }
     cell = (
       <EventCell

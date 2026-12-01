@@ -4,7 +4,9 @@
 // Every user's activity is MABEL_ACTIVITY: three days since their health
 // began, with check-offs on time and late, additions, a completed quest
 // and a new circle, three missed tasks each midnight and the same three at
-// stake tonight. They stand at 91 health and 78 experience.
+// stake tonight. Journal, checked off this morning for yesterday, counts
+// yesterday and reaches the new circle there. They stand at 91 health and
+// 78 experience.
 
 import { vi } from "vitest";
 import {
@@ -89,7 +91,7 @@ const MABEL_ACTIVITY: Activity = activityOf({
       cadence: "daily",
     }),
     event("checking-off", "2026-11-28T09:05:00Z", {
-      gainedAt: new Date("2026-11-26T12:00:00Z"),
+      gainedAt: new Date("2026-11-27T12:00:00Z"),
       subject: "Journal",
       cadence: "daily",
     }),

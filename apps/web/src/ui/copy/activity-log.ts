@@ -11,7 +11,7 @@ export const ACTIVITY_LOG_COPY = {
   heading: "Activity Log",
   intro:
     "Every event and every missed task since your health began, a row each, with what it did to your health and experience.",
-  rules: `Missing a recurring task costs ${MISS_DAMAGE}, until someone checks it off for the day, week or month it missed. Checking off a task heals ${HEALING}.`,
+  rules: `Missing a recurring task costs ${MISS_DAMAGE}, until someone checks it off for the day, week or month it missed. Checking off a task heals ${HEALING}. A late check-off counts in the day, week or month it was for.`,
   filterLabel: "Show",
   filters: {
     everything: "Everything",
@@ -35,9 +35,10 @@ export const ACTIVITY_LOG_COPY = {
   tonight: "Tonight",
   // Each row's event, before what it names in bold.
   checkedOff: "Checked off ",
-  // A check-off's note, before its quest.
+  // A check-off's note, before its quest. A late one is at the end of the
+  // period it was for, and names the day it was made.
   onTime: "on time",
-  lateFor: (period: string): string => `late, for ${period}`,
+  madeOn: (day: string): string => `late, checked off ${day}`,
   completedQuest: "Completed quest ",
   added: (count: number): string => {
     if (count === 1) {

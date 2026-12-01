@@ -77,18 +77,10 @@ describe("use_case_activity_log", () => {
     const today = day(TODAY);
     await expect
       .element(row(today, ACTIVITY_LOG_COPY.startedDay))
-      .toMatchTextContent("8972");
+      .toMatchTextContent("9075");
     await expect
       .element(row(today, "Brush teeth"))
       .toMatchTextContent(ACTIVITY_LOG_COPY.onTime);
-    await expect
-      .element(row(today, "Journal"))
-      .toMatchTextContent(
-        ACTIVITY_LOG_COPY.lateFor(periodName("daily", "2026-11-26")),
-      );
-    await expect
-      .element(row(today, ACTIVITY_LOG_COPY.reached))
-      .toMatchTextContent(`${ACTIVITY_LOG_COPY.reached}circle 6`);
     await expect
       .element(row(today, ACTIVITY_LOG_COPY.tonight))
       .toMatchTextContent("Floss, Take vitamins, Stretch not done yet");
@@ -109,9 +101,20 @@ describe("use_case_activity_log", () => {
     await expect
       .element(row(friday, "Vocabulary"))
       .toMatchTextContent("la cosecha, el huerto");
+    // Journal, checked off this morning for Friday, counts on Friday and
+    // reaches the new circle there.
+    await expect
+      .element(row(friday, "Journal"))
+      .toMatchTextContent(
+        ACTIVITY_LOG_COPY.madeOn(periodName("daily", "2026-11-28")),
+      );
+    await expect
+      .element(row(friday, ACTIVITY_LOG_COPY.reached))
+      .toMatchTextContent(`${ACTIVITY_LOG_COPY.reached}circle 6`);
+    await expect.element(row(today, "Journal")).not.toBeInTheDocument();
     await expect
       .element(row(friday, ACTIVITY_LOG_COPY.endedDay))
-      .toMatchTextContent("8972");
+      .toMatchTextContent("9075");
     await expect.element(day(THURSDAY)).toBeVisible();
   });
 
@@ -134,7 +137,7 @@ describe("use_case_activity_log", () => {
       .element(row(friday, "Plan the allotment"))
       .not.toBeInTheDocument();
     await expect
-      .element(row(day(TODAY), ACTIVITY_LOG_COPY.reached))
+      .element(row(friday, ACTIVITY_LOG_COPY.reached))
       .not.toBeInTheDocument();
   });
 
