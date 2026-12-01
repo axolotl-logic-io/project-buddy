@@ -20,6 +20,7 @@ import { and, eq } from "drizzle-orm";
 import { saveTimeZone, type User } from "@/accounts/users-store.ts";
 import { longWeekdayOf, periodName } from "@/components/calendar-days.ts";
 import { getDb } from "@/db/client.ts";
+import { databaseNow } from "@/db/database-clock.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
 import { users } from "@/db/tables/users.ts";
@@ -211,7 +212,10 @@ test.describe("use_case_health", () => {
         number: setup.stretchNumber,
         done: true,
       },
-      new Date(),
+      // By the database's clock, as Home's action marks it: the site reads
+      // by that clock and leaves out events recorded after its now, so a
+      // runner's clock ahead of it would hide the check-off's healing.
+      await databaseNow(),
     );
     expect(marked).toBe(true);
     const { experience } = await readExperience(account.id);
