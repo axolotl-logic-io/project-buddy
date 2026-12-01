@@ -7,7 +7,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useOptimistic,
   useRef,
   useState,
 } from "react";
@@ -26,10 +25,14 @@ import type { ListId } from "@/lists/list.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { romanNumeral } from "@/ui/roman-numeral.ts";
 import {
+  type Burial,
   filtersOn,
+  type Mark,
+  type ReferenceChange,
   type ReferenceFilters,
   referencesInView,
   shownCheck,
+  splitReferences,
 } from "@/zotero/reference-view.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import type { WorksCitedEntry, ZoteroReferenceId } from "@/zotero/zotero.ts";
@@ -66,78 +69,6 @@ function WorksCitedText({
       {children}
     </span>
   );
-}
-
-interface Mark {
-  readonly id: ZoteroReferenceId;
-  readonly checked: boolean;
-}
-
-interface Burial {
-  readonly id: ZoteroReferenceId;
-  readonly buried: boolean;
-}
-
-// A reference moved to just before another, or to the end, by their ids.
-interface Move {
-  readonly id: string;
-  readonly before: string | undefined;
-}
-
-type Change =
-  | ({ readonly kind: "mark" } & Mark)
-  | ({ readonly kind: "move" } & Move)
-  | ({ readonly kind: "bury" } & Burial);
-
-function withMove(
-  references: readonly ZoteroReference[],
-  { id, before }: Move,
-): readonly ZoteroReference[] {
-  const moved = references.find((reference) => reference.id === id);
-  if (moved === undefined) {
-    return references;
-  }
-  const rest = references.filter((reference) => reference.id !== id);
-  let at = rest.findIndex((reference) => reference.id === before);
-  if (at < 0) {
-    at = rest.length;
-  }
-  return [...rest.slice(0, at), moved, ...rest.slice(at)];
-}
-
-// The references as the page shows them while a change saves.
-function withChange(
-  references: readonly ZoteroReference[],
-  change: Change,
-): readonly ZoteroReference[] {
-  if (change.kind === "move") {
-    return withMove(references, change);
-  }
-  if (change.kind === "bury") {
-    return references.map((reference) => {
-      if (reference.id !== change.id) {
-        return reference;
-      }
-      return { ...reference, buried: change.buried };
-    });
-  }
-  return withMark(references, change);
-}
-
-function withMark(
-  references: readonly ZoteroReference[],
-  mark: Mark,
-): readonly ZoteroReference[] {
-  return references.map((reference) => {
-    if (reference.id !== mark.id) {
-      return reference;
-    }
-    let pending: boolean | undefined = mark.checked;
-    if (mark.checked === reference.checked) {
-      pending = undefined;
-    }
-    return { ...reference, pending };
-  });
 }
 
 // How many references the filters hide from the search's, with a way to
@@ -304,6 +235,7 @@ function ZoteroReferences({
   listId,
   label,
   references,
+  showChange,
   checkmarks,
   notesOpen,
   search,
@@ -314,6 +246,7 @@ function ZoteroReferences({
   readonly listId: ListId;
   readonly label: string;
   readonly references: readonly ZoteroReference[];
+  readonly showChange: (change: ReferenceChange) => void;
   readonly checkmarks: "markable" | "shown" | "hidden";
   // Whether people may add and edit notes: while the list's collection is
   // available.
@@ -323,7 +256,6 @@ function ZoteroReferences({
   readonly onClearFilters: () => void;
 }): JSX.Element {
   const buriedId = useId();
-  const [shown, showChange] = useOptimistic(references, withChange);
   const [problem, setProblem] = useState<string | undefined>();
   const [arrived, setArrived] = useState<ZoteroReferenceId | undefined>();
   const mark = useCallback(
@@ -384,15 +316,14 @@ function ZoteroReferences({
     },
     [listId, questId, showChange],
   );
-  const { searched, inView } = referencesInView(shown, search, filters);
+  const { searched, inView } = referencesInView(references, search, filters);
   // Moving a reference among some of them would leave the hidden ones out
   // of place, so the references reorder only while nothing narrows them.
   let onMove: typeof move | undefined = move;
   if (search.trim() !== "" || filtersOn(filters) > 0) {
     onMove = undefined;
   }
-  const open = inView.filter((reference) => !reference.buried);
-  const buried = inView.filter((reference) => reference.buried);
+  const { open, buried } = splitReferences(inView);
   // The notes are numbered down the page: the list, then Buried.
   const numerals = noteNumerals([...open, ...buried]);
   function row(reference: ZoteroReference): JSX.Element {
