@@ -9,6 +9,7 @@ import type {
 } from "puppeteer-core";
 import { z } from "zod";
 import { watchPageProblems } from "../support/page-problems.ts";
+import { testClientHeaders } from "../support/playwright/fixtures.ts";
 import type { Profile } from "./options.ts";
 
 interface AuditBrowser {
@@ -36,7 +37,7 @@ async function withAuditBrowser(
       channel: "chromium",
       baseURL: baseUrl,
       args: ["--remote-debugging-port=0"],
-      extraHTTPHeaders: { "x-forwarded-for": clientAddress },
+      extraHTTPHeaders: testClientHeaders(clientAddress),
     });
     let puppeteer: Browser | undefined;
     try {

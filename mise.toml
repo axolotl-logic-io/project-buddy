@@ -67,16 +67,18 @@ run = "mise run '//apps/...:format'"
 
 [tasks.test]
 description = "Every test: the workflow script tests and every app's tests"
-run = [
-  "bash .github/scripts/vercel-promote.test.sh",
-  "bash .github/scripts/deployment-workflows.test.sh",
-  "bash .github/scripts/ci-resilience.test.sh",
-  "mise run '//apps/...:test'",
-]
+run = """
+perl scripts/test-run.pl test bash -ec '
+  bash .github/scripts/vercel-promote.test.sh
+  bash .github/scripts/deployment-workflows.test.sh
+  bash .github/scripts/ci-resilience.test.sh
+  mise run "//apps/...:test"
+'
+"""
 
 [tasks."test:e2e"]
 description = "Every app's browser and end-to-end tests"
-run = "mise run '//apps/...:test:e2e'"
+run = "perl scripts/test-run.pl test:e2e mise run '//apps/...:test:e2e'"
 
 [tasks.sign-in-link]
 description = "Print a sign-in link to the development site for EMAIL, or the developer account, making the account if it's missing"

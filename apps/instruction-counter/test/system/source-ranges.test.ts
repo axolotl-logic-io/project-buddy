@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import { runCounter } from "./cli-test-kit.ts";
 
-test("accepts statements normalized from Markdown without requiring exact quote transcription", (): void => {
+test("accepts statements normalized from Markdown without requiring exact quote transcription", async (): Promise<void> => {
   const source =
     "- **Conflict predictions are tested,** not guessed: lane reports don't predict merges.";
-  const result = runCounter(
+  const result = await runCounter(
     source,
     JSON.stringify({
       instructions: [
@@ -27,8 +27,8 @@ test("accepts statements normalized from Markdown without requiring exact quote 
   });
 });
 
-test("rejects statement ranges that contain only blank space", (): void => {
-  const result = runCounter(
+test("rejects statement ranges that contain only blank space", async (): Promise<void> => {
+  const result = await runCounter(
     "Run tests.\n\n",
     JSON.stringify({
       instructions: [{ statement: "Run tests.", startLine: 2, endLine: 2 }],

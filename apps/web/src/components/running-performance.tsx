@@ -8,6 +8,7 @@ import {
   useMemo,
   useOptimistic,
 } from "react";
+import { type Clock, systemNow } from "@/clock.ts";
 import { MessageComposer } from "@/components/performance-controls.tsx";
 import {
   PerformanceStartContext,
@@ -90,11 +91,13 @@ function PerformanceSlot({
 // A quest page's performances: the one the user starts shows at once, from
 // the rite they chose, and the server's takes its place.
 function PerformanceStarts({
+  clock = systemNow,
   stage,
   children,
 }: {
   readonly stage: Stage;
   readonly children: ReactNode;
+  readonly clock?: Clock;
 }): JSX.Element {
   const [started, showStarted] = useOptimistic<Performance | undefined>(
     undefined,
@@ -112,7 +115,7 @@ function PerformanceStarts({
         listId: list.id,
         listName: list.name,
         listType: list.type,
-        startedAt: new Date(),
+        startedAt: clock(),
         endedAt: null,
         added: 0,
         closing: null,
@@ -136,7 +139,7 @@ function PerformanceStarts({
         }
       });
     },
-    [questId, showStarted],
+    [clock, questId, showStarted],
   );
   const value = useMemo(
     () => ({ started, stage, start }),

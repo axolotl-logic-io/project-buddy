@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { getDb, inTransaction } from "@/db/client.ts";
 import { signInLinks, users } from "@/db/tables/users.ts";
 import { databaseErrorCase } from "@/errors/neon-errors.ts";
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 
 test("a transaction reads its own writes, commits, and rolls back on failure", async () => {
@@ -67,7 +68,7 @@ test("a native PostgreSQL constraint error is a failed query", async () => {
     .values({
       tokenHash: crypto.randomUUID(),
       userId: crypto.randomUUID(),
-      expiresAt: new Date(),
+      expiresAt: await testDatabaseTime(),
     })
     .then(
       () => undefined,

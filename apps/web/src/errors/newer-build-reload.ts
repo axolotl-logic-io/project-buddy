@@ -6,6 +6,8 @@
 // case after it shows the unknown message instead of reloading again. Only
 // the browser imports this module.
 
+import { systemNowMs } from "@/clock.ts";
+
 type ReloadStampStorage = Pick<Storage, "getItem" | "setItem">;
 
 // The session storage key of the time of the last such reload, in ms since
@@ -39,7 +41,7 @@ function reloadedRecently(stamp: string | null, time: number): boolean {
 function reloadForNewerBuild(
   storage: ReloadStampStorage | null = sessionStorageOrNull(),
   reload: () => void = () => location.reload(),
-  now: () => number = Date.now,
+  now: () => number = systemNowMs,
 ): boolean {
   if (storage === null) {
     return false;

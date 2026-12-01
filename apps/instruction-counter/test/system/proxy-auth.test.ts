@@ -7,8 +7,10 @@ const REPLY = JSON.stringify({
   contentLines: [1],
 });
 
-test("explicitly loads the installed proxy provider while disabling other extensions", (): void => {
-  const result = runCounter("Some context.", REPLY, { proxyInstalled: true });
+test("explicitly loads the installed proxy provider while disabling other extensions", async (): Promise<void> => {
+  const result = await runCounter("Some context.", REPLY, {
+    proxyInstalled: true,
+  });
   expect(result.status).toBe(0);
   expect(result.invocation).toEqual(
     expect.objectContaining({
@@ -26,8 +28,8 @@ test("explicitly loads the installed proxy provider while disabling other extens
   );
 });
 
-test("uses ordinary pi credentials when the proxy extension is not installed", (): void => {
-  const result = runCounter("Some context.", REPLY);
+test("uses ordinary pi credentials when the proxy extension is not installed", async (): Promise<void> => {
+  const result = await runCounter("Some context.", REPLY);
   expect(result.status).toBe(0);
   expect(result.invocation).toEqual(
     expect.objectContaining({

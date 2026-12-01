@@ -1,4 +1,3 @@
-import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -7,12 +6,10 @@ import { join } from "node:path";
 import process from "node:process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { expect, test } from "vitest";
 import { HTTP_STATUS } from "@/http-status.ts";
+import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 
-const BUILD_TIMEOUT_MS = 25_000;
-const REQUEST_TIMEOUT_MS = 8000;
 const EXPECTED_SOURCE_READS = 2;
 const NEXT_ADDRESS = /http:\/\/127\.0\.0\.1:(?<port>\d+)/u;
 // The site's real config, and the module it reads environment variables
@@ -29,28 +26,11 @@ const PATCH_FILES = [
   "next-cache-esm.patch",
   "patch-next-cache.mts",
 ];
-const execute = promisify(execFile);
 const next = fileURLToPath(import.meta.resolve("next/dist/bin/next"));
 const web = fileURLToPath(new URL("../../../../", import.meta.url));
 
-function requestSignal(): AbortSignal {
-  return AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-}
-
-async function awaitEvent<T>(event: Promise<T>, name: string): Promise<T> {
-  const deadline = Promise.withResolvers<never>();
-  const timer = setTimeout(() => {
-    deadline.reject(new Error(`Timed out waiting for ${name}`));
-  }, REQUEST_TIMEOUT_MS);
-  try {
-    return await Promise.race([event, deadline.promise]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function read(origin: string): Promise<string> {
-  const response = await fetch(origin, { signal: requestSignal() });
+async function read(origin: string, signal: AbortSignal): Promise<string> {
+  const response = await fetch(origin, { signal });
   if (!response.ok) {
     throw new Error(`Reading the cached value returned ${response.status}`);
   }
@@ -59,11 +39,13 @@ async function read(origin: string): Promise<string> {
 
 test("an HTTP request after expiry sees the new value during an older cache fill", {
   timeout: 55_000,
-}, async () => {
+}, async ({ signal, task }) => {
+  const subprocess = subprocesses(task.timeout);
   const testOutput = join(web, "../..", "test-results");
   await mkdir(testOutput, { recursive: true });
   const project = await mkdtemp(join(testOutput, "next-cache-"));
-  const route = join(project, "app");
+  const runPath = randomUUID();
+  const route = join(project, "app", runPath);
   const selected = Promise.withResolvers<ServerResponse>();
   // Other programs may request any port that opens on this machine, as the
   // T3 Code app does to find web servers. Only a request for this path is the
@@ -87,7 +69,7 @@ test("an HTTP request after expiry sees the new value during an older cache fill
   try {
     const patchDirectory = join(project, PATCH_DIRECTORY);
     await Promise.all([
-      mkdir(route),
+      mkdir(route, { recursive: true }),
       mkdir(join(project, "src")),
       mkdir(patchDirectory, { recursive: true }),
     ]);
@@ -110,13 +92,13 @@ test("an HTTP request after expiry sees the new value during an older cache fill
       NEXT_TELEMETRY_DISABLED: "1",
       NEXT_PRIVATE_DEBUG_CACHE: "1",
     };
-    await execute(process.execPath, [next, "build"], {
+    await subprocess.run(process.execPath, [next, "build"], {
       cwd: project,
       env,
-      timeout: BUILD_TIMEOUT_MS,
+      signal,
     });
     source.listen(0, "127.0.0.1");
-    await once(source, "listening", { signal: requestSignal() });
+    await once(source, "listening", { signal });
     const address = source.address();
     if (address === null || typeof address === "string") {
       throw new Error("The test value server has no port");
@@ -124,14 +106,13 @@ test("an HTTP request after expiry sees the new value during an older cache fill
     const sourceOrigin = `http://127.0.0.1:${address.port}`;
     // A request from outside the site, sent first as a port probe would be,
     // must not be taken for the site's fill.
-    const probe = await fetch(sourceOrigin, { signal: requestSignal() });
+    const probe = await fetch(sourceOrigin, { signal });
     expect(probe.status).toBe(HTTP_STATUS.notFound);
-    const site = spawn(
+    const site = subprocess.start(
       process.execPath,
       [next, "start", "--hostname", "127.0.0.1", "--port", "0"],
-      { cwd: project, env, stdio: ["ignore", "pipe", "inherit"] },
+      { cwd: project, env, signal },
     );
-    const exited = once(site, "exit");
     const output = createInterface({ input: site.stdout });
     const listening = Promise.withResolvers<string>();
     const joined = Promise.withResolvers<void>();
@@ -145,28 +126,40 @@ test("an HTTP request after expiry sees the new value during an older cache fill
       }
     });
     try {
-      const origin = await awaitEvent(listening.promise, "Next.js to listen");
-      const url = new URL(origin);
+      const origin = await site.whileRunning(
+        listening.promise,
+        "Next.js to listen",
+      );
+      const wrongRoute = await fetch(origin, { signal });
+      expect(wrongRoute.status).toBe(HTTP_STATUS.notFound);
+
+      const url = new URL(runPath, origin);
       url.searchParams.set("origin", `${sourceOrigin}${fillPath}`);
-      const before = read(url.href);
+      const before = read(url.href, signal);
       const reads = [before];
       before.catch(() => undefined);
       try {
-        const oldResponse = await awaitEvent(selected.promise, "the old read");
+        const oldResponse = await site.whileRunning(
+          selected.promise,
+          "the old read",
+        );
         value = "new";
-        const write = await fetch(origin, {
+        const write = await fetch(url, {
           method: "POST",
-          signal: requestSignal(),
+          signal,
         });
         expect(write.status).toBe(HTTP_STATUS.noContent);
 
-        const after = read(url.href);
+        const after = read(url.href, signal);
         reads.push(after);
         after.catch(() => undefined);
-        await awaitEvent(joined.promise, "the second read to share the fill");
+        await site.whileRunning(
+          joined.promise,
+          "the second read to share the fill",
+        );
         oldResponse.end("old");
         expect(await Promise.all(reads)).toEqual(["old", "new"]);
-        expect(await read(url.href)).toBe("new");
+        expect(await read(url.href, signal)).toBe("new");
         expect(sourceReads).toBe(EXPECTED_SOURCE_READS);
       } finally {
         source.closeAllConnections();
@@ -174,8 +167,7 @@ test("an HTTP request after expiry sees the new value during an older cache fill
       }
     } finally {
       output.close();
-      site.kill();
-      await exited;
+      await site.close();
     }
   } finally {
     source.close();

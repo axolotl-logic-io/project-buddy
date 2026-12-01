@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { readSessionToken, SESSION_COOKIE_NAME } from "@/auth/session-token.ts";
+import { systemNow } from "@/clock.ts";
 import { readSessionSecret } from "@/env.ts";
 import { appErrorResponse } from "@/errors/app-error.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
@@ -75,7 +76,7 @@ export async function middleware(request: NextRequest): Promise<Response> {
   const session = await readSessionToken(
     token,
     readSessionSecret(),
-    new Date(),
+    systemNow(),
   );
   if (session !== undefined && isApi) {
     return NextResponse.next();

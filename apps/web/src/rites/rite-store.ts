@@ -1,6 +1,7 @@
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { riteOwnedBy } from "@/accounts/owner-scope.ts";
+import { type Clock, systemNow } from "@/clock.ts";
 import { getDb } from "@/db/client.ts";
 import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { rites } from "@/db/tables/performances.ts";
@@ -91,6 +92,7 @@ async function saveRite(
   user: UserId,
   definition: RiteDefinition,
   id?: OwnRiteId,
+  clock: Clock = systemNow,
 ): Promise<Rite | undefined> {
   const saved = await withAppErrors("saveRite", async () => {
     if (id === undefined) {
@@ -105,7 +107,7 @@ async function saveRite(
     }
     const [updated] = await getDb()
       .update(rites)
-      .set({ ...definition, updatedAt: new Date() })
+      .set({ ...definition, updatedAt: clock() })
       .where(
         and(eq(rites.id, id), riteOwnedBy(user), isNull(rites.forgottenAt)),
       )
@@ -129,6 +131,7 @@ async function changeRiteAvailability(
   user: UserId,
   id: OwnRiteId,
   change: "forget" | "restore" | "delete",
+  clock: Clock = systemNow,
 ): Promise<boolean> {
   const changed = await withAppErrors("changeRiteAvailability", async () => {
     const owned = and(eq(rites.id, id), riteOwnedBy(user));
@@ -142,7 +145,7 @@ async function changeRiteAvailability(
     let forgottenAt: Date | null = null;
     let prior = isNotNull(rites.forgottenAt);
     if (change === "forget") {
-      forgottenAt = new Date();
+      forgottenAt = clock();
       prior = isNull(rites.forgottenAt);
     }
     const updated = await getDb()

@@ -8,6 +8,7 @@ import {
   signUpTimeZone,
 } from "@/accounts/users-store.ts";
 import type { SessionUser } from "@/auth/session-token.ts";
+import { type Clock, systemNow } from "@/clock.ts";
 import { getDb, inTransaction } from "@/db/client.ts";
 import { signUpLinks } from "@/db/tables/sign-up-links.ts";
 import { sendEmail } from "@/email/send-email.ts";
@@ -30,11 +31,15 @@ const CONFIRMED = z.object({
 
 // Sends verification without creating an account. Both public forms use the
 // sign-in request limiter before this operation is scheduled.
-async function sendSignUpLink(email: string, origin: string): Promise<void> {
+async function sendSignUpLink(
+  email: string,
+  origin: string,
+  clock: Clock = systemNow,
+): Promise<void> {
   const normalized = normalizeEmail(email);
   const token = newToken();
   const tokenHash = await hashToken(token);
-  const now = new Date();
+  const now = clock();
   const expiresAt = new Date(now.getTime() + LINK_LIFETIME_MS);
   await withAppErrors("save sign-up link", () =>
     inTransaction(async (tx) => {

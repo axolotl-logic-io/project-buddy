@@ -15,7 +15,7 @@ import {
   questOwnedBy,
 } from "@/accounts/owner-scope.ts";
 import { getDb } from "@/db/client.ts";
-import { databaseNow } from "@/db/database-clock.ts";
+import { databaseInstant, databaseNow } from "@/db/database-clock.ts";
 import { keepRead } from "@/db/read-cache.ts";
 import { events } from "@/db/tables/events.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
@@ -88,7 +88,10 @@ const OUTER_QUEST_ZONE = sql.raw(
 const COUNTED_TO_SECONDS = 60;
 
 // Every quest open to the user, newest activity first.
-async function readQuestEntries(user: UserId): Promise<readonly QuestEntry[]> {
+async function readQuestEntries(
+  user: UserId,
+  now?: Date,
+): Promise<readonly QuestEntry[]> {
   "use cache";
   await keepQuestsReadToday(user);
   return await withAppErrors("readQuestEntries", async () => {
@@ -140,7 +143,7 @@ async function readQuestEntries(user: UserId): Promise<readonly QuestEntry[]> {
         and(
           sql`${events.questId} = ${OUTER_QUEST}`,
           checkOffInQuestOpenTo(user),
-          sql`date_trunc('week', ${checkedOffOn}) = date_trunc('week', now() at time zone ${OUTER_QUEST_ZONE})`,
+          sql`date_trunc('week', ${checkedOffOn}) = date_trunc('week', ${databaseInstant(now)} at time zone ${OUTER_QUEST_ZONE})`,
         ),
       );
     const running = db
@@ -197,7 +200,10 @@ async function readFinderTime(user: UserId): Promise<Date> {
 }
 
 // The user's own Life, or undefined before it is made.
-async function readLife(user: UserId): Promise<LifeSummary | undefined> {
+async function readLife(
+  user: UserId,
+  at?: Date,
+): Promise<LifeSummary | undefined> {
   "use cache";
   return await withAppErrors("readLife", async () => {
     const [found] = await getDb()
@@ -210,7 +216,7 @@ async function readLife(user: UserId): Promise<LifeSummary | undefined> {
       return;
     }
     await keepQuestReadToday(user, id);
-    const now = await databaseNow();
+    const now = at ?? (await databaseNow());
     const tasks = await readRecurringTasks(user, id, now);
     const notDone = tasks.filter(({ done }) => !done);
     let waiting: SuggestedTask[] = [];

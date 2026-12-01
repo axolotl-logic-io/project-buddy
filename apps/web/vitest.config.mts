@@ -7,12 +7,15 @@ import {
   type TestProjectInlineConfiguration,
 } from "vitest/config";
 import type { BrowserCommandContext } from "vitest/node";
+import { browserServerGate } from "./scripts/test-env/browser-server-gate.mts";
 import {
   QUARANTINE_TAG,
   vitestTagsFilter,
 } from "./scripts/test-env/quarantine.mts";
+import { testRequestHeaders } from "./scripts/test-env/test-http.mts";
 import { materialPixels } from "./test/component-integration/components/appearance-material-test-kit.mts";
 import { serveAppearancePreference } from "./test/component-integration/components/appearance-preference-test-kit.mts";
+import { REPOSITORY_TEST_TIMEOUT_MS } from "./test/support/test-timeouts.mts";
 import { prebundledBrowserDeps } from "./vitest.browser-deps.mts";
 import { playwrightProvider } from "./vitest.browser-provider.mts";
 import { servedSyntaxCheck } from "./vitest.browser-syntax.mts";
@@ -122,17 +125,30 @@ type BrowserProjectName = keyof typeof BROWSER_GROUP_ORDERS;
 // servedSyntaxCheck logs where a module served to the browser doesn't parse,
 // so a test file that fails to import with a SyntaxError names the module
 // and the position in its transformed code (#386).
+const browserRun = crypto.randomUUID();
+const browserHeaders = testRequestHeaders(browserRun);
+const BROWSER_API = { port: 0, host: "127.0.0.1" };
 const BROWSER_PROJECT = {
   // Wait for Vitest to substitute Server Action mocks before following imports.
   server: { preTransformRequests: false },
-  plugins: [tailwindcss(), prebundledBrowserDeps(), servedSyntaxCheck()],
+  plugins: [
+    browserServerGate(browserRun),
+    tailwindcss(),
+    prebundledBrowserDeps(),
+    servedSyntaxCheck(),
+  ],
   define: { "process.env": "{}" },
 };
 
-// A browser project, name, for the browser tests include matches, whose
-// pages are opened with contextOptions. An instance's provider replaces the
-// project's rather than merging with it, and Vitest makes one browser
-// context per test file, so each instance has its own.
+function browserProvider(
+  options: NonNullable<PlaywrightProviderOptions["contextOptions"]> = {},
+): ReturnType<typeof playwrightProvider> {
+  const contextOptions = { ...options };
+  contextOptions.extraHTTPHeaders = browserHeaders;
+  return playwrightProvider({ contextOptions });
+}
+
+// A browser project whose pages are opened with the given context options.
 function contextBrowserProject(
   name: BrowserProjectName,
   include: string,
@@ -142,6 +158,7 @@ function contextBrowserProject(
     ...BROWSER_PROJECT,
     test: {
       name,
+      api: BROWSER_API,
       include: [include],
       setupFiles: ["./vitest.browser-setup.ts"],
       css: SRC_CSS,
@@ -150,16 +167,8 @@ function contextBrowserProject(
       browser: {
         enabled: true,
         headless: true,
-        instances: [
-          {
-            browser: "chromium",
-            provider: playwrightProvider({ contextOptions }),
-          },
-          {
-            browser: "webkit",
-            provider: playwrightProvider({ contextOptions }),
-          },
-        ],
+        provider: browserProvider(contextOptions),
+        instances: [{ browser: "chromium" }, { browser: "webkit" }],
         commands: {
           emulateColorScheme,
           reduceMotion,
@@ -209,6 +218,7 @@ export default defineConfig({
       {
         test: {
           name: "repository",
+          testTimeout: REPOSITORY_TEST_TIMEOUT_MS,
           environment: "node",
           // Discover Node filesystem guards anywhere, including .mts files.
           // Cheap Vite guards have their own project, also run by test:repository.
@@ -239,6 +249,7 @@ export default defineConfig({
         ...BROWSER_PROJECT,
         test: {
           name: "browser",
+          api: BROWSER_API,
           include: [BROWSER_TESTS],
           // The browser-<zone> and browser-touch projects run these.
           exclude: [
@@ -253,7 +264,7 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: playwrightProvider(),
+            provider: browserProvider(),
             instances: [{ browser: "chromium" }, { browser: "webkit" }],
             commands: {
               emulateColorScheme,
