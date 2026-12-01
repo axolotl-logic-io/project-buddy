@@ -6,6 +6,7 @@
 // "Deadlines". The Background's today is 30 November 2026; the site's
 // clock is real, so each day is counted from the quest's today as the
 // database reads it, and the scenario's dates keep their distance from it.
+
 import { expect, type Locator, type Page } from "@playwright/test";
 import { saveTimeZone, type User } from "@/accounts/users-store.ts";
 import { dayWords } from "@/components/date-words.ts";
@@ -32,6 +33,7 @@ import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { containing, named } from "../support/stable/named.ts";
 import {
   boxOf,
   click,
@@ -116,11 +118,11 @@ function listPath({ questId, deadlines }: Thesis): string {
 
 // The list's dates of today and later, in the order it shows them.
 function comingOn(page: Page): Locator {
-  return page.getByRole("list", { name: "Deadlines", exact: true });
+  return page.getByRole(...named("list", "Deadlines"));
 }
 
-function pastFold(page: Page): Locator {
-  return page.locator("details.date-past");
+function pastFold(page: Page, count: number): Locator {
+  return page.getByRole(...named("group", DATES_COPY.pastCount(count)));
 }
 
 function dateRow(page: Page, text: string): Locator {
@@ -128,27 +130,24 @@ function dateRow(page: Page, text: string): Locator {
 }
 
 function searchBox(page: Page): Locator {
-  return page.getByRole("searchbox", {
-    name: LIST_PAGE_COPY.searchIn("date", "Deadlines"),
-  });
+  return page.getByRole(
+    ...named("searchbox", LIST_PAGE_COPY.searchIn("date", "Deadlines")),
+  );
 }
 
 function addButton(page: Page): Locator {
-  return page.getByRole("button", { name: LIST_PAGE_COPY.add, exact: true });
+  return page.getByRole(...named("button", LIST_PAGE_COPY.add));
 }
 
 function addDialog(page: Page): Locator {
-  return page.getByRole("dialog", {
-    name: DATES_COPY.dialog.addTitle("Deadlines"),
-  });
+  return page.getByRole(
+    ...named("dialog", DATES_COPY.dialog.addTitle("Deadlines")),
+  );
 }
 
 // The day's button in the calendar within scope.
 function dayButton(scope: Locator, today: LocalDate, day: LocalDate): Locator {
-  return scope.getByRole("button", {
-    name: dayWords(day, today).name,
-    exact: true,
-  });
+  return scope.getByRole(...named("button", dayWords(day, today).name));
 }
 
 // How many months on from from's month day's month is.
@@ -166,7 +165,7 @@ async function chooseDay(
   from: LocalDate,
   day: LocalDate,
 ): Promise<void> {
-  const next = scope.getByRole("button", { name: DATES_COPY.dialog.nextMonth });
+  const next = scope.getByRole(...named("button", DATES_COPY.dialog.nextMonth));
   const turns = monthsFrom(from, day);
   await Array.from({ length: turns }).reduce<Promise<void>>(
     async (previous) => {
@@ -211,7 +210,9 @@ test.describe("use_case_date_lists", () => {
 
     const rows = comingOn(page).getByRole("listitem");
     await expect(rows).toHaveCount(2);
-    await expect(rows).toContainText(["Advisor check-in", "Grant deadline"]);
+    await expect(rows).toHaveText(
+      ["Advisor check-in", "Grant deadline"].map(containing),
+    );
     await expect(dateRow(page, "Advisor check-in")).toContainText(
       DATES_COPY.countdown({ kind: "today" }),
     );
@@ -231,10 +232,10 @@ test.describe("use_case_date_lists", () => {
 
     await logIn(page, account, listPath(setup));
 
-    const fold = pastFold(page);
-    await expect(fold.locator("summary")).toContainText(
-      DATES_COPY.pastCount(1),
-    );
+    const fold = pastFold(page, 1);
+    await expect(
+      fold.getByText(DATES_COPY.pastCount(1), { exact: true }),
+    ).toContainText(DATES_COPY.pastCount(1));
     await expect(fold).not.toHaveAttribute("open");
     await expect(fold.getByText("Committee meeting")).toBeAttached();
     await expect(fold.getByText("Committee meeting")).toBeHidden();
@@ -256,11 +257,11 @@ test.describe("use_case_date_lists", () => {
 
     await logIn(page, account, listPath(setup));
 
-    const fold = pastFold(page);
-    await expect(fold.locator("summary")).toContainText(
-      DATES_COPY.pastCount(1),
-    );
-    await click(fold.locator("summary"));
+    const fold = pastFold(page, 1);
+    await expect(
+      fold.getByText(DATES_COPY.pastCount(1), { exact: true }),
+    ).toContainText(DATES_COPY.pastCount(1));
+    await click(fold.getByText(DATES_COPY.pastCount(1), { exact: true }));
     await expect(fold.getByText("Advisor check-in")).toBeVisible();
     await expect(comingOn(page)).toHaveCount(0);
   });
@@ -274,7 +275,7 @@ test.describe("use_case_date_lists", () => {
     const dialog = await openAddDialog(page, "Abstract due");
 
     await expect(
-      dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }),
+      dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)),
     ).toHaveValue("Abstract due");
     const today = dayButton(dialog, setup.today, setup.today);
     await expect(today).toHaveAttribute("aria-pressed", "true");
@@ -297,9 +298,7 @@ test.describe("use_case_date_lists", () => {
     const dialog = await openAddDialog(page, "Abstract due");
     const abstract = addDays(today, ABSTRACT);
     await chooseDay(dialog, today, today, abstract);
-    await click(
-      dialog.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
-    );
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.add)));
 
     await expect(dialog).toBeHidden();
     await expect(
@@ -308,13 +307,11 @@ test.describe("use_case_date_lists", () => {
       ),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: LISTS_COPY.undo, exact: true }),
+      page.getByRole(...named("button", LISTS_COPY.undo)),
     ).toBeVisible();
-    await expect(comingOn(page).getByRole("listitem")).toContainText([
-      "Advisor check-in",
-      "Abstract due",
-      "Mom's birthday",
-    ]);
+    await expect(comingOn(page).getByRole("listitem")).toHaveText(
+      ["Advisor check-in", "Abstract due", "Mom's birthday"].map(containing),
+    );
     await expect
       .poll(async () => (await readExperience(account.id)).counts.adding)
       .toBe(before + 1);
@@ -335,9 +332,7 @@ test.describe("use_case_date_lists", () => {
     await press(page, "ArrowRight");
     await press(page, "ArrowRight");
     await press(page, "Enter");
-    await click(
-      dialog.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
-    );
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.add)));
 
     await expect(dialog).toBeHidden();
     await expect(comingOn(page).getByText("Abstract due")).toBeVisible();
@@ -361,9 +356,7 @@ test.describe("use_case_date_lists", () => {
     await expect(searchBox(page)).toHaveValue("Abstract due");
     // Prove the cancellation across the next successful save and a reload.
     const next = await openAddDialog(page, "Book a room");
-    await click(
-      next.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
-    );
+    await click(next.getByRole(...named("button", DATES_COPY.dialog.add)));
     await expect(comingOn(page).getByText("Book a room")).toBeVisible();
     await revisit(page, "reload");
     await expect(comingOn(page).getByText("Book a room")).toBeVisible();
@@ -389,10 +382,7 @@ test.describe("use_case_date_lists", () => {
 
     const dialog = await openAddDialog(page, "Mom's birthday");
     await chooseDay(dialog, today, today, birthday);
-    const add = dialog.getByRole("button", {
-      name: DATES_COPY.dialog.add,
-      exact: true,
-    });
+    const add = dialog.getByRole(...named("button", DATES_COPY.dialog.add));
     await click(add);
 
     await expect(
@@ -461,21 +451,19 @@ test.describe("use_case_date_lists", () => {
     await addDates(setup, setup.deadlines.id, [["Abstract due", ABSTRACT]]);
     await logIn(page, account, listPath(setup));
 
-    const leaf = page.getByRole("button", {
-      name: DATES_COPY.changeDay(
-        "Abstract due",
-        dayWords(abstract, today).name,
+    const leaf = page.getByRole(
+      ...named(
+        "button",
+        DATES_COPY.changeDay("Abstract due", dayWords(abstract, today).name),
       ),
-    });
+    );
     await click(leaf);
-    const dialog = page.getByRole("dialog", {
-      name: DATES_COPY.dialog.changeTitle,
-    });
+    const dialog = page.getByRole(
+      ...named("dialog", DATES_COPY.dialog.changeTitle),
+    );
     const venue = addDays(today, VENUE);
     await chooseDay(dialog, today, abstract, venue);
-    await click(
-      dialog.getByRole("button", { name: DATES_COPY.dialog.save, exact: true }),
-    );
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.save)));
 
     await expect(dialog).toBeHidden();
     await expect
@@ -493,13 +481,11 @@ test.describe("use_case_date_lists", () => {
     await select(quickAdd.quest(dialog), { label: "Thesis" });
     await quickAdd.add(dialog, "Grant deadline", "Deadlines");
 
-    const step = dialog.getByRole("group", { name: DATES_COPY.quickAdd.step });
+    const step = dialog.getByRole(...named("group", DATES_COPY.quickAdd.step));
     await expect(step).toBeVisible();
     const grant = addDays(today, GRANT);
     await chooseDay(step, today, today, grant);
-    await click(
-      dialog.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
-    );
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.add)));
 
     await expect(dialog.getByRole("status")).toHaveText(
       QUICK_ADD_COPY.savedToList("Thesis", "Deadlines"),
@@ -520,30 +506,22 @@ test.describe("use_case_date_lists", () => {
       riteId: "capture",
     });
     await logIn(page, account, `/quests/${setup.questId}`);
-    const performance = page.getByRole("region", {
-      name: "Capture",
-      exact: true,
-    });
-    const message = performance.getByRole("textbox", {
-      name: PERFORMANCE_COPY.message,
-    });
+    const performance = page.getByRole(...named("region", "Capture"));
+    const message = performance.getByRole(
+      ...named("textbox", PERFORMANCE_COPY.message),
+    );
     await fill(message, "Book the venue");
     await click(
-      performance.getByRole("button", {
-        name: PERFORMANCE_COPY.send,
-        exact: true,
-      }),
+      performance.getByRole(...named("button", PERFORMANCE_COPY.send)),
     );
 
     const dialog = addDialog(page);
     await expect(
-      dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }),
+      dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)),
     ).toHaveValue("Book the venue");
     const venue = addDays(today, VENUE);
     await chooseDay(dialog, today, today, venue);
-    await click(
-      dialog.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
-    );
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.add)));
 
     await expect(dialog).toBeHidden();
     await expect(performance.getByText(CAPTURE_REPLY)).toBeVisible();
@@ -572,15 +550,13 @@ test.describe("use_case_date_lists", () => {
       `/quests/${setup.questId}?section=${someday.id}`,
     );
 
-    const settings = page.getByRole("button", { name: LISTS_COPY.settings });
+    const settings = page.getByRole(...named("button", LISTS_COPY.settings));
     await click(settings);
-    const form = page.getByRole("form", { name: LISTS_COPY.settings });
-    await select(form.getByRole("combobox", { name: LISTS_COPY.fields.type }), {
+    const form = page.getByRole(...named("form", LISTS_COPY.settings));
+    await select(form.getByRole(...named("combobox", LISTS_COPY.fields.type)), {
       label: LISTS_COPY.types.date,
     });
-    await click(
-      form.getByRole("button", { name: LISTS_COPY.save, exact: true }),
-    );
+    await click(form.getByRole(...named("button", LISTS_COPY.save)));
 
     await expect(form.getByText(LISTS_COPY.saved)).toBeVisible();
     expect(await datesOf(setup, someday.id)).toEqual([
@@ -592,7 +568,7 @@ test.describe("use_case_date_lists", () => {
 test.describe("use_case_home_dates", () => {
   // Home's Coming up, and the dates it shows.
   function comingUp(page: Page): Locator {
-    return page.getByRole("list", { name: DATES_COPY.home.heading });
+    return page.getByRole(...named("list", DATES_COPY.home.heading));
   }
 
   test("Home shows every current and future date", {
@@ -624,12 +600,38 @@ test.describe("use_case_home_dates", () => {
     const coming = ["Advisor check-in", "Mom's birthday", "Thesis defense"];
     const rows = comingUp(page).getByRole("listitem");
     await expect(rows).toHaveCount(coming.length);
-    await expect(rows).toContainText(coming);
+    await expect(rows).toHaveText(coming.map(containing));
     await expect(
-      dateRow(page, "Advisor check-in").getByRole("link", { name: "Thesis" }),
+      rows
+        .and(
+          page.getByRole(
+            ...named(
+              "listitem",
+              DATES_COPY.home.row(
+                "Advisor check-in",
+                dayWords(setup.today, setup.today).name,
+                "Thesis",
+              ),
+            ),
+          ),
+        )
+        .getByRole(...named("link", "Thesis")),
     ).toBeVisible();
     await expect(
-      dateRow(page, "Mom's birthday").getByRole("link", { name: "Life" }),
+      rows
+        .and(
+          page.getByRole(
+            ...named(
+              "listitem",
+              DATES_COPY.home.row(
+                "Mom's birthday",
+                dayWords(addDays(setup.today, BIRTHDAY), setup.today).name,
+                "Life",
+              ),
+            ),
+          ),
+        )
+        .getByRole(...named("link", "Life")),
     ).toBeVisible();
     await expect(comingUp(page).getByText("Committee meeting")).toHaveCount(0);
   });
@@ -663,7 +665,7 @@ test.describe("use_case_home_dates", () => {
 
     const row = dateRow(page, "Advisor check-in");
     await expect(row).toBeVisible();
-    await expect(row.getByRole("link", { name: "Thesis" })).toHaveAttribute(
+    await expect(row.getByRole(...named("link", "Thesis"))).toHaveAttribute(
       "href",
       `/quests/${setup.questId}`,
     );
