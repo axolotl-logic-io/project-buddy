@@ -53,7 +53,7 @@ function fixtureConfig(config: string, server: RunOptions["server"]): string {
     module.exports = {
       ...config,
       testDir: ".",
-      testMatch: "**/probe.spec.cjs",
+      testMatch: ["**/probe.spec.cjs", "**/probe.spec.ts"],
       workers: 1,
       reporter: config.reporter.map(([name, ...options]) => [
         name.startsWith("./") ? resolve(${JSON.stringify(resolve("."))}, name) : name,
@@ -68,12 +68,13 @@ interface RunOptions {
   // A fixture command or the audit configuration's site web server.
   readonly server?: string | typeof AUDIT_SITE;
   readonly ci?: boolean;
+  readonly useCaseLane?: "system";
 }
 
 async function runPlaywright(
   root: string,
   config: string,
-  { server, ci = true }: RunOptions = {},
+  { server, ci = true, useCaseLane }: RunOptions = {},
 ): Promise<{ status: number | null; output: string }> {
   writeFileSync(
     join(root, "playwright.config.cjs"),
@@ -90,7 +91,12 @@ async function runPlaywright(
   if (server === AUDIT_SITE) {
     Object.assign(env, { PATH: `${join(root, "bin")}:/usr/bin:/bin` });
   }
-  const result = await subprocess.run(process.execPath, [PLAYWRIGHT, "test"], {
+  const invocation: string[] = [];
+  if (useCaseLane !== undefined) {
+    invocation.push(`PB_USE_CASE_LANE=${useCaseLane}`);
+  }
+  invocation.push(process.execPath, PLAYWRIGHT, "test");
+  const result = await subprocess.run("env", invocation, {
     cwd: root,
     allowFailure: true,
     env,
@@ -335,3 +341,38 @@ test.each([
     }
   },
 );
+
+test("only product specs need a use-case title in the Playwright run", {
+  timeout: TEST_TIMEOUT_MS,
+}, async () => {
+  const runs = resolve("playwright-runs");
+  mkdirSync(runs, { recursive: true });
+  const root = mkdtempSync(join(runs, "evidence-probe-"));
+  try {
+    for (const directory of [
+      "test/system",
+      "test/component-integration/stable",
+    ]) {
+      const path = join(root, directory);
+      mkdirSync(path, { recursive: true });
+      writeFileSync(
+        join(path, "probe.spec.ts"),
+        `import { test } from "@playwright/test"; test("passes", () => {});`,
+      );
+    }
+    const { status, output } = await runPlaywright(root, SYSTEM_CONFIG, {
+      ci: false,
+      useCaseLane: "system",
+    });
+    expect(status, output).toBe(1);
+    expect(output).toContain("2 passed");
+    expect(output).toContain(
+      "test/system/probe.spec.ts:1: system test needs a use-case title",
+    );
+    expect(output).not.toContain(
+      "test/component-integration/stable/probe.spec.ts:1: system test needs a use-case title",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

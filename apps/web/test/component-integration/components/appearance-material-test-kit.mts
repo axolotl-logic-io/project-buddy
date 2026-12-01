@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import type { BrowserCommandContext } from "vitest/node";
+import { boxOfNow } from "../../support/stable/box.mts";
 
 const ANTIALIAS_INSET = 2;
 const PIXEL_CENTER = 0.5;
@@ -105,8 +106,8 @@ async function materialPixels(
         }
         return Number.parseFloat(getComputedStyle(element).borderTopLeftRadius);
       });
-      const bounds = await material.boundingBox();
-      if (bounds === null || bounds.width === 0 || bounds.height === 0) {
+      const bounds = await boxOfNow(material);
+      if (bounds.width === 0 || bounds.height === 0) {
         throw new Error("The material has no bounds");
       }
       return { bounds, radius };

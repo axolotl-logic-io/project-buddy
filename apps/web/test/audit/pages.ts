@@ -7,8 +7,8 @@ import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { click } from "../support/stable/playwright.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
 import type { PageName } from "./options.ts";
 
 const SEED_SUFFIX_LENGTH = 8;
@@ -148,15 +148,15 @@ async function openSitePanel(page: Page): Promise<void> {
     name: SITE_PANEL_COPY.title,
     exact: true,
   });
-  await waitForHydrated(panel);
-  await panel.click();
+  await click(panel);
 }
 
 // Pages with shared content expose the account's quest list via Quick Add.
 async function checkAccount(page: Page, seed: Seed): Promise<void> {
   await openSitePanel(page);
-  await page.getByRole("button", { name: QUICK_ADD_COPY.panelItem }).click();
+  await click(page.getByRole("button", { name: QUICK_ADD_COPY.panelItem }));
   const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
+  await expect(dialog).toBeVisible();
   try {
     await expect(
       dialog.getByRole("combobox", { name: QUICK_ADD_COPY.questLabel }),
@@ -164,10 +164,8 @@ async function checkAccount(page: Page, seed: Seed): Promise<void> {
     ).toHaveValue(seed.questId);
   } finally {
     const close = dialog.getByRole("button", { name: QUICK_ADD_COPY.close });
-    if (await close.isVisible()) {
-      await close.click();
-      await dialog.waitFor({ state: "hidden" });
-    }
+    await click(close);
+    await expect(dialog).toBeHidden();
   }
 }
 

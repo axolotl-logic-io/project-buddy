@@ -13,6 +13,7 @@ import {
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { click, revisit } from "../support/stable/playwright.ts";
 import { addZoteroItem } from "../support/zotero/fake-zotero-kit.ts";
 import {
   bookBib,
@@ -91,8 +92,8 @@ async function choose(
     .filter({ hasText: author })
     .getByRole("button", { name: ACTIONS });
   await expect(button).toBeEnabled();
-  await button.click();
-  await page.getByRole("menuitem", { name: action }).click();
+  await click(button);
+  await click(page.getByRole("menuitem", { name: action }));
 }
 
 async function sources(owner: User, buriedCount = 0): Promise<ZoteroQuest> {
@@ -116,12 +117,13 @@ async function chooseFirst(
   list: string,
   action: string,
 ): Promise<void> {
-  await page
-    .getByRole("list", { name: list, exact: true })
-    .getByRole("button", { name: ACTIONS })
-    .first()
-    .click();
-  await page.getByRole("menuitem", { name: action, exact: true }).click();
+  await click(
+    page
+      .getByRole("list", { name: list, exact: true })
+      .getByRole("button", { name: ACTIONS })
+      .first(),
+  );
+  await click(page.getByRole("menuitem", { name: action, exact: true }));
 }
 
 test.describe("use_case_bury_zotero_reference", () => {
@@ -209,7 +211,7 @@ test.describe("use_case_bury_zotero_reference", () => {
     const sync = page.getByRole("button", { name: COPY.sync });
     await expect(sync).toBeEnabled();
 
-    await sync.click();
+    await click(sync);
 
     await expect(entriesOn(page)).toHaveText([AUSTEN, BRONTE, CARROLL, DEFOE]);
     await expect(buriedOn(page)).toHaveText([DICKENS]);
@@ -270,7 +272,7 @@ test.describe("use_case_bury_zotero_reference", () => {
 
     const count = page.getByText("9 references", { exact: true });
     await expect(count).toBeVisible();
-    await page.reload();
+    await revisit(page, "reload");
     await expect(count).toBeVisible();
   });
 

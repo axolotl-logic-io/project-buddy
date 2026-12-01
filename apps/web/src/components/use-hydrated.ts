@@ -43,7 +43,7 @@ const HYDRATED_ATTRIBUTE = "data-hydrated";
 // that hydrating makes (useSettling). The page's parts hydrate one by one,
 // after the load event, so tests that read the whole page, such as the
 // accessibility scans, wait until no element has it (settled, in
-// test/system/page-helpers.ts).
+// test/support/stable/playwright.ts).
 const SETTLING_ATTRIBUTE = "data-settling";
 
 export { HYDRATED_ATTRIBUTE, SETTLING_ATTRIBUTE, useHydrated, useSettling };

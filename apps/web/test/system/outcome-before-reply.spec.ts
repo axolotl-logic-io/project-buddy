@@ -7,8 +7,14 @@ import { NEW_QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import {
+  click,
+  fill,
+  press,
+  revisit,
+  whenHydrated,
+} from "../support/stable/playwright.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
-import { waitForHydrated } from "./page-helpers.ts";
 
 const STARTED_QUEST =
   /\/quests\/[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u;
@@ -65,17 +71,20 @@ async function fillNewQuest(
   page: Page,
   name: string,
 ): Promise<ReturnType<Page["getByRole"]>> {
-  await page.getByRole("link", { name: "Quests", exact: true }).click();
+  await click(page.getByRole("link", { name: "Quests", exact: true }));
   const open = page.getByRole("button", {
     name: NEW_QUEST_COPY.open,
     exact: true,
   });
-  await waitForHydrated(open);
-  await open.click();
+  await click(open);
   const dialog = page.getByRole("dialog", { name: NEW_QUEST_COPY.title });
-  await dialog
-    .getByRole("textbox", { name: NEW_QUEST_COPY.nameLabel, exact: true })
-    .fill(name);
+  await fill(
+    dialog.getByRole("textbox", {
+      name: NEW_QUEST_COPY.nameLabel,
+      exact: true,
+    }),
+    name,
+  );
   return dialog;
 }
 
@@ -86,7 +95,7 @@ test.describe("use_case_new_quest", () => {
     await logIn(page, account);
     const dialog = await fillNewQuest(page, "Pottery");
     await holdServerAction(page, async ({ requested, answer }) => {
-      await dialog.getByRole("button", { name: NEW_QUEST_COPY.start }).click();
+      await click(dialog.getByRole("button", { name: NEW_QUEST_COPY.start }));
       await expect(dialog).toHaveCount(0);
       await expect(trailHeading(page)).toHaveText("Pottery");
       expect(new URL((await requested).url()).pathname).toBe("/quests");
@@ -97,7 +106,7 @@ test.describe("use_case_new_quest", () => {
     await expect(
       page.getByRole("radio", { name: "Tasks", exact: true }),
     ).toBeVisible();
-    await page.goBack();
+    await revisit(page, "back");
     await expect(page).toHaveURL("/quests");
     await expect(trailHeading(page)).toHaveText("Quests");
   });
@@ -108,14 +117,15 @@ test.describe("use_case_new_quest", () => {
     const { id } = await testData.quest("Ceramics");
     await logIn(page, account);
     const dialog = await fillNewQuest(page, "Pottery");
-    await dialog
-      .getByRole("textbox", { name: QUESTS_COPY.motivationLabel })
-      .fill("To make a bowl");
+    await fill(
+      dialog.getByRole("textbox", { name: QUESTS_COPY.motivationLabel }),
+      "To make a bowl",
+    );
     await page.evaluate((existingId: string): void => {
       Object.defineProperty(crypto, "randomUUID", { value: () => existingId });
     }, id);
     await holdServerAction(page, async ({ requested, answer }) => {
-      await dialog.getByRole("button", { name: NEW_QUEST_COPY.start }).click();
+      await click(dialog.getByRole("button", { name: NEW_QUEST_COPY.start }));
       await expect(trailHeading(page)).toHaveText("Pottery");
       await requested;
       answer("continue");
@@ -135,12 +145,12 @@ test.describe("use_case_new_quest", () => {
     await expect(
       dialog.getByRole("button", { name: NEW_QUEST_COPY.close }),
     ).toBeFocused();
-    await page.keyboard.press("Escape");
+    await press(page, "Escape");
     await expect(
       page.getByRole("button", { name: NEW_QUEST_COPY.open, exact: true }),
     ).toBeFocused();
     await expect(trailHeading(page)).toHaveText("Quests");
-    await page.goBack();
+    await revisit(page, "back");
     await expect(page).toHaveURL("/");
   });
 });
@@ -150,12 +160,12 @@ test.describe("use_case_timer_start", () => {
     tag: ["@product-outcome", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
-    await page.getByRole("link", { name: "Timer", exact: true }).click();
+    await click(page.getByRole("link", { name: "Timer", exact: true }));
     const start = page.getByRole("button", { name: "Start", exact: true });
-    await waitForHydrated(start);
+    await whenHydrated(start);
 
     await holdPageResponse(page, TIMER_PAGE, async ({ requested, release }) => {
-      await start.click({ noWaitAfter: true });
+      await click(start, { noWaitAfter: true, state: "pending" });
       await requested;
       await expect(
         page.getByRole("region", { name: TIMER_COPY.displayLabel }),
