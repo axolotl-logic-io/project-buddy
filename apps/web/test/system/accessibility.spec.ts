@@ -20,6 +20,7 @@ import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { scanAccessibility } from "../support/playwright/accessibility-scan.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import {
@@ -31,7 +32,6 @@ import {
   whenHydrated,
 } from "../support/stable/playwright.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
-import { scanAccessibility } from "./accessibility-scan.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
 
 // The Activity Log's table of today, by its heading.
