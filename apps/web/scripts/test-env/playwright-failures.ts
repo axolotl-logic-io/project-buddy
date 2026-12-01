@@ -5,9 +5,16 @@ import type {
   FullResult,
   Reporter,
   Suite,
+  TestCase,
   TestError,
 } from "@playwright/test/reporter";
-import { literalPattern, printRerun } from "./rerun-command.ts";
+import {
+  laneOf,
+  PLAYWRIGHT_QUARANTINE_TAG,
+  type QuarantinedResult,
+  reportQuarantine,
+} from "./quarantine.mts";
+import { literalPattern, printRerun } from "./rerun-command.mts";
 import {
   checkUseCaseEvidence,
   type UseCaseEvidence,
@@ -27,20 +34,47 @@ function reportFileError(error: TestError): void {
   }
 }
 
+// The test's titles from its file's outermost group.
+function titlesOf(testCase: TestCase): string[] {
+  const titles = [testCase.title];
+  for (
+    let group: Suite | undefined = testCase.parent;
+    group?.type === "describe";
+    group = group.parent
+  ) {
+    titles.unshift(group.title);
+  }
+  return titles;
+}
+
+function* quarantinedResults(suite: Suite): Generator<QuarantinedResult> {
+  for (const testCase of suite.allTests()) {
+    if (testCase.tags.includes(PLAYWRIGHT_QUARANTINE_TAG)) {
+      const outcome = testCase.outcome();
+      let state: QuarantinedResult["state"] = "failed";
+      if (outcome === "expected") {
+        state = "passed";
+      } else if (outcome === "skipped") {
+        state = "skipped";
+      }
+      yield {
+        file: relative(process.cwd(), testCase.location.file),
+        test: titlesOf(testCase).join(" > "),
+        state,
+      };
+    }
+  }
+}
+
 function* collectCaseEvidence(suite: Suite): Generator<UseCaseEvidence> {
   for (const testCase of suite.allTests()) {
-    const titles = [testCase.title];
-    for (
-      let group: Suite | undefined = testCase.parent;
-      group?.type === "describe";
-      group = group.parent
-    ) {
-      titles.push(group.title);
-    }
     const { file, line } = testCase.location;
     yield {
-      titles,
+      titles: titlesOf(testCase),
       at: `${relative(process.cwd(), file)}:${line}`,
+      skippedAsQuarantined:
+        testCase.outcome() === "skipped" &&
+        testCase.tags.includes(PLAYWRIGHT_QUARANTINE_TAG),
       passed:
         testCase.expectedStatus === "passed" &&
         testCase.results.some(({ status }) => status === "passed"),
@@ -75,6 +109,13 @@ class PlaywrightFailures implements Reporter {
       printRerun(COMMAND, [`--project=${project}`, ...filters]);
     }
 
+    // The specs are the system lane's; the quarantined ones a run skips
+    // aren't in its suite.
+    let quarantined: QuarantinedResult[] = [];
+    if (this.suite !== undefined) {
+      quarantined = Array.from(quarantinedResults(this.suite));
+    }
+    reportQuarantine((file) => laneOf(file) === "system", quarantined);
     const { PB_USE_CASE_LANE: lane } = process.env;
     if (
       result.status === "passed" &&
