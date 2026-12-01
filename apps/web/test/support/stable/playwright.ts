@@ -5,7 +5,12 @@ import {
   type Response,
 } from "@playwright/test";
 import { HYDRATED_ATTRIBUTE } from "@/components/use-hydrated.ts";
-import { nextRenderingUpdate, settle } from "./in-page.ts";
+import { type Box, boxOfNow as readBoxNow } from "./box.mts";
+import {
+  nextRenderingUpdate,
+  waitForCondition as pollCondition,
+  settle,
+} from "./in-page.ts";
 
 interface ActionOptions {
   // Use pending when the test holds a response or measures an intermediate
@@ -16,13 +21,6 @@ interface ActionOptions {
 interface OpenOptions extends ActionOptions {
   // Only tests that hold scripts need to read the document at commit.
   readonly waitUntil?: "commit";
-}
-
-interface Box {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
 }
 
 interface Scroll {
@@ -41,7 +39,26 @@ async function whenHydrated(target: Locator | Page): Promise<void> {
   await expect(mark).toBeAttached();
 }
 
-async function settled(page: Page): Promise<void> {
+interface PageReadiness {
+  readonly title?: string;
+  readonly destination?: Locator;
+}
+
+// Next can delay swapping in the destination metadata after rendering its UI.
+async function waitForTitle(page: Page, title: string): Promise<void> {
+  await expect(page).toHaveTitle(title);
+}
+
+async function settled(
+  page: Page,
+  readiness: PageReadiness = {},
+): Promise<void> {
+  if (readiness.destination !== undefined) {
+    await readiness.destination.waitFor({ state: "visible" });
+  }
+  if (readiness.title !== undefined) {
+    await waitForTitle(page, readiness.title);
+  }
   await page.evaluate(settle, {});
 }
 
@@ -158,13 +175,7 @@ async function revisit(
   await settled(page);
 }
 
-async function boxOfNow(target: Locator): Promise<Box> {
-  const box = await target.boundingBox();
-  if (box === null) {
-    throw new Error(`No visible box for ${target}`);
-  }
-  return box;
-}
+const boxOfNow: typeof readBoxNow = readBoxNow;
 
 async function boxOf(target: Locator): Promise<Box> {
   await settled(target.page());
@@ -210,12 +221,25 @@ async function measureVisibility(
     .toBe(true);
 }
 
+// The condition runs in Node. Use page.evaluate inside it for observations
+// that need the page. Sample again after the browser renders.
+async function waitForCondition(
+  page: Page,
+  name: string,
+  condition: () => boolean | Promise<boolean>,
+  limit: number,
+): Promise<void> {
+  await pollCondition(name, condition, limit, () =>
+    page.evaluate(nextRenderingUpdate),
+  );
+}
+
 async function reduceMotion(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(nextRenderingUpdate);
 }
 
-export type { OpenOptions };
+export type { OpenOptions, PageReadiness };
 export {
   boxOf,
   boxOfNow,
@@ -236,5 +260,6 @@ export {
   tab,
   tabForward,
   tap,
+  waitForCondition,
   whenHydrated,
 };

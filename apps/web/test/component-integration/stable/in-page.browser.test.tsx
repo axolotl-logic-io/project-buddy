@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import {
   nextRenderingUpdate,
   settle,
@@ -11,27 +11,6 @@ async function afterFrames(frames: number): Promise<void> {
     await afterFrames(frames - 1);
   }
 }
-
-test("settling waits for the replacement title after a client navigation", async () => {
-  const previous = document.title;
-  const title = "Quest Overview";
-  const titleElements = document.head.querySelectorAll("title");
-  for (const element of titleElements) {
-    element.remove();
-  }
-  // Hold the gap beyond the rendering updates that normally suffice.
-  const metadataFrames = 8;
-  const replaceTitle = afterFrames(metadataFrames).then(() => {
-    document.title = title;
-  });
-  try {
-    await settle();
-    expect(document.title).toBe(title);
-  } finally {
-    await replaceTitle;
-    document.title = previous;
-  }
-});
 
 test("settling includes an animation started after the first paint", async () => {
   const panel = document.createElement("div");
@@ -53,6 +32,34 @@ test("settling includes an animation started after the first paint", async () =>
   }
 });
 
+test.each(["pause", "zero rate"])(
+  "settling releases an animation that stops after sampling: %s",
+  async (stop) => {
+    const panel = document.createElement("div");
+    document.body.append(panel);
+    const duration = 60_000;
+    const animation = panel.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration,
+    });
+    const stopFrame = 2;
+    const stopped = afterFrames(stopFrame).then(() => {
+      if (stop === "pause") {
+        animation.pause();
+      } else {
+        animation.playbackRate = 0;
+      }
+    });
+    try {
+      await settle({ target: panel });
+      await stopped;
+      expect(animation.playState).not.toBe("finished");
+    } finally {
+      animation.cancel();
+      panel.remove();
+    }
+  },
+);
+
 test("settling names animations that outlast its deadline", async () => {
   const panel = document.createElement("div");
   document.body.append(panel);
@@ -61,18 +68,23 @@ test("settling names animations that outlast its deadline", async () => {
     duration: stuckDuration,
     id: "quest panel entrance",
   });
-  const deadline = 100;
+  // The next rendering update may never arrive. Diagnostics still need the
+  // animation the wait captured, even if a new sample would omit it.
+  const rendering = vi
+    .spyOn(globalThis, "requestAnimationFrame")
+    .mockImplementation(() => 0);
+  const pending = settle({
+    target: panel,
+    description: "The quest panel",
+    timeout: 100,
+  });
+  animation.pause();
   try {
-    await expect(
-      settle({
-        target: panel,
-        description: "The quest panel",
-        timeout: deadline,
-      }),
-    ).rejects.toThrow(
+    await expect(pending).rejects.toThrow(
       "The quest panel is still animating: quest panel entrance",
     );
   } finally {
+    rendering.mockRestore();
     animation.cancel();
     panel.remove();
   }

@@ -1,18 +1,21 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import axeCore, { type RunOptions } from "axe-core";
 import { saveUserName } from "@/accounts/users-store.ts";
 import { changeRiteAvailability, OWN_RITE_ID } from "@/rites/rite-store.ts";
 import { MODE_ATTRIBUTE, themeChoiceCookie } from "@/themes/theme-choice.ts";
 import { DEFAULT_THEME_CHOICE, THEME_MODES } from "@/themes/themes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
+import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
+import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY, QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
@@ -26,9 +29,11 @@ import {
   click,
   fill,
   open,
+  type PageReadiness,
   settled,
   whenHydrated,
 } from "../support/stable/playwright.ts";
+import { scanAccessibility } from "./accessibility-scan.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
 
 // The Activity Log's table of today, by its heading.
@@ -41,52 +46,13 @@ const VIEWPORTS: readonly { width: number; height: number }[] = [
 ];
 const SIGNUP_REQUEST = /\/signup(?:\?|$)/u;
 const TASKS_SECTION = /^Tasks/u;
-const AXE_TAGS = [
-  "wcag2a",
-  "wcag2aa",
-  "wcag21a",
-  "wcag21aa",
-  "wcag22aa",
-  "best-practice",
-];
-
-// Every rule of AXE_TAGS runs, but axe describes the elements of violations
-// alone, the only results the audit reads.
-const AXE_OPTIONS: RunOptions = {
-  runOnly: { type: "tag", values: AXE_TAGS },
-  resultTypes: ["violations"],
-};
-
-// Audits the page in its current state, once its fonts have loaded and
-// whatever was opening, such as a dialog or a side panel, has finished.
-// axe runs in the page itself, as axe.run, on the whole document: the site's
-// pages have no frames. axe-core's script goes into each document once, at
-// its first audit; the audits after it on the same document run the same
-// axe.run on the document as it is then.
-async function audit(page: Page, state: string): Promise<void> {
+async function audit(
+  page: Page,
+  state: string,
+  readiness?: PageReadiness,
+): Promise<void> {
   await test.step(`Audit: ${state}`, async () => {
-    await settled(page);
-    const injected = await page.evaluate(() => "axe" in globalThis);
-    if (injected === false) {
-      await page.evaluate(axeCore.source);
-    }
-    const problems = await page.evaluate(async (options) => {
-      // The axe-core script above defines axe on the page's global object.
-      function isAxe(value: unknown): value is typeof axeCore {
-        return typeof value === "object" && value !== null && "run" in value;
-      }
-      const axe: unknown = Reflect.get(globalThis, "axe");
-      if (!isAxe(axe)) {
-        throw new Error("axe-core isn't in the page");
-      }
-      const { violations } = await axe.run(document, options);
-      return violations.flatMap(({ id, nodes }) =>
-        nodes.map(
-          ({ target, html, failureSummary }) =>
-            `${id}: ${JSON.stringify(target)}\n${html}\n${failureSummary ?? ""}`,
-        ),
-      );
-    }, AXE_OPTIONS);
+    const problems = await scanAccessibility(page, readiness);
     expect.soft(problems, `${page.url()} — ${state}`).toEqual([]);
   });
 }
@@ -123,14 +89,17 @@ test.describe("use_case_accessible_pages", () => {
           );
         });
 
-        for (const path of ["/login", "/signup"]) {
+        for (const [path, title] of [
+          ["/login", LOGIN_COPY.title],
+          ["/signup", SIGNUP_COPY.title],
+        ] as const) {
           test(`${path} and its email error`, async ({ page }) => {
             await open(page, path);
             const email = page.getByRole("textbox", {
               name: LOGIN_COPY.emailLabel,
             });
             await expect(email).toBeVisible();
-            await audit(page, "Email request");
+            await audit(page, "Email request", { title });
             // The browser accepts this address. The site's validator requires
             // a domain suffix, so the form shows its own inline error.
             await fill(email, "reader@example");
@@ -165,7 +134,9 @@ test.describe("use_case_accessible_pages", () => {
               await expect(band.getByRole("status")).toHaveText(
                 SITE_COPY.loading,
               );
-              await audit(page, "Page change in progress");
+              await audit(page, "Page change in progress", {
+                title: LOGIN_COPY.title,
+              });
               release();
               await expect(page.getByText(SIGNUP_COPY.intro)).toBeVisible();
               await expect(band).not.toHaveAttribute("aria-busy");
@@ -178,7 +149,7 @@ test.describe("use_case_accessible_pages", () => {
           await expect(
             page.getByRole("heading", { name: CREDITS_COPY.heading }),
           ).toBeVisible();
-          await audit(page, "Credits");
+          await audit(page, "Credits", { title: CREDITS_COPY.title });
           await sitePanel.open(page);
           await audit(page, "Site panel open");
         });
@@ -190,7 +161,9 @@ test.describe("use_case_accessible_pages", () => {
           await expect(
             page.getByRole("heading", { name: HOME_COPY.heading, exact: true }),
           ).toBeVisible();
-          await audit(page, "Home with an open task");
+          await audit(page, "Home with an open task", {
+            title: HOME_COPY.title,
+          });
           const panel = await sitePanel.open(page);
           await audit(page, "Site panel open");
           const add = await quickAdd.open(page, panel);
@@ -209,7 +182,7 @@ test.describe("use_case_accessible_pages", () => {
           await expect(
             page.getByRole("link", { name: "Garden", exact: true }),
           ).toBeVisible();
-          await audit(page, "Quests");
+          await audit(page, "Quests", { title: QUESTS_COPY.title });
           await click(page.getByRole("button", { name: NEW_QUEST_COPY.open }));
           const dialog = page.getByRole("dialog", {
             name: NEW_QUEST_COPY.title,
@@ -240,7 +213,7 @@ test.describe("use_case_accessible_pages", () => {
           await testData.rite("Morning pages");
           await logIn(page, account, `/quests/${quest.id}`);
           await expect(page.getByRole("list", { name: "Tasks" })).toBeVisible();
-          await audit(page, "Quest Overview");
+          await audit(page, "Quest Overview", { title: SITE_COPY.name });
 
           const riteButton = page.getByRole("button", {
             name: QUEST_OVERVIEW_COPY.performRiteOn("Tasks"),
@@ -346,7 +319,12 @@ test.describe("use_case_accessible_pages", () => {
           await expect(
             page.getByRole("form", { name: LISTS_COPY.settings }),
           ).toBeVisible();
-          await audit(page, "List settings");
+          await audit(page, "List settings", {
+            destination: page.getByRole("link", {
+              name: LIST_PAGE_COPY.back(quest.name),
+            }),
+            title: SITE_COPY.name,
+          });
         });
 
         test("Grimoire", async ({ account, page, testData }) => {
@@ -355,11 +333,11 @@ test.describe("use_case_accessible_pages", () => {
           await expect(
             page.getByRole("link", { name: rite.name }),
           ).toBeVisible();
-          await audit(page, "Grimoire");
+          await audit(page, "Grimoire", { title: GRIMOIRE_COPY.title });
           await click(page.getByRole("link", { name: GRIMOIRE_COPY.create }));
           const name = page.getByRole("textbox", { name: GRIMOIRE_COPY.name });
           await expect(name).toBeVisible();
-          await audit(page, "New rite form");
+          await audit(page, "New rite form", { title: SITE_COPY.name });
         });
 
         test("Rite and its edit form", async ({ account, page, testData }) => {
@@ -367,7 +345,7 @@ test.describe("use_case_accessible_pages", () => {
           await logIn(page, account, `/grimoire/${rite.id}`);
           const name = page.getByRole("textbox", { name: GRIMOIRE_COPY.name });
           await expect(name).toHaveValue(rite.name);
-          await audit(page, "Own rite editor");
+          await audit(page, "Own rite editor", { title: SITE_COPY.name });
           await fill(name, "");
           await click(page.getByRole("button", { name: GRIMOIRE_COPY.save }));
           await expect(page.getByText(GRIMOIRE_COPY.invalidName)).toBeVisible();
@@ -385,7 +363,7 @@ test.describe("use_case_accessible_pages", () => {
           await expect(
             page.getByText(GRIMOIRE_COPY.sources.forgotten, { exact: true }),
           ).toBeVisible();
-          await audit(page, "Forgotten rite");
+          await audit(page, "Forgotten rite", { title: SITE_COPY.name });
           await click(page.getByRole("button", { name: GRIMOIRE_COPY.delete }));
           await expect(
             page.getByRole("alertdialog", {
@@ -402,13 +380,14 @@ test.describe("use_case_accessible_pages", () => {
             exact: true,
           });
           await expect(start).toBeVisible();
-          await audit(page, "Timer setup");
+          await audit(page, "Timer setup", { title: TIMER_COPY.title });
           await click(start);
           await expect(
             page.getByRole("region", { name: TIMER_COPY.displayLabel }),
           ).toBeVisible();
-          await audit(page, "Running timer");
-          await expect(page).toHaveTitle(TIMER_COPY.runningTitle);
+          await audit(page, "Running timer", {
+            title: TIMER_COPY.runningTitle,
+          });
           await timerPreferences.open(page);
           await audit(page, "Timer preferences");
         });
@@ -420,7 +399,7 @@ test.describe("use_case_accessible_pages", () => {
             name: ACCOUNT_COPY.rename,
           });
           await expect(rename).toBeVisible();
-          await audit(page, "Profile");
+          await audit(page, "Profile", { title: PROFILE_COPY.title });
           await click(rename);
           const name = page.getByRole("textbox", {
             name: ACCOUNT_COPY.nameLabel,
@@ -443,7 +422,7 @@ test.describe("use_case_accessible_pages", () => {
           await expect(
             page.getByRole("table", { name: TODAY_TABLE }),
           ).toBeVisible();
-          await audit(page, "Activity Log");
+          await audit(page, "Activity Log", { title: ACTIVITY_LOG_COPY.title });
         });
 
         test("Settings and the sign-out confirmation", async ({
@@ -455,7 +434,7 @@ test.describe("use_case_accessible_pages", () => {
             name: ACCOUNT_COPY.signOutEverywhere,
           });
           await expect(signOut).toBeVisible();
-          await audit(page, "Settings");
+          await audit(page, "Settings", { title: SETTINGS_COPY.title });
           await click(signOut);
           await expect(
             page.getByRole("alertdialog", {
