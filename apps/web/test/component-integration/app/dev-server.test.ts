@@ -53,16 +53,23 @@ async function withDevelopmentServer(
     ]);
     const site = subprocesses(timeout).start(
       process.execPath,
-      [next, "dev", "--hostname", hostname, "--port", "0"],
+      // Next can bind localhost to ::1 while the caller tries 127.0.0.1.
+      // Keep the localhost URL and let Next resolve its bind address to IPv4.
+      [
+        "--dns-result-order=ipv4first",
+        next,
+        "dev",
+        "--hostname",
+        hostname,
+        "--port",
+        "0",
+      ],
       {
         cwd: project,
         env: {
           ...process.env,
           ...suiteEnvironment("server"),
           NODE_ENV: "development",
-          // On Linux, Next binds localhost to the first DNS result, which
-          // can be ::1 even when the HTTP client only tries 127.0.0.1.
-          NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --dns-result-order=ipv4first`,
           NEXT_TELEMETRY_DISABLED: "1",
         },
         signal,
