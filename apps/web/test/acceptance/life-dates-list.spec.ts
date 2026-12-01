@@ -25,7 +25,7 @@ import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
+import { click, fill, open as openPage } from "../support/stable/playwright.ts";
 import { newSignInLink, signInByLink } from "../system/sign-in-pages.ts";
 
 // How many days from the quest's today Mom's birthday is.
@@ -56,11 +56,12 @@ test.describe("use_case_life", () => {
   test("a new Life has Tasks, Ideas and Dates", {
     tag: "@product-outcome",
   }, async ({ newAddress, page }) => {
-    await page.goto(await newSignInLink(page, newAddress));
-    await page
-      .getByRole("textbox", { name: ACCOUNT_COPY.nameLabel, exact: true })
-      .fill("Mabel");
-    await page.getByRole("button", { name: LINK_PAGE_COPY.continue }).click();
+    await openPage(page, await newSignInLink(page, newAddress));
+    await fill(
+      page.getByRole("textbox", { name: ACCOUNT_COPY.nameLabel, exact: true }),
+      "Mabel",
+    );
+    await click(page.getByRole("button", { name: LINK_PAGE_COPY.continue }));
     await expect(page).toHaveURL(HOME_PATH);
     const user = await findUserByEmail(newAddress);
     if (user === undefined) {
@@ -68,7 +69,7 @@ test.describe("use_case_life", () => {
     }
     const life = await lifeOf(user.id);
 
-    await page.goto(`/quests/${life}`);
+    await openPage(page, `/quests/${life}`);
 
     await expect(listHeadings(page)).toHaveText([TASKS, IDEAS, DATES]);
     await expect(page.getByRole("region", { name: DATES })).toContainText(
@@ -98,7 +99,7 @@ test.describe("use_case_life", () => {
       .where(and(eq(lists.questId, life), eq(lists.type, "date")));
 
     await signInByLink(page, account.email);
-    await page.goto(`/quests/${life}`);
+    await openPage(page, `/quests/${life}`);
 
     await expect(listHeadings(page)).toHaveText([TASKS, IDEAS]);
     expect((await readLists(account.id, life)).map(({ name }) => name)).toEqual(
@@ -145,13 +146,16 @@ test.describe("use_case_new_quest", () => {
       name: NEW_QUEST_COPY.open,
       exact: true,
     });
-    await waitForHydrated(open);
-    await open.click();
+    await click(open);
     const dialog = page.getByRole("dialog", { name: NEW_QUEST_COPY.title });
-    await dialog
-      .getByRole("textbox", { name: NEW_QUEST_COPY.nameLabel, exact: true })
-      .fill("Pottery");
-    await dialog.getByRole("button", { name: NEW_QUEST_COPY.start }).click();
+    await fill(
+      dialog.getByRole("textbox", {
+        name: NEW_QUEST_COPY.nameLabel,
+        exact: true,
+      }),
+      "Pottery",
+    );
+    await click(dialog.getByRole("button", { name: NEW_QUEST_COPY.start }));
 
     await expect(page).toHaveURL(QUEST_PAGE);
     await expect(listHeadings(page)).toHaveText([TASKS, IDEAS]);

@@ -25,8 +25,15 @@ import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import {
+  click,
+  fill,
+  open as openPage,
+  revisit,
+  select,
+  settled,
+} from "../support/stable/playwright.ts";
 import { testData as dataOf } from "../support/test-database/data-test-kit.ts";
-import { settled, waitForHydrated } from "./page-helpers.ts";
 
 // Tab names, which end in their counts, and addresses the tests wait for.
 const COMPLETED_TAB = /^Completed/u;
@@ -68,8 +75,8 @@ function listedQuests(page: Page): ReturnType<Page["getByRole"]> {
 
 // Opens the quest from Quests, as the Active tab lists it.
 async function openFromQuests(page: Page, name: string): Promise<void> {
-  await page.getByRole("link", { name: "Quests", exact: true }).click();
-  await listedQuests(page).getByRole("link", { name, exact: true }).click();
+  await click(page.getByRole("link", { name: "Quests", exact: true }));
+  await click(listedQuests(page).getByRole("link", { name, exact: true }));
   await expectTrail(page, name, ["Home", "Quests"]);
 }
 
@@ -83,39 +90,38 @@ test.describe("use_case_open_quest", () => {
     await logIn(page, account);
 
     await test.step("going forward through the site", async () => {
-      await page.getByRole("link", { name: "Quests", exact: true }).click();
+      await click(page.getByRole("link", { name: "Quests", exact: true }));
       await expectTrail(page, "Quests", ["Home"]);
-      await page
-        .getByRole("tabpanel")
-        .getByRole("link", { name: "Garden" })
-        .click();
+      await click(
+        page.getByRole("tabpanel").getByRole("link", { name: "Garden" }),
+      );
       await expectTrail(page, "Garden", ["Home", "Quests"]);
-      await page.getByRole("link", { name: "Home", exact: true }).click();
-      await page.getByRole("link", { name: "Grimoire", exact: true }).click();
+      await click(page.getByRole("link", { name: "Home", exact: true }));
+      await click(page.getByRole("link", { name: "Grimoire", exact: true }));
       await expectTrail(page, "Grimoire", ["Home"]);
-      await page.getByRole("link", { name: rite.name }).click();
+      await click(page.getByRole("link", { name: rite.name }));
       await expectTrail(page, rite.name, ["Home", "Grimoire"]);
     });
 
     await test.step("Back walks the trail band back", async () => {
-      await page.goBack();
+      await revisit(page, "back");
       await expectTrail(page, "Grimoire", ["Home"]);
-      await page.goBack();
+      await revisit(page, "back");
       await expectTrail(page, HOME_COPY.heading, []);
-      await page.goBack();
+      await revisit(page, "back");
       await expectTrail(page, "Garden", ["Home", "Quests"]);
-      await page.goBack();
+      await revisit(page, "back");
       await expectTrail(page, "Quests", ["Home"]);
     });
 
     await test.step("Forward walks it forward again", async () => {
-      await page.goForward();
+      await revisit(page, "forward");
       await expectTrail(page, "Garden", ["Home", "Quests"]);
-      await page.goForward();
+      await revisit(page, "forward");
       await expectTrail(page, HOME_COPY.heading, []);
-      await page.goForward();
+      await revisit(page, "forward");
       await expectTrail(page, "Grimoire", ["Home"]);
-      await page.goForward();
+      await revisit(page, "forward");
       await expectTrail(page, rite.name, ["Home", "Grimoire"]);
       await expect(page).toHaveURL(`/grimoire/${rite.id}`);
     });
@@ -137,12 +143,11 @@ test.describe("use_case_home_tasks", () => {
       tasks.getByRole("checkbox", { name: "Order seeds" }),
     ).toBeVisible();
 
-    await tasks.getByRole("link", { name: "Garden" }).click();
+    await click(tasks.getByRole("link", { name: "Garden" }));
     const checkOff = page
       .getByRole("list", { name: "Tasks" })
       .getByRole("checkbox", { name: "Check off" });
-    await waitForHydrated(checkOff);
-    await checkOff.click();
+    await click(checkOff);
     await expect(page.getByRole("list", { name: "Tasks" })).toHaveCount(0);
     // The quest can hide the task as soon as it is checked. Undo needs
     // the saved check-off, after which Back should see the updated Home.
@@ -150,7 +155,7 @@ test.describe("use_case_home_tasks", () => {
       page.getByRole("button", { name: LISTS_COPY.undo, exact: true }),
     ).toBeEnabled();
 
-    await page.goBack();
+    await revisit(page, "back");
 
     await expect(trailHeading(page)).toHaveText(HOME_COPY.heading);
     await expect(tasks.getByText(HOME_COPY.noTasks)).toBeVisible();
@@ -166,10 +171,9 @@ test.describe("use_case_find_quest", () => {
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Garden");
     await logIn(page, account);
-    await page.getByRole("link", { name: "Quests", exact: true }).click();
+    await click(page.getByRole("link", { name: "Quests", exact: true }));
     const completed = page.getByRole("tab", { name: COMPLETED_TAB });
-    await waitForHydrated(completed);
-    await completed.click();
+    await click(completed);
     await expect(page).toHaveURL("/quests?status=completed");
     const search = page.getByRole("searchbox", {
       name: QUEST_FINDER_COPY.searchLabel,
@@ -178,9 +182,9 @@ test.describe("use_case_find_quest", () => {
     await expect(page).toHaveURL(GARD_SEARCH);
     await expect(page).toHaveURL(COMPLETED_STATUS);
 
-    await page.getByRole("link", { name: quest.name, exact: true }).click();
+    await click(page.getByRole("link", { name: quest.name, exact: true }));
     await expectTrail(page, quest.name, ["Home", "Quests"]);
-    await page.goBack();
+    await revisit(page, "back");
 
     await expect(page).toHaveURL(GARD_SEARCH);
     await expect(page).toHaveURL(COMPLETED_STATUS);
@@ -189,10 +193,10 @@ test.describe("use_case_find_quest", () => {
       page.getByRole("link", { name: quest.name, exact: true }),
     ).toBeVisible();
     // The status tabs give way to the results while a search is typed.
-    await page.getByRole("button", { name: FINDER_COPY.clear }).click();
+    await click(page.getByRole("button", { name: FINDER_COPY.clear }));
     await expect(completed).toHaveAttribute("aria-selected", "true");
 
-    await page.goBack();
+    await revisit(page, "back");
     await expectTrail(page, HOME_COPY.heading, []);
   });
 });
@@ -202,15 +206,14 @@ test.describe("use_case_view_quests", () => {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
-    await page.getByRole("link", { name: "Quests", exact: true }).click();
+    await click(page.getByRole("link", { name: "Quests", exact: true }));
     const completed = page.getByRole("tab", { name: COMPLETED_TAB });
-    await waitForHydrated(completed);
-    await completed.click();
+    await click(completed);
     await expect(page).toHaveURL("/quests?status=completed");
 
-    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await click(page.getByRole("link", { name: "Home", exact: true }));
     await expectTrail(page, HOME_COPY.heading, []);
-    await page.goBack();
+    await revisit(page, "back");
 
     await expect(page).toHaveURL("/quests?status=completed");
     await expect(completed).toHaveAttribute("aria-selected", "true");
@@ -223,18 +226,17 @@ test.describe("use_case_grimoire_page", () => {
   }, async ({ account, page, testData }) => {
     const rite = await testData.rite("Morning pages");
     await logIn(page, account);
-    await page.getByRole("link", { name: "Grimoire", exact: true }).click();
+    await click(page.getByRole("link", { name: "Grimoire", exact: true }));
     const yours = page.getByRole("tab", { name: YOURS_TAB });
-    await waitForHydrated(yours);
-    await yours.click();
+    await click(yours);
     const search = page.getByRole("searchbox", { name: "Find a rite" });
     await search.pressSequentially("Morning");
     await expect(page).toHaveURL(OWN_FILTER);
     await expect(page).toHaveURL(MORNING_SEARCH);
 
-    await page.getByRole("link", { name: rite.name }).click();
+    await click(page.getByRole("link", { name: rite.name }));
     await expectTrail(page, rite.name, ["Home", "Grimoire"]);
-    await page.goBack();
+    await revisit(page, "back");
 
     await expect(yours).toHaveAttribute("aria-selected", "true");
     await expect(search).toHaveValue("Morning");
@@ -248,16 +250,15 @@ test.describe("use_case_retire_definitions", () => {
   }, async ({ account, page, testData }) => {
     const rite = await testData.rite("Morning pages");
     await logIn(page, account);
-    await page.goto(`/grimoire/${rite.id}`);
+    await openPage(page, `/grimoire/${rite.id}`);
     const forget = page.getByRole("button", { name: GRIMOIRE_COPY.forget });
-    await waitForHydrated(forget);
-    await forget.click();
+    await click(forget);
     await expect(page).toHaveURL(FORGOTTEN_FILTER);
     await expect(
       page.getByText(GRIMOIRE_COPY.changed.forget(rite.name)),
     ).toBeVisible();
 
-    await page.goBack();
+    await revisit(page, "back");
 
     await expect(page).toHaveURL(`/grimoire/${rite.id}`);
     await expect(
@@ -275,31 +276,30 @@ test.describe("use_case_delete_retired_definition", () => {
   }, async ({ account, page, testData }) => {
     const rite = await testData.rite("Morning pages");
     await logIn(page, account);
-    await page.goto(`/grimoire/${rite.id}`);
+    await openPage(page, `/grimoire/${rite.id}`);
     const forget = page.getByRole("button", { name: GRIMOIRE_COPY.forget });
-    await waitForHydrated(forget);
-    await forget.click();
+    await click(forget);
     await expect(page).toHaveURL(FORGOTTEN_FILTER);
     const remove = page.getByRole("button", { name: GRIMOIRE_COPY.delete });
-    await waitForHydrated(remove);
-    await remove.click();
-    await page
-      .getByRole("alertdialog", {
-        name: GRIMOIRE_COPY.confirmDelete(rite.name),
-      })
-      .getByRole("button", { name: GRIMOIRE_COPY.delete })
-      .click();
+    await click(remove);
+    await click(
+      page
+        .getByRole("alertdialog", {
+          name: GRIMOIRE_COPY.confirmDelete(rite.name),
+        })
+        .getByRole("button", { name: GRIMOIRE_COPY.delete }),
+    );
     await expect(page.getByText(GRIMOIRE_COPY.changed.delete)).toBeVisible();
 
     await test.step("Back to the Forgotten tab no longer lists it", async () => {
-      await page.goBack();
+      await revisit(page, "back");
 
       await expect(page).toHaveURL(FORGOTTEN_FILTER);
       await expect(page.getByRole("link", { name: rite.name })).toHaveCount(0);
     });
 
     await test.step("Back to its page says it can't be found", async () => {
-      await page.goBack();
+      await revisit(page, "back");
 
       await expect(page).toHaveURL(`/grimoire/${rite.id}`);
       await expect(
@@ -319,31 +319,31 @@ test.describe("use_case_remove_quest_member", () => {
     const quest = await dataOf(otherAccount).quest("Shared garden");
     await addMember(otherAccount, quest.id, account);
     await logIn(page, account);
-    await page.getByRole("link", { name: "Quests", exact: true }).click();
-    await page
-      .getByRole("tabpanel")
-      .getByRole("link", { name: quest.name })
-      .click();
+    await click(page.getByRole("link", { name: "Quests", exact: true }));
+    await click(
+      page.getByRole("tabpanel").getByRole("link", { name: quest.name }),
+    );
     await expectTrail(page, quest.name, ["Home", "Quests"]);
-    await page.goto(`/quests/${quest.id}?section=members`);
+    await openPage(page, `/quests/${quest.id}?section=members`);
     const leave = page.getByRole("button", { name: QUEST_MEMBERS_COPY.leave });
-    await waitForHydrated(leave);
-    await leave.click();
+    await click(leave);
     const question = page.getByRole("alertdialog", {
       name: QUEST_MEMBERS_COPY.leave,
     });
-    await question
-      .getByRole("button", { name: QUEST_MEMBERS_COPY.leaveCancel })
-      .click();
+    await click(
+      question.getByRole("button", { name: QUEST_MEMBERS_COPY.leaveCancel }),
+    );
     await expect(question).toBeHidden();
     await expect(leave).toBeFocused();
-    await leave.click();
-    await question
-      .getByRole("button", { name: QUEST_MEMBERS_COPY.leaveConfirmButton })
-      .click();
+    await click(leave);
+    await click(
+      question.getByRole("button", {
+        name: QUEST_MEMBERS_COPY.leaveConfirmButton,
+      }),
+    );
     await expect(page).toHaveURL("/");
 
-    await page.goBack();
+    await revisit(page, "back");
 
     await expect(page).toHaveURL(`/quests/${quest.id}`);
     await expect(
@@ -360,23 +360,22 @@ test.describe("use_case_timer_return_to_setup", () => {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
-    await page.getByRole("link", { name: "Timer", exact: true }).click();
+    await click(page.getByRole("link", { name: "Timer", exact: true }));
     const work = page.getByRole("combobox", { name: "Work for" });
     const rest = page.getByRole("combobox", { name: "Break for" });
-    await waitForHydrated(work);
-    await work.selectOption({ label: "25 minutes" });
-    await rest.selectOption({ label: "15 minutes" });
-    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await select(work, { label: "25 minutes" });
+    await select(rest, { label: "15 minutes" });
+    await click(page.getByRole("button", { name: "Start", exact: true }));
     await expect(page).toHaveURL(TIMER_25_15);
     const timerUrl = page.url();
 
-    await page.goBack();
+    await revisit(page, "back");
 
     await expect(page).toHaveURL("/timer");
     await expect(work).toHaveValue("25");
     await expect(rest).toHaveValue("15");
 
-    await page.goForward();
+    await revisit(page, "forward");
     await expect(page).toHaveURL(timerUrl);
   });
 });
@@ -387,27 +386,28 @@ test.describe("use_case_sign_out", () => {
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Private garden");
     await logIn(page, account);
-    await page.goto(`/quests/${quest.id}`);
+    await openPage(page, `/quests/${quest.id}`);
     await expectTrail(page, quest.name, ["Home", "Quests"]);
-    await page.goto("/settings#security");
+    await openPage(page, "/settings#security");
     const signOut = page.getByRole("button", {
       exact: true,
       name: ACCOUNT_COPY.signOut,
     });
-    await waitForHydrated(signOut);
-    await signOut.click();
+    await click(signOut);
     await expect(page).toHaveURL(SIGN_IN_PAGE);
 
     // Each Back lands before the next: Settings, signed out, sends the
     // browser on to sign in.
-    await page.goBack();
+    await revisit(page, "back");
     await expect(page).toHaveURL(SIGN_IN_PAGE);
-    await expect(page).toHaveTitle(LOGIN_COPY.title);
-    await expect(
-      page.getByRole("button", { name: LOGIN_COPY.send, exact: true }),
-    ).toBeVisible();
-    await settled(page);
-    await page.goBack();
+    await settled(page, {
+      title: LOGIN_COPY.title,
+      destination: page.getByRole("button", {
+        name: LOGIN_COPY.send,
+        exact: true,
+      }),
+    });
+    await revisit(page, "back");
 
     await expect(page.getByText(quest.name)).toHaveCount(0);
     await expect(page).toHaveURL(SIGN_IN_PAGE);
@@ -419,22 +419,25 @@ test.describe("use_case_new_quest", () => {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
-    await page.getByRole("link", { name: "Quests", exact: true }).click();
+    await click(page.getByRole("link", { name: "Quests", exact: true }));
     const open = page.getByRole("button", {
       name: NEW_QUEST_COPY.open,
       exact: true,
     });
-    await waitForHydrated(open);
-    await open.click();
+    await click(open);
     const dialog = page.getByRole("dialog", { name: NEW_QUEST_COPY.title });
-    await dialog
-      .getByRole("textbox", { name: NEW_QUEST_COPY.nameLabel, exact: true })
-      .fill("Pottery");
-    await dialog.getByRole("button", { name: NEW_QUEST_COPY.start }).click();
+    await fill(
+      dialog.getByRole("textbox", {
+        name: NEW_QUEST_COPY.nameLabel,
+        exact: true,
+      }),
+      "Pottery",
+    );
+    await click(dialog.getByRole("button", { name: NEW_QUEST_COPY.start }));
     await expect(page).toHaveURL(QUEST_PAGE);
     await expectTrail(page, "Pottery", ["Home", "Quests"]);
 
-    await page.goBack();
+    await revisit(page, "back");
 
     await expect(page).toHaveURL("/quests");
     await expect(dialog).toHaveCount(0);
@@ -452,15 +455,15 @@ test.describe("use_case_rename_quest", () => {
     await logIn(page, account);
     await openFromQuests(page, "Garden");
     const rename = page.getByRole("button", { name: QUEST_COPY.rename });
-    await waitForHydrated(rename);
-    await rename.click();
-    await page
-      .getByRole("textbox", { name: QUEST_COPY.titleLabel })
-      .fill("Vegetable garden");
-    await page.getByRole("button", { name: QUEST_COPY.saveTitle }).click();
+    await click(rename);
+    await fill(
+      page.getByRole("textbox", { name: QUEST_COPY.titleLabel }),
+      "Vegetable garden",
+    );
+    await click(page.getByRole("button", { name: QUEST_COPY.saveTitle }));
     await expect(page.getByText(QUEST_COPY.titleSaved)).toBeVisible();
 
-    await page.goBack();
+    await revisit(page, "back");
 
     await expect(page).toHaveURL("/quests");
     await expect(
@@ -483,13 +486,12 @@ test.describe("use_case_change_quest_status", () => {
       name: QUEST_STATUS_COPY.complete,
       exact: true,
     });
-    await waitForHydrated(complete);
-    await complete.click();
+    await click(complete);
     await expect(
       page.getByText(QUEST_STATUS_COPY.saved.completed),
     ).toBeVisible();
 
-    await page.goBack();
+    await revisit(page, "back");
 
     await expect(page).toHaveURL("/quests");
     await expect(page.getByRole("tab", { name: ACTIVE_TAB })).toHaveAttribute(
@@ -499,7 +501,7 @@ test.describe("use_case_change_quest_status", () => {
     await expect(
       listedQuests(page).getByRole("link", { name: "Garden", exact: true }),
     ).toHaveCount(0);
-    await page.getByRole("tab", { name: COMPLETED_TAB }).click();
+    await click(page.getByRole("tab", { name: COMPLETED_TAB }));
     await expect(
       listedQuests(page).getByRole("link", { name: "Garden", exact: true }),
     ).toBeVisible();
@@ -512,15 +514,15 @@ test.describe("use_case_open_missing_page", () => {
   }, async ({ account, page, testData }) => {
     await testData.quest("Garden");
     await logIn(page, account);
-    await page.getByRole("link", { name: "Quests", exact: true }).click();
+    await click(page.getByRole("link", { name: "Quests", exact: true }));
     await expectTrail(page, "Quests", ["Home"]);
-    const response = await page.goto("/quests/no-such-quest");
+    const response = await openPage(page, "/quests/no-such-quest");
     expect(response?.status()).toBe(HTTP_STATUS.ok);
     await expect(
       page.getByRole("heading", { name: PROBLEMS_COPY.notFoundHeading }),
     ).toBeVisible();
 
-    await page.goBack();
+    await revisit(page, "back");
 
     await expectTrail(page, "Quests", ["Home"]);
     await expect(
@@ -540,11 +542,10 @@ test.describe("use_case_see_icon_credit", () => {
     const panelButton = page.getByRole("button", {
       name: SITE_PANEL_COPY.title,
     });
-    await waitForHydrated(panelButton);
-    await panelButton.click();
-    await page
-      .getByRole("link", { name: CREDITS_COPY.panelLink, exact: true })
-      .click();
+    await click(panelButton);
+    await click(
+      page.getByRole("link", { name: CREDITS_COPY.panelLink, exact: true }),
+    );
     await expect(page).toHaveURL("/credits");
     const credits = page.getByRole("heading", {
       level: 1,
@@ -552,11 +553,11 @@ test.describe("use_case_see_icon_credit", () => {
     });
     await expect(credits).toBeVisible();
 
-    await page.goBack();
+    await revisit(page, "back");
 
     await expectTrail(page, HOME_COPY.heading, []);
     await expect(credits).toHaveCount(0);
-    await page.goForward();
+    await revisit(page, "forward");
     await expect(credits).toBeVisible();
     await expect(trailHeading(page)).toHaveCount(0);
   });

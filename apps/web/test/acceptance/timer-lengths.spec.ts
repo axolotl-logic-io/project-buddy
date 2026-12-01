@@ -9,7 +9,12 @@ import { SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { settled, waitForHydrated } from "../system/page-helpers.ts";
+import {
+  click,
+  open as openPage,
+  select,
+  whenHydrated,
+} from "../support/stable/playwright.ts";
 
 const MS_PER_MINUTE = 60_000;
 // The lengths each menu offers, in minutes, shortest first.
@@ -59,9 +64,9 @@ test.describe("use_case_timer_start", () => {
   test("Break for offers 3 and 5 minutes", {
     tag: "@product-outcome",
   }, async ({ page }) => {
-    await page.goto("/timer");
+    await openPage(page, "/timer");
     const { work, rest } = menus(page);
-    await waitForHydrated(work);
+    await whenHydrated(work);
 
     expect(await offered(rest)).toEqual(BREAK_MENU);
     expect(await offered(work)).toEqual(WORK_MENU);
@@ -72,12 +77,11 @@ test.describe("use_case_timer_start", () => {
   }, async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
-    await page.goto("/timer");
+    await openPage(page, "/timer");
     const { work, rest } = menus(page);
-    await waitForHydrated(work);
-    await work.selectOption(String(POMODORO));
-    await rest.selectOption(String(SHORT_BREAK));
-    await page.getByRole("button", { name: TIMER_COPY.start }).click();
+    await select(work, String(POMODORO));
+    await select(rest, String(SHORT_BREAK));
+    await click(page.getByRole("button", { name: TIMER_COPY.start }));
     await expect(phaseHeading(page, "Work")).toBeVisible();
     await expect(countdown(page)).toHaveText("25:00");
 
@@ -93,9 +97,9 @@ test.describe("use_case_timer_start", () => {
   test("The default stays the same", {
     tag: "@product-outcome",
   }, async ({ page }) => {
-    await page.goto("/timer");
+    await openPage(page, "/timer");
     const { work, rest } = menus(page);
-    await waitForHydrated(work);
+    await whenHydrated(work);
 
     await expect(work).toHaveValue("50");
     await expect(rest).toHaveValue("10");
@@ -106,17 +110,12 @@ test.describe("use_case_timer_quest_panel", () => {
   test("The quest panel offers the same breaks", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
     const quest = await testData.quest("Thesis");
     await logIn(page, account, `/quests/${quest.id}`);
-    const { expand, collapse } = QUEST_OVERVIEW_COPY.panel;
-    const close = page.getByRole("button", { name: collapse });
-    const open = page.getByRole("button", { name: expand });
-    await waitForHydrated(open.or(close));
-    // The quest panel can hydrate after the site and open as it docks.
-    await settled(page);
-    if (!(await close.isVisible())) {
-      await open.click();
-    }
+    await click(
+      page.getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.expand }),
+    );
     const timer = page.getByRole("region", {
       name: TIMER_COPY.heading,
       exact: true,
@@ -135,7 +134,7 @@ test.describe("use_case_timer_join_link", () => {
   }, async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
-    await page.goto(`/timer/${FINE_WORK}/${FINE_BREAK}/${startMs}`);
+    await openPage(page, `/timer/${FINE_WORK}/${FINE_BREAK}/${startMs}`);
 
     await expect(phaseHeading(page, "Work")).toBeVisible();
     await expect(countdown(page)).toHaveText("52:00");
@@ -153,7 +152,7 @@ test.describe("use_case_timer_join_link", () => {
   }, async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
-    await page.goto(`/timer/025/05/${startMs}`);
+    await openPage(page, `/timer/025/05/${startMs}`);
 
     await expect(phaseHeading(page, "Work")).toBeVisible();
     await expect(countdown(page)).toHaveText("25:00");
@@ -172,7 +171,7 @@ test.describe("use_case_timer_join_link", () => {
     test(`Links that don't name a timer are refused: work ${work}, break ${rest}`, {
       tag: "@feedback-recovery",
     }, async ({ page }) => {
-      await page.goto(`/timer/${work}/${rest}/0`);
+      await openPage(page, `/timer/${work}/${rest}/0`);
 
       await expect(
         page.getByRole("heading", { name: TIMER_COPY.invalidHeading }),
@@ -191,14 +190,15 @@ test.describe("use_case_timer_return_to_setup", () => {
   }, async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
-    await page.goto(`/timer/${FINE_WORK}/${FINE_BREAK}/${startMs}`);
+    await openPage(page, `/timer/${FINE_WORK}/${FINE_BREAK}/${startMs}`);
     await expect(phaseHeading(page, "Work")).toBeVisible();
     await expect(countdown(page)).toHaveText("52:00");
 
-    await page
-      .getByRole("navigation", { name: SITE_COPY.breadcrumbs })
-      .getByRole("link", { name: TIMER_COPY.heading, exact: true })
-      .click();
+    await click(
+      page
+        .getByRole("navigation", { name: SITE_COPY.breadcrumbs })
+        .getByRole("link", { name: TIMER_COPY.heading, exact: true }),
+    );
     await expect(page).toHaveURL("/timer");
 
     const { work, rest } = menus(page);
