@@ -1,7 +1,7 @@
 // The system and acceptance tests (test/system/, test/acceptance/), against
-// the built site on this branch's system test database and port
-// (scripts/test-env/suite-environment.ts). The web server script empties
-// and migrates the database while it builds the site. Pass a file to
+// the built site on this branch's system test database and a free local port.
+// The web server script empties and migrates the database while it builds the
+// site. Pass a file to
 // mise run //apps/web:test:system to run only that file.
 import {
   defineConfig,
@@ -9,11 +9,12 @@ import {
   type PlaywrightTestConfig,
   type ReporterDescription,
 } from "@playwright/test";
-import { systemTestPort } from "./scripts/db/database-names.ts";
 import {
   applySuiteEnvironment,
   playwrightRunId,
+  playwrightSiteOrigin,
 } from "./scripts/test-env/suite-environment.ts";
+import { testRequestHeaders } from "./scripts/test-env/test-http.mts";
 import { cpuRenderingEnvironment } from "./scripts/test-env/webkit-cpu-rendering.mts";
 import {
   emailFromAddressEnvironment,
@@ -62,7 +63,7 @@ function runSettings(): RunSettings {
 }
 
 // The runner, its workers and the web server all use the system suite's
-// database, port and email outbox.
+// database and email outbox.
 applySuiteEnvironment("system", runId);
 
 // The sender the runner expects on every email (test/system/sign-in.spec.ts), given
@@ -72,22 +73,16 @@ const serverEmailEnvironment = emailFromAddressEnvironment(
 );
 
 const run = runSettings();
-const port = systemTestPort();
-// Next emits this only after its own listening event. URL health alone could
-// accept an unrelated process that won the release/bind interval.
-const OWN_SERVER_LISTENING = new RegExp(
-  `Local:\\s+http://localhost:${port}\\s[\\s\\S]*Ready in `,
-  "u",
-);
+const OWN_SERVER_LISTENING =
+  /BUDDY_SYSTEM_TEST_ORIGIN=(?<buddy_system_test_origin>http:\/\/localhost:\d+)\n/u;
 const FAKE_ZOTERO_LISTENING =
   /ZOTERO_API_ORIGIN=(?<zotero_api_origin>\S+) ZOTERO_OAUTH_ORIGIN=(?<zotero_oauth_origin>\S+)/u;
-const baseUrl = `http://localhost:${port}`;
 // Start the same servers for system tests and audits. Only the site's
 // startup command takes the audit flag.
 function testWebServers(
   audit = false,
 ): NonNullable<PlaywrightTestConfig["webServer"]> {
-  const command = ["bash scripts/test-env/start-system-server.sh", port];
+  const command = ["bash scripts/test-env/start-system-server.sh"];
   if (audit) {
     command.push("--audit");
   }
@@ -106,7 +101,7 @@ function testWebServers(
     {
       command: command.join(" "),
       wait: { stdout: OWN_SERVER_LISTENING },
-      // Never use URL health as readiness: this process must bind successfully.
+      // Read the port from the server that actually bound it.
       reuseExistingServer: false,
       timeout: SERVER_START_TIMEOUT_MS,
       env: serverEmailEnvironment,
@@ -131,7 +126,8 @@ export default defineConfig({
   ],
   workers: run.workers,
   use: {
-    baseURL: baseUrl,
+    baseURL: playwrightSiteOrigin(),
+    extraHTTPHeaders: testRequestHeaders(runId),
     // Every run keeps a failing test's trace, in its run's results.
     trace: "retain-on-failure",
   },

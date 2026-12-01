@@ -8,7 +8,7 @@
 import { expect, type Page } from "@playwright/test";
 import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
-import { test } from "../support/playwright/fixtures.ts";
+import { test, testClientHeaders } from "../support/playwright/fixtures.ts";
 import {
   signInLinkIn,
   waitForEmailsTo,
@@ -39,9 +39,7 @@ async function askTimes(
 
 // The page's requests come from clientAddress from now on.
 async function connectFrom(page: Page, clientAddress: string): Promise<void> {
-  await page
-    .context()
-    .setExtraHTTPHeaders({ "x-forwarded-for": clientAddress });
+  await page.context().setExtraHTTPHeaders(testClientHeaders(clientAddress));
 }
 
 test("use_case_too_many_sign_in_requests", { tag: "@product-outcome" }, async ({

@@ -11,13 +11,10 @@ import {
   isLocalDatabaseName,
   localDatabase,
   scratchDatabase,
-  systemTestPort,
 } from "../../../../scripts/db/database-names.ts";
 import { isGone } from "../../../../scripts/db/prune.ts";
 
 const MAX_NAME_LENGTH = 63;
-const FIRST_SITE_PORT = 30_000;
-const LAST_SITE_PORT = 39_999;
 const ROLES = ["dev", "server", "system"] as const;
 // Far longer than a name may be.
 const LONG_BRANCH_LENGTH = 200;
@@ -81,9 +78,6 @@ describe("local database names", () => {
     const checkout = checkoutOwner();
     expect(checkout.repository.endsWith(".git")).toBe(true);
     expect(localDatabase("dev").name).toBe(localDatabase("dev", checkout).name);
-    const port = systemTestPort();
-    expect(port).toBeGreaterThanOrEqual(FIRST_SITE_PORT);
-    expect(port).toBeLessThanOrEqual(LAST_SITE_PORT);
   });
 });
 

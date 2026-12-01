@@ -2,6 +2,37 @@
 
 Use this guide to plan and audit browser and system tests for the site. The [test levels](project-practices.md#tests) describe how much of the system a test runs. The categories below describe the behavior it protects. Use the smallest [site test lane](project-practices.md#site-tests) that can exercise the risk.
 
+## Local test runs
+
+`mise run test`, the individual test tasks, and the audit tasks share one
+lock across this user's Project Buddy checkouts on the machine. The lock
+covers runs filtered to a file, too. A second run waits and prints the task,
+process ID, checkout, and start time in UTC of the run holding the lock.
+The operating system releases the lock when the processes holding it exit,
+even after a forced stop. The lanes started by a full run share its lock.
+GitHub Actions runs without the local lock.
+
+While a local task holds the lock on macOS, `caffeinate` prevents idle system
+sleep for the life of that task's process. Other operating systems need no
+extra command.
+
+### Test server addresses
+
+Bind test HTTP servers to loopback on port zero so the operating system
+chooses a free port. Give each run's clients a request header or URL prefix
+unique to the run. Reject requests without it before they reach application
+routes, fake service state, or test measurements. The Playwright site and
+Vitest browser server use a header. The Zotero and Vercel fakes and the Next
+cache regression fixture use private URL paths. Playwright gets its servers'
+addresses from their startup output after they bind.
+
+The Compose PostgreSQL test server keeps its shared port so checkout tasks can
+find it. PostgreSQL uses its own wire protocol. The database collision test
+deliberately occupies a known port with a bare TCP socket. The `next dev`
+startup test uses a random port and exercises Next's own CLI and exact public
+and page URLs. The audit browser's DevTools listener also uses a random port.
+Chromium owns that listener and Puppeteer uses its DevTools protocol.
+
 ## Product test categories
 
 Give each test one primary category. Choose it by asking which regression would justify keeping the test. Setup steps and supporting assertions can cross categories.

@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { expect, test } from "vitest";
 import { openPool } from "@/db/client.ts";
+import { HTTP_STATUS } from "@/http-status.ts";
 import { scratchDatabase } from "../../../../scripts/db/database-names.ts";
 import {
   dropDatabase,
@@ -139,6 +140,14 @@ test("a full retry after promotion keeps the gate closed until pending migration
     const live = { id: "dpl_live", sha: await git("rev-parse", "HEAD") };
     const candidateId = "dpl_candidate";
     await using vercel = await serveReleaseVercel(live, candidateId);
+
+    const probe = await fetch(
+      new URL(`/${PRODUCTION_HOST}/login`, vercel.origin),
+      {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      },
+    );
+    expect(probe.status).toBe(HTTP_STATUS.notFound);
 
     const { NODE_ENV, PATH } = process.env;
     const env = {

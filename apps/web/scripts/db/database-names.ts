@@ -1,12 +1,11 @@
-// This checkout's local databases and site ports.
+// This checkout's local databases and development site port.
 // Each name is made from the branch checked out and the repository's git
 // directory, so every branch of every clone on a machine has its own
 // databases without extra configuration. A detached HEAD gets databases of
 // its worktree's own.
 //
 // Node built-ins only: setup reads these names before npm ci. No
-// import.meta either: Playwright loads its config, which reads the system
-// test port, as CommonJS.
+// import.meta either: Playwright loads its config as CommonJS.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
@@ -42,9 +41,7 @@ const EDGE_UNDERSCORES = /^_+|_+$/gu;
 const SLUG_LENGTH = 24;
 const MAX_NAME_LENGTH = 63;
 const KEY_LENGTH = 8;
-// Development and system tests use separate ranges.
 const FIRST_DEVELOPMENT_PORT = 20_000;
-const FIRST_SYSTEM_TEST_PORT = 30_000;
 const SITE_PORTS = 10_000;
 // The only names this module makes, so the only ones a reset may drop: a
 // role's database, or a scratch database beside it.
@@ -128,14 +125,6 @@ function developmentPort(): number {
   );
 }
 
-// The port the system tests serve the built site on.
-function systemTestPort(): number {
-  return (
-    FIRST_SYSTEM_TEST_PORT +
-    (Number.parseInt(ownerKey(checkoutOwner()), 16) % SITE_PORTS)
-  );
-}
-
 // A database of one test's own beside this checkout's server test database,
 // for a test that migrates or rebuilds a whole database.
 function scratchDatabase(suffix: string): LocalDatabase {
@@ -157,5 +146,4 @@ export {
   isLocalDatabaseName,
   localDatabase,
   scratchDatabase,
-  systemTestPort,
 };

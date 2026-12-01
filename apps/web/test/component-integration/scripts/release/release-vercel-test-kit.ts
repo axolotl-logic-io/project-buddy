@@ -1,10 +1,12 @@
 // A release's Vercel API and deployment probes share one local server.
-import { once } from "node:events";
 import { createServer, type IncomingMessage } from "node:http";
 import { z } from "zod";
 import { HTTP_STATUS } from "@/http-status.ts";
+import {
+  listenForTests,
+  testRequestPath,
+} from "../../../../scripts/test-env/test-http.mts";
 
-const LISTEN_TIMEOUT_MS = 3000;
 const CANDIDATE_HOST = "candidate.test";
 const PRODUCTION_HOST = "production.test";
 const UPDATE = z.object({
@@ -47,8 +49,15 @@ async function serveReleaseVercel(
   let state = `open:${initial.id}`;
   let rejectUpdate = false;
 
+  const { prefix, route } = testRequestPath();
+  let origin = "";
   const server = createServer(async (request, response): Promise<void> => {
-    const { pathname } = new URL(request.url ?? "/", "http://localhost");
+    const url = route(request, origin);
+    if (url === undefined) {
+      response.writeHead(HTTP_STATUS.notFound).end();
+      return;
+    }
+    const { pathname } = url;
     if (pathname === `/api.vercel.com/v13/deployments/${PRODUCTION_HOST}`) {
       response.end(
         JSON.stringify({
@@ -98,23 +107,10 @@ async function serveReleaseVercel(
     }
     response.writeHead(HTTP_STATUS.notFound).end();
   });
-  server.listen(0, "127.0.0.1");
-  try {
-    await once(server, "listening", {
-      signal: AbortSignal.timeout(LISTEN_TIMEOUT_MS),
-    });
-  } catch (error) {
-    await server[Symbol.asyncDispose]();
-    throw error;
-  }
-  const address = server.address();
-  if (address === null || typeof address === "string") {
-    await server[Symbol.asyncDispose]();
-    throw new Error("The fake Vercel did not open a local port.");
-  }
+  origin = await listenForTests(server);
 
   return {
-    origin: `http://127.0.0.1:${address.port}`,
+    origin: `${origin}${prefix}`,
     stage: (id: string): void => {
       candidate = id;
     },

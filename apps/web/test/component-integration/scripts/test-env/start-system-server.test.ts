@@ -19,7 +19,6 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 
 const COMMAND_TIMEOUT_MS = 3000;
 const EXECUTABLE = 0o755;
-const PORT = "31000";
 const SCRIPT = resolve("scripts/test-env/start-system-server.sh");
 const RESET = "reset scripts/db/reset.ts system";
 const RERUN = "mise run //apps/web:test:system";
@@ -61,9 +60,17 @@ beforeEach(() => {
   writeFileSync(
     join(bin, "node"),
     `#!/bin/bash
-printf '%s\\n' "reset $*" >> calls
-if [[ -f fail-reset ]]; then
-  exit 23
+if [[ "$1" == scripts/test-env/serve-system.ts ]]; then
+  printf 'start\\n' >> calls
+  if [[ -f hold ]]; then
+    printf 'ready\\n'
+    read -r
+  fi
+else
+  printf '%s\\n' "reset $*" >> calls
+  if [[ -f fail-reset ]]; then
+    exit 23
+  fi
 fi
 `,
     { mode: EXECUTABLE },
@@ -74,10 +81,6 @@ fi
 printf '%s\\n' "$1" >> calls
 if [[ "$1" == build && -f fail-build ]]; then
   exit 17
-fi
-if [[ "$1" == start && "$3" == ${PORT} ]]; then
-  printf 'ready\\n'
-  read -r
 fi
 `,
     { mode: EXECUTABLE },
@@ -98,13 +101,15 @@ function calls(): string[] {
 }
 
 function launch(...args: string[]): ReturnType<typeof execFileAsync> {
-  return execFileAsync("bash", [SCRIPT, "31001", ...args], shellOptions());
+  return execFileAsync("bash", [SCRIPT, ...args], shellOptions());
 }
 
 test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
   "protects an active run and allows a later audit after %s",
   async (signal): Promise<void> => {
-    const first = spawn("bash", [SCRIPT, PORT], {
+    const hold = join(checkout, "hold");
+    writeFileSync(hold, "");
+    const first = spawn("bash", [SCRIPT], {
       ...shellOptions(),
       stdio: "pipe",
     });
@@ -131,6 +136,7 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
       first.kill(signal);
       await expect(exited).resolves.toEqual([null, signal]);
 
+      rmSync(hold);
       await launch("--audit");
       expect(calls()).toEqual([...ONE_LAUNCH, ...ONE_LAUNCH].sort());
     } finally {

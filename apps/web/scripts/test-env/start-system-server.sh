@@ -39,11 +39,11 @@ trap 'wait "$reset"' EXIT
 # Only an audit build of the clean, current checkout can be reused. A
 # normal system run rebuilds and invalidates the audit's record.
 stamp=.next/audit-commit
-if [[ "${2:-}" == --audit ]]; then
+if [[ "${1:-}" == --audit ]]; then
   commit="$(git rev-parse HEAD)" || exit 1
   clean="$(git status --porcelain)" || exit 1
 fi
-if [[ "${2:-}" == --audit && -z "$clean" && -s .next/BUILD_ID &&
+if [[ "${1:-}" == --audit && -z "$clean" && -s .next/BUILD_ID &&
       -f "$stamp" && "$(cat "$stamp")" == "$commit" ]]; then
   printf 'Using the audit build of %s\n' "$commit" >&2
 else
@@ -54,11 +54,11 @@ else
   # On stderr, which Playwright's list reporter and, on CI,
   # playwright-server-output.ts print (scripts/test.sh prints TIME lines).
   printf 'TIME: built the site in %ss\n' "$((SECONDS - started))" >&2
-  if [[ "${2:-}" == --audit && -z "$clean" &&
+  if [[ "${1:-}" == --audit && -z "$clean" &&
         "$(git rev-parse HEAD)" == "$commit" && -z "$(git status --porcelain)" ]]; then
     printf '%s\n' "$commit" > "$stamp" || exit 1
   fi
 fi
 trap - EXIT
 run "$system" wait "$reset"
-exec next start --port "$1"
+NODE_ENV=production exec node scripts/test-env/serve-system.ts
