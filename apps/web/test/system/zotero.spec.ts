@@ -59,6 +59,10 @@ test.describe("use_case_create_zotero_collection_list", () => {
       name: QUEST_OVERVIEW_COPY.newList.titleOf("zotero-collection"),
     });
 
+    const connect = setup.getByRole("button", {
+      name: ZOTERO_COPY.setup.connect,
+    });
+
     await test.step("declining in Zotero returns to the New list dialog to try again", async () => {
       await open(page, `/quests/${quest.id}`);
       await click(
@@ -75,10 +79,7 @@ test.describe("use_case_create_zotero_collection_list", () => {
       await click(
         kinds.getByRole("button", { name: QUEST_OVERVIEW_COPY.newList.next }),
       );
-      await click(
-        setup.getByRole("button", { name: ZOTERO_COPY.setup.connect }),
-        { state: "pending" },
-      );
+      await click(connect, { state: "pending" });
       await click(page.getByRole("button", { name: "Deny" }), {
         state: "server",
       });
@@ -88,9 +89,7 @@ test.describe("use_case_create_zotero_collection_list", () => {
     });
 
     await test.step("approving in Zotero shows the account's collections", async () => {
-      await click(
-        page.getByRole("button", { name: ZOTERO_COPY.setup.connect }),
-      );
+      await click(connect, { state: "pending" });
       await fill(page.getByLabel("Username"), username, { state: "server" });
       await click(page.getByRole("button", { name: "Accept" }), {
         state: "server",
