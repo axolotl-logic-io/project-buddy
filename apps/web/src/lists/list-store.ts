@@ -25,7 +25,6 @@ import {
   type ListId,
   type ListSettings,
   type ListType,
-  STARTING_LISTS,
 } from "./list.ts";
 import { LIST_ITEM_COLUMNS } from "./quest-today.ts";
 import { retype } from "./retype.ts";
@@ -48,9 +47,14 @@ function toList(row: typeof lists.$inferSelect): List {
   };
 }
 
-async function seedLists(tx: Transaction, questId: QuestId): Promise<void> {
+// Gives a new quest the starting lists, in their order.
+async function seedLists(
+  tx: Transaction,
+  questId: QuestId,
+  starting: readonly ListSettings[],
+): Promise<void> {
   await tx.insert(lists).values(
-    STARTING_LISTS.map((settings, position) => ({
+    starting.map((settings, position) => ({
       ...settings,
       questId,
       position,

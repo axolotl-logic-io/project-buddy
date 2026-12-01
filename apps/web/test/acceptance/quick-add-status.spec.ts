@@ -5,7 +5,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import type { QuestId } from "@/ids.ts";
-import { saveList } from "@/lists/list-store.ts";
 import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
@@ -120,7 +119,6 @@ test.describe("use_case_quick_add", () => {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const lifeId = await lifeOf(account);
-    await saveList(account.id, lifeId, { name: "Dates", type: "date" });
     const dialog = await openQuickAdd(page, account, lifeId);
     await dialog
       .getByRole("combobox", { name: QUICK_ADD_COPY.listLabel })
