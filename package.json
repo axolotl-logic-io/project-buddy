@@ -13,6 +13,7 @@
     "@esbuild-kit/core-utils": {
       "esbuild": "^0.25.12"
     },
+    "cross-spawn": "8.0.0",
     "vercel": {
       "@vercel/cli-config": "0.4.0",
       "@vercel/nft": "1.11.5",
