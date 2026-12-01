@@ -4,6 +4,7 @@ import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
+import { open } from "../support/stable/playwright.ts";
 import { signInByLink } from "./sign-in-pages.ts";
 
 test("use_case_visit_signed_out", { tag: "@navigation-context" }, async ({
@@ -11,7 +12,7 @@ test("use_case_visit_signed_out", { tag: "@navigation-context" }, async ({
   request,
 }) => {
   await test.step("a page shows the sign-in page instead", async () => {
-    await page.goto("/");
+    await open(page, "/", { destinationUrl: "/login" });
 
     await expect(page).toHaveURL("/login");
     await expect(
@@ -20,7 +21,7 @@ test("use_case_visit_signed_out", { tag: "@navigation-context" }, async ({
   });
 
   await test.step("so does an address that doesn't exist", async () => {
-    await page.goto("/no-such-page");
+    await open(page, "/no-such-page", { destinationUrl: "/login" });
 
     await expect(page).toHaveURL("/login");
   });
@@ -44,7 +45,7 @@ test("use_case_return_signed_in", { tag: "@navigation-context" }, async ({
 
   await test.step("a bookmarked quest opens without signing in again", async () => {
     const later = await context.newPage();
-    const response = await later.goto(`/quests/${quest.id}`);
+    const response = await open(later, `/quests/${quest.id}`);
     const html = await response?.text();
     expect(html).toBeDefined();
     const shell = await later.evaluate((documentHtml) => {

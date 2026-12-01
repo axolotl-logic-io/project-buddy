@@ -7,6 +7,10 @@
   // Biome 2.5 matches plugin globs against the full file path.
   "plugins": [
     {
+      "path": "./lint/stable-playwright.grit",
+      "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
+    },
+    {
       "path": "./lint/server-route.grit",
       "includes": [
         "**/apps/web/src/app/**/page.tsx",
@@ -484,6 +488,7 @@
       "includes": [
         "test/component-integration/ci-config.test.ts",
         "test/component-integration/ci-migration-upgrade.test.ts",
+        "test/component-integration/stable-playwright-lint.test.ts",
         "test/component-integration/drizzle/*.test.ts",
         "test/component-integration/lint/route-loading.test.ts",
         "test/component-integration/scripts/development/*.test.ts",

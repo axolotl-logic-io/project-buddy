@@ -6,7 +6,7 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "./page-helpers.ts";
+import { boxOf, check, click } from "../support/stable/playwright.ts";
 
 const RITE = "Garden rite";
 const RITE_CHOICE = new RegExp(`^${RITE}`, "u");
@@ -20,18 +20,12 @@ const VIEWPORTS = {
 
 // Where a box ends, below the page's top.
 async function endOf(box: Locator): Promise<number> {
-  const bounds = await box.boundingBox();
-  if (bounds === null) {
-    throw new Error("The box isn't on the page");
-  }
+  const bounds = await boxOf(box);
   return bounds.y + bounds.height;
 }
 
 async function topOf(box: Locator): Promise<number> {
-  const bounds = await box.boundingBox();
-  if (bounds === null) {
-    throw new Error("The box isn't on the page");
-  }
+  const bounds = await boxOf(box);
   return bounds.y;
 }
 
@@ -48,16 +42,18 @@ test.describe("use_case_perform_rite", () => {
       const candle = page.getByRole("button", {
         name: QUEST_OVERVIEW_COPY.performRiteOn("Tasks"),
       });
-      await waitForHydrated(candle);
-      await candle.click();
+      await click(candle);
       const dialog = page.getByRole("dialog", {
         name: QUEST_OVERVIEW_COPY.performRite,
       });
-      await dialog.getByRole("radio", { name: RITE_CHOICE }).check();
+      await check(dialog.getByRole("radio", { name: RITE_CHOICE }));
 
-      await dialog
-        .getByRole("button", { name: PERFORMANCE_COPY.start, exact: true })
-        .click();
+      await click(
+        dialog.getByRole("button", {
+          name: PERFORMANCE_COPY.start,
+          exact: true,
+        }),
+      );
 
       const performance = page.getByRole("region", { name: RITE, exact: true });
       await expect(
