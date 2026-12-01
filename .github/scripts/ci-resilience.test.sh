@@ -118,7 +118,8 @@ grep -qF 'Retrying once.' cold.log || fail "a failed apt install should log one 
 [ "$(wc -l < apt-attempts)" -eq 2 ] || fail "retry the apt install once"
 bash "$here/playwright-system-packages.sh" > warm.log
 [ "$(wc -l < apt-attempts)" -eq 2 ] || fail "a hit should never run install-deps"
-grep -qxF -- '--no-download' apt-args || fail "restore packages offline"
+grep -qxF 'Dir::Etc::sourcelist=/dev/null' apt-args || fail "disable the remote package list"
+grep -qxF 'Dir::Etc::sourceparts=-' apt-args || fail "disable remote package sources"
 grep -qxF "$RUNNER_TEMP/playwright-debs/browser-package.deb" apt-args || fail "install the cached archive"
 grep -qF 'Installed Playwright system packages from cache (1 archives).' warm.log || fail "log the offline install"
 

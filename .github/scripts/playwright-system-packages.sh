@@ -6,7 +6,10 @@ cache="${RUNNER_TEMP:?}/playwright-debs"
 if [[ -f "$cache/complete" ]]; then
   packages=("$cache"/*.deb)
   if (( ${#packages[@]} )); then
-    sudo apt-get install -y --no-download --no-install-recommends "${packages[@]}"
+    # Apt acquires local deb files through the same mechanism as downloads.
+    # Disable the remote sources while allowing it to acquire these files.
+    sudo apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- \
+      install -y --no-install-recommends "${packages[@]}"
   fi
   echo "Installed Playwright system packages from cache (${#packages[@]} archives)."
   exit 0
