@@ -68,6 +68,25 @@ function readRite(
   return readOwnRite(user, id, includeForgotten);
 }
 
+// The request gate checks whether an address can open a rite page. Own
+// rites, including forgotten ones, only have a page for their owner.
+async function riteExists(user: UserId, id: string): Promise<boolean> {
+  if (BUILT_IN_RITES.some((rite) => rite.id === id)) {
+    return true;
+  }
+  const ownId = OWN_RITE_ID.safeParse(id);
+  if (!ownId.success) {
+    return false;
+  }
+  return await withAppErrors("riteExists", async () => {
+    const [row] = await getDb()
+      .select({ id: rites.id })
+      .from(rites)
+      .where(and(eq(rites.id, ownId.data), riteOwnedBy(user)));
+    return row !== undefined;
+  });
+}
+
 async function readOwnRite(
   user: UserId,
   id: string,
@@ -156,4 +175,11 @@ async function changeRiteAvailability(
   return changed;
 }
 
-export { changeRiteAvailability, listRites, OWN_RITE_ID, readRite, saveRite };
+export {
+  changeRiteAvailability,
+  listRites,
+  OWN_RITE_ID,
+  readRite,
+  riteExists,
+  saveRite,
+};

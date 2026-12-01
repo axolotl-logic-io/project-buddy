@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { isSystemTestBuild } from "./src/env.ts";
 
 const NEXT_CACHE_WRAPPER =
@@ -13,6 +12,10 @@ const nextConfig: NextConfig = {
   // whenever it detects an AI coding agent. The agent rules live in the root
   // AGENTS.md instead.
   agentRules: false,
+  // Keep the incoming RSC header so the request gate can distinguish a
+  // client navigation from a document request. Keeping the original bind
+  // address also lets complete-page rewrites stay on the development origin.
+  skipProxyUrlNormalize: true,
   experimental: {
     // Two root layouts, for streamed and complete pages, leave no single
     // layout for an unmatched address: global-not-found.tsx renders it.
@@ -51,12 +54,4 @@ if (isSystemTestBuild()) {
   };
 }
 
-export default function config(phase: string): NextConfig {
-  if (phase === PHASE_DEVELOPMENT_SERVER) {
-    // Keep the bind address in request.url and in complete page rewrites.
-    // Next's normalization changes loopback IPs to localhost, which the
-    // router then treats as a different origin and proxies through middleware.
-    return { ...nextConfig, skipProxyUrlNormalize: true };
-  }
-  return nextConfig;
-}
+export default nextConfig;
