@@ -11,6 +11,19 @@ cat > "$work/bin/vercel" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$@" > "$FAKE_DIR/vercel.log"
+echo deploy >> "$FAKE_DIR/deploys"
+case "${FAKE_DEPLOY_FAILURE:-}" in
+  transient)
+    if [ "$(wc -l < "$FAKE_DIR/deploys")" -eq 1 ]; then
+      echo "Error: fetch failed" >&2
+      exit 9
+    fi
+    ;;
+  network)
+    echo "Error: Reached the max retries per request limit (20)" >&2
+    exit 9
+    ;;
+esac
 printf '%s\n' "$FAKE_DEPLOY"
 exit "${FAKE_DEPLOY_EXIT:-0}"
 FAKE
@@ -96,7 +109,7 @@ export BUILD=success CLOSE=success PROMOTE=cancelled MIGRATE=skipped
 export VERIFY=skipped SMOKE=skipped REOPEN=skipped
 
 run() {
-  rm -f "$GITHUB_OUTPUT" "$work/events" "$work/gh.log" "$work/issue.md"
+  rm -f "$GITHUB_OUTPUT" "$work/events" "$work/gh.log" "$work/issue.md" "$work/deploys"
   code=0
   "$@" > "$work/out" 2> "$work/err" || code=$?
 }
@@ -129,8 +142,19 @@ if grep -qxF -- '--prod' "$work/vercel.log"; then fail "preview must use the pre
 grep -qxF 'githubCommitRef=integration' "$work/vercel.log" || fail "tag the build with integration"
 [ "$(cat "$GITHUB_OUTPUT")" = 'url=new.example.test' ] || fail "publish the preview URL"
 
+run env FAKE_DEPLOY="$preview_deploy" FAKE_DEPLOY_FAILURE=transient bash "$here/vercel-build.sh" preview
+[ "$code" -eq 0 ] || fail "recover from one deploy network failure"
+[ "$(wc -l < "$work/deploys")" -eq 2 ] || fail "deploy twice after one network failure"
+grep -qF 'Retrying once.' "$work/out" || fail "log the deploy retry"
+[ "$(cat "$GITHUB_OUTPUT")" = 'url=new.example.test' ] || fail "publish the retry candidate"
+
+run env FAKE_DEPLOY="$preview_deploy" FAKE_DEPLOY_FAILURE=network bash "$here/vercel-build.sh" production
+[ "$code" -eq 9 ] || fail "keep the second network failure status"
+[ "$(wc -l < "$work/deploys")" -eq 2 ] || fail "stop after one deploy retry"
+
 run env FAKE_DEPLOY="$preview_deploy" FAKE_DEPLOY_EXIT=9 bash "$here/vercel-build.sh" preview
 [ "$code" -eq 9 ] || fail "keep the CLI failure status"
+[ "$(wc -l < "$work/deploys")" -eq 1 ] || fail "do not retry a failed deployment with a URL"
 [ "$(cat "$GITHUB_OUTPUT")" = 'url=new.example.test' ] || fail "publish the URL of a failed deploy"
 [ ! -e "$work/events" ] || fail "skip the deployment lookup when the CLI fails"
 

@@ -51,6 +51,11 @@ function playwrightRunId(): string {
   return id;
 }
 
+function isBrowserStressRun(): boolean {
+  const { PB_PLAYWRIGHT_ALL_WEBKIT_TESTS } = process.env;
+  return PB_PLAYWRIGHT_ALL_WEBKIT_TESTS === "1";
+}
+
 // Playwright receives the address from the listening server after loading
 // its config. Only the workers, which reload it, need the address.
 function playwrightSiteOrigin(): string | undefined {
@@ -77,6 +82,7 @@ export type { Suite };
 export {
   applySuiteEnvironment,
   checkSuiteEnvironment,
+  isBrowserStressRun,
   playwrightRunId,
   playwrightSiteOrigin,
   suiteEnvironment,

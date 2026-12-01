@@ -1,10 +1,11 @@
 # Dependency security overrides
 
-Run `mise run lint:dependencies` to audit the workspace lockfile. `mise run
-lint` also runs this audit. It includes development tools because the Vercel
-CLI runs the preview and production builds. The audit requires zero
-vulnerabilities at every severity. GitHub Dependency Review separately checks
-dependencies introduced by a pull request.
+Run `mise run audit:dependencies` to audit the workspace lockfile locally.
+The audit includes development tools because the Vercel CLI runs preview and
+production builds. The **Dependency audit** workflow runs daily and on lockfile
+changes pushed to `integration` or `main`. It opens or updates an issue for
+findings at any severity. GitHub Dependency Review checks dependencies
+introduced by a pull request.
 
 ## Vercel CLI
 
