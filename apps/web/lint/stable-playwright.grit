@@ -35,10 +35,7 @@ or {
     `$_.check($...)`,
     `$_.selectOption($...)`,
     `$receiver.press($key, $...)` where {
-      not and {
-        $receiver <: `$_.keyboard`,
-        $key <: `"Tab"`
-      }
+      not and { $receiver <: `$_.keyboard`, $key <: `"Tab"` }
     },
     `$_.tap($...)`,
     `$_.focus($...)`,

@@ -195,9 +195,9 @@ async function measureVisibility(
   const sampleInterval = 2;
   await expect
     .poll(
-      (): boolean | Promise<boolean> => {
+      (): Promise<boolean> => {
         if (url !== undefined && !url.test(target.page().url())) {
-          return false;
+          return Promise.resolve(false);
         }
         if (expected === "hidden") {
           return target.isHidden();

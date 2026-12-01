@@ -77,8 +77,11 @@ test.describe("use_case_create_zotero_collection_list", () => {
       );
       await click(
         setup.getByRole("button", { name: ZOTERO_COPY.setup.connect }),
+        { state: "pending" },
       );
-      await click(page.getByRole("button", { name: "Deny" }));
+      await click(page.getByRole("button", { name: "Deny" }), {
+        state: "server",
+      });
       await expect(
         setup.getByText(ZOTERO_COPY.setup.connectFailed),
       ).toBeVisible();
@@ -88,8 +91,10 @@ test.describe("use_case_create_zotero_collection_list", () => {
       await click(
         page.getByRole("button", { name: ZOTERO_COPY.setup.connect }),
       );
-      await fill(page.getByLabel("Username"), username);
-      await click(page.getByRole("button", { name: "Accept" }));
+      await fill(page.getByLabel("Username"), username, { state: "server" });
+      await click(page.getByRole("button", { name: "Accept" }), {
+        state: "server",
+      });
       await expect(
         setup.getByText(ZOTERO_COPY.setup.connectedNow),
       ).toBeAttached();
