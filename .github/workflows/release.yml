@@ -38,7 +38,7 @@ jobs:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       VERCEL_RELEASE_CONFIG_ID: ${{ vars.VERCEL_RELEASE_CONFIG_ID }}
-      PRODUCTION_HOST: project-buddy-rust.vercel.app
+      PRODUCTION_HOST: buddy.axolotl-logic.io
     defaults:
       run:
         # The site's folder, which holds vercel.json, .vercelignore and the

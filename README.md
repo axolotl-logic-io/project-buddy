@@ -1,6 +1,6 @@
 # Project Buddy
 
-Project Buddy is a web app that turns doing tasks and brainstorming into an adventure.
+Project Buddy is a web app that turns doing tasks and brainstorming into an adventure. Production runs at <https://buddy.axolotl-logic.io>.
 
 [Glossary](docs/GLOSSARY.md)
 
