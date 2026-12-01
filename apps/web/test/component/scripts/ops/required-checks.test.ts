@@ -111,6 +111,23 @@ test("a job that the test gate doesn't need is named", () => {
   ]);
 });
 
+test("an advisory job is neither required nor needed by the test gate", () => {
+  const ci = `${CI}  test-quarantined:
+    continue-on-error: true
+    runs-on: ubuntu-latest
+`;
+  expect(requiredCheckProblems({ ci, preview: PREVIEW }, complete())).toEqual(
+    [],
+  );
+  const branches = complete();
+  branches.set(
+    "integration",
+    protection(["lint", "test-fast", "test", "test-quarantined"]),
+  );
+  const [problem] = requiredCheckProblems({ ci, preview: PREVIEW }, branches);
+  expect(problem).toContain("requires `test-quarantined` (app 15368)");
+});
+
 test("admins who can bypass main are a problem", () => {
   const branches = complete();
   branches.set(
