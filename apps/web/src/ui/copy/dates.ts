@@ -127,7 +127,7 @@ const DATES_COPY = {
     // The date's day for screen readers, before when it is.
     day: (name: string): string => `${name}, `,
     empty:
-      "Nothing coming up. To see dates here, choose New list in an Active quest, make a Dates list and add dates to it.",
+      "Nothing coming up. To see dates here, add them to Life's Dates list, or to a Dates list in another Active quest.",
   },
 } as const;
 

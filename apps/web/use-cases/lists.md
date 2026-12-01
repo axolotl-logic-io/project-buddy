@@ -1,6 +1,6 @@
 # Lists
 
-The conventions for these cases are in [the index](README.md#conventions). A list is a named, ordered collection of list items in a quest. Each list has one type, plain, task or quick note, and every list item in it has that type. The type names the list's items on screen: items, tasks or notes. Every new quest, Life included, has a Tasks list, a task list, and an Ideas list, a plain list.
+The conventions for these cases are in [the index](README.md#conventions). A list is a named, ordered collection of list items in a quest. Each list has one type, plain, task or quick note, and every list item in it has that type. The type names the list's items on screen: items, tasks or notes. Every new quest has a Tasks list, a task list, and an Ideas list, a plain list. Life has a Dates list after them too.
 
 ## use_case_quest_lists
 

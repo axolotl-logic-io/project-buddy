@@ -85,7 +85,7 @@ async function checkOff(
 }
 
 describe("use_case_life", () => {
-  test("each user gets one Life, with a Tasks and an Ideas list, however often it is asked for", async () => {
+  test("each user gets one Life, with its Tasks, Ideas and Dates lists, however often it is asked for", async () => {
     const user = await testUser();
 
     await Promise.all([ensureLife(user.id), ensureLife(user.id)]);
@@ -107,6 +107,7 @@ describe("use_case_life", () => {
     ).toEqual([
       { name: "Tasks", type: "task" },
       { name: "Ideas", type: "plain" },
+      { name: "Dates", type: "date" },
     ]);
   });
 
