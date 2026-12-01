@@ -23,6 +23,7 @@ import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { timerPreferences } from "../support/parts/timer-preferences/playwright.ts";
+import { scanAccessibility } from "../support/playwright/accessibility-scan.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import {
@@ -33,7 +34,6 @@ import {
   settled,
   whenHydrated,
 } from "../support/stable/playwright.ts";
-import { scanAccessibility } from "./accessibility-scan.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
 
 // The Activity Log's table of today, by its heading.

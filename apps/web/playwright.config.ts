@@ -122,7 +122,11 @@ function testWebServers(
 
 export default defineConfig({
   testDir: "./test",
-  testMatch: ["system/**/*.spec.ts", "acceptance/**/*.spec.ts"],
+  testMatch: [
+    "system/**/*.spec.ts",
+    "acceptance/**/*.spec.ts",
+    "component-integration/stable/playwright.spec.ts",
+  ],
   outputDir: `${runDirectory}/results`,
   fullyParallel: true,
   forbidOnly: run.forbidOnly,

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { click, waitForCondition } from "../support/stable/playwright.ts";
-import { scanAccessibility } from "./accessibility-scan.ts";
+import { scanAccessibility } from "../../support/playwright/accessibility-scan.ts";
+import { click, waitForCondition } from "../../support/stable/playwright.ts";
 
 test.describe("Stable Playwright reads @webkit", () => {
   test("an ordinary action works when the title is empty", async ({ page }) => {

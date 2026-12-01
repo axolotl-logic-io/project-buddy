@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import axeCore, { type RunOptions } from "axe-core";
-import { type PageReadiness, settled } from "../support/stable/playwright.ts";
+import { type PageReadiness, settled } from "../stable/playwright.ts";
 
 const AXE_TAGS = [
   "wcag2a",

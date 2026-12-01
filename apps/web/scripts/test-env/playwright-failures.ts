@@ -69,16 +69,20 @@ function* quarantinedResults(suite: Suite): Generator<QuarantinedResult> {
 function* collectCaseEvidence(suite: Suite): Generator<UseCaseEvidence> {
   for (const testCase of suite.allTests()) {
     const { file, line } = testCase.location;
-    yield {
-      titles: titlesOf(testCase),
-      at: `${relative(process.cwd(), file)}:${line}`,
-      skippedAsQuarantined:
-        testCase.outcome() === "skipped" &&
-        testCase.tags.includes(PLAYWRIGHT_QUARANTINE_TAG),
-      passed:
-        testCase.expectedStatus === "passed" &&
-        testCase.results.some(({ status }) => status === "passed"),
-    };
+    const testFile = relative(process.cwd(), file);
+    // Playwright also runs component integration tests of its helpers.
+    if (laneOf(testFile) === "system") {
+      yield {
+        titles: titlesOf(testCase),
+        at: `${testFile}:${line}`,
+        skippedAsQuarantined:
+          testCase.outcome() === "skipped" &&
+          testCase.tags.includes(PLAYWRIGHT_QUARANTINE_TAG),
+        passed:
+          testCase.expectedStatus === "passed" &&
+          testCase.results.some(({ status }) => status === "passed"),
+      };
+    }
   }
 }
 
