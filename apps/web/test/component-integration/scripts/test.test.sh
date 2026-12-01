@@ -76,12 +76,19 @@ not_contains "$work/output" 'RERUN:'
 [[ "$(grep -c '^mise run //apps/web:test:browser' "$work/output")" -eq 1 ]] ||
   die 'A reporter rerun line must replace the task rerun'
 
-# A failed browser install blocks the browser and system tests.
+# The browser install comes before every lane.
+[[ "$(head -n 1 "$CALLS")" == 'run --skip-deps //apps/web:browsers:install' ]] ||
+  die 'The browser install must come first'
+
+# A failed browser install blocks the tests that use the browsers.
 if test_run 'browsers:install'; then die 'A failed install must fail the run'; fi
 contains "$work/output" 'FAIL browsers:install'
+contains "$work/output" 'BLOCKED test:repository'
 contains "$work/output" 'BLOCKED test:browser and test:system'
+not_contains "$CALLS" '//apps/web:test:repository'
 not_contains "$CALLS" '//apps/web:test:browser'
 not_contains "$CALLS" '//apps/web:test:system'
+contains "$work/output" 'PASS test:scripts'
 contains "$work/output" 'PASS test:server'
 
 echo 'PASS: the test run'

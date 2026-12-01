@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # `mise run //apps/web:test`: every test of the site. Each stage is one of the
-# site's test tasks, so its rerun command is its own task. The stages run in
-# three parallel lanes: the fast checks, the server tests, and the browser
-# install followed by the browser and system tests in order. Every stage
-# runs to completion; each one's output is kept together, and the failed
-# stages' output and rerun commands are printed after the lanes finish.
+# site's test tasks, so its rerun command is its own task. The browser
+# install comes first, since the repository, browser and system tests need
+# it. Then the stages run in three parallel lanes: the fast checks, the
+# server tests, and the browser and system tests in order. Every stage runs
+# to completion; each one's output is kept together, and the failed stages'
+# output and rerun commands are printed after the lanes finish.
 set -uo pipefail
 
 logs="$(mktemp -d)" || exit 1
@@ -51,13 +52,18 @@ fast() {
   local result=0
   stage test:doctor || result=1
   stage test:scripts || result=1
-  stage test:repository || result=1
+  if (( browsers_installed )); then
+    stage test:repository || result=1
+  else
+    printf 'BLOCKED test:repository (browser installation failed)\n'
+    result=1
+  fi
   return "$result"
 }
 
 browsers() {
   local result=0
-  if ! stage browsers:install; then
+  if (( ! browsers_installed )); then
     printf 'BLOCKED test:browser and test:system (browser installation failed)\n'
     return 1
   fi
@@ -69,6 +75,11 @@ browsers() {
 }
 
 result=0
+browsers_installed=1
+if ! stage browsers:install; then
+  browsers_installed=0
+  result=1
+fi
 fast &
 fast_pid=$!
 stage test:server &

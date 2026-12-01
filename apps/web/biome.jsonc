@@ -45,7 +45,8 @@
         "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/release/migrate.server.test.ts",
-        "test/component-integration/scripts/test-env/start-system-server.test.ts"
+        "test/component-integration/scripts/test-env/start-system-server.test.ts",
+        "test/support/next-project/next-project-test-kit.ts"
       ],
       "linter": {
         "rules": {
@@ -421,11 +422,13 @@
       }
     },
 
-    // The Next cache loader, test reporters and global setup use the
-    // default export their runners load.
+    // The dependency loaders, the fixture Next app's layout and page, test
+    // reporters and global setup use the default export their runners load.
     {
       "includes": [
         "scripts/dependencies/patch-next-cache.mts",
+        "scripts/dependencies/patch-react-dom.mts",
+        "test/component-integration/scripts/dependencies/fixtures/activity-*.tsx",
         "scripts/test-env/*-failures.ts",
         "scripts/test-env/playwright-durations.ts",
         "scripts/test-env/playwright-server-output.ts",
@@ -459,7 +462,7 @@
     },
 
     // The ops query and release commands get test settings through the
-    // environment of their child processes, as do the Next cache fixture and
+    // environment of their child processes, as do the fixture Next apps and
     // the development server's.
     {
       "includes": [
@@ -467,7 +470,8 @@
         "test/component-integration/scripts/db/migration-upgrade.spec.ts",
         "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
         "test/component-integration/scripts/ops/query.server.test.ts",
-        "test/component-integration/scripts/release/migrate.server.test.ts"
+        "test/component-integration/scripts/release/migrate.server.test.ts",
+        "test/support/next-project/next-project-test-kit.ts"
       ],
       "linter": {
         "rules": {

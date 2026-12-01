@@ -67,6 +67,7 @@ run = [
 
 [tasks."test:repository"]
 description = "The repository guards and the in-process Vite checks"
+depends = ["browsers:install"]
 run = "vitest run --project repository --project vite-integration --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
 
 [tasks."test:browser"]

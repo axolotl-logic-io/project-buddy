@@ -1,0 +1,16 @@
+--- cjs/react-dom-client.production.js
++++ cjs/react-dom-client.production.js
+@@ -15604,7 +15604,11 @@
+     if (nextNode && 8 === nextNode.nodeType)
+-      if (((node = nextNode.data), "/$" === node))
++      if (((node = nextNode.data), "/$" === node || "/&" === node))
+         if (0 === suspenseInstance) break;
+         else suspenseInstance--;
+       else
+-        ("$" !== node && "$?" !== node && "$~" !== node && "$!" !== node) ||
++        ("$" !== node &&
++          "$?" !== node &&
++          "$~" !== node &&
++          "$!" !== node &&
++          "&" !== node) ||
+           suspenseInstance++;

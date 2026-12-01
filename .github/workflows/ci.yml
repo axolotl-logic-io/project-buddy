@@ -87,7 +87,10 @@ jobs:
       - run: mise run //apps/instruction-counter:test
       - run: mise run //apps/web:test:doctor
       - run: mise run //apps/web:test:scripts
-      - run: mise run //apps/web:test:repository
+      # The React DOM patch's check hides an Activity in Chromium.
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: mise run --skip-deps //apps/web:test:repository
         env:
           PB_USE_CASE_LANE: repository
           PB_USE_CASE_EVIDENCE_DIR: ${{ runner.temp }}/use-case-evidence-repository

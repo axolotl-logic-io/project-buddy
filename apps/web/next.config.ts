@@ -4,6 +4,9 @@ import { isSystemTestBuild } from "./src/env.ts";
 
 const NEXT_CACHE_WRAPPER =
   /next\/dist\/(?:esm\/)?server\/use-cache\/use-cache-wrapper\.js$/u;
+// The browser builds of the React DOM that Next bundles, of either channel.
+const NEXT_REACT_DOM_CLIENT =
+  /next\/dist\/compiled\/react-dom(?:-experimental)?\/cjs\/react-dom-(?:client|profiling)\.(?:development|production|profiling)\.js$/u;
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -29,6 +32,12 @@ const nextConfig: NextConfig = {
           all: ["foreign", { path: NEXT_CACHE_WRAPPER }],
         },
         loaders: ["./scripts/dependencies/patch-next-cache.mts"],
+      },
+      "react-dom-*.js": {
+        condition: {
+          all: ["foreign", { path: NEXT_REACT_DOM_CLIENT }],
+        },
+        loaders: ["./scripts/dependencies/patch-react-dom.mts"],
       },
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

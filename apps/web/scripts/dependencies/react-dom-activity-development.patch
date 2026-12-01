@@ -1,0 +1,19 @@
+--- cjs/react-dom-client.development.js
++++ cjs/react-dom-client.development.js
+@@ -24064,10 +24064,14 @@
+         if (nextNode && 8 === nextNode.nodeType)
+-          if (((node = nextNode.data), node === SUSPENSE_END_DATA))
++          if (
++            ((node = nextNode.data),
++            node === SUSPENSE_END_DATA || node === ACTIVITY_END_DATA)
++          )
+             if (0 === suspenseInstance) break;
+             else suspenseInstance--;
+           else
+             (node !== SUSPENSE_START_DATA &&
+               node !== SUSPENSE_PENDING_START_DATA &&
+               node !== SUSPENSE_QUEUED_START_DATA &&
+-              node !== SUSPENSE_FALLBACK_START_DATA) ||
++              node !== SUSPENSE_FALLBACK_START_DATA &&
++              node !== ACTIVITY_START_DATA) ||
+               suspenseInstance++;
