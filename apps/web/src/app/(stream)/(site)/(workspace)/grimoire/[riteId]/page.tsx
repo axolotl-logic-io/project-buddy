@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import type { JSX, ReactNode } from "react";
 import { requireUser } from "@/auth/current-user.ts";
 import { CopyWithTime } from "@/components/copy-with-time.tsx";
@@ -12,10 +11,12 @@ import {
 } from "@/components/rite-text.tsx";
 import { TIME_SLOT } from "@/components/time-format.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { PageNotFound } from "@/components/ui/page-not-found.tsx";
 import type { Rite } from "@/rites/rite.ts";
 import { changeRiteAction, copyRiteAction } from "@/rites/rite-actions.ts";
 import { readRite } from "@/rites/rite-store.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
+import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 
 function endingOf(rite: Rite): "loop" | "conclude" {
   if (rite.loop) {
@@ -162,7 +163,7 @@ async function RitePage({
   }
   const rite = await readRite(user.id, riteId, true);
   if (rite === undefined) {
-    notFound();
+    return <PageNotFound message={PROBLEMS_COPY.pageNotFound} />;
   }
   let body = <ReadOnlyRite rite={rite} />;
   if (rite.source === "own" && rite.forgottenAt === undefined) {
