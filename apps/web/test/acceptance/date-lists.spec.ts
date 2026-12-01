@@ -17,7 +17,7 @@ import {
   readListItemsNow,
   writeListContents,
 } from "@/lists/list-item-store.ts";
-import { type List, saveList } from "@/lists/list-store.ts";
+import { type List, readLists, saveList } from "@/lists/list-store.ts";
 import { startPerformance } from "@/performances/performance-store.ts";
 import { readLife } from "@/quests/quest-index-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
@@ -619,9 +619,12 @@ test.describe("use_case_home_dates", () => {
     if (life === undefined) {
       throw new Error("The account has no Life");
     }
-    const lifeDates = saved(
-      await saveList(account.id, life.id, { name: "Dates", type: "date" }),
+    const lifeDates = (await readLists(account.id, life.id)).find(
+      ({ type }) => type === "date",
     );
+    if (lifeDates === undefined) {
+      throw new Error("Life has no Dates list");
+    }
     await addDates({ ...setup, questId: life.id }, lifeDates.id, [
       ["Mom's birthday", BIRTHDAY],
     ]);

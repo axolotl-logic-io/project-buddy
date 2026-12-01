@@ -31,9 +31,18 @@ const LIST_SETTINGS = z.object({
 
 type ListSettings = z.infer<typeof LIST_SETTINGS>;
 
-const STARTING_LISTS: readonly ListSettings[] = [
+// The lists a new quest starts with, in order.
+const QUEST_STARTING_LISTS: readonly ListSettings[] = [
   { name: "Tasks", type: "task" },
   { name: "Ideas", type: "plain" },
+];
+
+// The lists a new Life starts with, in order. Kept apart from a new
+// quest's, so that changing one leaves the other alone.
+const LIFE_STARTING_LISTS: readonly ListSettings[] = [
+  { name: "Tasks", type: "task" },
+  { name: "Ideas", type: "plain" },
+  { name: "Dates", type: "date" },
 ];
 
 function listItemLimit(
@@ -60,11 +69,12 @@ function listItemText(type: ListType): z.ZodType<string> {
 export type { ItemListType, ListId, ListSettings, ListType };
 export {
   ITEM_LIST_TYPE,
+  LIFE_STARTING_LISTS,
   LIST_ID,
   LIST_SETTINGS,
   LIST_TYPE,
   LIST_WORD,
   listItemLimit,
   listItemText,
-  STARTING_LISTS,
+  QUEST_STARTING_LISTS,
 };
