@@ -1,29 +1,13 @@
-// "use_case_open_missing_page" in use-cases/when-things-go-wrong.md, where it
-// needs the server: a page for something that doesn't exist, or a garbled
-// link, ends in Next's notFound(), which shows src/app/(stream)/(site)/not-found.tsx. Next
-// shows the same page for an address the site has no route for; the page's
-// link back to the user's quests is not-found.test.tsx's. A missing quest's
-// page says so itself, without notFound().
+// "use_case_open_missing_page" in use-cases/performances.md: opening a
+// missing quest leaves the user's quests intact. The built site's missing
+// rite response is covered in test/system/when-things-go-wrong.spec.ts.
 
 import { expect, test } from "vitest";
-import RitePage from "@/app/(stream)/(site)/(workspace)/grimoire/[riteId]/page.tsx";
 import { listQuests } from "@/quests/store.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { expectQuestNotFound } from "../quests/missing-quest-test-kit.tsx";
-import { expectNotFound } from "../test-database/navigation-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
-
-// A page's props for the route parameters params, with no query.
-function pageProps<Params>(params: Params): {
-  params: Promise<Params>;
-  searchParams: Promise<Record<string, never>>;
-} {
-  return {
-    params: Promise.resolve(params),
-    searchParams: Promise.resolve({}),
-  };
-}
 
 test("use_case_open_missing_page", async () => {
   const user = await testUser();
@@ -31,7 +15,6 @@ test("use_case_open_missing_page", async () => {
   await signIn(user);
 
   await expectQuestNotFound(crypto.randomUUID());
-  await expectNotFound(() => RitePage(pageProps({ riteId: "no-such-rite" })));
 
   expect(await listQuests(user.id)).toEqual([quest]);
 });

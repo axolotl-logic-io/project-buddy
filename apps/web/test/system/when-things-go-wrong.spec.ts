@@ -1,9 +1,7 @@
 // "use_case_session_expired" in use-cases/access.md: the signed-out access
 // gate for a session that lapsed, which only the built site's proxy shows.
-// The other failure cases are Vitest's:
-// test/component-integration/errors/missing-page.server.test.ts,
-// test/component-integration/performances/messages.server.test.ts and
-// the storage-unavailable.server.test.ts files.
+// "use_case_open_missing_page" in use-cases/performances.md: a missing
+// rite must render its notice without aborting the streamed response.
 
 import { type BrowserContext, expect, type Page } from "@playwright/test";
 import {
@@ -12,15 +10,43 @@ import {
   type SessionUser,
 } from "@/auth/session-token.ts";
 import { readSessionSecret } from "@/env.ts";
+import { HTTP_STATUS } from "@/http-status.ts";
+import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
-import { logIn } from "../support/playwright/log-in.ts";
+import { addSession, logIn } from "../support/playwright/log-in.ts";
 import { click, open } from "../support/stable/playwright.ts";
 import { expectSignedInFor30Days, signInByLink } from "./sign-in-pages.ts";
 
 const MS_PER_DAY = 86_400_000;
 const DAYS_SINCE_LAST_SIGN_IN = 31;
+
+test.describe("use_case_open_missing_page", () => {
+  test("a missing rite shows the page notice and a link back to Quests", {
+    tag: ["@feedback-recovery", "@webkit"],
+  }, async ({ account, page }) => {
+    await addSession(page, account);
+
+    const path = `/grimoire/${crypto.randomUUID()}`;
+    const response = await open(page, path);
+    const html = await response?.text();
+
+    expect(response?.status()).toBe(HTTP_STATUS.ok);
+    expect
+      .soft(html, "streamed fallback")
+      .not.toContain("NEXT_HTTP_ERROR_FALLBACK");
+    await expect(page).toHaveURL(path);
+    const main = page.getByRole("main");
+    await expect(
+      main.getByRole("heading", { name: PROBLEMS_COPY.notFoundHeading }),
+    ).toBeVisible();
+    await expect(main.getByText(PROBLEMS_COPY.pageNotFound)).toBeVisible();
+    const quests = main.getByRole("link", { name: PROBLEMS_COPY.questsLink });
+    await expect(quests).toBeVisible();
+    await expect(quests).toHaveAttribute("href", "/quests");
+  });
+});
 
 // Swaps the browser's session for one of account's that lapsed long ago,
 // as if she had signed in more than a month before.

@@ -22,6 +22,10 @@
       "includes": ["**/apps/web/src/app/**/page.tsx"]
     },
     {
+      "path": "./lint/streamed-not-found.grit",
+      "includes": ["**/apps/web/src/**/*.{js,jsx,ts,tsx}"]
+    },
+    {
       "path": "./lint/css-constructs.grit",
       "includes": ["**/apps/web/src/**/*.css"]
     },
