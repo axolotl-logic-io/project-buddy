@@ -3,6 +3,7 @@
 // rows, filters and pages of the log.
 
 import { describe, expect, test } from "vitest";
+import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 import { DAYS_PER_PAGE, type LogRow, logPage } from "@/health/activity-log.ts";
 import {
   type ActivityFacts,
@@ -30,6 +31,10 @@ const NOW = new Date("2026-11-28T15:00:00Z");
 const SINCE = new Date("2026-11-26T00:00:00Z");
 // More days of check-offs than a page of the log shows.
 const LONG_RUN = 10;
+// Issue #1296's Background: health before and after yesterday's damage.
+const WORN = 80;
+const WORN_AND_MISSED: number = WORN - MISS_DAMAGE;
+const CHECK_OFF_EXPERIENCE: number = EVENT_KIND_WEIGHTS["checking-off"];
 
 function event(
   kind: RecordedEvent["event"],
@@ -181,12 +186,138 @@ describe("activityOf", () => {
       amount: MISS_DAMAGE,
       tasks: ["Floss"],
     });
-    // Health and each day's start and end read as if those days were done.
-    expect(activity.health).toBe(MAX_HEALTH - MISS_DAMAGE);
+    // Health and each day's start and end read as if each check-off was
+    // made on the day it was for. Floss's, on the 26th, came at full health,
+    // so its healing was lost.
     const [today, yesterday, first] = activity.days;
     expect(first?.end.health).toBe(MAX_HEALTH - MISS_DAMAGE);
-    expect(yesterday?.end.health).toBe(MAX_HEALTH - 2 * MISS_DAMAGE);
-    expect(today?.end.health).toBe(MAX_HEALTH - 2 * MISS_DAMAGE + 2 * HEALING);
+    expect(yesterday?.end.health).toBe(MAX_HEALTH - 2 * MISS_DAMAGE + HEALING);
+    expect(today?.entries).toEqual([]);
+    expect(activity.health).toBe(MAX_HEALTH - 2 * MISS_DAMAGE + HEALING);
+  });
+
+  // The Background of issue #1296: a daily task, Stretch, added on the 27th
+  // and missed that day, and a user worn down to 80 by other damage.
+  describe("a check-off made after its period ended", () => {
+    const stretch = daily("Stretch", {
+      createdAt: new Date("2026-11-27T08:00:00Z"),
+    });
+    // Ten periods of an old task, missed on the 18th to the 27th, cost the
+    // other 20.
+    const worn = daily("Floss", {
+      watchedFrom: new Date("2026-11-18T00:00:00Z"),
+    });
+    const background = {
+      since: new Date("2026-11-18T00:00:00Z"),
+      experience: 0,
+    };
+    const lateStretch = checkOff(
+      "Stretch",
+      "2026-11-28T09:00:00Z",
+      "2026-11-27T12:00:00Z",
+    );
+    const missedYesterday = activityOf(
+      facts({ ...background, tasks: [worn, stretch] }),
+    );
+    const checkedOff = activityOf(
+      facts({
+        ...background,
+        experience: CHECK_OFF_EXPERIENCE,
+        tasks: [
+          worn,
+          { ...stretch, checkOffs: [new Date("2026-11-27T12:00:00Z")] },
+        ],
+        events: [lateStretch],
+      }),
+    );
+
+    test("undoes its period's damage and heals as if made in it", () => {
+      expect(missedYesterday.health).toBe(WORN_AND_MISSED);
+      expect(checkedOff.health).toBe(WORN + HEALING);
+    });
+
+    test("sits at the end of the day it was for, before that midnight, and says the day it was made", () => {
+      const [today, yesterday] = checkedOff.days;
+      expect(today?.entries).toEqual([]);
+      expect(yesterday?.entries).toEqual([
+        expect.objectContaining({
+          kind: "checking-off",
+          task: "Stretch",
+          at: new Date("2026-11-27T23:59:59.999Z"),
+          health: HEALING,
+          experience: CHECK_OFF_EXPERIENCE,
+          madeOn: "2026-11-28",
+        }),
+        expect.objectContaining({ kind: "missing", tasks: ["Floss"] }),
+      ]);
+      expect(yesterday?.start.experience).toBe(0);
+      expect(yesterday?.end.experience).toBe(CHECK_OFF_EXPERIENCE);
+      expect(todayTotals(checkedOff)).toEqual({
+        damage: { amount: MISS_DAMAGE, tasks: ["Floss"] },
+        healing: { amount: 0, tasks: [] },
+      });
+    });
+
+    test("heals nothing past full health at the end of its period", () => {
+      // Health is full until the 27th's midnight, when Floss first costs.
+      const full = activityOf(
+        facts({
+          tasks: [
+            daily("Floss", { createdAt: new Date("2026-11-27T08:00:00Z") }),
+            { ...stretch, checkOffs: [new Date("2026-11-27T12:00:00Z")] },
+          ],
+          events: [lateStretch],
+        }),
+      );
+      expect(full.days[1]?.entries[0]).toMatchObject({
+        task: "Stretch",
+        health: HEALING,
+      });
+      expect(full.health).toBe(MAX_HEALTH - MISS_DAMAGE);
+    });
+
+    test("for a week sits at the end of that week, on its Sunday", () => {
+      const activity = activityOf(
+        facts({
+          since: new Date("2026-11-09T00:00:00Z"),
+          tasks: [weekly([new Date("2026-11-10T12:00:00Z")])],
+          events: [
+            {
+              ...checkOff(
+                "Water plants",
+                "2026-11-18T09:00:00Z",
+                "2026-11-10T12:00:00Z",
+              ),
+              cadence: "weekly",
+            },
+          ],
+        }),
+      );
+      const sunday = activity.days.find((day) => day.date === "2026-11-15");
+      expect(sunday?.entries).toEqual([
+        expect.objectContaining({
+          kind: "checking-off",
+          at: new Date("2026-11-15T23:59:59.999Z"),
+          madeOn: "2026-11-18",
+        }),
+      ]);
+    });
+
+    test("for a period that ended before the user's health began stays on the day it was made", () => {
+      const activity = activityOf(
+        facts({
+          events: [
+            checkOff("Floss", "2026-11-27T09:00:00Z", "2026-11-24T12:00:00Z"),
+          ],
+        }),
+      );
+      expect(activity.days[1]?.entries).toEqual([
+        expect.objectContaining({
+          at: new Date("2026-11-27T09:00:00Z"),
+          madeOn: undefined,
+        }),
+      ]);
+    });
   });
 
   test("does no damage for a weekly task checked off for its week after the week ended", () => {
@@ -219,14 +350,20 @@ describe("activityOf", () => {
         tasks: [daily("Floss"), daily("Stretch")],
         events: [
           checkOff("Brush teeth", "2026-11-28T07:42:00Z"),
-          checkOff("Journal", "2026-11-28T09:05:00Z", "2026-11-26T12:00:00Z"),
+          checkOff("Journal", "2026-11-28T09:05:00Z", "2026-11-27T12:00:00Z"),
           checkOff("Brush teeth", "2026-11-26T07:00:00Z"),
         ],
       }),
     );
-    const today = activity.days[0]?.entries ?? [];
-    expect(today.map((entry) => entry.health)).toEqual([HEALING, HEALING]);
-    expect(today[1]).toMatchObject({ lateFor: "2026-11-26" });
+    const [today, yesterday] = activity.days;
+    expect(today?.entries).toEqual([
+      expect.objectContaining({ health: HEALING, madeOn: undefined }),
+    ]);
+    expect(yesterday?.entries[0]).toMatchObject({
+      task: "Journal",
+      health: HEALING,
+      madeOn: "2026-11-28",
+    });
     // The check-off at full health heals nothing.
     expect(activity.health).toBe(
       MAX_HEALTH - 2 * 2 * MISS_DAMAGE + 2 * HEALING,
@@ -284,7 +421,9 @@ describe("todayTotals", () => {
         events: [
           checkOff("Brush teeth", "2026-11-27T07:30:00Z"),
           checkOff("Brush teeth", "2026-11-28T07:42:00Z"),
-          checkOff("Journal", "2026-11-28T09:05:00Z", "2026-11-26T12:00:00Z"),
+          checkOff("Journal", "2026-11-28T09:05:00Z"),
+          // Made today for the 26th, so it heals on the 26th.
+          checkOff("Read", "2026-11-28T09:10:00Z", "2026-11-26T12:00:00Z"),
         ],
       }),
     );
@@ -358,6 +497,29 @@ describe("logPage", () => {
       at: new Date("2026-11-28T07:42:00Z"),
       circle: 6,
       title: "Initiate",
+    });
+  });
+
+  test("marks a circle a late check-off reached on the day it was for", () => {
+    // 75 experience is circle 6; the check-off made today for the 27th
+    // reaches it.
+    const late = activityOf(
+      facts({
+        experience: 75,
+        events: [
+          checkOff("Journal", "2026-11-28T09:05:00Z", "2026-11-27T12:00:00Z"),
+        ],
+      }),
+    );
+    const { days } = logPage(late, "everything", undefined);
+    expect(days.map((day) => [day.date, kinds(day.rows)])).toEqual([
+      ["2026-11-28", []],
+      ["2026-11-27", ["checking-off", "circle"]],
+    ]);
+    expect(days[1]?.rows[1]).toMatchObject({
+      kind: "circle",
+      at: new Date("2026-11-27T23:59:59.999Z"),
+      circle: 6,
     });
   });
 
