@@ -115,13 +115,11 @@ describe("use_case_quick_add", () => {
     const dialog = quickAdd.dialog();
     await expect.element(dialog).toBeVisible();
     await expect.element(sitePanel()).not.toBeInTheDocument();
-    const quest = dialog.getByRole("combobox", {
-      name: QUICK_ADD_COPY.questLabel,
-    });
+    const quest = quickAdd.quest();
     await expect.element(quest).toHaveValue(FOX_QUEST.id);
 
     const text = quickAdd.text();
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await quickAdd.submitButton().click();
     await expect
       .element(text)
       .toHaveAccessibleDescription(
@@ -129,12 +127,10 @@ describe("use_case_quick_add", () => {
       );
     await expect.element(text).toHaveFocus();
 
-    const list = dialog.getByRole("combobox", {
-      name: QUICK_ADD_COPY.listLabel,
-    });
+    const list = quickAdd.list();
     await list.selectOptions("Sketches");
     await text.fill("Glaze the blue bowl");
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await quickAdd.submitButton().click();
     await expect
       .element(dialog.getByRole("button", { name: QUICK_ADD_COPY.saving }))
       .toBeDisabled();
@@ -147,9 +143,7 @@ describe("use_case_quick_add", () => {
     await expect.element(text).toHaveValue("");
 
     reply.resolve({ kind: "saved" });
-    await expect
-      .element(dialog.getByRole("button", { name: QUICK_ADD_COPY.save }))
-      .toBeEnabled();
+    await expect.element(quickAdd.submitButton()).toBeEnabled();
     await expect
       .element(dialog.getByRole("status"))
       .toHaveTextContent(
@@ -180,14 +174,12 @@ describe("use_case_quick_add", () => {
     });
     const dialog = quickAdd.dialog();
     const text = quickAdd.text();
-    await dialog
-      .getByRole("combobox", { name: QUICK_ADD_COPY.listLabel })
-      .selectOptions("Deadlines");
+    await quickAdd.list().selectOptions("Deadlines");
     await text.fill("Grant deadline");
     // The status region stays mounted through the Date step, so it
     // announces the save when Add date returns to the text.
     const region = dialog.getByRole("status").element();
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await quickAdd.submitButton().click();
 
     // The Date step, in the same dialog, starts on the quest's today.
     const step = dialog.getByRole("group", { name: DATES_COPY.quickAdd.step });
@@ -206,7 +198,7 @@ describe("use_case_quick_add", () => {
     await expect.element(text).toHaveValue("Grant deadline");
     await expect.element(text).toHaveFocus();
 
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await quickAdd.submitButton().click();
     const next = step.getByRole("button", {
       name: DATES_COPY.dialog.nextMonth,
     });
@@ -308,14 +300,10 @@ describe("use_case_quick_add", () => {
     });
 
     const dialog = quickAdd.dialog();
-    await expect
-      .element(
-        dialog.getByRole("combobox", { name: QUICK_ADD_COPY.questLabel }),
-      )
-      .toHaveValue(OTHER_QUEST.id);
+    await expect.element(quickAdd.quest()).toHaveValue(OTHER_QUEST.id);
     const text = quickAdd.text();
     await text.fill("Fire on Friday");
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await quickAdd.submitButton().click();
     await expect.element(text).toHaveValue("");
 
     first.resolve({ kind: "problem", text: QUICK_ADD_COPY.listUnavailable });
@@ -349,12 +337,10 @@ describe("use_case_quick_add", () => {
     const dialog = quickAdd.dialog();
     const text = quickAdd.text();
     await text.fill("Fire on Friday");
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await quickAdd.submitButton().click();
     await expect.element(text).toHaveValue("");
     await text.fill("Glaze on Saturday");
-    const list = dialog.getByRole("combobox", {
-      name: QUICK_ADD_COPY.listLabel,
-    });
+    const list = quickAdd.list();
     await list.click();
     await expect.element(list).toHaveFocus();
 
@@ -372,9 +358,7 @@ describe("use_case_quick_add", () => {
   }, async () => {
     await openQuickAdd({ loadAction: async () => [OTHER_QUEST, JOINED_QUEST] });
 
-    const quest = quickAdd
-      .dialog()
-      .getByRole("combobox", { name: QUICK_ADD_COPY.questLabel });
+    const quest = quickAdd.quest();
     await expect.element(quest).toBeVisible();
     const options = [...quest.element().querySelectorAll("option")].map(
       (option) => option.textContent,

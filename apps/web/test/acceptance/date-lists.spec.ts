@@ -491,9 +491,7 @@ test.describe("use_case_date_lists", () => {
     await logIn(page, account, `/quests/${setup.questId}`);
     const dialog = await quickAdd.open(page);
     await select(quickAdd.quest(dialog), { label: "Thesis" });
-    await select(quickAdd.list(dialog), { label: "Deadlines" });
-    await fill(quickAdd.text(dialog), "Grant deadline");
-    await click(quickAdd.submitButton(dialog));
+    await quickAdd.add(dialog, "Grant deadline", "Deadlines");
 
     const step = dialog.getByRole("group", { name: DATES_COPY.quickAdd.step });
     await expect(step).toBeVisible();

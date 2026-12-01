@@ -302,9 +302,7 @@ describe("the site panel", () => {
       await setViewport(viewport);
       await renderSignedIn();
       await openPanel();
-      await sitePanel()
-        .getByRole("button", { name: SITE_PANEL_COPY.close })
-        .click();
+      await closeButton().click();
 
       await expect.poll(() => sitePanel().query()).toBeNull();
       await expect.element(panelButton()).toHaveFocus();

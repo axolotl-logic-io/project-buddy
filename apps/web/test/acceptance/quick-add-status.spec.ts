@@ -12,7 +12,7 @@ import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { boxOf, click, select } from "../support/stable/playwright.ts";
+import { boxOf, click } from "../support/stable/playwright.ts";
 
 async function lifeOf(user: User): Promise<QuestId> {
   await ensureLife(user.id);
@@ -80,9 +80,7 @@ test.describe("use_case_quick_add", () => {
   }, async ({ account, page }) => {
     const lifeId = await lifeOf(account);
     const dialog = await openQuickAdd(page, account, lifeId);
-    await select(quickAdd.list(dialog), { label: "Dates" });
-
-    await quickAdd.add(dialog, "Dentist");
+    await quickAdd.add(dialog, "Dentist", "Dates");
     await expect(
       dialog.getByRole("group", { name: DATES_COPY.quickAdd.step }),
     ).toBeVisible();

@@ -7,10 +7,12 @@ import { PageHeader } from "@/components/page-header.tsx";
 import { QuestSidePanel } from "@/components/quest-side-panel.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
+import { questPanel } from "../../support/parts/quest-panel/browser.ts";
 import {
   closeButton,
   panelButton,
   sitePanel,
+  sitePanelFrame,
 } from "../../support/parts/site-panel/browser.ts";
 import {
   LAPTOP_VIEWPORT,
@@ -69,15 +71,6 @@ function questFrame(): JSX.Element {
       </QuestSidePanel>
     </>
   );
-}
-
-// The quest panel, open or closed.
-function questPanel(): HTMLDialogElement {
-  const dialog = document.querySelector("dialog.quest-sidebar-frame");
-  if (!(dialog instanceof HTMLDialogElement)) {
-    throw new Error("The quest panel is not in the page");
-  }
-  return dialog;
 }
 
 // Whether the user can see `dialog`, or would if it were in view. WebKit
@@ -196,10 +189,7 @@ describe("use_case_use_on_phone: side panels slide", () => {
     }, async () => {
       await setViewport(viewport);
       await render(siteFrame());
-      const dialog = document.querySelector("dialog.site-panel");
-      if (!(dialog instanceof HTMLDialogElement)) {
-        throw new Error("The site panel is not in the page");
-      }
+      const dialog = sitePanelFrame();
       const opening = nextSlide(dialog);
       await panelButton().click();
       await opening;
@@ -239,18 +229,16 @@ describe("use_case_use_on_phone: side panels slide", () => {
     const loading = recordSlides();
     await render(questFrame());
     await expect
-      .element(page.elementLocator(questPanel()))
+      .element(page.elementLocator(questPanel.frame()))
       .toHaveAttribute("open");
     await nextRenderingUpdate();
     loading.stop();
     expect(loading.slides, "nothing slides as the page loads").toEqual([]);
 
-    const dialog = questPanel();
+    const dialog = questPanel.frame();
     const openRows = rowsOf(dialog);
     const closing = nextSlide(dialog);
-    await page
-      .getByRole("button", { name: QUEST_PANEL_LABELS.collapse })
-      .click();
+    await questPanel.closeButton(QUEST_PANEL_LABELS.collapse).click();
     expect((await closing).onScreen, "it slides out").toBe(true);
     expect(rowsOf(dialog), "its rows keep their spacing").toEqual(openRows);
     expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
@@ -271,7 +259,7 @@ describe("use_case_use_on_phone: side panels slide", () => {
     );
 
     const opening = nextSlide(dialog);
-    await page.getByRole("button", { name: QUEST_PANEL_LABELS.expand }).click();
+    await questPanel.trigger(QUEST_PANEL_LABELS.expand).click();
     await opening;
     expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
     expect(

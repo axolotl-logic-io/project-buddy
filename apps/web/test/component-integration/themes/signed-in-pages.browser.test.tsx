@@ -6,7 +6,7 @@ import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]
 import { Markdown } from "@/components/markdown.tsx";
 import type { getQuest, listQuests } from "@/quests/store.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
-import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+import { questPanel } from "../../support/parts/quest-panel/browser.ts";
 import {
   boxOfNow,
   LAPTOP_VIEWPORT,
@@ -95,9 +95,7 @@ async function sectionsAlongsideLongName(): Promise<boolean> {
   // The quest opens on its latest message; the frame is at the page's top.
   window.scrollTo(0, 0);
   const heading = page.getByRole("heading", { level: 1, name: LONG_NAME });
-  const link = page
-    .getByRole("complementary", { name: QUEST_OVERVIEW_COPY.panel.label })
-    .getByRole("heading", { level: 2 });
+  const link = questPanel.sidebar().getByRole("heading", { level: 2 });
   const header = page.getByRole("banner");
   const sectionBounds = boxOfNow(link);
   return (

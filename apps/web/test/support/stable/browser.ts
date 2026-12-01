@@ -88,18 +88,29 @@ async function reduceMotion(enabled = true): Promise<void> {
   await nextRenderingUpdate();
 }
 
+const VIEWPORT_DEADLINE_MS = 3000;
+
 async function setViewport({ width, height }: ViewportSize): Promise<void> {
   await page.viewport(width, height);
   if (window.innerWidth !== width || window.innerHeight !== height) {
-    await new Promise<void>((resolve) => {
-      function resized(): void {
-        if (window.innerWidth === width && window.innerHeight === height) {
-          window.removeEventListener("resize", resized);
-          resolve();
-        }
+    const resized = Promise.withResolvers<void>();
+    function onResize(): void {
+      if (window.innerWidth === width && window.innerHeight === height) {
+        resized.resolve();
       }
-      window.addEventListener("resize", resized);
-    });
+    }
+    window.addEventListener("resize", onResize);
+    const timer = setTimeout(() => {
+      resized.reject(
+        new Error(`Viewport never reached ${width} × ${height} CSS px`),
+      );
+    }, VIEWPORT_DEADLINE_MS);
+    try {
+      await resized.promise;
+    } finally {
+      clearTimeout(timer);
+      window.removeEventListener("resize", onResize);
+    }
   }
   await settled();
 }

@@ -16,7 +16,6 @@ import {
   fill,
   open,
   revisit,
-  select,
 } from "../support/stable/playwright.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 
@@ -116,13 +115,8 @@ test("use_case_quick_add", { tag: "@product-outcome" }, async ({
   const note = "Sketch the blue bowl";
   await logIn(page, account, `/quests/${quest.id}`);
   const dialog = await quickAdd.open(page);
-  await select(quickAdd.list(dialog), { label: "Sketches" });
-  await fill(quickAdd.text(dialog), note);
-  const add = dialog.getByRole("button", {
-    name: QUICK_ADD_COPY.save,
-    exact: true,
-  });
-  await click(add);
+  await quickAdd.add(dialog, note, "Sketches");
+  const add = quickAdd.submitButton(dialog);
   await expect(dialog.getByRole("status")).toHaveText(
     QUICK_ADD_COPY.savedToList(quest.name, "Sketches"),
   );

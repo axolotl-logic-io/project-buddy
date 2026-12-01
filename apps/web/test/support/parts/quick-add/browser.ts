@@ -21,6 +21,14 @@ function text(): Locator {
   return dialog().getByRole("textbox", { name: QUICK_ADD_COPY.textLabel });
 }
 
+function list(): Locator {
+  return dialog().getByRole("combobox", { name: QUICK_ADD_COPY.listLabel });
+}
+
+function quest(): Locator {
+  return dialog().getByRole("combobox", { name: QUICK_ADD_COPY.questLabel });
+}
+
 function submitButton(): Locator {
   return dialog().getByRole("button", {
     name: QUICK_ADD_COPY.save,
@@ -38,10 +46,12 @@ async function open({ loading = false } = {}): Promise<void> {
 
 const quickAdd: {
   readonly dialog: typeof dialog;
+  readonly list: typeof list;
   readonly open: typeof open;
+  readonly quest: typeof quest;
   readonly submitButton: typeof submitButton;
   readonly text: typeof text;
   readonly trigger: typeof trigger;
-} = { dialog, open, submitButton, text, trigger };
+} = { dialog, list, open, quest, submitButton, text, trigger };
 
 export { quickAdd };
