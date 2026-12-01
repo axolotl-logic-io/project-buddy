@@ -12,15 +12,40 @@ import {
   type SessionUser,
 } from "@/auth/session-token.ts";
 import { readSessionSecret } from "@/env.ts";
+import { HTTP_STATUS } from "@/http-status.ts";
+import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
-import { logIn } from "../support/playwright/log-in.ts";
+import { addSession, logIn } from "../support/playwright/log-in.ts";
 import { waitForHydrated } from "./page-helpers.ts";
 import { expectSignedInFor30Days, signInByLink } from "./sign-in-pages.ts";
 
 const MS_PER_DAY = 86_400_000;
 const DAYS_SINCE_LAST_SIGN_IN = 31;
+
+test(
+  "use_case_open_missing_page: a missing rite returns a 404 page",
+  { tag: "@feedback-recovery" },
+  async ({ account, page }) => {
+    await addSession(page, account);
+
+    const response = await page.request.get(`/grimoire/${crypto.randomUUID()}`, {
+      maxRedirects: 0,
+    });
+    const html = await response.text();
+
+    expect.soft(response.status()).toBe(HTTP_STATUS.notFound);
+    expect
+      .soft(html.includes("NEXT_HTTP_ERROR_FALLBACK"), "streamed fallback")
+      .toBe(false);
+    const heading = await page.evaluate((documentHtml) => {
+      const doc = new DOMParser().parseFromString(documentHtml, "text/html");
+      return doc.querySelector("main h1")?.textContent;
+    }, html);
+    expect(heading).toBe(PROBLEMS_COPY.notFoundHeading);
+  },
+);
 
 // Swaps the browser's session for one of account's that lapsed long ago,
 // as if she had signed in more than a month before.
