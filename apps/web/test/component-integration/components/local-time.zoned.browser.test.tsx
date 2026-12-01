@@ -26,9 +26,9 @@ import {
   TIME_SLOT,
   type TimeDetail,
 } from "@/components/time-format.ts";
-
 import { DEFAULT_THEME_CHOICE } from "@/themes/themes.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
+import { boxOf, boxOfNow } from "../../support/stable/browser.ts";
 
 import {
   installThemeFonts,
@@ -120,8 +120,11 @@ function serverRenderThenHydrate(tree: ReactNode): Hydration {
   // Read before hydrating, which changes the element in place.
   document.body.append(container);
   const serverTime = readTime(container);
-  reservedWidth =
-    container.querySelector("time")?.getBoundingClientRect().width ?? 0;
+  const time = container.querySelector("time");
+  reservedWidth = 0;
+  if (time !== null) {
+    reservedWidth = boxOfNow(time).width;
+  }
   root = hydrateRoot(container, tree, {
     onRecoverableError: (error: unknown): void => {
       recoverableErrors.push(error);
@@ -202,9 +205,9 @@ test("hydrating a time keeps about its reserved width, in the body face", {
   const look = getComputedStyle(time);
   expect(look.fontFamily).toBe(getComputedStyle(document.body).fontFamily);
   expect(look.fontVariantNumeric).toBe("tabular-nums");
-  expect(
-    Math.abs(time.getBoundingClientRect().width - reservedWidth),
-  ).toBeLessThan(Number.parseFloat(look.fontSize));
+  expect(Math.abs((await boxOf(time)).width - reservedWidth)).toBeLessThan(
+    Number.parseFloat(look.fontSize),
+  );
 });
 
 vi.mock(

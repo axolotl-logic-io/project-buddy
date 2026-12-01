@@ -23,7 +23,7 @@ import { quarantinedTestsAt, quarantineLines } from "./release-quarantine.ts";
 
 const MAIN = "origin/main";
 const INTEGRATION = "origin/integration";
-const PRODUCTION_URL = "https://project-buddy-rust.vercel.app";
+const PRODUCTION_URL = "https://buddy.axolotl-logic.io";
 // The workflows that must pass on integration's head before a release.
 const INTEGRATION_WORKFLOWS = ["CI", "Integration preview"];
 // The workflow that also runs on the release PR itself.

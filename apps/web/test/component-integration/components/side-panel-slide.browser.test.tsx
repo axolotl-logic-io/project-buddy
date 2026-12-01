@@ -1,20 +1,28 @@
 import type { JSX } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { commands, page } from "vitest/browser";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { PageHeader } from "@/components/page-header.tsx";
 import { QuestSidePanel } from "@/components/quest-side-panel.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
-import { animationsSettled } from "../../support/animations-test-kit.ts";
-import { applyTheme } from "../themes/theme-test-kit.ts";
+import { questPanel } from "../../support/parts/quest-panel/browser.ts";
+import {
+  closeButton,
+  panelButton,
+  sitePanel,
+  sitePanelFrame,
+} from "../../support/parts/site-panel/browser.ts";
 import {
   LAPTOP_VIEWPORT,
+  nextRenderingUpdate,
   PHONE_VIEWPORT,
+  reduceMotion,
+  settled,
   setViewport,
-} from "../viewports-test-kit.ts";
-import { closeButton, panelButton, sitePanel } from "./site-panel-test-kit.ts";
+} from "../../support/stable/browser.ts";
+import { applyTheme } from "../themes/theme-test-kit.ts";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
 
@@ -63,15 +71,6 @@ function questFrame(): JSX.Element {
       </QuestSidePanel>
     </>
   );
-}
-
-// The quest panel, open or closed.
-function questPanel(): HTMLDialogElement {
-  const dialog = document.querySelector("dialog.quest-sidebar-frame");
-  if (!(dialog instanceof HTMLDialogElement)) {
-    throw new Error("The quest panel is not in the page");
-  }
-  return dialog;
 }
 
 // Whether the user can see `dialog`, or would if it were in view. WebKit
@@ -170,26 +169,17 @@ function questLayout(): Element {
   return layout;
 }
 
-// After the next rendering update, when a change made now has been styled.
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => resolve());
-    });
-  });
-}
-
 beforeEach(() => {
   applyTheme("parchment");
 });
 
 describe("use_case_use_on_phone: side panels slide", () => {
   beforeEach(async () => {
-    await commands.reduceMotion(false);
+    await reduceMotion(false);
   });
 
   afterEach(async () => {
-    await commands.reduceMotion();
+    await reduceMotion();
     await setViewport(LAPTOP_VIEWPORT);
   });
 
@@ -199,15 +189,12 @@ describe("use_case_use_on_phone: side panels slide", () => {
     }, async () => {
       await setViewport(viewport);
       await render(siteFrame());
-      const dialog = document.querySelector("dialog.site-panel");
-      if (!(dialog instanceof HTMLDialogElement)) {
-        throw new Error("The site panel is not in the page");
-      }
+      const dialog = sitePanelFrame();
       const opening = nextSlide(dialog);
       await panelButton().click();
       await opening;
       expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
-      await animationsSettled(dialog, "The site panel");
+      await settled(dialog, "The site panel");
       await expect
         .poll(() => onScreen(dialog), { message: "it has slid in" })
         .toBe(true);
@@ -222,7 +209,7 @@ describe("use_case_use_on_phone: side panels slide", () => {
       expect(dialog.open).toBe(false);
       expect(rowsOf(dialog), "its rows keep their spacing").toEqual(openRows);
       expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
-      await animationsSettled(dialog, "The site panel");
+      await settled(dialog, "The site panel");
       await expect
         .poll(() => onScreen(dialog), {
           message: "it has gone once it slid out",
@@ -241,19 +228,17 @@ describe("use_case_use_on_phone: side panels slide", () => {
     await setViewport(LAPTOP_VIEWPORT);
     const loading = recordSlides();
     await render(questFrame());
-    await vi.waitFor(() => {
-      expect(questPanel().open).toBe(true);
-    });
-    await nextFrame();
+    await expect
+      .element(page.elementLocator(questPanel.frame()))
+      .toHaveAttribute("open");
+    await nextRenderingUpdate();
     loading.stop();
     expect(loading.slides, "nothing slides as the page loads").toEqual([]);
 
-    const dialog = questPanel();
+    const dialog = questPanel.frame();
     const openRows = rowsOf(dialog);
     const closing = nextSlide(dialog);
-    await page
-      .getByRole("button", { name: QUEST_PANEL_LABELS.collapse })
-      .click();
+    await questPanel.closeButton(QUEST_PANEL_LABELS.collapse).click();
     expect((await closing).onScreen, "it slides out").toBe(true);
     expect(rowsOf(dialog), "its rows keep their spacing").toEqual(openRows);
     expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
@@ -265,7 +250,7 @@ describe("use_case_use_on_phone: side panels slide", () => {
       motionOf(breadcrumbs(), "margin-inline-end"),
       "so do the breadcrumbs",
     ).toEqual({ ms: SLIDE_MS, easing: EASING });
-    await animationsSettled(document, "The page");
+    await settled(document, "The page");
     await expect
       .poll(() => onScreen(dialog), { message: "it has gone once it slid out" })
       .toBe(false);
@@ -274,7 +259,7 @@ describe("use_case_use_on_phone: side panels slide", () => {
     );
 
     const opening = nextSlide(dialog);
-    await page.getByRole("button", { name: QUEST_PANEL_LABELS.expand }).click();
+    await questPanel.trigger(QUEST_PANEL_LABELS.expand).click();
     await opening;
     expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
     expect(
@@ -285,7 +270,7 @@ describe("use_case_use_on_phone: side panels slide", () => {
       motionOf(breadcrumbs(), "margin-inline-end"),
       "so do the breadcrumbs",
     ).toEqual({ ms: SLIDE_MS, easing: EASING });
-    await animationsSettled(document, "The page");
+    await settled(document, "The page");
     await expect
       .poll(() => onScreen(dialog), { message: "it has slid back in" })
       .toBe(true);
@@ -294,7 +279,7 @@ describe("use_case_use_on_phone: side panels slide", () => {
 
 describe("use_case_use_on_phone: side panels with reduced motion", () => {
   beforeEach(async () => {
-    await commands.reduceMotion();
+    await reduceMotion();
   });
 
   for (const viewport of [LAPTOP_VIEWPORT, PHONE_VIEWPORT]) {
@@ -308,7 +293,7 @@ describe("use_case_use_on_phone: side panels with reduced motion", () => {
       await expect.element(sitePanel()).toBeVisible();
       await closeButton().click();
       await expect.element(sitePanel()).not.toBeInTheDocument();
-      await nextFrame();
+      await nextRenderingUpdate();
       recorded.stop();
       expect(recorded.slides).toEqual([]);
     });

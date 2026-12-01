@@ -9,6 +9,7 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
+import { questPanel } from "../../support/parts/quest-panel/browser.ts";
 import { QuestPage } from "./quest-side-panel-hydration-test-kit.tsx";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
@@ -85,12 +86,7 @@ describe("use_case_open_quest", () => {
     );
     expect(recoverableErrors, "hydration errors").toStrictEqual([]);
     await expect
-      .element(
-        banner.getByRole("button", {
-          name: QUEST_PANEL_LABELS.expand,
-          includeHidden: true,
-        }),
-      )
+      .element(questPanel.trigger(QUEST_PANEL_LABELS.expand, banner))
       .toBeInTheDocument();
   });
 });

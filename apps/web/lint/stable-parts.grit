@@ -1,0 +1,13 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  `import $clause from $path`,
+  `import $path`,
+  `import($path)`,
+  `export * from $path`,
+  `export { $name } from $path`
+} as $source where {
+  $path <: r".*stable/in-page(?:[.]ts)?['\x22]$",
+  register_diagnostic(span=$source, message="Import the stable browser or Playwright verbs for this part.")
+}

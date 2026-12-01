@@ -4,7 +4,7 @@ import {
   type PlaywrightWorkerOptions,
   type Project,
 } from "@playwright/test";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import config from "../../playwright.config.ts";
 import { WEBKIT_CPU_RENDERING } from "../../scripts/test-env/webkit-cpu-rendering.mts";
 
@@ -25,4 +25,20 @@ test("the system tests' WebKit paints on the CPU and keeps this process's enviro
 
 test("the system tests' Chromium launches as it did", () => {
   expect(project("chromium")?.use).toEqual(devices["Desktop Chrome"]);
+});
+
+const TIMING_REPORT = /^playwright-runs\/[^/]+\/timings\.json$/u;
+
+test("each CI system run writes a per-test JSON report beside its diagnostics", async () => {
+  vi.stubEnv("CI", "true");
+  vi.resetModules();
+  try {
+    const { default: ci } = await import("../../playwright.config.ts");
+    expect(ci.reporter).toContainEqual([
+      "json",
+      { outputFile: expect.stringMatching(TIMING_REPORT) },
+    ]);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

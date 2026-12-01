@@ -3,11 +3,17 @@
 // has applied. On a wide screen, such as the tests' own laptop, the panel
 // docks over the page; narrower, it is a modal drawer.
 
-import { vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page } from "vitest/browser";
 import { MODE_ATTRIBUTE, THEME_ATTRIBUTE } from "@/themes/theme-choice.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
-import { animationsSettled } from "../../support/animations-test-kit.ts";
+import {
+  checked,
+  click,
+  gone,
+  press,
+  settled,
+  shown,
+} from "../../stable/browser.ts";
 
 // The theme and mode on <html>, as the page applies them.
 interface AppliedChoice {
@@ -24,60 +30,57 @@ function appliedChoice(): AppliedChoice {
 }
 
 // The button under the header that opens the site panel.
-function panelButton(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("button", {
+function panelButton(scope: Pick<Locator, "getByRole"> = page): Locator {
+  return scope.getByRole("button", {
     name: SITE_PANEL_COPY.title,
     exact: true,
   });
 }
 
 // The open site panel's close button, in the place of panelButton.
-function closeButton(): ReturnType<typeof page.getByRole> {
+function closeButton(): Locator {
   return page.getByRole("button", { name: SITE_PANEL_COPY.close });
 }
 
 // The open site panel.
-function sitePanel(): ReturnType<typeof page.getByRole> {
+// The motion test observes the closed panel before it has an accessible role.
+function sitePanelFrame(): HTMLDialogElement {
+  const frame = document.querySelector("dialog.site-panel");
+  if (!(frame instanceof HTMLDialogElement)) {
+    throw new Error("The site panel is not in the page");
+  }
+  return frame;
+}
+
+function sitePanel(): Locator {
   return page.getByRole("dialog", { name: SITE_PANEL_COPY.title });
 }
 
 // Opens the panel, and waits until it has slid all the way in.
 async function openPanel(): Promise<void> {
-  await panelButton().click();
-  const dialog = await vi.waitFor(() => {
-    const open = sitePanel().query();
-    if (open === null) {
-      throw new Error("The site panel is not open");
-    }
-    return open;
-  });
-  await animationsSettled(dialog, "The site panel");
+  await click(panelButton());
+  const panel = sitePanel();
+  await shown(panel);
+  await settled(panel, "The site panel");
 }
 
 // Closes the panel, and waits until it has gone: a drawer with Escape, and
 // a docked panel, which Escape leaves open, with its close button.
 async function closePanel(): Promise<void> {
   if (page.getByRole("tooltip").query() !== null) {
-    await userEvent.keyboard("{Escape}");
+    await press("{Escape}");
   }
   if (sitePanel().element().matches(":modal")) {
-    await userEvent.keyboard("{Escape}");
+    await press("{Escape}");
   } else {
-    await closeButton().click();
+    await click(closeButton());
   }
-  await vi.waitFor(() => {
-    if (sitePanel().query() !== null) {
-      throw new Error("The site panel is still open");
-    }
-  });
+  await gone(sitePanel());
 }
 
 // The radio button named name in the panel's group, such as the Theme
 // choices.
-function choice(
-  group: string,
-  name: string,
-): ReturnType<typeof page.getByRole> {
+function choice(group: string, name: string): Locator {
   return page
     .getByRole("group", { name: group })
     .getByRole("radio", { name, exact: true });
@@ -91,13 +94,8 @@ async function choose(group: string, name: string): Promise<void> {
   if (label === null) {
     throw new Error(`${name} has no label to click`);
   }
-  await userEvent.click(label);
-  await vi.waitFor(() => {
-    const element = radio.element();
-    if (!(element instanceof HTMLInputElement && element.checked)) {
-      throw new Error(`${name} is not chosen`);
-    }
-  });
+  await click(label);
+  await checked(radio);
 }
 
 export {
@@ -109,4 +107,5 @@ export {
   openPanel,
   panelButton,
   sitePanel,
+  sitePanelFrame,
 };

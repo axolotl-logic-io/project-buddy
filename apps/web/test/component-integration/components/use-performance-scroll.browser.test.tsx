@@ -12,14 +12,18 @@ import type { PerformanceMessage } from "@/performances/performance-store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
 import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  nextRenderingUpdate,
+  PHONE_VIEWPORT,
+  reduceMotion,
+  settled,
+  setViewport,
+} from "../../support/stable/browser.ts";
+import {
   performanceView,
   sentMessage,
 } from "../performances/performance-test-kit.tsx";
-import {
-  LAPTOP_VIEWPORT,
-  PHONE_VIEWPORT,
-  setViewport,
-} from "../viewports-test-kit.ts";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
 
@@ -67,8 +71,7 @@ async function openPerformance(
   entries: readonly PerformanceMessage[] = HISTORY,
 ): Promise<Awaited<ReturnType<typeof render>>> {
   const screen = await render(view(entries));
-  await document.fonts.ready;
-  await layoutSettled();
+  await settled();
   return screen;
 }
 
@@ -89,18 +92,11 @@ function grow(): void {
   );
 }
 
-// Cross both the render and resize-observer phases before checking that an
-// incoming update did not move the reader. No clock or delay paces the test.
-async function layoutSettled(): Promise<void> {
-  await new Promise<number>(requestAnimationFrame);
-  await new Promise<number>(requestAnimationFrame);
-}
-
 // WebKit emits scrollend during keyboard-scroll animation, not just after it.
 // Measure preservation only once the browser's own navigation has stopped.
 async function finishBrowserScroll(): Promise<void> {
   const before = window.scrollY;
-  await layoutSettled();
+  await nextRenderingUpdate();
   if (window.scrollY !== before) {
     await finishBrowserScroll();
   }
@@ -191,7 +187,7 @@ describe("use_case_follow_latest_messages", () => {
       await expect
         .element(page.getByText("Second reply.", { exact: true }))
         .toBeInTheDocument();
-      await layoutSettled();
+      await nextRenderingUpdate();
       expect(window.scrollY).toBe(readingY);
 
       // Back at the end, following resumes.
@@ -202,7 +198,7 @@ describe("use_case_follow_latest_messages", () => {
       });
       await atEnd;
       grow();
-      await layoutSettled();
+      await nextRenderingUpdate();
       expect(bottomGap()).toBeLessThanOrEqual(1);
     });
   }
@@ -213,20 +209,20 @@ describe("use_case_follow_latest_messages", () => {
     await openPerformance();
     await expect.element(firstParagraph).toBeInTheDocument();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    await layoutSettled();
+    await nextRenderingUpdate();
     const extra = Object.assign(document.createElement("div"), {
       textContent: LONG_TEXT,
     });
     transcript().append(extra);
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(bottomGap()).toBeLessThanOrEqual(1);
     const expandedY = window.scrollY;
     extra.remove();
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(window.scrollY).toBeLessThan(expandedY);
     expect(bottomGap()).toBeLessThanOrEqual(1);
     transcript().append(extra);
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(bottomGap()).toBeLessThanOrEqual(1);
   });
 
@@ -240,7 +236,7 @@ describe("use_case_follow_latest_messages", () => {
       textContent: LONG_TEXT,
     });
     transcript().append(extra);
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(bottomGap()).toBeLessThanOrEqual(1);
     // A sent message gives way to its reply: the page shrinks, the browser
     // clamps the reader upward on a layout read, and the reply grows the
@@ -248,7 +244,7 @@ describe("use_case_follow_latest_messages", () => {
     extra.remove();
     expect(bottomGap()).toBeLessThanOrEqual(1);
     grow();
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(bottomGap()).toBeLessThanOrEqual(1);
   });
 
@@ -257,7 +253,7 @@ describe("use_case_follow_latest_messages", () => {
       tags: ["discoverability"],
     }, async () => {
       await setViewport(PHONE_VIEWPORT);
-      await layoutSettled();
+      await nextRenderingUpdate();
       const viewport = Object.assign(new EventTarget(), {
         height: PHONE_VIEWPORT.height,
         offsetTop: 0,
@@ -268,7 +264,7 @@ describe("use_case_follow_latest_messages", () => {
       await openPerformance();
       await expect.element(firstParagraph).toBeInTheDocument();
       await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-      await layoutSettled();
+      await nextRenderingUpdate();
       const readingY = await readEarlier();
       composer.element().focus({ preventScroll: true });
       // The browser's own focus scrolling as the keyboard opens, before
@@ -282,21 +278,24 @@ describe("use_case_follow_latest_messages", () => {
         focusScroll();
       } else {
         window.addEventListener("resize", focusScroll, { once: true });
-        await page.viewport(PHONE_VIEWPORT.width, KEYBOARD_HEIGHT);
+        await setViewport({
+          width: PHONE_VIEWPORT.width,
+          height: KEYBOARD_HEIGHT,
+        });
       }
-      await layoutSettled();
+      await nextRenderingUpdate();
       expect(window.scrollY).toBe(readingY);
       grow();
-      await layoutSettled();
+      await nextRenderingUpdate();
       expect(window.scrollY).toBe(readingY);
       globalThis.dispatchEvent(new WheelEvent("wheel", { deltaY: WHEEL_STEP }));
       window.scrollTo({
         top: document.documentElement.scrollHeight,
         behavior: "instant",
       });
-      await layoutSettled();
+      await nextRenderingUpdate();
       grow();
-      await layoutSettled();
+      await nextRenderingUpdate();
       expect(bottomGap()).toBeLessThanOrEqual(1);
     });
   }
@@ -305,14 +304,14 @@ describe("use_case_follow_latest_messages", () => {
     tags: ["discoverability"],
   }, async () => {
     await openPerformance([]);
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(window.scrollY).toBe(0);
     globalThis.dispatchEvent(new WheelEvent("wheel", { deltaY: -WHEEL_STEP }));
     const growth = document.createElement("div");
     // Late media taller than the screen, even a wide one.
     growth.style.height = `${window.innerHeight * 2}px`;
     transcript().append(growth);
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(window.scrollY).toBeGreaterThan(0);
     expect(bottomGap()).toBeLessThanOrEqual(1);
   });
@@ -341,9 +340,9 @@ describe("use_case_follow_latest_messages", () => {
         top: document.documentElement.scrollHeight,
         behavior: "instant",
       });
-      await layoutSettled();
+      await nextRenderingUpdate();
       grow();
-      await layoutSettled();
+      await nextRenderingUpdate();
       expect(bottomGap()).toBeLessThanOrEqual(1);
     });
   }
@@ -356,7 +355,7 @@ describe("use_case_follow_latest_messages", () => {
       await openPerformance();
       await expect.element(firstParagraph).toBeInTheDocument();
       await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-      await layoutSettled();
+      await nextRenderingUpdate();
       const y = window.scrollY;
       // Queue a keyboard restoration, then start upward navigation in the
       // same task, with no document scroll event yet.
@@ -385,7 +384,7 @@ describe("use_case_follow_latest_messages", () => {
       // Late growth while the gesture has begun but its scroll hasn't
       // arrived neither pulls the page down nor restores the old place.
       grow();
-      await layoutSettled();
+      await nextRenderingUpdate();
       expect(window.scrollY).toBe(y);
       const readingY = y - READING_STEP;
       window.scrollTo({ top: readingY, behavior: "instant" });
@@ -394,7 +393,7 @@ describe("use_case_follow_latest_messages", () => {
       globalThis.dispatchEvent(
         new WheelEvent("wheel", { deltaY: -WHEEL_STEP }),
       );
-      await layoutSettled();
+      await nextRenderingUpdate();
       expect(window.scrollY).toBe(readingY);
     });
   }
@@ -405,7 +404,7 @@ describe("use_case_follow_latest_messages", () => {
     await openPerformance();
     await expect.element(firstParagraph).toBeInTheDocument();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    await layoutSettled();
+    await nextRenderingUpdate();
     const bottom = window.scrollY;
     const ended = new Promise<void>((resolve) => {
       window.addEventListener(
@@ -420,13 +419,13 @@ describe("use_case_follow_latest_messages", () => {
     await ended;
     await finishBrowserScroll();
     await expect.poll(() => window.scrollY).toBeLessThan(bottom);
-    await layoutSettled();
+    await nextRenderingUpdate();
     const readingY = window.scrollY;
     grow();
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(window.scrollY).toBe(readingY);
     composer.element().focus();
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(window.scrollY).toBe(readingY);
   });
 
@@ -442,7 +441,7 @@ describe("use_case_follow_latest_messages", () => {
     await openPerformance();
     await expect.element(firstParagraph).toBeInTheDocument();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    await layoutSettled();
+    await nextRenderingUpdate();
     const bottom = window.scrollY;
     const ended = new Promise<void>((resolve) => {
       window.addEventListener(
@@ -456,15 +455,15 @@ describe("use_case_follow_latest_messages", () => {
     await commands.wheelUp();
     await ended;
     await expect.poll(() => window.scrollY).toBeLessThan(bottom);
-    await layoutSettled();
+    await nextRenderingUpdate();
     const readingY = window.scrollY;
     grow();
-    await layoutSettled();
+    await nextRenderingUpdate();
     // WebKit can carry on upward after scrollend between wheel segments.
     // The browser's own scrolling must not pull the reader down.
     expect(window.scrollY).toBeLessThanOrEqual(readingY);
     composer.element().focus();
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(window.scrollY).toBeLessThanOrEqual(readingY);
   });
 
@@ -472,24 +471,27 @@ describe("use_case_follow_latest_messages", () => {
     tags: ["discoverability"],
   }, async () => {
     await setViewport(PHONE_VIEWPORT);
-    await layoutSettled();
+    await nextRenderingUpdate();
     await openPerformance();
     await expect.element(firstParagraph).toBeInTheDocument();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
     expect(window.scrollY).toBeGreaterThan(0);
     await composer.click();
-    await page.viewport(PHONE_VIEWPORT.width, KEYBOARD_HEIGHT);
+    await setViewport({ width: PHONE_VIEWPORT.width, height: KEYBOARD_HEIGHT });
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
     await expect.element(composer).toBeInViewport({ ratio: 1 });
-    await page.viewport(PHONE_VIEWPORT.width, PHONE_VIEWPORT.height);
-    await layoutSettled();
+    await setViewport({
+      width: PHONE_VIEWPORT.width,
+      height: PHONE_VIEWPORT.height,
+    });
+    await nextRenderingUpdate();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
     grow();
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(bottomGap()).toBeLessThanOrEqual(1);
     const readingY = await readEarlier();
-    await page.viewport(PHONE_VIEWPORT.width, KEYBOARD_HEIGHT);
-    await layoutSettled();
+    await setViewport({ width: PHONE_VIEWPORT.width, height: KEYBOARD_HEIGHT });
+    await nextRenderingUpdate();
     expect(window.scrollY).toBe(readingY);
   });
 
@@ -497,7 +499,7 @@ describe("use_case_follow_latest_messages", () => {
     tags: ["visual-pointer"],
   }, async () => {
     await setViewport(PHONE_VIEWPORT);
-    await layoutSettled();
+    await nextRenderingUpdate();
     const viewport = stubVisualViewport(PHONE_VIEWPORT.height);
     const scroll = vi.spyOn(globalThis, "scrollTo");
     await openPerformance();
@@ -506,9 +508,9 @@ describe("use_case_follow_latest_messages", () => {
     await composer.click();
     viewport.height = KEYBOARD_HEIGHT;
     viewport.dispatchEvent(new Event("resize"));
-    await layoutSettled();
+    await nextRenderingUpdate();
     await expect
-      .poll(() => composer.element().getBoundingClientRect().bottom)
+      .poll(() => boxOfNow(composer).bottom)
       .toBeLessThanOrEqual(KEYBOARD_HEIGHT);
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
     expect(scroll).toHaveBeenCalledWith({
@@ -517,12 +519,12 @@ describe("use_case_follow_latest_messages", () => {
     });
     viewport.height = PHONE_VIEWPORT.height;
     viewport.dispatchEvent(new Event("resize"));
-    await layoutSettled();
+    await nextRenderingUpdate();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
     const readingY = await readEarlier();
     viewport.height = KEYBOARD_HEIGHT;
     viewport.dispatchEvent(new Event("resize"));
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(window.scrollY).toBe(readingY);
   });
 
@@ -533,7 +535,7 @@ describe("use_case_follow_latest_messages", () => {
     await openPerformance();
     await expect.element(firstParagraph).toBeInTheDocument();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    await layoutSettled();
+    await nextRenderingUpdate();
     // Firefox's wheel scrolling: the visual viewport's scroll, a fraction
     // of a pixel off, arrives before the window's own scroll event.
     const y = Math.floor(window.scrollY / 2);
@@ -542,22 +544,22 @@ describe("use_case_follow_latest_messages", () => {
     viewport.offsetTop = VIEWPORT_JITTER;
     viewport.dispatchEvent(new Event("scroll"));
     await moved;
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(window.scrollY).toBe(y);
   });
 
   test("with reduced motion, following still scrolls instantly", {
     tags: ["visual-pointer"],
   }, async () => {
-    await commands.reduceMotion(true);
+    await reduceMotion(true);
     onTestFinished(async () => {
-      await commands.reduceMotion(false);
+      await reduceMotion(false);
     });
     const scroll = vi.spyOn(globalThis, "scrollTo");
     await openPerformance();
     await expect.poll(bottomGap).toBeLessThanOrEqual(1);
     grow();
-    await layoutSettled();
+    await nextRenderingUpdate();
     expect(bottomGap()).toBeLessThanOrEqual(1);
     const calls: readonly unknown[][] = scroll.mock.calls;
     expect(calls.length).toBeGreaterThan(0);

@@ -12,6 +12,7 @@ import {
 import { playwrightFilter } from "./scripts/test-env/quarantine.mts";
 import {
   applySuiteEnvironment,
+  isBrowserStressRun,
   playwrightRunId,
   playwrightSiteOrigin,
 } from "./scripts/test-env/suite-environment.ts";
@@ -44,6 +45,7 @@ const CI_RUN: RunSettings = {
   reporter: [
     ["github"],
     ["html", { open: "never", outputFolder: `${runDirectory}/report` }],
+    ["json", { outputFile: `${runDirectory}/timings.json` }],
     ["./scripts/test-env/playwright-server-output.ts"],
   ],
   // Playwright's default, half the cores: more is unmeasured on CI's runners.
@@ -75,6 +77,14 @@ const serverEmailEnvironment = emailFromAddressEnvironment(
 );
 
 const run = runSettings();
+function webkitFilter(): ReturnType<typeof playwrightFilter> {
+  // A manual stress run already selects one exact file and one browser.
+  if (isBrowserStressRun()) {
+    return playwrightFilter();
+  }
+  return playwrightFilter(WEBKIT_TESTS);
+}
+
 const OWN_SERVER_LISTENING =
   /BUDDY_SYSTEM_TEST_ORIGIN=(?<buddy_system_test_origin>http:\/\/localhost:\d+)\n/u;
 const FAKE_ZOTERO_LISTENING =
@@ -158,7 +168,7 @@ export default defineConfig({
     // page to paint (scripts/test-env/webkit-cpu-rendering.mts, #1275).
     {
       name: "webkit",
-      ...playwrightFilter(WEBKIT_TESTS),
+      ...webkitFilter(),
       use: {
         ...devices["Desktop Safari"],
         launchOptions: { env: cpuRenderingEnvironment() },

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { commands, page, userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
@@ -26,6 +26,15 @@ import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
+import { questPanel } from "../../../../../support/parts/quest-panel/browser.ts";
+import {
+  boxOf,
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  reduceMotion,
+  setViewport,
+} from "../../../../../support/stable/browser.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -46,11 +55,6 @@ import {
   SKETCH_ID,
 } from "../../../../streaks/streak-quest-fixtures.ts";
 import { applyTheme } from "../../../../themes/theme-test-kit.ts";
-import {
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  setViewport,
-} from "../../../../viewports-test-kit.ts";
 import { inWorkspace } from "../../../workspace-test-kit.tsx";
 import { FOX_QUEST } from "../../page-fixtures.ts";
 
@@ -381,7 +385,7 @@ describe("use_case_set_up_list: New list", () => {
       .getByRole("form", { name: QUEST_OVERVIEW_COPY.addBox.label })
       .getByRole("button", { name: QUEST_OVERVIEW_COPY.addBox.newList })
       .click();
-    await vi.waitFor(() => dialog().element());
+    await dialog().findElement();
   }
 
   // A kind's tile, named for the kind and then what it is for.
@@ -580,7 +584,7 @@ describe("use_case_perform_rite", () => {
         name: QUEST_OVERVIEW_COPY.performRiteOn(TASKS.name),
       })
       .click();
-    await vi.waitFor(() => riteDialog().element());
+    await riteDialog().findElement();
   }
 
   // Holds the next performance's start unanswered until the returned
@@ -730,20 +734,16 @@ test("use_case_tasks_panel", { tags: ["discoverability"] }, async () => {
 describe("use_case_timer_quest_panel", () => {
   beforeEach(async () => {
     // The side panel slide tests cover motion with real pointer input.
-    await commands.reduceMotion();
+    await reduceMotion();
     applyTheme("parchment", "dark");
   });
 
   afterEach(async () => {
-    await commands.reduceMotion(false);
+    await reduceMotion(false);
   });
 
-  const panel = page.getByRole("dialog", {
-    name: QUEST_OVERVIEW_COPY.panel.label,
-  });
-  const expand = page.getByRole("button", {
-    name: QUEST_OVERVIEW_COPY.panel.expand,
-  });
+  const panel = questPanel.dialog();
+  const expand = questPanel.trigger();
   const start = panel.getByRole("button", {
     name: TIMER_COPY.start,
     exact: true,
@@ -778,10 +778,7 @@ describe("use_case_timer_quest_panel", () => {
     await expect.element(countdown).toHaveTextContent("25:00");
 
     const dialog = panel.element();
-    panel
-      .getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.collapse })
-      .element()
-      .focus();
+    questPanel.closeButton().element().focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(dialog).not.toBeVisible();
     await expect.element(expand).toHaveFocus();
@@ -812,7 +809,7 @@ describe("use_case_timer_quest_panel", () => {
     await open(FOX_QUEST);
     expect(composer.elements()).toHaveLength(0);
 
-    await expand.click();
+    await questPanel.open();
     await start.click();
     await expect
       .element(panel.getByRole("heading", { name: TIMER_COPY.phase("work") }))
@@ -822,11 +819,10 @@ describe("use_case_timer_quest_panel", () => {
     const nextBreak = panel.getByText(
       TIMER_COPY.nextWithMinutes(TIMER_COPY.next("break"), 10),
     );
-    const nextPhase = nextBreak.element().getBoundingClientRect();
-    const reset = panel
-      .getByRole("button", { name: TIMER_COPY.startAgain })
-      .element()
-      .getBoundingClientRect();
+    const nextPhase = await boxOf(nextBreak);
+    const reset = boxOfNow(
+      panel.getByRole("button", { name: TIMER_COPY.startAgain }),
+    );
     expect(nextPhase.bottom).toBeLessThanOrEqual(reset.top);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       NARROWEST_VIEWPORT.width,

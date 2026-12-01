@@ -1,0 +1,24 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  or {
+    `$_.getBoundingClientRect($...)`,
+    `$receiver?.getBoundingClientRect($...)`
+  } as $call where {
+    register_diagnostic(span=$call, message="Use boxOf for a settled measurement or boxOfNow to sample a box immediately.")
+  },
+  `vi.waitFor($...)` as $call where {
+    register_diagnostic(span=$call, message="Use expect.element, settled or waitForCondition for an unsignalled state.")
+  },
+  or {
+    `requestAnimationFrame`,
+    `$_.getAnimations($...)`,
+    `document.fonts`
+  } as $read where {
+    register_diagnostic(span=$read, message="Use settled or nextRenderingUpdate. To measure motion itself, use animationsOf.")
+  },
+  `userEvent.tab($...)` as $call where {
+    register_diagnostic(span=$call, message="Use tabForward to move focus to the next control.")
+  }
+}

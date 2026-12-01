@@ -5,16 +5,14 @@
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { boxOf, boxOfNow } from "../../../support/stable/browser.ts";
 import { SlotPart } from "./notice-slot-test-kit.tsx";
 
 const SAVED = "Saved.";
 const AFTER_SLOT = "After the slot";
 
 function afterTop(): number {
-  return page
-    .getByText(AFTER_SLOT, { exact: true })
-    .element()
-    .getBoundingClientRect().top;
+  return boxOfNow(page.getByText(AFTER_SLOT, { exact: true })).top;
 }
 
 describe("use_case_content_stays_still", () => {
@@ -24,7 +22,7 @@ describe("use_case_content_stays_still", () => {
     const screen = await render(
       <SlotPart after={AFTER_SLOT} form={true} status={undefined} />,
     );
-    const top = afterTop();
+    const { top } = await boxOf(page.getByText(AFTER_SLOT, { exact: true }));
 
     await screen.rerender(
       <SlotPart after={AFTER_SLOT} form={false} status={SAVED} />,
@@ -40,7 +38,7 @@ describe("use_case_content_stays_still", () => {
     const screen = await render(
       <SlotPart after={AFTER_SLOT} form={false} status={SAVED} />,
     );
-    const top = afterTop();
+    const { top } = await boxOf(page.getByText(AFTER_SLOT, { exact: true }));
 
     await screen.rerender(
       <SlotPart after={AFTER_SLOT} form={false} status={undefined} />,
@@ -56,7 +54,7 @@ describe("use_case_content_stays_still", () => {
     const screen = await render(
       <SlotPart after={AFTER_SLOT} form={true} status={undefined} fresh="" />,
     );
-    const top = afterTop();
+    const { top } = await boxOf(page.getByText(AFTER_SLOT, { exact: true }));
 
     await screen.rerender(
       <SlotPart after={AFTER_SLOT} form={false} status={undefined} fresh="b" />,
