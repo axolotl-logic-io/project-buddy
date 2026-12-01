@@ -2,7 +2,6 @@
 // scripts/ops/query.ts, in its own Node process against a scratch database of
 // this test's own, named by a pulled-style env file in a temporary directory.
 
-import { spawnSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,11 +14,14 @@ import {
   dropDatabase,
   resetDatabase,
 } from "../../../../scripts/db/local-databases.ts";
+import { subprocesses } from "../../../support/subprocess-test-kit.mts";
+import { SERVER_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+
+const subprocess = subprocesses(SERVER_TEST_TIMEOUT_MS);
 
 const QUERY = fileURLToPath(
   new URL("../../../../../../scripts/ops/query.ts", import.meta.url),
 );
-const RUN_TIMEOUT_MS = 30_000;
 // The setting scripts/ops/query.ts reads its env file's directory from.
 const OPS_DIR_SETTING = "PROJECT_BUDDY_OPS_DIR";
 const database = scratchDatabase("ops_query");
@@ -32,12 +34,15 @@ interface Run {
   readonly stderr: string;
 }
 
-function runQuery(sql: string): Run {
-  const run = spawnSync(process.execPath, [QUERY, "production", sql], {
-    encoding: "utf8",
-    env: { ...process.env, [OPS_DIR_SETTING]: opsDir },
-    timeout: RUN_TIMEOUT_MS,
-  });
+async function runQuery(sql: string): Promise<Run> {
+  const run = await subprocess.run(
+    process.execPath,
+    [QUERY, "production", sql],
+    {
+      allowFailure: true,
+      env: { ...process.env, [OPS_DIR_SETTING]: opsDir },
+    },
+  );
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
 }
 
@@ -74,8 +79,8 @@ afterAll(async () => {
   await dropDatabase(database);
 });
 
-test("prints the rows of one statement as JSON", () => {
-  const run = runQuery("select body from ops_notes");
+test("prints the rows of one statement as JSON", async () => {
+  const run = await runQuery("select body from ops_notes");
   expect(run.stderr).toBe("");
   expect(run.status).toBe(0);
   expect(JSON.parse(run.stdout)).toEqual([{ body: "kept" }]);
@@ -89,13 +94,13 @@ test.each([
     "set transaction read write; delete from ops_notes; commit",
   ],
 ])("refuses %s and changes nothing", async (_name, sql) => {
-  const run = runQuery(sql);
+  const run = await runQuery(sql);
   expect(run.status).not.toBe(0);
   expect(await noteCount()).toBe(1);
 });
 
-test("refuses a string of several statements, such as one lifting the timeout", () => {
-  const run = runQuery("set statement_timeout = 0; select 1");
+test("refuses a string of several statements, such as one lifting the timeout", async () => {
+  const run = await runQuery("set statement_timeout = 0; select 1");
   expect(run.status).not.toBe(0);
   expect(run.stderr).toContain("cannot insert multiple commands");
 });

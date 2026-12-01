@@ -1,9 +1,3 @@
-import {
-  execFile,
-  execFileSync,
-  type SpawnOptions,
-  spawn,
-} from "node:child_process";
 import { once } from "node:events";
 import {
   mkdirSync,
@@ -14,35 +8,41 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import {
+  type SubprocessOptions,
+  type SubprocessResult,
+  subprocesses,
+} from "../../../support/subprocess-test-kit.mts";
 
-const COMMAND_TIMEOUT_MS = 3000;
+// A case can launch the shell several times under load before releasing
+// the checkout lock and checking the next launch.
+const TEST_TIMEOUT_MS = 15_000;
+const subprocess = subprocesses(TEST_TIMEOUT_MS);
+
 const EXECUTABLE = 0o755;
 const SCRIPT = resolve("scripts/test-env/start-system-server.sh");
 const RESET = "reset scripts/db/reset.ts system";
 const RERUN = "mise run //apps/web:test:system";
 const ONE_LAUNCH: readonly string[] = ["build", RESET, "start"];
-const execFileAsync = promisify(execFile);
 let checkout: string;
 
-function shellOptions(): SpawnOptions {
+function shellOptions(): SubprocessOptions {
   return {
     cwd: checkout,
     env: {
       PATH: `${join(checkout, "bin")}:/usr/bin:/bin`,
       NODE_ENV: "test",
     },
-    timeout: COMMAND_TIMEOUT_MS,
   };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   checkout = mkdtempSync(join(tmpdir(), "buddy-system-server-"));
   const bin = join(checkout, "bin");
   mkdirSync(bin);
-  execFileSync("git", ["init", "--quiet"], shellOptions());
-  execFileSync(
+  await subprocess.run("git", ["init", "--quiet"], shellOptions());
+  await subprocess.run(
     "git",
     [
       "-c",
@@ -100,24 +100,19 @@ function calls(): string[] {
     .sort();
 }
 
-function launch(...args: string[]): ReturnType<typeof execFileAsync> {
-  return execFileAsync("bash", [SCRIPT, ...args], shellOptions());
+function launch(...args: string[]): Promise<SubprocessResult> {
+  return subprocess.run("bash", [SCRIPT, ...args], shellOptions());
 }
 
 test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
   "protects an active run and allows a later audit after %s",
+  { timeout: TEST_TIMEOUT_MS },
   async (signal): Promise<void> => {
     const hold = join(checkout, "hold");
     writeFileSync(hold, "");
-    const first = spawn("bash", [SCRIPT], {
-      ...shellOptions(),
-      stdio: "pipe",
-    });
-    const exited = once(first, "close");
+    const first = subprocess.start("bash", [SCRIPT], shellOptions());
     try {
-      await once(first.stdout, "data", {
-        signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
-      });
+      await first.whileRunning(once(first.stdout, "data"), "the system server");
       const activeCalls = calls();
       expect(activeCalls).toEqual(ONE_LAUNCH);
 
@@ -133,25 +128,31 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
       });
       expect(calls()).toEqual(activeCalls);
 
-      first.kill(signal);
-      await expect(exited).resolves.toEqual([null, signal]);
+      first.stop(signal);
+      await expect(first.finished).resolves.toMatchObject({
+        status: null,
+        signal,
+      });
 
       rmSync(hold);
       await launch("--audit");
       expect(calls()).toEqual([...ONE_LAUNCH, ...ONE_LAUNCH].sort());
     } finally {
-      first.kill("SIGKILL");
-      await exited;
+      await first.close();
     }
   },
 );
 
-test("lets the next launch reset and build after a build failure", async () => {
+test("lets the next launch reset and build after a build failure", {
+  timeout: TEST_TIMEOUT_MS,
+}, async () => {
   const failure = join(checkout, "fail-build");
   writeFileSync(failure, "");
   await expect(launch()).rejects.toMatchObject({
     code: 17,
-    stderr: expect.stringContaining(`RERUN: ${RERUN}`),
+    stderr: expect.stringContaining(
+      `building the site failed (exit 17).\nRERUN: ${RERUN}`,
+    ),
   });
   // The failed launch exits only once its reset has stopped.
   expect(calls()).toEqual(["build", RESET]);
@@ -161,11 +162,15 @@ test("lets the next launch reset and build after a build failure", async () => {
   expect(calls()).toEqual(["build", "build", RESET, RESET, "start"]);
 });
 
-test("starts no site after the reset fails", async () => {
+test("starts no site after the reset fails", {
+  timeout: TEST_TIMEOUT_MS,
+}, async () => {
   writeFileSync(join(checkout, "fail-reset"), "");
   await expect(launch()).rejects.toMatchObject({
     code: 23,
-    stderr: expect.stringContaining(`RERUN: ${RERUN}`),
+    stderr: expect.stringContaining(
+      `resetting the test database failed (exit 23).\nRERUN: ${RERUN}`,
+    ),
   });
   expect(calls()).toEqual(["build", RESET]);
 });

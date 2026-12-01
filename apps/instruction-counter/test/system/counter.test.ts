@@ -24,8 +24,8 @@ const REPLY: Analysis = {
   contentLines: [1, 2, REPEAT_LINE],
 };
 
-test("emits one JSON line with only the filename and derived totals", (): void => {
-  const result = runCounter(SOURCE, JSON.stringify(REPLY, null, 2));
+test("emits one JSON line with only the filename and derived totals", async (): Promise<void> => {
+  const result = await runCounter(SOURCE, JSON.stringify(REPLY, null, 2));
   expect(result.status).toBe(0);
   expect(result.stdout.trim().split("\n")).toHaveLength(1);
   expect(JSON.parse(result.stdout)).toEqual({
@@ -57,8 +57,8 @@ test("emits one JSON line with only the filename and derived totals", (): void =
 
 test.each([new Uint8Array([0, 1, 2]), new Uint8Array([INVALID_UTF8_BYTE])])(
   "skips binary files without invoking pi",
-  (source: Uint8Array): void => {
-    const result = runCounter(source, "not JSON");
+  async (source: Uint8Array): Promise<void> => {
+    const result = await runCounter(source, "not JSON");
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
       filename: expect.stringContaining("/source.txt"),
@@ -69,8 +69,8 @@ test.each([new Uint8Array([0, 1, 2]), new Uint8Array([INVALID_UTF8_BYTE])])(
   },
 );
 
-test("accepts source-code extensions and preserves CRLF line locations", (): void => {
-  const result = runCounter(
+test("accepts source-code extensions and preserves CRLF line locations", async (): Promise<void> => {
+  const result = await runCounter(
     "// Prefer small functions.\r\n{\r\n}\r\n",
     JSON.stringify({
       instructions: [FIRST],
@@ -102,22 +102,24 @@ test.each([
   JSON.stringify({ ...REPLY, instructionCount: 999 }),
 ])(
   "rejects malformed results and invalid source ranges without stdout",
-  (reply: string): void => {
-    const result = runCounter(SOURCE, reply);
+  async (reply: string): Promise<void> => {
+    const result = await runCounter(SOURCE, reply);
     expect(result.status).toBe(1);
     expect(result.stdout).toBe("");
     expect(result.stderr).toContain("Pi ");
   },
 );
 
-test("does not accept partial output from a failed pi process", (): void => {
-  const result = runCounter(SOURCE, JSON.stringify(REPLY), { exitCode: 1 });
+test("does not accept partial output from a failed pi process", async (): Promise<void> => {
+  const result = await runCounter(SOURCE, JSON.stringify(REPLY), {
+    exitCode: 1,
+  });
   expect(result.status).toBe(1);
   expect(result.stdout).toBe("");
 });
 
-test("handles empty text without a model call", (): void => {
-  const result = runCounter("", "not JSON");
+test("handles empty text without a model call", async (): Promise<void> => {
+  const result = await runCounter("", "not JSON");
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toEqual(
     expect.objectContaining({
