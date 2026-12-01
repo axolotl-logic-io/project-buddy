@@ -20,7 +20,6 @@ import { and, eq } from "drizzle-orm";
 import { saveTimeZone, type User } from "@/accounts/users-store.ts";
 import { longWeekdayOf, periodName } from "@/components/calendar-days.ts";
 import { getDb } from "@/db/client.ts";
-import { databaseNow } from "@/db/database-clock.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
 import { users } from "@/db/tables/users.ts";
@@ -45,6 +44,7 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
 import { click, open } from "../support/stable/playwright.ts";
+import { testDatabaseTime } from "../support/test-database/clock-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 
 const ACTIVITY_LOG_PATH = "/activity-log";
@@ -66,8 +66,8 @@ interface Morning {
 
 // The fixed-offset zone where it is about noon now: Etc/GMT-N is N hours
 // ahead of UTC.
-function noonZone(): string {
-  const ahead = NOON - new Date().getUTCHours();
+function noonZone(now: Date): string {
+  const ahead = NOON - now.getUTCHours();
   if (ahead > 0) {
     return `Etc/GMT-${String(ahead)}`;
   }
@@ -81,7 +81,8 @@ function noonZone(): string {
 // tasks Floss, added long ago, and Stretch, added yesterday, and their
 // health begun ten days ago.
 async function morning(owner: User, testData: TestData): Promise<Morning> {
-  const timeZone = noonZone();
+  const now = await testDatabaseTime();
+  const timeZone = noonZone(now);
   if (!(await saveTimeZone(owner.id, timeZone))) {
     throw new Error(`The time zone ${timeZone} was not saved`);
   }
@@ -101,7 +102,7 @@ async function morning(owner: User, testData: TestData): Promise<Morning> {
       }),
     ),
   );
-  const today = localDate(new Date(), timeZone);
+  const today = localDate(now, timeZone);
   const healthSince = startOfDate(addDays(today, -DAYS_OF_HEALTH), timeZone);
   const db = getDb();
   await db
@@ -216,7 +217,7 @@ test.describe("use_case_health", () => {
       // By the database's clock, as Home's action marks it: the site reads
       // by that clock and leaves out events recorded after its now, so a
       // runner's clock ahead of it would hide the check-off's healing.
-      await databaseNow(),
+      await testDatabaseTime(),
     );
     expect(marked).toBe(true);
     const { experience } = await readExperience(account.id);

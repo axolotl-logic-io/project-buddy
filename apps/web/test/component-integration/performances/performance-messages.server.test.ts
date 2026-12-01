@@ -28,12 +28,16 @@ import {
   riteReply,
 } from "@/rites/rite.ts";
 import { saveRite } from "@/rites/rite-store.ts";
+import { addDays, localDate } from "@/streaks/streaks.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { lapsed, signIn } from "../test-database/session-test-kit.ts";
 
 vi.mock("@/rites/rite.ts", { spy: true });
+
+const DAYS_UNTIL_BOOKING = 3;
 
 interface Performing {
   readonly user: User;
@@ -139,16 +143,20 @@ test("use_case_send_message: a message to a Dates list adds a date on its day", 
     throw new Error("The performance was not started");
   }
   const setup = { user, quest, list, performance };
+  const day = addDays(
+    localDate(await testDatabaseTime(), "UTC"),
+    DAYS_UNTIL_BOOKING,
+  );
 
   expect(
     await sendMessageAction({
       ...request(setup, "Book the venue"),
-      day: "2026-12-04",
+      day,
     }),
   ).toBeUndefined();
 
   expect(await readListItemsNow(user.id, quest.id, list.id)).toMatchObject([
-    { text: "Book the venue", day: "2026-12-04" },
+    { text: "Book the venue", day },
   ]);
   const [entry] = await readPerformanceMessages(user.id, performance.id);
   expect(entry).toMatchObject({ text: "Book the venue", added: 1 });

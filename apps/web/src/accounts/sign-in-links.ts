@@ -22,6 +22,7 @@ import {
 } from "@/accounts/users-store.ts";
 import { clientKeyFromHeaders } from "@/auth/client-key.ts";
 import type { SessionUser } from "@/auth/session-token.ts";
+import { type Clock, systemNow } from "@/clock.ts";
 import { getDb, inTransaction } from "@/db/client.ts";
 import { signInLinks, users } from "@/db/tables/users.ts";
 import { EmailFailure, type EmailProblem } from "@/email/email-failure.ts";
@@ -90,8 +91,9 @@ async function sendSignInLink(
   user: User,
   origin: string,
   destination: string | undefined,
+  clock: Clock,
 ): Promise<void> {
-  const link = await createSignInLink(user.id, new Date());
+  const link = await createSignInLink(user.id, clock());
   if (link === undefined) {
     await withholdEmail(user.email);
     return;
@@ -114,13 +116,14 @@ async function sendSignInLink(
 async function emailSignInLink(
   request: SignInLinkRequest,
   origin: string,
+  clock: Clock,
 ): Promise<void> {
   try {
     const user = await findUserByEmail(request.email);
     if (user === undefined) {
-      await sendSignUpLink(request.email, origin);
+      await sendSignUpLink(request.email, origin, clock);
     } else {
-      await sendSignInLink(user, origin, request.destination);
+      await sendSignInLink(user, origin, request.destination, clock);
     }
   } catch (error) {
     logEmailFailure(unsentProblem(error), "send sign-in link", error);
@@ -133,19 +136,22 @@ async function emailSignInLink(
 // request is within the limits, or the email is withheld if not, so the
 // response takes as long whether or not the address has an account, and
 // reveals neither that nor the limits.
-async function requestSignInLink(request: SignInLinkRequest): Promise<void> {
+async function requestSignInLink(
+  request: SignInLinkRequest,
+  clock: Clock = systemNow,
+): Promise<void> {
   const address = normalizeEmail(request.email);
   const withinLimits = await countSignInLinkRequest(
     address,
     clientKeyFromHeaders(request.requestHeaders),
-    new Date(),
+    clock(),
   );
   if (!withinLimits) {
     after(() => withholdEmail(address));
     return;
   }
   const origin = linkOrigin(request.requestHeaders);
-  after(() => emailSignInLink(request, origin));
+  after(() => emailSignInLink(request, origin, clock));
 }
 
 // The user the token's link signs in, with whether continuing needs their

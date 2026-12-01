@@ -1,5 +1,5 @@
 import { eq, inArray } from "drizzle-orm";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, test } from "vitest";
 import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
 import {
   readSignInLinkUser,
@@ -13,6 +13,7 @@ import {
 import { USER_NAME_MAX_LENGTH } from "@/accounts/user-name.ts";
 import { endEverySession, findUserByEmail } from "@/accounts/users-store.ts";
 import { continueSignInAction } from "@/app/(stream)/(site)/login/link/actions.ts";
+import { type Clock, systemNow } from "@/clock.ts";
 import { getDb } from "@/db/client.ts";
 import { signUpLinks } from "@/db/tables/sign-up-links.ts";
 import { users } from "@/db/tables/users.ts";
@@ -50,22 +51,27 @@ async function livesOf(user: UserId): Promise<string[]> {
   return quests.filter(({ life }) => life).map(({ name }) => name);
 }
 
-async function request(email: string): Promise<string> {
+async function request(
+  email: string,
+  clock: Clock = systemNow,
+): Promise<string> {
   const address = email.trim().toLowerCase();
   const message = await emailSentTo(address, () =>
-    requestSignInLink({
-      email,
-      requestHeaders: new Headers({
-        origin: ORIGIN,
-        "x-forwarded-for": address,
-      }),
-    }),
+    requestSignInLink(
+      {
+        email,
+        requestHeaders: new Headers({
+          origin: ORIGIN,
+          "x-forwarded-for": address,
+        }),
+      },
+      clock,
+    ),
   );
   return emailLinkToken(message);
 }
 
 afterEach(async () => {
-  vi.useRealTimers();
   await afterTasksDone();
   const made = addresses.splice(0);
   if (made.length > 0) {
@@ -101,11 +107,9 @@ test("public verification creates one ordinary account only after confirmation",
 
 test("a new request replaces verification, and links expire at thirty minutes", async () => {
   const email = newAddress();
-  const now = new Date();
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(now);
-  const oldToken = await request(email);
-  const token = await request(email);
+  const now = new Date("2026-03-10T12:00:00Z");
+  const oldToken = await request(email, () => now);
+  const token = await request(email, () => now);
   expect(await readSignUpEmail(oldToken, now)).toBeUndefined();
   expect(await confirmSignUp(oldToken, now, MABEL)).toBeUndefined();
   expect(

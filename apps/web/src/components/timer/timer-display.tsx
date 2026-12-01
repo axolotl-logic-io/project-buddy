@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type JSX, useEffect, useId, useState } from "react";
+import { systemNowMs } from "@/clock.ts";
 import { rememberDurations } from "@/components/timer/remembered-durations.ts";
 import { TimerDial } from "@/components/timer/timer-dial.tsx";
 import { TimerHourglass } from "@/components/timer/timer-hourglass.tsx";
@@ -24,11 +25,6 @@ import { TIMER_COPY } from "@/ui/copy/timer.ts";
 const RING_CENTRE = 210;
 const RING_RADIUS = 173;
 const MS_PER_HOUR = 3_600_000;
-
-// The current time in milliseconds since the epoch.
-function currentTimeMs(): number {
-  return Date.now();
-}
 
 // The time now, as clock tells it, kept current to the second the
 // countdown shows: read again as each second of the schedule passes and as
@@ -138,7 +134,7 @@ function TimerFace({
 // started yet shows no countdown.
 function TimerDisplay({
   schedule,
-  clock = currentTimeMs,
+  clock = systemNowMs,
   showNextDuration = false,
 }: {
   readonly schedule: TimerSchedule;
