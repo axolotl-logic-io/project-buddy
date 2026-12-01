@@ -21,6 +21,8 @@ interface ActionOptions {
 interface OpenOptions extends ActionOptions {
   // Only tests that hold scripts need to read the document at commit.
   readonly waitUntil?: "commit";
+  // A streamed redirect can arrive after the requested document loads.
+  readonly destinationUrl?: string;
 }
 
 interface Scroll {
@@ -85,8 +87,11 @@ async function open(
   path: string,
   options: OpenOptions = {},
 ): Promise<Response | null> {
-  const { state, ...navigation } = options;
+  const { destinationUrl, state, ...navigation } = options;
   const response = await page.goto(path, navigation);
+  if (destinationUrl !== undefined) {
+    await page.waitForURL(destinationUrl);
+  }
   if (state !== "server") {
     await whenHydrated(page);
   }

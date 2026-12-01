@@ -62,7 +62,9 @@ test("use_case_session_expired", { tag: "@feedback-recovery" }, async ({
       page.getByRole("region", { name: SITE_COPY.breadcrumbs }),
     ).not.toHaveAttribute("aria-busy");
 
-    await open(page, `/missing/${crypto.randomUUID()}`);
+    await open(page, `/missing/${crypto.randomUUID()}`, {
+      destinationUrl: "/login",
+    });
     await expect(page).toHaveURL("/login");
   });
 
