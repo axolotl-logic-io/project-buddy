@@ -3,6 +3,7 @@
 // Home's Coming up, every date of today or later in the Active quests open
 // to the user. Dates are written as list items (src/lists/
 // list-item-store.ts).
+
 import { and, asc, eq, gte, type SQL, sql } from "drizzle-orm";
 import {
   listItemOpenTo,
@@ -10,6 +11,7 @@ import {
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
 import { getDb } from "@/db/client.ts";
+import { databaseInstant } from "@/db/database-clock.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { users } from "@/db/tables/users.ts";
@@ -24,7 +26,9 @@ import {
 import type { LocalDate } from "@/streaks/streaks.ts";
 
 // Today in the time zone of the owner of the quest a row reads.
-const OWNER_TODAY: SQL<string> = sql<string>`(now() at time zone ${users.timeZone})::date::text`;
+function ownerToday(now: Date | undefined): SQL<string> {
+  return sql<string>`(${databaseInstant(now)} at time zone ${users.timeZone})::date`;
+}
 
 // A date on Home: its text and day, its quest's today, and the quest it
 // is in, which it links to.
@@ -42,12 +46,13 @@ interface ComingDate {
 async function readQuestToday(
   user: UserId,
   questId: QuestId,
+  now?: Date,
 ): Promise<LocalDate | undefined> {
   "use cache";
   await keepQuestReadToday(user, questId);
   return await withAppErrors("readQuestToday", async () => {
     const [quest] = await getDb()
-      .select({ today: OWNER_TODAY })
+      .select({ today: sql<string>`${ownerToday(now)}::text` })
       .from(quests)
       .innerJoin(users, eq(users.id, quests.userId))
       .where(and(eq(quests.id, questId), questOpenTo(user)));
@@ -57,7 +62,10 @@ async function readQuestToday(
 
 // Every date of today or later in the Active quests open to the user, in
 // day order, then by quest, list and place in it. Past dates are left out.
-async function readComingUp(user: UserId): Promise<readonly ComingDate[]> {
+async function readComingUp(
+  user: UserId,
+  now?: Date,
+): Promise<readonly ComingDate[]> {
   "use cache";
   await keepQuestsReadToday(user);
   return await withAppErrors("readComingUp", async () => {
@@ -69,7 +77,7 @@ async function readComingUp(user: UserId): Promise<readonly ComingDate[]> {
         listId: listItems.listId,
         text: listItems.text,
         day: listItems.day,
-        today: OWNER_TODAY,
+        today: sql<string>`${ownerToday(now)}::text`,
       })
       .from(listItems)
       .innerJoin(lists, eq(lists.id, listItems.listId))
@@ -82,7 +90,7 @@ async function readComingUp(user: UserId): Promise<readonly ComingDate[]> {
           listItemOpenTo(user),
           eq(quests.status, "active"),
           eq(lists.type, "date"),
-          gte(listItems.day, sql`(now() at time zone ${users.timeZone})::date`),
+          gte(listItems.day, ownerToday(now)),
         ),
       )
       .orderBy(

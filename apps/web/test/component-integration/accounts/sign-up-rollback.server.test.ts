@@ -1,3 +1,4 @@
+import { drizzle } from "drizzle-orm/node-postgres";
 import { expect, test, vi } from "vitest";
 import { hashToken, newToken } from "@/accounts/emailed-link.ts";
 import { openPool } from "@/db/client.ts";
@@ -6,6 +7,8 @@ import {
   dropDatabase,
   resetDatabase,
 } from "../../../scripts/db/local-databases.ts";
+
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 
 const MABEL = { name: "Mabel", timeZone: "UTC" };
 
@@ -19,7 +22,7 @@ test("a failed account insert rolls back sign-up consumption and permits exactly
     const email = "rollback@example.test";
     const token = newToken();
     const tokenHash = await hashToken(token);
-    const now = new Date();
+    const now = await testDatabaseTime(0, drizzle(pool));
     await pool.query(
       "insert into signup_links (email, token_hash, expires_at) values ($1, $2, $3)",
       [email, tokenHash, new Date(now.getTime() + LINK_LIFETIME_MS)],

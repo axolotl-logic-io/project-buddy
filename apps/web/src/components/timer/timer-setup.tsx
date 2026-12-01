@@ -9,6 +9,7 @@ import {
   useId,
   useState,
 } from "react";
+import { systemNowMs } from "@/clock.ts";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { useShowPage } from "@/components/pending-page-context.ts";
 import { useRememberedDurations } from "@/components/timer/remembered-durations.ts";
@@ -28,11 +29,6 @@ import {
   timerPath,
 } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
-
-// The time a new schedule starts at, in milliseconds since the epoch.
-function currentTimeMs(): number {
-  return Date.now();
-}
 
 // The lengths, as a duration selector's options.
 function minuteOptions(lengths: readonly number[]): JSX.Element[] {
@@ -66,7 +62,7 @@ function timerTrail(
 // from the schedule, while its page loads. A quest runs the same schedule
 // in place.
 function TimerSetup({
-  clock = currentTimeMs,
+  clock = systemNowMs,
 }: {
   readonly clock?: () => number;
 }): JSX.Element {
@@ -94,7 +90,7 @@ function TimerSetup({
 }
 
 function TimerSettings({
-  clock = currentTimeMs,
+  clock = systemNowMs,
   onStart,
   onJoinGlobal,
   running = false,

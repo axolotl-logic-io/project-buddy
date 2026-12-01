@@ -8,11 +8,14 @@ import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { createQuest } from "@/quests/store.ts";
+import { addDays } from "@/streaks/streaks.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
+
+const DAYS_UNTIL_DEADLINE = 7;
 
 test("use_case_quick_add", async () => {
   const owner = await testUser();
@@ -176,14 +179,18 @@ test("use_case_quick_add: a date in a Dates list keeps the day chosen, or today"
     name: "Deadlines",
     type: "date",
   });
-  const today = offered?.today ?? "";
+  if (offered === undefined) {
+    throw new Error("The quest was not offered");
+  }
+  const { today } = offered;
+  const deadline = addDays(today, DAYS_UNTIL_DEADLINE);
   const target = { questId: quest.id, listId: deadlines.id };
 
   expect(
     await saveQuickAdd({
       ...target,
       text: "Grant deadline",
-      day: "2027-01-15",
+      day: deadline,
     }),
   ).toEqual({ kind: "saved" });
   expect(await saveQuickAdd({ ...target, text: "Advisor check-in" })).toEqual({
@@ -191,12 +198,12 @@ test("use_case_quick_add: a date in a Dates list keeps the day chosen, or today"
   });
   // A date takes one line only.
   expect(
-    await saveQuickAdd({ ...target, text: "Two\nlines", day: "2027-01-15" }),
+    await saveQuickAdd({ ...target, text: "Two\nlines", day: deadline }),
   ).toEqual({ kind: "problem", text: QUICK_ADD_COPY.tooLongForList });
   expect(
     await readListItemsNow(owner.id, quest.id, deadlines.id),
   ).toMatchObject([
     { text: "Advisor check-in", day: today },
-    { text: "Grant deadline", day: "2027-01-15" },
+    { text: "Grant deadline", day: deadline },
   ]);
 });

@@ -15,6 +15,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { readSessionUser, type User } from "@/accounts/users-store.ts";
 import { readSessionToken, SESSION_COOKIE_NAME } from "@/auth/session-token.ts";
+import { systemNow } from "@/clock.ts";
 import { readSessionSecret } from "@/env.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
 
@@ -26,7 +27,7 @@ async function currentUser(): Promise<User | undefined> {
   const session = await readSessionToken(
     token,
     readSessionSecret(),
-    new Date(),
+    systemNow(),
   );
   if (session === undefined) {
     return;

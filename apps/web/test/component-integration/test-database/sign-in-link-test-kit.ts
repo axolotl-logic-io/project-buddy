@@ -2,6 +2,7 @@ import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
 import { requestSignInLink } from "@/accounts/sign-in-links.ts";
 import type { User } from "@/accounts/users-store.ts";
 import { continueSignInAction } from "@/app/(stream)/(site)/login/link/actions.ts";
+import { type Clock, systemNow } from "@/clock.ts";
 import { HOME_PATH } from "@/routes.ts";
 import {
   emailsTo,
@@ -43,17 +44,23 @@ function emailLinkToken(message: OutboxEmail): string {
 }
 
 // Requests a sign-in link and reads its token from the delivered email.
-async function emailedLoginToken(user: User): Promise<string> {
+async function emailedLoginToken(
+  user: User,
+  clock: Clock = systemNow,
+): Promise<string> {
   const clientKey = `login-link-${crypto.randomUUID()}`;
   try {
     const message = await emailSentTo(user.email, () =>
-      requestSignInLink({
-        email: user.email,
-        requestHeaders: new Headers({
-          origin: SITE,
-          "x-forwarded-for": clientKey,
-        }),
-      }),
+      requestSignInLink(
+        {
+          email: user.email,
+          requestHeaders: new Headers({
+            origin: SITE,
+            "x-forwarded-for": clientKey,
+          }),
+        },
+        clock,
+      ),
     );
     return emailLinkToken(message);
   } finally {
