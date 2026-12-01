@@ -17,6 +17,14 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
 import {
+  click,
+  drag,
+  fill,
+  focus,
+  press,
+  revisit,
+} from "../support/stable/playwright.ts";
+import {
   addZoteroItem,
   editZoteroItem,
 } from "../support/zotero/fake-zotero-kit.ts";
@@ -106,7 +114,7 @@ function idBy(zotero: ZoteroList, author: RegExp): ZoteroReferenceId {
 async function sync(page: Page): Promise<void> {
   const button = page.getByRole("button", { name: ZOTERO_COPY.list.sync });
   await expect(button).toBeEnabled();
-  await button.click();
+  await click(button);
 }
 
 test.describe("use_case_reorder_zotero_references", () => {
@@ -116,12 +124,12 @@ test.describe("use_case_reorder_zotero_references", () => {
     const quest = await threeBooks(account);
     await logIn(page, account, listPath(quest));
 
-    await (await handleOf(page, CARROLL)).dragTo(referenceBy(page, AUSTEN), {
+    await drag(await handleOf(page, CARROLL), referenceBy(page, AUSTEN), {
       targetPosition: { x: 8, y: 2 },
     });
 
     await expect(entriesOn(page)).toHaveText([CARROLL, AUSTEN, BRONTE]);
-    await page.reload();
+    await revisit(page, "reload");
     await expect(entriesOn(page)).toHaveText([CARROLL, AUSTEN, BRONTE]);
   });
 
@@ -132,8 +140,8 @@ test.describe("use_case_reorder_zotero_references", () => {
     await logIn(page, account, listPath(quest));
     const austen = await handleOf(page, AUSTEN);
 
-    await austen.focus();
-    await page.keyboard.press("ArrowDown");
+    await focus(austen);
+    await press(page, "ArrowDown");
 
     await expect(entriesOn(page)).toHaveText([BRONTE, AUSTEN, CARROLL]);
     await expect(austen).toBeFocused();
@@ -146,7 +154,7 @@ test.describe("use_case_reorder_zotero_references", () => {
     await addMember(account, quest.questId, otherAccount);
     await logIn(page, otherAccount, listPath(quest));
 
-    await (await handleOf(page, CARROLL)).dragTo(referenceBy(page, AUSTEN), {
+    await drag(await handleOf(page, CARROLL), referenceBy(page, AUSTEN), {
       targetPosition: { x: 8, y: 2 },
     });
     await expect(entriesOn(page)).toHaveText([CARROLL, AUSTEN, BRONTE]);
@@ -163,7 +171,7 @@ test.describe("use_case_reorder_zotero_references", () => {
     await logIn(page, account, listPath(quest));
     await handleOf(page, AUSTEN);
 
-    await page.getByRole("searchbox").fill("Br");
+    await fill(page.getByRole("searchbox"), "Br");
 
     await expect(entriesOn(page)).toHaveText([BRONTE]);
     await expect(

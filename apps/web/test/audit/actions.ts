@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { saveList } from "@/lists/list-store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -8,8 +8,14 @@ import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import {
+  check as checkControl,
+  click,
+  fill,
+  measureVisibility,
+  select,
+} from "../support/stable/playwright.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
-import { fillWhenReady, waitForHydrated } from "../system/page-helpers.ts";
 import type { ActionName, PageName } from "./options.ts";
 import { openSitePanel } from "./pages.ts";
 
@@ -21,15 +27,6 @@ const RITE = "Audit rite";
 const RITE_NAME = /^Audit rite/u;
 const QUEST_PATH = /\/quests\/[^/?]+$/u;
 
-// Playwright's assertions retry 20, 50 and then 100 ms apart, so an outcome
-// that shows between two tries would be timed at the next. Each outcome is
-// polled every few ms instead, so outcomeMs follows the page.
-const OUTCOME_POLL = { intervals: [2] };
-
-async function reached(check: () => Promise<boolean>): Promise<void> {
-  await expect.poll(check, OUTCOME_POLL).toBe(true);
-}
-
 interface Action {
   readonly target: Locator;
   readonly outcome: () => Promise<void>;
@@ -38,13 +35,8 @@ interface Action {
 function visible(target: Locator, marker: Locator): Action {
   return {
     target,
-    outcome: async (): Promise<void> => reached(() => marker.isVisible()),
+    outcome: async (): Promise<void> => measureVisibility(marker, "visible"),
   };
-}
-
-async function clickReady(target: Locator): Promise<void> {
-  await waitForHydrated(target);
-  await target.click();
 }
 
 function button(page: Page | Locator, name: string): Locator {
@@ -59,19 +51,19 @@ function checkOff(page: Page): Action {
   const task = taskBox(page);
   return {
     target: task,
-    outcome: async (): Promise<void> => reached(() => task.isHidden()),
+    outcome: async (): Promise<void> => measureVisibility(task, "hidden"),
   };
 }
 
 async function undo(page: Page): Promise<Action> {
   const task = taskBox(page);
-  await clickReady(task);
+  await click(task);
   return visible(button(page, LISTS_COPY.undo), task);
 }
 
 async function incrementTally(page: Page): Promise<Action> {
-  await clickReady(button(page, `${TALLIES_COPY.increment} ${TALLY}`));
-  await fillWhenReady(
+  await click(button(page, `${TALLIES_COPY.increment} ${TALLY}`));
+  await fill(
     page.getByRole("spinbutton", { name: TALLIES_COPY.incrementBy(TALLY) }),
     "3",
   );
@@ -83,11 +75,11 @@ async function incrementTally(page: Page): Promise<Action> {
 
 async function quickAdd(page: Page): Promise<Action> {
   await openSitePanel(page);
-  await button(page, QUICK_ADD_COPY.panelItem).click();
+  await click(button(page, QUICK_ADD_COPY.panelItem));
   const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
   const list = dialog.getByRole("combobox", { name: QUICK_ADD_COPY.listLabel });
-  await list.selectOption({ label: "Tasks" });
-  await fillWhenReady(
+  await select(list, { label: "Tasks" });
+  await fill(
     dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }),
     "Buy gloves",
   );
@@ -107,19 +99,19 @@ function messageBox(page: Page): Locator {
 }
 
 async function startPerformance(page: Page): Promise<Action> {
-  await clickReady(button(page, QUEST_OVERVIEW_COPY.performRiteOn("Tasks")));
+  await click(button(page, QUEST_OVERVIEW_COPY.performRiteOn("Tasks")));
   const dialog = page.getByRole("dialog", {
     name: QUEST_OVERVIEW_COPY.performRite,
   });
-  await dialog.getByRole("radio", { name: RITE_NAME }).check();
+  await checkControl(dialog.getByRole("radio", { name: RITE_NAME }));
   return visible(button(dialog, PERFORMANCE_COPY.start), messageBox(page));
 }
 
 async function sendMessage(page: Page): Promise<Action> {
   const start = await startPerformance(page);
-  await start.target.click();
+  await click(start.target);
   await start.outcome();
-  await fillWhenReady(messageBox(page), "Plant tomatoes");
+  await fill(messageBox(page), "Plant tomatoes");
   return visible(
     button(page, PERFORMANCE_COPY.send),
     page.getByText("Noted.", { exact: true }),
@@ -134,9 +126,9 @@ function startTimer(page: Page): Action {
 }
 
 async function startQuest(page: Page): Promise<Action> {
-  await clickReady(button(page, NEW_QUEST_COPY.open));
+  await click(button(page, NEW_QUEST_COPY.open));
   const dialog = page.getByRole("dialog", { name: NEW_QUEST_COPY.title });
-  await fillWhenReady(
+  await fill(
     dialog.getByRole("textbox", { name: NEW_QUEST_COPY.nameLabel }),
     NEW_QUEST,
   );
@@ -148,9 +140,7 @@ async function startQuest(page: Page): Promise<Action> {
         level: 1,
         exact: true,
       });
-      await reached(
-        async () => QUEST_PATH.test(page.url()) && (await heading.isVisible()),
-      );
+      await measureVisibility(heading, "visible", QUEST_PATH);
     },
   };
 }

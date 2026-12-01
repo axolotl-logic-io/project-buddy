@@ -1,7 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
+import { nextRenderingUpdate } from "../support/stable/in-page.ts";
+import { click, open, whenHydrated } from "../support/stable/playwright.ts";
 import { ACTIONS, seedAction } from "./actions.ts";
 import { withAuditBrowser } from "./browser.ts";
 import { ACTION, type ActionName, PROFILE } from "./options.ts";
@@ -15,19 +16,16 @@ const INTERACTION_WAIT_MS = 1000;
 const run = auditRun();
 
 async function measureOutcome(page: Page): Promise<number> {
-  return await page.evaluate(async (label) => {
-    // The assertion has found the result. Allow the browser to paint it.
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => resolve());
-      });
-    });
+  // Capture the timestamp in the browser that paints the outcome.
+  const paintedAt = await page.evaluate(nextRenderingUpdate);
+  const clickedAt = await page.evaluate((label) => {
     const mark = performance.getEntriesByName(label, "mark").at(-1);
     if (mark === undefined) {
       throw new Error("The action click was not recorded");
     }
-    return performance.now() - mark.startTime;
+    return mark.startTime;
   }, CLICK_MARK);
+  return paintedAt - clickedAt;
 }
 
 // The Event Timing option the DOM types lack: the shortest event, in ms,
@@ -82,7 +80,7 @@ async function measure(
   const { page, lighthousePage } = browser;
   const { [action]: scenario } = ACTIONS;
   const { target, outcome } = await scenario.prepare(page);
-  await waitForHydrated(target);
+  await whenHydrated(target);
   await expect(target).toBeEnabled();
   await target.evaluate((node, label) => {
     function record(event: Event): void {
@@ -110,7 +108,7 @@ async function measure(
     },
   });
   try {
-    await target.click();
+    await click(target, { state: "pending" });
     await outcome();
     Object.assign(result.numbers, { outcomeMs: await measureOutcome(page) });
     await interactionReported(page);
@@ -156,7 +154,7 @@ for (const action of ACTION.options.filter(
               try {
                 await logIn(page, testData.account);
                 if (path !== "/") {
-                  await page.goto(path);
+                  await open(page, path);
                 }
                 await expect(page).toHaveURL(new URL(path, baseUrl).href);
                 await measure(browser, sample, result, action);

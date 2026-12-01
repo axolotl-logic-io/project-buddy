@@ -32,8 +32,18 @@ import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import {
+  boxOf,
+  click,
+  fill,
+  press,
+  revisit,
+  scrollOf,
+  scrollToBottom,
+  select,
+  whenHydrated,
+} from "../support/stable/playwright.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
 
 // How many days from the quest's today each of the Background's dates is.
 const COMMITTEE = -12;
@@ -161,20 +171,19 @@ async function chooseDay(
   await Array.from({ length: turns }).reduce<Promise<void>>(
     async (previous) => {
       await previous;
-      await next.click();
+      await click(next);
     },
     Promise.resolve(),
   );
-  await dayButton(scope, today, day).click();
+  await click(dayButton(scope, today, day));
 }
 
 // Types text into the list's search box once the page has hydrated, and
 // opens the Add a date dialog on it with Add.
 async function openAddDialog(page: Page, text: string): Promise<Locator> {
   const box = searchBox(page);
-  await waitForHydrated(box);
-  await box.fill(text);
-  await addButton(page).click();
+  await fill(box, text);
+  await click(addButton(page));
   const dialog = addDialog(page);
   await expect(dialog).toBeVisible();
   return dialog;
@@ -251,7 +260,7 @@ test.describe("use_case_date_lists", () => {
     await expect(fold.locator("summary")).toContainText(
       DATES_COPY.pastCount(1),
     );
-    await fold.locator("summary").click();
+    await click(fold.locator("summary"));
     await expect(fold.getByText("Advisor check-in")).toBeVisible();
     await expect(comingOn(page)).toHaveCount(0);
   });
@@ -288,9 +297,9 @@ test.describe("use_case_date_lists", () => {
     const dialog = await openAddDialog(page, "Abstract due");
     const abstract = addDays(today, ABSTRACT);
     await chooseDay(dialog, today, today, abstract);
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
-      .click();
+    await click(
+      dialog.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
+    );
 
     await expect(dialog).toBeHidden();
     await expect(
@@ -317,19 +326,18 @@ test.describe("use_case_date_lists", () => {
     const setup = await thesis(account, testData);
     await logIn(page, account, listPath(setup));
     const box = searchBox(page);
-    await waitForHydrated(box);
-    await box.fill("Abstract due");
+    await fill(box, "Abstract due");
 
-    await box.press("Enter");
+    await press(box, "Enter");
     const dialog = addDialog(page);
     await expect(dayButton(dialog, setup.today, setup.today)).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("Enter");
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
-      .click();
+    await press(page, "ArrowRight");
+    await press(page, "ArrowRight");
+    await press(page, "ArrowRight");
+    await press(page, "Enter");
+    await click(
+      dialog.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
+    );
 
     await expect(dialog).toBeHidden();
     await expect(comingOn(page).getByText("Abstract due")).toBeVisible();
@@ -347,11 +355,22 @@ test.describe("use_case_date_lists", () => {
     await logIn(page, account, listPath(setup));
 
     const dialog = await openAddDialog(page, "Abstract due");
-    await page.keyboard.press("Escape");
+    await press(page, "Escape");
 
     await expect(dialog).toBeHidden();
     await expect(searchBox(page)).toHaveValue("Abstract due");
-    expect(await datesOf(setup, setup.deadlines.id)).toEqual([]);
+    // Prove the cancellation across the next successful save and a reload.
+    const next = await openAddDialog(page, "Book a room");
+    await click(
+      next.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
+    );
+    await expect(comingOn(page).getByText("Book a room")).toBeVisible();
+    await revisit(page, "reload");
+    await expect(comingOn(page).getByText("Book a room")).toBeVisible();
+    await expect(comingOn(page).getByText("Abstract due")).toHaveCount(0);
+    expect(await datesOf(setup, setup.deadlines.id)).toEqual([
+      { text: "Book a room", day: setup.today },
+    ]);
   });
 
   test("a duplicate needs the same text and the same day", {
@@ -374,7 +393,7 @@ test.describe("use_case_date_lists", () => {
       name: DATES_COPY.dialog.add,
       exact: true,
     });
-    await add.click();
+    await click(add);
 
     await expect(
       dialog.getByText(
@@ -386,7 +405,7 @@ test.describe("use_case_date_lists", () => {
     ).toBeVisible();
     const nextYear = aYearOn(birthday);
     await chooseDay(dialog, today, birthday, nextYear);
-    await add.click();
+    await click(add);
 
     await expect(dialog).toBeHidden();
     await expect
@@ -411,37 +430,24 @@ test.describe("use_case_date_lists", () => {
     );
     await logIn(page, account, listPath(setup));
     const add = addButton(page);
-    await waitForHydrated(add);
+    await whenHydrated(add);
     // A screen a little shorter than the page, so at its bottom the page
     // has scrolled and Add is still in view.
-    const box = await add.boundingBox();
-    const height = await page.evaluate(
-      () => document.documentElement.scrollHeight,
-    );
-    if (box === null) {
-      throw new Error("Add isn't on the page");
-    }
+    const box = await boxOf(add);
+    const { height } = await scrollOf(page);
     await page.setViewportSize({
       width: DESKTOP_WIDTH,
       height: Math.round(height - box.y / 2),
     });
-    await page.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight);
-    });
-    function shape(): Promise<readonly number[]> {
-      return page.evaluate(() => [
-        window.scrollY,
-        document.documentElement.scrollHeight,
-      ]);
-    }
-    const before = await shape();
-    expect(before[0]).toBeGreaterThan(0);
+    await scrollToBottom(page);
+    const before = await scrollOf(page);
+    expect(before.top).toBeGreaterThan(0);
     await expect(add).toBeInViewport();
 
-    await add.click();
+    await click(add);
 
     await expect(addDialog(page)).toBeVisible();
-    expect(await shape()).toEqual(before);
+    expect(await scrollOf(page)).toEqual(before);
   });
 
   test("changing a date's day", { tag: "@product-outcome" }, async ({
@@ -461,16 +467,15 @@ test.describe("use_case_date_lists", () => {
         dayWords(abstract, today).name,
       ),
     });
-    await waitForHydrated(leaf);
-    await leaf.click();
+    await click(leaf);
     const dialog = page.getByRole("dialog", {
       name: DATES_COPY.dialog.changeTitle,
     });
     const venue = addDays(today, VENUE);
     await chooseDay(dialog, today, abstract, venue);
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.save, exact: true })
-      .click();
+    await click(
+      dialog.getByRole("button", { name: DATES_COPY.dialog.save, exact: true }),
+    );
 
     await expect(dialog).toBeHidden();
     await expect
@@ -485,32 +490,34 @@ test.describe("use_case_date_lists", () => {
     const { today } = setup;
     await logIn(page, account, `/quests/${setup.questId}`);
     const panel = page.getByRole("button", { name: SITE_PANEL_COPY.title });
-    await waitForHydrated(panel);
-    await panel.click();
-    await page
-      .getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true })
-      .click();
+    await click(panel);
+    await click(
+      page.getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true }),
+    );
     const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-    await dialog
-      .getByRole("combobox", { name: QUICK_ADD_COPY.questLabel })
-      .selectOption({ label: "Thesis" });
-    await dialog
-      .getByRole("combobox", { name: QUICK_ADD_COPY.listLabel })
-      .selectOption({ label: "Deadlines" });
-    await dialog
-      .getByRole("textbox", { name: QUICK_ADD_COPY.textLabel })
-      .fill("Grant deadline");
-    await dialog
-      .getByRole("button", { name: QUICK_ADD_COPY.save, exact: true })
-      .click();
+    await select(
+      dialog.getByRole("combobox", { name: QUICK_ADD_COPY.questLabel }),
+      { label: "Thesis" },
+    );
+    await select(
+      dialog.getByRole("combobox", { name: QUICK_ADD_COPY.listLabel }),
+      { label: "Deadlines" },
+    );
+    await fill(
+      dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }),
+      "Grant deadline",
+    );
+    await click(
+      dialog.getByRole("button", { name: QUICK_ADD_COPY.save, exact: true }),
+    );
 
     const step = dialog.getByRole("group", { name: DATES_COPY.quickAdd.step });
     await expect(step).toBeVisible();
     const grant = addDays(today, GRANT);
     await chooseDay(step, today, today, grant);
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
-      .click();
+    await click(
+      dialog.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
+    );
 
     await expect(dialog.getByRole("status")).toHaveText(
       QUICK_ADD_COPY.savedToList("Thesis", "Deadlines"),
@@ -538,11 +545,13 @@ test.describe("use_case_date_lists", () => {
     const message = performance.getByRole("textbox", {
       name: PERFORMANCE_COPY.message,
     });
-    await waitForHydrated(message);
-    await message.fill("Book the venue");
-    await performance
-      .getByRole("button", { name: PERFORMANCE_COPY.send, exact: true })
-      .click();
+    await fill(message, "Book the venue");
+    await click(
+      performance.getByRole("button", {
+        name: PERFORMANCE_COPY.send,
+        exact: true,
+      }),
+    );
 
     const dialog = addDialog(page);
     await expect(
@@ -550,9 +559,9 @@ test.describe("use_case_date_lists", () => {
     ).toHaveValue("Book the venue");
     const venue = addDays(today, VENUE);
     await chooseDay(dialog, today, today, venue);
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
-      .click();
+    await click(
+      dialog.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
+    );
 
     await expect(dialog).toBeHidden();
     await expect(performance.getByText(CAPTURE_REPLY)).toBeVisible();
@@ -582,15 +591,14 @@ test.describe("use_case_date_lists", () => {
     );
 
     const settings = page.getByRole("button", { name: LISTS_COPY.settings });
-    await waitForHydrated(settings);
-    await settings.click();
+    await click(settings);
     const form = page.getByRole("form", { name: LISTS_COPY.settings });
-    await form
-      .getByRole("combobox", { name: LISTS_COPY.fields.type })
-      .selectOption({ label: LISTS_COPY.types.date });
-    await form
-      .getByRole("button", { name: LISTS_COPY.save, exact: true })
-      .click();
+    await select(form.getByRole("combobox", { name: LISTS_COPY.fields.type }), {
+      label: LISTS_COPY.types.date,
+    });
+    await click(
+      form.getByRole("button", { name: LISTS_COPY.save, exact: true }),
+    );
 
     await expect(form.getByText(LISTS_COPY.saved)).toBeVisible();
     expect(await datesOf(setup, someday.id)).toEqual([

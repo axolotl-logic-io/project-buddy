@@ -8,7 +8,12 @@ import type lighthouse from "lighthouse";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
+import {
+  click,
+  open as openPage,
+  press,
+  whenHydrated,
+} from "../support/stable/playwright.ts";
 import { withAuditBrowser } from "./browser.ts";
 import {
   loadWindow,
@@ -26,7 +31,7 @@ type Flags = NonNullable<Parameters<typeof lighthouse>[1]>;
 const run = auditRun();
 
 async function goto(page: Page, url: string): Promise<void> {
-  const response = await page.goto(url);
+  const response = await openPage(page, url);
   if (
     response?.ok() !== true ||
     page.url() !== url ||
@@ -111,7 +116,7 @@ async function measure(
 
   await runCase("cold", url, async (result) => {
     // End requests from sign-in before clearing the cache for the cold load.
-    await page.goto("about:blank");
+    await openPage(page, "about:blank", { state: "server" });
     await network.send("Network.clearBrowserCache");
     await keepReport(
       sample,
@@ -141,7 +146,7 @@ async function measure(
     const link = page
       .getByRole("link", { name: target.change.link, exact: true })
       .first();
-    await waitForHydrated(link);
+    await whenHydrated(link);
     const observer = await observePageChange(
       link,
       SITE_COPY.breadcrumbs,
@@ -159,7 +164,7 @@ async function measure(
         flags: { ...flags, onlyCategories, throttlingMethod: "provided" },
       });
       try {
-        await link.click();
+        await click(link, { state: "pending" });
         await page.waitForURL(end, { timeout: PAGE_CHANGE_TIMEOUT_MS });
         await expect(
           target.marker(page),
@@ -210,8 +215,7 @@ async function measure(
       name: target.dialog.open,
       exact: true,
     });
-    await waitForHydrated(open);
-    await open.click();
+    await click(open);
     const dialog = page.getByRole("dialog", {
       name: target.dialog.name,
       exact: true,
@@ -226,7 +230,7 @@ async function measure(
       }),
       url,
     );
-    await page.keyboard.press("Escape");
+    await press(page, "Escape");
     await expect(dialog).toBeHidden();
   });
 }
