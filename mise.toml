@@ -66,10 +66,11 @@ description = "Format every app's files with Biome"
 run = "mise run '//apps/...:format'"
 
 [tasks.test]
-description = "Every test: the release script tests and every app's tests"
+description = "Every test: the workflow script tests and every app's tests"
 run = [
   "bash .github/scripts/vercel-promote.test.sh",
   "bash .github/scripts/deployment-workflows.test.sh",
+  "bash .github/scripts/ci-resilience.test.sh",
   "mise run '//apps/...:test'",
 ]
 

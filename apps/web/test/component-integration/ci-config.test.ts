@@ -35,7 +35,9 @@ const AUDIT = parseWorkflow(
 const MISE: string = WORKFLOWS["../../../../mise.toml"] ?? "";
 const AUDIT_LINT_DEPENDENCY = /depends.*audit:dependencies/u;
 const BROWSER_SUITE =
-  /(?:test:(?:browser|system)\b|playwright\s+test\b|vitest\b[^\n]*--browser)/gu;
+  /(?:test:(?:browser|system)\b|playwright\s+test\b|vitest\b[^\n]*(?:--browser\b|--project[^\n]*browser))/gu;
+const COMBINED_TEST_TASK =
+  /(?:test:e2e\b|^\s*mise\s+run\s+["']?(?:\/\/apps\/(?:web|\.\.\.):)?test(?:["']|\s|$))/mu;
 const QUARANTINE_LANES = ["repository", "browser", "server", "system"];
 const MAX_INSTALL_MINUTES = 6;
 const EVIDENCE_JOBS = [
@@ -224,6 +226,9 @@ describe("CI resilience", () => {
     }
     for (const job of Object.keys(jobs)) {
       const steps = stepsOf(WORKFLOW, job);
+      for (const step of steps) {
+        expect(textAt(step, "run"), job).not.toMatch(COMBINED_TEST_TASK);
+      }
       // A matrix step's explicit lane condition applies to that runner only.
       let lanes = [""];
       if (job === "test-quarantined") {
@@ -234,6 +239,7 @@ describe("CI resilience", () => {
           .filter((step) => {
             const condition = textAt(step, "if");
             return (
+              job !== "test-quarantined" ||
               !condition.startsWith("matrix.lane == '") ||
               condition.startsWith(`matrix.lane == '${lane}' && `)
             );
@@ -259,6 +265,7 @@ describe("CI resilience", () => {
     const permissions = [workflowPermissions, ...jobPermissions].filter(
       isMapping,
     );
+    expect(jobPermissions).not.toContain("write-all");
     expect(permissions.flatMap((entry) => Object.values(entry))).not.toContain(
       "write",
     );

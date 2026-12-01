@@ -104,6 +104,7 @@ jobs:
 
       - run: bash .github/scripts/vercel-promote.test.sh
       - run: bash .github/scripts/deployment-workflows.test.sh
+      - run: bash .github/scripts/ci-resilience.test.sh
       - id: instruction-counter
         run: mise run //apps/instruction-counter:test -- --reporter=json --outputFile.json="$RUNNER_TEMP/instruction-counter.json"
       - name: Upload test timings
@@ -193,7 +194,7 @@ jobs:
           overwrite: true
 
   test-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -217,13 +218,26 @@ jobs:
 
       - name: Cache Playwright browsers
         id: playwright-browsers
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.browsers }}
+
+      - name: Install Playwright browsers
+        if: steps.playwright-browsers.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: ./node_modules/.bin/playwright install chromium webkit
+
+      - name: Save Playwright browsers
+        if: steps.playwright-browsers.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.playwright-cache.outputs.browsers }}
 
       - name: Cache Playwright system packages
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        id: playwright-packages
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ${{ runner.temp }}/playwright-debs
           key: ${{ steps.playwright-cache.outputs.packages }}
@@ -232,10 +246,12 @@ jobs:
         timeout-minutes: 5
         run: bash .github/scripts/playwright-system-packages.sh
 
-      - name: Install Playwright browsers
-        if: steps.playwright-browsers.outputs.cache-hit != 'true'
-        timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit
+      - name: Save Playwright system packages
+        if: steps.playwright-packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/playwright-debs
+          key: ${{ steps.playwright-cache.outputs.packages }}
 
       - id: browser
         run: mise run --skip-deps //apps/web:test:browser -- --reporter=json --outputFile.json="$RUNNER_TEMP/browser.json"
@@ -274,7 +290,7 @@ jobs:
           overwrite: true
 
   test-system:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -298,13 +314,26 @@ jobs:
 
       - name: Cache Playwright browsers
         id: playwright-browsers
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.browsers }}
+
+      - name: Install Playwright browsers
+        if: steps.playwright-browsers.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: ./node_modules/.bin/playwright install chromium webkit
+
+      - name: Save Playwright browsers
+        if: steps.playwright-browsers.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.playwright-cache.outputs.browsers }}
 
       - name: Cache Playwright system packages
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        id: playwright-packages
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ${{ runner.temp }}/playwright-debs
           key: ${{ steps.playwright-cache.outputs.packages }}
@@ -313,10 +342,12 @@ jobs:
         timeout-minutes: 5
         run: bash .github/scripts/playwright-system-packages.sh
 
-      - name: Install Playwright browsers
-        if: steps.playwright-browsers.outputs.cache-hit != 'true'
-        timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit
+      - name: Save Playwright system packages
+        if: steps.playwright-packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/playwright-debs
+          key: ${{ steps.playwright-cache.outputs.packages }}
 
       - run: docker compose --file compose.test-db.yml up --detach --wait
         working-directory: apps/web
@@ -455,7 +486,7 @@ jobs:
       matrix:
         lane: [repository, browser, server, system]
     continue-on-error: true
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -488,14 +519,27 @@ jobs:
       - name: Cache Playwright browsers
         id: playwright-browsers
         if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != ''
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.browsers }}
+
+      - name: Install Playwright browsers
+        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != '' && steps.playwright-browsers.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: ./node_modules/.bin/playwright install chromium webkit
+
+      - name: Save Playwright browsers
+        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != '' && steps.playwright-browsers.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.playwright-cache.outputs.browsers }}
 
       - name: Cache Playwright system packages
+        id: playwright-packages
         if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != ''
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ${{ runner.temp }}/playwright-debs
           key: ${{ steps.playwright-cache.outputs.packages }}
@@ -505,10 +549,12 @@ jobs:
         timeout-minutes: 5
         run: bash .github/scripts/playwright-system-packages.sh
 
-      - name: Install Playwright browsers
-        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != '' && steps.playwright-browsers.outputs.cache-hit != 'true'
-        timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit
+      - name: Save Playwright system packages
+        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != '' && steps.playwright-packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/playwright-debs
+          key: ${{ steps.playwright-cache.outputs.packages }}
 
       - run: docker compose --file compose.test-db.yml up --detach --wait
         if: (matrix.lane == 'server' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != ''

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd apps/web
+cd -P apps/web
 
 file="${TEST_FILE:?}"
 repetitions="${REPETITIONS:?}"
@@ -15,7 +15,7 @@ if [[ "$browser" != webkit && "$browser" != chromium ]]; then
   echo "Choose WebKit or Chromium." >&2
   exit 2
 fi
-if [[ "$file" != test/* || ! -f "$file" || "$(realpath -e -- "$file")" != "$PWD/$file" ]]; then
+if [[ "$file" != test/* || ! -f "$file" || "$(realpath -- "$file")" != "$PWD/$file" ]]; then
   echo "Give a test file path relative to apps/web, starting with test/." >&2
   exit 2
 fi

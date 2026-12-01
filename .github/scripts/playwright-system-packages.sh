@@ -27,10 +27,12 @@ printf '%s\n' \
   'Binary::apt-get::APT::Keep-Downloaded-Packages "true";' |
   sudo tee "$config" >/dev/null
 
-install=(./node_modules/.bin/playwright install-deps chromium webkit)
-if ! timeout --kill-after=5s 100s "${install[@]}"; then
+# The deadline runs as root so it can stop apt and release the package
+# lock before the retry. Use mise's Node even under sudo's restricted PATH.
+install=(sudo timeout --kill-after=5s 130s "$(command -v node)" ./node_modules/.bin/playwright install-deps chromium webkit)
+if ! "${install[@]}"; then
   echo "::warning::Playwright system package installation failed. Retrying once."
-  timeout --kill-after=5s 100s "${install[@]}"
+  "${install[@]}"
 fi
 
 mkdir -p "$cache"
