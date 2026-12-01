@@ -12,6 +12,7 @@ import {
   LAPTOP_VIEWPORT,
   setViewport,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 import { siteHeaderAt } from "../app/site-header-test-kit.tsx";
 import { inWorkspace } from "../app/workspace-test-kit.tsx";
@@ -94,7 +95,7 @@ async function sectionsAlongsideLongName(): Promise<boolean> {
   await loadFonts();
   // The quest opens on its latest message; the frame is at the page's top.
   window.scrollTo(0, 0);
-  const heading = page.getByRole("heading", { level: 1, name: LONG_NAME });
+  const heading = page.getByRole(...named("heading", LONG_NAME, { level: 1 }));
   const link = questPanel.sidebar().getByRole("heading", { level: 2 });
   const header = page.getByRole("banner");
   const sectionBounds = boxOfNow(link);
@@ -108,7 +109,7 @@ async function sectionsAlongsideLongName(): Promise<boolean> {
 // heading.
 async function headingSizes(): Promise<{ page: number; reply: number }> {
   await renderMarkdownReply();
-  const replyHeading = page.getByRole("heading", { name: "Print a sample" });
+  const replyHeading = page.getByRole(...named("heading", "Print a sample"));
   await replyHeading.findElement();
   await loadFonts();
   return {

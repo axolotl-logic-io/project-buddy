@@ -11,6 +11,7 @@ import {
   setViewport,
   tabForward,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
@@ -39,7 +40,7 @@ for (const mode of ["light", "dark"]) {
       );
       expect(page.getByRole("status").elements()).toHaveLength(0);
       expect(page.getByRole("alert").elements()).toHaveLength(0);
-      const link = page.getByRole("link", { name: "Restore this quest" });
+      const link = page.getByRole(...named("link", "Restore this quest"));
       await tabForward();
       await expect.element(link).toHaveFocus();
       const look = getComputedStyle(link.element());
@@ -76,14 +77,16 @@ for (const mode of ["light", "dark"]) {
         </>,
       );
       const errors = page.getByRole("alert");
-      await expect.element(errors.first()).toHaveTextContent(FAILED);
+      await expect
+        .poll(() => errors.elements().map((error) => error.textContent))
+        .toEqual([FAILED, REQUIRED]);
+      const notice = errors.filter({ hasText: FAILED });
+      const fieldError = errors.filter({ hasText: REQUIRED });
       expect(
-        Number.parseFloat(
-          getComputedStyle(errors.first().element()).borderTopWidth,
-        ),
+        Number.parseFloat(getComputedStyle(notice.element()).borderTopWidth),
       ).toBeGreaterThan(0);
       expect(
-        Number.parseFloat(getComputedStyle(errors.last().element()).paddingTop),
+        Number.parseFloat(getComputedStyle(fieldError.element()).paddingTop),
       ).toBe(0);
     });
   });

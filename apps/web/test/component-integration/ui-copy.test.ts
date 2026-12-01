@@ -7,12 +7,15 @@ const COPY_MODULES = import.meta.glob<Record<string, unknown>>(
 );
 const SPECS = import.meta.glob<string>(
   [
-    "./components/coming-up.browser.test.tsx",
-    "./components/date-list-page.browser.test.tsx",
-    "../acceptance/date-lists.spec.ts",
+    "/test/**/*.spec.{ts,tsx}",
+    "/test/**/*.browser.test.{ts,tsx}",
+    "/test/audit/pages.ts",
+    "/test/support/parts/**/*.{ts,tsx}",
   ],
   { query: "?raw", import: "default", eager: true },
 );
+
+const PROPERTY_NAME = /^[$A-Z_a-z][$\w]*$/u;
 
 const COPY_CALLS = {
   getByText: true,
@@ -41,7 +44,11 @@ function collectCopy(
     }
   } else if (value !== null && typeof value === "object") {
     for (const [key, entry] of Object.entries(value)) {
-      collectCopy(entry, `${path}.${key}`, names);
+      let member = `${path}[${JSON.stringify(key)}]`;
+      if (PROPERTY_NAME.test(key)) {
+        member = `${path}.${key}`;
+      }
+      collectCopy(entry, member, names);
     }
   }
 }

@@ -8,6 +8,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
+import { named } from "../../../support/stable/named.ts";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
 import { paintOf, tokenColor } from "./button-fill-test-kit.ts";
 
@@ -38,10 +39,10 @@ function dialog(variant?: "danger"): JSX.Element {
 // Opens shown and returns its confirm button.
 async function openDialog(shown: JSX.Element): Promise<Element> {
   await render(shown);
-  await page.getByRole("button", { name: OPEN }).click();
+  await page.getByRole(...named("button", OPEN)).click();
   const confirm = page
-    .getByRole("alertdialog", { name: TITLE })
-    .getByRole("button", { name: CONFIRM });
+    .getByRole(...named("alertdialog", TITLE))
+    .getByRole(...named("button", CONFIRM));
   return await confirm.findElement();
 }
 

@@ -3,12 +3,14 @@
 // a timer link may name any whole number of minutes for either period. The
 // page's clock is held still where a scenario counts the time left, and
 // moved on where time passes.
+
 import { expect, type Locator, type Page } from "@playwright/test";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import { named } from "../support/stable/named.ts";
 import {
   click,
   open as openPage,
@@ -31,15 +33,15 @@ function menus(scope: Page | Locator): {
   readonly rest: Locator;
 } {
   return {
-    work: scope.getByRole("combobox", { name: TIMER_COPY.workLabel }),
-    rest: scope.getByRole("combobox", { name: TIMER_COPY.breakLabel }),
+    work: scope.getByRole(...named("combobox", TIMER_COPY.workLabel)),
+    rest: scope.getByRole(...named("combobox", TIMER_COPY.breakLabel)),
   };
 }
 
 // The minutes a menu offers, in its order.
 function offered(menu: Locator): Promise<string[]> {
   return menu
-    .locator("option")
+    .getByRole("option", { includeHidden: true })
     .evaluateAll((options) =>
       options.map((option) => option.getAttribute("value") ?? ""),
     );
@@ -52,12 +54,12 @@ async function holdClockAt(page: Page, nowMs: number): Promise<void> {
 
 // The running timer's heading for phase.
 function phaseHeading(page: Page, phase: "Work" | "Break"): Locator {
-  return page.getByRole("heading", { level: 2, name: phase, exact: true });
+  return page.getByRole(...named("heading", phase, { level: 2 }));
 }
 
 // The running timer's countdown.
 function countdown(page: Page): Locator {
-  return page.getByRole("timer", { name: TIMER_COPY.remainingLabel });
+  return page.getByRole(...named("timer", TIMER_COPY.remainingLabel));
 }
 
 test.describe("use_case_timer_start", () => {
@@ -81,7 +83,7 @@ test.describe("use_case_timer_start", () => {
     const { work, rest } = menus(page);
     await select(work, String(POMODORO));
     await select(rest, String(SHORT_BREAK));
-    await click(page.getByRole("button", { name: TIMER_COPY.start }));
+    await click(page.getByRole(...named("button", TIMER_COPY.start)));
     await expect(phaseHeading(page, "Work")).toBeVisible();
     await expect(countdown(page)).toHaveText("25:00");
 
@@ -114,10 +116,7 @@ test.describe("use_case_timer_quest_panel", () => {
     const quest = await testData.quest("Thesis");
     await logIn(page, account, `/quests/${quest.id}`);
     await questPanel.open(page);
-    const timer = page.getByRole("region", {
-      name: TIMER_COPY.heading,
-      exact: true,
-    });
+    const timer = page.getByRole(...named("region", TIMER_COPY.heading));
     const { work, rest } = menus(timer);
     await expect(rest).toBeVisible();
 
@@ -172,10 +171,10 @@ test.describe("use_case_timer_join_link", () => {
       await openPage(page, `/timer/${work}/${rest}/0`);
 
       await expect(
-        page.getByRole("heading", { name: TIMER_COPY.invalidHeading }),
+        page.getByRole(...named("heading", TIMER_COPY.invalidHeading)),
       ).toBeVisible();
       await expect(
-        page.getByRole("link", { name: TIMER_COPY.invalidAction }),
+        page.getByRole(...named("link", TIMER_COPY.invalidAction)),
       ).toHaveAttribute("href", "/timer");
       await expect(countdown(page)).toHaveCount(0);
     });
@@ -194,8 +193,8 @@ test.describe("use_case_timer_return_to_setup", () => {
 
     await click(
       page
-        .getByRole("navigation", { name: SITE_COPY.breadcrumbs })
-        .getByRole("link", { name: TIMER_COPY.heading, exact: true }),
+        .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
+        .getByRole(...named("link", TIMER_COPY.heading)),
     );
     await expect(page).toHaveURL("/timer");
 

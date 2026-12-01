@@ -13,6 +13,7 @@ import ActivityLogPage from "@/app/(stream)/(site)/(workspace)/activity-log/page
 import { periodName } from "@/components/calendar-days.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
+import { named } from "../../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -55,7 +56,7 @@ async function renderLog(show?: string): Promise<void> {
 }
 
 function day(name: RegExp): ReturnType<typeof page.getByRole> {
-  return page.getByRole("table", { name });
+  return page.getByRole(...named("table", name));
 }
 
 function row(
@@ -71,7 +72,7 @@ describe("use_case_activity_log", () => {
   }, async () => {
     await renderLog();
     await expect
-      .element(page.getByRole("meter", { name: HEALTH_COPY.health }))
+      .element(page.getByRole(...named("meter", HEALTH_COPY.health)))
       .toHaveAttribute("value", "91");
 
     const today = day(TODAY);
@@ -125,8 +126,8 @@ describe("use_case_activity_log", () => {
     await expect
       .element(
         page
-          .getByRole("navigation", { name: ACTIVITY_LOG_COPY.filterLabel })
-          .getByRole("link", { name: ACTIVITY_LOG_COPY.filters.health }),
+          .getByRole(...named("navigation", ACTIVITY_LOG_COPY.filterLabel))
+          .getByRole(...named("link", ACTIVITY_LOG_COPY.filters.health)),
       )
       .toHaveAttribute("aria-current", "page");
     const friday = day(FRIDAY);

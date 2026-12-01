@@ -1,10 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { scanAccessibility } from "../../support/playwright/accessibility-scan.ts";
+import { named } from "../../support/stable/named.ts";
 import {
   click,
   open,
   waitForCondition,
 } from "../../support/stable/playwright.ts";
+
+const SAVE = "Save";
+const SAVED = "Saved";
+const DESTINATION = "Tasks";
 
 test.describe("Stable Playwright reads @webkit", () => {
   test("an ordinary action works when the title is empty", async ({ page }) => {
@@ -14,12 +19,12 @@ test.describe("Stable Playwright reads @webkit", () => {
         <title></title>
         <main>
           <h1>Reading list</h1>
-          <button onclick="this.textContent = 'Saved'">Save</button>
+          <button onclick="this.textContent = '${SAVED}'">${SAVE}</button>
         </main>
       </html>
     `);
-    await click(page.getByRole("button", { name: "Save" }));
-    await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+    await click(page.getByRole(...named("button", SAVE)));
+    await expect(page.getByRole(...named("button", SAVED))).toBeVisible();
   });
 
   test("axe reports an absent title", async ({ page }) => {
@@ -61,7 +66,7 @@ test.describe("Stable Playwright reads @webkit", () => {
         <main><h1>Quest Overview</h1></main>
       </html>
     `);
-    const destination = page.getByRole("heading", { name: "Tasks" });
+    const destination = page.getByRole(...named("heading", DESTINATION));
     const deadline = 500;
     page.setDefaultTimeout(deadline);
     await expect(
@@ -93,7 +98,7 @@ test.describe("Stable Playwright reads @webkit", () => {
       "Ornament paint",
       () =>
         page.evaluate(() => {
-          const main = document.querySelector("main");
+          const main = document.body.firstElementChild;
           if (main?.textContent === "Painted") {
             return true;
           }

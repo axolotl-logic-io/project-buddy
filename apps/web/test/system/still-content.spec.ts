@@ -1,4 +1,5 @@
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
+import { named } from "../support/stable/named.ts";
 // Content stays still while the user acts and moves between the signed-in
 // pages, in the built site, where only the real App Router and server show
 // when each change lands. Chrome reports every layout shift to a
@@ -46,11 +47,9 @@ type Device = Parameters<typeof test.use>[0];
 // Home's Tasks.
 function homeTasks(page: Page): Locator {
   // A dialog, such as Quick Add's, hides the page from assistive technology.
-  return page.getByRole("region", {
-    name: HOME_COPY.tasksHeading,
-    exact: true,
-    includeHidden: true,
-  });
+  return page.getByRole(
+    ...named("region", HOME_COPY.tasksHeading, { includeHidden: true }),
+  );
 }
 
 // The list each action adds a list item to, where the list item moves what
@@ -255,14 +254,15 @@ test.describe("use_case_content_stays_still", () => {
           const { [name]: target } = auditPages(seed);
           const { from, panel, link } = target.change;
           await logIn(page, account, from);
+          let scope = page.getByRole("main");
           if (panel === true) {
-            await sitePanel.open(page);
+            scope = await sitePanel.open(page);
           }
 
           expect(
             await shiftsOf(
               page,
-              page.getByRole("link", { name: link, exact: true }).first(),
+              scope.getByRole(...named("link", link)),
               async () => {
                 await expect(target.marker(page)).toBeVisible();
               },

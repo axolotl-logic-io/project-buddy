@@ -26,6 +26,7 @@ import {
   setViewport,
   type ViewportSize,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 
 import { loadCodeHighlighting } from "../components/code-highlighting-test-kit.ts";
 import {
@@ -120,17 +121,19 @@ const TAB_ROW_NAVIGATIONS: readonly string[] = [];
 // tabs, which wrap so that every one shows in its narrow width.
 const WRAPPING_TAB_LISTS: readonly string[] = [TIMER_COPY.heading];
 
-function tabRows(): Element[] {
+function tabRows(): ReturnType<typeof page.getByRole>[] {
   return [
     ...page
       .getByRole("tablist")
-      .elements()
+      .all()
       .filter(
         (row) =>
-          !WRAPPING_TAB_LISTS.includes(row.getAttribute("aria-label") ?? ""),
+          !WRAPPING_TAB_LISTS.includes(
+            row.element().getAttribute("aria-label") ?? "",
+          ),
       ),
     ...TAB_ROW_NAVIGATIONS.flatMap((name) =>
-      page.getByRole("navigation", { name, exact: true }).elements(),
+      page.getByRole(...named("navigation", name)).all(),
     ),
   ];
 }
@@ -139,12 +142,17 @@ function tabRows(): Element[] {
 function measureWrappedTabRows(): string[] {
   return tabRows().flatMap((row) => {
     const tops = new Set(
-      Array.from(row.querySelectorAll("a, button"), (tab) =>
-        Math.round(boxOfNow(tab).top),
-      ),
+      row
+        .getByRole("link")
+        .or(row.getByRole("button"))
+        .or(row.getByRole("tab"))
+        .elements()
+        .map((tab) => Math.round(boxOfNow(tab).top)),
     );
     if (tops.size > 1) {
-      return [`${row.getAttribute("aria-label") ?? row.tagName}: ${tops.size}`];
+      return [
+        `${row.element().getAttribute("aria-label") ?? row.element().tagName}: ${tops.size}`,
+      ];
     }
     return [];
   });
@@ -156,7 +164,7 @@ async function waitForContent(phonePage: PhonePage): Promise<void> {
   await page.getByRole("heading", { level: 1 }).findElement();
   await Promise.all(
     (phonePage.laidOutWhenShown ?? []).map((name) =>
-      page.getByRole("button", { name, exact: true }).first().findElement(),
+      page.getByRole(...named("button", name)).findElement(),
     ),
   );
   await settled();

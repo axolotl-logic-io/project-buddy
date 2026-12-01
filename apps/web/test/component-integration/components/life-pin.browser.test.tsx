@@ -15,6 +15,7 @@ import type { Cadence } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { LIFE_COPY } from "@/ui/copy/quests.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { named } from "../../support/stable/named.ts";
 
 const LIFE_ID = questIdFixture();
 // Life's recurring tasks, how many are done today, and a streak.
@@ -59,18 +60,18 @@ describe("use_case_life", () => {
     tags: ["product-outcome"],
   }, async () => {
     await render(<LifePin life={life([STRETCH, READ], STRETCH)} />);
-    const pin = page.getByRole("region", { name: "Life" });
+    const pin = page.getByRole(...named("region", "Life"));
     await expect
       .element(pin.getByText(LIFE_COPY.progress(DONE, RECURRING)))
       .toBeVisible();
     await expect
-      .element(pin.getByRole("link", { name: LIFE_COPY.openLabel("Life") }))
+      .element(pin.getByRole(...named("link", LIFE_COPY.openLabel("Life"))))
       .toHaveAttribute("href", `/quests/${LIFE_ID}`);
     await expect
-      .element(pin.getByRole("link", { name: "Life", exact: true }))
+      .element(pin.getByRole(...named("link", "Life")))
       .toHaveAttribute("href", `/quests/${LIFE_ID}`);
     await expect
-      .element(pin.getByRole("checkbox", { name: STRETCH.text }))
+      .element(pin.getByRole(...named("checkbox", STRETCH.text)))
       .not.toBeChecked();
     await expect
       .element(
@@ -88,7 +89,7 @@ describe("use_case_life", () => {
     const saved = Promise.withResolvers<QuestActionResult>();
     vi.mocked(changeListItemAction).mockReturnValue(saved.promise);
     await render(<LifePin life={life([STRETCH, READ], STRETCH)} />);
-    const box = page.getByRole("checkbox", { name: STRETCH.text });
+    const box = page.getByRole(...named("checkbox", STRETCH.text));
     await box.click();
     await expect.element(box).toBeChecked();
     await expect
@@ -110,11 +111,11 @@ describe("use_case_life", () => {
     );
     await view.rerender(<LifePin life={life([STRETCH, READ], READ)} />);
     await expect
-      .element(page.getByRole("checkbox", { name: STRETCH.text }))
+      .element(page.getByRole(...named("checkbox", STRETCH.text)))
       .toBeVisible();
     await view.rerender(<LifePin life={life([READ], READ, DONE + 1)} />);
     await expect
-      .element(page.getByRole("checkbox", { name: READ.text }))
+      .element(page.getByRole(...named("checkbox", READ.text)))
       .toBeVisible();
     await expect
       .element(page.getByText(LIFE_COPY.progress(DONE + 1, RECURRING)))

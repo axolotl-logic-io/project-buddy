@@ -2,6 +2,7 @@
 // Add's saved status shows beside its Add button and moves nothing. In
 // each, the user's Active quest "Life" has its task list "Tasks", and the
 // user has opened Quick Add on Life's page, where Life and Tasks are chosen.
+
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import type { QuestId } from "@/ids.ts";
@@ -12,6 +13,7 @@ import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import { named } from "../support/stable/named.ts";
 import { boxOf, click } from "../support/stable/playwright.ts";
 
 async function lifeOf(user: User): Promise<QuestId> {
@@ -82,11 +84,9 @@ test.describe("use_case_quick_add", () => {
     const dialog = await openQuickAdd(page, account, lifeId);
     await quickAdd.add(dialog, "Dentist", "Dates");
     await expect(
-      dialog.getByRole("group", { name: DATES_COPY.quickAdd.step }),
+      dialog.getByRole(...named("group", DATES_COPY.quickAdd.step)),
     ).toBeVisible();
-    await click(
-      dialog.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
-    );
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.add)));
 
     const status = dialog.getByRole("status");
     await expect(status).toHaveText(

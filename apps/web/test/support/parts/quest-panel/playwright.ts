@@ -1,16 +1,17 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+import { named } from "../../stable/named.ts";
 import { click, settled } from "../../stable/playwright.ts";
 
 const { expand, collapse }: typeof QUEST_OVERVIEW_COPY.panel =
   QUEST_OVERVIEW_COPY.panel;
 
 function trigger(scope: Page | Locator): Locator {
-  return scope.getByRole("button", { name: expand, exact: true });
+  return scope.getByRole(...named("button", expand));
 }
 
 function closeButton(page: Page): Locator {
-  return page.getByRole("button", { name: collapse, exact: true });
+  return page.getByRole(...named("button", collapse));
 }
 
 async function open(page: Page, { docked = false } = {}): Promise<void> {

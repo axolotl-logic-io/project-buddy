@@ -8,6 +8,7 @@ import { SESSION_COOKIE_NAME } from "@/auth/session-token.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { LINK_PAGE_COPY, LOGIN_COPY } from "@/ui/copy/login.ts";
 import { emailsTo } from "../support/email/outbox-files.ts";
+import { named } from "../support/stable/named.ts";
 import { click, fill, open } from "../support/stable/playwright.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 
@@ -28,10 +29,10 @@ function formStatus(page: Page): ReturnType<Page["getByRole"]> {
 async function askForSignInLink(page: Page, address: string): Promise<void> {
   await open(page, "/login");
   await fill(
-    page.getByRole("textbox", { name: LOGIN_COPY.emailLabel }),
+    page.getByRole(...named("textbox", LOGIN_COPY.emailLabel)),
     address,
   );
-  await click(page.getByRole("button", { name: LOGIN_COPY.send }));
+  await click(page.getByRole(...named("button", LOGIN_COPY.send)));
   await expect(formStatus(page)).toHaveText(LOGIN_COPY.checkEmail);
 }
 
@@ -39,7 +40,7 @@ async function askForSignInLink(page: Page, address: string): Promise<void> {
 // page's browser in and shows the home page.
 async function continueSignIn(page: Page, link: string): Promise<void> {
   await open(page, link);
-  await click(page.getByRole("button", { name: LINK_PAGE_COPY.continue }));
+  await click(page.getByRole(...named("button", LINK_PAGE_COPY.continue)));
   await expect(page).toHaveURL(HOME_PATH);
 }
 

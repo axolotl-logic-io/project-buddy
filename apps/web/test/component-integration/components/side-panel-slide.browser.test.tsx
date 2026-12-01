@@ -7,6 +7,10 @@ import { PageHeader } from "@/components/page-header.tsx";
 import { QuestSidePanel } from "@/components/quest-side-panel.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
+import {
+  questLayoutContent,
+  trailContent,
+} from "../../support/parts/header/browser.ts";
 import { questPanel } from "../../support/parts/quest-panel/browser.ts";
 import {
   closeButton,
@@ -153,7 +157,7 @@ function rowsOf(dialog: HTMLDialogElement): readonly string[] {
 
 // The breadcrumbs, which give the docked panels room at their ends.
 function breadcrumbs(): Element {
-  const trail = document.querySelector(".trail-content");
+  const trail = trailContent();
   if (trail === null) {
     throw new Error("The breadcrumbs are not in the page");
   }
@@ -162,7 +166,7 @@ function breadcrumbs(): Element {
 
 // The page beside the quest panel, which gives it room.
 function questLayout(): Element {
-  const layout = document.querySelector(".quest-layout");
+  const layout = questLayoutContent();
   if (layout === null) {
     throw new Error("The quest page is not in the page");
   }

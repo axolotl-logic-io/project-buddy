@@ -6,6 +6,7 @@ import { QuestTitle } from "@/components/quest-title.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
 import { renameQuestAction } from "@/quests/rename-quest-action.ts";
 import { QUEST_COPY } from "@/ui/copy/quests.ts";
+import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 
 // The header reads the experience total for feedback after saves.
@@ -23,10 +24,10 @@ vi.mock(
 // reaches through the action's page refresh. Rename's editor starts from the
 // latest title.
 function rename(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("button", { name: QUEST_COPY.rename });
+  return page.getByRole(...named("button", QUEST_COPY.rename));
 }
 function field(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("textbox", { name: QUEST_COPY.titleLabel });
+  return page.getByRole(...named("textbox", QUEST_COPY.titleLabel));
 }
 
 describe("use_case_rename_quest", () => {
@@ -62,7 +63,7 @@ describe("use_case_rename_quest", () => {
         await userEvent.keyboard("{Escape}");
       } else {
         await page
-          .getByRole("button", { name: QUEST_COPY.cancelTitle })
+          .getByRole(...named("button", QUEST_COPY.cancelTitle))
           .click();
       }
       await expect.element(rename()).toHaveFocus();
@@ -82,7 +83,7 @@ describe("use_case_rename_quest", () => {
       await render(<QuestTitle quest={FOX_QUEST} />);
       await rename().click();
       await field().fill("My draft");
-      await page.getByRole("button", { name: QUEST_COPY.saveTitle }).click();
+      await page.getByRole(...named("button", QUEST_COPY.saveTitle)).click();
       await expect.element(page.getByRole("alert")).toHaveTextContent(message);
       await expect.element(field()).toHaveValue("My draft");
       await expect.element(field()).toHaveAttribute("aria-invalid", "true");
@@ -90,7 +91,7 @@ describe("use_case_rename_quest", () => {
         kind: "saved",
         name: "My draft",
       });
-      await page.getByRole("button", { name: QUEST_COPY.saveTitle }).click();
+      await page.getByRole(...named("button", QUEST_COPY.saveTitle)).click();
       await expect
         .element(page.getByRole("status"))
         .toHaveTextContent(QUEST_COPY.titleSaved);
@@ -105,12 +106,12 @@ describe("use_case_rename_quest", () => {
     vi.mocked(renameQuestAction).mockReturnValue(save.promise);
     await render(<QuestTitle quest={FOX_QUEST} />);
     await rename().click();
-    await page.getByRole("button", { name: QUEST_COPY.saveTitle }).click();
+    await page.getByRole(...named("button", QUEST_COPY.saveTitle)).click();
     await expect
-      .element(page.getByRole("button", { name: QUEST_COPY.saveTitle }))
+      .element(page.getByRole(...named("button", QUEST_COPY.saveTitle)))
       .toBeDisabled();
     await expect
-      .element(page.getByRole("button", { name: QUEST_COPY.cancelTitle }))
+      .element(page.getByRole(...named("button", QUEST_COPY.cancelTitle)))
       .toBeDisabled();
     field().element().focus();
     await userEvent.keyboard("{Escape}");
@@ -138,10 +139,9 @@ test("the title band offers an accessible pencil and keeps the name visible whil
       }
     />,
   );
-  const heading = page.getByRole("heading", {
-    level: 1,
-    name: FOX_QUEST.name,
-  });
+  const heading = page.getByRole(
+    ...named("heading", FOX_QUEST.name, { level: 1 }),
+  );
   await expect.element(heading).toBeVisible();
   await expect.element(rename()).toBeVisible();
   expect(rename().element().textContent).toBe("");

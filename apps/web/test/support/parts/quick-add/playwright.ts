@@ -1,36 +1,31 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { named } from "../../stable/named.ts";
 import { click, fill, select } from "../../stable/playwright.ts";
 import { sitePanel } from "../site-panel/playwright.ts";
 
 function trigger(panel: Locator): Locator {
-  return panel.getByRole("button", {
-    name: QUICK_ADD_COPY.panelItem,
-    exact: true,
-  });
+  return panel.getByRole(...named("button", QUICK_ADD_COPY.panelItem));
 }
 
 function dialog(page: Page): Locator {
-  return page.getByRole("dialog", {
-    name: QUICK_ADD_COPY.heading,
-    exact: true,
-  });
+  return page.getByRole(...named("dialog", QUICK_ADD_COPY.heading));
 }
 
 function text(panel: Locator): Locator {
-  return panel.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel });
+  return panel.getByRole(...named("textbox", QUICK_ADD_COPY.textLabel));
 }
 
 function submitButton(panel: Locator): Locator {
-  return panel.getByRole("button", { name: QUICK_ADD_COPY.save, exact: true });
+  return panel.getByRole(...named("button", QUICK_ADD_COPY.save));
 }
 
 function list(panel: Locator): Locator {
-  return panel.getByRole("combobox", { name: QUICK_ADD_COPY.listLabel });
+  return panel.getByRole(...named("combobox", QUICK_ADD_COPY.listLabel));
 }
 
 function quest(panel: Locator): Locator {
-  return panel.getByRole("combobox", { name: QUICK_ADD_COPY.questLabel });
+  return panel.getByRole(...named("combobox", QUICK_ADD_COPY.questLabel));
 }
 
 async function open(page: Page, fromPanel?: Locator): Promise<Locator> {
@@ -69,7 +64,7 @@ async function add(
 
 async function close(panel: Locator): Promise<void> {
   await test.step("quickAdd.close", async () => {
-    await click(panel.getByRole("button", { name: QUICK_ADD_COPY.close }));
+    await click(panel.getByRole(...named("button", QUICK_ADD_COPY.close)));
     await expect(panel).toBeHidden();
   });
 }

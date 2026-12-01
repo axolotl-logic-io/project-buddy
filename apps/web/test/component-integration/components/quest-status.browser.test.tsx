@@ -2,10 +2,10 @@ import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { changeQuestStatusAction } from "@/app/(stream)/(site)/(workspace)/quests/status-actions.ts";
-
 import { QuestStatusControls } from "@/components/quest-status-controls.tsx";
 import type { StatusActionState } from "@/quests/quest-status.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
+import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 
 describe("quest status actions", () => {
@@ -19,22 +19,12 @@ describe("quest status actions", () => {
       const saved = Promise.withResolvers<StatusActionState>();
       vi.mocked(changeQuestStatusAction).mockReturnValue(saved.promise);
       await render(<QuestStatusControls quest={FOX_QUEST} />);
-      await page.getByRole("button", { name: label, exact: true }).click();
+      await page.getByRole(...named("button", label)).click();
       await expect
-        .element(
-          page.getByRole("button", {
-            name: QUEST_STATUS_COPY.complete,
-            exact: true,
-          }),
-        )
+        .element(page.getByRole(...named("button", QUEST_STATUS_COPY.complete)))
         .toBeDisabled();
       await expect
-        .element(
-          page.getByRole("button", {
-            name: QUEST_STATUS_COPY.abandon,
-            exact: true,
-          }),
-        )
+        .element(page.getByRole(...named("button", QUEST_STATUS_COPY.abandon)))
         .toBeDisabled();
       const [, sent] = vi.mocked(changeQuestStatusAction).mock.lastCall ?? [];
       expect(sent?.get("questId")).toBe(FOX_QUEST.id);
@@ -55,7 +45,7 @@ describe("quest status actions", () => {
         .element(page.getByRole("status"))
         .toHaveTextContent(QUEST_STATUS_COPY.saved[status]);
       await expect
-        .element(page.getByRole("button", { name: QUEST_STATUS_COPY.undo }))
+        .element(page.getByRole(...named("button", QUEST_STATUS_COPY.undo)))
         .toBeVisible();
     },
   );
@@ -77,16 +67,16 @@ describe("quest status actions", () => {
     await render(
       <QuestStatusControls quest={{ ...FOX_QUEST, status: "completed" }} />,
     );
-    const restore = page.getByRole("button", {
-      name: QUEST_STATUS_COPY.restore,
-    });
+    const restore = page.getByRole(
+      ...named("button", QUEST_STATUS_COPY.restore),
+    );
     restore.element().focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(restore).toBeDisabled();
     expect(changeQuestStatusAction).toHaveBeenCalledTimes(1);
     saved.resolve(result);
     await expect
-      .element(page.getByRole("button", { name: QUEST_STATUS_COPY.undo }))
+      .element(page.getByRole(...named("button", QUEST_STATUS_COPY.undo)))
       .toBeVisible();
     await expect.element(page.getByRole("status")).toHaveFocus();
     expect(changeQuestStatusAction).toHaveBeenCalledTimes(1);
@@ -98,7 +88,7 @@ describe("quest status actions", () => {
       message: "Quest completed.",
     });
     page
-      .getByRole("button", { name: QUEST_STATUS_COPY.undo })
+      .getByRole(...named("button", QUEST_STATUS_COPY.undo))
       .element()
       .focus();
     await userEvent.keyboard("{Enter}");

@@ -5,6 +5,7 @@
 // with Tasks and Ideas alone. The migration's scenarios, which run the
 // migrations rather than the site, are in
 // test/component-integration/drizzle/life-dates-list.server.test.ts.
+
 import { expect, type Locator, type Page } from "@playwright/test";
 import { and, eq } from "drizzle-orm";
 import { findUserByEmail } from "@/accounts/users-store.ts";
@@ -25,6 +26,7 @@ import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import { named } from "../support/stable/named.ts";
 import { click, fill, open as openPage } from "../support/stable/playwright.ts";
 import { newSignInLink, signInByLink } from "../system/sign-in-pages.ts";
 
@@ -58,10 +60,10 @@ test.describe("use_case_life", () => {
   }, async ({ newAddress, page }) => {
     await openPage(page, await newSignInLink(page, newAddress));
     await fill(
-      page.getByRole("textbox", { name: ACCOUNT_COPY.nameLabel, exact: true }),
+      page.getByRole(...named("textbox", ACCOUNT_COPY.nameLabel)),
       "Mabel",
     );
-    await click(page.getByRole("button", { name: LINK_PAGE_COPY.continue }));
+    await click(page.getByRole(...named("button", LINK_PAGE_COPY.continue)));
     await expect(page).toHaveURL(HOME_PATH);
     const user = await findUserByEmail(newAddress);
     if (user === undefined) {
@@ -72,7 +74,7 @@ test.describe("use_case_life", () => {
     await openPage(page, `/quests/${life}`);
 
     await expect(listHeadings(page)).toHaveText([TASKS, IDEAS, DATES]);
-    await expect(page.getByRole("region", { name: DATES })).toContainText(
+    await expect(page.getByRole(...named("region", DATES))).toContainText(
       QUEST_OVERVIEW_COPY.listSize("date", { total: 0, open: 0 }),
     );
     expect(
@@ -130,10 +132,10 @@ test.describe("use_case_home_dates", () => {
     await logIn(page, account);
 
     const row = page
-      .getByRole("list", { name: DATES_COPY.home.heading })
+      .getByRole(...named("list", DATES_COPY.home.heading))
       .getByRole("listitem")
       .filter({ hasText: "Mom's birthday" });
-    await expect(row.getByRole("link", { name: LIFE_NAME })).toBeVisible();
+    await expect(row.getByRole(...named("link", LIFE_NAME))).toBeVisible();
   });
 });
 
@@ -142,20 +144,14 @@ test.describe("use_case_new_quest", () => {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     await logIn(page, account, "/quests");
-    const open = page.getByRole("button", {
-      name: NEW_QUEST_COPY.open,
-      exact: true,
-    });
+    const open = page.getByRole(...named("button", NEW_QUEST_COPY.open));
     await click(open);
-    const dialog = page.getByRole("dialog", { name: NEW_QUEST_COPY.title });
+    const dialog = page.getByRole(...named("dialog", NEW_QUEST_COPY.title));
     await fill(
-      dialog.getByRole("textbox", {
-        name: NEW_QUEST_COPY.nameLabel,
-        exact: true,
-      }),
+      dialog.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
       "Pottery",
     );
-    await click(dialog.getByRole("button", { name: NEW_QUEST_COPY.start }));
+    await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.start)));
 
     await expect(page).toHaveURL(QUEST_PAGE);
     await expect(listHeadings(page)).toHaveText([TASKS, IDEAS]);

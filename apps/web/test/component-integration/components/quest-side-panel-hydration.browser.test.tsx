@@ -1,3 +1,4 @@
+import { controlInSlot } from "../../support/parts/quest-panel/browser.ts";
 // A quest page's header and its content stream in boundaries of their own,
 // and the browser hydrates each when its part arrives, in either order.
 // The quest panel's Open control moves into the header, but only once the
@@ -27,14 +28,6 @@ const HEADER_HEIGHT = "--page-header-height";
 // rendered it.
 function headerMeasured(): boolean {
   return document.documentElement.style.getPropertyValue(HEADER_HEIGHT) !== "";
-}
-
-// Whether the quest panel's control is in the slot that carries it into
-// the header (quest-side-panel.tsx), wherever the slot is.
-function controlInSlot(): boolean {
-  return (
-    document.querySelector(".header-panel-slot .quest-sidebar-expand") !== null
-  );
 }
 
 let root: Root | undefined;

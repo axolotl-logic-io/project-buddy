@@ -1,11 +1,15 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
+import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
+import { named } from "../support/stable/named.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import type { PageName } from "./options.ts";
 
@@ -51,18 +55,19 @@ async function seedPages(testData: TestData): Promise<Seed> {
 
 function mainText(text: string): Marker {
   return (page: Page): Locator =>
-    page.getByRole("main").getByText(text, { exact: true }).first();
+    page.getByRole("main").getByText(text, { exact: true });
 }
 
 function mainLink(name: string): Marker {
   return (page: Page): Locator =>
-    page.getByRole("main").getByRole("link", { name, exact: true }).first();
+    page.getByRole("main").getByRole(...named("link", name));
 }
 
 function auditPages(seed: Seed): Record<PageName, AuditPage> {
   const home = {
     path: "/",
-    marker: mainText(seed.task),
+    marker: (page: Page): Locator =>
+      page.getByRole("main").getByRole(...named("checkbox", seed.task)),
     ownContent: true,
     change: { from: "/quests", panel: true, link: "Home" },
   } satisfies AuditPage;
@@ -114,14 +119,14 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
       marker: (page: Page): Locator =>
         page
           .getByRole("main")
-          .getByRole("textbox", { name: GRIMOIRE_COPY.name }),
+          .getByRole(...named("textbox", GRIMOIRE_COPY.name)),
       ownContent: true,
       change: { from: "/grimoire", link: seed.rite },
     },
     timer: {
       path: "/timer",
       marker: (page: Page): Locator =>
-        page.getByRole("combobox", { name: "Work for" }),
+        page.getByRole(...named("combobox", TIMER_COPY.workLabel)),
       change: { from: "/", panel: true, link: "Timer" },
     },
     profile: {
@@ -129,13 +134,13 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
       marker: (page: Page): Locator =>
         page
           .getByRole("main")
-          .getByRole("textbox", { name: "Name", exact: true }),
+          .getByRole(...named("textbox", ACCOUNT_COPY.nameLabel)),
       change: { from: "/", panel: true, link: "Profile" },
     },
     settings: {
       path: "/settings",
       marker: (page: Page): Locator =>
-        page.getByRole("heading", { name: "Appearance", exact: true }),
+        page.getByRole(...named("heading", WORKSPACES_COPY.appearance)),
       change: { from: "/", panel: true, link: "Settings" },
     },
   };

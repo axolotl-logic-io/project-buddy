@@ -12,6 +12,7 @@ import {
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
+import { named } from "../../../../support/stable/named.ts";
 import {
   MABEL_EXPERIENCE,
   readExperience,
@@ -37,11 +38,11 @@ async function renderProfile(): Promise<void> {
 }
 
 function renameButton(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("button", { name: ACCOUNT_COPY.rename });
+  return page.getByRole(...named("button", ACCOUNT_COPY.rename));
 }
 
 function nameField(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("textbox", { name: ACCOUNT_COPY.nameLabel });
+  return page.getByRole(...named("textbox", ACCOUNT_COPY.nameLabel));
 }
 
 test("Profile keeps a refused name's draft and feedback visible beside experience", {
@@ -57,15 +58,13 @@ test("Profile keeps a refused name's draft and feedback visible beside experienc
   await expect.element(name).toHaveFocus();
   await expect.element(name).toHaveValue("Mabel");
   await name.fill("Mabel draft");
-  await page
-    .getByRole("button", { name: ACCOUNT_COPY.saveName, exact: true })
-    .click();
+  await page.getByRole(...named("button", ACCOUNT_COPY.saveName)).click();
   await expect
     .element(page.getByText(ACCOUNT_COPY.nameMultiLine))
     .toBeVisible();
   await expect.element(name).toHaveValue("Mabel draft");
   await expect
-    .element(page.getByRole("region", { name: EXPERIENCE_COPY.heading }))
+    .element(page.getByRole(...named("region", EXPERIENCE_COPY.heading)))
     .toBeVisible();
 });
 
@@ -75,13 +74,11 @@ test("Profile closes the name's form once the name is saved", {
   actions.setNameAction.mockResolvedValue({ kind: "saved" });
   await renderProfile();
   await expect
-    .element(page.getByRole("heading", { name: "Mabel" }))
+    .element(page.getByRole(...named("heading", "Mabel")))
     .toBeVisible();
   await renameButton().click();
   await nameField().fill("Mabel Rose");
-  await page
-    .getByRole("button", { name: ACCOUNT_COPY.saveName, exact: true })
-    .click();
+  await page.getByRole(...named("button", ACCOUNT_COPY.saveName)).click();
   await expect.element(page.getByText(ACCOUNT_COPY.nameSaved)).toBeVisible();
   await expect.element(nameField()).not.toBeInTheDocument();
   await expect.element(renameButton()).toHaveFocus();
@@ -93,7 +90,7 @@ test("Profile's Cancel closes the name's form and drops the draft", {
   await renderProfile();
   await renameButton().click();
   await nameField().fill("Someone else");
-  await page.getByRole("button", { name: ACCOUNT_COPY.cancelRename }).click();
+  await page.getByRole(...named("button", ACCOUNT_COPY.cancelRename)).click();
   await expect.element(nameField()).not.toBeInTheDocument();
   await expect.element(renameButton()).toHaveFocus();
   await renameButton().click();
@@ -106,7 +103,7 @@ test("Profile's card shows the user's circle, title, the experience the next cir
 }, async () => {
   await renderProfile();
   const { circle, title, experience, nextCircleStart } = MABEL_EXPERIENCE;
-  const card = page.getByRole("region", { name: EXPERIENCE_COPY.heading });
+  const card = page.getByRole(...named("region", EXPERIENCE_COPY.heading));
   await expect
     .element(card.getByText(`${EXPERIENCE_COPY.circleLabel} ${circle}`))
     .toBeVisible();
@@ -135,7 +132,7 @@ test("Profile lists events by the experience they earned", {
 }, async () => {
   await renderProfile();
   const events = page
-    .getByRole("region", { name: EXPERIENCE_COPY.eventsLabel })
+    .getByRole(...named("region", EXPERIENCE_COPY.eventsLabel))
     .getByRole("listitem");
   // Mabel earned 21 for checking off tasks, 17 for adding and 9 for completing quests.
   const order = ["checking-off", "adding", "completing-quests"] as const;
@@ -149,7 +146,9 @@ test("Profile lists events by the experience they earned", {
   await expect
     .element(
       events
-        .nth(0)
+        .filter({
+          has: page.getByText(EXPERIENCE_COPY.events[most], { exact: true }),
+        })
         .getByText(
           EXPERIENCE_COPY.worth(
             MABEL_EXPERIENCE.counts[most] * EVENT_KIND_WEIGHTS[most],
@@ -206,7 +205,7 @@ test.each([0, 1, 24])(
       lastDay: trackedSince,
     });
     await renderProfile();
-    const card = page.getByRole("region", { name: PROFILE_COPY.daysHeading });
+    const card = page.getByRole(...named("region", PROFILE_COPY.daysHeading));
     const label = `${total} ${PROFILE_COPY.daysUnit(total)}`;
     await expect.element(card.getByText(label, { exact: true })).toBeVisible();
     await expect
@@ -216,7 +215,7 @@ test.each([0, 1, 24])(
     await expect.element(card.getByText(tracking)).toBeVisible();
     expect(
       page
-        .getByRole("region", { name: EXPERIENCE_COPY.heading })
+        .getByRole(...named("region", EXPERIENCE_COPY.heading))
         .element()
         .contains(card.element()),
     ).toBe(false);

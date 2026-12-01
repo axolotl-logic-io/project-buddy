@@ -3,6 +3,7 @@
 // view, which makes the timer read the clock again. The test file mocks
 // next/navigation with timer-router.ts, and vitest.browser-setup.ts mocks
 // the presence action.
+
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { PageHeader } from "@/components/page-header.tsx";
@@ -18,6 +19,7 @@ import {
   progressArc,
 } from "../progress-arc-test-kit.ts";
 import { boxOfNow } from "../stable/browser.ts";
+import { named } from "../stable/named.ts";
 
 const MS_PER_MINUTE = 60_000;
 
@@ -83,17 +85,17 @@ function minutesAfter(schedule: TimerSchedule, minutes: number): number {
 
 // The running timer's phase name, as shown.
 function phaseHeading(name: string): ReturnType<typeof page.getByRole> {
-  return page.getByRole("heading", { level: 2, name, exact: true });
+  return page.getByRole(...named("heading", name, { level: 2 }));
 }
 
 // The running timer's countdown, as shown.
 function countdown(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("timer", { name: "Time left" });
+  return page.getByRole(...named("timer", "Time left"));
 }
 
 // The running timer's stage, which holds its illustration.
 function timerStage(): Element {
-  return page.getByRole("region", { name: TIMER_COPY.displayLabel }).element();
+  return page.getByRole(...named("region", TIMER_COPY.displayLabel)).element();
 }
 
 // Whether the page draws `element`: it isn't hidden and has a size.

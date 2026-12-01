@@ -11,6 +11,7 @@ import { ContinueForm } from "@/app/(stream)/(site)/login/link/continue-form.tsx
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { holdAction } from "../../../support/hold-action-test-kit.ts";
+import { named } from "../../../support/stable/named.ts";
 
 const actions = vi.hoisted(() => ({
   continueSignInAction: vi.fn<typeof continueSignInAction>(),
@@ -34,13 +35,10 @@ test("signup requires a name, and a refused name keeps its text and takes focus 
       timeZones={TIME_ZONES}
     />,
   );
-  const name = page.getByRole("textbox", {
-    name: ACCOUNT_COPY.nameLabel,
-    exact: true,
-  });
+  const name = page.getByRole(...named("textbox", ACCOUNT_COPY.nameLabel));
   await expect.element(name).toBeRequired();
   await name.fill("{Mabel}");
-  await page.getByRole("button", { name: LINK_PAGE_COPY.continue }).click();
+  await page.getByRole(...named("button", LINK_PAGE_COPY.continue)).click();
   await expect.element(name).toHaveValue("{Mabel}");
   await expect.element(name).toBeInvalid();
   await expect
@@ -70,7 +68,7 @@ test("existing account sign-in offers Continue without asking for a name", {
   await expect.element(page.getByRole("textbox")).not.toBeInTheDocument();
   await expect.element(page.getByRole("combobox")).not.toBeInTheDocument();
   await expect
-    .element(page.getByRole("button", { name: LINK_PAGE_COPY.continue }))
+    .element(page.getByRole(...named("button", LINK_PAGE_COPY.continue)))
     .toBeEnabled();
 });
 
@@ -86,17 +84,17 @@ test("use_case_sign_up offers the browser's time zone, and sends the one chosen"
       timeZones={TIME_ZONES}
     />,
   );
-  const timeZone = page.getByRole("combobox", {
-    name: ACCOUNT_COPY.timeZoneLabel,
-  });
+  const timeZone = page.getByRole(
+    ...named("combobox", ACCOUNT_COPY.timeZoneLabel),
+  );
   await expect
     .element(timeZone)
     .toHaveValue(localTimeZone(TIME_ZONES) ?? DEFAULT_TIME_ZONE);
   await timeZone.selectOptions("Pacific/Auckland");
   await page
-    .getByRole("textbox", { name: ACCOUNT_COPY.nameLabel, exact: true })
+    .getByRole(...named("textbox", ACCOUNT_COPY.nameLabel))
     .fill("Mabel");
-  await page.getByRole("button", { name: LINK_PAGE_COPY.continue }).click();
+  await page.getByRole(...named("button", LINK_PAGE_COPY.continue)).click();
   const [form] = await sent.called;
   expect(form.get("timeZone")).toBe("Pacific/Auckland");
   sent.answer({ kind: "idle" });

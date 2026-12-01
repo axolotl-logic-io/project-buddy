@@ -20,6 +20,7 @@ import {
   settled,
   setViewport,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import {
   performanceView,
   sentMessage,
@@ -29,6 +30,7 @@ vi.mock("next/navigation", () => import("./router-test-kit.ts"));
 
 const QUEST_ID = questIdFixture();
 const VIEWER = userIdFixture();
+const MESSAGE = "Continue";
 const LONG_TEXT = Array.from(
   { length: 50 },
   (_, index) => `Paragraph ${index}. An earlier part of the performance.`,
@@ -49,9 +51,7 @@ const HISTORY: readonly PerformanceMessage[] = [
   sentMessage("Tell me everything", LONG_TEXT),
 ];
 
-const composer = page.getByRole("textbox", {
-  name: PERFORMANCE_COPY.message,
-});
+const composer = page.getByRole(...named("textbox", PERFORMANCE_COPY.message));
 
 function bottomGap(): number {
   return (
@@ -75,15 +75,8 @@ async function openPerformance(
   return screen;
 }
 
-// The transcript's list of messages, where late content, such as a
-// reply's laid-out code or images, grows the performance. With no messages
-// yet it takes no room, so it isn't in the accessibility tree.
 function transcript(): Element {
-  const list = document.querySelector(".performance-entries");
-  if (list === null) {
-    throw new Error("The performance has no transcript");
-  }
-  return list;
+  return page.getByRole("list", { includeHidden: true }).element();
 }
 
 function grow(): void {
@@ -154,20 +147,18 @@ describe("use_case_follow_latest_messages", () => {
       expect(window.scrollY).toBeGreaterThan(0);
 
       // Sending a message from an earlier place brings the message into view.
-      await composer.fill("Continue");
+      await composer.fill(MESSAGE);
       await readEarlier();
-      await page
-        .getByRole("button", { name: PERFORMANCE_COPY.send, exact: true })
-        .click();
+      await page.getByRole(...named("button", PERFORMANCE_COPY.send)).click();
       await expect
-        .element(page.getByText("Continue", { exact: true }))
+        .element(page.getByText(MESSAGE, { exact: true }))
         .toBeVisible();
       await expect.poll(bottomGap).toBeLessThanOrEqual(1);
 
       // The reply arrives with the page's refresh, and comes into view.
       const answered = [
         ...HISTORY,
-        sentMessage("Continue", `First reply.\n\n${LONG_TEXT}`),
+        sentMessage(MESSAGE, `First reply.\n\n${LONG_TEXT}`),
       ];
       reply.resolve(undefined);
       await screen.rerender(view(answered));

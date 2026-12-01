@@ -19,6 +19,7 @@ import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { boxOf, boxOfNow } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
 const LIST: List = {
@@ -82,7 +83,7 @@ function row(text: string): ReturnType<typeof page.getByRole> {
 
 async function openMenu(text: string): Promise<void> {
   await row(text)
-    .getByRole("button", { name: LISTS_COPY.actions(LIST.type) })
+    .getByRole(...named("button", LISTS_COPY.actions(LIST.type)))
     .click();
 }
 
@@ -102,16 +103,16 @@ describe("use_case_recurring_tasks", () => {
     const screen = await render(list([stretch, task(WATER, 2)], history()));
     await expect
       .element(
-        row(STRETCH).getByRole("img", { name: CADENCE_COPY.repeats("daily") }),
+        row(STRETCH).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
       )
       .not.toBeInTheDocument();
 
     await openMenu(STRETCH);
     await expect
-      .element(page.getByRole("menuitem", { name: LISTS_COPY.makeOneOff }))
+      .element(page.getByRole(...named("menuitem", LISTS_COPY.makeOneOff)))
       .not.toBeInTheDocument();
     await page
-      .getByRole("menuitem", { name: CADENCE_COPY.repeat("daily") })
+      .getByRole(...named("menuitem", CADENCE_COPY.repeat("daily")))
       .click();
 
     expect(changeListItemAction).toHaveBeenCalledWith({
@@ -123,7 +124,7 @@ describe("use_case_recurring_tasks", () => {
       .element(page.getByRole("status"))
       .toHaveTextContent(LISTS_COPY.savedChange);
     await expect
-      .element(page.getByRole("button", { name: LISTS_COPY.undo }))
+      .element(page.getByRole(...named("button", LISTS_COPY.undo)))
       .toBeVisible();
 
     // The server refreshes the page with the saved task.
@@ -132,12 +133,12 @@ describe("use_case_recurring_tasks", () => {
     );
     await expect
       .element(
-        row(STRETCH).getByRole("img", { name: CADENCE_COPY.repeats("daily") }),
+        row(STRETCH).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
       )
       .toBeVisible();
     await expect
       .element(
-        row(WATER).getByRole("img", { name: CADENCE_COPY.repeats("daily") }),
+        row(WATER).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
       )
       .not.toBeInTheDocument();
 
@@ -145,11 +146,11 @@ describe("use_case_recurring_tasks", () => {
     await openMenu(STRETCH);
     await expect
       .element(
-        page.getByRole("menuitem", { name: CADENCE_COPY.repeat("daily") }),
+        page.getByRole(...named("menuitem", CADENCE_COPY.repeat("daily"))),
       )
       .not.toBeInTheDocument();
     await page
-      .getByRole("menuitem", { name: CADENCE_COPY.repeat("weekly") })
+      .getByRole(...named("menuitem", CADENCE_COPY.repeat("weekly")))
       .click();
     expect(changeListItemAction).toHaveBeenLastCalledWith({
       questId: QUEST_ID,
@@ -158,7 +159,7 @@ describe("use_case_recurring_tasks", () => {
     });
 
     await openMenu(STRETCH);
-    await page.getByRole("menuitem", { name: LISTS_COPY.makeOneOff }).click();
+    await page.getByRole(...named("menuitem", LISTS_COPY.makeOneOff)).click();
     expect(changeListItemAction).toHaveBeenLastCalledWith({
       questId: QUEST_ID,
       listId: LIST.id,
@@ -177,9 +178,9 @@ describe("use_case_recurring_tasks", () => {
     await render(list([call], history(["2026-11-04", "2026-11-13"])));
     await expect
       .element(
-        row("Call grandma").getByRole("img", {
-          name: CADENCE_COPY.repeats("weekly"),
-        }),
+        row("Call grandma").getByRole(
+          ...named("img", CADENCE_COPY.repeats("weekly")),
+        ),
       )
       .toBeVisible();
     await expect
@@ -201,18 +202,18 @@ describe("use_case_recurring_tasks", () => {
       }),
     );
     await row(STRETCH)
-      .getByRole("button", { name: LISTS_COPY.actions("plain") })
+      .getByRole(...named("button", LISTS_COPY.actions("plain")))
       .click();
     await expect
       .element(
-        page.getByRole("menuitem", {
-          name: LISTS_COPY.removeListItem("plain"),
-        }),
+        page.getByRole(
+          ...named("menuitem", LISTS_COPY.removeListItem("plain")),
+        ),
       )
       .toBeVisible();
     await expect
       .element(
-        page.getByRole("menuitem", { name: CADENCE_COPY.repeat("daily") }),
+        page.getByRole(...named("menuitem", CADENCE_COPY.repeat("daily"))),
       )
       .not.toBeInTheDocument();
   });
@@ -234,12 +235,12 @@ describe("use_case_daily_streaks", () => {
       "4-day streak. Check it off to make it 5.",
     );
     await expect.element(note).toBeVisible();
-    const text = row(STRETCH).getByRole("button", {
-      name: EDITABLE_LIST_COPY.edit(
-        LISTS_COPY.editListItem(LIST.type),
-        STRETCH,
+    const text = row(STRETCH).getByRole(
+      ...named(
+        "button",
+        EDITABLE_LIST_COPY.edit(LISTS_COPY.editListItem(LIST.type), STRETCH),
       ),
-    });
+    );
     expect((await boxOf(note)).top).toBeGreaterThanOrEqual(
       boxOfNow(text).bottom,
     );
@@ -283,7 +284,7 @@ describe("use_case_daily_streaks", () => {
     await render(list([task(STRETCH, 1, { recurring: true })]));
     await expect
       .element(
-        row(STRETCH).getByRole("img", { name: CADENCE_COPY.repeats("daily") }),
+        row(STRETCH).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
       )
       .toBeVisible();
     expect(row(STRETCH).element().textContent).not.toContain("streak");

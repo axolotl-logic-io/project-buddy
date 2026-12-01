@@ -1,12 +1,14 @@
 // The Timer's setup and a running timer, in Chromium and WebKit, with a
 // clock the test sets. The presence action is mocked; the server test
 // (timer-presence.server.test.ts) checks what it counts.
+
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import type { TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { timerPreferences } from "../../../support/parts/timer-preferences/browser.ts";
+import { named } from "../../../support/stable/named.ts";
 import { timerRouter } from "../../../support/timer/timer-router.ts";
 import {
   countdown,
@@ -35,11 +37,11 @@ const FIFTY_TEN: TimerSchedule = {
 };
 
 function workSelect(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("combobox", { name: TIMER_COPY.workLabel });
+  return page.getByRole(...named("combobox", TIMER_COPY.workLabel));
 }
 
 function breakSelect(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("combobox", { name: TIMER_COPY.breakLabel });
+  return page.getByRole(...named("combobox", TIMER_COPY.breakLabel));
 }
 
 beforeEach(() => {
@@ -61,7 +63,7 @@ describe("use_case_timer_start", () => {
 
     await workSelect().selectOptions("25");
     await breakSelect().selectOptions("15");
-    await page.getByRole("button", { name: TIMER_COPY.start }).click();
+    await page.getByRole(...named("button", TIMER_COPY.start)).click();
 
     expect(timerRouter.push).toHaveBeenCalledWith(`/timer/25/15/${T}`);
   });
@@ -87,11 +89,11 @@ describe("use_case_timer_join_link", () => {
     await renderTimer(FIFTY_TEN, minutesAfter(FIFTY_TEN, -PARTWAY));
 
     await expect
-      .element(page.getByRole("heading", { name: TIMER_COPY.invalidHeading }))
+      .element(page.getByRole(...named("heading", TIMER_COPY.invalidHeading)))
       .toBeVisible();
     await expect.element(countdown()).not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("link", { name: TIMER_COPY.invalidAction }))
+      .element(page.getByRole(...named("link", TIMER_COPY.invalidAction)))
       .toHaveAttribute("href", "/timer");
   });
 });
@@ -109,7 +111,7 @@ describe("use_case_timer_see_others", () => {
     await expect.element(page.getByText("2 others here")).toBeVisible();
     await timerPreferences.open();
     await expect
-      .element(page.getByRole("button", { name: TIMER_COPY.copyLink }))
+      .element(page.getByRole(...named("button", TIMER_COPY.copyLink)))
       .toBeVisible();
     expect(reportTimerPresenceAction).toHaveBeenCalledWith(FIFTY_TEN);
   });
@@ -128,7 +130,7 @@ describe("use_case_timer_see_others", () => {
     await expect.element(countdown()).toHaveTextContent("45:00");
     await timerPreferences.open();
     await expect
-      .element(page.getByRole("button", { name: TIMER_COPY.copyLink }))
+      .element(page.getByRole(...named("button", TIMER_COPY.copyLink)))
       .toBeVisible();
     await expect
       .element(page.getByText(TIMER_COPY.others(2)))

@@ -16,6 +16,7 @@ import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { addSession, logIn } from "../support/playwright/log-in.ts";
+import { named } from "../support/stable/named.ts";
 import { click, open } from "../support/stable/playwright.ts";
 import { expectSignedInFor30Days, signInByLink } from "./sign-in-pages.ts";
 
@@ -39,10 +40,10 @@ test.describe("use_case_open_missing_page", () => {
     await expect(page).toHaveURL(path);
     const main = page.getByRole("main");
     await expect(
-      main.getByRole("heading", { name: PROBLEMS_COPY.notFoundHeading }),
+      main.getByRole(...named("heading", PROBLEMS_COPY.notFoundHeading)),
     ).toBeVisible();
     await expect(main.getByText(PROBLEMS_COPY.pageNotFound)).toBeVisible();
-    const quests = main.getByRole("link", { name: PROBLEMS_COPY.questsLink });
+    const quests = main.getByRole(...named("link", PROBLEMS_COPY.questsLink));
     await expect(quests).toBeVisible();
     await expect(quests).toHaveAttribute("href", "/quests");
   });
@@ -78,14 +79,13 @@ test("use_case_session_expired", { tag: "@feedback-recovery" }, async ({
   await expireSession(context, page, account);
 
   await test.step("every page shows the sign-in page", async () => {
-    const quests = page.getByRole("main").getByRole("link", {
-      name: QUESTS_COPY.headerLink,
-      exact: true,
-    });
+    const quests = page
+      .getByRole("main")
+      .getByRole(...named("link", QUESTS_COPY.headerLink));
     await click(quests);
     await expect(page).toHaveURL("/login");
     await expect(
-      page.getByRole("region", { name: SITE_COPY.breadcrumbs }),
+      page.getByRole(...named("region", SITE_COPY.breadcrumbs)),
     ).not.toHaveAttribute("aria-busy");
 
     await open(page, `/missing/${crypto.randomUUID()}`, {

@@ -5,6 +5,7 @@
 // and the ones with notes. In each, a quest owner has a checkable
 // Zotero Collection list of "Austen", "Brontë", "Carroll" and "Dickens";
 // "Austen" and "Brontë" are checked, and "Brontë" and "Carroll" have notes.
+
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
@@ -19,6 +20,7 @@ import { syncZoteroList } from "@/zotero/zotero-sync.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { containing, named } from "../support/stable/named.ts";
 import { click, fill, press } from "../support/stable/playwright.ts";
 import {
   addZoteroNote,
@@ -84,23 +86,29 @@ function listPath({ questId, listId }: ZoteroQuest): string {
 }
 
 function referencesOn(page: Page): Locator {
-  return page.getByRole("list", { name: "Reading" });
+  return page.getByRole(...named("list", "Reading"));
 }
 
 // The references in view, in order; their notes are list items of their own.
 function entriesOn(page: Page): Locator {
-  return referencesOn(page).locator(":scope > li");
+  return referencesOn(page)
+    .getByRole("listitem")
+    .filter({
+      has: page.getByRole(
+        ...named("button", containing(ZOTERO_COPY.list.actions("").trim())),
+      ),
+    });
 }
 
 // Opens the Filter menu, once the page has hydrated, whatever is on.
 async function openFilters(page: Page): Promise<void> {
-  const button = page.getByRole("button", { name: FILTER_BUTTON });
+  const button = page.getByRole(...named("button", FILTER_BUTTON));
   await expect(button).toBeEnabled();
   await click(button);
 }
 
 async function check(page: Page, name: string): Promise<void> {
-  const item = page.getByRole("menuitemcheckbox", { name });
+  const item = page.getByRole(...named("menuitemcheckbox", name));
   await click(item);
   await expect(item).toHaveAttribute("aria-checked", "true");
 }
@@ -132,7 +140,7 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText([CARROLL, DICKENS]);
     await expect(page.getByText(Filters.hidden(2, ALL.length))).toBeVisible();
     await expect(
-      page.getByRole("button", { name: Filters.openWith(1) }),
+      page.getByRole(...named("button", Filters.openWith(1))),
     ).toBeVisible();
   });
 
@@ -185,7 +193,7 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText([CARROLL]);
     await openFilters(page);
     await click(
-      page.getByRole("menuitemcheckbox", { name: Filters.hideChecked }),
+      page.getByRole(...named("menuitemcheckbox", Filters.hideChecked)),
     );
     await press(page, "Escape");
     await expect(entriesOn(page)).toHaveText(ALL);
@@ -223,7 +231,7 @@ test.describe("use_case_filter_zotero_references", () => {
     await turnOn(page, Filters.hideChecked, Filters.withNotes);
 
     await expect(page.getByText(Filters.noMatch)).toBeVisible();
-    await click(page.getByRole("button", { name: Filters.clear }));
+    await click(page.getByRole(...named("button", Filters.clear)));
     await expect(entriesOn(page)).toHaveText(ALL);
   });
 
@@ -255,7 +263,7 @@ test.describe("use_case_filter_zotero_references", () => {
 
     await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL]);
     await expect(
-      referencesOn(page).getByRole("button", { name: REORDER_HANDLE }),
+      referencesOn(page).getByRole(...named("button", REORDER_HANDLE)),
     ).toHaveCount(0);
   });
 

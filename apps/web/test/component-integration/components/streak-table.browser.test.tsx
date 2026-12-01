@@ -15,12 +15,15 @@ import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { containing, named } from "../../support/stable/named.ts";
 import {
   SKETCH,
   STREAK_LIST_ID,
   STREAK_QUEST,
   STRETCH,
 } from "../streaks/streak-quest-fixtures.ts";
+
+const STREAK_UNIT = /[a-z]+/u;
 
 const CALL = "Call grandma";
 const REVIEW = "Review the budget";
@@ -65,10 +68,7 @@ function square(
   task: string,
   period: string,
 ): ReturnType<typeof page.getByRole> {
-  return page.getByRole("button", {
-    name: HOME_COPY.square(task, period),
-    exact: true,
-  });
+  return page.getByRole(...named("button", HOME_COPY.square(task, period)));
 }
 
 describe("use_case_home_streaks", () => {
@@ -77,21 +77,21 @@ describe("use_case_home_streaks", () => {
   }, async () => {
     await render(<StreakTable quests={[STREAK_QUEST]} />);
 
-    const table = page.getByRole("table", {
-      name: CADENCE_COPY.words("daily").heading,
-    });
+    const table = page.getByRole(
+      ...named("table", CADENCE_COPY.words("daily").heading),
+    );
     await expect.element(table).toBeVisible();
     // A cadence without a recurring task has no table.
     await expect
       .element(
-        page.getByRole("table", { name: CADENCE_COPY.words("weekly").heading }),
+        page.getByRole(...named("table", CADENCE_COPY.words("weekly").heading)),
       )
       .not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("link", { name: STREAK_QUEST.quest.name }))
+      .element(page.getByRole(...named("link", STREAK_QUEST.quest.name)))
       .toHaveAttribute("href", `/quests/${STREAK_QUEST.quest.id}`);
     await expect
-      .element(page.getByRole("rowheader", { name: STRETCH }))
+      .element(page.getByRole(...named("rowheader", STRETCH)))
       .toBeVisible();
     await expect
       .element(square(STRETCH, "Tue 24 Nov"))
@@ -111,9 +111,9 @@ describe("use_case_home_streaks", () => {
     // Sketch was added on Thursday the 19th, so Wednesday only shows it was
     // not added yet.
     await expect.element(square(SKETCH, "Wed 18 Nov")).not.toBeInTheDocument();
-    const stretchRow = page.getByRole("row", { name: STRETCH, exact: false });
+    const stretchRow = page.getByRole(...named("row", containing(STRETCH)));
     await expect
-      .element(stretchRow.getByRole("cell").last())
+      .element(stretchRow.getByRole(...named("cell", "4 days")))
       .toHaveTextContent("4days");
   });
 
@@ -139,9 +139,8 @@ describe("use_case_home_streaks", () => {
       await expect
         .element(
           page
-            .getByRole("row", { name: SKETCH, exact: false })
-            .getByRole("cell")
-            .last(),
+            .getByRole(...named("row", containing(SKETCH)))
+            .getByRole(...named("cell", streak.replace(STREAK_UNIT, " $&"))),
         )
         .toHaveTextContent(streak);
       saved.resolve({ kind: "saved" });
@@ -173,30 +172,30 @@ describe("use_case_home_streaks", () => {
     const mark = holdAction(vi.mocked(markTaskPeriodAction));
     await render(<StreakTable quests={[STREAK_QUEST, LONGER_QUEST]} />);
 
-    expect(
-      page
-        .getByRole("table")
-        .elements()
-        .map((table) => table.getAttribute("aria-labelledby"))
-        .map((id) => document.querySelector(`[id="${id}"]`)?.textContent),
-    ).toEqual(CADENCES.map((cadence) => CADENCE_COPY.words(cadence).heading));
+    await expect.element(page.getByRole("table")).toHaveLength(CADENCES.length);
+    await Promise.all(
+      CADENCES.map(async (cadence) => {
+        const name = CADENCE_COPY.words(cadence).heading;
+        await expect
+          .element(page.getByRole(...named("table", name)))
+          .toHaveAccessibleName(name);
+      }),
+    );
     await expect
       .element(page.getByText(CADENCE_COPY.words("weekly").starts))
       .toBeVisible();
-    const weeks = page.getByRole("table", {
-      name: CADENCE_COPY.words("weekly").heading,
-    });
+    const weeks = page.getByRole(
+      ...named("table", CADENCE_COPY.words("weekly").heading),
+    );
     await expect
-      .element(
-        weeks.getByRole("columnheader", { name: "Mon 23 Nov", exact: true }),
-      )
+      .element(weeks.getByRole(...named("columnheader", "Mon 23 Nov")))
       .toBeVisible();
     await expect
       .element(weeks.getByText(HOME_COPY.recurringCount(1, "weekly")))
       .toBeVisible();
-    const call = page.getByRole("row", { name: CALL, exact: false });
+    const call = page.getByRole(...named("row", containing(CALL)));
     await expect
-      .element(call.getByRole("cell").last())
+      .element(call.getByRole(...named("cell", "2 weeks")))
       .toHaveTextContent("2weeks");
     await expect
       .element(square(CALL, "week of Mon 16 Nov"))
@@ -209,9 +208,9 @@ describe("use_case_home_streaks", () => {
       .element(square(REVIEW, "October 2026"))
       .toHaveAttribute("aria-pressed", "true");
     await expect.element(square(REVIEW, "August 2026")).not.toBeInTheDocument();
-    const review = page.getByRole("row", { name: REVIEW, exact: false });
+    const review = page.getByRole(...named("row", containing(REVIEW)));
     await expect
-      .element(review.getByRole("cell").last())
+      .element(review.getByRole(...named("cell", "2 months")))
       .toHaveTextContent("2months");
 
     await square(CALL, "week of Mon 9 Nov").click();

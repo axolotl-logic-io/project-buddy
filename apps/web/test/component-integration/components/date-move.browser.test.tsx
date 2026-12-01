@@ -17,6 +17,7 @@ import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
 const TODAY = "2026-11-30";
@@ -45,12 +46,12 @@ const ABSTRACT: ListItem = {
   createdAt: new Date("2026-11-10T08:00:00Z"),
 };
 
-const dialog = page.getByRole("dialog", {
-  name: LISTS_COPY.moveInto(DEADLINES.name),
-});
+const dialog = page.getByRole(
+  ...named("dialog", LISTS_COPY.moveInto(DEADLINES.name)),
+);
 
 function dayButton(day: string): ReturnType<typeof page.getByRole> {
-  return dialog.getByRole("button", { name: dayWords(day, TODAY).name });
+  return dialog.getByRole(...named("button", dayWords(day, TODAY).name));
 }
 
 async function moveToDeadlines(): Promise<void> {
@@ -66,10 +67,10 @@ async function moveToDeadlines(): Promise<void> {
   await page
     .getByRole("listitem")
     .filter({ hasText: ABSTRACT.text })
-    .getByRole("button", { name: LISTS_COPY.actions(IDEAS.type) })
+    .getByRole(...named("button", LISTS_COPY.actions(IDEAS.type)))
     .click();
   await page
-    .getByRole("menuitem", { name: LISTS_COPY.moveInto(DEADLINES.name) })
+    .getByRole(...named("menuitem", LISTS_COPY.moveInto(DEADLINES.name)))
     .click();
 }
 
@@ -85,12 +86,12 @@ describe("use_case_date_lists: moving into a Dates list", () => {
     await expect.element(dialog).toBeVisible();
     await expect.element(dialog.getByText(ABSTRACT.text)).toBeVisible();
     await expect
-      .element(dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }))
+      .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
       .not.toBeInTheDocument();
     await expect.element(dayButton(TODAY)).toHaveFocus();
     await dayButton("2026-12-03").click();
     const move = holdAction(vi.mocked(changeListItemAction));
-    await dialog.getByRole("button", { name: DATES_COPY.dialog.save }).click();
+    await dialog.getByRole(...named("button", DATES_COPY.dialog.save)).click();
     expect(await move.called).toEqual([
       {
         questId: QUEST_ID,
@@ -122,7 +123,7 @@ describe("use_case_date_lists: moving into a Dates list", () => {
     await moveToDeadlines();
     await expect.element(dialog).toBeVisible();
     await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.cancel })
+      .getByRole(...named("button", DATES_COPY.dialog.cancel))
       .click();
     await expect.element(dialog).not.toBeInTheDocument();
     expect(changeListItemAction).not.toHaveBeenCalled();

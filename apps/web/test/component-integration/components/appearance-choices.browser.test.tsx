@@ -1,3 +1,9 @@
+import {
+  isDecorativeSwatch,
+  swatchLabel,
+  swatchMaterial,
+} from "../../support/parts/appearance/browser.ts";
+
 // Choosing an appearance applies it immediately in Chromium and WebKit.
 
 import {
@@ -41,6 +47,7 @@ import {
   settled,
   waitForCondition,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import {
   ALL_FONTS_LOADED,
   fontsLoaded,
@@ -64,10 +71,9 @@ const PALETTE_TOKENS = ["background", "surface", "foreground", "primary"];
 
 const VITEST_VIEWPORT = { width: 414, height: 896 } as const;
 
-const siteTitle = page.getByRole("heading", {
-  level: 1,
-  name: SITE_COPY.name,
-});
+const siteTitle = page.getByRole(
+  ...named("heading", SITE_COPY.name, { level: 1 }),
+);
 
 // The sign-in page's frame, under the header's site panel, as a signed-out
 // visitor first meets them.
@@ -119,12 +125,9 @@ function pageTexture(): string {
 // The swatch's texture: the element inside its label that shows a
 // background image. Ornament drawn over or around it may sit beside it.
 function material(name: string): HTMLElement {
-  const label = choice(THEME_COPY.modeLabel, name).element().closest("label");
-  if (label === null) {
-    throw new Error(`The ${name} swatch has no label`);
-  }
-  const shown = [label, ...label.querySelectorAll<HTMLElement>("*")].find(
-    (element) => PAINT_URL.test(getComputedStyle(element).backgroundImage),
+  const shown = swatchMaterial(
+    choice(THEME_COPY.modeLabel, name).element(),
+    PAINT_URL,
   );
   if (shown === undefined) {
     throw new Error(`The ${name} swatch shows no texture image`);
@@ -311,7 +314,7 @@ describe("use_case_choose_theme", () => {
     await Promise.all(
       ["Light", "Dark", "System"].map((name) =>
         expect
-          .element(page.getByRole("radio", { name, exact: true }))
+          .element(page.getByRole(...named("radio", name)))
           .not.toBeInTheDocument(),
       ),
     );
@@ -323,19 +326,16 @@ describe("use_case_choose_theme", () => {
     async (mode) => {
       await openPanel();
       const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
-      const label = radio.element().closest("label");
-      if (label === null) {
-        throw new Error("The swatch has no label");
-      }
+      const label = swatchLabel(radio.element());
       // The texture carries no caption, and whatever the swatch draws besides
       // its radio and tooltip, such as ornament, is hidden from assistive
       // technology, so the radio's name is all it announces.
       const texture = material(THEME_COPY.modes[mode]);
       expect(texture.textContent?.trim()).toBe("");
-      expect(texture.closest('[aria-hidden="true"]')).not.toBeNull();
-      const tooltip = page.getByRole("tooltip", {
-        name: THEME_COPY.modes[mode],
-      });
+      expect(isDecorativeSwatch(texture)).toBe(true);
+      const tooltip = page.getByRole(
+        ...named("tooltip", THEME_COPY.modes[mode]),
+      );
       await expect.element(tooltip).not.toBeInTheDocument();
       await radio.hover();
       await expect.element(tooltip).toBeVisible();
@@ -358,7 +358,7 @@ describe("use_case_choose_theme", () => {
     await openPanel();
     await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
     const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
-    const tooltip = page.getByRole("tooltip", { name: THEME_COPY.modes.dark });
+    const tooltip = page.getByRole(...named("tooltip", THEME_COPY.modes.dark));
     await expect.element(tooltip).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await expect.element(tooltip).not.toBeInTheDocument();
@@ -368,7 +368,7 @@ describe("use_case_choose_theme", () => {
     await userEvent.keyboard("{ArrowLeft}");
     await expect
       .element(
-        page.getByRole("tooltip", { name: THEME_COPY.modes["soot-brass"] }),
+        page.getByRole(...named("tooltip", THEME_COPY.modes["soot-brass"])),
       )
       .toBeVisible();
   });
@@ -379,22 +379,19 @@ describe("use_case_choose_theme", () => {
     async (viewport) => {
       await resize(viewport);
       await render(<AppearanceChoices settings={true} />);
-      const group = page.getByRole("group", { name: THEME_COPY.modeLabel });
-      const first = group.getByRole("radio", { name: THEME_COPY.modes.light });
-      const last = group.getByRole("radio", { name: THEME_COPY.modes.dark });
+      const group = page.getByRole(...named("group", THEME_COPY.modeLabel));
+      const first = group.getByRole(...named("radio", THEME_COPY.modes.light));
+      const last = group.getByRole(...named("radio", THEME_COPY.modes.dark));
       await settled();
       const rowWidth = boxOfNow(last).right - boxOfNow(first).left;
       expect(rowWidth).toBeLessThanOrEqual(COMPACT_ROW_MAX_WIDTH);
       await first.hover();
-      const tooltip = page.getByRole("tooltip", {
-        name: THEME_COPY.modes.light,
-      });
+      const tooltip = page.getByRole(
+        ...named("tooltip", THEME_COPY.modes.light),
+      );
       await settled();
       await expect.element(tooltip).toBeVisible();
-      const legend = group.element().querySelector("legend");
-      if (legend === null) {
-        throw new Error("The theme choices have no legend");
-      }
+      const legend = group.getByText(THEME_COPY.modeLabel, { exact: true });
       expect(boxOfNow(tooltip).top).toBeGreaterThanOrEqual(
         boxOfNow(legend).bottom,
       );
@@ -408,9 +405,7 @@ describe("use_case_choose_theme", () => {
       await render(<AppearanceChoices settings={true} />);
       const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
       await radio.click();
-      await page
-        .getByRole("heading", { name: SITE_COPY.name, exact: true })
-        .hover();
+      await page.getByRole(...named("heading", SITE_COPY.name)).hover();
       await userEvent.keyboard("{Escape}");
       const texture = material(THEME_COPY.modes[mode]);
       await decodePaint(getComputedStyle(texture).backgroundImage);
@@ -419,7 +414,7 @@ describe("use_case_choose_theme", () => {
       const [uncovered] = await commands.materialPixels([selector]);
       await radio.hover();
       await expect
-        .element(page.getByRole("tooltip", { name: THEME_COPY.modes[mode] }))
+        .element(page.getByRole(...named("tooltip", THEME_COPY.modes[mode])))
         .toBeVisible();
       const [covered] = await commands.materialPixels([selector]);
       if (uncovered === undefined || covered === undefined) {
@@ -533,10 +528,7 @@ describe("use_case_choose_theme", () => {
       .element(choice(THEME_COPY.modeLabel, THEME_COPY.modes["soot-brass"]))
       .toBeChecked();
     expect(appliedChoice().mode).toBe("soot-brass");
-    const label = document.activeElement?.closest("label");
-    if (label === null || label === undefined) {
-      throw new Error("The focused swatch has no label");
-    }
+    const label = swatchLabel(document.activeElement);
     await expect
       .poll(() => getComputedStyle(label).outlineStyle)
       .toBe("dashed");

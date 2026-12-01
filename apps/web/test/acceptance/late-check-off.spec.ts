@@ -15,6 +15,7 @@
 // The site's clock is real. The owner's time zone is the one where it is
 // about noon now, so no midnight passes during a test, and each day is
 // counted from the quest's today in that zone.
+
 import { expect, type Locator, type Page } from "@playwright/test";
 import { and, eq } from "drizzle-orm";
 import { saveTimeZone, type User } from "@/accounts/users-store.ts";
@@ -43,6 +44,7 @@ import { HOME_COPY } from "@/ui/copy/home.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { containing, named } from "../support/stable/named.ts";
 import { click, open } from "../support/stable/playwright.ts";
 import { testDatabaseTime } from "../support/test-database/clock-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
@@ -127,7 +129,7 @@ async function morning(owner: User, testData: TestData): Promise<Morning> {
 }
 
 function healthBar(page: Page): Locator {
-  return page.getByRole("meter", { name: HEALTH_COPY.health });
+  return page.getByRole(...named("meter", HEALTH_COPY.health));
 }
 
 function experienceShown(page: Page, experience: number): Locator {
@@ -137,17 +139,19 @@ function experienceShown(page: Page, experience: number): Locator {
 }
 
 function stretchSquare(page: Page, { today }: Morning): Locator {
-  return page.getByRole("button", {
-    name: HOME_COPY.square("Stretch", periodName("daily", addDays(today, -1))),
-    exact: true,
-  });
+  return page.getByRole(
+    ...named(
+      "button",
+      HOME_COPY.square("Stretch", periodName("daily", addDays(today, -1))),
+    ),
+  );
 }
 
 // The Activity Log's table for a day, by its heading's weekday.
 function logDay(page: Page, date: LocalDate): Locator {
-  return page.getByRole("table", {
-    name: new RegExp(`^${longWeekdayOf(date)}`, "u"),
-  });
+  return page.getByRole(
+    ...named("table", new RegExp(`^${longWeekdayOf(date)}`, "u")),
+  );
 }
 
 function logRow(table: Locator, text: string): Locator {
@@ -156,9 +160,8 @@ function logRow(table: Locator, text: string): Locator {
 
 function damageLine(page: Page): Locator {
   return page
-    .getByRole("list", { name: HEALTH_COPY.todayLabel })
-    .getByRole("link")
-    .first();
+    .getByRole(...named("list", HEALTH_COPY.todayLabel))
+    .getByRole(...named("link", containing("Floss")));
 }
 
 test.describe("use_case_health", () => {

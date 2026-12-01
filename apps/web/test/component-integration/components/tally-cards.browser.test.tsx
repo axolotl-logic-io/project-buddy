@@ -17,6 +17,7 @@ import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
+import { named } from "../../support/stable/named.ts";
 import {
   BOOKS,
   TALLY_LIST_ID,
@@ -47,7 +48,9 @@ const CONTENTS: readonly ListItem[] = TALLY_QUEST.tallies.map(
 );
 
 function card(text: string): ReturnType<typeof page.getByRole> {
-  return page.getByRole("listitem").filter({ hasText: text }).first();
+  return page
+    .getByRole("listitem")
+    .filter({ has: page.getByText(text, { exact: true }) });
 }
 
 async function renderList(): Promise<void> {
@@ -76,7 +79,7 @@ describe("use_case_tally_lists", () => {
     await expect
       .element(words.getByText("4,738.5", { exact: true }))
       .toBeVisible();
-    const days = words.getByRole("list", { name: TALLIES_COPY.recentDays });
+    const days = words.getByRole(...named("list", TALLIES_COPY.recentDays));
     await expect.element(days).toBeVisible();
     expect(days.getByRole("listitem").elements()).toHaveLength(TALLY_DAYS);
     await expect
@@ -86,23 +89,23 @@ describe("use_case_tally_lists", () => {
       .element(days.getByText(TALLIES_COPY.day("Sat", "21", "-12")))
       .toBeInTheDocument();
     await expect
-      .element(card(BOOKS).getByText("0", { exact: true }).first())
+      .element(card(BOOKS).getByText(`0${TALLIES_COPY.today}`, { exact: true }))
       .toBeVisible();
     // A tally has no check-off and can't be made recurring.
     await expect.element(page.getByRole("checkbox")).not.toBeInTheDocument();
     await words
-      .getByRole("button", { name: LISTS_COPY.actions("tally") })
+      .getByRole(...named("button", LISTS_COPY.actions("tally")))
       .click();
     await expect
       .element(
-        page.getByRole("menuitem", {
-          name: LISTS_COPY.removeListItem("tally"),
-        }),
+        page.getByRole(
+          ...named("menuitem", LISTS_COPY.removeListItem("tally")),
+        ),
       )
       .toBeVisible();
     await expect
       .element(
-        page.getByRole("menuitem", { name: CADENCE_COPY.repeat("daily") }),
+        page.getByRole(...named("menuitem", CADENCE_COPY.repeat("daily"))),
       )
       .not.toBeInTheDocument();
   });
@@ -114,14 +117,16 @@ describe("use_case_tally_lists", () => {
     await renderList();
 
     await card(WORDS)
-      .getByRole("button", { name: TALLIES_COPY.increment })
+      .getByRole(...named("button", TALLIES_COPY.increment))
       .click();
-    const field = page.getByRole("spinbutton", {
-      name: TALLIES_COPY.incrementBy(WORDS),
-    });
+    const field = page.getByRole(
+      ...named("spinbutton", TALLIES_COPY.incrementBy(WORDS)),
+    );
     await expect.element(field).toHaveFocus();
     await field.fill("-2.75");
-    await card(WORDS).getByRole("button", { name: TALLIES_COPY.add }).click();
+    await card(WORDS)
+      .getByRole(...named("button", TALLIES_COPY.add))
+      .click();
 
     expect(await increment.called).toEqual([
       { questId: TALLY_QUEST.quest.id, id: WORDS_ID, amount: "-2.75" },
@@ -148,14 +153,14 @@ describe("use_case_tally_lists", () => {
     await renderList();
 
     await card(WORDS)
-      .getByRole("button", { name: TALLIES_COPY.editToday })
+      .getByRole(...named("button", TALLIES_COPY.editToday))
       .click();
-    const field = page.getByRole("spinbutton", {
-      name: TALLIES_COPY.todayTotal(WORDS),
-    });
+    const field = page.getByRole(
+      ...named("spinbutton", TALLIES_COPY.todayTotal(WORDS)),
+    );
     await expect.element(field).toHaveDisplayValue("250");
     await field.fill("300.5");
-    await page.getByRole("button", { name: TALLIES_COPY.save }).click();
+    await page.getByRole(...named("button", TALLIES_COPY.save)).click();
 
     expect(await edit.called).toEqual([
       {
@@ -189,20 +194,22 @@ describe("use_case_tally_lists", () => {
     await renderList();
 
     await card(WORDS)
-      .getByRole("button", { name: TALLIES_COPY.increment })
+      .getByRole(...named("button", TALLIES_COPY.increment))
       .click();
-    const field = page.getByRole("spinbutton", {
-      name: TALLIES_COPY.incrementBy(WORDS),
-    });
+    const field = page.getByRole(
+      ...named("spinbutton", TALLIES_COPY.incrementBy(WORDS)),
+    );
     await field.fill("1.1234567");
-    await card(WORDS).getByRole("button", { name: TALLIES_COPY.add }).click();
+    await card(WORDS)
+      .getByRole(...named("button", TALLIES_COPY.add))
+      .click();
 
     await expect
       .element(page.getByText(TALLIES_COPY.problems["invalid-amount"]))
       .toBeVisible();
     await expect.element(field).toHaveDisplayValue("1.1234567");
     expect(incrementTallyAction).not.toHaveBeenCalled();
-    await page.getByRole("button", { name: TALLIES_COPY.cancel }).click();
+    await page.getByRole(...named("button", TALLIES_COPY.cancel)).click();
     await expect.element(field).not.toBeInTheDocument();
   });
 });

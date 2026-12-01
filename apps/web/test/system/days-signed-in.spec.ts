@@ -6,6 +6,7 @@ import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { addSession, logIn } from "../support/playwright/log-in.ts";
+import { named } from "../support/stable/named.ts";
 import { open, select } from "../support/stable/playwright.ts";
 
 test.describe("use_case_days_signed_in", () => {
@@ -45,7 +46,7 @@ test.describe("use_case_days_signed_in", () => {
     await addSession(page, account);
     await open(page, "/profile");
     await expect(
-      page.getByRole("region", { name: PROFILE_COPY.daysHeading }),
+      page.getByRole(...named("region", PROFILE_COPY.daysHeading)),
     ).toContainText(`1 ${PROFILE_COPY.daysUnit(1)}`);
   });
 
@@ -74,12 +75,12 @@ test.describe("use_case_days_signed_in", () => {
     try {
       await logIn(page, account, "/profile");
       await expect(
-        page.getByRole("region", { name: PROFILE_COPY.daysHeading }),
+        page.getByRole(...named("region", PROFILE_COPY.daysHeading)),
       ).toContainText(`1 ${PROFILE_COPY.daysUnit(1)}`);
       await open(page, `/grimoire/${rite.id}`);
       await expect(page).toHaveURL(`/grimoire/${rite.id}`);
       await expect(
-        page.getByRole("heading", { level: 1, name: rite.name }),
+        page.getByRole(...named("heading", rite.name, { level: 1 })),
       ).toBeVisible();
     } finally {
       await page.unrouteAll({ behavior: "ignoreErrors" });

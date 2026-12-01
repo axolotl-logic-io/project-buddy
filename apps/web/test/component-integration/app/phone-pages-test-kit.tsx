@@ -1,4 +1,5 @@
 import { questPanel } from "../../support/parts/quest-panel/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "./(workspace)/page-fixtures.ts";
 import { LINK_USER } from "./phone-pages-fixtures.ts";
 // Every page of the site, as the phone checks render it
@@ -335,12 +336,10 @@ const PHONE_PAGES: readonly PhonePage[] = [
     path: QUESTS_PATH,
     render: questsPage,
     open: async (): Promise<void> => {
+      await page.getByRole(...named("button", NEW_QUEST_COPY.open)).click();
       await page
-        .getByRole("button", { name: NEW_QUEST_COPY.open, exact: true })
-        .click();
-      await page
-        .getByRole("dialog", { name: NEW_QUEST_COPY.title })
-        .getByRole("textbox", { name: QUESTS_COPY.motivationLabel })
+        .getByRole(...named("dialog", NEW_QUEST_COPY.title))
+        .getByRole(...named("textbox", QUESTS_COPY.motivationLabel))
         .findElement();
     },
   },
@@ -351,9 +350,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
     render: questPage,
     open: async (): Promise<void> => {
       await questPanel.open();
-      await page
-        .getByRole("button", { name: TIMER_COPY.start, exact: true })
-        .click();
+      await page.getByRole(...named("button", TIMER_COPY.start)).click();
     },
   },
   {
@@ -362,12 +359,12 @@ const PHONE_PAGES: readonly PhonePage[] = [
     render: questPage,
     open: async (): Promise<void> => {
       await page
-        .getByRole("button", {
-          name: QUEST_OVERVIEW_COPY.performRiteOn(TASKS.name),
-        })
+        .getByRole(
+          ...named("button", QUEST_OVERVIEW_COPY.performRiteOn(TASKS.name)),
+        )
         .click();
       await page
-        .getByRole("dialog", { name: QUEST_OVERVIEW_COPY.performRite })
+        .getByRole(...named("dialog", QUEST_OVERVIEW_COPY.performRite))
         .findElement();
     },
   },
@@ -381,9 +378,9 @@ const PHONE_PAGES: readonly PhonePage[] = [
     path: QUEST_PATH,
     render: questPage,
     open: async (): Promise<void> => {
-      await page.getByRole("button", { name: QUEST_COPY.rename }).click();
+      await page.getByRole(...named("button", QUEST_COPY.rename)).click();
       await page
-        .getByRole("textbox", { name: QUEST_COPY.titleLabel })
+        .getByRole(...named("textbox", QUEST_COPY.titleLabel))
         .findElement();
     },
   },
@@ -407,7 +404,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
     ),
     open: async (): Promise<void> => {
       await page
-        .getByRole("timer", { name: TIMER_COPY.remainingLabel })
+        .getByRole(...named("timer", TIMER_COPY.remainingLabel))
         .findElement();
     },
   },

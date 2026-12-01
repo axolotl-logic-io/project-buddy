@@ -5,6 +5,7 @@ import { HOME_PATH } from "@/routes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY, LOGIN_COPY } from "@/ui/copy/login.ts";
 import { test } from "../support/playwright/fixtures.ts";
+import { named } from "../support/stable/named.ts";
 import { click, fill, open } from "../support/stable/playwright.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 import {
@@ -21,15 +22,15 @@ test("use_case_sign_up", { tag: "@product-outcome" }, async ({
   await open(page, "/login");
 
   await fill(
-    page.getByRole("textbox", { name: LOGIN_COPY.emailLabel }),
+    page.getByRole(...named("textbox", LOGIN_COPY.emailLabel)),
     newAddress,
   );
-  await click(page.getByRole("button", { name: LOGIN_COPY.send }));
+  await click(page.getByRole(...named("button", LOGIN_COPY.send)));
   await expect(formStatus(page)).toHaveText(LOGIN_COPY.checkEmail);
   const [email] = await waitForEmailsTo(newAddress, 1);
   await open(page, signInLinkIn(email));
   await expect(
-    page.getByRole("button", { name: LINK_PAGE_COPY.continue }),
+    page.getByRole(...named("button", LINK_PAGE_COPY.continue)),
   ).toBeVisible();
   expect(await findUserByEmail(newAddress)).toBeUndefined();
   expect(
@@ -38,10 +39,10 @@ test("use_case_sign_up", { tag: "@product-outcome" }, async ({
     ),
   ).toBeUndefined();
   await fill(
-    page.getByRole("textbox", { name: ACCOUNT_COPY.nameLabel, exact: true }),
+    page.getByRole(...named("textbox", ACCOUNT_COPY.nameLabel)),
     "Mabel",
   );
-  await click(page.getByRole("button", { name: LINK_PAGE_COPY.continue }));
+  await click(page.getByRole(...named("button", LINK_PAGE_COPY.continue)));
   await expect(page).toHaveURL(HOME_PATH);
   expect((await findUserByEmail(newAddress))?.role).toBe("user");
   expect((await findUserByEmail(newAddress))?.name).toBe("Mabel");
@@ -57,16 +58,14 @@ test("use_case_sign_up_existing_email", { tag: "@product-outcome" }, async ({
   const before = await findUserByEmail(account.email);
   await open(page, "/signup");
   await fill(
-    page.getByRole("textbox", { name: LOGIN_COPY.emailLabel }),
+    page.getByRole(...named("textbox", LOGIN_COPY.emailLabel)),
     account.email.toUpperCase(),
   );
-  await click(page.getByRole("button", { name: LOGIN_COPY.send }));
+  await click(page.getByRole(...named("button", LOGIN_COPY.send)));
   await expect(formStatus(page)).toHaveText(LOGIN_COPY.checkEmail);
   const [email] = await waitForEmailsTo(account.email, 1);
   await continueSignIn(page, signInLinkIn(email));
   await open(page, "/quests");
-  await expect(
-    page.getByRole("link", { name: quest.name, exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole(...named("link", quest.name))).toBeVisible();
   expect(await findUserByEmail(account.email)).toEqual(before);
 });

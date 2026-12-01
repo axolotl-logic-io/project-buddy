@@ -12,11 +12,10 @@ import type { JSX } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-
 import { QuestFinder } from "@/components/quest-finder.tsx";
 import { THEME_IDS, type ThemeId } from "@/themes/themes.ts";
-
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { named } from "../../support/stable/named.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import { focusLook, showsGlow } from "./focus-look-test-kit.ts";
 
@@ -48,7 +47,10 @@ const BEFORE_BUTTON: JSX.Element = (
 
 // Focuses the button before the element under test from the keyboard.
 async function focusBefore(): Promise<void> {
-  page.getByRole("button", { name: BEFORE_LABEL }).element().focus();
+  page
+    .getByRole(...named("button", BEFORE_LABEL))
+    .element()
+    .focus();
   await userEvent.keyboard("{Shift}");
 }
 
@@ -114,7 +116,7 @@ async function renderLinkCard(): Promise<Locator> {
     </>,
   );
   await focusBefore();
-  const link = page.getByRole("link", { name: QUEST_NAME });
+  const link = page.getByRole(...named("link", QUEST_NAME));
   link.element().focus();
   return link;
 }
@@ -126,7 +128,10 @@ function drawnLinkCardFocus(
     throw new TypeError("The element is not an HTML element");
   }
   const after = getComputedStyle(node, "::after");
-  const card = node.closest("li");
+  const card = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole(...named("link", QUEST_NAME)) })
+    .query();
   return {
     ...drawnFocus(node),
     overlayOff: Math.max(

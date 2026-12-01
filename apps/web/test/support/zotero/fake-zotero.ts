@@ -35,6 +35,8 @@ import {
   wake,
 } from "./fake-zotero-state.ts";
 
+const ZOTERO_CONSENT = { allow: "Accept", deny: "Deny" } as const;
+
 const OK = 200;
 const NO_CONTENT = 204;
 const FOUND = 302;
@@ -259,8 +261,8 @@ function approvalPage(token: string, write: boolean): string {
 <form method="post">
 <input type="hidden" name="oauth_token" value="${token}">
 <label>Username <input name="username"></label>
-<button type="submit" name="decision" value="accept">Accept</button>
-<button type="submit" name="decision" value="deny">Deny</button>
+<button type="submit" name="decision" value="accept">${ZOTERO_CONSENT.allow}</button>
+<button type="submit" name="decision" value="deny">${ZOTERO_CONSENT.deny}</button>
 </form>
 </body></html>`;
 }
@@ -720,4 +722,4 @@ async function startFakeZotero(): Promise<{
   return { origin: `${origin}${prefix}`, server };
 }
 
-export { startFakeZotero };
+export { startFakeZotero, ZOTERO_CONSENT };

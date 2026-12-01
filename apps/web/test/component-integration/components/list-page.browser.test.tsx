@@ -19,6 +19,7 @@ import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { tabForward } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
 const QUEST = "Life";
@@ -95,9 +96,9 @@ function rowId(text: string): ListItem["id"] {
 }
 
 function searchBox(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("searchbox", {
-    name: LIST_PAGE_COPY.searchIn("task", TASKS.name),
-  });
+  return page.getByRole(
+    ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
+  );
 }
 
 function row(text: string): ReturnType<typeof page.getByRole> {
@@ -110,15 +111,15 @@ describe("use_case_quest_lists", () => {
   }, async () => {
     await renderPage();
     await expect
-      .element(page.getByRole("link", { name: LIST_PAGE_COPY.back(QUEST) }))
+      .element(page.getByRole(...named("link", LIST_PAGE_COPY.back(QUEST))))
       .toHaveAttribute("href", `/quests/${QUEST_ID}`);
     await expect
-      .element(page.getByRole("heading", { name: TASKS.name }))
+      .element(page.getByRole(...named("heading", TASKS.name)))
       .toBeVisible();
     await expect
-      .element(page.getByRole("heading", { name: `${LISTS_COPY.done} 1` }))
+      .element(page.getByRole(...named("heading", `${LISTS_COPY.done} 1`)))
       .toBeVisible();
-    const done = page.getByRole("list", { name: LISTS_COPY.done });
+    const done = page.getByRole(...named("list", LISTS_COPY.done));
     await expect.element(done.getByText(INK)).toBeVisible();
   });
 
@@ -126,8 +127,8 @@ describe("use_case_quest_lists", () => {
     tags: ["discoverability"],
   }, async () => {
     await renderPage();
-    const gear = page.getByRole("button", { name: LISTS_COPY.settings });
-    const settings = page.getByRole("form", { name: LISTS_COPY.settings });
+    const gear = page.getByRole(...named("button", LISTS_COPY.settings));
+    const settings = page.getByRole(...named("form", LISTS_COPY.settings));
     await expect.element(gear).toHaveAttribute("aria-expanded", "false");
     await expect.element(settings).not.toBeInTheDocument();
 
@@ -145,9 +146,7 @@ describe("use_case_quest_lists", () => {
     await renderPage();
     await expect
       .element(
-        page.getByRole("button", {
-          name: REORDER_COPY.reorder(PASSPORT),
-        }),
+        page.getByRole(...named("button", REORDER_COPY.reorder(PASSPORT))),
       )
       .toBeVisible();
 
@@ -159,9 +158,7 @@ describe("use_case_quest_lists", () => {
       .toBeVisible();
     await expect
       .element(
-        page.getByRole("button", {
-          name: REORDER_COPY.reorder(PASSPORT),
-        }),
+        page.getByRole(...named("button", REORDER_COPY.reorder(PASSPORT))),
       )
       .not.toBeInTheDocument();
     await expect
@@ -179,12 +176,12 @@ describe("use_case_quest_lists", () => {
   }, async () => {
     const place = holdAction(vi.mocked(changeListItemAction));
     const view = await render(shownList(ITEMS));
-    const handle = page.getByRole("button", {
-      name: REORDER_COPY.reorder(PASSPORT),
-    });
+    const handle = page.getByRole(
+      ...named("button", REORDER_COPY.reorder(PASSPORT)),
+    );
     const handles = page
-      .getByRole("list", { name: TASKS.name })
-      .getByRole("button", { name: REORDER_HANDLE });
+      .getByRole(...named("list", TASKS.name))
+      .getByRole(...named("button", REORDER_HANDLE));
     await row(PASSPORT).getByRole("checkbox").element().focus();
     await tabForward();
     await tabForward();
@@ -206,8 +203,10 @@ describe("use_case_quest_lists", () => {
     place.answer({ kind: "saved" });
     await expect.element(announcement).toBeInTheDocument();
     await expect
-      .element(handles.first())
-      .toHaveAccessibleName(REORDER_COPY.reorder(DENTIST));
+      .poll(() =>
+        handles.elements().map((item) => item.getAttribute("aria-label")),
+      )
+      .toEqual(ordered.map(({ text }) => REORDER_COPY.reorder(text)));
     await expect.element(handle).toHaveFocus();
   });
 

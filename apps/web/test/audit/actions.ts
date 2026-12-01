@@ -9,6 +9,7 @@ import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
+import { named } from "../support/stable/named.ts";
 import {
   check as checkControl,
   click,
@@ -39,11 +40,11 @@ function visible(target: Locator, marker: Locator): Action {
 }
 
 function button(page: Page | Locator, name: string): Locator {
-  return page.getByRole("button", { name, exact: true });
+  return page.getByRole(...named("button", name));
 }
 
 function taskBox(page: Page): Locator {
-  return page.getByRole("checkbox", { name: TASK, exact: true });
+  return page.getByRole(...named("checkbox", TASK));
 }
 
 function checkOff(page: Page): Action {
@@ -63,7 +64,7 @@ async function undo(page: Page): Promise<Action> {
 async function incrementTally(page: Page): Promise<Action> {
   await click(button(page, `${TALLIES_COPY.increment} ${TALLY}`));
   await fill(
-    page.getByRole("spinbutton", { name: TALLIES_COPY.incrementBy(TALLY) }),
+    page.getByRole(...named("spinbutton", TALLIES_COPY.incrementBy(TALLY))),
     "3",
   );
   return visible(
@@ -84,18 +85,15 @@ async function addTask(page: Page): Promise<Action> {
 }
 
 function messageBox(page: Page): Locator {
-  return page.getByRole("textbox", {
-    name: PERFORMANCE_COPY.message,
-    exact: true,
-  });
+  return page.getByRole(...named("textbox", PERFORMANCE_COPY.message));
 }
 
 async function startPerformance(page: Page): Promise<Action> {
   await click(button(page, QUEST_OVERVIEW_COPY.performRiteOn("Tasks")));
-  const dialog = page.getByRole("dialog", {
-    name: QUEST_OVERVIEW_COPY.performRite,
-  });
-  await checkControl(dialog.getByRole("radio", { name: RITE_NAME }));
+  const dialog = page.getByRole(
+    ...named("dialog", QUEST_OVERVIEW_COPY.performRite),
+  );
+  await checkControl(dialog.getByRole(...named("radio", RITE_NAME)));
   return visible(button(dialog, PERFORMANCE_COPY.start), messageBox(page));
 }
 
@@ -113,25 +111,23 @@ async function sendMessage(page: Page): Promise<Action> {
 function startTimer(page: Page): Action {
   return visible(
     button(page, TIMER_COPY.start),
-    page.getByRole("region", { name: TIMER_COPY.displayLabel, exact: true }),
+    page.getByRole(...named("region", TIMER_COPY.displayLabel)),
   );
 }
 
 async function startQuest(page: Page): Promise<Action> {
   await click(button(page, NEW_QUEST_COPY.open));
-  const dialog = page.getByRole("dialog", { name: NEW_QUEST_COPY.title });
+  const dialog = page.getByRole(...named("dialog", NEW_QUEST_COPY.title));
   await fill(
-    dialog.getByRole("textbox", { name: NEW_QUEST_COPY.nameLabel }),
+    dialog.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
     NEW_QUEST,
   );
   return {
     target: button(dialog, NEW_QUEST_COPY.start),
     outcome: async (): Promise<void> => {
-      const heading = page.getByRole("heading", {
-        name: NEW_QUEST,
-        level: 1,
-        exact: true,
-      });
+      const heading = page.getByRole(
+        ...named("heading", NEW_QUEST, { level: 1 }),
+      );
       await measureVisibility(heading, "visible", QUEST_PATH);
     },
   };

@@ -16,6 +16,7 @@ import {
   PHONE_VIEWPORT,
   setViewport,
 } from "../../support/stable/browser.ts";
+import { containing, named } from "../../support/stable/named.ts";
 import {
   BOOKS,
   TALLY_QUEST,
@@ -29,10 +30,9 @@ function cell(
   day: string,
   total: string,
 ): ReturnType<typeof page.getByRole> {
-  return page.getByRole("button", {
-    name: TALLIES_COPY.cell(tally, weekday, day, total),
-    exact: true,
-  });
+  return page.getByRole(
+    ...named("button", TALLIES_COPY.cell(tally, weekday, day, total)),
+  );
 }
 
 afterEach(async () => {
@@ -46,10 +46,10 @@ describe("use_case_home_tallies", () => {
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
     await expect
-      .element(page.getByRole("table", { name: TALLIES_COPY.heading }))
+      .element(page.getByRole(...named("table", TALLIES_COPY.heading)))
       .toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: TALLY_QUEST.quest.name }))
+      .element(page.getByRole(...named("link", TALLY_QUEST.quest.name)))
       .toHaveAttribute("href", `/quests/${TALLY_QUEST.quest.id}`);
     await expect
       .element(page.getByText(TALLIES_COPY.tallyCount(2)))
@@ -60,29 +60,27 @@ describe("use_case_home_tallies", () => {
     await expect.element(cell(WORDS, "Sat", "21", "-12")).toBeVisible();
     await expect.element(cell(BOOKS, "Tue", "24", "0")).toBeVisible();
     const words = page.getByRole("row").filter({
-      has: page.getByRole("rowheader", { name: WORDS, exact: false }),
+      has: page.getByRole(...named("rowheader", containing(WORDS))),
     });
     const books = page.getByRole("row").filter({
-      has: page.getByRole("rowheader", { name: BOOKS, exact: false }),
+      has: page.getByRole(...named("rowheader", containing(BOOKS))),
     });
     await expect
       .element(
-        words.getByRole("button", {
-          name: TALLIES_COPY.cell(WORDS, "Tue", "24", "250"),
-          exact: true,
-        }),
+        words.getByRole(
+          ...named("button", TALLIES_COPY.cell(WORDS, "Tue", "24", "250")),
+        ),
       )
       .toBeVisible();
     await expect
       .element(
-        books.getByRole("button", {
-          name: TALLIES_COPY.cell(BOOKS, "Tue", "24", "0"),
-          exact: true,
-        }),
+        books.getByRole(
+          ...named("button", TALLIES_COPY.cell(BOOKS, "Tue", "24", "0")),
+        ),
       )
       .toBeVisible();
     await expect
-      .element(page.getByRole("rowheader", { name: WORDS, exact: false }))
+      .element(page.getByRole(...named("rowheader", containing(WORDS))))
       .toHaveTextContent(`${WORDS}${TALLIES_COPY.total} 4,738.5`);
   });
 
@@ -93,12 +91,12 @@ describe("use_case_home_tallies", () => {
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
     await cell(WORDS, "Mon", "23", "1,500.5").click();
-    const field = page.getByRole("spinbutton", {
-      name: TALLIES_COPY.dayTotal(WORDS, "Mon", "23"),
-    });
+    const field = page.getByRole(
+      ...named("spinbutton", TALLIES_COPY.dayTotal(WORDS, "Mon", "23")),
+    );
     await expect.element(field).toHaveDisplayValue("1500.5");
     await field.fill("-3.25");
-    await page.getByRole("button", { name: TALLIES_COPY.save }).click();
+    await page.getByRole(...named("button", TALLIES_COPY.save)).click();
 
     expect(await save.called).toEqual([
       {
@@ -121,14 +119,14 @@ describe("use_case_home_tallies", () => {
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
     await page
-      .getByRole("button", { name: `${TALLIES_COPY.increment} ${WORDS}` })
+      .getByRole(...named("button", `${TALLIES_COPY.increment} ${WORDS}`))
       .click();
-    const field = page.getByRole("spinbutton", {
-      name: TALLIES_COPY.incrementBy(WORDS),
-    });
+    const field = page.getByRole(
+      ...named("spinbutton", TALLIES_COPY.incrementBy(WORDS)),
+    );
     await expect.element(field).toHaveFocus();
     await field.fill("0.5");
-    await page.getByRole("button", { name: TALLIES_COPY.add }).click();
+    await page.getByRole(...named("button", TALLIES_COPY.add)).click();
 
     expect(await add.called).toEqual([
       { questId: TALLY_QUEST.quest.id, id: WORDS_ID, amount: "0.5" },
@@ -137,7 +135,7 @@ describe("use_case_home_tallies", () => {
     await expect.element(field).not.toBeInTheDocument();
     await expect.element(cell(WORDS, "Tue", "24", "250.5")).toBeVisible();
     await expect
-      .element(page.getByRole("rowheader", { name: WORDS, exact: false }))
+      .element(page.getByRole(...named("rowheader", containing(WORDS))))
       .toHaveTextContent(`${WORDS}${TALLIES_COPY.total} 4,739`);
     await expect.element(page.getByText(TALLIES_COPY.saved)).toBeVisible();
 
@@ -150,12 +148,12 @@ describe("use_case_home_tallies", () => {
   }, async () => {
     const add = holdAction(vi.mocked(incrementTallyAction));
     await render(<TallyLedger quests={[TALLY_QUEST]} />);
-    const increment = page.getByRole("button", {
-      name: `${TALLIES_COPY.increment} ${WORDS}`,
-    });
-    const field = page.getByRole("spinbutton", {
-      name: TALLIES_COPY.incrementBy(WORDS),
-    });
+    const increment = page.getByRole(
+      ...named("button", `${TALLIES_COPY.increment} ${WORDS}`),
+    );
+    const field = page.getByRole(
+      ...named("spinbutton", TALLIES_COPY.incrementBy(WORDS)),
+    );
 
     await increment.click();
     await expect.element(field).toHaveFocus();
@@ -164,7 +162,7 @@ describe("use_case_home_tallies", () => {
 
     await increment.click();
     await field.fill("1");
-    await page.getByRole("button", { name: TALLIES_COPY.add }).click();
+    await page.getByRole(...named("button", TALLIES_COPY.add)).click();
     await expect.element(cell(WORDS, "Tue", "24", "251")).toBeVisible();
 
     add.answer({ kind: "problem", text: TALLIES_COPY.problems["too-large"] });

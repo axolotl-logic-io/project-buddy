@@ -17,6 +17,7 @@ import {
   setViewport,
   tabForward,
 } from "../../../support/stable/browser.ts";
+import { named } from "../../../support/stable/named.ts";
 import { timerRouter } from "../../../support/timer/timer-router.ts";
 import {
   countdown,
@@ -80,16 +81,19 @@ function startTime(): number {
 }
 
 function workSelect(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("combobox", { name: TIMER_COPY.workLabel });
+  return page.getByRole(...named("combobox", TIMER_COPY.workLabel));
 }
 
 function breakSelect(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("combobox", { name: TIMER_COPY.breakLabel });
+  return page.getByRole(...named("combobox", TIMER_COPY.breakLabel));
 }
 
 // The options a duration selector offers, in minutes.
-function offeredMinutes(select: Element): string[] {
-  return [...select.querySelectorAll("option")].map((option) => option.value);
+function offeredMinutes(select: ReturnType<typeof page.getByRole>): string[] {
+  return select
+    .getByRole("option", { includeHidden: true })
+    .elements()
+    .map((option) => option.getAttribute("value") ?? "");
 }
 
 beforeEach(() => {
@@ -109,8 +113,8 @@ describe("Feature: Visual work and break timer", () => {
 
     await expect.element(workSelect()).toHaveValue(String(WORK));
     await expect.element(breakSelect()).toHaveValue(String(BREAK));
-    expect(offeredMinutes(workSelect().element())).toEqual(WORK_MENU);
-    expect(offeredMinutes(breakSelect().element())).toEqual(BREAK_MENU);
+    expect(offeredMinutes(workSelect())).toEqual(WORK_MENU);
+    expect(offeredMinutes(breakSelect())).toEqual(BREAK_MENU);
   });
 
   describe("use_case_timer_follow_cycle", () => {
@@ -123,7 +127,7 @@ describe("Feature: Visual work and break timer", () => {
       await expect.element(phaseHeading("Break")).toBeVisible();
       await expect.element(countdown()).toHaveTextContent("10:00");
       const status = page
-        .getByRole("region", { name: TIMER_COPY.displayLabel })
+        .getByRole(...named("region", TIMER_COPY.displayLabel))
         .getByRole("status");
       await expect.element(status).toHaveTextContent("Break time.");
       expect(progressShown()).toBe(0);
@@ -211,13 +215,13 @@ describe("Feature: Visual work and break timer", () => {
       tags: ["product-outcome"],
     }, async () => {
       await renderSetup();
-      const join = page.getByRole("button", { name: TIMER_COPY.joinGlobal });
+      const join = page.getByRole(...named("button", TIMER_COPY.joinGlobal));
       await expect
         .element(join)
         .toHaveAccessibleDescription(TIMER_COPY.joinGlobalHint);
       await join.click();
       returnToTabAt(minutesAfter(FIFTY_TEN, JOINED_AT));
-      await page.getByRole("button", { name: TIMER_COPY.joinGlobal }).click();
+      await page.getByRole(...named("button", TIMER_COPY.joinGlobal)).click();
 
       expect(timerRouter.push.mock.calls).toEqual([
         ["/timer/50/10/0"],
@@ -266,7 +270,7 @@ describe("Feature: Visual work and break timer", () => {
 
     await workSelect().selectOptions("30");
     await breakSelect().selectOptions("10");
-    await page.getByRole("button", { name: TIMER_COPY.start }).click();
+    await page.getByRole(...named("button", TIMER_COPY.start)).click();
     expect(timerRouter.push).toHaveBeenCalledWith(`/timer/30/10/${T}`);
     const [, , work, rest, start] = sharedLink.split("/");
     expect(parseTimerSchedule({ work, break: rest, start })).toEqual(shared);
@@ -318,14 +322,14 @@ describe("Feature: Visual work and break timer", () => {
       );
 
       await expect
-        .element(page.getByRole("heading", { name: TIMER_COPY.invalidHeading }))
+        .element(page.getByRole(...named("heading", TIMER_COPY.invalidHeading)))
         .toBeVisible();
       await expect
-        .element(page.getByRole("link", { name: TIMER_COPY.invalidAction }))
+        .element(page.getByRole(...named("link", TIMER_COPY.invalidAction)))
         .toHaveAttribute("href", "/timer");
       await expect.element(countdown()).not.toBeInTheDocument();
       await expect
-        .element(page.getByRole("region", { name: TIMER_COPY.displayLabel }))
+        .element(page.getByRole(...named("region", TIMER_COPY.displayLabel)))
         .not.toBeInTheDocument();
     },
   );
@@ -336,10 +340,10 @@ describe("Feature: Visual work and break timer", () => {
     await render(<InvalidTimerPage />);
 
     await expect
-      .element(page.getByRole("heading", { name: TIMER_COPY.invalidHeading }))
+      .element(page.getByRole(...named("heading", TIMER_COPY.invalidHeading)))
       .toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: TIMER_COPY.invalidAction }))
+      .element(page.getByRole(...named("link", TIMER_COPY.invalidAction)))
       .toHaveAttribute("href", "/timer");
     await expect.element(countdown()).not.toBeInTheDocument();
   });
@@ -366,7 +370,7 @@ describe("Feature: Visual work and break timer", () => {
       await expect.element(breakSelect()).toHaveFocus();
       await tabForward();
       await expect
-        .element(page.getByRole("button", { name: TIMER_COPY.start }))
+        .element(page.getByRole(...named("button", TIMER_COPY.start)))
         .toHaveFocus();
       await userEvent.keyboard("{Enter}");
       expect(timerRouter.push).toHaveBeenCalledWith(`/timer/50/10/${T}`);

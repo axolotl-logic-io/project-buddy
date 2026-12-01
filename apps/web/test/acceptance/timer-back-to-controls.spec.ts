@@ -5,6 +5,7 @@ import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { timerPreferences } from "../support/parts/timer-preferences/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import { named } from "../support/stable/named.ts";
 import {
   boxOf,
   click,
@@ -32,7 +33,7 @@ async function expectFirstRow(panel: Locator): Promise<void> {
   await expect(back).toHaveAttribute("href", TIMER_PATH);
   const box = await boxOf(back);
   const copy = await boxOf(
-    panel.getByRole("button", { name: TIMER_COPY.copyLink }),
+    panel.getByRole(...named("button", TIMER_COPY.copyLink)),
   );
   expect(box.height).toBeGreaterThanOrEqual(TARGET_SIZE);
   expect(box.y + box.height).toBeLessThanOrEqual(copy.y);
@@ -67,10 +68,10 @@ test.describe("use_case_timer_return_to_setup", () => {
 
       await expect(page).toHaveURL(TIMER_PATH);
       await expect(
-        page.getByRole("combobox", { name: TIMER_COPY.workLabel }),
+        page.getByRole(...named("combobox", TIMER_COPY.workLabel)),
       ).toHaveValue(String(work));
       await expect(
-        page.getByRole("combobox", { name: TIMER_COPY.breakLabel }),
+        page.getByRole(...named("combobox", TIMER_COPY.breakLabel)),
       ).toHaveValue(String(rest));
     });
   }
@@ -100,7 +101,7 @@ test.describe("use_case_timer_return_to_setup", () => {
       await expect(page).toHaveURL(TIMER_PATH);
       await expect(drawer).toBeHidden();
       await expect(
-        page.getByRole("combobox", { name: TIMER_COPY.workLabel }),
+        page.getByRole(...named("combobox", TIMER_COPY.workLabel)),
       ).toBeVisible();
       const width = await page.evaluate(
         () => document.documentElement.scrollWidth,
@@ -139,19 +140,14 @@ test.describe("use_case_timer_return_to_setup", () => {
     await click(
       timerPreferences.backToControls(await timerPreferences.open(page)),
     );
-    const work = page.getByRole("combobox", { name: TIMER_COPY.workLabel });
+    const work = page.getByRole(...named("combobox", TIMER_COPY.workLabel));
     await select(work, "25");
-    await click(
-      page.getByRole("button", { name: TIMER_COPY.start, exact: true }),
-    );
+    await click(page.getByRole(...named("button", TIMER_COPY.start)));
     await expect(page).toHaveURL(NEW_TIMER);
 
     await expect(other).toHaveURL(SHARED_TIMER);
     await expect(
-      other.getByRole("heading", {
-        name: TIMER_COPY.phase("break"),
-        exact: true,
-      }),
+      other.getByRole(...named("heading", TIMER_COPY.phase("break"))),
     ).toBeVisible();
     await expect(countdown).toHaveText("10:00");
     await revisit(other, "reload");
@@ -163,7 +159,7 @@ test.describe("use_case_timer_return_to_setup", () => {
   }, async ({ page }) => {
     await open(page, UNKNOWN_TIMER);
     await expect(
-      page.getByRole("link", { name: TIMER_COPY.invalidAction }),
+      page.getByRole(...named("link", TIMER_COPY.invalidAction)),
     ).toHaveAttribute("href", TIMER_PATH);
     await expect(timerPreferences.trigger(page)).toHaveCount(0);
   });
@@ -175,14 +171,12 @@ test.describe("use_case_timer_return_to_setup", () => {
     const quest = await testData.quest("Garden");
     await logIn(page, testData.account, `/quests/${quest.id}`);
     await questPanel.open(page);
-    await click(
-      page.getByRole("button", { name: TIMER_COPY.start, exact: true }),
-    );
+    await click(page.getByRole(...named("button", TIMER_COPY.start)));
     await expect(
-      page.getByRole("button", { name: TIMER_COPY.startAgain }),
+      page.getByRole(...named("button", TIMER_COPY.startAgain)),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: TIMER_COPY.backToControls }),
+      page.getByRole(...named("link", TIMER_COPY.backToControls)),
     ).toHaveCount(0);
   });
 });

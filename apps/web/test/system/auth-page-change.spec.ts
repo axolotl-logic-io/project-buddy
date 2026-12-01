@@ -3,6 +3,7 @@ import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
+import { named } from "../support/stable/named.ts";
 import {
   click,
   open,
@@ -18,8 +19,8 @@ const SIGNUP_REQUEST = /\/signup(?:\?|$)/u;
 test("use_case_change_auth_page", { tag: "@feedback-recovery" }, async ({
   page,
 }) => {
-  const signUp = page.getByRole("link", { name: LOGIN_COPY.signUpLink });
-  const band = page.getByRole("region", { name: SITE_COPY.breadcrumbs });
+  const signUp = page.getByRole(...named("link", LOGIN_COPY.signUpLink));
+  const band = page.getByRole(...named("region", SITE_COPY.breadcrumbs));
   const status = band.getByRole("status");
   const signInIntro = page.getByText(LOGIN_COPY.intro);
   const signUpIntro = page.getByText(SIGNUP_COPY.intro);
