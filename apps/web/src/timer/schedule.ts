@@ -51,12 +51,11 @@ const MENU_MINUTES: Readonly<Record<"work" | "break", readonly number[]>> = {
   ],
 };
 
-// The longest a period may be, in minutes: as long as a whole cycle of two
-// such periods is still a safe integer of milliseconds, so the phase
-// arithmetic stays exact.
-const LONGEST_MINUTES: number = Math.floor(
-  Number.MAX_SAFE_INTEGER / (2 * MS_PER_MINUTE),
-);
+// The longest a period may be, in minutes: the largest 32-bit integer,
+// some 4,000 years. Each length fits a 32-bit integer wherever it is kept,
+// and a cycle of two such periods is far within a safe integer of
+// milliseconds, so the phase arithmetic stays exact.
+const LONGEST_MINUTES = 2_147_483_647;
 
 // The global timer's start: the Unix epoch. Everyone who joins the global
 // timer with the same durations follows the same schedule.
@@ -246,6 +245,7 @@ export {
   DEFAULT_DURATIONS,
   formatRemaining,
   GLOBAL_START_MS,
+  LONGEST_MINUTES,
   MINUTES_PER_HOUR,
   menuMinutes,
   msUntilNextSecond,

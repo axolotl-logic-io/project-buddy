@@ -75,9 +75,11 @@ describe("header breadcrumbs", () => {
       HOME,
       ...RUNNING_TRAIL,
     ]);
-    expect(await headerBreadcrumbs(MEMBER, ["timer", "25", "0", "0"])).toEqual(
-      [HOME, { label: "Timer", href: "/timer" }, { label: "Unknown timer" }],
-    );
+    expect(await headerBreadcrumbs(MEMBER, ["timer", "25", "0", "0"])).toEqual([
+      HOME,
+      { label: "Timer", href: "/timer" },
+      { label: "Unknown timer" },
+    ]);
     expect(await headerBreadcrumbs(MEMBER, ["timer", "25"])).toEqual([]);
   });
 

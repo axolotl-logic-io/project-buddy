@@ -4,6 +4,7 @@
 import { describe, expect, test } from "vitest";
 import {
   formatRemaining,
+  LONGEST_MINUTES,
   msUntilNextSecond,
   parseTimerSchedule,
   type TimerSchedule,
@@ -29,11 +30,6 @@ const CYCLES_IN_THREE_YEARS = 26_280;
 const QUARTER_SECOND_MS = 250;
 const HALF_MINUTE_MS = 30_000;
 const HOUR_MS = 3_600_000;
-// The longest a period may be: two of them make a cycle whose length in
-// milliseconds is still a safe integer.
-const LONGEST_MINUTES: number = Math.floor(
-  Number.MAX_SAFE_INTEGER / (2 * MS_PER_MINUTE),
-);
 
 // The schedule's phase the given minutes after its start.
 function at(
@@ -187,6 +183,7 @@ describe("a timer link", () => {
     { work: "ten", break: "10", start: "0" },
     { work: `${LONGEST_MINUTES + 1}`, break: "10", start: "0" },
     { work: "50", break: "999999999999999", start: "0" },
+    { work: "50", break: "2147483648", start: "0" },
     { work: "50.0", break: "10", start: "0" },
     { work: "NaN", break: "10", start: "0" },
     { work: "Infinity", break: "10", start: "0" },
