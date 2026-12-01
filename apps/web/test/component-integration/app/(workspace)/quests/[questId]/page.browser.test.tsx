@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
+import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { ITEM_LIST_TYPE, LIST_ID, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
@@ -113,7 +113,7 @@ const CHOSEN_BREAK_MINUTES = 15;
 async function open(quest: Quest, section?: string): Promise<void> {
   vi.mocked(getQuest).mockResolvedValue(quest);
   const params = Promise.resolve({ questId: quest.id });
-  const content = await QuestPage({
+  const content = await QuestContent({
     params,
     searchParams: Promise.resolve({ section }),
   });

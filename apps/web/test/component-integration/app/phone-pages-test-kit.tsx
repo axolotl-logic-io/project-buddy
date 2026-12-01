@@ -21,7 +21,7 @@ import ProfilePage from "@/app/(stream)/(site)/(workspace)/profile/page.tsx";
 import QuestListLayout from "@/app/(stream)/(site)/(workspace)/quests/(list)/layout.tsx";
 import QuestsPage from "@/app/(stream)/(site)/(workspace)/quests/(list)/page.tsx";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
+import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import SettingsLayout from "@/app/(stream)/(site)/(workspace)/settings/layout.tsx";
 import SettingsPage from "@/app/(stream)/(site)/(workspace)/settings/page.tsx";
 
@@ -219,7 +219,7 @@ function questPageFor(section = "overview"): () => Promise<JSX.Element> {
     async () => (
       <QuestLayout params={QUEST_PARAMS}>
         {
-          await QuestPage({
+          await QuestContent({
             params: QUEST_PARAMS,
             searchParams: Promise.resolve({ section }),
           })
