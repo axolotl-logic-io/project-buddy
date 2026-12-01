@@ -31,7 +31,7 @@ jobs:
     # Keep this above the sum of the step limits below plus setup and
     # the report, so a slow step fails on its own limit and the failure
     # report still runs.
-    timeout-minutes: 75
+    timeout-minutes: 85
     env:
       # The Vercel CLI links to the project through these two, and the REST
       # API scripts in .github/scripts name the team and project with them.
@@ -46,18 +46,26 @@ jobs:
         working-directory: apps/web
     steps:
       # Pin the build and report to the push that started this release.
+      # Checkout took at most 4 seconds in the seven recent successful runs.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 2
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
           # The maintenance gate checks that the candidate includes the live commit.
           fetch-depth: 0
 
+      # Cached setup took at most 4 seconds. Allow a cold tool download.
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        timeout-minutes: 5
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
 
       # Installs the Vercel CLI that apps/web/package.json pins, and
       # drizzle-kit, for every workspace from the root package-lock.json.
+      # The recent installs took at most 24 seconds. Allow a cold npm cache.
       - run: npm ci
+        timeout-minutes: 5
         working-directory: .
 
       # 1. Build on Vercel with the production environment variables, without
@@ -150,8 +158,9 @@ jobs:
 
       # Open an issue for this commit, or comment on the one already open.
       - name: Report the failure
-        # Also report a cancelled release.
+        # Recent reports took at most 7 seconds. Also report a cancelled release.
         if: failure() || cancelled()
+        timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -120,29 +120,34 @@ describe("release configuration", () => {
 describe("release failure reports", () => {
   // A step past its own limit fails while the job still runs, so the
   // failure report runs too.
-  test("long release steps time out before the job does", () => {
-    const releaseJob = at(release, "jobs", "release");
-    if (!isMapping(releaseJob)) {
-      throw new Error("The release workflow has no release job");
+  test.each([
+    { workflow: release, job: "release" },
+    { workflow: integration, job: "preview" },
+  ])("every $job step finishes before the job limit", ({ workflow, job }) => {
+    const deployment = at(workflow, "jobs", job);
+    if (!isMapping(deployment)) {
+      throw new Error(`The workflow has no ${job} job`);
     }
-    const job = minutes(releaseJob);
-    expect(job).toBeGreaterThan(0);
+    const jobLimit = minutes(deployment);
+    expect(jobLimit).toBeGreaterThan(0);
     let sum = 0;
-    for (const id of [
-      "build",
-      "close",
-      "promote",
-      "migrate",
-      "verify",
-      "smoke",
-      "reopen",
-    ]) {
-      const step = minutes(stepOf(release, "release", "id", id));
-      expect(step, `step ${id} has no timeout-minutes`).toBeGreaterThan(0);
-      expect(step).toBeLessThan(job);
-      sum += step;
+    for (const step of stepsOf(workflow, job)) {
+      const name =
+        textAt(step, "name") || textAt(step, "uses") || textAt(step, "run");
+      const stepLimit = minutes(step);
+      expect(stepLimit, `step ${name} has no timeout-minutes`).toBeGreaterThan(
+        0,
+      );
+      expect(stepLimit).toBeLessThan(jobLimit);
+      sum += stepLimit;
     }
-    expect(sum).toBeLessThan(job);
+    const mise = stepsOf(workflow, job).find((step) =>
+      textAt(step, "uses").startsWith("jdx/mise-action@"),
+    );
+    expect(at(mise ?? {}, "env", "MISE_GITHUB_TOKEN")).toContain(
+      "github.token",
+    );
+    expect(sum).toBeLessThan(jobLimit);
   });
 
   test("the failure report also runs when the release is cancelled", () => {
@@ -152,22 +157,7 @@ describe("release failure reports", () => {
     expect(condition).toContain("cancelled()");
   });
 
-  test("the preview can report failures before its job times out", () => {
-    const previewJob = at(integration, "jobs", "preview");
-    if (!isMapping(previewJob)) {
-      throw new Error("The integration workflow has no preview job");
-    }
-    const job = minutes(previewJob);
-    let sum = 0;
-    const commands = stepsOf(integration, "preview").filter(
-      (step) => textAt(step, "run") !== "",
-    );
-    for (const step of commands) {
-      const limit = minutes(step);
-      expect(limit).toBeGreaterThan(0);
-      sum += limit;
-    }
-    expect(sum).toBeLessThan(job);
+  test("the preview reports failures", () => {
     const report = stepOf(integration, "preview", "name", "Report the failure");
     expect(textAt(report, "if")).toBe("failure()");
   });
