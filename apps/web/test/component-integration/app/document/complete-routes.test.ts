@@ -1,8 +1,7 @@
 // Every streamed page has a complete page at /document and the same address
 // below it, which a browser without scripting is served instead. A complete
-// route file renders the streamed module's component with its props, and
-// declares the same metadata and route segment config, which Next reads only
-// from the route file itself.
+// route file shares the streamed route's component and declares the same
+// metadata and route segment config, which Next reads from the route file.
 import { describe, expect, test } from "vitest";
 
 // The site's route tree, by path from the site's folder.
@@ -16,6 +15,11 @@ const COMPLETE = "document";
 // The complete pages' own root layout, which renders the site's layout and
 // header in place of the streamed slots.
 const COMPLETE_ROOT_LAYOUT = "layout.tsx";
+// The streamed quest page wraps its shared content in Suspense. The complete
+// page renders the content directly so it is visible without scripts.
+const QUEST_PAGE = "(workspace)/quests/[questId]/(overview)/page.tsx";
+const QUEST_CONTENT = "(workspace)/quests/[questId]/(overview)/quest-page.tsx";
+const QUEST_CONTENT_FROM_PAGE = "./quest-page.tsx";
 const ROUTE_FILE =
   /(?:^|\/)(?:page|layout|error|not-found|loading|template|default|route)\.tsx?$/u;
 // A route file in a folder below the streamed pages' layout, outside its
@@ -23,6 +27,7 @@ const ROUTE_FILE =
 const SHARED_ADDRESS = /^[^@/][^/]*\//u;
 const CLIENT_DIRECTIVE = /^"use client";/u;
 const DEFAULT_IMPORT = /^import (?<local>\w+) from "(?<source>[^"]+)";$/gmu;
+const NAMED_IMPORT = /^import \{ (?<local>\w+) \} from "(?<source>[^"]+)";$/gmu;
 const EXPORTED_DECLARATION =
   /^export (?:async )?(?:function|const) (?<name>\w+)/gmu;
 const EXPORTED_LIST = /^export \{(?<names>[^}]+)\};$/gmu;
@@ -83,9 +88,13 @@ function exportedConstants(source: string): Record<string, string> {
   return constants;
 }
 
-// The local name the file imports the module's default export as.
-function defaultImport(source: string, module: string): string | undefined {
-  for (const { groups } of source.matchAll(DEFAULT_IMPORT)) {
+// The component the file imports from the module.
+function componentImport(
+  source: string,
+  module: string,
+  pattern: RegExp = DEFAULT_IMPORT,
+): string | undefined {
+  for (const { groups } of source.matchAll(pattern)) {
     const { local, source: imported } = groups ?? {};
     if (imported === module) {
       return local;
@@ -107,11 +116,21 @@ describe("the complete pages", () => {
   });
 
   test.each(streamedRouteFiles())(
-    "%s renders the streamed module, with its exports",
+    "%s shares the streamed route's component and exports",
     (file) => {
       const streamed = read(STREAMED, file);
       const complete = read(COMPLETE, file);
-      const component = defaultImport(complete, `@/app/${STREAMED}/${file}`);
+      let componentFile = file;
+      let importPattern = DEFAULT_IMPORT;
+      if (file === QUEST_PAGE) {
+        componentFile = QUEST_CONTENT;
+        importPattern = NAMED_IMPORT;
+      }
+      const component = componentImport(
+        complete,
+        `@/app/${STREAMED}/${componentFile}`,
+        importPattern,
+      );
       expect(component).toBeDefined();
       expect(complete).toContain(`return <${component} `);
       expect(exportedNames(complete)).toStrictEqual(exportedNames(streamed));
@@ -123,4 +142,15 @@ describe("the complete pages", () => {
       );
     },
   );
+
+  test("the streamed quest page renders the shared quest content", () => {
+    const streamed = read(STREAMED, QUEST_PAGE);
+    const component = componentImport(
+      streamed,
+      QUEST_CONTENT_FROM_PAGE,
+      NAMED_IMPORT,
+    );
+    expect(component).toBeDefined();
+    expect(streamed).toContain(`<${component} `);
+  });
 });
