@@ -19,13 +19,24 @@ case "${1:-}" in
 esac
 : "${VERCEL_TOKEN:?VERCEL_TOKEN is not set}"
 
-deploy_json="$(mktemp)"
-trap 'rm -f "$deploy_json"' EXIT
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
 status=0
-"${deploy[@]}" --meta "githubCommitSha=$GITHUB_SHA" \
-  --token "$VERCEL_TOKEN" > "$deploy_json" || status=$?
-# The CLI prints either the deployment or a status wrapping it.
-url="$(jq -r '(.deployment // .).url // empty' "$deploy_json" 2>/dev/null || true)"
+for attempt in 1 2; do
+  status=0
+  "${deploy[@]}" --meta "githubCommitSha=$GITHUB_SHA" \
+    --token "$VERCEL_TOKEN" > "$work/deploy.json" 2> "$work/deploy.err" || status=$?
+  cat "$work/deploy.err" >&2
+  # The CLI prints either the deployment or a status wrapping it. A URL
+  # means Vercel accepted a deployment, so keep it for the failure report.
+  url="$(jq -r '(.deployment // .).url // empty' "$work/deploy.json" 2>/dev/null || true)"
+  if [[ "$status" -eq 0 || -n "$url" || "$attempt" -eq 2 ]] ||
+    ! grep -Eiq '^Error: (fetch failed|Reached the max retries per request limit)' "$work/deploy.err"; then
+    break
+  fi
+  echo "::warning::Vercel deploy hit a network failure. Retrying once."
+done
 url="${url#https://}"
 if [ -n "$url" ]; then
   echo "url=$url" >> "$GITHUB_OUTPUT"

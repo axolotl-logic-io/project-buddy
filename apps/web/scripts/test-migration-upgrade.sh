@@ -7,4 +7,4 @@ snapshot="$(mktemp -d)"
 trap 'rm -rf "$snapshot"' EXIT
 
 git -C ../.. archive "$base" apps/web/drizzle/ | tar -x -C "$snapshot"
-MIGRATION_BASE_FOLDER="$snapshot/apps/web/drizzle" vitest run --config vitest.migration-upgrade.config.mts
+MIGRATION_BASE_FOLDER="$snapshot/apps/web/drizzle" vitest run --config vitest.migration-upgrade.config.mts "$@"
