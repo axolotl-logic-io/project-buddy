@@ -17,4 +17,4 @@ run = "biome format --write"
 
 [tasks.test]
 description = "Test without calling a live model"
-run = "vitest run --reporter=default --reporter=../web/scripts/test-env/vitest-failures.ts"
+run = "perl ../../scripts/test-run.pl test vitest run --reporter=default --reporter=../web/scripts/test-env/vitest-failures.ts"
