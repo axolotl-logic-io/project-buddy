@@ -78,9 +78,10 @@ async function missingRiteResponse(
     );
   } catch (error) {
     // The normal route handles bad URL encoding and shows storage failures.
-    if (!(error instanceof URIError || error instanceof AppError)) {
-      throw error;
+    if (error instanceof URIError || error instanceof AppError) {
+      return;
     }
+    throw error;
   }
 }
 
