@@ -9,6 +9,7 @@ import {
 import type { BrowserCommandContext } from "vitest/node";
 import { materialPixels } from "./test/component-integration/components/appearance-material-test-kit.mts";
 import { serveAppearancePreference } from "./test/component-integration/components/appearance-preference-test-kit.mts";
+import { REPOSITORY_TEST_TIMEOUT_MS } from "./test/support/test-timeouts.mts";
 import { prebundledBrowserDeps } from "./vitest.browser-deps.mts";
 import { playwrightProvider } from "./vitest.browser-provider.mts";
 import { servedSyntaxCheck } from "./vitest.browser-syntax.mts";
@@ -201,6 +202,7 @@ export default defineConfig({
       {
         test: {
           name: "repository",
+          testTimeout: REPOSITORY_TEST_TIMEOUT_MS,
           environment: "node",
           // Discover Node filesystem guards anywhere, including .mts files.
           // Cheap Vite guards have their own project, also run by test:repository.

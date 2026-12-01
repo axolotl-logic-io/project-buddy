@@ -1,0 +1,53 @@
+import { once } from "node:events";
+import { expect, test } from "vitest";
+import { subprocesses } from "../../support/subprocess-test-kit.mts";
+
+const COMMAND_FAILURE =
+  /killed=false, signal=null, exit code=23.*\nstdout \(last lines\):\nsetup output\nstderr \(last lines\):\nsetup error/u;
+const CANCELLED_FAILURE =
+  /killed=true, signal=SIGKILL, exit code=null.*\nstdout \(last lines\):\nready\nstderr \(last lines\):\nwaiting/u;
+
+test("reports both output streams and the exit code of a failed command", async ({
+  task,
+  signal,
+}) => {
+  const command = subprocesses(task.timeout).run(
+    "sh",
+    ["-c", "printf 'setup output\\n'; printf 'setup error\\n' >&2; exit 23"],
+    { signal },
+  );
+
+  await expect(command).rejects.toMatchObject({
+    code: 23,
+    message: expect.stringMatching(COMMAND_FAILURE),
+    stdout: "setup output\n",
+    stderr: "setup error\n",
+  });
+});
+
+test("kills a cancelled process and reports the signal and its last output", async ({
+  task,
+}) => {
+  const controller = new AbortController();
+  const child = subprocesses(task.timeout).start(
+    "sh",
+    ["-c", "printf 'waiting\\n' >&2; printf 'ready\\n'; read -r"],
+    { signal: controller.signal },
+  );
+
+  try {
+    await child.whileRunning(
+      once(child.stdout, "data"),
+      "the child to be ready",
+    );
+    controller.abort();
+    await expect(child.finished).rejects.toMatchObject({
+      code: null,
+      message: expect.stringMatching(CANCELLED_FAILURE),
+      stdout: "ready\n",
+      stderr: "waiting\n",
+    });
+  } finally {
+    await child.close();
+  }
+});

@@ -39,7 +39,10 @@
   "overrides": [
     // The test subprocess runner owns process creation, output and cleanup.
     {
-      "includes": ["test/support/subprocess-test-kit.mts"],
+      "includes": [
+        "test/support/subprocess-test-kit.mts",
+        "test/component-integration/support/subprocess.test.ts"
+      ],
       "linter": {
         "rules": {
           "correctness": { "noNodejsModules": "off" }

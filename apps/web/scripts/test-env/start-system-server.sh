@@ -7,11 +7,11 @@ set -uo pipefail
 system='mise run //apps/web:test:system'
 
 run() {
-  local rerun="$1" status
+  local phase="$1" status
   shift
   "$@" && return 0
   status=$?
-  printf 'RERUN: %s\n' "$rerun" >&2
+  printf 'System test server: %s failed (exit %s).\nRERUN: %s\n' "$phase" "$status" "$system" >&2
   exit "$status"
 }
 
@@ -20,7 +20,7 @@ run() {
 # the lock only after the processes using these resources have stopped.
 git_dir="$(git rev-parse --absolute-git-dir)" || exit 1
 exec 9>>"$git_dir/project-buddy-system.lock" || exit 1
-run "$system" perl -MFcntl=:flock -MErrno=EWOULDBLOCK - <<'PERL'
+run "acquiring the checkout lock" perl -MFcntl=:flock -MErrno=EWOULDBLOCK - <<'PERL'
   open(my $lock, ">&=9") or die "Cannot open the system test lock: $!\n";
   if (!flock($lock, LOCK_EX | LOCK_NB)) {
     die "Cannot acquire the system test lock: $!\n" if $! != EWOULDBLOCK;
@@ -50,7 +50,7 @@ else
   rm -f -- "$stamp" || exit 1
   started="$SECONDS"
   # next.config.ts says what this build leaves out and which job checks it.
-  run "$system" env BUDDY_SYSTEM_TEST_BUILD=1 next build
+  run "building the site" env BUDDY_SYSTEM_TEST_BUILD=1 next build
   # On stderr, which Playwright's list reporter and, on CI,
   # playwright-server-output.ts print (scripts/test.sh prints TIME lines).
   printf 'TIME: built the site in %ss\n' "$((SECONDS - started))" >&2
@@ -60,5 +60,5 @@ else
   fi
 fi
 trap - EXIT
-run "$system" wait "$reset"
+run "resetting the test database" wait "$reset"
 exec next start --port "$1"

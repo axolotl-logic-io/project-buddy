@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +8,10 @@ import {
   type UseCaseLane,
 } from "../../../../scripts/test-env/primary-use-case-lanes.ts";
 import { checkUseCaseEvidence } from "../../../../scripts/test-env/use-case-evidence.ts";
+import { subprocesses } from "../../../support/subprocess-test-kit.mts";
+import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+
+const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
 
 let root: string;
 
@@ -20,16 +23,12 @@ function artifact(lane: UseCaseLane): string {
   return join(laneDirectory(lane), "evidence.json");
 }
 
-function verify(): { status: number | null; stderr: string } {
-  const result = spawnSync(
+async function verify(): Promise<{ status: number | null; stderr: string }> {
+  return await subprocess.run(
     process.execPath,
     ["scripts/test-env/verify-use-case-evidence.ts", root],
-    { encoding: "utf8", timeout: 5000 },
+    { allowFailure: true },
   );
-  if (result.error !== undefined) {
-    throw result.error;
-  }
-  return result;
 }
 
 function reportPassingLane(lane: UseCaseLane): void {
@@ -57,17 +56,17 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test("verifies passing evidence from all four lanes", () => {
-  const { status, stderr } = verify();
+test("verifies passing evidence from all four lanes", async () => {
+  const { status, stderr } = await verify();
   expect(status, stderr).toBe(0);
   expect(readFileSync(artifact("browser"), "utf8")).not.toContain(
     "test description",
   );
 });
 
-test("rejects missing evidence even when the other lanes pass", () => {
+test("rejects missing evidence even when the other lanes pass", async () => {
   rmSync(artifact("server"));
-  const { status, stderr } = verify();
+  const { status, stderr } = await verify();
   expect(status).toBe(1);
   expect(stderr).toContain("Cannot verify use-case evidence for test:server");
 });
@@ -81,23 +80,23 @@ test.each([
       { titles: ["use_case_reply_order"], at: "test/example", passed: "true" },
     ],
   }),
-])("rejects malformed or empty evidence %s", (input) => {
+])("rejects malformed or empty evidence %s", async (input) => {
   writeFileSync(artifact("repository"), input);
-  const { status, stderr } = verify();
+  const { status, stderr } = await verify();
   expect(status).toBe(1);
   expect(stderr).toContain(
     "Cannot verify use-case evidence for test:repository",
   );
 });
 
-test("rejects an artifact with evidence from a different lane", () => {
+test("rejects an artifact with evidence from a different lane", async () => {
   writeFileSync(artifact("repository"), readFileSync(artifact("browser")));
-  const { status, stderr } = verify();
+  const { status, stderr } = await verify();
   expect(status).toBe(1);
   expect(stderr).toContain("Expected repository evidence, received browser");
 });
 
-test("rejects evidence with no passing result for a lane's primary use case", () => {
+test("rejects evidence with no passing result for a lane's primary use case", async () => {
   writeFileSync(
     artifact("repository"),
     JSON.stringify({
@@ -107,14 +106,14 @@ test("rejects evidence with no passing result for a lane's primary use case", ()
       ],
     }),
   );
-  const { status, stderr } = verify();
+  const { status, stderr } = await verify();
   expect(status).toBe(1);
   expect(stderr).toContain(
     "use_case_reply_order: no passing test in test:repository",
   );
 });
 
-test("rejects system evidence for a test without a use-case title", () => {
+test("rejects system evidence for a test without a use-case title", async () => {
   writeFileSync(
     artifact("system"),
     JSON.stringify({
@@ -129,7 +128,7 @@ test("rejects system evidence for a test without a use-case title", () => {
       ],
     }),
   );
-  const { status, stderr } = verify();
+  const { status, stderr } = await verify();
   expect(status).toBe(1);
   expect(stderr).toContain(
     "test/unlabelled: system test needs a use-case title or group",

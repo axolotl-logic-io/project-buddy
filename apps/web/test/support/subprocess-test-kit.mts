@@ -90,13 +90,18 @@ interface Subprocesses {
 // Bind the subprocess deadline to the owning test or lane. Successful waits
 // always end on process output or exit.
 function subprocesses(timeout: number): Subprocesses {
-  function start(
+  function launch(
     file: string,
     args: readonly string[],
-    options: SubprocessOptions = {},
+    options: SubprocessOptions,
+    keepStdinOpen: boolean,
   ): RunningSubprocess {
     const { cwd, env, signal, forwardOutput } = options;
     const child = spawn(file, args, { cwd, env, detached: true });
+    if (!keepStdinOpen) {
+      child.stdin.end();
+    }
+    let closed = false;
     let stdout = "";
     let stderr = "";
     let killed = false;
@@ -115,7 +120,7 @@ function subprocesses(timeout: number): Subprocesses {
     });
 
     function stop(exitSignal: NodeJS.Signals = "SIGKILL"): boolean {
-      const sent = killGroup(child.pid, exitSignal);
+      const sent = !closed && killGroup(child.pid, exitSignal);
       killed ||= sent;
       return sent;
     }
@@ -138,6 +143,7 @@ function subprocesses(timeout: number): Subprocesses {
         failure = error.message;
       });
       child.once("close", (status, exitSignal): void => {
+        closed = true;
         clearTimeout(deadline);
         signal?.removeEventListener("abort", abort);
         resolve({ status, signal: exitSignal, stdout, stderr });
@@ -172,7 +178,7 @@ function subprocesses(timeout: number): Subprocesses {
       stop,
       close: async (): Promise<void> => {
         stop();
-        await finished;
+        await exit;
       },
     };
   }
@@ -192,14 +198,18 @@ function subprocesses(timeout: number): Subprocesses {
   }
 
   return {
-    start,
+    start: (
+      file: string,
+      args: readonly string[],
+      options: SubprocessOptions = {},
+    ): RunningSubprocess => launch(file, args, options, true),
     run: async (
       file: string,
       args: readonly string[],
-      options?: SubprocessOptions,
+      options: SubprocessOptions = {},
     ): Promise<SubprocessResult> => {
-      const child = start(file, args, options);
-      return check(file, await child.finished, options?.allowFailure);
+      const child = launch(file, args, options, false);
+      return check(file, await child.finished, options.allowFailure);
     },
   };
 }
