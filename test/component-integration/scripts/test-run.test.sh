@@ -66,7 +66,7 @@ contention() {
   first=
 
   read -r -t 5 ready <&8 || fail "the second run did not start after the first stopped"
-  [[ "$ready" == done ]] || fail "unexpected output: $ready"
+  [[ "$ready" == "done" ]] || fail "unexpected output: $ready"
   wait "$second"
   second=
   [[ -f "$work/second checkout/started" ]] || fail "the second run did not execute"
