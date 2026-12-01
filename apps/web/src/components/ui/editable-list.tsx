@@ -214,7 +214,7 @@ function TextEditor({
           }
           return true;
         } catch {
-          setProblem(EDITABLE_LIST_COPY.failed);
+          setProblem(EDITABLE_LIST_COPY.saveFailed);
           return false;
         }
       }
@@ -251,7 +251,7 @@ function TextEditor({
         }
         resubmittingRef.current = false;
       })
-      .catch(() => setProblem(EDITABLE_LIST_COPY.failed));
+      .catch(() => setProblem(EDITABLE_LIST_COPY.saveFailed));
   });
   useEffect(() => {
     const fieldset = formRef.current;
@@ -289,7 +289,7 @@ function TextEditor({
   );
   const dismissOnClick = useEffectEvent((): void => {
     clickedAwayRef.current = true;
-    save(true).catch(() => setProblem(EDITABLE_LIST_COPY.failed));
+    save(true).catch(() => setProblem(EDITABLE_LIST_COPY.saveFailed));
   });
   useEffect(() => {
     // Let the clicked control activate before a save disables the list.
