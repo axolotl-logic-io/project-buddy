@@ -7,6 +7,10 @@ import {
   type TestProjectInlineConfiguration,
 } from "vitest/config";
 import type { BrowserCommandContext } from "vitest/node";
+import {
+  QUARANTINE_TAG,
+  vitestTagsFilter,
+} from "./scripts/test-env/quarantine.mts";
 import { materialPixels } from "./test/component-integration/components/appearance-material-test-kit.mts";
 import { serveAppearancePreference } from "./test/component-integration/components/appearance-preference-test-kit.mts";
 import { prebundledBrowserDeps } from "./vitest.browser-deps.mts";
@@ -196,7 +200,11 @@ export default defineConfig({
       { name: "product-outcome" },
       { name: "navigation-context" },
       { name: "visual-pointer" },
+      // A flaky test that test/quarantine.mts lists with its open issue.
+      { name: QUARANTINE_TAG },
     ],
+    // Run, skip or run only the quarantined tests (scripts/test-env/quarantine.mts).
+    ...vitestTagsFilter(),
     projects: [
       {
         test: {

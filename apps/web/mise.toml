@@ -87,6 +87,13 @@ description = "The Playwright tests, against a production build on this branch's
 depends = ["browsers:install"]
 run = "playwright test"
 
+# Runs one of the lanes above in Linux containers like CI's runners, again
+# and again and several at once, to measure how often each test fails
+# (scripts/stress.ts). It needs Docker, and writes outside the checkout.
+[tasks.stress]
+description = "Run one CI lane repeatedly in CI-like containers under load and report each failing test's rate; --help for the options"
+run = "node scripts/stress.ts"
+
 [tasks."browsers:install"]
 description = "Install Playwright's Chromium and WebKit"
 run = "playwright install chromium webkit"
