@@ -4,7 +4,15 @@ import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
+import {
+  boxOf,
+  click,
+  open,
+  reduceMotion,
+  revisit,
+  select,
+  tap,
+} from "../support/stable/playwright.ts";
 
 const SHARED_WORK_MINUTES = 50;
 const SHARED_TIMER = `/timer/${SHARED_WORK_MINUTES}/10/0`;
@@ -32,7 +40,7 @@ function backToControls(panel: Locator): Locator {
 }
 
 async function openPreferences(page: Page): Promise<Locator> {
-  await preferencesButton(page).click();
+  await click(preferencesButton(page));
   return preferences(page);
 }
 
@@ -41,15 +49,10 @@ async function expectFirstRow(panel: Locator): Promise<void> {
   const back = backToControls(panel);
   await expect(back).toBeVisible();
   await expect(back).toHaveAttribute("href", TIMER_PATH);
-  const box = await back.boundingBox();
-  const copy = await panel
-    .getByRole("button", { name: TIMER_COPY.copyLink })
-    .boundingBox();
-  if (box === null || copy === null) {
-    throw new Error(
-      "Back to controls and Copy link must show in Timer preferences",
-    );
-  }
+  const box = await boxOf(back);
+  const copy = await boxOf(
+    panel.getByRole("button", { name: TIMER_COPY.copyLink }),
+  );
   expect(box.height).toBeGreaterThanOrEqual(TARGET_SIZE);
   expect(box.y + box.height).toBeLessThanOrEqual(copy.y);
 }
@@ -58,7 +61,7 @@ test.describe("use_case_timer_return_to_setup", () => {
   test("Timer preferences offers Back to controls first in the docked panel", {
     tag: "@visual-pointer",
   }, async ({ account, page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
+    await reduceMotion(page);
     await logIn(page, account, SHARED_TIMER);
     const panel = await openPreferences(page);
     await expect(panel).toBeVisible();
@@ -75,9 +78,9 @@ test.describe("use_case_timer_return_to_setup", () => {
     test(`Back to controls opens setup with ${work} minutes of work and ${rest} of break`, {
       tag: "@navigation-context",
     }, async ({ page }) => {
-      await page.goto(`/timer/${work}/${rest}/0`);
+      await open(page, `/timer/${work}/${rest}/0`);
       await expect(page.getByRole("timer")).toBeVisible();
-      await backToControls(await openPreferences(page)).click();
+      await click(backToControls(await openPreferences(page)));
 
       await expect(page).toHaveURL(TIMER_PATH);
       await expect(
@@ -99,7 +102,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     test("Back to controls closes the drawer and setup fits on the phone", {
       tag: ["@visual-pointer", "@webkit"],
     }, async ({ page }) => {
-      await page.goto(SHARED_TIMER);
+      await open(page, SHARED_TIMER);
       const drawer = await openPreferences(page);
       await expectFirstRow(drawer);
       const back = backToControls(drawer);
@@ -109,7 +112,7 @@ test.describe("use_case_timer_return_to_setup", () => {
       });
       expect(fits).toBe(true);
 
-      await back.tap();
+      await tap(back);
 
       await expect(page).toHaveURL(TIMER_PATH);
       await expect(drawer).toBeHidden();
@@ -126,14 +129,14 @@ test.describe("use_case_timer_return_to_setup", () => {
   test("A signed-out visitor sees Back to controls", {
     tag: "@discoverability",
   }, async ({ context, page }) => {
-    await page.goto(SHARED_TIMER);
+    await open(page, SHARED_TIMER);
     const panel = await openPreferences(page);
     const back = backToControls(panel);
     await expect(back).toBeVisible();
 
     const [newTab] = await Promise.all([
       context.waitForEvent("page"),
-      back.click({ modifiers: ["ControlOrMeta"] }),
+      click(back, { modifiers: ["ControlOrMeta"] }),
     ]);
     await expect(newTab).toHaveURL(TIMER_PATH);
     await expect(page).toHaveURL(SHARED_TIMER);
@@ -143,20 +146,19 @@ test.describe("use_case_timer_return_to_setup", () => {
   test("Starting a new timer leaves the other person on the original schedule", {
     tag: "@product-outcome",
   }, async ({ page, newDevice }) => {
-    await page.goto(SHARED_TIMER);
+    await open(page, SHARED_TIMER);
     const other = await (await newDevice()).newPage();
     await other.clock.setFixedTime(SHARED_BREAK_START_MS);
-    await other.goto(SHARED_TIMER);
+    await open(other, SHARED_TIMER);
     const countdown = other.getByRole("timer");
     await expect(countdown).toHaveText("10:00");
 
-    await backToControls(await openPreferences(page)).click();
+    await click(backToControls(await openPreferences(page)));
     const work = page.getByRole("combobox", { name: TIMER_COPY.workLabel });
-    await waitForHydrated(work);
-    await work.selectOption("25");
-    await page
-      .getByRole("button", { name: TIMER_COPY.start, exact: true })
-      .click();
+    await select(work, "25");
+    await click(
+      page.getByRole("button", { name: TIMER_COPY.start, exact: true }),
+    );
     await expect(page).toHaveURL(NEW_TIMER);
 
     await expect(other).toHaveURL(SHARED_TIMER);
@@ -167,14 +169,14 @@ test.describe("use_case_timer_return_to_setup", () => {
       }),
     ).toBeVisible();
     await expect(countdown).toHaveText("10:00");
-    await other.reload();
+    await revisit(other, "reload");
     await expect(countdown).toHaveText("10:00");
   });
 
   test("An unknown timer offers setup directly", {
     tag: "@discoverability",
   }, async ({ page }) => {
-    await page.goto(UNKNOWN_TIMER);
+    await open(page, UNKNOWN_TIMER);
     await expect(
       page.getByRole("link", { name: TIMER_COPY.invalidAction }),
     ).toHaveAttribute("href", TIMER_PATH);
@@ -187,12 +189,12 @@ test.describe("use_case_timer_return_to_setup", () => {
     await page.setViewportSize({ width: PHONE_WIDTH, height: PHONE_HEIGHT });
     const quest = await testData.quest("Garden");
     await logIn(page, testData.account, `/quests/${quest.id}`);
-    await page
-      .getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.expand })
-      .click();
-    await page
-      .getByRole("button", { name: TIMER_COPY.start, exact: true })
-      .click();
+    await click(
+      page.getByRole("button", { name: QUEST_OVERVIEW_COPY.panel.expand }),
+    );
+    await click(
+      page.getByRole("button", { name: TIMER_COPY.start, exact: true }),
+    );
     await expect(
       page.getByRole("button", { name: TIMER_COPY.startAgain }),
     ).toBeVisible();

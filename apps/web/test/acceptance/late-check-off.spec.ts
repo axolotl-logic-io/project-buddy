@@ -43,6 +43,7 @@ import { HOME_COPY } from "@/ui/copy/home.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { click, open } from "../support/stable/playwright.ts";
 import { testDatabaseTime } from "../support/test-database/clock-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 
@@ -174,7 +175,7 @@ test.describe("use_case_health", () => {
     await expect(experienceShown(page, experience)).toBeVisible();
     await expect(damageLine(page)).toContainText("Floss, Stretch");
 
-    await stretchSquare(page, setup).click();
+    await click(stretchSquare(page, setup));
 
     await expect(healthBar(page)).toHaveAttribute(
       "value",
@@ -188,7 +189,7 @@ test.describe("use_case_health", () => {
     );
     await expect(damageLine(page)).not.toContainText("Stretch");
 
-    await page.goto(ACTIVITY_LOG_PATH);
+    await open(page, ACTIVITY_LOG_PATH);
     const yesterday = logDay(page, addDays(setup.today, -1));
     const midnight = logRow(yesterday, ACTIVITY_LOG_COPY.midnight);
     await expect(midnight).toContainText("Floss");
@@ -227,7 +228,7 @@ test.describe("use_case_health", () => {
     );
     await expect(experienceShown(page, experience)).toBeVisible();
 
-    await stretchSquare(page, setup).click();
+    await click(stretchSquare(page, setup));
 
     await expect(healthBar(page)).toHaveAttribute(
       "value",
@@ -236,7 +237,7 @@ test.describe("use_case_health", () => {
     await expect(
       experienceShown(page, experience - EVENT_KIND_WEIGHTS["checking-off"]),
     ).toBeVisible();
-    await page.goto(ACTIVITY_LOG_PATH);
+    await open(page, ACTIVITY_LOG_PATH);
     const yesterday = logDay(page, addDays(setup.today, -1));
     await expect(logRow(yesterday, ACTIVITY_LOG_COPY.midnight)).toContainText(
       "Floss, Stretch",
@@ -271,7 +272,7 @@ test.describe("use_case_health", () => {
     const before = WORN - MISS_DAMAGE;
     await expect(healthBar(page)).toHaveAttribute("value", String(before));
 
-    await stretchSquare(page, setup).click();
+    await click(stretchSquare(page, setup));
 
     await expect(healthBar(page)).toHaveAttribute(
       "value",

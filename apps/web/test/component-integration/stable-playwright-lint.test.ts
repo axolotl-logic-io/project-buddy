@@ -1,0 +1,145 @@
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { expect, test } from "vitest";
+import { z } from "zod";
+import { subprocesses } from "../support/subprocess-test-kit.mts";
+import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
+
+const FIXTURE_AND_ASSERTION_BUDGET_MS = 2000;
+const subprocess = subprocesses(
+  REPOSITORY_TEST_TIMEOUT_MS - FIXTURE_AND_ASSERTION_BUDGET_MS,
+);
+const ROOT = resolve(import.meta.dirname, "../../../..");
+const CONFIG_FILES: readonly string[] = [
+  ".gitignore",
+  "biome.jsonc",
+  "lint",
+  "apps/web/biome.jsonc",
+  "apps/web/lint",
+];
+
+function waitFor(method: string, argument = ""): string {
+  return `page.${method}(${argument});`;
+}
+
+const REPORT = z.object({
+  diagnostics: z.array(
+    z.object({
+      severity: z.literal("error"),
+      category: z.literal("plugin"),
+      message: z.string(),
+      location: z.object({
+        path: z.string(),
+        start: z.object({ line: z.number() }),
+      }),
+    }),
+  ),
+});
+
+test("Playwright lint redirects raw actions and reads to stable verbs", async ({
+  signal,
+}) => {
+  const fixture = mkdtempSync(join(tmpdir(), "playwright-lint-"));
+  try {
+    const app = join(fixture, "apps/web");
+    mkdirSync(join(app, "test/system"), { recursive: true });
+    mkdirSync(join(app, "test/support/stable"), { recursive: true });
+    for (const file of CONFIG_FILES) {
+      cpSync(join(ROOT, file), join(fixture, file), { recursive: true });
+    }
+    const boxMethod = "boundingBox";
+    const actions: readonly (readonly [string, string?])[] = [
+      ['import type { Page } from "@playwright/test";'],
+      ["control.boundingBox();", "boxOf"],
+      ["page?.boundingBox();", "boxOf"],
+      ["control.boundingBox?.();", "boxOf"],
+      [`page["${boxMethod}"]();`, "boxOf"],
+      ["const measure = control.boundingBox;", "boxOf"],
+      ["const { boundingBox: getBox } = control;", "boxOf"],
+      ["const { boundingBox } = control;", "boxOf"],
+      ["const { click: activate } = control;", "click"],
+      ["control.isVisible();", "toBeVisible"],
+      ["control.isHidden();", "toBeHidden"],
+      [waitFor("waitForTimeout", "100"), "web-first assertion"],
+      [waitFor("waitForLoadState"), "web-first assertion"],
+      [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
+      [waitFor("waitForFunction", "() => true"), "waitForCondition"],
+      ['page.emulateMedia({ reducedMotion: "reduce" });', "reduceMotion"],
+      ["page.emulateMedia(options);", "reduceMotion"],
+      ["page.emulateMedia({ ...options });", "reduceMotion"],
+      ["const media = page.emulateMedia;", "reduceMotion"],
+      ["const { emulateMedia } = page;", "reduceMotion"],
+      ["page.reload();", "revisit"],
+      ["const browserTab = page;"],
+      ["browserTab.reload();", "revisit"],
+      ["function refresh(tab: Page) { return tab.reload(); }", "revisit"],
+      ["service.reload();"],
+      ['page.keyboard.press("Tab");', "tabForward"],
+      ['page.keyboard.press("Tab", { delay: 2 });', "tabForward"],
+      ["const keyboard = page.keyboard;"],
+      ['keyboard.press("Tab");', "tabForward"],
+      ['keyboard?.press("Tab");', "tabForward"],
+      ['keyboard.press("Escape");', "press"],
+      ['control.press("Tab");', "press"],
+      ["control.click();", "click"],
+      ['page.keyboard.press("Escape");', "press"],
+      ['page.emulateMedia({ colorScheme: "dark" });'],
+      ['page.emulateMedia({ label: "reducedMotion" });'],
+      ["page.emulateMedia({ colorScheme });"],
+      ["await click(control);"],
+      ["await expect(control).toBeVisible();"],
+    ];
+    const samples: Record<string, readonly (readonly [string, string?])[]> = {
+      "test/system/stable-reads.ts": actions,
+      "test/support/ordinary.mts": [
+        [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
+        ["const { waitForLoadState } = page;", "web-first assertion"],
+        ["service.reload();"],
+        ["const { keyboard: keys } = page;"],
+        ['keys.press("Tab");', "tabForward"],
+      ],
+      "test/support/stable/driver.ts": [
+        [waitFor("waitForSelector", '"h1"')],
+        ["control.boundingBox();"],
+      ],
+    };
+    for (const [file, examples] of Object.entries(samples)) {
+      writeFileSync(
+        join(app, file),
+        examples.map(([source]) => source).join("\n"),
+      );
+    }
+    const result = await subprocess.run(
+      join(ROOT, "node_modules/.bin/biome"),
+      [
+        "lint",
+        "--only=plugin",
+        "--reporter=json",
+        "--max-diagnostics=none",
+        ...Object.keys(samples),
+      ],
+      { cwd: app, allowFailure: true, signal },
+    );
+    expect(result.status, result.stderr).toBe(1);
+    const { diagnostics } = REPORT.parse(JSON.parse(result.stdout));
+    const expected = Object.entries(samples).flatMap(([file, examples]) =>
+      examples.flatMap(([, verb], index) => {
+        if (verb === undefined) {
+          return [];
+        }
+        return [{ file, line: index + 1, verb }];
+      }),
+    );
+    expect(diagnostics).toHaveLength(expected.length);
+    for (const { file, line, verb } of expected) {
+      const diagnostic = diagnostics.find(
+        ({ location }) =>
+          location.path.endsWith(file) && location.start.line === line,
+      );
+      expect(diagnostic?.message, `${file}:${line}`).toContain(verb);
+    }
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
+});

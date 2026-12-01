@@ -12,14 +12,7 @@ import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
-
-interface Box {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
+import { boxOf, click, fill, select } from "../support/stable/playwright.ts";
 
 async function lifeOf(user: User): Promise<QuestId> {
   await ensureLife(user.id);
@@ -38,19 +31,12 @@ async function openQuickAdd(
 ): Promise<Locator> {
   await logIn(page, user, `/quests/${questId}`);
   const panel = page.getByRole("button", { name: SITE_PANEL_COPY.title });
-  await waitForHydrated(panel);
-  await panel.click();
-  await page
-    .getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true })
-    .click();
+  await click(panel);
+  await click(
+    page.getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true }),
+  );
   const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
   await expect(dialog).toBeVisible();
-  // Measures the dialog once it has popped in.
-  await dialog.evaluate(async (node) => {
-    await Promise.allSettled(
-      node.getAnimations({ subtree: true }).map(({ finished }) => finished),
-    );
-  });
   return dialog;
 }
 
@@ -58,19 +44,12 @@ function addButton(dialog: Locator): Locator {
   return dialog.getByRole("button", { name: QUICK_ADD_COPY.save, exact: true });
 }
 
-async function boxOf(locator: Locator): Promise<Box> {
-  const box = await locator.boundingBox();
-  if (box === null) {
-    throw new Error("The element isn't shown");
-  }
-  return box;
-}
-
 async function add(dialog: Locator, text: string): Promise<void> {
-  await dialog
-    .getByRole("textbox", { name: QUICK_ADD_COPY.textLabel })
-    .fill(text);
-  await addButton(dialog).click();
+  await fill(
+    dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }),
+    text,
+  );
+  await click(addButton(dialog));
 }
 
 // The status is on the button's line, to its right.
@@ -120,17 +99,18 @@ test.describe("use_case_quick_add", () => {
   }, async ({ account, page }) => {
     const lifeId = await lifeOf(account);
     const dialog = await openQuickAdd(page, account, lifeId);
-    await dialog
-      .getByRole("combobox", { name: QUICK_ADD_COPY.listLabel })
-      .selectOption({ label: "Dates" });
+    await select(
+      dialog.getByRole("combobox", { name: QUICK_ADD_COPY.listLabel }),
+      { label: "Dates" },
+    );
 
     await add(dialog, "Dentist");
     await expect(
       dialog.getByRole("group", { name: DATES_COPY.quickAdd.step }),
     ).toBeVisible();
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
-      .click();
+    await click(
+      dialog.getByRole("button", { name: DATES_COPY.dialog.add, exact: true }),
+    );
 
     const status = dialog.getByRole("status");
     await expect(status).toHaveText(

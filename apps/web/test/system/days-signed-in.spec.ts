@@ -6,7 +6,7 @@ import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { addSession, logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "./page-helpers.ts";
+import { open, select } from "../support/stable/playwright.ts";
 
 test.describe("use_case_days_signed_in", () => {
   test("the page hydrates and responds while its visit report is unanswered", {
@@ -28,11 +28,10 @@ test.describe("use_case_days_signed_in", () => {
       await route.continue();
     });
     try {
-      await page.goto(`/grimoire/${rite.id}`);
+      await open(page, `/grimoire/${rite.id}`);
       await reported.promise;
       const ending = page.getByLabel(GRIMOIRE_COPY.ending);
-      await waitForHydrated(ending);
-      await ending.selectOption("conclude");
+      await select(ending, "conclude");
       await expect(page.getByLabel(GRIMOIRE_COPY.finalReply)).toBeVisible();
     } finally {
       answer.resolve();
@@ -44,7 +43,7 @@ test.describe("use_case_days_signed_in", () => {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     await addSession(page, account);
-    await page.goto("/profile");
+    await open(page, "/profile");
     await expect(
       page.getByRole("region", { name: PROFILE_COPY.daysHeading }),
     ).toContainText(`1 ${PROFILE_COPY.daysUnit(1)}`);
@@ -77,7 +76,7 @@ test.describe("use_case_days_signed_in", () => {
       await expect(
         page.getByRole("region", { name: PROFILE_COPY.daysHeading }),
       ).toContainText(`1 ${PROFILE_COPY.daysUnit(1)}`);
-      await page.goto(`/grimoire/${rite.id}`);
+      await open(page, `/grimoire/${rite.id}`);
       await expect(page).toHaveURL(`/grimoire/${rite.id}`);
       await expect(
         page.getByRole("heading", { level: 1, name: rite.name }),
