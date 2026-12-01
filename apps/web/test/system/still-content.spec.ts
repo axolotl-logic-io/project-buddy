@@ -26,6 +26,7 @@ import {
 import { auditPages, openSitePanel, seedPages } from "../audit/pages.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import { nextRenderingUpdate } from "../support/stable/in-page.ts";
 import { click, whenHydrated } from "../support/stable/playwright.ts";
 
 // The largest shift allowed: a fraction of a pixel's move.
@@ -104,12 +105,7 @@ async function recordedShifts(
   list: ElementHandle | null,
 ): Promise<readonly Shift[]> {
   const shifts: unknown = await recorder.evaluate(
-    async ({ since, entries, observer }, { shownLength, addedTo }) => {
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => resolve());
-        });
-      });
+    ({ since, entries, observer }, { shownLength, addedTo }) => {
       entries.push(...observer.takeRecords());
       observer.disconnect();
       interface LayoutShift extends PerformanceEntry {
@@ -223,6 +219,7 @@ async function shiftsOf(
   await click(target, { state: "pending" });
   await shown();
   await settle();
+  await page.evaluate(nextRenderingUpdate);
   return (await recordedShifts(recorder, list)).filter(
     ({ value }) => value > MOST_SHIFT,
   );

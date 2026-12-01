@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import { nextRenderingUpdate } from "../support/stable/in-page.ts";
 import { click, open, whenHydrated } from "../support/stable/playwright.ts";
 import { ACTIONS, seedAction } from "./actions.ts";
 import { withAuditBrowser } from "./browser.ts";
@@ -15,19 +16,16 @@ const INTERACTION_WAIT_MS = 1000;
 const run = auditRun();
 
 async function measureOutcome(page: Page): Promise<number> {
-  return await page.evaluate(async (label) => {
-    // The assertion has found the result. Allow the browser to paint it.
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => resolve());
-      });
-    });
+  // Capture the timestamp in the browser that paints the outcome.
+  const paintedAt = await page.evaluate(nextRenderingUpdate);
+  const clickedAt = await page.evaluate((label) => {
     const mark = performance.getEntriesByName(label, "mark").at(-1);
     if (mark === undefined) {
       throw new Error("The action click was not recorded");
     }
-    return performance.now() - mark.startTime;
+    return mark.startTime;
   }, CLICK_MARK);
+  return paintedAt - clickedAt;
 }
 
 // The Event Timing option the DOM types lack: the shortest event, in ms,

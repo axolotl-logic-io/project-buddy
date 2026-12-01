@@ -6,9 +6,11 @@ interface SettleOptions {
 
 // Waits through a paint, including engines that apply styles after the first
 // animation frame callback.
-async function nextRenderingUpdate(): Promise<void> {
-  await new Promise<void>((resolve) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+async function nextRenderingUpdate(): Promise<number> {
+  return await new Promise<number>((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => resolve(performance.now()));
+    });
   });
 }
 
@@ -107,6 +109,13 @@ async function settle(options: SettleOptions = {}): Promise<void> {
     if (moving.length > 0) {
       await Promise.allSettled(moving.map(({ finished }) => finished));
     } else if (quietFrames === quietFrameLimit) {
+      // A style read can start another font load or follow a metadata update.
+      if (
+        target === undefined &&
+        (!ready() || document.fonts.status !== "loaded")
+      ) {
+        await finish(0);
+      }
       return;
     } else {
       quiet = quietFrames + 1;

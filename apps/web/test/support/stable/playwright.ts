@@ -42,19 +42,19 @@ async function whenHydrated(target: Locator | Page): Promise<void> {
 }
 
 async function settled(page: Page): Promise<void> {
-  await page.evaluate(settle);
+  await page.evaluate(settle, {});
 }
 
 async function act(
   target: Locator | Page,
   action: () => Promise<unknown>,
-  options: ActionOptions,
+  state?: ActionOptions["state"],
 ): Promise<void> {
-  if (options.state !== "server") {
+  if (state !== "server") {
     await whenHydrated(target);
   }
   await action();
-  if (options.state === undefined) {
+  if (state === undefined) {
     if ("page" in target) {
       await settled(target.page());
     } else {
@@ -68,11 +68,12 @@ async function open(
   path: string,
   options: OpenOptions = {},
 ): Promise<Response | null> {
-  const response = await page.goto(path, { waitUntil: options.waitUntil });
-  if (options.state !== "server") {
+  const { state, ...navigation } = options;
+  const response = await page.goto(path, navigation);
+  if (state !== "server") {
     await whenHydrated(page);
   }
-  if (options.state === undefined) {
+  if (state === undefined) {
     await settled(page);
   }
   return response;
@@ -83,7 +84,7 @@ async function click(
   options: Parameters<Locator["click"]>[0] & ActionOptions = {},
 ): Promise<void> {
   const { state, ...clickOptions } = options;
-  await act(target, () => target.click(clickOptions), { state });
+  await act(target, () => target.click(clickOptions), state);
 }
 
 async function fill(
@@ -91,26 +92,26 @@ async function fill(
   text: string,
   options: ActionOptions = {},
 ): Promise<void> {
-  await act(target, () => target.fill(text), options);
+  await act(target, () => target.fill(text), options.state);
   await expect(target).toHaveValue(text);
 }
 
-async function check(target: Locator): Promise<void> {
-  await act(target, () => target.check(), {});
+async function check(target: Locator, checked = true): Promise<void> {
+  await act(target, () => target.setChecked(checked));
 }
 
 async function select(
   target: Locator,
   value: Parameters<Locator["selectOption"]>[0],
 ): Promise<void> {
-  await act(target, () => target.selectOption(value), {});
+  await act(target, () => target.selectOption(value));
 }
 
 async function press(target: Locator | Page, key: string): Promise<void> {
   if ("page" in target) {
-    await act(target, () => target.press(key), {});
+    await act(target, () => target.press(key));
   } else {
-    await act(target, () => target.keyboard.press(key), {});
+    await act(target, () => target.keyboard.press(key));
   }
 }
 
@@ -127,11 +128,11 @@ async function tabForward(page: Page): Promise<void> {
 }
 
 async function tap(target: Locator): Promise<void> {
-  await act(target, () => target.tap(), {});
+  await act(target, () => target.tap());
 }
 
 async function focus(target: Locator): Promise<void> {
-  await act(target, () => target.focus(), {});
+  await act(target, () => target.focus());
 }
 
 async function drag(
@@ -139,7 +140,7 @@ async function drag(
   to: Locator,
   options: Parameters<Locator["dragTo"]>[1],
 ): Promise<void> {
-  await act(from, () => from.dragTo(to, options), {});
+  await act(from, () => from.dragTo(to, options));
 }
 
 async function revisit(

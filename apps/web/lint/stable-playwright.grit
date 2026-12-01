@@ -18,11 +18,14 @@ or {
   } as $call where {
     register_diagnostic(span=$call, message="Use a web-first assertion on the state the test needs.")
   },
+  `$_.waitForFunction($...)` as $call where {
+    register_diagnostic(span=$call, message="Use a web-first assertion or waitForCondition for an unsignalled state.")
+  },
   `$_.emulateMedia($options)` as $call where {
     $options <: contains includes "reducedMotion",
     register_diagnostic(span=$call, message="Use reduceMotion to apply the user's motion preference.")
   },
-  `$_.keyboard.press("Tab")` as $call where {
+  `$_.keyboard.press("Tab", $...)` as $call where {
     register_diagnostic(span=$call, message="Use tabForward to move focus to the next control.")
   },
   or {
@@ -33,6 +36,8 @@ or {
     `$_.click($...)`,
     `$_.fill($...)`,
     `$_.check($...)`,
+    `$_.uncheck($...)`,
+    `$_.setChecked($...)`,
     `$_.selectOption($...)`,
     `$receiver.press($key, $...)` where {
       not and { $receiver <: `$_.keyboard`, $key <: `"Tab"` }
