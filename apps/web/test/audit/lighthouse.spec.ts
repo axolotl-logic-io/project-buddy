@@ -6,6 +6,7 @@ import {
 } from "@playwright/test";
 import type lighthouse from "lighthouse";
 import { SITE_COPY } from "@/ui/copy/site.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import {
@@ -21,7 +22,7 @@ import {
   recordNetwork,
 } from "./observations.ts";
 import { PAGE, PROFILE } from "./options.ts";
-import { auditPages, checkContent, openSitePanel, seedPages } from "./pages.ts";
+import { auditPages, checkContent, seedPages } from "./pages.ts";
 import { type Case, keepReport, reportSample, type Sample } from "./results.ts";
 import { auditRun } from "./run-options.ts";
 
@@ -141,7 +142,7 @@ async function measure(
     result.change = { from: target.change.from, to: target.path };
     await goto(page, new URL(target.change.from, origin).href);
     if (target.change.panel === true) {
-      await openSitePanel(page);
+      await sitePanel.open(page);
     }
     const link = page
       .getByRole("link", { name: target.change.link, exact: true })

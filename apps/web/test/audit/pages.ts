@@ -4,10 +4,8 @@ import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
-import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
-import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
-import { click } from "../support/stable/playwright.ts";
+import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import type { PageName } from "./options.ts";
 
@@ -143,29 +141,16 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
   };
 }
 
-async function openSitePanel(page: Page): Promise<void> {
-  const panel = page.getByRole("button", {
-    name: SITE_PANEL_COPY.title,
-    exact: true,
-  });
-  await click(panel);
-}
-
 // Pages with shared content expose the account's quest list via Quick Add.
 async function checkAccount(page: Page, seed: Seed): Promise<void> {
-  await openSitePanel(page);
-  await click(page.getByRole("button", { name: QUICK_ADD_COPY.panelItem }));
-  const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-  await expect(dialog).toBeVisible();
+  const dialog = await quickAdd.open(page);
   try {
     await expect(
-      dialog.getByRole("combobox", { name: QUICK_ADD_COPY.questLabel }),
+      quickAdd.quest(dialog),
       "account check: Quick Add must show the signed-in account's seeded quest",
     ).toHaveValue(seed.questId);
   } finally {
-    const close = dialog.getByRole("button", { name: QUICK_ADD_COPY.close });
-    await click(close);
-    await expect(dialog).toBeHidden();
+    await quickAdd.close(dialog);
   }
 }
 
@@ -196,4 +181,4 @@ async function checkContent(
 }
 
 export type { AuditPage, Seed };
-export { auditPages, checkContent, openSitePanel, seedPages };
+export { auditPages, checkContent, seedPages };

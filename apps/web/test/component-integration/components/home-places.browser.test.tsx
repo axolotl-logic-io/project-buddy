@@ -15,15 +15,16 @@ import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  setViewport,
+} from "../../support/stable/browser.ts";
+import {
   installThemeFonts,
   loadFonts,
 } from "../themes/theme-fonts-test-kit.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
-import {
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  setViewport,
-} from "../viewports-test-kit.ts";
 
 const PLACES = [
   { name: QUESTS_COPY.headerLink, href: "/quests" },
@@ -65,9 +66,9 @@ describe("use_case_home_streaks", () => {
     await setViewport(NARROWEST_VIEWPORT);
     await render(<HomePlaces />);
     await loadFonts();
-    const nav = ribbon().element().getBoundingClientRect();
+    const nav = boxOfNow(ribbon());
     const boxes = PLACES.map(({ name }) =>
-      ribbon().getByRole("link", { name }).element().getBoundingClientRect(),
+      boxOfNow(ribbon().getByRole("link", { name })),
     );
     for (const box of boxes) {
       expect(box.top).toBe(boxes[0]?.top);

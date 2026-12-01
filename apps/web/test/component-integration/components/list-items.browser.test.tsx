@@ -18,6 +18,7 @@ import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { boxOf, boxOfNow } from "../../support/stable/browser.ts";
 
 const QUEST_ID = questIdFixture();
 const LIST: List = {
@@ -239,8 +240,8 @@ describe("use_case_daily_streaks", () => {
         STRETCH,
       ),
     });
-    expect(note.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      text.element().getBoundingClientRect().bottom,
+    expect((await boxOf(note)).top).toBeGreaterThanOrEqual(
+      boxOfNow(text).bottom,
     );
     // A one-off task has no streak.
     expect(row(WATER).element().textContent).not.toContain("streak");

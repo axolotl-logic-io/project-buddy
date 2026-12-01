@@ -2,7 +2,8 @@ import { expect, type Page } from "@playwright/test";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
-import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { SITE_COPY } from "@/ui/copy/site.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { click, open, press } from "../support/stable/playwright.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
@@ -60,8 +61,8 @@ test.describe("use_case_change_auth_page", () => {
     const signUp = page.getByRole("link", { name: LOGIN_COPY.signUpLink });
     const band = page.getByRole("region", { name: SITE_COPY.breadcrumbs });
     const status = band.getByRole("status");
-    const openPanel = band.getByRole("button", { name: SITE_PANEL_COPY.title });
-    const panel = page.getByRole("dialog", { name: SITE_PANEL_COPY.title });
+    const openPanel = sitePanel.trigger(band);
+    const panel = sitePanel.dialog(page);
 
     await holdPageResponse(
       page,
@@ -77,9 +78,7 @@ test.describe("use_case_change_auth_page", () => {
         await expect(status).toHaveText(SITE_COPY.loading);
         await expect(openPanel).toBeEnabled();
         await press(openPanel, "Enter");
-        const closePanel = panel.getByRole("button", {
-          name: SITE_PANEL_COPY.close,
-        });
+        const closePanel = sitePanel.closeButton(page);
         await expect(closePanel).toBeFocused();
         await expect(
           panel.getByRole("link", { name: CREDITS_COPY.panelLink }),

@@ -21,12 +21,12 @@ import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
-import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
   NARROWEST_VIEWPORT,
   PHONE_VIEWPORT,
   setViewport,
-} from "../viewports-test-kit.ts";
+} from "../../support/stable/browser.ts";
+import { applyTheme } from "../themes/theme-test-kit.ts";
 
 const QUEST_ID = questIdFixture();
 const TODAY = "2026-11-30";

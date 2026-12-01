@@ -6,13 +6,13 @@ import CreditsPage from "@/app/(stream)/(site)/credits/page.tsx";
 import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
 import NotFound from "@/app/(stream)/(site)/not-found.tsx";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
-import { tabForward } from "../../../support/keyboard-test-kit.ts";
+import { openPanel } from "../../../support/parts/site-panel/browser.ts";
+import { tabForward } from "../../../support/stable/browser.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
   signOut,
 } from "../../auth/current-user-test-kit.ts";
-import { openPanel } from "../../components/site-panel-test-kit.ts";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
 import { inSiteFrame } from "../site-frame-test-kit.tsx";
 

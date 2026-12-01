@@ -34,8 +34,8 @@ jobs:
       contents: read
       issues: write # Report preview failures.
     runs-on: ubuntu-latest
-    # Leave time for checkout and the failure report after a step times out.
-    timeout-minutes: 45
+    # Leave time for runner setup and cleanup after the bounded steps.
+    timeout-minutes: 50
     env:
       # The Vercel CLI links to the project through these two.
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
@@ -44,12 +44,16 @@ jobs:
       run:
         working-directory: apps/web
     steps:
+      # Checkout took at most 4 seconds in the seven recent successful runs.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 2
         with:
           persist-credentials: false
 
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         timeout-minutes: 5
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
 
       # Installs the Vercel CLI that apps/web/package.json pins.
       - run: npm ci

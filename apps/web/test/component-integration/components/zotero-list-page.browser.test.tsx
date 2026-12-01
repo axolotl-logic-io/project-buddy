@@ -30,10 +30,12 @@ import type {
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import {
+  boxOfNow,
   LAPTOP_VIEWPORT,
   NARROWEST_VIEWPORT,
+  settled,
   setViewport,
-} from "../viewports-test-kit.ts";
+} from "../../support/stable/browser.ts";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
 const QUEST_ID = questIdFixture();
@@ -798,14 +800,11 @@ describe("use_case_filter_zotero_references", () => {
       .getByRole("menuitemcheckbox", { name: Filters.hideChecked })
       .click();
     await userEvent.keyboard("{Escape}");
-    const search = page
-      .getByRole("searchbox")
-      .element()
-      .getBoundingClientRect();
-    const filter = page
-      .getByRole("button", { name: Filters.openWith(1) })
-      .element()
-      .getBoundingClientRect();
+    await settled();
+    const search = boxOfNow(page.getByRole("searchbox"));
+    const filter = boxOfNow(
+      page.getByRole("button", { name: Filters.openWith(1) }),
+    );
     expect(filter.top).toBeLessThan(search.bottom);
     expect(search.top).toBeLessThan(filter.bottom);
     expect(filter.right).toBeLessThanOrEqual(NARROWEST_VIEWPORT.width);

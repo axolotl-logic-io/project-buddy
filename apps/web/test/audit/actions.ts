@@ -8,16 +8,15 @@ import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import {
   check as checkControl,
   click,
   fill,
   measureVisibility,
-  select,
 } from "../support/stable/playwright.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import type { ActionName, PageName } from "./options.ts";
-import { openSitePanel } from "./pages.ts";
 
 const QUEST = "Audit garden";
 const TASK = "Order seeds";
@@ -73,18 +72,11 @@ async function incrementTally(page: Page): Promise<Action> {
   );
 }
 
-async function quickAdd(page: Page): Promise<Action> {
-  await openSitePanel(page);
-  await click(button(page, QUICK_ADD_COPY.panelItem));
-  const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-  const list = dialog.getByRole("combobox", { name: QUICK_ADD_COPY.listLabel });
-  await select(list, { label: "Tasks" });
-  await fill(
-    dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }),
-    "Buy gloves",
-  );
+async function addTask(page: Page): Promise<Action> {
+  const dialog = await quickAdd.open(page);
+  await quickAdd.prepare(dialog, "Buy gloves", "Tasks");
   return visible(
-    button(dialog, QUICK_ADD_COPY.save),
+    quickAdd.submitButton(dialog),
     dialog.getByText(QUICK_ADD_COPY.savedToList(QUEST, "Tasks"), {
       exact: true,
     }),
@@ -155,7 +147,7 @@ const ACTIONS: Record<
   "check-off-task": { page: "home", prepare: checkOff },
   "undo-task-check-off": { page: "home", prepare: undo },
   "increment-tally": { page: "home", prepare: incrementTally },
-  "quick-add-task": { page: "home", prepare: quickAdd },
+  "quick-add-task": { page: "home", prepare: addTask },
   "start-performance": { page: "overview", prepare: startPerformance },
   "send-performance-message": { page: "overview", prepare: sendMessage },
   "start-timer": { page: "timer", prepare: startTimer },

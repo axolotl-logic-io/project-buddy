@@ -18,7 +18,7 @@ import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
-import { tabForward } from "../../support/keyboard-test-kit.ts";
+import { tabForward } from "../../support/stable/browser.ts";
 
 const QUEST_ID = questIdFixture();
 const QUEST = "Life";

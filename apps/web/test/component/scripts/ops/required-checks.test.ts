@@ -34,7 +34,17 @@ jobs:
       - run: echo
 `;
 
-const WORKFLOWS: Workflows = { ci: CI, preview: PREVIEW };
+const AUDIT = `name: Dependency audit
+on:
+  schedule:
+    - cron: '23 10 * * *'
+jobs:
+  npm-audit:
+    name: npm-audit
+    runs-on: ubuntu-latest
+`;
+
+const WORKFLOWS: Workflows = { ci: CI, preview: PREVIEW, audit: AUDIT };
 
 function protection(
   names: readonly string[],
@@ -105,7 +115,7 @@ test("a required check that no job reports is named", () => {
 
 test("a job that the test gate doesn't need is named", () => {
   const ci = CI.replace("needs: [lint, test-fast]", "needs: [lint]");
-  const problems = requiredCheckProblems({ ci, preview: PREVIEW }, complete());
+  const problems = requiredCheckProblems({ ...WORKFLOWS, ci }, complete());
   expect(problems).toEqual([
     expect.stringContaining("The CI `test` job doesn't need `test-fast`"),
   ]);
@@ -116,16 +126,27 @@ test("an advisory job is neither required nor needed by the test gate", () => {
     continue-on-error: true
     runs-on: ubuntu-latest
 `;
-  expect(requiredCheckProblems({ ci, preview: PREVIEW }, complete())).toEqual(
-    [],
-  );
+  expect(requiredCheckProblems({ ...WORKFLOWS, ci }, complete())).toEqual([]);
   const branches = complete();
   branches.set(
     "integration",
     protection(["lint", "test-fast", "test", "test-quarantined"]),
   );
-  const [problem] = requiredCheckProblems({ ci, preview: PREVIEW }, branches);
+  const [problem] = requiredCheckProblems({ ...WORKFLOWS, ci }, branches);
   expect(problem).toContain("requires `test-quarantined` (app 15368)");
+});
+
+test("branch protection should drop an audit check left over from the PR path", () => {
+  const branches = complete();
+  branches.set(
+    "integration",
+    protection(["lint", "test-fast", "test", "npm-audit"]),
+  );
+  const [problem] = requiredCheckProblems(WORKFLOWS, branches);
+  expect(problem).toContain(
+    "requires `npm-audit` (app 15368), which runs in the standalone dependency audit.",
+  );
+  expect(problem).not.toContain('"context":"npm-audit"');
 });
 
 test("admins who can bypass main are a problem", () => {

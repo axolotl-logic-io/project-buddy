@@ -1,7 +1,7 @@
 {
   "policies": {
     "Homepage": {
-      "URL": "https://project-buddy-rust.vercel.app",
+      "URL": "https://buddy.axolotl-logic.io",
       "Locked": true,
       "StartPage": "homepage"
     },
@@ -13,7 +13,7 @@
     "DisablePocket": true,
     "WebsiteFilter": {
       "Block": ["<all_urls>"],
-      "Exceptions": ["https://project-buddy-rust.vercel.app/*"]
+      "Exceptions": ["https://buddy.axolotl-logic.io/*"]
     },
     "Preferences": {
       "gfx.webrender.software": {"Value": true, "Status": "default"},
