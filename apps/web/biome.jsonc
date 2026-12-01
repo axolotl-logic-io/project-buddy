@@ -37,6 +37,15 @@
     "includes": ["**", "!AGENTS.md", "!drizzle/meta", "!design"]
   },
   "overrides": [
+    // The test subprocess runner owns process creation, output and cleanup.
+    {
+      "includes": ["test/support/subprocess-test-kit.mts"],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" }
+        }
+      }
+    },
     // Subprocess fixtures use the platform's environment variable names.
     {
       "includes": [
