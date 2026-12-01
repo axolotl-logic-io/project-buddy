@@ -10,6 +10,7 @@ import {
   type ReporterDescription,
 } from "@playwright/test";
 import { systemTestPort } from "./scripts/db/database-names.ts";
+import { playwrightFilter } from "./scripts/test-env/quarantine.mts";
 import {
   applySuiteEnvironment,
   playwrightRunId,
@@ -22,6 +23,7 @@ import {
 } from "./src/env.ts";
 
 const SERVER_START_TIMEOUT_MS = 180_000;
+const WEBKIT_TESTS = /@webkit/u;
 // Playwright clears test output before starting web servers and replaces
 // HTML output when writing the report. Both directories belong to this run.
 const runId = playwrightRunId();
@@ -139,9 +141,12 @@ export default defineConfig({
     // Every run keeps a failing test's trace, in its run's results.
     trace: "retain-on-failure",
   },
+  // Each project runs, skips or runs only the tests tagged @quarantined,
+  // which test/quarantine.mts lists (scripts/test-env/quarantine.mts).
   projects: [
     {
       name: "chromium",
+      ...playwrightFilter(),
       use: { ...devices["Desktop Chrome"] },
     },
     // Only the tests tagged @webkit run in WebKit too: Back and Forward,
@@ -152,7 +157,7 @@ export default defineConfig({
     // page to paint (scripts/test-env/webkit-cpu-rendering.mts, #1275).
     {
       name: "webkit",
-      grep: /@webkit/u,
+      ...playwrightFilter(WEBKIT_TESTS),
       use: {
         ...devices["Desktop Safari"],
         launchOptions: { env: cpuRenderingEnvironment() },

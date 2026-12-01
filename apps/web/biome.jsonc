@@ -222,6 +222,31 @@
         }
       }
     },
+    // Read the job summary that the quarantine report writes to a scratch
+    // file, and mock the quarantine list by its export's name.
+    {
+      "includes": [
+        "test/component-integration/scripts/test-env/quarantine-report.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" },
+          "style": {
+            "useNamingConvention": {
+              "level": "error",
+              "options": {
+                "conventions": [
+                  {
+                    "selector": { "kind": "objectLiteralProperty" },
+                    "match": "QUARANTINED_TESTS|(.+)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     // Exercise Playwright's real file cleanup with the subprocess environment.
     {
       "includes": [
