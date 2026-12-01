@@ -35,7 +35,7 @@ run = "mise run '//apps/...:build'"
 
 [tasks.lint]
 description = "Check automation, dependencies, repository scripts, workspace manifests, and every app"
-depends = ["lint:workflows", "lint:shell", "lint:dependencies"]
+depends = ["lint:workflows", "lint:shell"]
 run = [
   "npm query --workspace @project-buddy/react-doctor-tool --expect-result-count=0 ':scope > :not([name=\"react-doctor\"][version=\"0.9.23\"][license=\"SEE LICENSE IN LICENSE\"])'",
   "biome check --error-on-warnings scripts lint package.json apps/*/package.json tools/react-doctor/package.json",
@@ -57,9 +57,9 @@ git ls-files --cached --others --exclude-standard --deduplicate -z -- \
   xargs -0 shellcheck --external-sources --source-path=SCRIPTDIR --
 '''
 
-[tasks."lint:dependencies"]
+[tasks."audit:dependencies"]
 description = "Audit the complete npm workspace lockfile"
-run = "npm audit --audit-level=info --include=dev --include=optional --include=peer"
+run = "npm audit --package-lock-only --audit-level=info --include=dev --include=optional --include=peer"
 
 [tasks.format]
 description = "Format every app's files with Biome"

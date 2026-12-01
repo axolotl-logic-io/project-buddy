@@ -4,13 +4,20 @@ import { spawnSync } from "node:child_process";
 import { describe, expect, test } from "vitest";
 import {
   at,
+  isMapping,
   parseWorkflow,
   stepOf,
+  stepsOf,
   textAt,
 } from "./release-config-test-kit.ts";
 
 const WORKFLOWS = import.meta.glob<string>(
-  "../../../../.github/workflows/ci.yml",
+  [
+    "../../../../.github/workflows/ci.yml",
+    "../../../../.github/workflows/browser-stress.yml",
+    "../../../../.github/workflows/dependency-audit.yml",
+    "../../../../mise.toml",
+  ],
   { query: "?raw", import: "default", eager: true },
 );
 const ciWorkflow: string =
@@ -19,6 +26,25 @@ const ciWorkflow: string =
 const COMMENT_LINE = /^\s*#/u;
 const SECRET_REFERENCE = /\bsecrets\./u;
 const WORKFLOW = parseWorkflow(ciWorkflow);
+const STRESS = parseWorkflow(
+  WORKFLOWS["../../../../.github/workflows/browser-stress.yml"] ?? "",
+);
+const AUDIT = parseWorkflow(
+  WORKFLOWS["../../../../.github/workflows/dependency-audit.yml"] ?? "",
+);
+const MISE: string = WORKFLOWS["../../../../mise.toml"] ?? "";
+const AUDIT_LINT_DEPENDENCY = /depends.*audit:dependencies/u;
+const BROWSER_SUITE =
+  /(?:test:(?:browser|system)\b|playwright\s+test\b|vitest\b[^\n]*--browser)/gu;
+const QUARANTINE_LANES = ["repository", "browser", "server", "system"];
+const MAX_INSTALL_MINUTES = 6;
+const EVIDENCE_JOBS = [
+  "test-fast",
+  "test-server",
+  "test-browser",
+  "test-system",
+];
+
 const REQUIRED_JOBS = [
   "lint",
   "test-fast",
@@ -160,7 +186,7 @@ describe("the CI workflow's quarantine", () => {
     );
   });
 
-  test("runs the quarantined tests in a job that can't fail the run", () => {
+  test("runs each quarantine lane on a separate runner that can't fail the run", () => {
     expect(
       textAt(WORKFLOW, "jobs", "test-quarantined", "continue-on-error"),
     ).toBe("true");
@@ -176,13 +202,224 @@ describe("the CI workflow's quarantine", () => {
     expect(textAt(listing, "run")).toContain(
       "scripts/test-env/quarantined-files.ts",
     );
-    for (const lane of ["repository", "browser", "server", "system"]) {
+    expect(
+      at(WORKFLOW, "jobs", "test-quarantined", "strategy", "matrix", "lane"),
+    ).toEqual(QUARANTINE_LANES);
+    for (const lane of QUARANTINE_LANES) {
       const step = stepOf(WORKFLOW, "test-quarantined", "id", lane);
       expect(textAt(step, "env", "PB_QUARANTINE")).toBe("only");
       expect(textAt(step, "if")).toBe(
-        `steps.quarantined.outputs.${lane} != ''`,
+        `matrix.lane == '${lane}' && steps.quarantined.outputs.${lane} != ''`,
       );
       expect(textAt(step, "run")).toContain(`//apps/web:test:${lane}`);
     }
+  });
+});
+
+describe("CI resilience", () => {
+  test("runs at most one browser or system suite on any runner", () => {
+    const jobs = at(WORKFLOW, "jobs");
+    if (!isMapping(jobs)) {
+      throw new Error("CI has no jobs");
+    }
+    for (const job of Object.keys(jobs)) {
+      const steps = stepsOf(WORKFLOW, job);
+      // A matrix step's explicit lane condition applies to that runner only.
+      let lanes = [""];
+      if (job === "test-quarantined") {
+        lanes = QUARANTINE_LANES;
+      }
+      for (const lane of lanes) {
+        const suites = steps
+          .filter((step) => {
+            const condition = textAt(step, "if");
+            return (
+              !condition.startsWith("matrix.lane == '") ||
+              condition.startsWith(`matrix.lane == '${lane}' && `)
+            );
+          })
+          .flatMap((step) => textAt(step, "run").match(BROWSER_SUITE) ?? []);
+        expect(
+          suites.length,
+          `${job} ${lane}: ${suites.join(", ")}`,
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  test("gives every tool install a token while keeping CI permissions read-only", () => {
+    const jobs = at(WORKFLOW, "jobs");
+    if (!isMapping(jobs)) {
+      throw new Error("CI has no jobs");
+    }
+    const workflowPermissions = at(WORKFLOW, "permissions");
+    const jobPermissions = Object.keys(jobs).map((job) =>
+      at(WORKFLOW, "jobs", job, "permissions"),
+    );
+    const permissions = [workflowPermissions, ...jobPermissions].filter(
+      isMapping,
+    );
+    expect(permissions.flatMap((entry) => Object.values(entry))).not.toContain(
+      "write",
+    );
+    const installs = Object.keys(jobs)
+      .flatMap((job) => stepsOf(WORKFLOW, job))
+      .filter(
+        (step) =>
+          textAt(step, "uses").startsWith("jdx/mise-action@") ||
+          textAt(step, "run") === "mise run lint",
+      );
+    expect(installs.length).toBeGreaterThan(0);
+    for (const step of installs) {
+      expect(textAt(step, "env", "MISE_GITHUB_TOKEN")).toContain(
+        "github.token",
+      );
+    }
+  });
+
+  test.each([
+    { workflow: WORKFLOW, job: "test-browser" },
+    { workflow: WORKFLOW, job: "test-system" },
+    { workflow: WORKFLOW, job: "test-quarantined" },
+    { workflow: STRESS, job: "browser-stress" },
+  ])(
+    "$job caches both Playwright downloads and bounds their installs",
+    ({ workflow, job }) => {
+      const browsers = stepOf(
+        workflow,
+        job,
+        "name",
+        "Cache Playwright browsers",
+      );
+      const packages = stepOf(
+        workflow,
+        job,
+        "name",
+        "Cache Playwright system packages",
+      );
+      expect(textAt(browsers, "with", "path")).toBe("~/.cache/ms-playwright");
+      expect(textAt(browsers, "with", "key")).toContain("outputs.browsers");
+      expect(textAt(packages, "with", "path")).toContain("/playwright-debs");
+      expect(textAt(packages, "with", "key")).toContain("outputs.packages");
+      const installBrowsers = stepOf(
+        workflow,
+        job,
+        "name",
+        "Install Playwright browsers",
+      );
+      expect(textAt(installBrowsers, "if")).toContain(
+        "outputs.cache-hit != 'true'",
+      );
+      const installPackages = stepOf(
+        workflow,
+        job,
+        "name",
+        "Install Playwright system packages",
+      );
+      for (const step of [installBrowsers, installPackages]) {
+        const limit = Number(textAt(step, "timeout-minutes"));
+        expect(limit).toBeGreaterThan(0);
+        expect(limit).toBeLessThanOrEqual(MAX_INSTALL_MINUTES);
+      }
+    },
+  );
+
+  test.each(EVIDENCE_JOBS)(
+    "%s uploads use-case evidence after failures for 30 days",
+    (job) => {
+      const step = stepOf(WORKFLOW, job, "name", "Upload use-case evidence");
+      expect(textAt(step, "if")).toBe("always()");
+      expect(textAt(step, "with", "retention-days")).toBe("30");
+      expect(textAt(step, "with", "if-no-files-found")).toBe("error");
+    },
+  );
+
+  test("preserves failure attachments from the two browser runners", () => {
+    const vitest = stepOf(
+      WORKFLOW,
+      "test-browser",
+      "name",
+      "Upload Vitest browser attachments",
+    );
+    expect(textAt(vitest, "if")).toBe("failure()");
+    expect(textAt(vitest, "with", "path")).toBe(
+      "apps/web/.vitest/attachments/",
+    );
+    expect(textAt(vitest, "with", "include-hidden-files")).toBe("true");
+    const playwright = stepOf(
+      WORKFLOW,
+      "test-system",
+      "name",
+      "Upload the Playwright report",
+    );
+    expect(textAt(playwright, "if")).toBe("failure()");
+    expect(textAt(playwright, "with", "path")).toContain("/results/");
+    for (const step of [vitest, playwright]) {
+      expect(textAt(step, "with", "retention-days")).toBe("30");
+    }
+  });
+
+  test.each([...EVIDENCE_JOBS, "migration-upgrade", "test-quarantined"])(
+    "%s uploads JSON timings for completed test commands regardless of result",
+    (job) => {
+      const uploads = stepsOf(WORKFLOW, job).filter((step) =>
+        textAt(step, "with", "name").startsWith("test-timings-"),
+      );
+      let count = 1;
+      if (job === "test-fast") {
+        count = 2;
+      }
+      expect(uploads).toHaveLength(count);
+      for (const step of uploads) {
+        expect(textAt(step, "if")).toContain("always()");
+        expect(textAt(step, "if")).toContain('"success","failure"');
+        expect(textAt(step, "with", "path")).toContain(".json");
+        expect(textAt(step, "with", "if-no-files-found")).toBe("error");
+      }
+    },
+  );
+
+  test("audits the lockfile on trusted pushes and on a schedule outside PR checks", () => {
+    expect(MISE).toContain('tasks."audit:dependencies"');
+    expect(MISE).not.toMatch(AUDIT_LINT_DEPENDENCY);
+    expect(ciWorkflow).not.toContain("npm audit");
+    expect(at(AUDIT, "on", "pull_request")).toBeUndefined();
+    expect(at(AUDIT, "on", "pull_request_target")).toBeUndefined();
+    expect(at(AUDIT, "on", "push", "paths")).toEqual(["package-lock.json"]);
+    expect(at(AUDIT, "on", "push", "branches")).toEqual([
+      "integration",
+      "main",
+    ]);
+    expect(at(AUDIT, "on", "schedule")).toEqual([
+      expect.objectContaining({ cron: expect.any(String) }),
+    ]);
+    const report = stepOf(AUDIT, "npm-audit", "name", "File advisories");
+    expect(textAt(report, "if")).toBe("steps.audit.outputs.findings == 'true'");
+    expect(textAt(AUDIT, "jobs", "npm-audit", "permissions", "issues")).toBe(
+      "write",
+    );
+  });
+
+  test("starts stress testing on demand and uploads results even on failure", () => {
+    expect(
+      at(STRESS, "on", "workflow_dispatch", "inputs", "browser", "options"),
+    ).toEqual(["webkit", "chromium"]);
+    const run = stepOf(
+      STRESS,
+      "browser-stress",
+      "name",
+      "Run the file under CPU load",
+    );
+    expect(textAt(run, "env", "REPETITIONS")).toContain("inputs.repetitions");
+    expect(textAt(run, "env", "TEST_FILE")).toContain("inputs.file");
+    expect(textAt(run, "run")).toContain("browser-stress.sh");
+    const upload = stepOf(
+      STRESS,
+      "browser-stress",
+      "name",
+      "Upload stress results",
+    );
+    expect(textAt(upload, "if")).toBe("always()");
+    expect(textAt(upload, "with", "retention-days")).toBe("30");
   });
 });

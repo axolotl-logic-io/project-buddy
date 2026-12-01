@@ -51,6 +51,11 @@ function playwrightRunId(): string {
   return id;
 }
 
+function isBrowserStressRun(): boolean {
+  const { PB_PLAYWRIGHT_ALL_WEBKIT_TESTS } = process.env;
+  return PB_PLAYWRIGHT_ALL_WEBKIT_TESTS === "1";
+}
+
 // Throws unless this process has one suite's settings, so no test runs
 // against the development database or sends real email.
 function checkSuiteEnvironment(): void {
@@ -70,6 +75,7 @@ export type { Suite };
 export {
   applySuiteEnvironment,
   checkSuiteEnvironment,
+  isBrowserStressRun,
   playwrightRunId,
   suiteEnvironment,
 };

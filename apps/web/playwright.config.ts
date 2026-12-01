@@ -13,6 +13,7 @@ import { systemTestPort } from "./scripts/db/database-names.ts";
 import { playwrightFilter } from "./scripts/test-env/quarantine.mts";
 import {
   applySuiteEnvironment,
+  isBrowserStressRun,
   playwrightRunId,
 } from "./scripts/test-env/suite-environment.ts";
 import { cpuRenderingEnvironment } from "./scripts/test-env/webkit-cpu-rendering.mts";
@@ -43,6 +44,7 @@ const CI_RUN: RunSettings = {
   reporter: [
     ["github"],
     ["html", { open: "never", outputFolder: `${runDirectory}/report` }],
+    ["json", { outputFile: `${runDirectory}/timings.json` }],
     ["./scripts/test-env/playwright-server-output.ts"],
   ],
   // Playwright's default, half the cores: more is unmeasured on CI's runners.
@@ -74,6 +76,14 @@ const serverEmailEnvironment = emailFromAddressEnvironment(
 );
 
 const run = runSettings();
+function webkitFilter(): ReturnType<typeof playwrightFilter> {
+  // A manual stress run already selects one exact file and one browser.
+  if (isBrowserStressRun()) {
+    return playwrightFilter();
+  }
+  return playwrightFilter(WEBKIT_TESTS);
+}
+
 const port = systemTestPort();
 // Next emits this only after its own listening event. URL health alone could
 // accept an unrelated process that won the release/bind interval.
@@ -153,7 +163,7 @@ export default defineConfig({
     // page to paint (scripts/test-env/webkit-cpu-rendering.mts, #1275).
     {
       name: "webkit",
-      ...playwrightFilter(WEBKIT_TESTS),
+      ...webkitFilter(),
       use: {
         ...devices["Desktop Safari"],
         launchOptions: { env: cpuRenderingEnvironment() },

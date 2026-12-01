@@ -64,7 +64,7 @@ Each runner marks a quarantined test with a tag in the test's options. The list 
 
 | Run | Quarantined tests |
 | --- | --- |
-| Pull requests into `integration` | The test jobs skip them. The `test-quarantined` job runs them and writes their results to its job summary. That job can't fail the run, and no branch requires it. |
+| Pull requests into `integration` | The test jobs skip them. The advisory `test-quarantined` jobs run each lane on its own runner and write the results to the job summaries. |
 | Pull requests into `main`, which are releases | Every test runs. A quarantined test that fails blocks the release, and the release pull request lists the quarantined tests among its release checks. |
 | Pushes to `integration` and other CI runs | Every test runs. |
 | Local `mise run test` and the lane tasks | Every test runs, unless you set `PB_QUARANTINE`. |
