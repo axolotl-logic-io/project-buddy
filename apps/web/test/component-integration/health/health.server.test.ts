@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
-import type { User } from "@/accounts/users-store.ts";
+import { saveUserName, type User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
@@ -567,6 +567,36 @@ describe("quest fight replay", () => {
       ).toBe(true);
     },
   );
+
+  test("a former member's name change expires the fight start shown to current participants", async () => {
+    const { owner, quest } = await morning();
+    const starter = await testUser();
+    const member = await testUser();
+    await addMember(owner, quest.id, starter);
+    await addMember(owner, quest.id, member);
+    await changeFight(starter.id, {
+      kind: "start",
+      quest: quest.id,
+      monster: CANDLE_MOTH.id,
+    });
+    await removeFromQuest(owner.id, { questId: quest.id, person: starter.id });
+    expect(
+      await writeExpiresRead(
+        () => readActivityNow(owner.id),
+        () => saveUserName(starter.id, "Alex"),
+      ),
+    ).toBe(true);
+    expect(
+      await writeExpiresRead(
+        () => readActivityNow(member.id),
+        () => saveUserName(starter.id, "Jamie"),
+      ),
+    ).toBe(true);
+    const log = entries(await readActivityNow(owner.id), quest);
+    expect(log).toContainEqual(
+      expect.objectContaining({ kind: "fight-started", actor: "Jamie" }),
+    );
+  });
 
   test("members cannot start two quest fights concurrently", async () => {
     const { owner, quest } = await morning();

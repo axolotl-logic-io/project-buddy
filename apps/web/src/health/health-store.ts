@@ -335,6 +335,10 @@ async function watchedTasks(
   });
 }
 
+interface StoreFight extends Fight {
+  readonly actorIds: readonly UserId[];
+}
+
 const starters = alias(users, "fight_starters");
 const fleers = alias(users, "fight_fleers");
 const closers = alias(users, "fight_closers");
@@ -344,7 +348,7 @@ async function fightFacts(
   user: UserId,
   open: ReadonlyMap<QuestId, OpenQuest>,
   { since, now }: { readonly since: Date; readonly now: Date },
-): Promise<readonly Fight[]> {
+): Promise<readonly StoreFight[]> {
   const rows = await db
     .select({
       record: fightRecords,
@@ -398,7 +402,14 @@ async function fightFacts(
       fledBy = closer ?? undefined;
     }
     const questId = parseQuestId(record.questId ?? "");
-    const fight = { id, monster, startedAt: record.startedAt, fledAt, settled };
+    const fight = {
+      id,
+      monster,
+      startedAt: record.startedAt,
+      fledAt,
+      settled,
+      actorIds: [],
+    };
     if (questId === undefined) {
       return [fight];
     }
@@ -412,6 +423,9 @@ async function fightFacts(
         quest: { id: quest.id, name: quest.name },
         startedBy: starter ?? undefined,
         fledBy,
+        actorIds: [record.startedBy, record.fledBy, record.closedBy].flatMap(
+          (actor) => parseUserId(actor ?? "") ?? [],
+        ),
       },
     ];
   });
@@ -465,6 +479,7 @@ interface ReplayRead extends ActivityReplay {
 }
 
 interface StoreFacts extends ActivityFacts {
+  readonly fights: readonly StoreFight[];
   readonly open: ReadonlyMap<QuestId, OpenQuest>;
 }
 
@@ -555,9 +570,15 @@ async function replayFrom(
     visited: new Set(),
   });
   const open = new Set<QuestId>();
+  const accounts = new Set(facts.keys());
   const timeZones = new Set<string>();
   for (const each of facts.values()) {
     timeZones.add(each.timeZone);
+    for (const { actorIds } of each.fights) {
+      for (const actor of actorIds) {
+        accounts.add(actor);
+      }
+    }
     for (const quest of each.open.values()) {
       open.add(quest.id);
       timeZones.add(quest.timeZone);
@@ -581,7 +602,7 @@ async function replayFrom(
     latest:
       facts.get(user)?.fights.filter(({ settled }) => settled === undefined) ??
       [],
-    accounts: [...facts.keys()],
+    accounts: [...accounts],
   };
 }
 
