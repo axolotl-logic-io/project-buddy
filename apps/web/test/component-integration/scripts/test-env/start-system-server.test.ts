@@ -14,8 +14,8 @@ import {
 
 // A case can launch the shell several times under load before releasing
 // the checkout lock and checking the next launch.
-const TEST_TIMEOUT_MS = 15_000;
-const subprocess = subprocesses(TEST_TIMEOUT_MS);
+const TEST_BUDGET = { name: "system test server launcher", timeout: 15_000 };
+const subprocess = subprocesses(TEST_BUDGET);
 
 const EXECUTABLE = 0o755;
 const SCRIPT = resolve("scripts/test-env/start-system-server.sh");
@@ -103,7 +103,7 @@ function launch(...args: string[]): Promise<SubprocessResult> {
 
 test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
   "protects an active run and allows a later audit after %s",
-  { timeout: TEST_TIMEOUT_MS },
+  { timeout: TEST_BUDGET.timeout },
   async (signal): Promise<void> => {
     const hold = join(checkout, "hold");
     writeFileSync(hold, "");
@@ -141,7 +141,7 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
 );
 
 test("lets the next launch reset and build after a build failure", {
-  timeout: TEST_TIMEOUT_MS,
+  timeout: TEST_BUDGET.timeout,
 }, async () => {
   const failure = join(checkout, "fail-build");
   writeFileSync(failure, "");
@@ -160,7 +160,7 @@ test("lets the next launch reset and build after a build failure", {
 });
 
 test("starts no site after the reset fails", {
-  timeout: TEST_TIMEOUT_MS,
+  timeout: TEST_BUDGET.timeout,
 }, async () => {
   writeFileSync(join(checkout, "fail-reset"), "");
   await expect(launch()).rejects.toMatchObject({

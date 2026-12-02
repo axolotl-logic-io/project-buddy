@@ -15,9 +15,9 @@ import {
 } from "../../../../scripts/db/servers.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { SERVER_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+import { SERVER_TEST_BUDGET } from "../../../support/test-timeouts.mts";
 
-const subprocess = subprocesses(SERVER_TEST_TIMEOUT_MS);
+const subprocess = subprocesses(SERVER_TEST_BUDGET);
 
 const PINNED_IMAGE = /^\s+image: (?<image>\S+)$/mu;
 const PROJECT_KEY_BYTES = 4;

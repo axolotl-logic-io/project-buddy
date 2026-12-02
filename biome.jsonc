@@ -11,6 +11,14 @@
     {
       "path": "./lint/mise-tasks.grit",
       "includes": ["**/package.json"]
+    },
+    {
+      "path": "./lint/subprocess-budget.grit",
+      "includes": [
+        "**/test/**",
+        "**/apps/web/vitest.config.mts",
+        "!**/test/support/subprocess-test-kit.mts"
+      ]
     }
   ],
   "vcs": {

@@ -15,9 +15,9 @@ import {
 } from "../../../../scripts/db/local-databases.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { SERVER_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+import { SERVER_TEST_BUDGET } from "../../../support/test-timeouts.mts";
 
-const subprocess = subprocesses(SERVER_TEST_TIMEOUT_MS);
+const subprocess = subprocesses(SERVER_TEST_BUDGET);
 
 const QUERY = fileURLToPath(
   new URL("../../../../../../scripts/ops/query.ts", import.meta.url),

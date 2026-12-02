@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { HTTP_STATUS } from "../../../src/http-status.ts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../../support/test-timeouts.mts";
+import { REPOSITORY_TEST_BUDGET } from "../../support/test-timeouts.mts";
 import { startFakeZotero } from "../../support/zotero/fake-zotero.ts";
 
 test("the Zotero fake rejects requests outside its run's URL prefix", async () => {
@@ -14,13 +14,13 @@ test("the Zotero fake rejects requests outside its run's URL prefix", async () =
     };
     const unprefixed = await fetch(new URL(path, origin), {
       ...createUser,
-      signal: AbortSignal.timeout(REPOSITORY_TEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(REPOSITORY_TEST_BUDGET.timeout),
     });
     expect(unprefixed.status).toBe(HTTP_STATUS.notFound);
 
     const prefixed = await fetch(`${origin}${path}`, {
       ...createUser,
-      signal: AbortSignal.timeout(REPOSITORY_TEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(REPOSITORY_TEST_BUDGET.timeout),
     });
     expect(prefixed.status).toBe(HTTP_STATUS.ok);
     expect(await prefixed.json()).toHaveProperty("userId");

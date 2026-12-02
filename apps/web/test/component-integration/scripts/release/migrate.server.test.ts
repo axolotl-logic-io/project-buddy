@@ -86,7 +86,7 @@ test("a full retry after promotion keeps the gate closed until pending migration
   task,
   signal,
 }) => {
-  const subprocess = subprocesses(task.timeout);
+  const subprocess = subprocesses(task);
   const migrate = await releaseStep("migrate");
   const root = scratchDirectory("pb-release");
   const database = scratchDatabase("release_retry");

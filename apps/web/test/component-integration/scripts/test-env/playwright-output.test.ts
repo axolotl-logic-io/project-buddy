@@ -26,8 +26,8 @@ const AUDIT_SITE = Symbol("audit site");
 const SITE_STARTUP = "scripts/test-env/start-system-server.sh";
 const NEXT_STDOUT = "Site startup output";
 const EXECUTABLE = 0o755;
-const TEST_TIMEOUT_MS = 45_000;
-const subprocess = subprocesses(TEST_TIMEOUT_MS);
+const TEST_BUDGET = { name: "Playwright evidence", timeout: 45_000 };
+const subprocess = subprocesses(TEST_BUDGET);
 const DIAGNOSTIC = "active-diagnostic.txt";
 const SYSTEM_EMAIL = "active-system-email.json";
 // Exits 1, or 2 if Playwright gave it an outbox an earlier run left.
@@ -213,7 +213,7 @@ test.each([
   [AUDIT_CONFIG, AUDIT_CONFIG],
 ])(
   "diagnostics from %s and both suite outboxes survive refused startup of %s",
-  { timeout: TEST_TIMEOUT_MS },
+  { timeout: TEST_BUDGET.timeout },
   async (activeConfig, refusedConfig) => {
     const root = scratchDirectory("playwright", { inCheckout: true });
     try {
@@ -289,7 +289,7 @@ test.each([
   { run: "local", ci: false },
 ])(
   "a $run audit prints the audit build reuse line once",
-  { timeout: TEST_TIMEOUT_MS },
+  { timeout: TEST_BUDGET.timeout },
   async ({ ci }) => {
     const root = scratchDirectory("playwright", { inCheckout: true });
     try {
@@ -322,7 +322,7 @@ test.each([
   { run: "local", ci: false, exit: 0 },
 ])(
   "a $run system test run prints the site's setup output once when it exits with $exit",
-  { timeout: TEST_TIMEOUT_MS },
+  { timeout: TEST_BUDGET.timeout },
   async ({ ci, exit }) => {
     const root = scratchDirectory("playwright", { inCheckout: true });
     try {
@@ -348,7 +348,7 @@ test.each([
 );
 
 test("only product specs need a use-case title in the Playwright run", {
-  timeout: TEST_TIMEOUT_MS,
+  timeout: TEST_BUDGET.timeout,
 }, async () => {
   const root = scratchDirectory("evidence-probe", { inCheckout: true });
   try {
