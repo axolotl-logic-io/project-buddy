@@ -1,41 +1,10 @@
-import { cpSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { expect, test } from "vitest";
-import { z } from "zod";
-import {
-  ensureScratchDirectory,
-  scratchDirectory,
-} from "../support/scratch-directory.mts";
-import { subprocesses } from "../support/subprocess-test-kit.mts";
-
-const ROOT = resolve(import.meta.dirname, "../../../..");
-const CONFIG_FILES: readonly string[] = [
-  ".gitignore",
-  "biome.jsonc",
-  "lint",
-  "apps/web/biome.jsonc",
-  "apps/web/lint",
-];
+import { type LintExample, lintFixtures } from "./lint/lint-fixtures.ts";
 
 function waitFor(method: string, argument = ""): string {
   return `page.${method}(${argument});`;
 }
 
-const REPORT = z.object({
-  diagnostics: z.array(
-    z.object({
-      severity: z.literal("error"),
-      category: z.literal("plugin"),
-      message: z.string(),
-      location: z.object({
-        path: z.string(),
-        start: z.object({ line: z.number() }),
-      }),
-    }),
-  ),
-});
-
-const VITEST_EXAMPLES: readonly (readonly [string, string?])[] = [
+const VITEST_EXAMPLES: readonly LintExample[] = [
   ["control.getBoundingClientRect();", "boxOf"],
   ["control?.getBoundingClientRect();", "boxOfNow"],
   ["await vi.waitFor(() => ready());", "waitForCondition"],
@@ -56,7 +25,7 @@ const VITEST_EXAMPLES: readonly (readonly [string, string?])[] = [
 
 function partExamples(
   runner: "browser" | "playwright",
-): readonly (readonly [string, string?])[] {
+): readonly LintExample[] {
   const message = "stable browser or Playwright verbs";
   return [
     ['import { settle } from "../../stable/in-page.ts";', message],
@@ -70,7 +39,7 @@ const FIRST = "first";
 const CLOSEST = "closest";
 const QUERY = "querySelector";
 
-const LOCATOR_EXAMPLES: readonly (readonly [string, string?])[] = [
+const LOCATOR_EXAMPLES: readonly LintExample[] = [
   ["rows.first();", "toHaveText"],
   ["rows.last();", "toHaveText"],
   ["rows.nth(1);", "toHaveText"],
@@ -93,7 +62,7 @@ const LOCATOR_EXAMPLES: readonly (readonly [string, string?])[] = [
   ['test("looks up a name", () => {});'],
 ];
 
-const WEB_FIRST_EXAMPLES: readonly (readonly [string, string?])[] = [
+const WEB_FIRST_EXAMPLES: readonly LintExample[] = [
   ['import { test } from "../support/playwright/fixtures.ts";'],
   ["await page.textContent(selector);", "toHaveText"],
   ["await control.innerText();", "toHaveText"],
@@ -114,7 +83,7 @@ const WEB_FIRST_EXAMPLES: readonly (readonly [string, string?])[] = [
 
 const BROWSER_SCOPE_MESSAGE =
   "Pass this value as the Playwright call's argument";
-const BROWSER_SCOPE_EXAMPLES: readonly (readonly [string, string?])[] = [
+const BROWSER_SCOPE_EXAMPLES: readonly LintExample[] = [
   ['import { label as copy } from "./labels.ts";'],
   ['import type { Mode } from "./mode.ts";'],
   ['const title = "Home";'],
@@ -158,67 +127,107 @@ const BROWSER_SCOPE_EXAMPLES: readonly (readonly [string, string?])[] = [
   ['page.evaluate(() => { const mode: Mode = "dark"; return mode; });'],
 ];
 
-test("stable verbs lint redirects raw reads and guards the part kits", async ({
-  signal,
-  task,
-}) => {
-  const fixture = scratchDirectory("playwright-lint");
-  try {
-    const app = join(fixture, "apps/web");
-    for (const file of CONFIG_FILES) {
-      cpSync(join(ROOT, file), join(fixture, file), { recursive: true });
-    }
-    const boxMethod = "boundingBox";
-    const testBudget = "timeout: SYSTEM_TEST_TIMEOUT_MS";
-    const sharedBudget = `${testBudget}, expect: { ${testBudget} }`;
-    const budgetMessage = "both the system test and assertion timeouts";
-    const deadlineMessage =
-      "Use the shared system test deadline for readiness waits.";
-    const actions: readonly (readonly [string, string?])[] = [
-      ['import type { Page } from "@playwright/test";'],
-      ["control.boundingBox();", "boxOf"],
-      ["page?.boundingBox();", "boxOf"],
-      ["control.boundingBox?.();", "boxOf"],
-      [`page["${boxMethod}"]();`, "boxOf"],
-      ["const measure = control.boundingBox;", "boxOf"],
-      ["const { boundingBox: getBox } = control;", "boxOf"],
-      ["const { boundingBox } = control;", "boxOf"],
-      ["const { click: activate } = control;", "click"],
-      ["control.isVisible();", "toBeVisible"],
-      ["control.isHidden();", "toBeHidden"],
-      [waitFor("waitForTimeout", "100"), "web-first assertion"],
-      [waitFor("waitForLoadState"), "web-first assertion"],
-      [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
-      [waitFor("waitForFunction", "() => true"), "waitForCondition"],
-      ['page.emulateMedia({ reducedMotion: "reduce" });', "reduceMotion"],
-      ["page.emulateMedia(options);", "reduceMotion"],
-      ["page.emulateMedia({ ...options });", "reduceMotion"],
-      ["const media = page.emulateMedia;", "reduceMotion"],
-      ["const { emulateMedia } = page;", "reduceMotion"],
-      ["page.reload();", "revisit"],
-      ["const browserTab = page;"],
-      ["browserTab.reload();", "revisit"],
-      ["function refresh(tab: Page) { return tab.reload(); }", "revisit"],
-      ["service.reload();"],
-      ['page.keyboard.press("Tab");', "tabForward"],
-      ['page.keyboard.press("Tab", { delay: 2 });', "tabForward"],
-      ["const keyboard = page.keyboard;"],
-      ['keyboard.press("Tab");', "tabForward"],
-      ['keyboard?.press("Tab");', "tabForward"],
-      ['keyboard.press("Escape");', "press"],
-      ['control.press("Tab");', "press"],
-      ["control.click();", "click"],
-      ['page.keyboard.press("Escape");', "press"],
-      ['page.emulateMedia({ colorScheme: "dark" });'],
-      ['page.emulateMedia({ label: "reducedMotion" });'],
-      ["page.emulateMedia({ colorScheme });"],
-      ["await click(control);"],
-      ["await expect(control).toBeVisible();"],
-    ];
-    const samples: Record<string, readonly (readonly [string, string?])[]> = {
+const BOX_METHOD = "boundingBox";
+const TEST_BUDGET = "timeout: SYSTEM_TEST_TIMEOUT_MS";
+const SHARED_BUDGET = `${TEST_BUDGET}, expect: { ${TEST_BUDGET} }`;
+const BUDGET_MESSAGE = "both the system test and assertion timeouts";
+const DEADLINE_MESSAGE =
+  "Use the shared system test deadline for readiness waits.";
+const ACTIONS: readonly LintExample[] = [
+  ['import type { Page } from "@playwright/test";'],
+  ["control.boundingBox();", "boxOf"],
+  ["page?.boundingBox();", "boxOf"],
+  ["control.boundingBox?.();", "boxOf"],
+  [`page["${BOX_METHOD}"]();`, "boxOf"],
+  ["const measure = control.boundingBox;", "boxOf"],
+  ["const { boundingBox: getBox } = control;", "boxOf"],
+  ["const { boundingBox } = control;", "boxOf"],
+  ["const { click: activate } = control;", "click"],
+  ["control.isVisible();", "toBeVisible"],
+  ["control.isHidden();", "toBeHidden"],
+  [waitFor("waitForTimeout", "100"), "web-first assertion"],
+  [waitFor("waitForLoadState"), "web-first assertion"],
+  [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
+  [waitFor("waitForFunction", "() => true"), "waitForCondition"],
+  ['page.emulateMedia({ reducedMotion: "reduce" });', "reduceMotion"],
+  ["page.emulateMedia(options);", "reduceMotion"],
+  ["page.emulateMedia({ ...options });", "reduceMotion"],
+  ["const media = page.emulateMedia;", "reduceMotion"],
+  ["const { emulateMedia } = page;", "reduceMotion"],
+  ["page.reload();", "revisit"],
+  ["const browserTab = page;"],
+  ["browserTab.reload();", "revisit"],
+  ["function refresh(tab: Page) { return tab.reload(); }", "revisit"],
+  ["service.reload();"],
+  ['page.keyboard.press("Tab");', "tabForward"],
+  ['page.keyboard.press("Tab", { delay: 2 });', "tabForward"],
+  ["const keyboard = page.keyboard;"],
+  ['keyboard.press("Tab");', "tabForward"],
+  ['keyboard?.press("Tab");', "tabForward"],
+  ['keyboard.press("Escape");', "press"],
+  ['control.press("Tab");', "press"],
+  ["control.click();", "click"],
+  ['page.keyboard.press("Escape");', "press"],
+  ['page.emulateMedia({ colorScheme: "dark" });'],
+  ['page.emulateMedia({ label: "reducedMotion" });'],
+  ["page.emulateMedia({ colorScheme });"],
+  ["await click(control);"],
+  ["await expect(control).toBeVisible();"],
+];
+
+lintFixtures(
+  {
+    name: "stable Playwright verbs redirect raw page and locator actions",
+    rules: ["stable-playwright"],
+    samples: {
+      "test/system/stable-reads.ts": ACTIONS,
+      "test/support/ordinary.mts": [
+        [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
+        ["const { waitForLoadState } = page;", "web-first assertion"],
+        ["service.reload();"],
+        ["const { keyboard: keys } = page;"],
+        ['keys.press("Tab");', "tabForward"],
+      ],
+    },
+  },
+
+  {
+    name: "stable browser verbs redirect raw reads and tab navigation",
+    rules: ["stable-browser"],
+    samples: {
+      "test/component-integration/stable-reads.browser.test.tsx":
+        VITEST_EXAMPLES,
+    },
+  },
+
+  {
+    name: "locator lint requires unique and accessible locators",
+    rules: ["unique-test-locators", "role-test-locators"],
+    samples: {
       "test/acceptance/date-lists.spec.ts": LOCATOR_EXAMPLES,
+      "test/component-integration/components/coming-up.browser.test.tsx":
+        LOCATOR_EXAMPLES,
+      "test/support/parts/sample/selectors.ts": [
+        [`root.${QUERY}("main");`],
+        ['page.locator("main");'],
+      ],
+    },
+  },
+
+  {
+    name: "part kits import the stable verbs",
+    rules: ["stable-parts"],
+    samples: {
+      "test/support/parts/sample/browser.ts": partExamples("browser"),
+      "test/support/parts/sample/playwright.ts": partExamples("playwright"),
+    },
+  },
+
+  {
+    name: "Playwright reads use web-first assertions",
+    rules: ["playwright-web-first"],
+    samples: {
       "test/acceptance/web-first.spec.ts": WEB_FIRST_EXAMPLES,
-      "test/system/browser-scope.spec.ts": BROWSER_SCOPE_EXAMPLES,
       "test/support/playwright/web-first.ts": [
         ['import type { Locator } from "@playwright/test";'],
         [
@@ -227,29 +236,59 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
         ],
         ["await expect(rows).toHaveCount( 3 );"],
       ],
-      "test/component-integration/components/coming-up.browser.test.tsx":
-        LOCATOR_EXAMPLES,
-      "test/support/parts/sample/selectors.ts": [
-        [`root.${QUERY}("main");`],
-        ['page.locator("main");'],
+    },
+  },
+
+  {
+    name: "Playwright browser callbacks receive values as arguments",
+    rules: ["playwright-browser-references", "stable-playwright"],
+    samples: {
+      "test/system/browser-scope.spec.ts": BROWSER_SCOPE_EXAMPLES,
+      "test/support/stable/driver.ts": [
+        ['const goal = "Home";'],
+        [
+          waitFor("waitForFunction", "() => document.title === goal"),
+          BROWSER_SCOPE_MESSAGE,
+        ],
+        [
+          waitFor(
+            "waitForFunction",
+            "(title) => document.title === title, goal",
+          ),
+        ],
+        [waitFor("waitForSelector", '"h1"')],
+        ["control.boundingBox();"],
       ],
-      "test/system/stable-reads.ts": actions,
+    },
+  },
+
+  {
+    name: "Playwright uses the shared deadlines and available CPUs",
+    rules: ["playwright-worker-count", "playwright-system-budget"],
+    samples: {
       "playwright.config.ts": [
         [
-          `defineConfig({ workers: "50%", ${sharedBudget} });`,
+          `defineConfig({ workers: "50%", ${SHARED_BUDGET} });`,
           "CPUs available to the process",
         ],
-        [`defineConfig({ workers: workerCount, ${sharedBudget} });`],
-        [`defineConfig({ ${testBudget} });`, budgetMessage],
+        [`defineConfig({ workers: workerCount, ${SHARED_BUDGET} });`],
+        [`defineConfig({ ${TEST_BUDGET} });`, BUDGET_MESSAGE],
         [
-          `defineConfig({ ${testBudget}, expect: { timeout: 5000 } });`,
-          budgetMessage,
+          `defineConfig({ ${TEST_BUDGET}, expect: { timeout: 5000 } });`,
+          BUDGET_MESSAGE,
         ],
         [
-          `defineConfig({ timeout: 30000, expect: { ${testBudget} } });`,
-          budgetMessage,
+          `defineConfig({ timeout: 30000, expect: { ${TEST_BUDGET} } });`,
+          BUDGET_MESSAGE,
         ],
       ],
+    },
+  },
+
+  {
+    name: "system and stable verbs tests use the shared deadlines",
+    rules: ["playwright-test-deadline", "system-test-deadline"],
+    samples: {
       "test/system/deadlines.spec.ts": [
         ["await expect(status).toBeVisible();"],
         ["await expect(page).toHaveURL(HOME_PATH);"],
@@ -270,42 +309,23 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
           "await expect.poll(read, { timeout }).toBe(true);",
           "shared system test deadline",
         ],
-        ["test.setTimeout(90000);", deadlineMessage],
-        ["test.slow();", deadlineMessage],
-        ['test[ "slow" ](wide);', deadlineMessage],
-        ['test[ "setTimeout" ](90000);', deadlineMessage],
+        ["test.setTimeout(90000);", DEADLINE_MESSAGE],
+        ["test.slow();", DEADLINE_MESSAGE],
+        ['test[ "slow" ](wide);', DEADLINE_MESSAGE],
+        ['test[ "setTimeout" ](90000);', DEADLINE_MESSAGE],
         [waitFor("setDefaultTimeout", "limit"), "shared system test deadline"],
       ],
       "test/component-integration/stable/deadline.spec.ts": [
-        ["test.slow();", deadlineMessage],
+        ["test.slow();", DEADLINE_MESSAGE],
         ['test("uses the shared deadline", () => {});'],
       ],
-      "test/component-integration/stable-reads.browser.test.tsx":
-        VITEST_EXAMPLES,
-      "test/support/parts/sample/browser.ts": partExamples("browser"),
-      "test/support/parts/sample/playwright.ts": partExamples("playwright"),
-      "test/support/ordinary.mts": [
-        [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
-        ["const { waitForLoadState } = page;", "web-first assertion"],
-        ["service.reload();"],
-        ["const { keyboard: keys } = page;"],
-        ['keys.press("Tab");', "tabForward"],
-      ],
-      "test/support/stable/driver.ts": [
-        ['const goal = "Home";'],
-        [
-          waitFor("waitForFunction", "() => document.title === goal"),
-          BROWSER_SCOPE_MESSAGE,
-        ],
-        [
-          waitFor(
-            "waitForFunction",
-            "(title) => document.title === title, goal",
-          ),
-        ],
-        [waitFor("waitForSelector", '"h1"')],
-        ["control.boundingBox();"],
-      ],
+    },
+  },
+
+  {
+    name: "Zotero list tests wait for the sync reply through the part kit",
+    rules: ["zotero-sync"],
+    samples: {
       "test/acceptance/zotero-sync.spec.ts": [
         [
           'const sync = page.getByRole(...named("button", COPY.sync));',
@@ -324,44 +344,6 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
         ],
         ["await syncZoteroList(page);"],
       ],
-    };
-    for (const [file, examples] of Object.entries(samples)) {
-      ensureScratchDirectory(join(app, dirname(file)));
-      writeFileSync(
-        join(app, file),
-        examples.map(([source]) => source).join("\n"),
-      );
-    }
-    const result = await subprocesses(task).run(
-      join(ROOT, "node_modules/.bin/biome"),
-      [
-        "lint",
-        "--only=plugin",
-        "--reporter=json",
-        "--max-diagnostics=none",
-        ...Object.keys(samples),
-      ],
-      { cwd: app, allowFailure: true, signal },
-    );
-    expect(result.status, result.stderr).toBe(1);
-    const { diagnostics } = REPORT.parse(JSON.parse(result.stdout));
-    const expected = Object.entries(samples).flatMap(([file, examples]) =>
-      examples.flatMap(([, verb], index) => {
-        if (verb === undefined) {
-          return [];
-        }
-        return [{ file, line: index + 1, verb }];
-      }),
-    );
-    expect(diagnostics).toHaveLength(expected.length);
-    for (const { file, line, verb } of expected) {
-      const diagnostic = diagnostics.find(
-        ({ location }) =>
-          location.path.endsWith(file) && location.start.line === line,
-      );
-      expect(diagnostic?.message, `${file}:${line}`).toContain(verb);
-    }
-  } finally {
-    rmSync(fixture, { recursive: true, force: true });
-  }
-});
+    },
+  },
+);
