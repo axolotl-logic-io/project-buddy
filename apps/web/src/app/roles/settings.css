@@ -1,5 +1,10 @@
-/* Settings: the appearance choices and the sound choices. */
+/* Settings: appearance, sound, and sessions. */
 @layer components {
+  /* Only browsers without scripting parse the native submit as a button. */
+  form:has(> noscript > button) > .sign-out-confirmation-trigger {
+    display: none;
+  }
+
   .appearance-settings .panel-modes {
     @apply mx-0;
   }
