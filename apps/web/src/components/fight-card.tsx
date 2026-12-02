@@ -1,9 +1,13 @@
 "use client";
 
-import { Heart, LockKeyhole, Swords } from "lucide-react";
 import Link from "next/link";
 import { type JSX, useCallback, useId, useRef, useState } from "react";
 import { FormDialog } from "@/components/form-dialog.tsx";
+import {
+  Attack,
+  MonsterDetails,
+  UnlockCircle,
+} from "@/components/monster-details.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
@@ -21,15 +25,6 @@ import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 
 const NO_QUEST_FIGHTS: readonly QuestFight[] = [];
-
-function Attack({ power }: { readonly power: number }): JSX.Element {
-  return (
-    <span className="fight-stat">
-      <Swords aria-hidden="true" />
-      {FIGHTS_COPY.attack(power)}
-    </span>
-  );
-}
 
 function RosterRow({
   monster,
@@ -58,26 +53,11 @@ function RosterRow({
     </Button>
   );
   if (locked) {
-    choice = (
-      <span className="fight-stat">
-        <LockKeyhole aria-hidden="true" />
-        {FIGHTS_COPY.circle(monster.circle)}
-      </span>
-    );
+    choice = <UnlockCircle circle={monster.circle} />;
   }
   return (
     <li className="fight-roster-row" data-locked={locked}>
-      <div className="min-w-0">
-        <h3 className="fight-monster">{monster.name}</h3>
-        <p className="fight-line">{monster.line}</p>
-        <div className="fight-stats">
-          <Attack power={monster.attack} />
-          <span className="fight-stat">
-            <Heart aria-hidden="true" />
-            {FIGHTS_COPY.hitPoints(monster.hitPoints)}
-          </span>
-        </div>
-      </div>
+      <MonsterDetails monster={monster} />
       {choice}
     </li>
   );

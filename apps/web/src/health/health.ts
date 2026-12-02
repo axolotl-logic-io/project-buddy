@@ -7,6 +7,7 @@ import {
   experienceOf,
   type RecordedEventKind,
 } from "@/experience/experience.ts";
+import { type Bestiary, bestiaryOf } from "@/fights/bestiary.ts";
 import type {
   Fight,
   FightId,
@@ -169,6 +170,7 @@ interface AtStake {
 // when their health began. Its days are in the user's time zone.
 interface Activity {
   readonly experience: Experience;
+  readonly bestiary: Bestiary;
   readonly fight: FightInProgress | undefined;
   readonly result: SettledFight | undefined;
   readonly questFights: readonly QuestFight[];
@@ -852,7 +854,12 @@ function activityOf(
       }
     }
   }
-  const slayings = entries.filter((entry) => entry.kind === "slaying");
+  const slayings = entries.flatMap((entry) => {
+    if (entry.kind === "slaying") {
+      return [entry];
+    }
+    return [];
+  });
   const experienceNow = experienceOf(
     { ...facts.counts, slaying: slayings.length },
     slayings.reduce((sum, entry) => sum + entry.experience, 0),
@@ -898,6 +905,7 @@ function activityOf(
     days,
     atStake,
     experience: experienceNow,
+    bestiary: bestiaryOf(slayings, experienceNow.circle, timeZone),
     fight,
     result,
     questFights,

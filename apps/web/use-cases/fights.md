@@ -51,6 +51,7 @@ The user slays a monster by checking off recurring tasks.
   - Unchecking the last hit while this is their latest fight reopens it and takes back the Slaying and its experience, unless later hits still suffice.
   - Starting another fight in the same scope preserves the previous fight's result.
   - In a quest fight, everyone still fighting when the monster is slain earns the Slaying.
+- **Next:** [`use_case_bestiary`](profile.md#use_case_bestiary) to see how many of each monster they have slain.
 
 ## use_case_defeated
 

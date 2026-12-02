@@ -240,7 +240,11 @@ The loss of 1 of the monster's hit points when the user checks off a recurring t
 
 ### Slaying
 
-The event when a hit brings the monster to 0 hit points. The fight ends and everyone still in it earns experience equal to the monster's total hit points. [Slay a monster use case](../apps/web/use-cases/fights.md#use_case_slay_monster)
+The event when a hit brings the monster to 0 hit points. The fight ends and everyone still in it earns experience equal to the monster's total hit points and records one slaying in their Bestiary. [Slay a monster use case](../apps/web/use-cases/fights.md#use_case_slay_monster)
+
+### Bestiary
+
+The private Profile card that shows how many times the user has slain each monster, including slayings earned in shared fights. It shows when and where each monster was last slain. Taking back a slaying removes it from the Bestiary. [Bestiary use case](../apps/web/use-cases/profile.md#use_case_bestiary)
 
 ### Defeated
 
