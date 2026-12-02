@@ -115,11 +115,149 @@
     padding-block-end: max(0.25rem, env(safe-area-inset-bottom));
   }
 
-  .essay-dock > button {
+  .essay-dock > :is(.button-primary, .button-secondary, .button-quiet) {
     @apply min-w-0 flex-col gap-0 px-0.5 text-xs whitespace-nowrap sm:flex-row sm:gap-2 sm:px-3 sm:text-sm;
   }
 
   .essay-summary-sections {
     @apply px-2.5 wrap-anywhere;
+  }
+}
+
+@layer components {
+  :root {
+    --paragraph-keyboard-inset: 0px;
+  }
+
+  .essay-node .essay-paragraph-name {
+    min-block-size: var(--target-size);
+    @apply content-center decoration-line/60 underline-offset-3 hover:underline focus-visible:underline;
+  }
+
+  .paragraph-editor {
+    @apply grid gap-3;
+    padding-block-end: calc(
+      5rem +
+      env(safe-area-inset-bottom) +
+      var(--paragraph-keyboard-inset)
+    );
+  }
+
+  .paragraph-editor-head,
+  .paragraph-editor-place {
+    @apply flex min-w-0 items-center justify-between gap-2;
+  }
+
+  .paragraph-editor-head .list-page-back {
+    @apply min-w-0;
+  }
+
+  .paragraph-editor-place {
+    @apply shrink-0 whitespace-nowrap font-heading text-muted tabular-nums;
+  }
+
+  .paragraph-section {
+    @apply wrap-anywhere;
+  }
+
+  .paragraph-drafts {
+    @apply grid min-w-0 gap-3;
+  }
+
+  .paragraph-field {
+    min-block-size: 12rem;
+    max-block-size: 24rem;
+    @apply w-full min-w-0 resize-y rounded-control border border-primary bg-field p-3 font-heading text-base leading-relaxed whitespace-pre-wrap wrap-anywhere;
+  }
+
+  @supports (field-sizing: content) {
+    .paragraph-field {
+      field-sizing: content;
+      min-block-size: 10rem;
+    }
+  }
+
+  .paragraph-field:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+
+  .paragraph-editor .paragraph-context-preview {
+    min-block-size: var(--target-size);
+    border-width: 0;
+    border-inline-start-width: 2px;
+    @apply block min-w-0 rounded-none border-line/50 px-3 py-1 text-start font-normal text-muted no-underline wrap-anywhere;
+  }
+
+  .paragraph-context-preview > span:not(.paragraph-context-text) {
+    @apply font-heading text-sm italic;
+  }
+
+  .paragraph-context-text {
+    @apply block text-sm leading-relaxed whitespace-pre-wrap;
+  }
+
+  .paragraph-dock {
+    inset-block-end: var(--paragraph-keyboard-inset);
+    padding-block-end: max(0.5rem, env(safe-area-inset-bottom));
+    @apply fixed inset-x-0 z-20 grid-cols-[1fr_1fr_1.2fr_1fr] gap-1.5 rounded-none border-0 border-t px-2.5 pt-2;
+  }
+
+  .paragraph-editor .paragraph-join {
+    @apply justify-self-start px-0 text-start;
+  }
+
+  .paragraph-context-sheet {
+    inset-block-start: auto;
+    inset-block-end: var(--paragraph-keyboard-inset);
+    max-block-size: calc(100dvh - var(--paragraph-keyboard-inset));
+    padding-block-end: max(1rem, env(safe-area-inset-bottom));
+    @apply w-full rounded-t-box rounded-b-none translate-y-0;
+  }
+
+  .paragraph-context-veil {
+    @apply bg-background/60 backdrop-blur-none;
+  }
+
+  .paragraph-context-choices {
+    @apply grid gap-1.5;
+  }
+
+  .paragraph-context-choices .button-primary,
+  .paragraph-context-choices .button-secondary {
+    @apply justify-start text-start;
+  }
+
+  .paragraph-conflict {
+    @apply grid min-w-0 content-start gap-2 rounded-control border border-line bg-background p-3 wrap-anywhere;
+  }
+
+  .paragraph-conflict-prose {
+    @apply font-heading text-lg whitespace-pre-wrap;
+  }
+
+  .paragraph-conflict-actions {
+    @apply flex flex-wrap gap-2;
+  }
+
+  @media (width >= 40rem) {
+    .paragraph-editor {
+      padding-block-end: 0;
+    }
+
+    .paragraph-dock {
+      @apply static justify-self-start rounded-control border;
+    }
+
+    .paragraph-context-sheet {
+      inset-block-start: 50%;
+      inset-block-end: auto;
+      @apply w-[calc(100%-2rem)] -translate-y-1/2 rounded-box;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .paragraph-drafts[data-conflict="true"] {
+      @apply grid-cols-2;
+    }
   }
 }

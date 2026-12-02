@@ -12,7 +12,11 @@ import {
   useState,
   useTransition,
 } from "react";
-import { ActionsMenu, MenuAction } from "@/components/ui/actions-menu.tsx";
+import {
+  ActionsMenu,
+  MenuAction,
+  MenuLink,
+} from "@/components/ui/actions-menu.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
@@ -34,6 +38,7 @@ import {
   outlineSummary,
   wordCount,
 } from "@/essays/outline.ts";
+import { paragraphPath } from "@/essays/paragraph.ts";
 import type { UserId } from "@/ids.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -115,6 +120,7 @@ function pointerDrop(
 
 function EssayNode({
   row,
+  address,
   folded,
   marked,
   busy,
@@ -128,6 +134,7 @@ function EssayNode({
   remove,
 }: {
   readonly row: OutlineRow;
+  readonly address: EssayAddress;
   readonly folded: boolean;
   readonly marked: boolean;
   readonly busy: boolean;
@@ -160,10 +167,6 @@ function EssayNode({
   const rename = useCallback(
     (): void => open({ kind: "rename", node }),
     [node, open],
-  );
-  const insert = useCallback(
-    (): void => open({ kind: "paragraph", after: node.id }),
-    [node.id, open],
   );
   const removeNode = useCallback(
     (): void => remove(node.id),
@@ -211,9 +214,13 @@ function EssayNode({
         </Button>
       )}
       {node.kind === "paragraph" && (
-        <span className="essay-paragraph-name" title={label}>
+        <Link
+          className="essay-paragraph-name"
+          title={label}
+          href={paragraphPath(address, { id: node.id })}
+        >
           {label}
-        </span>
+        </Link>
       )}
       <span
         className="essay-node-size"
@@ -248,9 +255,12 @@ function EssayNode({
             {COPY.rename}
           </MenuAction>
         )}
-        <MenuAction icon="list-essay" onSelect={insert}>
+        <MenuLink
+          icon="list-essay"
+          href={paragraphPath(address, { after: node.id })}
+        >
           {COPY.insertAfter}
-        </MenuAction>
+        </MenuLink>
         <MenuAction icon="trash" onSelect={removeNode}>
           {COPY.remove}
         </MenuAction>
@@ -467,10 +477,11 @@ function EssayPage({
   if (!nodes.some(({ id }) => id === after)) {
     after = undefined;
   }
-  const addParagraph = useCallback(
-    (): void => open({ kind: "paragraph", after }),
-    [after, open],
-  );
+  const first = nodes.find(({ kind }) => kind === "paragraph");
+  let writeTo = paragraphPath(address, {});
+  if (first !== undefined) {
+    writeTo = paragraphPath(address, { id: after ?? first.id });
+  }
   const addSection = useCallback(
     (): void => open({ kind: "section", after }),
     [after, open],
@@ -536,6 +547,7 @@ function EssayPage({
               <EssayNode
                 key={row.node.id}
                 row={row}
+                address={address}
                 busy={busy}
                 folded={folded.has(row.node.id)}
                 marked={row.node.id === after}
@@ -561,13 +573,17 @@ function EssayPage({
       )}
       <fieldset className="essay-dock">
         <legend className="sr-only">{COPY.dock}</legend>
-        <Button disabled={true}>
-          <Icon name="pencil" />
-          {COPY.write}
+        <Button asChild={true}>
+          <Link href={writeTo}>
+            <Icon name="pencil" />
+            {COPY.write}
+          </Link>
         </Button>
-        <Button variant="quiet" disabled={busy} onClick={addParagraph}>
-          <Icon name="list-essay" />
-          {COPY.paragraph}
+        <Button asChild={true} variant="quiet">
+          <Link href={paragraphPath(address, { after })}>
+            <Icon name="list-essay" />
+            {COPY.paragraph}
+          </Link>
         </Button>
         <Button
           ref={sectionRef}

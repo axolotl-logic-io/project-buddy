@@ -4,7 +4,14 @@ import { LIST_WORD } from "@/lists/list.ts";
 const NODE_ID = z.guid().toLowerCase().brand<"OutlineNodeId">();
 type NodeId = z.infer<typeof NODE_ID>;
 const PARAGRAPH_MAX = 10_000;
-const PARAGRAPH_TEXT = z.string().trim().min(1).max(PARAGRAPH_MAX);
+const PARAGRAPH_TEXT = z
+  .string()
+  .trim()
+  .min(1)
+  .refine(
+    (text) =>
+      text.length <= PARAGRAPH_MAX || Array.from(text).length <= PARAGRAPH_MAX,
+  );
 const CONTENT = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("section"), name: LIST_WORD }),
   z.object({ kind: z.literal("paragraph"), content: PARAGRAPH_TEXT }),
@@ -35,7 +42,8 @@ const OUTLINE_CHANGE = z.discriminatedUnion("kind", [
 ]);
 type OutlineChange = z.infer<typeof OUTLINE_CHANGE>;
 
-const CITATION_MARKER = /\uFFFC[0-9a-f-]{36}\uFFFC/giu;
+const CITATION_MARKER =
+  /\uFFFC[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\uFFFC/giu;
 const WORD =
   /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’-][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
 const PREVIEW_WORDS = 9;
@@ -109,6 +117,7 @@ function outlineSummary(nodes: readonly OutlineNode[]): {
 
 export type { Destination, NodeId, OutlineChange, OutlineNode };
 export {
+  CITATION_MARKER,
   CONTENT,
   NODE_ID,
   nodeLabel,

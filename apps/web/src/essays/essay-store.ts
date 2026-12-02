@@ -1,16 +1,22 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { listOpenTo } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction, type Transaction } from "@/db/client.ts";
 import { moveBefore } from "@/db/move-before.ts";
 import { expireReads } from "@/db/read-cache.ts";
-import { essayWordChanges, outlineNodes } from "@/db/tables/essays.ts";
+import {
+  essayCitations,
+  essayWordChanges,
+  outlineNodes,
+} from "@/db/tables/essays.ts";
 import { lists } from "@/db/tables/lists.ts";
+import { users } from "@/db/tables/users.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
 import { keepQuestRead } from "@/quests/quest-reads.ts";
 import {
+  CITATION_MARKER,
   CONTENT,
   type Destination,
   NODE_ID,
@@ -19,8 +25,18 @@ import {
   type OutlineNode,
   outlineBranch,
   outlineChildren,
+  PARAGRAPH_TEXT,
   wordCount,
 } from "./outline.ts";
+import {
+  type CitationText,
+  type ParagraphEditorView,
+  type ParagraphResult,
+  type ParagraphTarget,
+  type ParagraphView,
+  type ParagraphWrite,
+  splitParagraphs,
+} from "./paragraph.ts";
 
 interface EssayAddress {
   readonly questId: QuestId;
@@ -52,7 +68,13 @@ function essayScope(
 }
 
 type Row = typeof outlineNodes.$inferSelect;
-type StoredNode = OutlineNode & Pick<Row, "position" | "removal">;
+type StoredNode = OutlineNode &
+  Pick<Row, "position" | "removal" | "version" | "savedBy" | "updatedAt">;
+type StoredParagraph = Extract<StoredNode, { kind: "paragraph" }>;
+type StoredCitation = Pick<
+  typeof essayCitations.$inferSelect,
+  "id" | "nodeId" | "defaultText" | "ownText"
+>;
 
 function toNode(row: Row): StoredNode {
   return {
@@ -61,6 +83,9 @@ function toNode(row: Row): StoredNode {
     parentId: NODE_ID.nullable().parse(row.parentId),
     position: row.position,
     removal: row.removal,
+    version: row.version,
+    savedBy: row.savedBy,
+    updatedAt: row.updatedAt,
   };
 }
 
@@ -105,12 +130,17 @@ async function readEssayOutline(
     const last = edits
       .sort((left, right) => right.order - left.order)
       .find(({ nodeId }) => nodeId !== null && active.has(nodeId));
-    return { nodes, lastEdited: NODE_ID.safeParse(last?.nodeId).data };
+    return {
+      nodes: nodes.map(
+        ({ position, removal, version, savedBy, updatedAt, ...node }) => node,
+      ),
+      lastEdited: NODE_ID.safeParse(last?.nodeId).data,
+    };
   });
 }
 
-// All outline writes take this lock before reading or changing nodes. A
-// paragraph editor can use the same lock for split, join and save.
+// Outline changes and paragraph saves share this lock before reading or
+// changing nodes.
 async function lockEssay(
   tx: Transaction,
   user: UserId,
@@ -134,37 +164,44 @@ interface OutlineWrite {
   readonly at: Date;
 }
 
+interface WordChange {
+  readonly nodeId: NodeId;
+  readonly wordsBefore: number;
+  readonly wordsAfter: number;
+}
+
 async function recordWords(
   { tx, address: { essayId }, user, at }: OutlineWrite,
   kind: (typeof essayWordChanges.$inferInsert)["kind"],
-  nodes: readonly OutlineNode[],
+  changes: readonly WordChange[],
 ): Promise<void> {
-  const changes = nodes.flatMap((node) => {
+  if (changes.length > 0) {
+    await tx.insert(essayWordChanges).values(
+      changes.map((change) => ({
+        ...change,
+        essayId,
+        userId: user,
+        at,
+        kind,
+      })),
+    );
+  }
+}
+
+function outlineWordChanges(
+  nodes: readonly OutlineNode[],
+  removing = false,
+): WordChange[] {
+  return nodes.flatMap((node) => {
     if (node.kind !== "paragraph") {
       return [];
     }
     const words = wordCount(node.content);
-    let wordsBefore = 0;
-    let wordsAfter = words;
-    if (kind === "remove") {
-      wordsBefore = words;
-      wordsAfter = 0;
+    if (removing) {
+      return [{ nodeId: node.id, wordsBefore: words, wordsAfter: 0 }];
     }
-    return [
-      {
-        essayId,
-        nodeId: node.id,
-        userId: user,
-        at,
-        kind,
-        wordsBefore,
-        wordsAfter,
-      },
-    ];
+    return [{ nodeId: node.id, wordsBefore: 0, wordsAfter: words }];
   });
-  if (changes.length > 0) {
-    await tx.insert(essayWordChanges).values(changes);
-  }
 }
 
 async function placeNode(
@@ -250,7 +287,11 @@ async function changeWithin(
       .returning({ id: outlineNodes.id });
     const id = NODE_ID.parse(inserted?.id);
     await placeNode(tx, id, peers, { before, parentId });
-    await recordWords(write, "save", [{ ...change.node, id, parentId }]);
+    await recordWords(
+      write,
+      "save",
+      outlineWordChanges([{ ...change.node, id, parentId }]),
+    );
     return { kind: "saved" };
   }
 
@@ -264,12 +305,18 @@ async function changeWithin(
     }
     await tx
       .update(outlineNodes)
-      .set({ removal: null })
+      .set({
+        removal: null,
+        version: node.version + 1,
+        savedBy: user,
+        updatedAt: at,
+      })
       .where(eq(outlineNodes.id, node.id));
-    await recordWords(write, "restore", [
-      node,
-      ...outlineBranch(visibleChildren, node.id),
-    ]);
+    await recordWords(
+      write,
+      "restore",
+      outlineWordChanges([node, ...outlineBranch(visibleChildren, node.id)]),
+    );
     return { kind: "saved" };
   }
 
@@ -281,12 +328,16 @@ async function changeWithin(
     const removal = crypto.randomUUID();
     await tx
       .update(outlineNodes)
-      .set({ removal })
+      .set({ removal, version: node.version + 1, savedBy: user, updatedAt: at })
       .where(eq(outlineNodes.id, node.id));
-    await recordWords(write, "remove", [
-      node,
-      ...outlineBranch(visibleChildren, node.id),
-    ]);
+    await recordWords(
+      write,
+      "remove",
+      outlineWordChanges(
+        [node, ...outlineBranch(visibleChildren, node.id)],
+        true,
+      ),
+    );
     return { kind: "saved", undo: { id: node.id, removal } };
   }
   if (change.kind === "rename") {
@@ -350,5 +401,595 @@ async function removeEssay(
   return removed.length > 0;
 }
 
+function activeOutline(rows: readonly StoredNode[]): StoredNode[] {
+  return outlineBranch(
+    outlineChildren(rows.filter(({ removal }) => removal === null)),
+    null,
+  );
+}
+
+function paragraphView(
+  node: StoredParagraph,
+  section: string | null,
+  citations: readonly StoredCitation[],
+): ParagraphView {
+  const labels: CitationText[] = citations.map(
+    ({ id, ownText, defaultText }) => ({
+      id,
+      text: ownText ?? defaultText,
+    }),
+  );
+  return {
+    id: node.id,
+    section,
+    text: node.content,
+    version: node.version,
+    citations: labels,
+  };
+}
+
+function insertion(
+  visible: readonly StoredNode[],
+  after: NodeId | undefined,
+): { readonly parentId: NodeId | null; readonly index: number } | undefined {
+  if (after === undefined) {
+    return { parentId: null, index: visible.length };
+  }
+  const index = visible.findIndex(({ id }) => id === after);
+  const anchor = visible.at(index);
+  if (index < 0 || anchor === undefined) {
+    return undefined;
+  }
+  const descendants = outlineBranch(outlineChildren(visible), anchor.id);
+  return { parentId: anchor.parentId, index: index + descendants.length + 1 };
+}
+
+function previousInSection(
+  nodes: readonly StoredNode[],
+  current: StoredParagraph,
+): StoredParagraph | undefined {
+  return nodes
+    .slice(0, nodes.indexOf(current))
+    .findLast(
+      (node): node is StoredParagraph =>
+        node.kind === "paragraph" && node.parentId === current.parentId,
+    );
+}
+
+async function readParagraphEditor(
+  user: UserId,
+  address: EssayAddress,
+  target: ParagraphTarget,
+): Promise<ParagraphEditorView | undefined> {
+  "use cache";
+  keepQuestRead(user, address.questId);
+  return await withAppErrors("readParagraphEditor", async () => {
+    const rows = await getDb()
+      .select({
+        node: outlineNodes,
+        citation: {
+          id: essayCitations.id,
+          nodeId: essayCitations.nodeId,
+          defaultText: essayCitations.defaultText,
+          ownText: essayCitations.ownText,
+        },
+      })
+      .from(lists)
+      .leftJoin(
+        outlineNodes,
+        and(eq(outlineNodes.essayId, lists.id), isNull(outlineNodes.removal)),
+      )
+      .leftJoin(essayCitations, eq(essayCitations.nodeId, outlineNodes.id))
+      .where(essayScope(user, address))
+      .orderBy(outlineNodes.position);
+    if (rows.length === 0) {
+      return;
+    }
+    const byId = new Map<string, StoredNode>();
+    const citations: StoredCitation[] = [];
+    for (const { node, citation } of rows) {
+      if (node !== null && !byId.has(node.id)) {
+        byId.set(node.id, toNode(node));
+      }
+      if (citation !== null) {
+        citations.push(citation);
+      }
+    }
+    const visible = activeOutline([...byId.values()]);
+    const byParagraph = Map.groupBy(citations, ({ nodeId }) => nodeId);
+    const paragraphs = visible.flatMap((node) => {
+      if (node.kind !== "paragraph") {
+        return [];
+      }
+      return [
+        paragraphView(
+          node,
+          sectionName(byId, node.parentId),
+          byParagraph.get(node.id) ?? [],
+        ),
+      ];
+    });
+    if ("id" in target) {
+      const node = byId.get(target.id);
+      const index = paragraphs.findIndex(({ id }) => id === target.id);
+      const current = paragraphs.at(index);
+      if (node?.kind !== "paragraph" || index < 0 || current === undefined) {
+        return;
+      }
+      return {
+        paragraphs,
+        index,
+        current,
+        section: current.section,
+        canJoin: previousInSection(visible, node) !== undefined,
+      };
+    }
+    const place = insertion(visible, target.after);
+    if (place === undefined) {
+      return;
+    }
+    return {
+      paragraphs,
+      current: undefined,
+      canJoin: false,
+      index: visible
+        .slice(0, place.index)
+        .filter(({ kind }) => kind === "paragraph").length,
+      section: sectionName(byId, place.parentId),
+    };
+  });
+}
+
+function sectionName(
+  nodes: ReadonlyMap<string, StoredNode>,
+  parentId: NodeId | null,
+): string | null {
+  if (parentId !== null) {
+    const parent = nodes.get(parentId);
+    if (parent?.kind === "section") {
+      return parent.name;
+    }
+  }
+  return null;
+}
+
+async function paragraphCitations(
+  tx: Transaction,
+  ids: readonly NodeId[],
+): Promise<StoredCitation[]> {
+  if (ids.length === 0) {
+    return [];
+  }
+  return await tx
+    .select({
+      id: essayCitations.id,
+      nodeId: essayCitations.nodeId,
+      defaultText: essayCitations.defaultText,
+      ownText: essayCitations.ownText,
+    })
+    .from(essayCitations)
+    .where(inArray(essayCitations.nodeId, ids));
+}
+
+async function paragraphConflict(
+  tx: Transaction,
+  node: StoredParagraph,
+  section: string | null,
+): Promise<ParagraphResult> {
+  let savedBy: string | null = null;
+  if (node.savedBy !== null) {
+    const [author] = await tx
+      .select({ name: users.name, email: users.email })
+      .from(users)
+      .where(eq(users.id, node.savedBy));
+    savedBy = author?.name ?? author?.email ?? null;
+  }
+  let latest: ParagraphView | undefined;
+  if (node.removal === null) {
+    latest = paragraphView(
+      node,
+      section,
+      await paragraphCitations(tx, [node.id]),
+    );
+  }
+  return {
+    kind: "conflict",
+    latest,
+    version: node.version,
+    savedBy,
+    savedAt: node.updatedAt,
+  };
+}
+
+function storedParagraph(row: Row | undefined): StoredParagraph {
+  if (row === undefined) {
+    throw new Error("The paragraph write did not return a row");
+  }
+  const node = toNode(row);
+  if (node.kind !== "paragraph") {
+    throw new Error("The paragraph write returned a section");
+  }
+  return node;
+}
+
+async function reviseProse(
+  { tx, user, at }: OutlineWrite,
+  node: StoredParagraph,
+  content: string,
+): Promise<StoredParagraph> {
+  const [row] = await tx
+    .update(outlineNodes)
+    .set({
+      content,
+      removal: null,
+      version: node.version + 1,
+      savedBy: user,
+      updatedAt: at,
+    })
+    .where(eq(outlineNodes.id, node.id))
+    .returning();
+  return storedParagraph(row);
+}
+
+async function insertProse(
+  { tx, user, at, address: { essayId } }: OutlineWrite,
+  siblings: readonly StoredNode[],
+  { parentId, before }: Destination,
+  parts: readonly string[],
+): Promise<StoredParagraph[]> {
+  if (parts.length === 0) {
+    return [];
+  }
+  const sibling = siblings.find(({ id }) => id === before);
+  const position = sibling?.position ?? nextPosition(siblings);
+  if (sibling !== undefined) {
+    let sameParent = isNull(outlineNodes.parentId);
+    if (parentId !== null) {
+      sameParent = eq(outlineNodes.parentId, parentId);
+    }
+    await tx
+      .update(outlineNodes)
+      .set({ position: sql`${outlineNodes.position} + ${parts.length}` })
+      .where(
+        and(
+          eq(outlineNodes.essayId, essayId),
+          sameParent,
+          gte(outlineNodes.position, position),
+        ),
+      );
+  }
+  const rows = await tx
+    .insert(outlineNodes)
+    .values(
+      parts.map((content, index): typeof outlineNodes.$inferInsert => ({
+        essayId,
+        parentId,
+        position: position + index,
+        kind: "paragraph",
+        content,
+        savedBy: user,
+        createdAt: at,
+        updatedAt: at,
+      })),
+    )
+    .returning();
+  return rows
+    .map(storedParagraph)
+    .sort((left, right) => left.position - right.position);
+}
+
+async function arrangeCitations(
+  { tx, address: { essayId } }: OutlineWrite,
+  paragraphs: readonly StoredParagraph[],
+  sources: ReadonlySet<string>,
+): Promise<{
+  readonly paragraphs: StoredParagraph[];
+  readonly citations: StoredCitation[];
+}> {
+  const ids = new Set(
+    paragraphs.flatMap(({ content }) =>
+      Array.from(content.matchAll(CITATION_MARKER), ([marker]) =>
+        marker.slice(1, -1).toLowerCase(),
+      ),
+    ),
+  );
+  if (ids.size === 0) {
+    return { paragraphs: [...paragraphs], citations: [] };
+  }
+  const snapshots = await tx
+    .select({ citation: essayCitations })
+    .from(essayCitations)
+    .innerJoin(outlineNodes, eq(outlineNodes.id, essayCitations.nodeId))
+    .where(
+      and(
+        eq(outlineNodes.essayId, essayId),
+        inArray(essayCitations.id, [...ids]),
+      ),
+    );
+  const byId = new Map(
+    snapshots.map(({ citation }) => [citation.id, citation]),
+  );
+  const used = new Set<string>();
+  const moved = new Map<string, NodeId>();
+  const copies: (typeof essayCitations.$inferSelect)[] = [];
+  const citations: StoredCitation[] = [];
+
+  const updated = paragraphs.map((node) => {
+    const content = node.content.replace(
+      CITATION_MARKER,
+      (marker: string): string => {
+        const citation = byId.get(marker.slice(1, -1).toLowerCase());
+        if (citation === undefined) {
+          return marker;
+        }
+        if (sources.has(citation.nodeId) && !used.has(citation.id)) {
+          used.add(citation.id);
+          if (citation.nodeId !== node.id) {
+            moved.set(citation.id, node.id);
+          }
+          citations.push({ ...citation, nodeId: node.id });
+          return marker;
+        }
+        // A stale draft can still carry a citation split into another paragraph
+        // by the winning save. Keep that paragraph's citation in place.
+        const id = crypto.randomUUID();
+        const copy = { ...citation, id, nodeId: node.id };
+        copies.push(copy);
+        citations.push(copy);
+        return `\uFFFC${id}\uFFFC`;
+      },
+    );
+    if (content === node.content) {
+      return node;
+    }
+    return { ...node, content };
+  });
+
+  await Promise.all([
+    ...Array.from(moved, ([id, nodeId]) =>
+      tx
+        .update(essayCitations)
+        .set({ nodeId })
+        .where(eq(essayCitations.id, id)),
+    ),
+    ...updated
+      .filter((node, index) => node !== paragraphs.at(index))
+      .map(({ id, content }) =>
+        tx.update(outlineNodes).set({ content }).where(eq(outlineNodes.id, id)),
+      ),
+  ]);
+  if (copies.length > 0) {
+    await tx.insert(essayCitations).values(copies);
+  }
+  return { paragraphs: updated, citations };
+}
+
+function editorPosition(
+  visible: readonly StoredNode[],
+  index: number,
+  current: ParagraphView | undefined,
+): ParagraphResult {
+  const previous = visible
+    .slice(0, index)
+    .findLast(({ kind }) => kind === "paragraph");
+  let nextIndex = index;
+  if (current !== undefined) {
+    nextIndex += 1;
+  }
+  const next = visible
+    .slice(nextIndex)
+    .find(({ kind }) => kind === "paragraph");
+  return { kind: "saved", current, previous: previous?.id, next: next?.id };
+}
+
+async function saveWithin(
+  write: OutlineWrite,
+  change: ParagraphWrite,
+  parts: readonly string[],
+): Promise<ParagraphResult> {
+  const { tx, user, address, at } = write;
+  if (!(await lockEssay(tx, user, address))) {
+    return { kind: "unavailable" };
+  }
+  const rows = (
+    await tx
+      .select()
+      .from(outlineNodes)
+      .where(eq(outlineNodes.essayId, address.essayId))
+      .orderBy(outlineNodes.position)
+  ).map(toNode);
+  const visible = activeOutline(rows);
+  const byId = new Map(visible.map((node) => [node.id, node]));
+  let existing: StoredParagraph | undefined;
+  let index: number;
+  let parentId: NodeId | null;
+  if (change.id === undefined) {
+    const place = insertion(visible, change.after);
+    if (place === undefined) {
+      return { kind: "unavailable" };
+    }
+    ({ parentId, index } = place);
+  } else {
+    const node = rows.find(({ id }) => id === change.id);
+    if (
+      node?.kind !== "paragraph" ||
+      (node.parentId !== null && !byId.has(node.parentId))
+    ) {
+      return { kind: "unavailable" };
+    }
+    ({ parentId } = node);
+    if (node.version !== change.version) {
+      return paragraphConflict(tx, node, sectionName(byId, parentId));
+    }
+    existing = node;
+    index = visible.findIndex(({ id }) => id === node.id);
+    if (index < 0) {
+      index = visible.length;
+    }
+  }
+
+  let first = existing;
+  let [text, ...rest] = parts;
+  let removed: StoredParagraph | undefined;
+  if (existing !== undefined && change.join === true) {
+    first = previousInSection(visible, existing);
+    if (first === undefined || existing.removal !== null) {
+      return { kind: "unavailable" };
+    }
+    const joined = PARAGRAPH_TEXT.safeParse(
+      [first.content, ...parts.slice(0, 1)].join(" "),
+    ).data;
+    if (joined === undefined) {
+      return { kind: "invalid" };
+    }
+    text = joined;
+    removed = existing;
+  } else if (parts.length === 0) {
+    removed = existing;
+  }
+
+  const changes: WordChange[] = [];
+  if (removed !== undefined && removed.removal === null) {
+    await tx
+      .update(outlineNodes)
+      .set({
+        removal: crypto.randomUUID(),
+        version: removed.version + 1,
+        savedBy: user,
+        updatedAt: at,
+      })
+      .where(eq(outlineNodes.id, removed.id));
+    changes.push({
+      nodeId: removed.id,
+      wordsBefore: wordCount(removed.content),
+      wordsAfter: 0,
+    });
+  }
+
+  if (text === undefined) {
+    await recordWords(write, "save", changes);
+    return editorPosition(
+      visible.filter(({ id }) => id !== removed?.id),
+      index,
+      undefined,
+    );
+  }
+
+  const siblings = outlineChildren(rows).get(parentId) ?? [];
+  let before: NodeId | undefined;
+  if (first !== undefined) {
+    before = siblings[siblings.indexOf(first) + 1]?.id;
+  } else if (change.id === undefined && change.after !== undefined) {
+    const anchor = siblings.findIndex(({ id }) => id === change.after);
+    before = siblings[anchor + 1]?.id;
+  }
+  let revised: StoredParagraph | undefined;
+  if (first === undefined) {
+    rest = [text, ...rest];
+  } else {
+    revised = await reviseProse(write, first, text);
+  }
+  const inserted = await insertProse(
+    write,
+    siblings,
+    { parentId, before },
+    rest,
+  );
+  const primary = revised ?? inserted.at(0);
+  if (primary === undefined) {
+    throw new Error("The saved paragraph was not found");
+  }
+  changes.push(
+    ...inserted
+      .filter(({ id }) => id !== primary.id)
+      .map((node) => ({
+        nodeId: node.id,
+        wordsBefore: 0,
+        wordsAfter: wordCount(node.content),
+      })),
+  );
+
+  const sources = new Set<string>([primary.id]);
+  if (removed !== undefined) {
+    sources.add(removed.id);
+  }
+  const saved = await arrangeCitations(
+    write,
+    [primary, ...inserted.filter(({ id }) => id !== primary.id)],
+    sources,
+  );
+  const current = saved.paragraphs.at(0) ?? primary;
+  let wordsBefore = 0;
+  if (first?.removal === null) {
+    wordsBefore = wordCount(first.content);
+  }
+  // A split or join is one save. Its rows share the receipt time, and the
+  // edited paragraph comes last so Write can resume there.
+  changes.push({
+    nodeId: current.id,
+    wordsBefore,
+    wordsAfter: wordCount(text),
+  });
+  await recordWords(write, "save", changes);
+
+  const peers = siblings.map((node) => {
+    if (node.id === current.id) {
+      return current;
+    }
+    return node;
+  });
+  const beforeIndex = peers.findIndex(({ id }) => id === before);
+  let insertIndex = peers.length;
+  if (beforeIndex >= 0) {
+    insertIndex = beforeIndex;
+  }
+  peers.splice(insertIndex, 0, ...inserted);
+  const ordered = new Map(
+    outlineChildren(
+      rows.filter(({ id, removal }) => id !== removed?.id && removal === null),
+    ),
+  );
+  ordered.set(
+    parentId,
+    peers.filter(({ removal, id }) => removal === null && id !== removed?.id),
+  );
+  const active = outlineBranch(ordered, null);
+  return editorPosition(
+    active,
+    active.findIndex(({ id }) => id === current.id),
+    paragraphView(
+      current,
+      sectionName(byId, parentId),
+      saved.citations.filter(({ nodeId }) => nodeId === current.id),
+    ),
+  );
+}
+
+async function saveParagraph(
+  user: UserId,
+  address: EssayAddress,
+  change: ParagraphWrite,
+  at = new Date(),
+): Promise<ParagraphResult> {
+  const parts = splitParagraphs(change.text);
+  if (parts === undefined) {
+    return { kind: "invalid" };
+  }
+  const result = await withAppErrors("saveParagraph", () =>
+    inTransaction((tx) => saveWithin({ tx, user, address, at }, change, parts)),
+  );
+  if (result.kind === "saved") {
+    expireReads({ quests: [address.questId] });
+  }
+  return result;
+}
+
 export type { EssayAddress, EssayOutline, OutlineResult };
-export { changeOutline, lockEssay, readEssayOutline, removeEssay };
+export {
+  changeOutline,
+  lockEssay,
+  readEssayOutline,
+  readParagraphEditor,
+  removeEssay,
+  saveParagraph,
+};

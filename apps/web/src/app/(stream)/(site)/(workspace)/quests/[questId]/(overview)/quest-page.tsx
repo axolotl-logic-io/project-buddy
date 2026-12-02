@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { User } from "@/accounts/users-store.ts";
 import { requireUser } from "@/auth/current-user.ts";
 import { EssayPage } from "@/components/essay/essay-page.tsx";
+import { ParagraphEditor } from "@/components/essay/paragraph-editor.tsx";
 import { ListPage } from "@/components/list-page.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
 import { PerformanceTranscript } from "@/components/performance-transcript.tsx";
@@ -20,8 +21,13 @@ import {
 import { Notice } from "@/components/ui/form-message.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
-import { readEssayOutline } from "@/essays/essay-store.ts";
+import {
+  type EssayAddress,
+  readEssayOutline,
+  readParagraphEditor,
+} from "@/essays/essay-store.ts";
 import { outlineSummary } from "@/essays/outline.ts";
+import { parseParagraphTarget } from "@/essays/paragraph.ts";
 import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
 import { ITEM_LIST_TYPE, LIST_ID, type ListId } from "@/lists/list.ts";
@@ -176,12 +182,56 @@ async function overviewOf({
   );
 }
 
+async function essayPage(
+  address: EssayAddress,
+  user: User["id"],
+  { quest, title }: { readonly quest: string; readonly title: string },
+  {
+    paragraph,
+    after,
+  }: {
+    readonly paragraph: string | readonly string[] | undefined;
+    readonly after: string | readonly string[] | undefined;
+  },
+): Promise<JSX.Element> {
+  const target = parseParagraphTarget(paragraph, after);
+  if (target !== undefined) {
+    const view = await readParagraphEditor(user, address, target);
+    if (view !== undefined) {
+      const key = view.current?.id ?? `new:${address.essayId}:${after ?? ""}`;
+      return (
+        <ParagraphEditor
+          key={key}
+          address={address}
+          title={title}
+          target={target}
+          view={view}
+        />
+      );
+    }
+  }
+  return (
+    <EssayPage
+      key={address.essayId}
+      address={address}
+      viewer={user}
+      quest={quest}
+      title={title}
+      back={sectionPath(address.questId)}
+      outline={await readEssayOutline(user, address.questId, address.essayId)}
+    />
+  );
+}
+
 async function QuestContent({
   params,
   searchParams,
 }: PageProps<"/quests/[questId]">): Promise<JSX.Element> {
-  const [{ questId }, { section, zotero: zoteroOutcome }, viewer] =
-    await Promise.all([params, searchParams, requireUser()]);
+  const [
+    { questId },
+    { section, zotero: zoteroOutcome, paragraph, after },
+    viewer,
+  ] = await Promise.all([params, searchParams, requireUser()]);
   const user = viewer.id;
   const quest = await getQuest(user, questId);
   // Render a missing quest within the stream. Throwing notFound() inside
@@ -227,16 +277,11 @@ async function QuestContent({
       />
     );
   } else if (list?.type === "essay") {
-    listPage = (
-      <EssayPage
-        key={list.id}
-        address={{ questId: quest.id, essayId: list.id }}
-        viewer={user}
-        quest={quest.name}
-        title={list.name}
-        back={sectionPath(quest.id)}
-        outline={await readEssayOutline(user, quest.id, list.id)}
-      />
+    listPage = await essayPage(
+      { questId: quest.id, essayId: list.id },
+      user,
+      { quest: quest.name, title: list.name },
+      { paragraph, after },
     );
   } else if (
     list !== undefined &&

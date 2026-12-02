@@ -1,0 +1,213 @@
+import { eq } from "drizzle-orm";
+import { expect, test } from "vitest";
+import { getDb } from "@/db/client.ts";
+import { essayCitations, essayWordChanges } from "@/db/tables/essays.ts";
+import {
+  readEssayOutline,
+  readParagraphEditor,
+  saveParagraph,
+} from "@/essays/essay-store.ts";
+import { outlineSummary } from "@/essays/outline.ts";
+import { saveList } from "@/lists/list-store.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { testData } from "../../support/test-database/data-test-kit.ts";
+import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+
+const INITIAL_WORDS = 3;
+const NEWER_WORDS = 4;
+const FINAL_WORDS = 6;
+const SPLIT_WORDS = 6;
+
+test("use_case_save_paragraph_conflict", async () => {
+  const [owner, member, outsider] = await Promise.all([
+    testUser(),
+    testUser(),
+    testUser(),
+  ]);
+  const quest = await testData(owner).quest();
+  await addMember(owner, quest.id, member);
+  const essay = await saveList(owner.id, quest.id, {
+    type: "essay",
+    name: "Floods and memory",
+  });
+  if (essay === undefined || essay === "invalid-text") {
+    throw new Error("Essay not created");
+  }
+  const address = { questId: quest.id, essayId: essay.id };
+
+  const created = await saveParagraph(owner.id, address, {
+    text: "The river rose.",
+  });
+  if (created.kind !== "saved" || created.current === undefined) {
+    throw new Error("Paragraph not created");
+  }
+  const { id, version } = created.current;
+  function read(): ReturnType<typeof readParagraphEditor> {
+    return readParagraphEditor(member.id, address, { id });
+  }
+  expect((await read())?.current).toMatchObject({
+    version,
+    text: "The river rose.",
+  });
+  expect(
+    await readParagraphEditor(outsider.id, address, { id }),
+  ).toBeUndefined();
+  expect(
+    await saveParagraph(outsider.id, address, {
+      id,
+      version,
+      text: "A stranger's changes.",
+    }),
+  ).toEqual({ kind: "unavailable" });
+  const at = new Date("2026-12-02T16:40:00Z");
+  expect(
+    await writeExpiresRead(read, async () => {
+      const first = await saveParagraph(
+        owner.id,
+        address,
+        { id, version, text: "The river rose overnight." },
+        at,
+      );
+      expect(first.kind).toBe("saved");
+    }),
+  ).toBe(true);
+
+  const second = await saveParagraph(member.id, address, {
+    id,
+    version,
+    text: "The water came past the levees.",
+  });
+  if (second.kind !== "conflict") {
+    throw new Error("The stale save was accepted");
+  }
+  expect(second.savedBy).toBe(owner.name ?? owner.email);
+  expect(second.savedAt).toEqual(at);
+  expect(second.latest?.text).toBe("The river rose overnight.");
+  expect((await read())?.current).toEqual(second.latest);
+
+  const overwrite = await saveParagraph(member.id, address, {
+    id,
+    version: second.version,
+    text: "The water came past the levees.",
+  });
+  expect(overwrite.kind).toBe("saved");
+  expect((await read())?.current?.text).toBe("The water came past the levees.");
+  const ledger = await getDb()
+    .select()
+    .from(essayWordChanges)
+    .where(eq(essayWordChanges.essayId, essay.id))
+    .orderBy(essayWordChanges.id);
+  expect(
+    ledger.map(({ wordsBefore, wordsAfter }) => [wordsBefore, wordsAfter]),
+  ).toEqual([
+    [0, INITIAL_WORDS],
+    [INITIAL_WORDS, NEWER_WORDS],
+    [NEWER_WORDS, FINAL_WORDS],
+  ]);
+  expect(
+    (await readEssayOutline(owner.id, quest.id, essay.id)).lastEdited,
+  ).toBe(id);
+  expect(
+    (await readEssayOutline(member.id, quest.id, essay.id)).lastEdited,
+  ).toBe(id);
+});
+
+test("splitting and joining move citation rows with their markers and keep the net word changes", async () => {
+  const owner = await testUser();
+  const quest = await testData(owner).quest();
+  const essay = await saveList(owner.id, quest.id, {
+    type: "essay",
+    name: "River records",
+  });
+  if (essay === undefined || essay === "invalid-text") {
+    throw new Error("Essay not created");
+  }
+  const address = { questId: quest.id, essayId: essay.id };
+  const citation = crypto.randomUUID();
+  const marker = `\uFFFC${citation}\uFFFC`;
+  const created = await saveParagraph(owner.id, address, {
+    text: `The rain stopped. Roads were flooded. ${marker}`,
+  });
+  if (created.kind !== "saved" || created.current === undefined) {
+    throw new Error("Paragraph not created");
+  }
+  const { id, version } = created.current;
+  await getDb()
+    .insert(essayCitations)
+    .values({
+      id: citation,
+      nodeId: id,
+      worksCited: { title: "Floods" },
+      defaultText: "Lee",
+    });
+
+  const split = await saveParagraph(owner.id, address, {
+    id,
+    version,
+    text: `The rain stopped.\n\nRoads were flooded. ${marker}`,
+  });
+  if (split.kind !== "saved" || split.next === undefined) {
+    throw new Error("Paragraph did not split");
+  }
+  expect(split.current?.id).toBe(id);
+  const lastEdited = await readEssayOutline(owner.id, quest.id, essay.id);
+  expect(lastEdited.lastEdited).toBe(id);
+  expect(outlineSummary(lastEdited.nodes).words).toBe(SPLIT_WORDS);
+  const view = await readParagraphEditor(owner.id, address, { id: split.next });
+  expect(view?.current?.citations).toEqual([{ id: citation, text: "Lee" }]);
+  expect(view?.current?.text).toBe(`Roads were flooded. ${marker}`);
+  if (view?.current === undefined) {
+    throw new Error("Split paragraph could not be opened");
+  }
+  const stale = await saveParagraph(owner.id, address, {
+    id,
+    version,
+    text: `The rain stopped. ${marker}`,
+  });
+  if (stale.kind !== "conflict") {
+    throw new Error("The split did not protect the stale draft");
+  }
+  const overwrite = await saveParagraph(owner.id, address, {
+    id,
+    version: stale.version,
+    text: `The rain stopped. ${marker}`,
+  });
+  if (overwrite.kind !== "saved" || overwrite.current === undefined) {
+    throw new Error("The stale draft could not be saved");
+  }
+  const copied = overwrite.current.citations.at(0);
+  if (copied === undefined) {
+    throw new Error("The overwritten draft lost its citation");
+  }
+  expect(copied.text).toBe("Lee");
+  expect(copied.id).not.toBe(citation);
+  expect(
+    (await readParagraphEditor(owner.id, address, { id: view.current.id }))
+      ?.current?.citations,
+  ).toEqual([{ id: citation, text: "Lee" }]);
+  const joined = await saveParagraph(owner.id, address, {
+    id: view.current.id,
+    version: view.current.version,
+    text: view.current.text,
+    join: true,
+  });
+  expect(joined).toMatchObject({
+    kind: "saved",
+    current: {
+      id,
+      text: `The rain stopped. \uFFFC${copied.id}\uFFFC Roads were flooded. ${marker}`,
+      citations: [copied, { id: citation, text: "Lee" }],
+    },
+  });
+  expect(
+    await readParagraphEditor(owner.id, address, { id: view.current.id }),
+  ).toBeUndefined();
+  const ledger = await getDb()
+    .select()
+    .from(essayWordChanges)
+    .where(eq(essayWordChanges.essayId, essay.id));
+  expect(
+    ledger.reduce((sum, row) => sum + row.wordsAfter - row.wordsBefore, 0),
+  ).toBe(SPLIT_WORDS);
+});

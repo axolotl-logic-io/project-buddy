@@ -5,13 +5,15 @@
 import { vi } from "vitest";
 
 const refresh = vi.fn<() => void>();
+const push = vi.fn<(href: string) => void>();
 const replace = vi.fn<(href: string) => void>();
 
 function useRouter(): {
   refresh: () => void;
+  push: (href: string) => void;
   replace: (href: string) => void;
 } {
-  return { refresh, replace };
+  return { refresh, push, replace };
 }
 
 const usePathname = vi.fn<() => string>(() => "/");

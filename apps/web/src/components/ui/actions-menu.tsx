@@ -1,5 +1,7 @@
 "use client";
 
+import type { Route } from "next";
+import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
 import type { JSX, ReactNode, Ref } from "react";
 import { Button } from "@/components/ui/button.tsx";
@@ -90,4 +92,23 @@ function MenuAction({
   );
 }
 
-export { ActionsMenu, MenuAction, MenuHeading };
+function MenuLink({
+  children,
+  icon,
+  href,
+}: {
+  readonly children: ReactNode;
+  readonly icon: Parameters<typeof Icon>[0]["name"];
+  readonly href: Route;
+}): JSX.Element {
+  return (
+    <DropdownMenu.Item asChild={true} className="editable-menu-item">
+      <Link href={href}>
+        <Icon name={icon} />
+        {children}
+      </Link>
+    </DropdownMenu.Item>
+  );
+}
+
+export { ActionsMenu, MenuAction, MenuHeading, MenuLink };

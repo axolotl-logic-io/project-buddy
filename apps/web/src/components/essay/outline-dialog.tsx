@@ -3,11 +3,7 @@
 import { type JSX, type SubmitEvent, useCallback } from "react";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import {
-  SelectField,
-  TextAreaField,
-  TextField,
-} from "@/components/ui/field.tsx";
+import { SelectField, TextField } from "@/components/ui/field.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import {
   NODE_ID,
@@ -16,7 +12,6 @@ import {
   type OutlineNode,
   outlineBranch,
   outlineChildren,
-  PARAGRAPH_MAX,
 } from "@/essays/outline.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 
@@ -53,12 +48,6 @@ function OutlineDialog({
         submit({ kind: "move", id: mode.node.id, to: { parentId } });
       } else if (kind === "section") {
         submit({ kind: "add", after: mode.after, node: { kind, name } });
-      } else if (kind === "paragraph") {
-        submit({
-          kind: "add",
-          after: mode.after,
-          node: { kind, content: String(form.get("content") ?? "") },
-        });
       }
     },
     [kind, mode, submit],
@@ -73,9 +62,7 @@ function OutlineDialog({
   );
   let title: string = COPY.addSection;
   let initialName: string | undefined;
-  if (kind === "paragraph") {
-    title = COPY.addParagraph;
-  } else if (kind === "rename") {
+  if (kind === "rename") {
     title = COPY.rename;
     if (mode.node.kind === "section") {
       initialName = mode.node.name;
@@ -110,15 +97,6 @@ function OutlineDialog({
       onCloseAutoFocus={restoreFocus}
     >
       <form className="essay-dialog" onSubmit={onSubmit}>
-        {kind === "paragraph" && (
-          <TextAreaField
-            label={COPY.paragraphText}
-            name="content"
-            rows={6}
-            required={true}
-            maxLength={PARAGRAPH_MAX}
-          />
-        )}
         {(kind === "section" || kind === "rename") && (
           <TextField
             label={COPY.sectionName}

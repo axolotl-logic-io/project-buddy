@@ -8,7 +8,7 @@ import {
 
 type OutlineDialogMode =
   | {
-      readonly kind: "section" | "paragraph";
+      readonly kind: "section";
       readonly after: NodeId | undefined;
     }
   | { readonly kind: "rename" | "move"; readonly node: OutlineNode };

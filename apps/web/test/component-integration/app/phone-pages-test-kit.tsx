@@ -34,7 +34,7 @@ import CreditsPage from "@/app/(stream)/(site)/credits/page.tsx";
 import SignInLinkPage from "@/app/(stream)/(site)/login/link/page.tsx";
 import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
 import SignUpPage from "@/app/(stream)/(site)/signup/page.tsx";
-import { readEssayOutline } from "@/essays/essay-store.ts";
+import { readEssayOutline, readParagraphEditor } from "@/essays/essay-store.ts";
 import { NODE_ID } from "@/essays/outline.ts";
 import { readComingUp } from "@/lists/date-store.ts";
 import { LIST_ID } from "@/lists/list.ts";
@@ -213,6 +213,7 @@ const questsPage = workspacePage(
 function questPageFor(
   section = "overview",
   setup = noData,
+  paragraph?: string,
 ): () => Promise<JSX.Element> {
   return workspacePage(
     () => {
@@ -230,7 +231,7 @@ function questPageFor(
         {
           await QuestContent({
             params: QUEST_PARAMS,
-            searchParams: Promise.resolve({ section }),
+            searchParams: Promise.resolve({ section, paragraph }),
           })
         }
       </QuestLayout>
@@ -247,6 +248,8 @@ const ESSAY: List = {
   position: 0,
   version: 0,
 };
+
+const PARAGRAPH = NODE_ID.parse(crypto.randomUUID());
 
 const PHONE_PAGES: readonly PhonePage[] = [
   {
@@ -376,6 +379,31 @@ const PHONE_PAGES: readonly PhonePage[] = [
         lastEdited: undefined,
       });
     }),
+  },
+  {
+    name: "an essay's paragraph editor",
+    path: QUEST_PATH,
+    render: questPageFor(
+      ESSAY.id,
+      () => {
+        vi.mocked(readLists).mockResolvedValue([ESSAY]);
+        const current = {
+          id: PARAGRAPH,
+          section: LONG_QUEST_NAME,
+          text: LONG_QUEST_NAME,
+          version: 0,
+          citations: [],
+        };
+        vi.mocked(readParagraphEditor).mockResolvedValue({
+          paragraphs: [current],
+          current,
+          index: 0,
+          section: current.section,
+          canJoin: false,
+        });
+      },
+      PARAGRAPH,
+    ),
   },
   {
     name: "a quest with its panel open",
