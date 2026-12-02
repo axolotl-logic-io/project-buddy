@@ -3,8 +3,8 @@ import { releasePullRequestRun } from "../../../../../../scripts/ops/deploy.ts";
 
 test("waits for the release pull request's own run on the integration head", () => {
   const sha = "integration-tip";
-  const read = vi.fn(
-    (_command: string, _args: readonly string[]): string => "48\t1201",
+  const read = vi.fn<NonNullable<Parameters<typeof releasePullRequestRun>[2]>>(
+    () => "48\t1201",
   );
 
   expect(releasePullRequestRun("49", sha, read)).toBeUndefined();

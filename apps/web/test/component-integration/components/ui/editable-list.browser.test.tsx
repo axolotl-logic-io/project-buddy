@@ -64,10 +64,12 @@ test("a second click-away save waits for the first and leaves focus outside", {
   const saveFirst = vi
     .fn<(text: string) => Promise<boolean>>()
     .mockReturnValue(firstSave.promise);
-  const saveSecond = vi.fn((text: string): Promise<boolean> => {
-    waitingForSecond.resolve(text);
-    return Promise.resolve(true);
-  });
+  const saveSecond = vi.fn<(text: string) => Promise<boolean>>(
+    (text: string): Promise<boolean> => {
+      waitingForSecond.resolve(text);
+      return Promise.resolve(true);
+    },
+  );
   await render(
     <EditableListScope>
       <EditableList label="Ideas">

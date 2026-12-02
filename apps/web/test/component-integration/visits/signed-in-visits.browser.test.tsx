@@ -21,7 +21,7 @@ function newAccount(): UserId {
   return USER_ID.parse(crypto.randomUUID());
 }
 
-vi.mock("next/navigation", () => ({
+vi.mock(import("next/navigation"), () => ({
   usePathname: vi.fn<() => string>(() => "/profile"),
 }));
 
