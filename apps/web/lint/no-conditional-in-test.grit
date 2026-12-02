@@ -3,9 +3,7 @@ language js(typescript, jsx)
 
 pattern testName() {
   $name where {
-    $name <: within JsModule(items=some JsImport(import_clause=contains JsNamedImportSpecifier(
-      name=r"^(?:test|it)$", local_name=$name
-    )))
+    $name <: within JsModule(items=some JsImport(import_clause=contains JsNamedImportSpecifier(name=r"^(?:test|it)$", local_name=$name)))
   }
 }
 
@@ -15,7 +13,10 @@ pattern testModifier() {
 
 pattern testCallee() {
   or {
-    JsIdentifierExpression(name=or { r"^(?:test|it)$", testName() }),
+    JsIdentifierExpression(name=or {
+      r"^(?:test|it)$",
+      testName()
+    }),
     JsStaticMemberExpression(object=testCallee(), member=testModifier()),
     JsComputedMemberExpression(object=testCallee(), member=testModifier()),
     JsCallExpression(callee=testCallee()),

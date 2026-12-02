@@ -20,22 +20,28 @@ pattern memberNamed($name) {
 }
 
 pattern unknownMember() {
-  or { JsSpread(), memberNamed(name=JsComputedMemberName()) }
+  or {
+    JsSpread(),
+    memberNamed(name=JsComputedMemberName())
+  }
 }
 
 pattern timeoutOverride() {
-  and { memberNamed(name=timeoutKey()), not sharedTimeout() }
+  and { memberNamed(name=timeoutKey()),
+  not sharedTimeout() }
 }
 
 pattern sharedExpect() {
-  JsPropertyObjectMember(name=expectKey(), value=JsObjectExpression(members=and {
-    some sharedTimeout(),
-    not some or { timeoutOverride(), unknownMember() }
-  }))
+  JsPropertyObjectMember(name=expectKey(), value=JsObjectExpression(members=and { some sharedTimeout(),
+  not some or {
+    timeoutOverride(),
+    unknownMember()
+  } }))
 }
 
 pattern expectOverride() {
-  and { memberNamed(name=expectKey()), not sharedExpect() }
+  and { memberNamed(name=expectKey()),
+  not sharedExpect() }
 }
 
 // A project inherits the config's budget for each of these properties it omits.
@@ -48,31 +54,28 @@ pattern project() {
   })
 }
 
-pattern projectList() {
-  JsArrayExpression(elements=not some not project())
-}
+pattern projectList() { JsArrayExpression(elements=not some not project()) }
 
 pattern validProjects() {
   JsPropertyObjectMember(name=projectsKey(), value=projectList())
 }
 
 pattern budgetedConfig() {
-  JsObjectExpression(members=and {
-    some sharedTimeout(),
-    some sharedExpect(),
-    not some or {
-      timeoutOverride(),
-      expectOverride(),
-      unknownMember(),
-      and { memberNamed(name=projectsKey()), not validProjects() }
-    }
-  })
+  JsObjectExpression(members=and { some sharedTimeout(),
+  some sharedExpect(),
+  not some or {
+    timeoutOverride(),
+    expectOverride(),
+    unknownMember(),
+    and { memberNamed(name=projectsKey()),
+    not validProjects() }
+  } })
 }
 
 pattern localConfig($name) {
-  within JsModule(items=some JsVariableStatement(declaration=JsVariableDeclaration(
-    declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=inlineConfig()))
-  ) as $declaration where { $declaration <: r"(?s)^const[[:space:]].*$" }))
+  within JsModule(items=some JsVariableStatement(declaration= JsVariableDeclaration(declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=inlineConfig()))) as $declaration where {
+    $declaration <: r"(?s)^const[[:space:]].*$"
+  }))
 }
 
 pattern inlineConfig() {
@@ -80,7 +83,9 @@ pattern inlineConfig() {
     budgetedConfig(),
     JsParenthesizedExpression(expression=inlineConfig()),
     TsSatisfiesExpression(expression=inlineConfig()),
-    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[inlineConfig()]))
+    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[
+      inlineConfig()
+    ]))
   }
 }
 
@@ -89,8 +94,12 @@ pattern configExpression() {
     inlineConfig(),
     JsParenthesizedExpression(expression=configExpression()),
     TsSatisfiesExpression(expression=configExpression()),
-    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[configExpression()])),
-    JsIdentifierExpression(name=$name) as $ref where { $ref <: localConfig(name=$name) }
+    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[
+      configExpression()
+    ])),
+    JsIdentifierExpression(name=$name) as $ref where {
+      $ref <: localConfig(name=$name)
+    }
   }
 }
 

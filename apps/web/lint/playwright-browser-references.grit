@@ -72,15 +72,16 @@ pattern capturedReference($callback) {
 }
 
 pattern inlineCallback() {
-  or { JsArrowFunctionExpression(), JsFunctionExpression() }
+  or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression()
+  }
 }
 
 pattern namedCallback($name, $callback) {
   or {
     JsFunctionDeclaration(id=$name) as $callback,
-    JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(
-      id=$name, initializer=JsInitializerClause(expression=inlineCallback() as $callback)
-    )))
+    JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=inlineCallback() as $callback))))
   }
 }
 
@@ -102,9 +103,7 @@ pattern directCallbackReference($callback) {
 }
 
 pattern callbackAlias($name, $target) {
-  JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(
-    id=$name, initializer=JsInitializerClause(expression=JsIdentifierExpression() as $target)
-  )))
+  JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=JsIdentifierExpression() as $target))))
 }
 
 pattern callbackValue($callback) {

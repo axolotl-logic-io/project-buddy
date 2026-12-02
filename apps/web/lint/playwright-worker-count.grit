@@ -3,19 +3,14 @@ language js(typescript, jsx)
 
 pattern cpuCalculation() {
   `Math.max(1, Math.floor(availableParallelism() / CPUS_PER_WORKER))` as $calculation where {
-    $calculation <: within JsModule(items=some JsImport(
-      import_clause=JsImportNamedClause(
-        named_specifiers=contains JsShorthandNamedImportSpecifier(local_name=`availableParallelism`),
-        source=r"^['\x22]node:os['\x22]$"
-      )
-    ))
+    $calculation <: within JsModule(items=some JsImport(import_clause=JsImportNamedClause(named_specifiers=contains JsShorthandNamedImportSpecifier(local_name=`availableParallelism`), source=r"^['\x22]node:os['\x22]$")))
   }
 }
 
 pattern calculatedBinding($name) {
-  within JsModule(items=some JsVariableStatement(declaration=JsVariableDeclaration(
-    declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=cpuCalculation()))
-  ) as $declaration where { $declaration <: r"(?s)^const[[:space:]].*$" }))
+  within JsModule(items=some JsVariableStatement(declaration= JsVariableDeclaration(declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=cpuCalculation()))) as $declaration where {
+    $declaration <: r"(?s)^const[[:space:]].*$"
+  }))
 }
 
 pattern workerKey() { r"^['\x22]?workers['\x22]?$" }
@@ -24,36 +19,39 @@ pattern availableWorkers() {
   or {
     JsPropertyObjectMember(name=workerKey(), value=or {
       cpuCalculation(),
-      JsIdentifierExpression(name=$name) as $ref where { $ref <: calculatedBinding(name=$name) }
+      JsIdentifierExpression(name=$name) as $ref where {
+        $ref <: calculatedBinding(name=$name)
+      }
     }),
-    JsShorthandPropertyObjectMember(name=`workers`) as $site where { $site <: calculatedBinding(name=`workers`) }
+    JsShorthandPropertyObjectMember(name=`workers`) as $site where {
+      $site <: calculatedBinding(name=`workers`)
+    }
   }
 }
 
 pattern sizedConfig() {
-  JsObjectExpression(members=and {
-    some availableWorkers(),
-    not some or {
-      JsSpread(),
-      JsPropertyObjectMember(name=JsComputedMemberName()),
-      JsGetterObjectMember(name=JsComputedMemberName()),
-      JsSetterObjectMember(name=JsComputedMemberName()),
-      JsMethodObjectMember(name=JsComputedMemberName()),
-      and { or {
-        JsPropertyObjectMember(name=workerKey()),
-        JsShorthandPropertyObjectMember(name=workerKey()),
-        JsGetterObjectMember(name=workerKey()),
-        JsSetterObjectMember(name=workerKey()),
-        JsMethodObjectMember(name=workerKey())
-      }, not availableWorkers() }
-    }
-  })
+  JsObjectExpression(members=and { some availableWorkers(),
+  not some or {
+    JsSpread(),
+    JsPropertyObjectMember(name=JsComputedMemberName()),
+    JsGetterObjectMember(name=JsComputedMemberName()),
+    JsSetterObjectMember(name=JsComputedMemberName()),
+    JsMethodObjectMember(name=JsComputedMemberName()),
+    and { or {
+      JsPropertyObjectMember(name=workerKey()),
+      JsShorthandPropertyObjectMember(name=workerKey()),
+      JsGetterObjectMember(name=workerKey()),
+      JsSetterObjectMember(name=workerKey()),
+      JsMethodObjectMember(name=workerKey())
+    },
+    not availableWorkers() }
+  } })
 }
 
 pattern localConfig($name) {
-  within JsModule(items=some JsVariableStatement(declaration=JsVariableDeclaration(
-    declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=inlineConfig()))
-  ) as $declaration where { $declaration <: r"(?s)^const[[:space:]].*$" }))
+  within JsModule(items=some JsVariableStatement(declaration= JsVariableDeclaration(declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=inlineConfig()))) as $declaration where {
+    $declaration <: r"(?s)^const[[:space:]].*$"
+  }))
 }
 
 pattern inlineConfig() {
@@ -61,7 +59,9 @@ pattern inlineConfig() {
     sizedConfig(),
     JsParenthesizedExpression(expression=inlineConfig()),
     TsSatisfiesExpression(expression=inlineConfig()),
-    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[inlineConfig()]))
+    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[
+      inlineConfig()
+    ]))
   }
 }
 
@@ -70,8 +70,12 @@ pattern configExpression() {
     inlineConfig(),
     JsParenthesizedExpression(expression=configExpression()),
     TsSatisfiesExpression(expression=configExpression()),
-    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[configExpression()])),
-    JsIdentifierExpression(name=$name) as $ref where { $ref <: localConfig(name=$name) }
+    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[
+      configExpression()
+    ])),
+    JsIdentifierExpression(name=$name) as $ref where {
+      $ref <: localConfig(name=$name)
+    }
   }
 }
 

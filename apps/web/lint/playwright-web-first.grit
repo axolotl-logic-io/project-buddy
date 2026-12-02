@@ -13,7 +13,8 @@ pattern playwrightFile() {
 pattern playwrightType($localName) {
   within JsModule(items=some JsImport(import_clause=contains or {
     JsNamedImportSpecifier(name=r"^(?:Locator|Page|Frame|FrameLocator|ElementHandle)$", local_name=$localName),
-    JsShorthandNamedImportSpecifier(local_name=and { $localName, r"^(?:Locator|Page|Frame|FrameLocator|ElementHandle)$" })
+    JsShorthandNamedImportSpecifier(local_name=and { $localName,
+    r"^(?:Locator|Page|Frame|FrameLocator|ElementHandle)$" })
   }))
 }
 
@@ -80,7 +81,10 @@ readAccess(method=$method) as $site where {
     },
     r"^['\x22]?inputValue['\x22]?$" where { $assertion = "toHaveValue" },
     r"^['\x22]?getAttribute['\x22]?$" where {
-      $site <: or { playwrightFile(), typedRead(method=$method) },
+      $site <: or {
+        playwrightFile(),
+        typedRead(method=$method)
+      },
       $assertion = "toHaveAttribute"
     },
     r"^['\x22]?isChecked['\x22]?$" where { $assertion = "toBeChecked" },

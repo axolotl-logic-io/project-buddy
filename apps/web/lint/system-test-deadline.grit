@@ -11,9 +11,7 @@ pattern timeoutOption() {
 
 // Look in the option reference's enclosing scopes, including file scope.
 pattern optionBinding($name) {
-  JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(
-    id=$name, initializer=JsInitializerClause(expression=timeoutOptions())
-  )))
+  JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=timeoutOptions()))))
 }
 
 pattern timeoutOptions() {
