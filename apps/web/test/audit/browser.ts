@@ -1,6 +1,5 @@
 import { createHash, X509Certificate } from "node:crypto";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, devices, type Page } from "@playwright/test";
 import type {
@@ -12,6 +11,7 @@ import { z } from "zod";
 import { playwrightCertificatePath } from "../../scripts/test-env/suite-environment.ts";
 import { watchPageProblems } from "../support/page-problems.ts";
 import { testClientHeaders } from "../support/playwright/fixtures.ts";
+import { scratchDirectory } from "../support/scratch-directory.ts";
 import type { Profile } from "./options.ts";
 
 interface AuditBrowser {
@@ -36,7 +36,7 @@ async function withAuditBrowser(
     type: "spki",
   });
   const pin = createHash("sha256").update(publicKey).digest("base64");
-  const directory = await mkdtemp(join(tmpdir(), "project-buddy-chromium-"));
+  const directory = scratchDirectory("project-buddy-chromium");
   try {
     let device = devices["Desktop Chrome"];
     if (profile === "phone") {

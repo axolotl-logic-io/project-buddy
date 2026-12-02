@@ -1,14 +1,11 @@
 import { once } from "node:events";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../../../support/scratch-directory.ts";
 import {
   type SubprocessOptions,
   type SubprocessResult,
@@ -38,9 +35,9 @@ function shellOptions(): SubprocessOptions {
 }
 
 beforeEach(async () => {
-  checkout = mkdtempSync(join(tmpdir(), "buddy-system-server-"));
+  checkout = scratchDirectory("buddy-system-server");
   const bin = join(checkout, "bin");
-  mkdirSync(bin);
+  ensureScratchDirectory(bin);
   await subprocess.run("git", ["init", "--quiet"], shellOptions());
   await subprocess.run(
     "git",

@@ -21,6 +21,7 @@ out/
 .vercel/
 
 # test output
+/.test-scratch/
 coverage/
 test-results/
 playwright-report/

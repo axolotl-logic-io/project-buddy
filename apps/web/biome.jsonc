@@ -7,6 +7,14 @@
   // Biome 2.5 matches plugin globs against the full file path.
   "plugins": [
     {
+      "path": "./lint/test-scratch-directory.grit",
+      "includes": [
+        "**/apps/web/test/**",
+        "**/apps/web/**/*.{test,spec}.{js,jsx,ts,tsx,cjs,mjs,cts,mts}",
+        "!**/apps/web/test/support/scratch-directory.ts"
+      ]
+    },
+    {
       "path": "./lint/unique-test-locators.grit",
       "includes": [
         "**/apps/web/test/**/*.spec.{ts,tsx}",
@@ -81,6 +89,12 @@
     "includes": ["**", "!AGENTS.md", "!drizzle/meta", "!design"]
   },
   "overrides": [
+    {
+      "includes": ["test/support/scratch-directory.ts"],
+      "linter": {
+        "rules": { "correctness": { "noNodejsModules": "off" } }
+      }
+    },
     // The subprocess runner owns process creation, output and cleanup.
     {
       "includes": ["test/support/subprocess-test-kit.mts"],

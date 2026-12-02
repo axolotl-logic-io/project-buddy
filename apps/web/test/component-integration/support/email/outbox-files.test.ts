@@ -1,7 +1,6 @@
 // Waiting on a real outbox folder for the entries the site's email transport
 // writes into it (src/email/outbox.ts).
-import { appendFile, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { appendFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ENTRIES_LOG, writeWithheldToOutbox } from "@/email/outbox.ts";
@@ -12,6 +11,7 @@ import {
   outboxEntriesTo,
   waitForOutbox,
 } from "../../../support/email/outbox-files.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.ts";
 
 const ADDRESS = "waiting@example.test";
 // Shorter than the test's own timeout, so a wait that never ends fails with
@@ -20,8 +20,8 @@ const DEADLINE_MS = 2000;
 
 let directory = "";
 
-beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), "outbox-"));
+beforeEach(() => {
+  directory = scratchDirectory("outbox");
 });
 
 afterEach(async () => {

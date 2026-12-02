@@ -1,8 +1,8 @@
-import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { copyFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
+import { scratchDirectory } from "../../support/scratch-directory.ts";
 import { subprocesses } from "../../support/subprocess-test-kit.mts";
 
 const BIOME = fileURLToPath(
@@ -17,7 +17,7 @@ test("route loading lint accepts a subtree boundary and rejects one around the r
   signal,
   task,
 }) => {
-  const fixture = await mkdtemp(join(tmpdir(), "route-loading-"));
+  const fixture = scratchDirectory("route-loading");
   try {
     await Promise.all([
       copyFile(RULE, join(fixture, "route-loading.grit")),

@@ -1,8 +1,11 @@
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { expect, test } from "vitest";
 import { z } from "zod";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../support/scratch-directory.ts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
 import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
 
@@ -98,7 +101,7 @@ const LOCATOR_EXAMPLES: readonly (readonly [string, string?])[] = [
 test("stable verbs lint redirects raw reads and guards the part kits", async ({
   signal,
 }) => {
-  const fixture = mkdtempSync(join(tmpdir(), "playwright-lint-"));
+  const fixture = scratchDirectory("playwright-lint");
   try {
     const app = join(fixture, "apps/web");
     for (const file of CONFIG_FILES) {
@@ -172,7 +175,7 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
       ],
     };
     for (const [file, examples] of Object.entries(samples)) {
-      mkdirSync(join(app, dirname(file)), { recursive: true });
+      ensureScratchDirectory(join(app, dirname(file)));
       writeFileSync(
         join(app, file),
         examples.map(([source]) => source).join("\n"),

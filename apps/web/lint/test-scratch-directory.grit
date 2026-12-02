@@ -1,0 +1,22 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern directoryMethod() {
+  r"^['\x22]?(?:mkdtemp|mkdtempSync|mkdir|mkdirSync)['\x22]?$"
+}
+
+or {
+  JsNamedImportSpecifier(name=directoryMethod()),
+  JsShorthandNamedImportSpecifier() as $name where {
+    $name <: directoryMethod()
+  },
+  JsCallExpression(callee=directoryMethod()),
+  JsStaticMemberExpression(member=directoryMethod()),
+  JsComputedMemberExpression(member=directoryMethod()),
+  JsObjectBindingPatternProperty(member=directoryMethod()),
+  JsObjectBindingPatternShorthandProperty() as $binding where {
+    $binding <: directoryMethod()
+  }
+} as $site where {
+  register_diagnostic(span=$site, message="Use scratchDirectory or ensureScratchDirectory from test/support/scratch-directory.ts.")
+}

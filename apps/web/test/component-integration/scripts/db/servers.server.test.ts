@@ -3,9 +3,8 @@
 // own, so the shared development and test servers are never touched.
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
 import { afterEach, beforeEach, describe, expect, it as test } from "vitest";
@@ -14,6 +13,7 @@ import {
   serverProblem,
   startServer,
 } from "../../../../scripts/db/servers.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.ts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 import { SERVER_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
 
@@ -114,7 +114,7 @@ async function containerIds(project: string): Promise<string> {
 }
 
 beforeEach(async () => {
-  folder = mkdtempSync(join(tmpdir(), "buddy-servers-"));
+  folder = scratchDirectory("buddy-servers");
   projects = [];
   const port = await sparePort();
   server = throwawayServer(["sleep", "infinity"], port);

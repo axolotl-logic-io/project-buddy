@@ -1,12 +1,11 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { request } from "node:https";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { createSystemTestCertificate } from "../../../../scripts/test-env/system-test-certificate.mts";
 import { startSystemTestServer } from "../../../../scripts/test-env/system-test-server.mts";
 import { testRequestHeaders } from "../../../../scripts/test-env/test-http.mts";
 import { HTTP_STATUS } from "../../../../src/http-status.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.ts";
 import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
 
 const PUBLIC_FILE = "/icons/favicon.svg";
@@ -16,7 +15,7 @@ let origin: string;
 let ca: Buffer;
 
 beforeAll(async () => {
-  const directory = await mkdtemp(join(tmpdir(), "buddy-system-tls-"));
+  const directory = scratchDirectory("buddy-system-tls");
   try {
     const certificate = createSystemTestCertificate(directory);
     ca = certificate.cert;

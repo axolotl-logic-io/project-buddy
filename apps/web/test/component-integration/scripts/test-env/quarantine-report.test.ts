@@ -1,14 +1,14 @@
 // The test reporters log the quarantine mode and each quarantined test's
 // result and issue, and add them to the GitHub Actions job summary
 // (reportQuarantine in scripts/test-env/quarantine.mts).
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { reportQuarantine } from "../../../../scripts/test-env/quarantine.mts";
 
 import { writeQuarantinedFiles } from "../../../../scripts/test-env/quarantined-files.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.ts";
 
 const FLAKY = "test/component/flaky.test.ts";
 
@@ -50,7 +50,7 @@ function report(
 }
 
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), "buddy-quarantine-report-"));
+  directory = scratchDirectory("buddy-quarantine-report");
   summary = join(directory, "summary.md");
   output = join(directory, "output");
   vi.stubEnv("GITHUB_OUTPUT", output);
