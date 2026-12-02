@@ -402,7 +402,7 @@ async function fightFacts(
       fledBy = closer ?? undefined;
     }
     const questId = parseQuestId(record.questId ?? "");
-    const fight = {
+    const fight: StoreFight = {
       id,
       monster,
       startedAt: record.startedAt,
