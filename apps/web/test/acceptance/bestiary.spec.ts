@@ -118,7 +118,7 @@ test.describe("use_case_bestiary", () => {
       await seedThesisHits(setup, previousHits);
       await openThesis(page, account, setup);
       await click(checkOff(page));
-      await questPanel.open(page);
+      await questPanel.open(page, { docked: true });
       await expect(
         page.getByRole(...named("button", FIGHTS_COPY.choose)),
       ).toBeVisible();
@@ -147,7 +147,7 @@ test.describe("use_case_bestiary", () => {
       await seedThesisHits(setup, previousHits);
       await openThesis(page, otherAccount, setup);
       await click(checkOff(page));
-      await questPanel.open(page);
+      await questPanel.open(page, { docked: true });
       await expect(
         page.getByRole(...named("button", FIGHTS_COPY.choose)),
       ).toBeVisible();
