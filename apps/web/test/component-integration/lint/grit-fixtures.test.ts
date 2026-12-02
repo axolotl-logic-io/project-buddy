@@ -9,6 +9,27 @@ lintFixtures({
     "test/component-integration/lint/samples.test.ts": [
       ['const binary = "../../node_modules/.bin/biome";', MESSAGE],
       ['const args = ["lint", "--only=plugin"];', MESSAGE],
+      [
+        `await subprocesses().run("biome", ["lint", "--only", "plugin"]);`,
+        MESSAGE,
+      ],
+      [
+        `await subprocesses().run(join("node_modules", ".bin", "biome"), ["lint"]);`,
+        MESSAGE,
+      ],
+      [
+        `const binary = path.resolve(root, "node_modules/.bin", "biome"); await subprocesses().run(binary, ["lint"]);`,
+        MESSAGE,
+      ],
+      [`await subprocesses().run("biome", ["lint", "--only", "suspicious"]);`],
+      [
+        `const only = "--only"; const category = "plugin"; const options = ["lint", only, category]; await subprocesses().run("biome", options);`,
+        MESSAGE,
+      ],
+      [
+        `const bin = ".bin"; const tool = "biome"; await subprocesses().run(join(root, bin, tool), ["lint"]);`,
+        MESSAGE,
+      ],
       ['import { lintFixtures } from "./lint-fixtures.ts";'],
     ],
     "test/component-integration/lint/lint-fixtures.ts": [

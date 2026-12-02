@@ -1,18 +1,95 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
-or {
+pattern suiteCallee() {
+  or {
+    r"^(?:describe|suite|test[.]describe)(?:[.][a-zA-Z]+)*$",
+    JsCallExpression(callee=suiteCallee()),
+    JsTemplateExpression(tag=suiteCallee())
+  }
+}
+
+pattern sharedCallback($callback) {
   JsCallExpression(callee=or {
-    `createTimerClock`,
-    `renderSetup`,
-    `renderTimer`,
-    `createTestSession`,
-    `createReadCacheRecords`,
-    `vi.spyOn`
-  }),
-  `vi.useFakeTimers($...)`
-} as $fixture where {
-  not $fixture <: within JsFunctionBody(),
-  not $fixture <: within JsArrowFunctionExpression(),
+    suiteCallee(),
+    `beforeAll`,
+    `test.beforeAll`
+  }, arguments=JsCallArguments(args=some $callback))
+}
+
+pattern namedSharedCallback($name) {
+  or {
+    JsFunctionDeclaration(id=$name),
+    JsArrowFunctionExpression() as $callback where {
+      $callback <: within JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$callback))
+    },
+    JsFunctionExpression() as $callback where {
+      $callback <: within JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$callback))
+    }
+  } as $function where {
+    $function <: within JsModule(items=contains sharedCallback(callback=$name))
+  }
+}
+
+pattern suiteCallback() {
+  or {
+    namedSharedCallback(name=$_),
+    or {
+      JsArrowFunctionExpression(),
+      JsFunctionExpression()
+    } as $callback where {
+      $callback <: within sharedCallback(callback=$callback)
+    }
+  }
+}
+
+pattern immediateCallback() {
+  or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression()
+  } as $callback where {
+    $callback <: within JsCallExpression(callee=$callee),
+    $callee <: contains $callback until not or {
+      $callback,
+      JsParenthesizedExpression(),
+      JsStaticMemberExpression(member=or {
+        `call`,
+        `apply`
+      })
+    }
+  }
+}
+
+pattern deferredFunction() {
+  or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression(),
+    JsFunctionDeclaration(),
+    JsMethodObjectMember(),
+    JsMethodClassMember()
+  } as $function where {
+    $function <: not or {
+      suiteCallback(),
+      immediateCallback()
+    }
+  }
+}
+
+JsCallExpression(callee=or {
+  `createTimerClock`,
+  `renderSetup`,
+  `renderTimer`,
+  `createTestSession`,
+  `createReadCacheRecords`,
+  `vi.spyOn`,
+  `vi.useFakeTimers`,
+  JsComputedMemberExpression(object=`vi`, member=r"^['\x22\x60](?:spyOn|useFakeTimers)['\x22\x60]$")
+}) as $fixture where {
+  or {
+    // An IIFE inherits its caller's scope. A suite callback has shared state
+    // even when its registration itself lives inside a function.
+    $fixture <: not within deferredFunction(),
+    $fixture <: within suiteCallback() until deferredFunction()
+  },
   register_diagnostic(span=$fixture, message="Create mutable fakes inside a test or its per-test helper, such as renderTimer or renderSetup, so each test starts fresh.")
 }
