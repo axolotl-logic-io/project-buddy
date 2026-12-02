@@ -225,7 +225,11 @@ describe("use_case_invite_to_quest", () => {
       true,
     );
     expect((await listQuestPeople(owner.id, first.id))?.members).toStrictEqual([
-      { id: named.id, displayName: "Pat Pending", joinedAt: matching.any(Date) },
+      {
+        id: named.id,
+        displayName: "Pat Pending",
+        joinedAt: matching.any(Date),
+      },
     ]);
   });
 
@@ -534,9 +538,11 @@ describe("use_case_accept_pending_quest", () => {
     await expect(
       writeExpiresRead(
         () => listPendingQuests(user.id),
-        async () => { await expect(
+        async () => {
+          await expect(
             answerInvitationAction({ questId: first.id, accept: true }),
-          ).resolves.toStrictEqual({ kind: "failed" }); },
+          ).resolves.toStrictEqual({ kind: "failed" });
+        },
       ),
     ).resolves.toBe(true);
     await expect(listPendingQuests(user.id)).resolves.toStrictEqual([]);

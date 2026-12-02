@@ -15,8 +15,8 @@ async function boxAfterGrowth(box: HTMLElement): Promise<number> {
     box.animate(
       [{ width: "40px" }, { width: `${GROWN_WIDTH_PX.toString(10)}px` }],
       {
-      duration: 100,
-      fill: "forwards",
+        duration: 100,
+        fill: "forwards",
       },
     ),
   );

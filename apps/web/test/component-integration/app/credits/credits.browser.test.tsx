@@ -155,9 +155,10 @@ describe("use_case_see_icon_credit", () => {
       CREDITS_COPY.soundPacks.map(({ href }) => href),
     );
 
-    const soundCredit =
-      page.getByRole("paragraph").filter({ has: soundLicense }).element()
-        .textContent;
+    const soundCredit = page
+      .getByRole("paragraph")
+      .filter({ has: soundLicense })
+      .element().textContent;
     const uncredited = CREDITS_COPY.soundPacks.filter(
       ({ title, author }) => !soundCredit.includes(`${title} by ${author}`),
     );
