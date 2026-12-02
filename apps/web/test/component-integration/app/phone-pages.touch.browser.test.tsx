@@ -45,52 +45,82 @@ import { inSiteFrame } from "./site-frame-test-kit.tsx";
 import { siteHeaderAt } from "./site-header-test-kit.tsx";
 
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../experience/experience-store-test-kit.ts"),
 );
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../auth/current-user-test-kit.ts"),
 );
 
 // The stores the pages read, whose answers each PHONE_PAGES entry sets.
-vi.mock("@/quests/store.ts", () => ({
+vi.mock(import("@/quests/store.ts"), () => ({
   getQuest: vi.fn<typeof getQuest>(),
   listQuests: vi.fn<typeof listQuests>(),
 }));
 
-vi.mock("@/accounts/sign-in-links.ts", () => ({
+vi.mock(import("@/accounts/sign-in-links.ts"), () => ({
   readSignInLinkUser: vi.fn<typeof readSignInLinkUser>(),
 }));
 
-vi.mock("@/accounts/sign-up-links.ts", () => ({ readSignUpEmail: vi.fn() }));
+vi.mock(import("@/accounts/sign-up-links.ts"), () => ({
+  readSignUpEmail:
+    vi.fn<typeof import("@/accounts/sign-up-links.ts").readSignUpEmail>(),
+}));
 
 // A sign-in link's page waits for the request; ChatView refreshes the page
 // through the App Router.
-vi.mock("next/server", () => ({
+vi.mock(import("next/server"), () => ({
   connection: (): Promise<void> => Promise.resolve(),
 }));
-vi.mock("next/navigation", () => import("../components/router-test-kit.ts"));
+vi.mock(
+  import("next/navigation"),
+  () => import("../components/router-test-kit.ts"),
+);
 
 // The pages' forms post to Server Actions, which these tests never run.
-vi.mock("@/app/(stream)/(site)/login/actions.ts", () => ({
-  requestSignInLinkAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/login/actions.ts"), () => ({
+  requestSignInLinkAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/login/actions.ts").requestSignInLinkAction
+    >(),
 }));
-vi.mock("@/app/(stream)/(site)/login/link/actions.ts", () => ({
-  continueSignInAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/login/link/actions.ts"), () => ({
+  continueSignInAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/login/link/actions.ts").continueSignInAction
+    >(),
 }));
-vi.mock("@/app/(stream)/(site)/(workspace)/quests/actions.ts", () => ({
-  startQuestAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/(workspace)/quests/actions.ts"), () => ({
+  startQuestAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/(workspace)/quests/actions.ts").startQuestAction
+    >(),
 }));
-vi.mock("@/app/(stream)/(site)/(workspace)/profile/actions.ts", () => ({
-  setNameAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/(workspace)/profile/actions.ts"), () => ({
+  setNameAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/(workspace)/profile/actions.ts").setNameAction
+    >(),
 }));
-vi.mock("@/app/(stream)/(site)/(workspace)/settings/actions.ts", () => ({
-  setTimeZoneAction: vi.fn(),
-  signOutAction: vi.fn(),
-  signOutEverywhereAction: vi.fn(),
-}));
+vi.mock(
+  import("@/app/(stream)/(site)/(workspace)/settings/actions.ts"),
+  () => ({
+    setTimeZoneAction:
+      vi.fn<
+        typeof import("@/app/(stream)/(site)/(workspace)/settings/actions.ts").setTimeZoneAction
+      >(),
+    signOutAction:
+      vi.fn<
+        typeof import("@/app/(stream)/(site)/(workspace)/settings/actions.ts").signOutAction
+      >(),
+    signOutEverywhereAction:
+      vi.fn<
+        typeof import("@/app/(stream)/(site)/(workspace)/settings/actions.ts").signOutEverywhereAction
+      >(),
+  }),
+);
 
 // A touch screen's pointer, which the browser-touch quest's pages have.
 const COARSE_POINTER = "(pointer: coarse)";
@@ -280,6 +310,6 @@ describe("use_case_use_on_phone", () => {
 });
 
 vi.mock(
-  "@/visits/signed-in-days-store.ts",
+  import("@/visits/signed-in-days-store.ts"),
   () => import("../visits/signed-in-days-store-test-kit.ts"),
 );

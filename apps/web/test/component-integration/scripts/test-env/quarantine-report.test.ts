@@ -12,7 +12,7 @@ import { scratchDirectory } from "../../../support/scratch-directory.mts";
 
 const FLAKY = "test/component/flaky.test.ts";
 
-vi.mock("../../../quarantine.mts", () => ({
+vi.mock(import("../../../quarantine.mts"), () => ({
   QUARANTINED_TESTS: [
     {
       file: "test/component/flaky.test.ts",

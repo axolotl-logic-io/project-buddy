@@ -28,7 +28,7 @@ import {
 } from "../performances/performance-test-kit.tsx";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST_ID = questIdFixture();
 const VIEWER = userIdFixture();

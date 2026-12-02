@@ -18,21 +18,27 @@ import { applyTheme } from "../../themes/theme-test-kit.ts";
 import { inSiteFrame } from "../site-frame-test-kit.tsx";
 
 // The signed-in header records visible visits and refreshes through the router.
-vi.mock("next/navigation", () => import("../../components/router-test-kit.ts"));
+vi.mock(
+  import("next/navigation"),
+  () => import("../../components/router-test-kit.ts"),
+);
 
 // The header reads the experience total for feedback after saves.
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../../experience/experience-store-test-kit.ts"),
 );
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../auth/current-user-test-kit.ts"),
 );
 // The rendered controls do not submit Server Actions in this case.
-vi.mock("@/app/(stream)/(site)/login/actions.ts", () => ({
-  requestSignInLinkAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/login/actions.ts"), () => ({
+  requestSignInLinkAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/login/actions.ts").requestSignInLinkAction
+    >(),
 }));
 
 // Pages whose site panel offers Credits: public pages for a visitor, and a

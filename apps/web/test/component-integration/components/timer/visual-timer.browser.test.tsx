@@ -7,6 +7,7 @@ import InvalidTimerPage from "@/app/(stream)/(site)/(workspace)/timer/[...invali
 import TimerPage from "@/app/(stream)/(site)/(workspace)/timer/[work]/[break]/[start]/page.tsx";
 import { TimerDisplay } from "@/components/timer/timer-display.tsx";
 import { TimerSetup } from "@/components/timer/timer-setup.tsx";
+import { USER_ID } from "@/ids.ts";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import { parseTimerSchedule, type TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
@@ -30,18 +31,19 @@ import {
 } from "../../../support/timer/timer-test-kit.tsx";
 
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../support/timer/timer-router.ts"),
 );
-vi.mock("@/auth/current-user.ts", () => ({
-  requireUser: vi.fn(() =>
+vi.mock(import("@/auth/current-user.ts"), () => ({
+  requireUser: vi.fn<typeof import("@/auth/current-user.ts").requireUser>(() =>
     Promise.resolve({
-      id: "00000000-0000-4000-8000-000000000001",
+      id: USER_ID.parse("00000000-0000-4000-8000-000000000001"),
       email: "timer@example.test",
       role: "user",
       sessionEpoch: 0,
       name: "Wren",
       accountState: "signed_up",
+      timeZone: "UTC",
     }),
   ),
 }));

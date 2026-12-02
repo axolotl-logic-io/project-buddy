@@ -328,11 +328,11 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
     await expect.element(page.getByText("Box Hill scene.")).toBeVisible();
 
     await Promise.all(
-      ["i", "ii", "iii"].map((numeral) =>
-        expect
+      ["i", "ii", "iii"].map(async (numeral) => {
+        await expect
           .element(page.getByText(Notes.key(numeral), { exact: true }))
-          .toBeInTheDocument(),
-      ),
+          .toBeInTheDocument();
+      }),
     );
 
     await expect.element(page.getByText("Autumn")).toBeVisible();

@@ -16,7 +16,7 @@ import { named } from "../../../support/stable/named.ts";
 const actions = vi.hoisted(() => ({
   continueSignInAction: vi.fn<typeof continueSignInAction>(),
 }));
-vi.mock("@/app/(stream)/(site)/login/link/actions.ts", () => actions);
+vi.mock(import("@/app/(stream)/(site)/login/link/actions.ts"), () => actions);
 
 const TIME_ZONES = timeZoneChoices();
 

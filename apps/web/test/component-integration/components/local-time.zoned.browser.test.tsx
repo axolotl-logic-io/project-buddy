@@ -214,6 +214,6 @@ test("hydrating a time keeps about its reserved width, in the body face", {
 });
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../auth/current-user-test-kit.ts"),
 );

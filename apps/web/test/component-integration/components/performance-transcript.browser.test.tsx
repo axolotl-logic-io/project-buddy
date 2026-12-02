@@ -38,7 +38,7 @@ import { applyTheme } from "../themes/theme-test-kit.ts";
 import { measureTargets, smallTargets } from "../touch-targets-test-kit.ts";
 import { loadCodeHighlighting } from "./code-highlighting-test-kit.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST_ID = questIdFixture();
 const VIEWER = userIdFixture();
