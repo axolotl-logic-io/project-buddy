@@ -245,7 +245,9 @@ describe("use_case_daily_streaks", () => {
       boxOfNow(text).bottom,
     );
     // A one-off task has no streak.
-    expect(row(WATER).element().textContent).not.toContain("streak");
+    expect(row(WATER).element()).not.toMatchTextContent("streak", {
+      normalizeWhitespace: false,
+    });
 
     // Checked off, the current day counts.
     await screen.rerender(
@@ -287,6 +289,8 @@ describe("use_case_daily_streaks", () => {
         row(STRETCH).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
       )
       .toBeVisible();
-    expect(row(STRETCH).element().textContent).not.toContain("streak");
+    expect(row(STRETCH).element()).not.toMatchTextContent("streak", {
+      normalizeWhitespace: false,
+    });
   });
 });

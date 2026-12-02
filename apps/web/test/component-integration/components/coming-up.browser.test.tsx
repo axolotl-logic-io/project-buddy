@@ -142,8 +142,8 @@ describe("use_case_home_dates", () => {
       .toMatchTextContent(DATES_COPY.countdown({ kind: "today" }));
     const today = row(ADVISOR).element();
     const later = row(ABSTRACT).element();
-    expect(today.getAttribute("data-today")).toBe("true");
-    expect(later.getAttribute("data-today")).toBe("false");
+    expect(today).toHaveAttribute("data-today", "true");
+    expect(later).toHaveAttribute("data-today", "false");
     expect(getComputedStyle(today).backgroundColor).not.toBe(
       getComputedStyle(later).backgroundColor,
     );
