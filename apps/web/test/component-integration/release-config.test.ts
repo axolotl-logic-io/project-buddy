@@ -52,7 +52,7 @@ function minutes(mapping: YamlMapping): number {
 }
 
 describe("release configuration", () => {
-  test("Vercel never deploys any branch from Git", () => {
+  test("blocks Git from deploying any branch to Vercel", () => {
     expect(vercelJson.git.deploymentEnabled).toBe(false);
   });
 

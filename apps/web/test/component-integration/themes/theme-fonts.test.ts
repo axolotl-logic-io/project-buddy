@@ -2,7 +2,7 @@
 // next/font needs each font's options as literals, so this reads
 // theme-fonts.ts as text.
 
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { THEME_IDS } from "@/themes/themes.ts";
 import { themeReads } from "../../support/themes/theme-stylesheets.ts";
 
@@ -52,42 +52,48 @@ const FONTS = [...FONTS_SOURCE.matchAll(FONT_OPTIONS)].map(
   }),
 );
 
-test("no font preloads through next/font", () => {
-  expect(FONTS.length).toBeGreaterThan(0);
-  expect(FONTS.filter(({ typeface }) => typeface === "")).toStrictEqual([]);
-  expect(FONTS.filter(({ preloads }) => preloads)).toStrictEqual([]);
-});
+describe("theme fonts", () => {
+  test("no font preloads through next/font", () => {
+    expect(FONTS.length).toBeGreaterThan(0);
+    expect(FONTS.filter(({ typeface }) => typeface === "")).toStrictEqual([]);
+    expect(FONTS.filter(({ preloads }) => preloads)).toStrictEqual([]);
+  });
 
-test("every theme typeface has a font definition", () => {
-  expect.hasAssertions();
+  test("every theme typeface has a font definition", () => {
+    expect.hasAssertions();
 
-  const defined = new Set(FONTS.map(({ typeface }) => typeface));
-  for (const id of THEME_IDS) {
-    const used = [...themeReads(id)].filter((name) => TYPEFACE.test(name));
+    const defined = new Set(FONTS.map(({ typeface }) => typeface));
+    for (const id of THEME_IDS) {
+      const used = [...themeReads(id)].filter((name) => TYPEFACE.test(name));
 
-    expect(used.filter((typeface) => !defined.has(typeface))).toStrictEqual([]);
-  }
-});
+      expect(used.filter((typeface) => !defined.has(typeface))).toStrictEqual(
+        [],
+      );
+    }
+  });
 
-test("every font is self-hosted with its licence beside it", () => {
-  // next/font/local only: no font is fetched from Google Fonts at build time.
-  expect(
-    [...FONTS_SOURCE.matchAll(FONT_MODULE)].map(
-      ({ groups: { module = "" } = {} }) => module,
-    ),
-  ).toStrictEqual(["next/font/local"]);
+  test("every font is self-hosted with its licence beside it", () => {
+    // next/font/local only: no font is fetched from Google Fonts at build time.
+    expect(
+      [...FONTS_SOURCE.matchAll(FONT_MODULE)].map(
+        ({ groups: { module = "" } = {} }) => module,
+      ),
+    ).toStrictEqual(["next/font/local"]);
 
-  const paths = [...FONTS_SOURCE.matchAll(FONT_SRC)].map(
-    ({ groups: { path = "" } = {} }) => path,
-  );
+    const paths = [...FONTS_SOURCE.matchAll(FONT_SRC)].map(
+      ({ groups: { path = "" } = {} }) => path,
+    );
 
-  expect(paths.length).toBeGreaterThan(0);
-  expect(paths).toHaveLength(FONTS.length);
-  expect(paths.filter((path) => !FONT_FILES.has(path))).toStrictEqual([]);
+    expect(paths.length).toBeGreaterThan(0);
+    expect(paths).toHaveLength(FONTS.length);
+    expect(paths.filter((path) => !FONT_FILES.has(path))).toStrictEqual([]);
 
-  const directories = paths.map((path) => path.slice(0, path.lastIndexOf("/")));
+    const directories = paths.map((path) =>
+      path.slice(0, path.lastIndexOf("/")),
+    );
 
-  expect(
-    directories.filter((directory) => !LICENCE_FOLDERS.has(directory)),
-  ).toStrictEqual([]);
+    expect(
+      directories.filter((directory) => !LICENCE_FOLDERS.has(directory)),
+    ).toStrictEqual([]);
+  });
 });

@@ -84,35 +84,37 @@ describe("circles", () => {
   );
 });
 
-test("events line up by the experience they earned, ties in their usual order", () => {
-  const standings = eventsByExperience({
-    adding: 6,
-    "checking-off": 2,
-    "completing-quests": 1,
-    slaying: 0,
+describe("experience", () => {
+  test("events line up by the experience they earned, ties in their usual order", () => {
+    const standings = eventsByExperience({
+      adding: 6,
+      "checking-off": 2,
+      "completing-quests": 1,
+      slaying: 0,
+    });
+
+    expect(standings).toStrictEqual([
+      { event: "completing-quests", counts: 1, experience: 9 },
+      { event: "adding", counts: 6, experience: 6 },
+      { event: "checking-off", counts: 2, experience: 6 },
+      { event: "slaying", counts: 0, experience: 0 },
+    ]);
   });
 
-  expect(standings).toStrictEqual([
-    { event: "completing-quests", counts: 1, experience: 9 },
-    { event: "adding", counts: 6, experience: 6 },
-    { event: "checking-off", counts: 2, experience: 6 },
-    { event: "slaying", counts: 0, experience: 0 },
-  ]);
-});
+  test("events weigh into experience: a completed task three, a completed quest nine", () => {
+    const experience = experienceOf({
+      adding: 4,
+      "checking-off": 1,
+      "completing-quests": 1,
+      slaying: 0,
+    });
 
-test("events weigh into experience: a completed task three, a completed quest nine", () => {
-  const experience = experienceOf({
-    adding: 4,
-    "checking-off": 1,
-    "completing-quests": 1,
-    slaying: 0,
-  });
-
-  expect(experience).toMatchObject({
-    experience: 16,
-    circle: 3,
-    title: "Initiate",
-    circleStart: 15,
-    nextCircleStart: 30,
+    expect(experience).toMatchObject({
+      experience: 16,
+      circle: 3,
+      title: "Initiate",
+      circleStart: 15,
+      nextCircleStart: 30,
+    });
   });
 });

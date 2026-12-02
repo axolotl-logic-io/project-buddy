@@ -75,117 +75,126 @@ function row({
   );
 }
 
-beforeEach(async () => {
-  applyTheme("parchment");
-  await setViewport(PHONE_VIEWPORT);
-});
-
-describe("use_case_home_dates", () => {
-  test("Coming up shows each date in day order with its leaf, its countdown and its quest, which links to the quest", {
-    tags: ["product-outcome"],
-  }, async () => {
-    await render(<ComingUp dates={DATES} />);
-
-    await expect
-      .element(page.getByRole(...named("heading", DATES_COPY.home.heading)))
-      .toBeVisible();
-    await expect
-      .poll(() =>
-        timeline
-          .getByRole("listitem")
-          .elements()
-          .map((each) => each.textContent),
-      )
-      .toStrictEqual(DATES.map(({ text }) => expect.stringContaining(text)));
-
-    await expect
-      .element(row(ABSTRACT))
-      .toMatchTextContent("in 3 days · Thesis");
-    await expect.element(row(BIRTHDAY)).toMatchTextContent("in 12 days · Life");
-    await expect.element(row(GRANT)).toMatchTextContent("in 7 weeks · Thesis");
-
-    const leaf = row(ABSTRACT).getByRole(
-      ...named("img", "Thursday 3 December 2026"),
-    );
-
-    await expect.element(leaf).toHaveTextContent("Dec3");
-    await expect
-      .element(row(BIRTHDAY).getByRole(...named("link", LIFE.name)))
-      .toHaveAttribute("href", `/quests/${LIFE.id}`);
-    await expect
-      .element(row(GRANT).getByRole(...named("link", THESIS.name)))
-      .toHaveAttribute("href", `/quests/${THESIS.id}`);
+describe("Coming up", () => {
+  beforeEach(async () => {
+    applyTheme("parchment");
+    await setViewport(PHONE_VIEWPORT);
   });
 
-  test("screen readers hear each date's full day before how far off it is", {
-    tags: ["discoverability"],
-  }, async () => {
-    await render(<ComingUp dates={DATES} />);
-    const name = "Thursday 3 December 2026";
+  describe("use_case_home_dates", () => {
+    test("shows dates in day order on Coming up, with a leaf, countdown and quest link for each date", {
+      tags: ["product-outcome"],
+    }, async () => {
+      await render(<ComingUp dates={DATES} />);
 
-    await expect
-      .element(row(ABSTRACT))
-      .toHaveAccessibleName(
-        DATES_COPY.home.row(ABSTRACT.text, name, THESIS.name),
+      await expect
+        .element(page.getByRole(...named("heading", DATES_COPY.home.heading)))
+        .toBeVisible();
+      await expect
+        .poll(() =>
+          timeline
+            .getByRole("listitem")
+            .elements()
+            .map((each) => each.textContent),
+        )
+        .toStrictEqual(DATES.map(({ text }) => expect.stringContaining(text)));
+
+      await expect
+        .element(row(ABSTRACT))
+        .toMatchTextContent("in 3 days · Thesis");
+      await expect
+        .element(row(BIRTHDAY))
+        .toMatchTextContent("in 12 days · Life");
+      await expect
+        .element(row(GRANT))
+        .toMatchTextContent("in 7 weeks · Thesis");
+
+      const leaf = row(ABSTRACT).getByRole(
+        ...named("img", "Thursday 3 December 2026"),
       );
 
-    const leaf = row(ABSTRACT).getByRole(...named("img", name));
-    const countdown = row(ABSTRACT).getByText("in 3 days ·", { exact: true });
+      await expect.element(leaf).toHaveTextContent("Dec3");
+      await expect
+        .element(row(BIRTHDAY).getByRole(...named("link", LIFE.name)))
+        .toHaveAttribute("href", `/quests/${LIFE.id}`);
+      await expect
+        .element(row(GRANT).getByRole(...named("link", THESIS.name)))
+        .toHaveAttribute("href", `/quests/${THESIS.id}`);
+    });
 
-    await expect.element(leaf).toBeVisible();
-    await expect.element(countdown).toBeVisible();
-    expect(leaf.element().compareDocumentPosition(countdown.element())).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-  });
+    test("screen readers hear each date's full day before how far off it is", {
+      tags: ["discoverability"],
+    }, async () => {
+      await render(<ComingUp dates={DATES} />);
+      const name = "Thursday 3 December 2026";
 
-  test("a date on today is washed and its text bold; later dates aren't", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    await render(<ComingUp dates={DATES} />);
+      await expect
+        .element(row(ABSTRACT))
+        .toHaveAccessibleName(
+          DATES_COPY.home.row(ABSTRACT.text, name, THESIS.name),
+        );
 
-    await expect
-      .element(row(ADVISOR))
-      .toMatchTextContent(DATES_COPY.countdown({ kind: "today" }));
+      const leaf = row(ABSTRACT).getByRole(...named("img", name));
+      const countdown = row(ABSTRACT).getByText("in 3 days ·", { exact: true });
 
-    const today = row(ADVISOR).element();
-    const later = row(ABSTRACT).element();
+      await expect.element(leaf).toBeVisible();
+      await expect.element(countdown).toBeVisible();
+      expect(leaf.element().compareDocumentPosition(countdown.element())).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
 
-    expect(today).toHaveAttribute("data-today", "true");
-    expect(later).toHaveAttribute("data-today", "false");
-    expect(getComputedStyle(today).backgroundColor).not.toBe(
-      getComputedStyle(later).backgroundColor,
-    );
+    test("a date on today is washed and its text bold; later dates aren't", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await render(<ComingUp dates={DATES} />);
 
-    function weight(date: ComingDate): number {
-      const text = row(date).getByText(date.text, { exact: true }).element();
-      return Number(getComputedStyle(text).fontWeight);
-    }
+      await expect
+        .element(row(ADVISOR))
+        .toMatchTextContent(DATES_COPY.countdown({ kind: "today" }));
 
-    expect(weight(ADVISOR)).toBeGreaterThanOrEqual(BOLD);
-    expect(weight(ABSTRACT)).toBeLessThan(BOLD);
-  });
+      const today = row(ADVISOR).element();
+      const later = row(ABSTRACT).element();
 
-  test("with nothing coming up, it says how to make a Dates list", {
-    tags: ["discoverability"],
-  }, async () => {
-    await render(<ComingUp dates={[]} />);
+      expect(today).toHaveAttribute("data-today", "true");
+      expect(later).toHaveAttribute("data-today", "false");
+      expect(getComputedStyle(today).backgroundColor).not.toBe(
+        getComputedStyle(later).backgroundColor,
+      );
 
-    await expect.element(page.getByText(DATES_COPY.home.empty)).toBeVisible();
-    await expect.element(timeline).not.toBeInTheDocument();
-  });
+      function weight(date: ComingDate): number {
+        const text = row(date).getByText(date.text, { exact: true }).element();
+        return Number(getComputedStyle(text).fontWeight);
+      }
 
-  test("at 320 px a long text and quest name wrap, with nothing to scroll sideways", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    await setViewport(NARROWEST_VIEWPORT);
-    const long = "Unbroken".repeat(LONG_NAME_REPEATS);
-    const longDate = coming(long, "2027-03-02", { id: THESIS.id, name: long });
-    await render(<ComingUp dates={[...DATES, longDate]} />);
+      expect(weight(ADVISOR)).toBeGreaterThanOrEqual(BOLD);
+      expect(weight(ABSTRACT)).toBeLessThan(BOLD);
+    });
 
-    await expect.element(row(longDate)).toBeVisible();
-    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
-      NARROWEST_VIEWPORT.width,
-    );
+    test("with nothing coming up, it says how to make a Dates list", {
+      tags: ["discoverability"],
+    }, async () => {
+      await render(<ComingUp dates={[]} />);
+
+      await expect.element(page.getByText(DATES_COPY.home.empty)).toBeVisible();
+      await expect.element(timeline).not.toBeInTheDocument();
+    });
+
+    test("at 320 px a long text and quest name wrap, with nothing to scroll sideways", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await setViewport(NARROWEST_VIEWPORT);
+      const long = "Unbroken".repeat(LONG_NAME_REPEATS);
+      const longDate = coming(long, "2027-03-02", {
+        id: THESIS.id,
+        name: long,
+      });
+      await render(<ComingUp dates={[...DATES, longDate]} />);
+
+      await expect.element(row(longDate)).toBeVisible();
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+        NARROWEST_VIEWPORT.width,
+      );
+    });
   });
 });

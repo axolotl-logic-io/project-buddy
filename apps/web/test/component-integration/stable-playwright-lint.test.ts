@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
   checkLintFixture,
   type LintExample,
@@ -345,8 +345,10 @@ const fixtures: readonly LintFixture[] = [
   },
 ];
 
-test.for(fixtures)("$name", async (fixture, { signal, task }) => {
-  await expect(
-    checkLintFixture(fixture, { signal, task }),
-  ).resolves.toStrictEqual([]);
+describe("stable interaction lint rules", () => {
+  test.for(fixtures)("$name", async (fixture, { signal, task }) => {
+    await expect(
+      checkLintFixture(fixture, { signal, task }),
+    ).resolves.toStrictEqual([]);
+  });
 });

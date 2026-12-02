@@ -129,15 +129,11 @@ export default defineConfig(
       "vitest/prefer-describe-function-title": "off",
       // Extended test fixtures already import test from their kit. Importing the
       // Vitest base test would drop their fixtures.
-      // See https://github.com/vitest-dev/eslint-plugin-vitest/issues/864.
+      // TODO: Enable this rule once the pinned version includes the import-binding fix.
+      // https://github.com/vitest-dev/eslint-plugin-vitest/pull/977
       "vitest/prefer-importing-vitest-globals": "off",
-      // docs/GLOSSARY.md preserves names such as Life, Quick Add, and Zotero
-      // Collection list. The rule rejects titles starting with those names.
-      "vitest/prefer-lowercase-title": "off",
-      // The browser and server lanes use top-level hooks in their setup files.
-      // A describe there would scope the hooks away from the files under test.
-      // See docs/project-practices-tests.md#mock-setup.
-      "vitest/require-top-level-describe": "off",
+      // Suite titles name their subject and can begin with a glossary name.
+      "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }],
       // Callbacks may never run and loops may have no rows. Use a runtime
       // assertion-presence check there. The typed promise checks, awaited
       // browser assertions, useExpect, and no-conditional-in-test cover direct
@@ -149,6 +145,16 @@ export default defineConfig(
           onlyFunctionsWithExpectInLoop: true,
         },
       ],
+    },
+  },
+  {
+    files: [
+      "apps/web/vitest.browser-setup.ts",
+      "apps/web/vitest.server-setup.ts",
+    ],
+    rules: {
+      // These Vitest setup files register hooks for every test file in their lane.
+      "vitest/require-top-level-describe": "off",
     },
   },
   {

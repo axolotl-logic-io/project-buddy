@@ -6,7 +6,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { suiteEnvironment } from "../../../scripts/test-env/suite-environment.ts";
 import { HTTP_STATUS } from "../../../src/http-status.ts";
 import { scratchDirectory } from "../../support/scratch-directory.mts";
@@ -101,42 +101,44 @@ async function withDevelopmentServer(
   }
 }
 
-test.for(["localhost", "127.0.0.1"])(
-  "the development server on %s serves public files and complete pages without a file change",
-  { timeout: TEST_TIMEOUT_MS },
-  async (hostname, { signal, task }) => {
-    await withDevelopmentServer(
-      hostname,
-      signal,
-      task,
-      async (origin): Promise<void> => {
-        const response = await fetch(`${origin}${PUBLIC_FILE}`, {
-          signal,
-        });
+describe("dev server", () => {
+  test.for(["localhost", "127.0.0.1"])(
+    "the development server on %s serves public files and complete pages without a file change",
+    { timeout: TEST_TIMEOUT_MS },
+    async (hostname, { signal, task }) => {
+      await withDevelopmentServer(
+        hostname,
+        signal,
+        task,
+        async (origin): Promise<void> => {
+          const response = await fetch(`${origin}${PUBLIC_FILE}`, {
+            signal,
+          });
 
-        expect(response.ok).toBe(true);
+          expect(response.ok).toBe(true);
 
-        const direct = await fetch(`${origin}/document/login`, {
-          headers: { cookie: "pb-complete-page=true" },
-          redirect: "manual",
-          signal,
-        });
+          const direct = await fetch(`${origin}/document/login`, {
+            headers: { cookie: "pb-complete-page=true" },
+            redirect: "manual",
+            signal,
+          });
 
-        expect(direct.status).toBe(HTTP_STATUS.notFound);
+          expect(direct.status).toBe(HTTP_STATUS.notFound);
 
-        const login = await fetch(`${origin}/login`, {
-          headers: { cookie: "pb-complete-page=true; theme=parchment.dark" },
-          redirect: "manual",
-          signal,
-        });
+          const login = await fetch(`${origin}/login`, {
+            headers: { cookie: "pb-complete-page=true; theme=parchment.dark" },
+            redirect: "manual",
+            signal,
+          });
 
-        expect(login.status).toBe(HTTP_STATUS.ok);
+          expect(login.status).toBe(HTTP_STATUS.ok);
 
-        const html = await login.text();
+          const html = await login.text();
 
-        expect(html).toMatch(DARK_DOCUMENT);
-        expect(html).toContain(">Email me a link</button>");
-      },
-    );
-  },
-);
+          expect(html).toMatch(DARK_DOCUMENT);
+          expect(html).toContain(">Email me a link</button>");
+        },
+      );
+    },
+  );
+});

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { checkLintFixture, type LintExample } from "./lint-fixtures.ts";
 
 const MESSAGE =
@@ -53,22 +53,24 @@ test.beforeEach(() => {
 });
 `;
 
-test("conditional test lint rejects branching in test callbacks and permits it in helpers", async ({
-  signal,
-  task,
-}) => {
-  await expect(
-    checkLintFixture(
-      {
-        rules: ["no-conditional-in-test"],
-        samples: {
-          "test/failing.test.ts": FAILING.map(
-            (source): LintExample => [source, MESSAGE],
-          ),
-          "test/passing.test.ts": [[PASSING]],
+describe("no conditional in test", () => {
+  test("conditional test lint rejects branching in test callbacks and permits it in helpers", async ({
+    signal,
+    task,
+  }) => {
+    await expect(
+      checkLintFixture(
+        {
+          rules: ["no-conditional-in-test"],
+          samples: {
+            "test/failing.test.ts": FAILING.map(
+              (source): LintExample => [source, MESSAGE],
+            ),
+            "test/passing.test.ts": [[PASSING]],
+          },
         },
-      },
-      { signal, task },
-    ),
-  ).resolves.toStrictEqual([]);
+        { signal, task },
+      ),
+    ).resolves.toStrictEqual([]);
+  });
 });

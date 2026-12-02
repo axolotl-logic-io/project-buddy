@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
 import { requestSignInLink } from "@/accounts/sign-in-links.ts";
 import type { User } from "@/accounts/users-store.ts";
@@ -44,46 +44,53 @@ async function requestAndFinish(email: string): Promise<void> {
   }
 }
 
-test("after-response work skips the link when the account disappears after lookup", async () => {
-  const user = await testUser();
-  afterLookup.mockImplementationOnce(deleteAccount);
-  const errorLog = spyOnErrorLog();
-  try {
-    await requestAndFinish(user.email);
+describe("sign in link delivery", () => {
+  test("after-response work skips the link when the account disappears after lookup", async () => {
+    const user = await testUser();
+    afterLookup.mockImplementationOnce(deleteAccount);
+    const errorLog = spyOnErrorLog();
+    try {
+      await requestAndFinish(user.email);
 
-    await expect(
-      getDb().select().from(signInLinks).where(eq(signInLinks.userId, user.id)),
-    ).resolves.toStrictEqual([]);
-    expect(errorLog).not.toHaveBeenCalled();
-    await expect(outboxEntriesTo(user.email)).resolves.toMatchObject([
-      { kind: "withheld" },
-    ]);
-  } finally {
-    afterLookup.mockReset();
-    errorLog.mockRestore();
-  }
-});
-
-test("after-response work reports an unexpected storage failure without sending email", async () => {
-  const user = await testUser();
-  const transaction = vi.spyOn(getDb(), "transaction");
-  afterLookup.mockImplementationOnce(() => {
-    transaction.mockRejectedValueOnce(
-      Object.assign(new Error("Connection refused"), { code: "ECONNREFUSED" }),
-    );
+      await expect(
+        getDb()
+          .select()
+          .from(signInLinks)
+          .where(eq(signInLinks.userId, user.id)),
+      ).resolves.toStrictEqual([]);
+      expect(errorLog).not.toHaveBeenCalled();
+      await expect(outboxEntriesTo(user.email)).resolves.toMatchObject([
+        { kind: "withheld" },
+      ]);
+    } finally {
+      afterLookup.mockReset();
+      errorLog.mockRestore();
+    }
   });
-  const errorLog = spyOnErrorLog();
-  try {
-    await requestAndFinish(user.email);
 
-    await expect(emailsTo(user.email)).resolves.toStrictEqual([]);
-    expect(errorLog.mock.calls.map(([message]) => message)).toStrictEqual([
-      "[app-error] database-unreachable in createSignInLink",
-      "[email-error] retryable in send sign-in link",
-    ]);
-  } finally {
-    afterLookup.mockReset();
-    transaction.mockRestore();
-    errorLog.mockRestore();
-  }
+  test("after-response work reports an unexpected storage failure without sending email", async () => {
+    const user = await testUser();
+    const transaction = vi.spyOn(getDb(), "transaction");
+    afterLookup.mockImplementationOnce(() => {
+      transaction.mockRejectedValueOnce(
+        Object.assign(new Error("Connection refused"), {
+          code: "ECONNREFUSED",
+        }),
+      );
+    });
+    const errorLog = spyOnErrorLog();
+    try {
+      await requestAndFinish(user.email);
+
+      await expect(emailsTo(user.email)).resolves.toStrictEqual([]);
+      expect(errorLog.mock.calls.map(([message]) => message)).toStrictEqual([
+        "[app-error] database-unreachable in createSignInLink",
+        "[email-error] retryable in send sign-in link",
+      ]);
+    } finally {
+      afterLookup.mockReset();
+      transaction.mockRestore();
+      errorLog.mockRestore();
+    }
+  });
 });

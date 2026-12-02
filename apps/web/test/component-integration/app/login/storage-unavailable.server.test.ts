@@ -36,31 +36,33 @@ vi.mock(import("next/headers"), async (importOriginal) => {
   };
 });
 
-beforeAll(() => {
-  stubStorageDown();
-});
+describe("storage unavailability", () => {
+  beforeAll(() => {
+    stubStorageDown();
+  });
 
-// Failures are logged; the test reads what the action answered instead.
-beforeEach(() => {
-  spyOnErrorLog();
-});
+  // Failures are logged; the test reads what the action answered instead.
+  beforeEach(() => {
+    spyOnErrorLog();
+  });
 
-afterAll(() => {
-  restoreStorage();
-});
+  afterAll(() => {
+    restoreStorage();
+  });
 
-describe("use_case_storage_unavailable", () => {
-  test("asking for a sign-in link answers with the storage message", async () => {
-    const email = `storage-down-${crypto.randomUUID()}@example.test`;
-    const form = new FormData();
-    form.set("email", email);
+  describe("use_case_storage_unavailable", () => {
+    test("asking for a sign-in link answers with the storage message", async () => {
+      const email = `storage-down-${crypto.randomUUID()}@example.test`;
+      const form = new FormData();
+      form.set("email", email);
 
-    await expect(
-      requestSignInLinkAction({ kind: "idle" }, form),
-    ).resolves.toStrictEqual({
-      kind: "error",
-      message: userMessage("database-unreachable"),
-      email,
+      await expect(
+        requestSignInLinkAction({ kind: "idle" }, form),
+      ).resolves.toStrictEqual({
+        kind: "error",
+        message: userMessage("database-unreachable"),
+        email,
+      });
     });
   });
 });

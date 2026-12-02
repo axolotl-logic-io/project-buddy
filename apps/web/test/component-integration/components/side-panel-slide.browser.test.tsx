@@ -173,164 +173,168 @@ function questLayout(): Element {
   return layout;
 }
 
-beforeEach(() => {
-  applyTheme("parchment");
-});
-
-describe("use_case_use_on_phone: side panels slide", () => {
-  beforeEach(async () => {
-    await reduceMotion(false);
+describe("side panel slide", () => {
+  beforeEach(() => {
+    applyTheme("parchment");
   });
 
-  afterEach(async () => {
-    await reduceMotion();
-    await setViewport(LAPTOP_VIEWPORT);
-  });
+  describe("use_case_use_on_phone: side panels slide", () => {
+    beforeEach(async () => {
+      await reduceMotion(false);
+    });
 
-  test.for([LAPTOP_VIEWPORT, PHONE_VIEWPORT])(
-    "the site panel slides in when the user opens it and out when they close it at $width px",
-    {
+    afterEach(async () => {
+      await reduceMotion();
+      await setViewport(LAPTOP_VIEWPORT);
+    });
+
+    test.for([LAPTOP_VIEWPORT, PHONE_VIEWPORT])(
+      "the site panel slides in when the user opens it and out when they close it at $width px",
+      {
+        tags: ["visual-pointer"],
+      },
+      async (viewport) => {
+        await setViewport(viewport);
+        await render(siteFrame());
+        const dialog = sitePanelFrame();
+        const opening = nextSlide(dialog);
+        await panelButton().click();
+        await opening;
+
+        expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
+
+        await settled(dialog, "The site panel");
+
+        await expect
+          .poll(() => onScreen(dialog), { message: "it has slid in" })
+          .toBe(true);
+
+        const openRows = rowsOf(dialog);
+
+        const closing = nextSlide(dialog);
+        await closeButton().click();
+
+        expect(
+          (await closing).onScreen,
+          "it stays on screen while it slides out",
+        ).toBe(true);
+        expect(dialog.open).toBe(false);
+        expect(rowsOf(dialog), "its rows keep their spacing").toStrictEqual(
+          openRows,
+        );
+        expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
+
+        await settled(dialog, "The site panel");
+
+        await expect
+          .poll(() => onScreen(dialog), {
+            message: "it has gone once it slid out",
+          })
+          .toBe(false);
+        expect(
+          document.documentElement.scrollWidth,
+          "the page doesn't scroll sideways to it",
+        ).toBeLessThanOrEqual(viewport.width);
+      },
+    );
+
+    test("the quest panel docked as the page loads shows at once, and slides out and back when the user closes and opens it", {
       tags: ["visual-pointer"],
-    },
-    async (viewport) => {
-      await setViewport(viewport);
-      await render(siteFrame());
-      const dialog = sitePanelFrame();
-      const opening = nextSlide(dialog);
-      await panelButton().click();
-      await opening;
-
-      expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
-
-      await settled(dialog, "The site panel");
+    }, async () => {
+      await setViewport(LAPTOP_VIEWPORT);
+      const loading = recordSlides();
+      await render(questFrame());
 
       await expect
-        .poll(() => onScreen(dialog), { message: "it has slid in" })
-        .toBe(true);
+        .element(page.elementLocator(questPanel.frame()))
+        .toHaveAttribute("open");
 
+      await nextRenderingUpdate();
+      loading.stop();
+
+      expect(loading.slides, "nothing slides as the page loads").toStrictEqual(
+        [],
+      );
+
+      const dialog = questPanel.frame();
       const openRows = rowsOf(dialog);
-
       const closing = nextSlide(dialog);
-      await closeButton().click();
+      await questPanel.closeButton(QUEST_PANEL_LABELS.collapse).click();
 
-      expect(
-        (await closing).onScreen,
-        "it stays on screen while it slides out",
-      ).toBe(true);
-      expect(dialog.open).toBe(false);
+      expect((await closing).onScreen, "it slides out").toBe(true);
       expect(rowsOf(dialog), "its rows keep their spacing").toStrictEqual(
         openRows,
       );
       expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
+      expect(
+        motionOf(questLayout(), "padding-inline-end"),
+        "the page takes the room back at the panel's pace",
+      ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
+      expect(
+        motionOf(breadcrumbs(), "margin-inline-end"),
+        "so do the breadcrumbs",
+      ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
 
-      await settled(dialog, "The site panel");
+      await settled(document, "The page");
 
       await expect
         .poll(() => onScreen(dialog), {
           message: "it has gone once it slid out",
         })
         .toBe(false);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+        LAPTOP_VIEWPORT.width,
+      );
+
+      const opening = nextSlide(dialog);
+      await questPanel.trigger(QUEST_PANEL_LABELS.expand).click();
+      await opening;
+
+      expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
       expect(
-        document.documentElement.scrollWidth,
-        "the page doesn't scroll sideways to it",
-      ).toBeLessThanOrEqual(viewport.width);
-    },
-  );
+        motionOf(questLayout(), "padding-inline-end"),
+        "the page makes room at the panel's pace",
+      ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
+      expect(
+        motionOf(breadcrumbs(), "margin-inline-end"),
+        "so do the breadcrumbs",
+      ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
 
-  test("the quest panel docked as the page loads shows at once, and slides out and back when the user closes and opens it", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    await setViewport(LAPTOP_VIEWPORT);
-    const loading = recordSlides();
-    await render(questFrame());
+      await settled(document, "The page");
 
-    await expect
-      .element(page.elementLocator(questPanel.frame()))
-      .toHaveAttribute("open");
-
-    await nextRenderingUpdate();
-    loading.stop();
-
-    expect(loading.slides, "nothing slides as the page loads").toStrictEqual(
-      [],
-    );
-
-    const dialog = questPanel.frame();
-    const openRows = rowsOf(dialog);
-    const closing = nextSlide(dialog);
-    await questPanel.closeButton(QUEST_PANEL_LABELS.collapse).click();
-
-    expect((await closing).onScreen, "it slides out").toBe(true);
-    expect(rowsOf(dialog), "its rows keep their spacing").toStrictEqual(
-      openRows,
-    );
-    expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
-    expect(
-      motionOf(questLayout(), "padding-inline-end"),
-      "the page takes the room back at the panel's pace",
-    ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
-    expect(
-      motionOf(breadcrumbs(), "margin-inline-end"),
-      "so do the breadcrumbs",
-    ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
-
-    await settled(document, "The page");
-
-    await expect
-      .poll(() => onScreen(dialog), { message: "it has gone once it slid out" })
-      .toBe(false);
-    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
-      LAPTOP_VIEWPORT.width,
-    );
-
-    const opening = nextSlide(dialog);
-    await questPanel.trigger(QUEST_PANEL_LABELS.expand).click();
-    await opening;
-
-    expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
-    expect(
-      motionOf(questLayout(), "padding-inline-end"),
-      "the page makes room at the panel's pace",
-    ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
-    expect(
-      motionOf(breadcrumbs(), "margin-inline-end"),
-      "so do the breadcrumbs",
-    ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
-
-    await settled(document, "The page");
-
-    await expect
-      .poll(() => onScreen(dialog), { message: "it has slid back in" })
-      .toBe(true);
-  });
-});
-
-describe("use_case_use_on_phone: side panels with reduced motion", () => {
-  beforeEach(async () => {
-    await reduceMotion();
+      await expect
+        .poll(() => onScreen(dialog), { message: "it has slid back in" })
+        .toBe(true);
+    });
   });
 
-  test.for([LAPTOP_VIEWPORT, PHONE_VIEWPORT])(
-    "the site panel opens and closes at once at $width px",
-    {
-      tags: ["visual-pointer"],
-    },
-    async (viewport) => {
-      await setViewport(viewport);
-      await render(siteFrame());
-      const recorded = recordSlides();
-      await panelButton().click();
+  describe("use_case_use_on_phone: side panels with reduced motion", () => {
+    beforeEach(async () => {
+      await reduceMotion();
+    });
 
-      await expect.element(sitePanel()).toBeVisible();
+    test.for([LAPTOP_VIEWPORT, PHONE_VIEWPORT])(
+      "the site panel opens and closes at once at $width px",
+      {
+        tags: ["visual-pointer"],
+      },
+      async (viewport) => {
+        await setViewport(viewport);
+        await render(siteFrame());
+        const recorded = recordSlides();
+        await panelButton().click();
 
-      await closeButton().click();
+        await expect.element(sitePanel()).toBeVisible();
 
-      await expect.element(sitePanel()).not.toBeInTheDocument();
+        await closeButton().click();
 
-      await nextRenderingUpdate();
-      recorded.stop();
+        await expect.element(sitePanel()).not.toBeInTheDocument();
 
-      expect(recorded.slides).toStrictEqual([]);
-    },
-  );
+        await nextRenderingUpdate();
+        recorded.stop();
+
+        expect(recorded.slides).toStrictEqual([]);
+      },
+    );
+  });
 });

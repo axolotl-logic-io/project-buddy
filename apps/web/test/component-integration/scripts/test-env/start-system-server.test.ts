@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   ensureScratchDirectory,
   scratchDirectory,
@@ -34,60 +34,6 @@ function shellOptions(): SubprocessOptions {
   };
 }
 
-beforeEach(async () => {
-  checkout = scratchDirectory("buddy-system-server");
-  const bin = join(checkout, "bin");
-  ensureScratchDirectory(bin);
-  await subprocess.run("git", ["init", "--quiet"], shellOptions());
-  await subprocess.run(
-    "git",
-    [
-      "-c",
-      "user.name=Buddy Test",
-      "-c",
-      "user.email=buddy@example.test",
-      "commit",
-      "--allow-empty",
-      "--quiet",
-      "-m",
-      "Initial commit",
-    ],
-    shellOptions(),
-  );
-  writeFileSync(
-    join(bin, "node"),
-    `#!/bin/bash
-if [[ "$1" == scripts/test-env/serve-system.ts ]]; then
-  printf 'start\\n' >> calls
-  if [[ -f hold ]]; then
-    printf 'ready\\n'
-    read -r
-  fi
-else
-  printf '%s\\n' "reset $*" >> calls
-  if [[ -f fail-reset ]]; then
-    exit 23
-  fi
-fi
-`,
-    { mode: EXECUTABLE },
-  );
-  writeFileSync(
-    join(bin, "next"),
-    `#!/bin/bash
-printf '%s\\n' "$1" >> calls
-if [[ "$1" == build && -f fail-build ]]; then
-  exit 17
-fi
-`,
-    { mode: EXECUTABLE },
-  );
-});
-
-afterEach(() => {
-  rmSync(checkout, { recursive: true, force: true });
-});
-
 // The commands the launches so far ran, sorted: a launch resets the
 // database beside its build, so those two finish in either order.
 function calls(): string[] {
@@ -101,80 +47,139 @@ function launch(...args: string[]): Promise<SubprocessResult> {
   return subprocess.run("bash", [SCRIPT, ...args], shellOptions());
 }
 
-test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
-  "protects an active run and allows a later audit after %s",
-  { timeout: TEST_BUDGET.timeout },
-  async (signal): Promise<void> => {
-    const hold = join(checkout, "hold");
-    writeFileSync(hold, "");
-    const first = subprocess.start("bash", [SCRIPT], shellOptions());
-    try {
-      await first.whileRunning(once(first.stdout, "data"), "the system server");
-      const activeCalls = calls();
-
-      expect(activeCalls).toStrictEqual(ONE_LAUNCH);
-
-      await expect(launch("--audit")).rejects.toMatchObject({
-        stderr: expect.stringContaining(
-          "A system test or audit is already running in this checkout",
-        ),
-      });
-      await expect(launch()).rejects.toMatchObject({
-        stderr: expect.stringContaining(
-          "A system test or audit is already running in this checkout",
-        ),
-      });
-      expect(calls()).toStrictEqual(activeCalls);
-
-      first.stop(signal);
-
-      await expect(first.finished).resolves.toMatchObject({
-        status: null,
-        signal,
-      });
-
-      rmSync(hold);
-      await launch("--audit");
-
-      expect(calls()).toStrictEqual([...ONE_LAUNCH, ...ONE_LAUNCH].sort());
-    } finally {
-      await first.close();
-    }
-  },
-);
-
-test("lets the next launch reset and build after a build failure", {
-  timeout: TEST_BUDGET.timeout,
-}, async () => {
-  const failure = join(checkout, "fail-build");
-  writeFileSync(failure, "");
-
-  await expect(launch()).rejects.toMatchObject({
-    code: 17,
-    stderr: expect.stringContaining(
-      `building the site failed (exit 17).\nRERUN: ${RERUN}`,
-    ),
+describe("start system server", () => {
+  beforeEach(async () => {
+    checkout = scratchDirectory("buddy-system-server");
+    const bin = join(checkout, "bin");
+    ensureScratchDirectory(bin);
+    await subprocess.run("git", ["init", "--quiet"], shellOptions());
+    await subprocess.run(
+      "git",
+      [
+        "-c",
+        "user.name=Buddy Test",
+        "-c",
+        "user.email=buddy@example.test",
+        "commit",
+        "--allow-empty",
+        "--quiet",
+        "-m",
+        "Initial commit",
+      ],
+      shellOptions(),
+    );
+    writeFileSync(
+      join(bin, "node"),
+      `#!/bin/bash
+if [[ "$1" == scripts/test-env/serve-system.ts ]]; then
+  printf 'start\\n' >> calls
+  if [[ -f hold ]]; then
+    printf 'ready\\n'
+    read -r
+  fi
+else
+  printf '%s\\n' "reset $*" >> calls
+  if [[ -f fail-reset ]]; then
+    exit 23
+  fi
+fi
+`,
+      { mode: EXECUTABLE },
+    );
+    writeFileSync(
+      join(bin, "next"),
+      `#!/bin/bash
+printf '%s\\n' "$1" >> calls
+if [[ "$1" == build && -f fail-build ]]; then
+  exit 17
+fi
+`,
+      { mode: EXECUTABLE },
+    );
   });
-  // The failed launch exits only once its reset has stopped.
-  expect(calls()).toStrictEqual(["build", RESET]);
 
-  rmSync(failure);
-
-  await launch();
-
-  expect(calls()).toStrictEqual(["build", "build", RESET, RESET, "start"]);
-});
-
-test("starts no site after the reset fails", {
-  timeout: TEST_BUDGET.timeout,
-}, async () => {
-  writeFileSync(join(checkout, "fail-reset"), "");
-
-  await expect(launch()).rejects.toMatchObject({
-    code: 23,
-    stderr: expect.stringContaining(
-      `resetting the test database failed (exit 23).\nRERUN: ${RERUN}`,
-    ),
+  afterEach(() => {
+    rmSync(checkout, { recursive: true, force: true });
   });
-  expect(calls()).toStrictEqual(["build", RESET]);
+
+  test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
+    "protects an active run and allows a later audit after %s",
+    { timeout: TEST_BUDGET.timeout },
+    async (signal): Promise<void> => {
+      const hold = join(checkout, "hold");
+      writeFileSync(hold, "");
+      const first = subprocess.start("bash", [SCRIPT], shellOptions());
+      try {
+        await first.whileRunning(
+          once(first.stdout, "data"),
+          "the system server",
+        );
+        const activeCalls = calls();
+
+        expect(activeCalls).toStrictEqual(ONE_LAUNCH);
+
+        await expect(launch("--audit")).rejects.toMatchObject({
+          stderr: expect.stringContaining(
+            "A system test or audit is already running in this checkout",
+          ),
+        });
+        await expect(launch()).rejects.toMatchObject({
+          stderr: expect.stringContaining(
+            "A system test or audit is already running in this checkout",
+          ),
+        });
+        expect(calls()).toStrictEqual(activeCalls);
+
+        first.stop(signal);
+
+        await expect(first.finished).resolves.toMatchObject({
+          status: null,
+          signal,
+        });
+
+        rmSync(hold);
+        await launch("--audit");
+
+        expect(calls()).toStrictEqual([...ONE_LAUNCH, ...ONE_LAUNCH].sort());
+      } finally {
+        await first.close();
+      }
+    },
+  );
+
+  test("lets the next launch reset and build after a build failure", {
+    timeout: TEST_BUDGET.timeout,
+  }, async () => {
+    const failure = join(checkout, "fail-build");
+    writeFileSync(failure, "");
+
+    await expect(launch()).rejects.toMatchObject({
+      code: 17,
+      stderr: expect.stringContaining(
+        `building the site failed (exit 17).\nRERUN: ${RERUN}`,
+      ),
+    });
+    // The failed launch exits only once its reset has stopped.
+    expect(calls()).toStrictEqual(["build", RESET]);
+
+    rmSync(failure);
+
+    await launch();
+
+    expect(calls()).toStrictEqual(["build", "build", RESET, RESET, "start"]);
+  });
+
+  test("starts no site after the reset fails", {
+    timeout: TEST_BUDGET.timeout,
+  }, async () => {
+    writeFileSync(join(checkout, "fail-reset"), "");
+
+    await expect(launch()).rejects.toMatchObject({
+      code: 23,
+      stderr: expect.stringContaining(
+        `resetting the test database failed (exit 23).\nRERUN: ${RERUN}`,
+      ),
+    });
+    expect(calls()).toStrictEqual(["build", RESET]);
+  });
 });

@@ -434,7 +434,7 @@ describe("use_case_daily_streaks", () => {
 });
 
 describe("use_case_home_streaks", () => {
-  test("Home reads each Active quest open to the user that has a recurring task", async () => {
+  test("reads each Active quest open to the user with a recurring task for Home", async () => {
     const { owner, quest, tasks, stretch } = await morning();
     const [member, stranger] = [await testUser(), await testUser()];
     await addMember(owner, quest.id, member);

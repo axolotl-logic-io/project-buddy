@@ -235,93 +235,97 @@ async function measureOnPhone(
   };
 }
 
-beforeAll(async () => {
-  installThemeFonts();
-  await loadCodeHighlighting("python");
-});
-
-beforeEach(() => {
-  document.documentElement.classList.add("h-full");
-  document.body.classList.add("flex", "min-h-full", "flex-col");
-});
-
-// One test per page, width and theme.
-describe("use_case_use_on_phone", () => {
-  test("the pages are on a touch screen", { tags: ["visual-pointer"] }, () => {
-    expect(matchMedia(COARSE_POINTER).matches).toBe(true);
-  });
-
-  const widths = [
-    { viewport: NARROWEST_VIEWPORT, wrappedTabs: true },
-    { viewport: PHONE_VIEWPORT, wrappedTabs: false },
-  ];
-
-  describe.each(widths)(
-    "at $viewport.width px",
-    ({ viewport, wrappedTabs }) => {
-      const phonePages = THEME_IDS.flatMap((theme) =>
-        PHONE_PAGES.map((phonePage) => {
-          let expectedWrappedRows: readonly string[] = [];
-          if (wrappedTabs) {
-            expectedWrappedRows = phonePage.wrappedTabRowsAt320 ?? [];
-          }
-          return {
-            theme,
-            phonePage,
-            name: phonePage.name,
-            expectedWrappedRows,
-          };
-        }),
-      );
-
-      test.for(phonePages)(
-        "$name in $theme",
-        {
-          tags: ["visual-pointer"],
-        },
-        async ({ phonePage, expectedWrappedRows, theme }) => {
-          const {
-            scrollWidth,
-            wideDialogs,
-            targets,
-            wrappedTabRows,
-            pageHeadings,
-          } = await measureOnPhone(phonePage, viewport, theme);
-
-          // Compared with the width set, as a phone zooms out to fit
-          // content wider than its screen.
-          expect(scrollWidth, "no sideways scroll").toBeLessThanOrEqual(
-            viewport.width,
-          );
-          expect(wideDialogs, "no sideways scroll in a dialog").toStrictEqual(
-            [],
-          );
-          expect(
-            wrappedTabRows,
-            "tabs follow the approved row layout",
-          ).toStrictEqual(expectedWrappedRows);
-          expect(pageHeadings, "one page heading").toBe(1);
-          expect(
-            smallTargets(targets),
-            `every control at least ${MINIMUM_TARGET_PX}×${MINIMUM_TARGET_PX} px`,
-          ).toStrictEqual([]);
-          expect(
-            targets.map(({ control }) => control),
-            "the controls laid out only on screen were measured",
-          ).toStrictEqual(
-            expect.arrayContaining(
-              (phonePage.laidOutWhenShown ?? []).map(
-                (name) => `button "${name}"`,
-              ),
-            ),
-          );
-        },
-      );
-    },
-  );
-});
-
 vi.mock(
   import("@/visits/signed-in-days-store.ts"),
   () => import("../visits/signed-in-days-store-test-kit.ts"),
 );
+
+describe("phone pages", () => {
+  beforeAll(async () => {
+    installThemeFonts();
+    await loadCodeHighlighting("python");
+  });
+
+  beforeEach(() => {
+    document.documentElement.classList.add("h-full");
+    document.body.classList.add("flex", "min-h-full", "flex-col");
+  });
+
+  // One test per page, width and theme.
+  describe("use_case_use_on_phone", () => {
+    test("the pages are on a touch screen", {
+      tags: ["visual-pointer"],
+    }, () => {
+      expect(matchMedia(COARSE_POINTER).matches).toBe(true);
+    });
+
+    const widths = [
+      { viewport: NARROWEST_VIEWPORT, wrappedTabs: true },
+      { viewport: PHONE_VIEWPORT, wrappedTabs: false },
+    ];
+
+    describe.each(widths)(
+      "at $viewport.width px",
+      ({ viewport, wrappedTabs }) => {
+        const phonePages = THEME_IDS.flatMap((theme) =>
+          PHONE_PAGES.map((phonePage) => {
+            let expectedWrappedRows: readonly string[] = [];
+            if (wrappedTabs) {
+              expectedWrappedRows = phonePage.wrappedTabRowsAt320 ?? [];
+            }
+            return {
+              theme,
+              phonePage,
+              name: phonePage.name,
+              expectedWrappedRows,
+            };
+          }),
+        );
+
+        test.for(phonePages)(
+          "$name in $theme",
+          {
+            tags: ["visual-pointer"],
+          },
+          async ({ phonePage, expectedWrappedRows, theme }) => {
+            const {
+              scrollWidth,
+              wideDialogs,
+              targets,
+              wrappedTabRows,
+              pageHeadings,
+            } = await measureOnPhone(phonePage, viewport, theme);
+
+            // Compared with the width set, as a phone zooms out to fit
+            // content wider than its screen.
+            expect(scrollWidth, "no sideways scroll").toBeLessThanOrEqual(
+              viewport.width,
+            );
+            expect(wideDialogs, "no sideways scroll in a dialog").toStrictEqual(
+              [],
+            );
+            expect(
+              wrappedTabRows,
+              "tabs follow the approved row layout",
+            ).toStrictEqual(expectedWrappedRows);
+            expect(pageHeadings, "one page heading").toBe(1);
+            expect(
+              smallTargets(targets),
+              `every control at least ${MINIMUM_TARGET_PX}×${MINIMUM_TARGET_PX} px`,
+            ).toStrictEqual([]);
+            expect(
+              targets.map(({ control }) => control),
+              "the controls laid out only on screen were measured",
+            ).toStrictEqual(
+              expect.arrayContaining(
+                (phonePage.laidOutWhenShown ?? []).map(
+                  (name) => `button "${name}"`,
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  });
+});

@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type {
@@ -19,16 +19,20 @@ vi.mock(
 );
 const signOut = page.getByRole(...named("button", ACCOUNT_COPY.signOut));
 
-test("Settings keeps both sign-out actions when the page fails", {
-  tags: ["feedback-recovery"],
-}, async () => {
-  const retry = vi.fn<() => void>();
-  await render(
-    <SettingsError error={new Error("Balance unavailable")} retry={retry} />,
-  );
+describe("sign out buttons", () => {
+  test("keeps both sign-out actions available when Settings fails", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    const retry = vi.fn<() => void>();
+    await render(
+      <SettingsError error={new Error("Balance unavailable")} retry={retry} />,
+    );
 
-  await expect.element(signOut).toBeVisible();
-  await expect
-    .element(page.getByRole(...named("button", ACCOUNT_COPY.signOutEverywhere)))
-    .toBeVisible();
+    await expect.element(signOut).toBeVisible();
+    await expect
+      .element(
+        page.getByRole(...named("button", ACCOUNT_COPY.signOutEverywhere)),
+      )
+      .toBeVisible();
+  });
 });

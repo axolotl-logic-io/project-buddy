@@ -19,23 +19,25 @@ import {
 } from "../test-database/storage-down-test-kit.ts";
 import { report, UNRECORDED } from "./visit-report-test-kit.ts";
 
-beforeAll(() => {
-  stubStorageDown();
-});
+describe("storage unavailability", () => {
+  beforeAll(() => {
+    stubStorageDown();
+  });
 
-// Failures are logged; the test reads what the route answered instead.
-beforeEach(() => {
-  spyOnErrorLog();
-});
+  // Failures are logged; the test reads what the route answered instead.
+  beforeEach(() => {
+    spyOnErrorLog();
+  });
 
-afterAll(() => {
-  restoreStorage();
-});
+  afterAll(() => {
+    restoreStorage();
+  });
 
-describe("use_case_days_signed_in", () => {
-  test("with storage down, a visit report is answered as unrecorded", async () => {
-    await signIn(unstoredUser());
+  describe("use_case_days_signed_in", () => {
+    test("with storage down, a visit report is answered as unrecorded", async () => {
+      await signIn(unstoredUser());
 
-    await expect(report()).resolves.toStrictEqual(UNRECORDED);
+      await expect(report()).resolves.toStrictEqual(UNRECORDED);
+    });
   });
 });

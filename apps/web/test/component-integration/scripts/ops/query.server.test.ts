@@ -6,7 +6,7 @@ import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { openPool } from "@/db/client.ts";
 import { scratchDatabase } from "../../../../scripts/db/database-names.ts";
 import {
@@ -59,56 +59,58 @@ async function noteCount(): Promise<number> {
   }
 }
 
-beforeAll(async () => {
-  await dropDatabase(database);
-  await resetDatabase(database);
-  const pool = openPool(database.url);
-  try {
-    await pool.query("create table ops_notes (body text)");
-    await pool.query("insert into ops_notes values ('kept')");
-  } finally {
-    await pool.end();
-  }
-  opsDir = scratchDirectory("pb-ops-query");
-  await writeFile(
-    join(opsDir, "production.env"),
-    `DATABASE_URL_UNPOOLED=${database.url}\n`,
-    { mode: 0o600 },
-  );
-});
+describe("ops query", () => {
+  beforeAll(async () => {
+    await dropDatabase(database);
+    await resetDatabase(database);
+    const pool = openPool(database.url);
+    try {
+      await pool.query("create table ops_notes (body text)");
+      await pool.query("insert into ops_notes values ('kept')");
+    } finally {
+      await pool.end();
+    }
+    opsDir = scratchDirectory("pb-ops-query");
+    await writeFile(
+      join(opsDir, "production.env"),
+      `DATABASE_URL_UNPOOLED=${database.url}\n`,
+      { mode: 0o600 },
+    );
+  });
 
-afterAll(async () => {
-  if (opsDir !== undefined) {
-    await rm(opsDir, { recursive: true, force: true });
-  }
-  await dropDatabase(database);
-});
+  afterAll(async () => {
+    if (opsDir !== undefined) {
+      await rm(opsDir, { recursive: true, force: true });
+    }
+    await dropDatabase(database);
+  });
 
-test("prints the rows of one statement as JSON", async () => {
-  const run = await runQuery("select body from ops_notes");
+  test("prints the rows of one statement as JSON", async () => {
+    const run = await runQuery("select body from ops_notes");
 
-  expect(run.stderr).toBe("");
-  expect(run.status).toBe(0);
-  expect(JSON.parse(run.stdout)).toStrictEqual([{ body: "kept" }]);
-});
+    expect(run.stderr).toBe("");
+    expect(run.status).toBe(0);
+    expect(JSON.parse(run.stdout)).toStrictEqual([{ body: "kept" }]);
+  });
 
-test.each([
-  ["a write", "delete from ops_notes"],
-  ["a commit, then a write", "commit; delete from ops_notes"],
-  [
-    "a read-write transaction",
-    "set transaction read write; delete from ops_notes; commit",
-  ],
-])("refuses %s and changes nothing", async (_name, sql) => {
-  const run = await runQuery(sql);
+  test.each([
+    ["a write", "delete from ops_notes"],
+    ["a commit, then a write", "commit; delete from ops_notes"],
+    [
+      "a read-write transaction",
+      "set transaction read write; delete from ops_notes; commit",
+    ],
+  ])("refuses %s and changes nothing", async (_name, sql) => {
+    const run = await runQuery(sql);
 
-  expect(run.status).not.toBe(0);
-  await expect(noteCount()).resolves.toBe(1);
-});
+    expect(run.status).not.toBe(0);
+    await expect(noteCount()).resolves.toBe(1);
+  });
 
-test("refuses a string of several statements, such as one lifting the timeout", async () => {
-  const run = await runQuery("set statement_timeout = 0; select 1");
+  test("refuses a string of several statements, such as one lifting the timeout", async () => {
+    const run = await runQuery("set statement_timeout = 0; select 1");
 
-  expect(run.status).not.toBe(0);
-  expect(run.stderr).toContain("cannot insert multiple commands");
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain("cannot insert multiple commands");
+  });
 });

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import process from "node:process";
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { findUserByEmail } from "@/accounts/users-store.ts";
 import { closeDb, openPool } from "@/db/client.ts";
 import { scratchDatabase } from "../../../../scripts/db/database-names.ts";
@@ -13,25 +13,26 @@ import { requireTestCondition } from "../../../support/test-condition.ts";
 
 const DATABASE_SUFFIX_BYTES = 6;
 
-test("Release upgrades existing accounts, quests and tasks", async ({
-  task,
-  signal,
-}) => {
-  const { MIGRATION_BASE_FOLDER } = process.env;
-  requireTestCondition(
-    MIGRATION_BASE_FOLDER !== undefined && MIGRATION_BASE_FOLDER !== "",
-    "Run the migration upgrade task with MIGRATION_BASE set.",
-  );
-  const suffix = randomBytes(DATABASE_SUFFIX_BYTES).toString("hex");
-  const database = scratchDatabase(`upg_${suffix}`);
-  const pool = openPool(database.url);
-  const email = "quest-owner@example.test";
-  try {
-    await resetDatabase(database, MIGRATION_BASE_FOLDER);
+describe("database migration upgrade", () => {
+  test("upgrades existing accounts, quests and tasks during Release", async ({
+    task,
+    signal,
+  }) => {
+    const { MIGRATION_BASE_FOLDER } = process.env;
+    requireTestCondition(
+      MIGRATION_BASE_FOLDER !== undefined && MIGRATION_BASE_FOLDER !== "",
+      "Run the migration upgrade task with MIGRATION_BASE set.",
+    );
+    const suffix = randomBytes(DATABASE_SUFFIX_BYTES).toString("hex");
+    const database = scratchDatabase(`upg_${suffix}`);
+    const pool = openPool(database.url);
+    const email = "quest-owner@example.test";
+    try {
+      await resetDatabase(database, MIGRATION_BASE_FOLDER);
 
-    // Use the base schema to seed records the previous site could save.
-    const { rows } = await pool.query(
-      `WITH account AS (
+      // Use the base schema to seed records the previous site could save.
+      const { rows } = await pool.query(
+        `WITH account AS (
         INSERT INTO users (email, name, time_zone, created_at, health_since)
         VALUES ($1, 'Quest Owner', 'America/New_York', $2, $2) RETURNING id
       ), life AS (
@@ -50,71 +51,71 @@ test("Release upgrades existing accounts, quests and tasks", async ({
       UNION ALL
       SELECT quest_id, id, 1, 'Trim a bowl', 2, true, date '2025-01-12', true, 'weekly', $2 FROM task_list
       RETURNING id`,
-      [email, "2025-01-01T00:00:00Z"],
-    );
+        [email, "2025-01-01T00:00:00Z"],
+      );
 
-    expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(2);
 
-    const {
-      rows: [base],
-    } = await pool.query(
-      "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS needs_health_reset, now() AS began",
-    );
-    await subprocesses(task).run(
-      process.execPath,
-      [
-        "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
-        "scripts/release/migrate.ts",
-      ],
-      {
-        env: {
-          DATABASE_URL: database.url,
-          NODE_ENV: "test",
-          PRODUCTION_DATABASE_ISOLATED: "true",
+      const {
+        rows: [base],
+      } = await pool.query(
+        "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS needs_health_reset, now() AS began",
+      );
+      await subprocesses(task).run(
+        process.execPath,
+        [
+          "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+          "scripts/release/migrate.ts",
+        ],
+        {
+          env: {
+            DATABASE_URL: database.url,
+            NODE_ENV: "test",
+            PRODUCTION_DATABASE_ISOLATED: "true",
+          },
+          signal,
         },
-        signal,
-      },
-    );
+      );
 
-    vi.stubEnv("DATABASE_URL", database.url);
-    const account = await findUserByEmail(email);
+      vi.stubEnv("DATABASE_URL", database.url);
+      const account = await findUserByEmail(email);
 
-    expect(account).toMatchObject({
-      email,
-      name: "Quest Owner",
-      timeZone: "America/New_York",
-      accountState: "signed_up",
-    });
-    expect(
-      (
-        await pool.query(
-          `SELECT CASE WHEN $3 THEN health_since BETWEEN $2 AND now()
+      expect(account).toMatchObject({
+        email,
+        name: "Quest Owner",
+        timeZone: "America/New_York",
+        accountState: "signed_up",
+      });
+      expect(
+        (
+          await pool.query(
+            `SELECT CASE WHEN $3 THEN health_since BETWEEN $2 AND now()
                      ELSE health_since = $4 END AS expected
          FROM users WHERE email = $1`,
-          [
-            email,
-            base?.began,
-            base?.needs_health_reset,
-            "2025-01-01T00:00:00Z",
-          ],
-        )
-      ).rows,
-    ).toStrictEqual([{ expected: true }]);
-    expect(
-      (
-        await pool.query(
-          "SELECT name, life FROM quests WHERE user_id = $1 ORDER BY life DESC",
-          [account?.id],
-        )
-      ).rows,
-    ).toStrictEqual([
-      { name: "Life", life: true },
-      { name: "Learn pottery", life: false },
-    ]);
-    expect(
-      (
-        await pool.query(
-          `SELECT q.name AS quest, l.name AS list, i.text, i.task_number AS "taskNumber",
+            [
+              email,
+              base?.began,
+              base?.needs_health_reset,
+              "2025-01-01T00:00:00Z",
+            ],
+          )
+        ).rows,
+      ).toStrictEqual([{ expected: true }]);
+      expect(
+        (
+          await pool.query(
+            "SELECT name, life FROM quests WHERE user_id = $1 ORDER BY life DESC",
+            [account?.id],
+          )
+        ).rows,
+      ).toStrictEqual([
+        { name: "Life", life: true },
+        { name: "Learn pottery", life: false },
+      ]);
+      expect(
+        (
+          await pool.query(
+            `SELECT q.name AS quest, l.name AS list, i.text, i.task_number AS "taskNumber",
                 i.checked_off AS "checkedOff", i.checked_off_on::text AS "checkedOffOn",
                 i.recurring, i.cadence
          FROM list_items i
@@ -122,37 +123,38 @@ test("Release upgrades existing accounts, quests and tasks", async ({
          JOIN quests q ON q.id = i.quest_id AND q.id = l.quest_id
          WHERE q.user_id = $1
          ORDER BY i.position`,
-          [account?.id],
-        )
-      ).rows,
-    ).toStrictEqual([
-      {
-        quest: "Learn pottery",
-        list: "Practice",
-        text: "Center clay",
-        taskNumber: 1,
-        checkedOff: false,
-        checkedOffOn: null,
-        recurring: false,
-        cadence: "daily",
-      },
-      {
-        quest: "Learn pottery",
-        list: "Practice",
-        text: "Trim a bowl",
-        taskNumber: 2,
-        checkedOff: true,
-        checkedOffOn: "2025-01-12",
-        recurring: true,
-        cadence: "weekly",
-      },
-    ]);
-  } finally {
-    vi.unstubAllEnvs();
-    try {
-      await Promise.all([pool.end(), closeDb()]);
+            [account?.id],
+          )
+        ).rows,
+      ).toStrictEqual([
+        {
+          quest: "Learn pottery",
+          list: "Practice",
+          text: "Center clay",
+          taskNumber: 1,
+          checkedOff: false,
+          checkedOffOn: null,
+          recurring: false,
+          cadence: "daily",
+        },
+        {
+          quest: "Learn pottery",
+          list: "Practice",
+          text: "Trim a bowl",
+          taskNumber: 2,
+          checkedOff: true,
+          checkedOffOn: "2025-01-12",
+          recurring: true,
+          cadence: "weekly",
+        },
+      ]);
     } finally {
-      await dropDatabase(database);
+      vi.unstubAllEnvs();
+      try {
+        await Promise.all([pool.end(), closeDb()]);
+      } finally {
+        await dropDatabase(database);
+      }
     }
-  }
+  });
 });

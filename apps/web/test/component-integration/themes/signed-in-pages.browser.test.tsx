@@ -121,37 +121,39 @@ async function headingSizes(): Promise<{ page: number; reply: number }> {
   };
 }
 
-beforeAll(async () => {
-  installThemeFonts();
-  await loadCodeHighlighting("python");
-});
+describe("signed in pages", () => {
+  beforeAll(async () => {
+    installThemeFonts();
+    await loadCodeHighlighting("python");
+  });
 
-beforeEach(async () => {
-  document.documentElement.classList.add("h-full");
-  document.body.classList.add("flex", "min-h-full", "flex-col");
-  signInAs(SIGNED_IN_USER);
-  await setViewport(LAPTOP_VIEWPORT);
-});
+  beforeEach(async () => {
+    document.documentElement.classList.add("h-full");
+    document.body.classList.add("flex", "min-h-full", "flex-col");
+    signInAs(SIGNED_IN_USER);
+    await setViewport(LAPTOP_VIEWPORT);
+  });
 
-// One set of tests per theme, under the use case's slug.
-describe("use_case_choose_theme", () => {
-  describe.each(THEME_IDS)("the %s theme, signed in", (id) => {
-    beforeEach(() => {
-      applyTheme(id);
-    });
+  // One set of tests per theme, under the use case's slug.
+  describe("use_case_choose_theme", () => {
+    describe.each(THEME_IDS)("the %s theme, signed in", (id) => {
+      beforeEach(() => {
+        applyTheme(id);
+      });
 
-    test("a long quest title keeps the quest panel on the breadcrumb row at 1280 px", {
-      tags: ["visual-pointer"],
-    }, async () => {
-      await expect(sectionsAlongsideLongName()).resolves.toBe(true);
-    });
+      test("a long quest title keeps the quest panel on the breadcrumb row at 1280 px", {
+        tags: ["visual-pointer"],
+      }, async () => {
+        await expect(sectionsAlongsideLongName()).resolves.toBe(true);
+      });
 
-    test("a heading in a reply stays smaller than the page's heading", {
-      tags: ["product-outcome"],
-    }, async () => {
-      const sizes = await headingSizes();
+      test("a heading in a reply stays smaller than the page's heading", {
+        tags: ["product-outcome"],
+      }, async () => {
+        const sizes = await headingSizes();
 
-      expect(sizes.reply).toBeLessThan(sizes.page);
+        expect(sizes.reply).toBeLessThan(sizes.page);
+      });
     });
   });
 });
