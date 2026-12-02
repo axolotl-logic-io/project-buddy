@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { suiteEnvironment } from "../../../scripts/test-env/suite-environment.ts";
 import { HTTP_STATUS } from "../../../src/http-status.ts";
-import { scratchDirectory } from "../../support/scratch-directory.ts";
+import { scratchDirectory } from "../../support/scratch-directory.mts";
 import { subprocesses } from "../../support/subprocess-test-kit.mts";
 
 // Copy the fixture, start Next.js and serve the first request to each page.

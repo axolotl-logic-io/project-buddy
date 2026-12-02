@@ -12,7 +12,6 @@ import { setImmediate } from "node:timers/promises";
 import { z } from "zod";
 import { ENTRIES_LOG } from "@/email/outbox.ts";
 import { readEmailOutboxDir } from "@/env.ts";
-import { ensureScratchDirectory } from "../scratch-directory.ts";
 
 // Each entry's sequence is greater than every earlier entry's from the same
 // process. Each test's addresses are its own, and one process, the system
@@ -193,6 +192,7 @@ async function emailsTo(
 // doesn't look at them: any event is a change.
 async function watchEntriesLog(directory: string): Promise<LogWatch> {
   const log = join(directory, ENTRIES_LOG);
+  const { ensureScratchDirectory } = await import("../scratch-directory.mts");
   ensureScratchDirectory(directory);
   await appendFile(log, "");
   let change = Promise.withResolvers<"change">();

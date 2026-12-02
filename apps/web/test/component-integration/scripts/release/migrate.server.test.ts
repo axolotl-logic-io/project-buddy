@@ -14,7 +14,7 @@ import { migrationState } from "../../../../scripts/db/migrations.ts";
 import {
   ensureScratchDirectory,
   scratchDirectory,
-} from "../../../support/scratch-directory.ts";
+} from "../../../support/scratch-directory.mts";
 import {
   type SubprocessResult,
   subprocesses,

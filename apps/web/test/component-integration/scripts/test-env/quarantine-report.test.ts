@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { reportQuarantine } from "../../../../scripts/test-env/quarantine.mts";
 
 import { writeQuarantinedFiles } from "../../../../scripts/test-env/quarantined-files.ts";
-import { scratchDirectory } from "../../../support/scratch-directory.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.mts";
 
 const FLAKY = "test/component/flaky.test.ts";
 

@@ -18,5 +18,5 @@ or {
     $binding <: directoryMethod()
   }
 } as $site where {
-  register_diagnostic(span=$site, message="Use scratchDirectory or ensureScratchDirectory from test/support/scratch-directory.ts.")
+  register_diagnostic(span=$site, message="Use scratchDirectory or ensureScratchDirectory from test/support/scratch-directory.mts.")
 }

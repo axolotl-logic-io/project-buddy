@@ -13,7 +13,7 @@ import {
   serverProblem,
   startServer,
 } from "../../../../scripts/db/servers.ts";
-import { scratchDirectory } from "../../../support/scratch-directory.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 import { SERVER_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
 

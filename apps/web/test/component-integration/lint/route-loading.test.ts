@@ -2,7 +2,7 @@ import { copyFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { scratchDirectory } from "../../support/scratch-directory.ts";
+import { scratchDirectory } from "../../support/scratch-directory.mts";
 import { subprocesses } from "../../support/subprocess-test-kit.mts";
 
 const BIOME = fileURLToPath(

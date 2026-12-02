@@ -11,7 +11,7 @@ import {
 import {
   ensureScratchDirectory,
   scratchDirectory,
-} from "../../../support/scratch-directory.ts";
+} from "../../../support/scratch-directory.mts";
 
 const BROWSER_FILE =
   "test/component-integration/components/theme.browser.test.tsx";

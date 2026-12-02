@@ -19,7 +19,7 @@ extra command.
 ### Scratch directories
 
 Use `scratchDirectory` and `ensureScratchDirectory` from
-`test/support/scratch-directory.ts` for filesystem fixtures. Remove the
+`test/support/scratch-directory.mts` for filesystem fixtures. Remove the
 fixture in cleanup. Fixtures live in the operating system's temporary
 directory by default. When a tool needs to resolve the checkout's
 dependencies or Git metadata, pass `{ inCheckout: true }` to use the

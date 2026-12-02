@@ -20,7 +20,7 @@ import {
 import {
   ensureScratchDirectory,
   scratchDirectory,
-} from "../../support/scratch-directory.ts";
+} from "../../support/scratch-directory.mts";
 
 // The migration under test.
 const LIFE_DATES_MIGRATION = "0103_life_dates_list";

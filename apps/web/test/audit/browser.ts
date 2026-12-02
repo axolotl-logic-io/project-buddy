@@ -11,7 +11,7 @@ import { z } from "zod";
 import { playwrightCertificatePath } from "../../scripts/test-env/suite-environment.ts";
 import { watchPageProblems } from "../support/page-problems.ts";
 import { testClientHeaders } from "../support/playwright/fixtures.ts";
-import { scratchDirectory } from "../support/scratch-directory.ts";
+import { scratchDirectory } from "../support/scratch-directory.mts";
 import type { Profile } from "./options.ts";
 
 interface AuditBrowser {

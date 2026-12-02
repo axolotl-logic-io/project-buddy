@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it as test } from "vitest";
 import {
   ensureScratchDirectory,
   scratchDirectory,
-} from "../../../support/scratch-directory.ts";
+} from "../../../support/scratch-directory.mts";
 import {
   type SubprocessOptions,
   type SubprocessResult,

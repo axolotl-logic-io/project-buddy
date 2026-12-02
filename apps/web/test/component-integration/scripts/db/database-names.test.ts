@@ -11,7 +11,7 @@ import {
   scratchDatabase,
 } from "../../../../scripts/db/database-names.ts";
 import { isGone } from "../../../../scripts/db/prune.ts";
-import { scratchDirectory } from "../../../support/scratch-directory.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
 

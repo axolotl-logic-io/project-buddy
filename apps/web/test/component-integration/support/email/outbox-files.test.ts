@@ -11,7 +11,7 @@ import {
   outboxEntriesTo,
   waitForOutbox,
 } from "../../../support/email/outbox-files.ts";
-import { scratchDirectory } from "../../../support/scratch-directory.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.mts";
 
 const ADDRESS = "waiting@example.test";
 // Shorter than the test's own timeout, so a wait that never ends fails with

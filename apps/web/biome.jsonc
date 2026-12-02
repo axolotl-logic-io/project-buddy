@@ -11,7 +11,7 @@
       "includes": [
         "**/apps/web/test/**",
         "**/apps/web/**/*.{test,spec}.{js,jsx,ts,tsx,cjs,mjs,cts,mts}",
-        "!**/apps/web/test/support/scratch-directory.ts"
+        "!**/apps/web/test/support/scratch-directory.mts"
       ]
     },
     {
@@ -90,7 +90,7 @@
   },
   "overrides": [
     {
-      "includes": ["test/support/scratch-directory.ts"],
+      "includes": ["test/support/scratch-directory.mts"],
       "linter": {
         "rules": { "correctness": { "noNodejsModules": "off" } }
       }

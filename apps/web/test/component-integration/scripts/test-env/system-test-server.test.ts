@@ -5,7 +5,7 @@ import { createSystemTestCertificate } from "../../../../scripts/test-env/system
 import { startSystemTestServer } from "../../../../scripts/test-env/system-test-server.mts";
 import { testRequestHeaders } from "../../../../scripts/test-env/test-http.mts";
 import { HTTP_STATUS } from "../../../../src/http-status.ts";
-import { scratchDirectory } from "../../../support/scratch-directory.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
 
 const PUBLIC_FILE = "/icons/favicon.svg";

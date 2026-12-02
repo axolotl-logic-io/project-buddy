@@ -7,7 +7,7 @@ import {
   type UseCaseLane,
 } from "../../../../scripts/test-env/primary-use-case-lanes.ts";
 import { checkUseCaseEvidence } from "../../../../scripts/test-env/use-case-evidence.ts";
-import { scratchDirectory } from "../../../support/scratch-directory.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
 import {

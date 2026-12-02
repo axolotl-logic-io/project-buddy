@@ -5,7 +5,7 @@ import { z } from "zod";
 import {
   ensureScratchDirectory,
   scratchDirectory,
-} from "../support/scratch-directory.ts";
+} from "../support/scratch-directory.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
 import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
 

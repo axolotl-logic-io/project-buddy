@@ -13,12 +13,12 @@ import { suiteEnvironment } from "../../../../scripts/test-env/suite-environment
 import {
   ensureScratchDirectory,
   scratchDirectory,
-} from "../../../support/scratch-directory.ts";
+} from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 
 const PLAYWRIGHT = resolve("../../node_modules/@playwright/test/cli.js");
 const SCRATCH_KIT = JSON.stringify(
-  resolve("test/support/scratch-directory.ts"),
+  resolve("test/support/scratch-directory.mts"),
 );
 const SYSTEM_CONFIG = "playwright.config.ts";
 const AUDIT_CONFIG = "playwright.audit.config.ts";
@@ -222,13 +222,13 @@ test.each([
         `
         const { test } = require("@playwright/test");
         const { writeFileSync } = require("node:fs");
-        const { ensureScratchDirectory } = require(${SCRATCH_KIT});
         const { join } = require("node:path");
         test("produce a diagnostic", async ({}, info) => {
           const path = info.outputPath(${JSON.stringify(DIAGNOSTIC)});
           writeFileSync(path, "active run");
           await info.attach("diagnostic", { path });
           const { EMAIL_OUTBOX_DIR: outbox } = process.env;
+          const { ensureScratchDirectory } = await import(${SCRATCH_KIT});
           ensureScratchDirectory(outbox);
           writeFileSync(join(outbox, ${JSON.stringify(SYSTEM_EMAIL)}), "{}");
         });

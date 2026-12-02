@@ -11,7 +11,7 @@ import { HTTP_STATUS } from "@/http-status.ts";
 import {
   ensureScratchDirectory,
   scratchDirectory,
-} from "../../../support/scratch-directory.ts";
+} from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 
 const EXPECTED_SOURCE_READS = 2;

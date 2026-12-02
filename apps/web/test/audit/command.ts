@@ -1,6 +1,6 @@
 import process from "node:process";
 import { parseArgs } from "node:util";
-import { scratchDirectory } from "../support/scratch-directory.ts";
+import { scratchDirectory } from "../support/scratch-directory.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
 import { AUDIT_RUN_TIMEOUT_MS } from "../support/test-timeouts.mts";
 import { ACTION, defaultSampleCount, OPTIONS, PAGE } from "./options.ts";
