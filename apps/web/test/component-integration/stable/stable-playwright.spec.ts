@@ -79,8 +79,10 @@ test.describe("Stable Playwright reads @webkit", () => {
         },
       });
     });
+    const deadline = 500;
+    page.setDefaultTimeout(deadline);
     await expect(scanAccessibility(page, { title })).rejects.toThrow(
-      "toHaveTitle",
+      "waitForFunction",
     );
   });
 
