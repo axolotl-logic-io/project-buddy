@@ -164,6 +164,7 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
       ],
       "test/system/deadlines.spec.ts": [
         ["await expect(status).toBeVisible();"],
+        ["expect(settings).toEqual({ timeout: 1000 });"],
         [
           "await expect(status).toBeVisible({ timeout: 5000 });",
           "shared system test deadline",

@@ -8,8 +8,20 @@ pattern timeoutOption() {
   })
 }
 
+// Value assertions can legitimately compare an object with a timeout field.
+pattern readinessMatcher() {
+  or {
+    r"^toBe(?:Attached|Checked|Disabled|Editable|Empty|Enabled|Focused|Hidden|InViewport|Visible)$",
+    r"^toContain(?:Class|Text)$",
+    r"^toHave(?:AccessibleDescription|AccessibleErrorMessage|AccessibleName|Attribute|Class|Count|CSS|Id|Role|Screenshot|Text|Title|URL|Value|Values)$",
+    r"^(?:toMatchAriaSnapshot|toPass)$"
+  }
+}
+
+pattern expectCall() { r"(?s)^expect(?:[.]soft)?[(].*[)](?:[.]not)?$" }
+
 or {
-  JsCallExpression(callee=JsStaticMemberExpression(object=r"(?s)^expect(?:[.](?:soft|poll))?[(].*[)](?:[.]not)?$"), arguments=JsCallArguments(args=some timeoutOption())),
+  JsCallExpression(callee=JsStaticMemberExpression(object=expectCall(), member=readinessMatcher()), arguments=JsCallArguments(args=some timeoutOption())),
   JsCallExpression(callee=JsStaticMemberExpression(object=`expect`, member=or {
     `configure`,
     `poll`
