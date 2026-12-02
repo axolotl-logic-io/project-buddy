@@ -28,7 +28,7 @@ import {
 } from "../../support/stable/browser.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const SLIDE_MS = 125;
 const MS_PER_SECOND = 1000;

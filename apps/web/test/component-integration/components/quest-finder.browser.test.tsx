@@ -36,7 +36,7 @@ import {
   smallTargets,
 } from "../touch-targets-test-kit.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const TAB_TARGET_PX = 24;
 
@@ -172,9 +172,11 @@ describe("use_case_view_quests", () => {
         QUEST_FINDER_COPY.running("Capture"),
         "Shared by Rowan",
         QUEST_FINDER_COPY.resting,
-      ].map((text) =>
-        expect.element(quest.getByText(text, { exact: true })).toBeVisible(),
-      ),
+      ].map(async (text) => {
+        await expect
+          .element(quest.getByText(text, { exact: true }))
+          .toBeVisible();
+      }),
     );
   });
 
