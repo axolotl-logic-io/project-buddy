@@ -8,7 +8,6 @@ import type { User } from "@/accounts/users-store.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
-import { serverSignOut } from "../support/parts/account/playwright.ts";
 import { type NewDevice, test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
@@ -34,153 +33,163 @@ async function openSecurity(page: Page): Promise<void> {
   await open(page, SECURITY_PATH);
 }
 
-test("use_case_sign_out", { tag: "@product-outcome" }, async ({
-  account,
-  newDevice,
-  page,
-}) => {
-  const link = await newSignInLink(page, account.email);
-  await logIn(page, account, SECURITY_PATH);
-  const other = await anotherBrowser(newDevice, account, "/quests");
+test.describe("account sessions", () => {
+  test("use_case_sign_out", { tag: "@product-outcome" }, async ({
+    account,
+    newDevice,
+    page,
+  }) => {
+    const link = await newSignInLink(page, account.email);
+    await logIn(page, account, SECURITY_PATH);
+    const other = await anotherBrowser(newDevice, account, "/quests");
 
-  await test.step("Sign out shows the sign-in page", async () => {
-    await click(page.getByRole(...named("button", ACCOUNT_COPY.signOut)));
+    await test.step("Sign out shows the sign-in page", async () => {
+      await click(page.getByRole(...named("button", ACCOUNT_COPY.signOut)));
 
-    // A native form redirect inherits the current section anchor.
-    const signInUrl = new URL("/login", page.url());
-    await expect(page).toHaveURL(
-      (url: URL): boolean =>
-        url.origin === signInUrl.origin &&
-        url.pathname === signInUrl.pathname &&
-        url.search === signInUrl.search,
-    );
-  });
-
-  await test.step("every page in this browser shows the sign-in page", async () => {
-    await open(page, "/quests", { destinationUrl: "/login" });
-    await expect(page).toHaveURL("/login");
-    await open(page, "/settings", { destinationUrl: "/login" });
-    await expect(page).toHaveURL("/login");
-  });
-
-  await test.step("her other browser stays signed in", async () => {
-    await revisit(other, "reload");
-
-    await expect(other).toHaveURL("/quests");
-  });
-
-  await test.step("a link from the last 30 minutes still signs her in", async () => {
-    await open(page, link);
-    await click(page.getByRole(...named("button", LINK_PAGE_COPY.continue)));
-
-    await expect(page).toHaveURL(HOME_PATH);
-    await open(page, "/settings");
-    await expect(page).toHaveURL("/settings");
-  });
-});
-
-// The dialog Sign out everywhere opens, to confirm.
-function signOutEverywhereDialog(page: Page): Locator {
-  return page.getByRole(
-    ...named("alertdialog", ACCOUNT_COPY.signOutEverywhereTitle),
-  );
-}
-
-// In Settings, presses Sign out everywhere, and checks the dialog
-// says what it does before she answers it with answer.
-async function answerSignOutEverywhere(
-  page: Page,
-  answer: string,
-): Promise<void> {
-  const dialog = signOutEverywhereDialog(page);
-  const trigger = page.getByRole(
-    ...named("button", ACCOUNT_COPY.signOutEverywhere),
-  );
-  await click(trigger);
-  await expect(dialog).toHaveAccessibleDescription(
-    ACCOUNT_COPY.signOutEverywhereDescription,
-  );
-  await click(dialog.getByRole(...named("button", answer)));
-}
-
-test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
-  account,
-  newDevice,
-  page,
-  testData,
-}) => {
-  const quest = await testData.quest();
-  const link = await newSignInLink(page, account.email);
-  await logIn(page, account, SECURITY_PATH);
-  const other = await anotherBrowser(newDevice, account, `/quests/${quest.id}`);
-
-  await test.step("cancelling changes nothing", async () => {
-    await answerSignOutEverywhere(page, ACCOUNT_COPY.stay);
-
-    await expect(signOutEverywhereDialog(page)).toBeHidden();
-    await revisit(page, "reload");
-    await expect(page).toHaveURL(SECURITY_PATH);
-    await openSecurity(page);
-  });
-
-  await test.step("once she confirms, this browser shows the sign-in page", async () => {
-    await answerSignOutEverywhere(page, ACCOUNT_COPY.signOutEverywhere);
-
-    await expect(page).toHaveURL("/login");
-  });
-
-  await test.step("the other browser shows the sign-in page at its next page", async () => {
-    await open(other, "/quests", { destinationUrl: "/login" });
-
-    await expect(other).toHaveURL("/login");
-  });
-
-  await test.step("a link sent before no longer signs her in", async () => {
-    await open(page, link);
-
-    await expect(page.getByText(LINK_PAGE_COPY.expired)).toBeVisible();
-    await expect(
-      page.getByRole(...named("button", LINK_PAGE_COPY.continue)),
-    ).toHaveCount(0);
-  });
-
-  await test.step("a new link signs her in as usual", async () => {
-    await signInByLink(page, account.email);
-
-    await open(page, "/settings");
-    await expect(page).toHaveURL("/settings");
-  });
-});
-
-test.describe("use_case_sign_out", () => {
-  test("sign out submits without JavaScript", {
-    tag: ["@product-outcome", "@webkit"],
-  }, async ({ account, newDevice }) => {
-    const device = await newDevice({ javaScriptEnabled: false });
-    const page = await device.newPage();
-    await logIn(page, account, "/settings", { state: "server" });
-    await click(page.getByRole(...named("button", ACCOUNT_COPY.signOut)), {
-      state: "server",
+      // A native form redirect inherits the current section anchor.
+      const signInUrl = new URL("/login", page.url());
+      await expect(page).toHaveURL(
+        (url: URL): boolean =>
+          url.origin === signInUrl.origin &&
+          url.pathname === signInUrl.pathname &&
+          url.search === signInUrl.search,
+      );
     });
-    await expect(page).toHaveURL("/login");
-    await open(page, "/settings", { state: "server" });
-    await expect(page).toHaveURL("/login");
-  });
-});
 
-test.describe("use_case_sign_out_everywhere", () => {
-  test("sign out everywhere submits without JavaScript and ends other sessions", {
-    tag: ["@product-outcome", "@webkit"],
-  }, async ({ account, newDevice }) => {
-    const page = await (
-      await newDevice({ javaScriptEnabled: false })
-    ).newPage();
-    const other = await (await newDevice()).newPage();
-    await logIn(page, account, "/settings", { state: "server" });
-    await logIn(other, account);
-    await click(serverSignOut(page), { state: "server" });
-    await expect(page).toHaveURL("/login");
-    await open(other, "/settings", { destinationUrl: "/login" });
-    await expect(other).toHaveURL("/login");
+    await test.step("every page in this browser shows the sign-in page", async () => {
+      await open(page, "/quests", { destinationUrl: "/login" });
+      await expect(page).toHaveURL("/login");
+      await open(page, "/settings", { destinationUrl: "/login" });
+      await expect(page).toHaveURL("/login");
+    });
+
+    await test.step("her other browser stays signed in", async () => {
+      await revisit(other, "reload");
+
+      await expect(other).toHaveURL("/quests");
+    });
+
+    await test.step("a link from the last 30 minutes still signs her in", async () => {
+      await open(page, link);
+      await click(page.getByRole(...named("button", LINK_PAGE_COPY.continue)));
+
+      await expect(page).toHaveURL(HOME_PATH);
+      await open(page, "/settings");
+      await expect(page).toHaveURL("/settings");
+    });
+  });
+
+  // The dialog Sign out everywhere opens, to confirm.
+  function signOutEverywhereDialog(page: Page): Locator {
+    return page.getByRole(
+      ...named("alertdialog", ACCOUNT_COPY.signOutEverywhereTitle),
+    );
+  }
+
+  // In Settings, presses Sign out everywhere, and checks the dialog
+  // says what it does before she answers it with answer.
+  async function answerSignOutEverywhere(
+    page: Page,
+    answer: string,
+  ): Promise<void> {
+    const dialog = signOutEverywhereDialog(page);
+    const trigger = page.getByRole(
+      ...named("button", ACCOUNT_COPY.signOutEverywhere),
+    );
+    await click(trigger);
+    await expect(dialog).toHaveAccessibleDescription(
+      ACCOUNT_COPY.signOutEverywhereDescription,
+    );
+    await click(dialog.getByRole(...named("button", answer)));
+  }
+
+  test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
+    account,
+    newDevice,
+    page,
+    testData,
+  }) => {
+    const quest = await testData.quest();
+    const link = await newSignInLink(page, account.email);
+    await logIn(page, account, SECURITY_PATH);
+    const other = await anotherBrowser(
+      newDevice,
+      account,
+      `/quests/${quest.id}`,
+    );
+
+    await test.step("cancelling changes nothing", async () => {
+      await answerSignOutEverywhere(page, ACCOUNT_COPY.stay);
+
+      await expect(signOutEverywhereDialog(page)).toBeHidden();
+      await revisit(page, "reload");
+      await expect(page).toHaveURL(SECURITY_PATH);
+      await openSecurity(page);
+    });
+
+    await test.step("once she confirms, this browser shows the sign-in page", async () => {
+      await answerSignOutEverywhere(page, ACCOUNT_COPY.signOutEverywhere);
+
+      await expect(page).toHaveURL("/login");
+    });
+
+    await test.step("the other browser shows the sign-in page at its next page", async () => {
+      await open(other, "/quests", { destinationUrl: "/login" });
+
+      await expect(other).toHaveURL("/login");
+    });
+
+    await test.step("a link sent before no longer signs her in", async () => {
+      await open(page, link);
+
+      await expect(page.getByText(LINK_PAGE_COPY.expired)).toBeVisible();
+      await expect(
+        page.getByRole(...named("button", LINK_PAGE_COPY.continue)),
+      ).toHaveCount(0);
+    });
+
+    await test.step("a new link signs her in as usual", async () => {
+      await signInByLink(page, account.email);
+
+      await open(page, "/settings");
+      await expect(page).toHaveURL("/settings");
+    });
+  });
+
+  test.describe("use_case_sign_out", () => {
+    test("sign out submits without JavaScript", {
+      tag: ["@product-outcome", "@webkit"],
+    }, async ({ account, newDevice }) => {
+      const device = await newDevice({ javaScriptEnabled: false });
+      const page = await device.newPage();
+      await logIn(page, account, "/settings", { state: "server" });
+      await click(page.getByRole(...named("button", ACCOUNT_COPY.signOut)), {
+        state: "server",
+      });
+      await expect(page).toHaveURL("/login");
+      await open(page, "/settings", { state: "server" });
+      await expect(page).toHaveURL("/login");
+    });
+  });
+
+  test.describe("use_case_sign_out_everywhere", () => {
+    test("sign out everywhere submits without JavaScript and ends other sessions", {
+      tag: ["@product-outcome", "@webkit"],
+    }, async ({ account, newDevice }) => {
+      const page = await (
+        await newDevice({ javaScriptEnabled: false })
+      ).newPage();
+      const other = await (await newDevice()).newPage();
+      await logIn(page, account, "/settings", { state: "server" });
+      await logIn(other, account);
+      const signOutEverywhere = page.getByRole(
+        ...named("button", ACCOUNT_COPY.signOutEverywhere),
+      );
+      await expect(signOutEverywhere).toHaveCount(1);
+      await click(signOutEverywhere, { state: "server" });
+      await expect(page).toHaveURL("/login");
+      await open(other, "/settings", { destinationUrl: "/login" });
+      await expect(other).toHaveURL("/login");
+    });
   });
 });

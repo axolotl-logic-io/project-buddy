@@ -81,7 +81,7 @@ test.describe("use_case_life", () => {
         name,
         type,
       })),
-    ).toEqual([
+    ).toStrictEqual([
       { name: "Tasks", type: "task" },
       { name: "Ideas", type: "plain" },
       { name: "Dates", type: "date" },
@@ -103,14 +103,14 @@ test.describe("use_case_life", () => {
     await openPage(page, `/quests/${life}`);
 
     await expect(listHeadings(page)).toHaveText([TASKS, IDEAS]);
-    expect((await readLists(account.id, life)).map(({ name }) => name)).toEqual(
-      ["Tasks", "Ideas"],
-    );
+    expect(
+      (await readLists(account.id, life)).map(({ name }) => name),
+    ).toStrictEqual(["Tasks", "Ideas"]);
   });
 });
 
 test.describe("use_case_home_dates", () => {
-  test("Life's dates show on Home", {
+  test("dates from Life show on Home", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     await ensureLife(account.id);
