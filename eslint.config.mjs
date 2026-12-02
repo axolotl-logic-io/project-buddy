@@ -321,10 +321,6 @@ export default defineConfig(
       "@typescript-eslint/restrict-template-expressions": "off",
       "@typescript-eslint/unbound-method": "off",
 
-      "jest-dom/prefer-focus": "off",
-      "jest-dom/prefer-to-have-attribute": "off",
-      "jest-dom/prefer-to-have-text-content": "off",
-
       "n/hashbang": "off",
       "n/no-extraneous-import": "off",
       "n/no-process-env": "off",
