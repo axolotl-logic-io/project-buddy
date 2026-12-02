@@ -22,10 +22,11 @@ Bind test HTTP servers to loopback on port zero so the operating system
 chooses a free port. Give each run's clients a request header or URL prefix
 unique to the run. Reject requests without it before they reach application
 routes, fake service state, or test measurements. The Playwright site and
-Vitest browser server use a header. Chromium can fetch the web app manifest
-without that header during an audit. The site checks that this browser
-request comes from a page on the same test server. The Zotero and Vercel
-fakes and the Next cache regression fixture use private URL paths. Playwright gets its servers'
+Vitest browser server use a header. The site also accepts Chromium's unmarked
+manifest GET when its referrer and fetch metadata identify the same test
+origin. The audit can issue this request with a fetch destination of
+`empty` and mode `cors`. The Zotero and Vercel fakes and the Next cache
+regression fixture use private URL paths. Playwright gets its servers'
 addresses from their startup output after they bind.
 
 The Compose PostgreSQL test server keeps its shared port so checkout tasks can
