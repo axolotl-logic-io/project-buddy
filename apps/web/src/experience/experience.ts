@@ -1,13 +1,19 @@
 // The weighted sum of recorded events sets the user’s experience and circle.
 import { z } from "zod";
 
-const EVENTS = ["adding", "checking-off", "completing-quests"] as const;
+const EVENTS = [
+  "adding",
+  "checking-off",
+  "completing-quests",
+  "slaying",
+] as const;
 
 const EVENT_KIND = z.enum(EVENTS);
 
 type Event = z.infer<typeof EVENT_KIND>;
+type RecordedEventKind = Exclude<Event, "slaying">;
 
-const EVENT_KIND_WEIGHTS: Readonly<Record<Event, number>> = {
+const EVENT_KIND_WEIGHTS: Readonly<Record<RecordedEventKind, number>> = {
   adding: 1,
   "checking-off": 3,
   "completing-quests": 9,
@@ -39,6 +45,7 @@ type EventCounts = Readonly<Record<Event, number>>;
 interface Experience {
   readonly counts: EventCounts;
   readonly experience: number;
+  readonly slayingExperience: number;
   readonly circle: number;
   readonly title: CircleTitle;
   readonly circleStart: number;
@@ -49,6 +56,7 @@ const NO_EVENTS: EventCounts = {
   adding: 0,
   "checking-off": 0,
   "completing-quests": 0,
+  slaying: 0,
 };
 
 // The experience circle starts at; circle 1 starts at 0.
@@ -94,24 +102,39 @@ interface EventStanding {
 
 // Each event's counts and the experience they're worth, the most experience
 // first. Events worth the same keep EVENTS' order.
-function eventsByExperience(counts: EventCounts): readonly EventStanding[] {
+function eventsByExperience(
+  counts: EventCounts,
+  slayingExperience = 0,
+): readonly EventStanding[] {
   return EVENTS.map((event) => ({
     event,
     counts: counts[event],
-    experience: counts[event] * EVENT_KIND_WEIGHTS[event],
+    experience: experienceFrom(event, counts, slayingExperience),
   })).toSorted((a, b) => b.experience - a.experience);
 }
 
+function experienceFrom(
+  event: Event,
+  counts: EventCounts,
+  slayingExperience: number,
+): number {
+  if (event === "slaying") {
+    return slayingExperience;
+  }
+  return counts[event] * EVENT_KIND_WEIGHTS[event];
+}
+
 // Where the counts put a user.
-function experienceOf(counts: EventCounts): Experience {
+function experienceOf(counts: EventCounts, slayingExperience = 0): Experience {
   const experience = EVENTS.reduce(
-    (total, event) => total + counts[event] * EVENT_KIND_WEIGHTS[event],
+    (total, event) => total + experienceFrom(event, counts, slayingExperience),
     0,
   );
   const circle = circleAt(experience);
   return {
     counts,
     experience,
+    slayingExperience,
     circle,
     title: titleOf(circle),
     circleStart: circleStart(circle),
@@ -119,7 +142,13 @@ function experienceOf(counts: EventCounts): Experience {
   };
 }
 
-export type { Event, EventCounts, EventStanding, Experience };
+export type {
+  Event,
+  EventCounts,
+  EventStanding,
+  Experience,
+  RecordedEventKind,
+};
 export {
   circleAt,
   circleFraction,

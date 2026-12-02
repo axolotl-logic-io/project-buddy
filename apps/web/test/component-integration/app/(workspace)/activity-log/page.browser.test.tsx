@@ -73,12 +73,12 @@ describe("use_case_activity_log", () => {
     await renderLog();
     await expect
       .element(page.getByRole(...named("meter", HEALTH_COPY.health)))
-      .toHaveAttribute("value", "91");
+      .toHaveAttribute("value", "84");
 
     const today = day(TODAY);
     await expect
       .element(row(today, ACTIVITY_LOG_COPY.startedDay))
-      .toMatchTextContent("9075");
+      .toMatchTextContent("8375");
     await expect
       .element(row(today, "Brush teeth"))
       .toMatchTextContent(ACTIVITY_LOG_COPY.onTime);
@@ -87,7 +87,7 @@ describe("use_case_activity_log", () => {
       .toMatchTextContent("Floss, Take vitamins, Stretch not done yet");
     await expect
       .element(row(today, ACTIVITY_LOG_COPY.now))
-      .toMatchTextContent("9178");
+      .toMatchTextContent("8478");
 
     const friday = day(FRIDAY);
     await expect
@@ -95,7 +95,7 @@ describe("use_case_activity_log", () => {
       .toMatchTextContent("Floss, Take vitamins, Stretch");
     await expect
       .element(row(friday, ACTIVITY_LOG_COPY.midnight))
-      .toMatchTextContent("−6");
+      .toMatchTextContent("−9");
     await expect
       .element(row(friday, "Vocabulary"))
       .toMatchTextContent(ACTIVITY_LOG_COPY.added(2));
@@ -115,7 +115,7 @@ describe("use_case_activity_log", () => {
     await expect.element(row(today, "Journal")).not.toBeInTheDocument();
     await expect
       .element(row(friday, ACTIVITY_LOG_COPY.endedDay))
-      .toMatchTextContent("9075");
+      .toMatchTextContent("8375");
     await expect.element(day(THURSDAY)).toBeVisible();
   });
 

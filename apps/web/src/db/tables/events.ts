@@ -22,6 +22,9 @@ export const events = pgTable(
       onDelete: "set null",
     }),
     source: text("source").notNull(),
+    checkOffCadence: text("check_off_cadence", {
+      enum: ["daily", "weekly", "monthly"],
+    }),
     gainedAt: timestamp("gained_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

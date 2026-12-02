@@ -8,31 +8,42 @@ import { events } from "@/db/tables/events.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { Quest } from "@/quests/store.ts";
-import { localDate } from "@/streaks/streaks.ts";
+import { type Cadence, localDate } from "@/streaks/streaks.ts";
 
-// Saves a check-off of the task by the user at the moment, as checking it
-// off then would: its event, gained then, and the task's check-off date,
-// in the quest owner's time zone.
+interface CheckOff {
+  readonly at: Date;
+  readonly timeZone: string;
+  readonly cadence?: Cadence;
+}
+
+// Saves check-offs in chronological order, with the last showing on the task.
 async function checkOffAt(
   user: User,
   quest: Quest,
   task: { readonly id: ListItem["id"]; readonly number: number },
-  moment: { readonly at: Date; readonly timeZone: string },
+  ...moments: readonly CheckOff[]
 ): Promise<void> {
+  const last = moments.at(-1);
+  if (last === undefined) {
+    return;
+  }
   const db = getDb();
-  await db.insert(events).values({
-    userId: user.id,
-    event: "checking-off",
-    questId: quest.id,
-    source: String(task.number),
-    gainedAt: moment.at,
-    recordedAt: moment.at,
-  });
+  await db.insert(events).values(
+    moments.map((moment) => ({
+      userId: user.id,
+      event: "checking-off",
+      checkOffCadence: moment.cadence,
+      questId: quest.id,
+      source: String(task.number),
+      gainedAt: moment.at,
+      recordedAt: moment.at,
+    })),
+  );
   await db
     .update(listItems)
     .set({
       checkedOff: true,
-      checkedOffOn: localDate(moment.at, moment.timeZone),
+      checkedOffOn: localDate(last.at, last.timeZone),
     })
     .where(eq(listItems.id, task.id));
 }

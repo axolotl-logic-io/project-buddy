@@ -28,7 +28,7 @@ export default async function ProfilePage(): Promise<JSX.Element> {
         <NameForm name={user.name} />
       </ExperienceCard>
       <SignedInDaysCard account={user.id} days={days} />
-      <EventTiles counts={experience.counts} />
+      <EventTiles experience={experience} />
     </div>
   );
 }

@@ -78,11 +78,13 @@ test("events line up by the experience they earned, ties in their usual order", 
     adding: 6,
     "checking-off": 2,
     "completing-quests": 1,
+    slaying: 0,
   });
   expect(standings).toEqual([
     { event: "completing-quests", counts: 1, experience: 9 },
     { event: "adding", counts: 6, experience: 6 },
     { event: "checking-off", counts: 2, experience: 6 },
+    { event: "slaying", counts: 0, experience: 0 },
   ]);
 });
 
@@ -91,6 +93,7 @@ test("events weigh into experience: a completed task three, a completed quest ni
     adding: 4,
     "checking-off": 1,
     "completing-quests": 1,
+    slaying: 0,
   });
   expect(experience).toMatchObject({
     experience: 16,
