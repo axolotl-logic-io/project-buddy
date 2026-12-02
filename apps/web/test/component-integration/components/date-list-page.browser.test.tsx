@@ -380,6 +380,8 @@ describe("use_case_date_lists: the Add a date dialog", () => {
         dialog.getByRole(...named("button", DATES_COPY.dialog.close)).click(),
     ],
   ] as const)("%s adds nothing and keeps the box's text", async (_, close) => {
+    expect.hasAssertions();
+
     await render(deadlines());
     await searchBox.fill("Abstract due");
     await addButton.click();

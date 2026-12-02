@@ -59,6 +59,8 @@ test("no font preloads through next/font", () => {
 });
 
 test("every theme typeface has a font definition", () => {
+  expect.hasAssertions();
+
   const defined = new Set(FONTS.map(({ typeface }) => typeface));
   for (const id of THEME_IDS) {
     const used = [...themeReads(id)].filter((name) => TYPEFACE.test(name));

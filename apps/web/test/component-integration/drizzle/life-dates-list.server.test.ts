@@ -119,6 +119,8 @@ async function lifeLists(database: OldDatabase): Promise<LifeList[]> {
 }
 
 test("an existing Life gains a Dates list", async () => {
+  expect.hasAssertions();
+
   await migrated(
     async (database) => {
       await database.query(
@@ -168,6 +170,8 @@ test("an existing Life gains a Dates list", async () => {
 });
 
 test("a Life that has a Dates list is left alone", async () => {
+  expect.hasAssertions();
+
   await migrated(
     async (database) => {
       await database.query(

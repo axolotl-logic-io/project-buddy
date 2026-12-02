@@ -374,6 +374,8 @@ test("a checkable list reads Zotero's checkmarks when imported", async () => {
 
 describe("Zotero Collection list access", () => {
   test("the quest's members share marks; only the owner configures and syncs", async () => {
+    expect.hasAssertions();
+
     const [owner, member, invitee, removed, stranger] = await Promise.all([
       testUser(),
       testUser(),

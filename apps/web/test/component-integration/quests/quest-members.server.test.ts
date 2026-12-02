@@ -152,6 +152,8 @@ describe("use_case_invite_to_quest", () => {
   });
 
   test("a failed email keeps the invitation pending, logs the failure and resends on the next invite", async () => {
+    expect.hasAssertions();
+
     const [{ owner, first }, user] = await Promise.all([
       ownerWithTwoQuests(),
       testUser(),
@@ -518,6 +520,8 @@ describe("use_case_accept_pending_quest", () => {
   });
 
   test("answering an invitation withdrawn meanwhile fails and refreshes the invitations", async () => {
+    expect.hasAssertions();
+
     const [{ owner, first }, user] = await Promise.all([
       ownerWithTwoQuests(),
       testUser(),

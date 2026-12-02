@@ -137,6 +137,8 @@ describe("the CI workflow", () => {
   test.each(REQUIRED_JOBS)(
     "rejects a non-success result from %s on a PR",
     async (job) => {
+      expect.hasAssertions();
+
       await Promise.all(
         ["failure", "cancelled", "skipped", undefined].map(async (result) => {
           const outcome = await requiredResults("pull_request", {
@@ -163,6 +165,8 @@ describe("the CI workflow", () => {
   });
 
   test("rejects invalid or incomplete job results", async () => {
+    expect.hasAssertions();
+
     const results = await Promise.all(
       ["", "{", "{}"].map((input) => runGate("pull_request", input)),
     );
@@ -215,6 +219,7 @@ describe("the CI workflow's quarantine", () => {
   });
 
   test("runs each quarantine lane on a separate runner that can't fail the run", () => {
+    expect.hasAssertions();
     expect(
       textAt(WORKFLOW, "jobs", "test-quarantined", "continue-on-error"),
     ).toBe("true");
@@ -250,6 +255,8 @@ describe("the CI workflow's quarantine", () => {
 
 describe("CI resilience", () => {
   test("runs at most one browser or system suite on any runner", () => {
+    expect.hasAssertions();
+
     const jobs = at(WORKFLOW, "jobs");
     requireTestCondition(isMapping(jobs), "CI has no jobs");
     for (const job of Object.keys(jobs)) {
@@ -280,6 +287,8 @@ describe("CI resilience", () => {
   });
 
   test("gives every tool install a token while keeping CI permissions read-only", () => {
+    expect.hasAssertions();
+
     const jobs = at(WORKFLOW, "jobs");
     requireTestCondition(isMapping(jobs), "CI has no jobs");
     const workflowPermissions = at(WORKFLOW, "permissions");
@@ -387,6 +396,8 @@ describe("CI resilience", () => {
   );
 
   test("preserves failure attachments from the two browser runners", () => {
+    expect.hasAssertions();
+
     const vitest = stepOf(
       WORKFLOW,
       "test-browser",
@@ -426,6 +437,8 @@ describe("CI resilience", () => {
   ])(
     "$job uploads JSON timings for completed test commands regardless of result",
     ({ job, count }) => {
+      expect.hasAssertions();
+
       const uploads = stepsOf(WORKFLOW, job).filter((step) =>
         textAt(step, "with", "name").startsWith("test-timings-"),
       );

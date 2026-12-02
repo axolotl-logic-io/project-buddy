@@ -57,6 +57,7 @@ describe("release configuration", () => {
   });
 
   test("only main pushes start production releases", () => {
+    expect.hasAssertions();
     expect(triggers(release)).toStrictEqual(["push"]);
     expect(at(release, "on", "push", "branches")).toStrictEqual(["main"]);
     expect(textAt(release, "jobs", "release", "if")).toBe("");
@@ -137,6 +138,8 @@ describe("release failure reports", () => {
     { workflow: release, job: "release" },
     { workflow: integration, job: "preview" },
   ])("every $job step finishes before the job limit", ({ workflow, job }) => {
+    expect.hasAssertions();
+
     const deployment = at(workflow, "jobs", job);
     requireTestCondition(
       isMapping(deployment),

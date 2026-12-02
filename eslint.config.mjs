@@ -98,6 +98,38 @@ export default defineConfig(
       ...asErrors(vitest.configs.all.rules),
       // Vitest accepts an optional diagnostic message as its second argument.
       "vitest/valid-expect": ["error", { maxArgs: 2 }],
+      // docs/project-practices-tests.md#product-test-categories permits supporting
+      // assertions across categories when they establish one primary outcome.
+      // A Zotero sync test checks the reference, its notes, and its checkmarks together.
+      "vitest/max-expects": "off",
+      // docs/project-practices-tests.md#mock-setup uses beforeEach for per-test
+      // setup. The browser and server setup files also register lane-wide hooks.
+      "vitest/no-hooks": "off",
+      // docs/project-practices.md#patterns-the-rules-force names suites for behavior
+      // or commands. The rule also flags product copy calls with a fixture name.
+      "vitest/prefer-describe-function-title": "off",
+      // Extended test fixtures already import test from their kit. Importing the
+      // Vitest base test would drop their fixtures.
+      // See https://github.com/vitest-dev/eslint-plugin-vitest/issues/864.
+      "vitest/prefer-importing-vitest-globals": "off",
+      // docs/GLOSSARY.md preserves names such as Life, Quick Add, and Zotero
+      // Collection list. The rule rejects titles starting with those names.
+      "vitest/prefer-lowercase-title": "off",
+      // The browser and server lanes use top-level hooks in their setup files.
+      // A describe there would scope the hooks away from the files under test.
+      // See docs/project-practices-tests.md#mock-setup.
+      "vitest/require-top-level-describe": "off",
+      // Callbacks may never run and loops may have no rows. Use a runtime
+      // assertion-presence check there. The typed promise checks, awaited
+      // browser assertions, useExpect, and no-conditional-in-test cover direct
+      // assertions, including when the test awaits setup or its subject.
+      "vitest/prefer-expect-assertions": [
+        "error",
+        {
+          onlyFunctionsWithExpectInCallback: true,
+          onlyFunctionsWithExpectInLoop: true,
+        },
+      ],
     },
   },
   {
@@ -343,14 +375,6 @@ export default defineConfig(
       "playwright/require-soft-assertions": "off",
       "playwright/require-tags": "off",
       "playwright/require-top-level-describe": "off",
-
-      "vitest/max-expects": "off",
-      "vitest/no-hooks": "off",
-      "vitest/prefer-describe-function-title": "off",
-      "vitest/prefer-expect-assertions": "off",
-      "vitest/prefer-importing-vitest-globals": "off",
-      "vitest/prefer-lowercase-title": "off",
-      "vitest/require-top-level-describe": "off",
     },
   },
 );

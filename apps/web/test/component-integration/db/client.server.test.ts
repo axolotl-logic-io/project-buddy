@@ -7,6 +7,8 @@ import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts"
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 
 test("a transaction reads its own writes, commits, and rolls back on failure", async () => {
+  expect.hasAssertions();
+
   const user = await testUser();
   await inTransaction(async (tx) => {
     await tx
@@ -43,6 +45,8 @@ test("a transaction reads its own writes, commits, and rolls back on failure", a
 // Hosted Neon's HTTP driver has no transactions, so every database uses one
 // driver; this keeps getDb() itself able to run a transaction.
 test("the app's database runs a transaction that reads its own writes and rolls back", async () => {
+  expect.hasAssertions();
+
   const user = await testUser();
   const failure = new Error("Cancel this change");
 

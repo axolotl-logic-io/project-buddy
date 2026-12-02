@@ -48,6 +48,8 @@ describe("use_case_days_signed_in", () => {
   });
 
   test("the same session returns after UTC midnight, without gaining experience", async () => {
+    expect.hasAssertions();
+
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-01T23:59:59.999Z"));
     const user = await testUser();
@@ -146,6 +148,8 @@ describe("use_case_days_signed_in", () => {
   });
 
   test("signed-out, lapsed and revoked sessions are answered as unrecorded and create no date", async () => {
+    expect.hasAssertions();
+
     const user = await testUser();
 
     await expect(
@@ -213,6 +217,8 @@ describe("use_case_days_signed_in", () => {
   });
 
   test("quest relationships never expose or change another account's total", async () => {
+    expect.hasAssertions();
+
     const [owner, member, invitee, removed, stranger] = await Promise.all([
       testUser(),
       testUser(),

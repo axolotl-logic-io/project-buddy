@@ -16,6 +16,8 @@ function form(questId: string, name: string): FormData {
 
 describe("use_case_rename_quest", () => {
   test("the owner saves a trimmed name", async () => {
+    expect.hasAssertions();
+
     const { her, herData } = await twoUsers();
     const quest = await herData.quest();
 

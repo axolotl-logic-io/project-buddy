@@ -21,6 +21,8 @@ const PUBLIC_FILES: readonly string[] = [
 ];
 
 test("public app assets, textures, sounds and licences are available without a session", () => {
+  expect.hasAssertions();
+
   for (const path of PUBLIC_FILES) {
     expect(
       doesProxyMatch({ config, url: `http://localhost${path}` }),
@@ -30,6 +32,8 @@ test("public app assets, textures, sounds and licences are available without a s
 });
 
 test("the pages around them still need a session", () => {
+  expect.hasAssertions();
+
   for (const path of [
     "/",
     "/profile",

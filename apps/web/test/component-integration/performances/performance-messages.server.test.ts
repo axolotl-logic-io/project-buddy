@@ -280,6 +280,8 @@ test("use_case_reply_fails", async () => {
 });
 
 test("use_case_send_while_rite_replies", async () => {
+  expect.hasAssertions();
+
   const setup = await performing();
   const { user, performance } = setup;
   const sent = [

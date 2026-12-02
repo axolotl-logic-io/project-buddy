@@ -35,6 +35,8 @@ describe("themes.css", () => {
   });
 
   test("imports each registered theme, and only those, into the themes layer", () => {
+    expect.hasAssertions();
+
     const themeLayerImports = [...themeImports()]
       .filter(([, layer]) => layer === THEMES_LAYER)
       .map(([name]) => name);
