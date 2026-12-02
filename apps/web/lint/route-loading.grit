@@ -10,5 +10,5 @@ JsFunctionExportDefaultDeclaration(body=JsFunctionBody(statements=[
 
   ...
 ])) where {
-  register_diagnostic(span=$boundary, severity="info", message="Prefer loading.tsx for route-level loading. Use explicit Suspense for subtrees that load independently.")
+  register_diagnostic(span=$boundary, message="Use loading.tsx for route-level loading. Use explicit Suspense for subtrees that load independently.")
 }
