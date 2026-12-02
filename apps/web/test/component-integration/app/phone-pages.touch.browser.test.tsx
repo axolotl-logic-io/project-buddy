@@ -78,8 +78,8 @@ vi.mock("next/server", () => ({
 }));
 vi.mock("next/navigation", () => import("../components/router-test-kit.ts"));
 
-vi.mock("@/fights/home-fight-actions.ts", () => ({
-  changeHomeFightAction: vi.fn(),
+vi.mock("@/fights/fight-actions.ts", () => ({
+  changeFightAction: vi.fn(),
 }));
 
 // The pages' forms post to Server Actions, which these tests never run.

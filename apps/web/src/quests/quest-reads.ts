@@ -67,6 +67,12 @@ async function keepQuestsReadToday(user: UserId): Promise<void> {
   );
 }
 
+// A shared fight can depend on other participants' health and their quests.
+async function keepActivityRead(user: UserId, accounts: readonly UserId[]): Promise<void> {
+  const open = (await Promise.all(accounts.map(openQuests))).flat();
+  keepRead(user, open.map(({ id }) => id), soonestMidnight(open), accounts);
+}
+
 // Keeps a read through one quest that does not depend on the date.
 function keepQuestRead(user: UserId, quest: QuestId): void {
   keepRead(user, [quest]);
@@ -113,6 +119,7 @@ async function expireAccountReads(user: UserId): Promise<void> {
 
 export {
   expireAccountReads,
+  keepActivityRead,
   keepQuestRead,
   keepQuestReadToday,
   keepQuestsRead,

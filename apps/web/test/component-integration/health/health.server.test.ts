@@ -17,7 +17,7 @@ import {
   todayTotals,
 } from "@/health/health.ts";
 import {
-  changeHomeFight,
+  changeFight,
   readActivity,
   readActivityNow,
 } from "@/health/health-store.ts";
@@ -385,7 +385,7 @@ describe("use_case_health", () => {
     }
     expect(
       await writeExpiresRead(read, () =>
-        changeHomeFight(owner.id, { kind: "start", monster: INK_IMP.id }),
+        changeFight(owner.id, { kind: "start", monster: INK_IMP.id }),
       ),
     ).toBe(true);
     const { fight } = await read();
@@ -394,12 +394,12 @@ describe("use_case_health", () => {
     }
     expect(
       await writeExpiresRead(read, () =>
-        changeHomeFight(owner.id, { kind: "flee", fight: fight.id }),
+        changeFight(owner.id, { kind: "flee", fight: fight.id }),
       ),
     ).toBe(true);
     expect(
       await writeExpiresRead(read, () =>
-        changeHomeFight(owner.id, { kind: "undo-flee", fight: fight.id }),
+        changeFight(owner.id, { kind: "undo-flee", fight: fight.id }),
       ),
     ).toBe(true);
   });
@@ -426,8 +426,8 @@ describe("use_case_health", () => {
   test("concurrent starts only allow one Home fight", async () => {
     const { owner } = await morning();
     const started = await Promise.all([
-      changeHomeFight(owner.id, { kind: "start", monster: INK_IMP.id }),
-      changeHomeFight(owner.id, { kind: "start", monster: CANDLE_MOTH.id }),
+      changeFight(owner.id, { kind: "start", monster: INK_IMP.id }),
+      changeFight(owner.id, { kind: "start", monster: CANDLE_MOTH.id }),
     ]);
     expect(started.filter((each) => each)).toHaveLength(1);
     expect((await readActivityNow(owner.id)).fight).toBeDefined();
@@ -452,7 +452,7 @@ describe("use_case_health", () => {
     expect(slain.result?.outcome).toBe("slaying");
     expect(slain.experience.slayingExperience).toBe(INK_IMP.hitPoints);
     expect(
-      await changeHomeFight(owner.id, {
+      await changeFight(owner.id, {
         kind: "start",
         monster: CANDLE_MOTH.id,
       }),
@@ -471,7 +471,7 @@ describe("use_case_health", () => {
   test("a completed quest does no damage", async () => {
     const { owner, quest } = await morning();
     expect(
-      await changeHomeFight(owner.id, { kind: "start", monster: INK_IMP.id }),
+      await changeFight(owner.id, { kind: "start", monster: INK_IMP.id }),
     ).toBe(true);
     await changeQuestStatus(owner.id, {
       questId: quest.id,

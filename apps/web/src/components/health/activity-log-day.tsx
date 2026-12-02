@@ -168,7 +168,7 @@ function Row({
     when = ACTIVITY_LOG_COPY.midnight;
     cell = (
       <EventCell
-        lead={ACTIVITY_LOG_COPY.attacked(entry.monster.name)}
+        lead={ACTIVITY_LOG_COPY.attacked(entry.monster.name, entry.questFight)}
         named={HEALTH_COPY.taskList(entry.tasks)}
         note={ACTIVITY_LOG_COPY.missedEach(
           entry.cadence,
@@ -183,8 +183,8 @@ function Row({
     if (entry.madeOn !== undefined) {
       note = ACTIVITY_LOG_COPY.madeOn(periodName("daily", entry.madeOn));
     }
-    if (entry.monster !== undefined) {
-      note = `${note} ${ACTIVITY_LOG_COPY.separator} ${ACTIVITY_LOG_COPY.hit(entry.monster.name)}`;
+    for (const { monster, quest } of entry.hits) {
+      note = `${note} ${ACTIVITY_LOG_COPY.separator} ${ACTIVITY_LOG_COPY.hit(monster.name, quest?.name)}`;
     }
     cell = (
       <EventCell
@@ -225,8 +225,8 @@ function Row({
       <EventCell
         lead={lead}
         named={entry.monster.name}
-        note={undefined}
-        quest="named"
+        note={entry.actor}
+        quest={entry.quest ?? "named"}
         trail={trail}
       />
     );
@@ -379,7 +379,7 @@ function ActivityLogDay({
           ))}
           {isToday &&
             atStake.map((stake) => (
-              <AtStakeRow key={stake.quest.id} stake={stake} />
+              <AtStakeRow key={`${stake.quest.id} ${stake.fightId}`} stake={stake} />
             ))}
         </tbody>
         <tfoot>
@@ -396,9 +396,12 @@ function rowKey(row: LogRow): string {
     const { entry } = row;
     let named = "";
     if (entry.kind === "missing") {
-      named = `${entry.cadence} ${entry.tasks.join("\n")}`;
+      named = `${entry.fightId} ${entry.cadence} ${entry.tasks.join("\n")}`;
     } else if (entry.kind === "checking-off") {
       named = entry.task ?? "";
+    }
+    if ("fightId" in entry) {
+      named = `${entry.fightId} ${named}`;
     }
     return `${entry.kind} ${entry.at.getTime()} ${entry.quest?.id} ${named}`;
   }

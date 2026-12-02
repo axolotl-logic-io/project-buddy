@@ -51,11 +51,12 @@ function keepRead(
   user: UserId,
   quests: readonly QuestId[],
   secondsLeft?: number,
+  accounts: readonly UserId[] = [],
 ): void {
   if (!isNextServer()) {
     return;
   }
-  const tags = new Set([accountTag(user), ...quests.map(questTag)]);
+  const tags = new Set([accountTag(user), ...accounts.map(accountTag), ...quests.map(questTag)]);
   if (tags.size > MAX_TAGS) {
     cacheTag(accountTag(user), WIDE_READ_TAG);
   } else {
@@ -91,7 +92,7 @@ function expireReads({ accounts = [], quests = [] }: Changed): void {
     return;
   }
   const tags = new Set([...accounts.map(accountTag), ...quests.map(questTag)]);
-  if (quests.length > 0) {
+  if (tags.size > 0) {
     tags.add(WIDE_READ_TAG);
   }
   for (const tag of tags) {

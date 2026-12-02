@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { saveTimeZone, type User } from "@/accounts/users-store.ts";
 import { periodName } from "@/components/calendar-days.ts";
 import { getDb } from "@/db/client.ts";
-import { homeFights } from "@/db/tables/home-fights.ts";
+import { fightRecords } from "@/db/tables/fights.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import type { Monster } from "@/fights/monsters.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
@@ -404,9 +404,9 @@ test.describe("use_case_flee", () => {
     // Place the saved Flee and the task before yesterday's midnight, then
     // refresh the page's reads without checking off the missed period.
     await getDb()
-      .update(homeFights)
+      .update(fightRecords)
       .set({ fledAt: daysAgo(setup, 1, 2) })
-      .where(eq(homeFights.id, fight));
+      .where(eq(fightRecords.id, fight));
     await getDb()
       .update(listItems)
       .set({ createdAt: daysAgo(setup, 1) })

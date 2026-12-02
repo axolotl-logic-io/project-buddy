@@ -55,7 +55,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
     const {
       rows: [base],
     } = await pool.query(
-      "SELECT to_regclass('home_fights') IS NULL AS needs_health_reset, now() AS began",
+      "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS needs_health_reset, now() AS began",
     );
     await subprocesses(task.timeout).run(
       process.execPath,
