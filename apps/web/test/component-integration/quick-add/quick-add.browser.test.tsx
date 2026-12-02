@@ -1,6 +1,7 @@
 // Quick Add with controlled replies at its I/O boundary. The built-site
 // Quick Add flow checks persistence through the real Server Action.
 
+import { usePathname } from "next/navigation";
 import type { ComponentProps, JSX } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -61,9 +62,8 @@ const JOINED_QUEST: QuickAddQuest = {
   today: TODAY,
 };
 
-const route = vi.hoisted(() => ({ pathname: "/" }));
 vi.mock("next/navigation", () => ({
-  usePathname: (): string => route.pathname,
+  usePathname: vi.fn<() => string>(() => "/"),
   useRouter: (): { refresh: () => void } => ({ refresh: vi.fn() }),
   useSearchParams: (): URLSearchParams => new URLSearchParams(),
 }));
@@ -102,14 +102,13 @@ async function openQuickAdd(
 
 beforeEach(() => {
   applyTheme("parchment");
-  route.pathname = "/";
 });
 
 describe("use_case_quick_add", () => {
   test("Quick Add shows pending and saved feedback and keeps the chosen quest and list", {
     tags: ["feedback-recovery"],
   }, async () => {
-    route.pathname = `/quests/${FOX_QUEST.id}`;
+    vi.mocked(usePathname).mockReturnValue(`/quests/${FOX_QUEST.id}`);
     const reply = Promise.withResolvers<QuickAddResult>();
     await openQuickAdd({ saveAction: () => reply.promise });
 
@@ -165,7 +164,7 @@ describe("use_case_quick_add", () => {
   test("into a Dates list, Add moves to the Date step, whose Back keeps the text and whose Add date sends the day", {
     tags: ["product-outcome", "keyboard-focus"],
   }, async () => {
-    route.pathname = `/quests/${FOX_QUEST.id}`;
+    vi.mocked(usePathname).mockReturnValue(`/quests/${FOX_QUEST.id}`);
     const sent: QuickAddRequest[] = [];
     await openQuickAdd({
       saveAction: (request: QuickAddRequest): Promise<QuickAddResult> => {
