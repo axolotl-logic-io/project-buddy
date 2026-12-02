@@ -12,6 +12,35 @@ const SAVED = "Saved";
 const DESTINATION = "Tasks";
 
 test.describe("Stable Playwright reads @webkit", () => {
+  test.describe("Server pages", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("opening a server page waits for the complete document", async ({
+      page,
+    }) => {
+      await page.route("**/streamed", async (route) => {
+        await route.fulfill({
+          contentType: "text/html",
+          body: `<noscript>
+            <meta data-complete-page-refresh http-equiv="refresh" content="0;url=/complete">
+          </noscript>`,
+        });
+      });
+      const loaded = page.waitForEvent("load");
+      await page.route("**/complete", async (route) => {
+        await loaded;
+        await route.fulfill({
+          contentType: "text/html",
+          body: "<main>Complete document</main>",
+        });
+      });
+
+      await open(page, "/streamed", { state: "server" });
+
+      expect(new URL(page.url()).pathname).toBe("/complete");
+    });
+  });
+
   test("an ordinary action works when the title is empty", async ({ page }) => {
     await page.setContent(`
       <!doctype html>

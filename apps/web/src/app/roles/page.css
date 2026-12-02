@@ -10,6 +10,11 @@
     --target-size: 2.75rem;
   }
 
+  /* The no-script refresh replaces this document, including any form input. */
+  html:has(noscript > meta[data-complete-page-refresh]) main {
+    visibility: hidden;
+  }
+
   /* The column a page's content sits in, below the page header. */
   .page-column {
     @apply mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10;

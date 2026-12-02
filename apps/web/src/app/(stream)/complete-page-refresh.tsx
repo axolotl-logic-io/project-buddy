@@ -6,7 +6,11 @@ import { COMPLETE_PAGE_PATH } from "@/page-delivery.ts";
 function CompletePageRefresh(): JSX.Element {
   return (
     <noscript>
-      <meta content={`0;url=${COMPLETE_PAGE_PATH}`} httpEquiv="refresh" />
+      <meta
+        content={`0;url=${COMPLETE_PAGE_PATH}`}
+        data-complete-page-refresh=""
+        httpEquiv="refresh"
+      />
     </noscript>
   );
 }
