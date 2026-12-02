@@ -24,23 +24,25 @@ import {
 import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
+import { setInterval } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import {
+  BYTES_PER_MIB,
+  LANES,
+  MIB_PER_GIB,
+  runnerMemory,
+} from "./stress/memory.ts";
+import {
   failureRates,
+  KILLED_EXIT,
   type ResultLine,
   type RunInfo,
-  runResults,
+  readRun,
   type TestRate,
+  TIMEOUT_EXIT,
 } from "./stress/results.ts";
 
-const LANES = [
-  "fast",
-  "server",
-  "browser",
-  "system",
-  "migration-upgrade",
-] as const;
 // The image CI's browser lanes match: Playwright's, at the site's version.
 const BASE_IMAGE = "mcr.microsoft.com/playwright:v1.64.0-noble";
 // A GitHub ubuntu-latest runner's CPUs.
@@ -49,7 +51,6 @@ const RUNNER_CPUS = 4;
 const RUN_TIMEOUT_MINUTES = 40;
 const SECONDS_PER_MINUTE = 60;
 const MS_PER_SECOND = 1000;
-const TIMEOUT_EXIT = 124;
 const KILL_AFTER_SECONDS = 30;
 const SHORT_SHA = 8;
 const SHORT_HASH = 12;
@@ -58,10 +59,6 @@ const ROUND_DIGITS = 3;
 const PERCENT = 100;
 const MAX_SEED = 2_147_483_648;
 const ERROR_CELL_LENGTH = 160;
-const BYTES_PER_MIB = 1_048_576;
-const MIB_PER_GIB = 1024;
-// Docker's memory the runner leaves to Docker itself.
-const RESERVED_MIB = 1024;
 const SCRIPTS = resolve(import.meta.dirname, "stress");
 const NPM_CACHE_VOLUME = "pb-stress-npm-cache";
 const MISE_VOLUME = "pb-stress-mise";
@@ -92,6 +89,7 @@ Runs LANE (${LANES.join(", ")}) in a container like CI's runners.
   --label TEXT           added to the session's folder name
   --out DIR              where sessions go (${DEFAULT_OUT})
   --base-image IMAGE     the image the runner's is built on (${BASE_IMAGE})
+  --no-wait              fail if another stress session is using Docker
   --keep                 keep the runner and its volumes afterwards
 `;
 
@@ -114,6 +112,7 @@ const OPTIONS = z
     label: z.string().optional(),
     out: z.string().default(DEFAULT_OUT),
     baseImage: z.string().default(BASE_IMAGE),
+    noWait: z.boolean().default(false),
     keep: z.boolean().default(false),
   })
   .refine((options) => !(options.shuffle && options.lane === "system"), {
@@ -148,6 +147,8 @@ interface RunRecord {
   readonly exit: number;
   readonly durationMs: number;
   readonly failures: number;
+  readonly runnerFailure: boolean;
+  readonly resultsComplete: boolean;
 }
 
 function git(...args: string[]): string {
@@ -161,9 +162,29 @@ function docker(...args: string[]): string {
   }).trim();
 }
 
+function dockerChild(
+  args: string[],
+  stdio: "ignore" | "inherit",
+): Promise<number> {
+  const child = spawn("docker", args, { stdio });
+  return new Promise((done, reject) => {
+    child.on("error", reject);
+    child.on("close", (code, signal) => {
+      if (signal === "SIGKILL") {
+        done(KILLED_EXIT);
+      } else {
+        done(code ?? 1);
+      }
+    });
+  });
+}
+
 // Runs docker with its output shown, for the long steps.
-function dockerShown(...args: string[]): void {
-  execFileSync("docker", args, { stdio: ["ignore", "inherit", "inherit"] });
+async function dockerShown(...args: string[]): Promise<void> {
+  const exit = await dockerChild(args, "inherit");
+  if (exit !== 0) {
+    throw new Error(`docker ${args[0]} exited ${exit}`);
+  }
 }
 
 function say(text: string): void {
@@ -189,7 +210,7 @@ function dockerMachine(): Machine {
   return machine;
 }
 
-function newSession(options: Options, machine: Machine): Session {
+function newSession(options: Options, memory: string): Session {
   const commit = git("rev-parse", "--verify", `${options.commit}^{commit}`);
   const stamp = new Date()
     .toISOString()
@@ -202,14 +223,13 @@ function newSession(options: Options, machine: Machine): Session {
   if (options.shuffle) {
     baseSeed = options.seed ?? Math.floor(Math.random() * MAX_SEED);
   }
-  const reserved = machine.memoryBytes / BYTES_PER_MIB - RESERVED_MIB;
   return {
     options,
     id,
     folder: resolve(options.out, id),
     commit,
     cpuset: options.cpuset ?? `0-${options.cpus - 1}`,
-    memory: options.memory ?? `${Math.floor(reserved)}m`,
+    memory,
     runner: `pb-stress-${id.toLowerCase().replace(NOT_NAME_CHARACTERS, "-")}`,
     baseSeed,
   };
@@ -224,6 +244,36 @@ function checkCpus(session: Session, machine: Machine): void {
     throw new Error(
       `--cpuset ${session.cpuset} names a CPU Docker lacks (it has ${machine.cpus})`,
     );
+  }
+}
+
+function runningStressRunners(): string {
+  return docker(
+    "ps",
+    "--filter",
+    "name=^/pb-stress-",
+    "--format",
+    "{{.Names}}",
+  );
+}
+
+// A previous launcher may have left a runner behind, or may predate the lock.
+async function waitForDocker(noWait: boolean): Promise<void> {
+  const runners = runningStressRunners();
+  if (runners === "") {
+    return;
+  }
+  const names = runners.split("\n").join(", ");
+  if (noWait) {
+    throw new Error(
+      `Stress runners are already using Docker (--no-wait): ${names}`,
+    );
+  }
+  say(`Waiting for stress runners to stop: ${names}`);
+  for await (const _tick of setInterval(MS_PER_SECOND)) {
+    if (runningStressRunners() === "") {
+      return;
+    }
   }
 }
 
@@ -248,7 +298,7 @@ function writeSessionFile(session: Session, machine: Machine): void {
 
 // Builds the runner image unless Docker has it, named by what it's built
 // from.
-function runnerImage(session: Session): string {
+async function runnerImage(session: Session): Promise<string> {
   const dockerfile = readFileSync(join(SCRIPTS, "Dockerfile"), "utf8");
   const hash = createHash("sha256")
     .update(`${session.options.baseImage}\0${dockerfile}`)
@@ -258,7 +308,7 @@ function runnerImage(session: Session): string {
   const known = docker("images", "--quiet", image);
   if (known === "") {
     say(`Building ${image} from ${session.options.baseImage}`);
-    dockerShown(
+    await dockerShown(
       "build",
       "--quiet",
       "--build-arg",
@@ -273,7 +323,7 @@ function runnerImage(session: Session): string {
 
 // Starts the runner with its Docker, as root, then hands the work volume and
 // caches to pwuser, who runs the lanes. Its Docker needs the privileges.
-function startRunner(session: Session): void {
+async function startRunner(session: Session): Promise<void> {
   const source = git("rev-parse", "--path-format=absolute", "--git-common-dir");
   docker(
     "run",
@@ -303,7 +353,7 @@ function startRunner(session: Session): void {
     `${session.folder}:/out`,
     "--workdir",
     "/work",
-    runnerImage(session),
+    await runnerImage(session),
     "sleep",
     "infinity",
   );
@@ -316,15 +366,21 @@ function startRunner(session: Session): void {
     "/home/pwuser/.npm",
     "/home/pwuser/.local",
   );
-  dockerShown("exec", session.runner, "bash", "/stress/container.sh", "start");
+  await dockerShown(
+    "exec",
+    session.runner,
+    "bash",
+    "/stress/container.sh",
+    "start",
+  );
 }
 
 // Installs the commit once, as CI does, makes each copy's checkout of it,
 // and starts the test database server if the lane needs it.
-function prepare(session: Session): void {
+async function prepare(session: Session): Promise<void> {
   say(`Preparing ${session.commit} (clone, npm ci, browsers, database)`);
   const started = Date.now();
-  dockerShown(
+  await dockerShown(
     "exec",
     "--user",
     "pwuser",
@@ -382,8 +438,7 @@ function runCopy(
   seed: number | null,
 ): Promise<number> {
   const deadline = session.options.runTimeout * SECONDS_PER_MINUTE;
-  const child = spawn(
-    "docker",
+  return dockerChild(
     [
       "exec",
       "--user",
@@ -399,11 +454,8 @@ function runCopy(
       String(copy),
       `/out/runs/${run}`,
     ],
-    { stdio: "ignore" },
+    "ignore",
   );
-  return new Promise((done) => {
-    child.on("close", (code) => done(code ?? 1));
-  });
 }
 
 function recordRun(
@@ -414,14 +466,15 @@ function recordRun(
 ): RunRecord {
   const runDir = join(session.folder, "runs", info.run);
   const durationMs = Date.now() - started;
-  if (exit === TIMEOUT_EXIT) {
+  if (exit === TIMEOUT_EXIT && !existsSync(join(runDir, "exit.json"))) {
     writeFileSync(
       join(runDir, "exit.json"),
       // biome-ignore lint/style/useNamingConvention: container.sh's JSON field
       `${JSON.stringify({ exit, duration_ms: durationMs, timedOut: true })}\n`,
     );
   }
-  const lines = runResults(runDir, info).map((line) => ({
+  const result = readRun(runDir, info, exit);
+  const lines = result.lines.map((line) => ({
     ...line,
     evidence: line.evidence.map((path) => join("runs", info.run, path)),
   }));
@@ -431,14 +484,16 @@ function recordRun(
   );
   const failures = lines.filter((line) => line.status !== "passed").length;
   say(
-    `  ${info.run}: exit ${exit}, ${lines.length} results, ${failures} failed, ${seconds(durationMs)} s`,
+    `  ${info.run}: exit ${result.exit}, ${runStatus(result)}, ${lines.length} results, ${failures} failed, ${seconds(durationMs)} s`,
   );
   return {
     run: info.run,
     round: info.round,
     copy: info.copy,
     seed: info.seed,
-    exit,
+    exit: result.exit,
+    runnerFailure: result.runnerFailure,
+    resultsComplete: result.resultsComplete,
     durationMs,
     failures,
   };
@@ -546,6 +601,18 @@ function rateLines(rates: readonly TestRate[]): string[] {
   ];
 }
 
+function runStatus(
+  run: Pick<RunRecord, "runnerFailure" | "resultsComplete">,
+): "Runner failure (incomplete results)" | "Incomplete results" | "Complete" {
+  if (run.runnerFailure) {
+    return "Runner failure (incomplete results)";
+  }
+  if (!run.resultsComplete) {
+    return "Incomplete results";
+  }
+  return "Complete";
+}
+
 function summaryMarkdown(
   session: Session,
   runs: readonly RunRecord[],
@@ -562,11 +629,11 @@ function summaryMarkdown(
     "",
     "## Runs",
     "",
-    "| Run | Seed | Exit | Failures | Seconds |",
-    "| --- | --- | --- | --- | --- |",
+    "| Run | Seed | Exit | Results | Failures | Seconds |",
+    "| --- | --- | --- | --- | --- | --- |",
     ...runs.map(
       (run) =>
-        `| ${run.run} | ${run.seed ?? ""} | ${run.exit} | ${run.failures} | ${seconds(run.durationMs)} |`,
+        `| ${run.run} | ${run.seed ?? ""} | ${run.exit} | ${runStatus(run)} | ${run.failures} | ${seconds(run.durationMs)} |`,
     ),
   ].join("\n")}\n`;
 }
@@ -613,6 +680,7 @@ function parseOptions(): Options | undefined {
       label: { type: "string" },
       out: { type: "string" },
       "base-image": { type: "string" },
+      "no-wait": { type: "boolean" },
       keep: { type: "boolean" },
       help: { type: "boolean" },
     },
@@ -627,6 +695,7 @@ function parseOptions(): Options | undefined {
     migrationBase: values["migration-base"],
     runTimeout: values["run-timeout"],
     baseImage: values["base-image"],
+    noWait: values["no-wait"],
   });
   if (!parsed.success) {
     process.stderr.write(`${z.prettifyError(parsed.error)}\n\n${HELP}`);
@@ -642,21 +711,26 @@ async function main(): Promise<void> {
     return;
   }
   const machine = dockerMachine();
-  const session = newSession(options, machine);
+  const memory = runnerMemory(machine.memoryBytes, options);
+  await waitForDocker(options.noWait);
+  const session = newSession(options, memory);
   checkCpus(session, machine);
   writeSessionFile(session, machine);
   say(`Session ${session.id}`);
   function stop(): void {
-    if (!session.options.keep) {
-      stopRunner(session);
+    try {
+      if (!session.options.keep) {
+        stopRunner(session);
+      }
+    } finally {
+      process.exit(1);
     }
-    process.exit(1);
   }
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
   try {
-    startRunner(session);
-    prepare(session);
+    await startRunner(session);
+    await prepare(session);
     const runs = await runRounds(session);
     summarise(session, runs);
     if (runs.some((run) => run.exit !== 0)) {
@@ -669,4 +743,9 @@ async function main(): Promise<void> {
   }
 }
 
-await main();
+try {
+  await main();
+} catch (error) {
+  process.stderr.write(`stress: ${String(error)}\n`);
+  process.exitCode = 1;
+}

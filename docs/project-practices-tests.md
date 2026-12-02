@@ -20,6 +20,21 @@ While a local task holds the lock on macOS, `caffeinate` prevents idle system
 sleep for the life of that task's process. Other operating systems need no
 extra command.
 
+### Stress runs in Docker
+
+From `apps/web`, run `mise run stress -- --help` for the lane, commit, and
+load options. Stress runs reserve Docker across this user's checkouts.
+A second launch waits until Docker is free. Pass `--no-wait` to fail
+immediately when another session holds the reservation or a stress runner
+is still running. The operating system releases the reservation when the
+launcher exits.
+
+The harness checks concurrency against measured per-copy peaks before it
+starts a runner. A run that records an out-of-memory kill or exits 137
+makes the session fail. The summary marks its results as incomplete and
+excludes its test outcomes from failure rates. Raw reports stay in the
+run directory.
+
 ### Scratch directories
 
 Use `scratchDirectory` and `ensureScratchDirectory` from
