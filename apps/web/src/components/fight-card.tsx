@@ -179,9 +179,11 @@ function FightCard({
   );
   const canChoose = active === true && health > 0 && recurringTasks > 0;
   let label: string = FIGHTS_COPY.heading;
+  let scope: string = FIGHTS_COPY.homeScope;
   let taskHint: string = FIGHTS_COPY.noTasks;
   if (quest !== undefined) {
     label = FIGHTS_COPY.questHeading;
+    scope = FIGHTS_COPY.questScope;
     taskHint = FIGHTS_COPY.questNoTasks;
   }
   const focusHeading = useCallback((): void => {
@@ -243,7 +245,7 @@ function FightCard({
     <>
       {canChoose === true && (
         <p className="fight-empty">
-          {FIGHTS_COPY.scopePreview(label, recurringTasks)}
+          {FIGHTS_COPY.scopePreview(scope, recurringTasks)}
         </p>
       )}
       {recurringTasks === 0 && <p className="fight-empty">{taskHint}</p>}
@@ -267,7 +269,7 @@ function FightCard({
         >
           <div className="fight-roster">
             <p className="fight-scope">
-              {FIGHTS_COPY.scope(label, recurringTasks)}
+              {FIGHTS_COPY.scope(scope, recurringTasks)}
             </p>
             {problem !== undefined && <Alert>{problem}</Alert>}
             <ul>
