@@ -140,6 +140,7 @@ test("Profile lists events by the experience they earned", {
     "adding",
     "completing-quests",
     "writing",
+    "slaying",
   ] as const;
   await expect.element(events).toHaveLength(order.length);
   expect(events.elements().map((tile) => tile.textContent)).toEqual(

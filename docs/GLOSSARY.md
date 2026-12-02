@@ -136,7 +136,7 @@ A run of consecutive periods of a recurring task's cadence (days, weeks or month
 
 ### Home
 
-The signed-in landing page at the site's root, above Quests, the Grimoire and the Timer in the breadcrumbs. It shows links to Quests, the Grimoire and the Timer, then the user's health and experience as two bars, with today's damage and healing on two lines that open the Activity Log, then **Streaks**: a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Essays in those quests show their word count and read-only day totals in Tallies too. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
+The signed-in landing page at the site's root, above Quests, the Grimoire and the Timer in the breadcrumbs. It shows links to Quests, the Grimoire and the Timer, then the user's health and experience as two bars. The **Fight card** shows the [Home fight](#home-fight) or offers **Fight a monster**. The Today card shows damage and healing on two lines that open the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Essays in those quests show their word count and read-only day totals in Tallies too. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
 
 ## Rites and performances
 
@@ -178,11 +178,11 @@ The signed-in state established when a user confirms an emailed link. Signing ou
 
 ### Event
 
-A tracked action that earns experience: adding a list item, checking off a task, completing a quest or [writing](ESSAY-GLOSSARY.md#writing-experience) a hundred words of an essay in a day. An event belongs to the user who performed it, including in a shared quest. Unchecking a task or restoring a completed quest takes its event back. [Experience use case](../apps/web/use-cases/experience.md#use_case_experience)
+A tracked action that earns experience: adding a list item, checking off a task, completing a quest, [writing](ESSAY-GLOSSARY.md#writing-experience) a hundred words of an essay in a day, or [Slaying](#slaying). An event belongs to the user who performed it, including in a shared quest. Unchecking a task or restoring a completed quest takes its event back. [Experience use case](../apps/web/use-cases/experience.md#use_case_experience)
 
 ### Experience
 
-The weighted sum of a user's events. Adding a list item earns 1 experience. Checking off a task earns 3, and completing a quest earns 9. Each Writing event earns 1. Midnight's uncheck of a recurring task preserves experience.
+The weighted sum of a user's events. Adding a list item earns 1 experience. Checking off a task earns 3, and completing a quest earns 9. Each Writing event earns 1 experience. Slaying earns the monster's hit points in experience. Midnight's uncheck of a recurring task preserves experience.
 
 ### Circle
 
@@ -190,23 +190,61 @@ The user's level determined by experience. Progress starts at Circle 1, titled I
 
 ### Health
 
-A user's standing from keeping up their tasks, from 0 to 100. It starts full, when the user signs up or, for an account made before health, when health began. **Damage** lowers it and **healing** raises it, and it never goes below 0 or above 100, so healing at full health is lost. Reaching 0 changes nothing else. Like a streak, health is worked out on each read: nothing runs at midnight. Each read replays the damage and healing in order and keeps health between 0 and 100 at every step, so a check-off made later for an earlier period heals as if it was made at the end of that period. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+A user's standing from 0 to 100. It starts full. Damage in a fight lowers it, and one-off check-offs heal it. Healing at full health is lost. Reaching 0 ends a fight in defeat. Each read replays health in order from what happened. Nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Damage
 
-What a missed period of a recurring task costs: 2 health for each day, week or month, by its cadence, that ends without a check-off. It lands at the midnight that ends the period, in the quest owner's time zone. A recurring task in an Active quest damages everyone the quest is open to, a member only for periods that end after they joined. A check-off made later for an earlier period, from Home's Streaks, counts as made in that period, so the period does no damage to anyone, as if it was never missed. Unchecking it brings the damage back. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+What a [monster](#monster) costs the user when a recurring task's period ends unchecked during their fight. Each missed period costs the monster's attack power at the midnight that ends it in the quest owner's time zone. A member takes damage only for periods that end after they joined. A check-off in that period, even when made late, takes back the damage while the fight's result can still change. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Healing
 
-What checking off a task gives the user who checked it off: 1 health, whether they check it off in its period or later for an earlier one. A later check-off heals at the end of the period it was for. Healing belongs to the check-off's event, so unchecking the task takes it back with the experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+The 1 health awarded to the user who checks off a one-off task, up to 100. Unchecking the task takes back its healing and experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Activity Log
 
-The page under Home that lists, day by day in the user's time zone, every event and every damage since their health began, with what each did to their health and experience, and each day's health and experience at its start and end. Today also shows the damage still at stake at midnight. [Activity Log use case](../apps/web/use-cases/health.md#use_case_activity_log)
+The page under Home that lists each event and attack since the user's health began. It shows the health and experience changes, starts and results of fights, check-offs that hit a monster, and each day's starting and ending totals. Its days use the user's time zone. Tonight shows damage still at stake for tasks in a fight at their next midnight. [Activity Log use case](../apps/web/use-cases/health.md#use_case_activity_log)
 
 ### Days signed in
 
 The private Profile count of distinct dates with a qualifying signed-in visit. Dates use Coordinated Universal Time (UTC), and each date counts once per account across sessions and devices. This count is independent of the user's time zone, streaks and experience. [Days signed in use case](../apps/web/use-cases/profile.md#use_case_days_signed_in)
+
+## Monsters and fights
+
+### Monster
+
+A creature from the site's fixed roster with a name, a line about it, an attack power and hit points. Each monster unlocks at a set circle.
+
+### Fight
+
+An encounter with one monster. Missed periods hurt the user and their recurring check-offs hurt the monster. A fight ends when the monster is slain, the user is defeated or the user flees.
+
+### Home fight
+
+A fight that covers the recurring tasks of every Active quest open to the user. It starts when the user chooses a monster from Home's Fight card. Starting needs a recurring task in scope and health above 0. One Home fight can be in progress at a time. The latest fight's result can change as the user checks off or unchecks tasks. Starting the next Home fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+
+### Attack power
+
+The health a monster costs the user for each missed period of a recurring task in their fight.
+
+### Hit points
+
+How many hits a monster can take before it is slain. The Fight card shows the hit points left out of the monster's total.
+
+### Hit
+
+The loss of 1 of the monster's hit points when the user checks off a recurring task in scope and the check-off counts during the fight. Unchecking takes back the hit.
+
+### Slaying
+
+The event when a hit brings the monster to 0 hit points. The fight ends and the user earns experience equal to the monster's total hit points. [Slay a monster use case](../apps/web/use-cases/fights.md#use_case_slay_monster)
+
+### Defeated
+
+The result when damage brings the user to 0 health during a fight. The fight ends and the user must heal before starting another. [Defeat use case](../apps/web/use-cases/fights.md#use_case_defeated)
+
+### Flee
+
+The action that ends a fight immediately. The user can choose Undo to take it back. [Flee use case](../apps/web/use-cases/fights.md#use_case_flee)
 
 ## Timer
 

@@ -48,7 +48,7 @@ interface PageReadiness {
 
 // Next can delay swapping in the destination metadata after rendering its UI.
 async function waitForTitle(page: Page, title: string): Promise<void> {
-  await expect(page).toHaveTitle(title);
+  await page.waitForFunction((expected) => document.title === expected, title);
 }
 
 async function settled(

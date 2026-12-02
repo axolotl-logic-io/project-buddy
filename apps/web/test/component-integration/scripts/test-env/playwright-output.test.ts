@@ -1,8 +1,6 @@
 import {
   copyFileSync,
   existsSync,
-  mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
@@ -12,17 +10,24 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 import { expect, test } from "vitest";
 import { suiteEnvironment } from "../../../../scripts/test-env/suite-environment.ts";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 
 const PLAYWRIGHT = resolve("../../node_modules/@playwright/test/cli.js");
+const SCRATCH_KIT = JSON.stringify(
+  resolve("test/support/scratch-directory.mts"),
+);
 const SYSTEM_CONFIG = "playwright.config.ts";
 const AUDIT_CONFIG = "playwright.audit.config.ts";
 const AUDIT_SITE = Symbol("audit site");
 const SITE_STARTUP = "scripts/test-env/start-system-server.sh";
 const NEXT_STDOUT = "Site startup output";
 const EXECUTABLE = 0o755;
-const TEST_TIMEOUT_MS = 45_000;
-const subprocess = subprocesses(TEST_TIMEOUT_MS);
+const TEST_BUDGET = { name: "Playwright evidence", timeout: 45_000 };
+const subprocess = subprocesses(TEST_BUDGET);
 const DIAGNOSTIC = "active-diagnostic.txt";
 const SYSTEM_EMAIL = "active-system-email.json";
 // Exits 1, or 2 if Playwright gave it an outbox an earlier run left.
@@ -76,11 +81,14 @@ async function runPlaywright(
   config: string,
   { server, ci = true, useCaseLane }: RunOptions = {},
 ): Promise<{ status: number | null; output: string }> {
+  // Keep Playwright's default output paths at the fixture's package root.
+  writeFileSync(join(root, "package.json"), "{}");
   writeFileSync(
     join(root, "playwright.config.cjs"),
     fixtureConfig(config, server),
   );
-  const auditDirectory = mkdtempSync(join(root, "audit-"));
+  const auditDirectory = join(root, `audit-${crypto.randomUUID()}`);
+  ensureScratchDirectory(auditDirectory);
   const env: NodeJS.ProcessEnv = {
     NODE_ENV: "test",
     BUDDY_AUDIT: JSON.stringify({ samples: 1, directory: auditDirectory }),
@@ -105,7 +113,7 @@ async function runPlaywright(
 }
 
 async function auditCheckout(root: string): Promise<string> {
-  mkdirSync(join(root, dirname(SITE_STARTUP)), { recursive: true });
+  ensureScratchDirectory(join(root, dirname(SITE_STARTUP)));
   copyFileSync(resolve(SITE_STARTUP), join(root, SITE_STARTUP));
   writeFileSync(
     join(root, ".gitignore"),
@@ -140,10 +148,10 @@ async function auditCheckout(root: string): Promise<string> {
   ]);
   const commit = await git(["rev-parse", "HEAD"]);
 
-  mkdirSync(join(root, ".next"));
+  ensureScratchDirectory(join(root, ".next"));
   writeFileSync(join(root, ".next", "BUILD_ID"), "audit-build\n");
   writeFileSync(join(root, ".next", "audit-commit"), `${commit}\n`);
-  mkdirSync(join(root, "bin"));
+  ensureScratchDirectory(join(root, "bin"));
   writeFileSync(
     join(root, "bin", "node"),
     `#!/usr/bin/env bash
@@ -167,7 +175,6 @@ fi
 `,
     { mode: EXECUTABLE },
   );
-  writeFileSync(join(root, "package.json"), "{}");
   writeFileSync(
     join(root, "probe.spec.cjs"),
     `const { test, expect } = require("@playwright/test");
@@ -182,13 +189,13 @@ fi
 function serverOutboxMessage(root: string): string {
   const { EMAIL_OUTBOX_DIR: directory } = suiteEnvironment("server");
   const path = join(root, directory, "active-server-email.json");
-  mkdirSync(dirname(path), { recursive: true });
+  ensureScratchDirectory(dirname(path));
   writeFileSync(path, JSON.stringify({ subject: "An active run's email" }));
   return path;
 }
 
 test("a new server test run has an empty outbox and preserves the earlier run's mail", () => {
-  const root = mkdtempSync(resolve("../../node_modules/buddy-playwright-"));
+  const root = scratchDirectory("playwright");
   try {
     const active = serverOutboxMessage(root);
     const { EMAIL_OUTBOX_DIR: next } = suiteEnvironment("server");
@@ -206,25 +213,23 @@ test.each([
   [AUDIT_CONFIG, AUDIT_CONFIG],
 ])(
   "diagnostics from %s and both suite outboxes survive refused startup of %s",
-  { timeout: TEST_TIMEOUT_MS },
+  { timeout: TEST_BUDGET.timeout },
   async (activeConfig, refusedConfig) => {
-    // The fixture resolves the installed runner from node_modules and has its
-    // own package root so Playwright's default paths also stay in the fixture.
-    const root = mkdtempSync(resolve("../../node_modules/buddy-playwright-"));
+    const root = scratchDirectory("playwright", { inCheckout: true });
     try {
-      writeFileSync(join(root, "package.json"), "{}");
       writeFileSync(
         join(root, "probe.spec.cjs"),
         `
         const { test } = require("@playwright/test");
-        const { mkdirSync, writeFileSync } = require("node:fs");
+        const { writeFileSync } = require("node:fs");
         const { join } = require("node:path");
         test("produce a diagnostic", async ({}, info) => {
           const path = info.outputPath(${JSON.stringify(DIAGNOSTIC)});
           writeFileSync(path, "active run");
           await info.attach("diagnostic", { path });
           const { EMAIL_OUTBOX_DIR: outbox } = process.env;
-          mkdirSync(outbox, { recursive: true });
+          const { ensureScratchDirectory } = await import(${SCRATCH_KIT});
+          ensureScratchDirectory(outbox);
           writeFileSync(join(outbox, ${JSON.stringify(SYSTEM_EMAIL)}), "{}");
         });
       `,
@@ -284,9 +289,9 @@ test.each([
   { run: "local", ci: false },
 ])(
   "a $run audit prints the audit build reuse line once",
-  { timeout: TEST_TIMEOUT_MS },
+  { timeout: TEST_BUDGET.timeout },
   async ({ ci }) => {
-    const root = mkdtempSync(resolve("../../node_modules/buddy-playwright-"));
+    const root = scratchDirectory("playwright", { inCheckout: true });
     try {
       const commit = await auditCheckout(root);
       const { status, output } = await runPlaywright(root, AUDIT_CONFIG, {
@@ -317,11 +322,10 @@ test.each([
   { run: "local", ci: false, exit: 0 },
 ])(
   "a $run system test run prints the site's setup output once when it exits with $exit",
-  { timeout: TEST_TIMEOUT_MS },
+  { timeout: TEST_BUDGET.timeout },
   async ({ ci, exit }) => {
-    const root = mkdtempSync(resolve("../../node_modules/buddy-playwright-"));
+    const root = scratchDirectory("playwright", { inCheckout: true });
     try {
-      writeFileSync(join(root, "package.json"), "{}");
       writeFileSync(
         join(root, "probe.spec.cjs"),
         `require("@playwright/test").test("never runs", () => {});`,
@@ -344,18 +348,16 @@ test.each([
 );
 
 test("only product specs need a use-case title in the Playwright run", {
-  timeout: TEST_TIMEOUT_MS,
+  timeout: TEST_BUDGET.timeout,
 }, async () => {
-  const runs = resolve("playwright-runs");
-  mkdirSync(runs, { recursive: true });
-  const root = mkdtempSync(join(runs, "evidence-probe-"));
+  const root = scratchDirectory("evidence-probe", { inCheckout: true });
   try {
     for (const directory of [
       "test/system",
       "test/component-integration/stable",
     ]) {
       const path = join(root, directory);
-      mkdirSync(path, { recursive: true });
+      ensureScratchDirectory(path);
       writeFileSync(
         join(path, "probe.spec.ts"),
         `import { test } from "@playwright/test"; test("passes", () => {});`,

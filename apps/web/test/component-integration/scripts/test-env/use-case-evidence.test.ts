@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -8,8 +7,9 @@ import {
   type UseCaseLane,
 } from "../../../../scripts/test-env/primary-use-case-lanes.ts";
 import { checkUseCaseEvidence } from "../../../../scripts/test-env/use-case-evidence.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
 import {
   parseWorkflow,
   stepOf,
@@ -30,7 +30,7 @@ const WORKFLOW = parseWorkflow(
   WORKFLOWS["../../../../../../.github/workflows/ci.yml"] ?? "",
 );
 
-const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
+const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 let root: string;
 
@@ -72,7 +72,7 @@ beforeEach(() => {
   vi.stubEnv("PB_QUARANTINE", "ci");
   vi.stubEnv("GITHUB_EVENT_NAME", "pull_request");
   vi.stubEnv("GITHUB_BASE_REF", "main");
-  root = mkdtempSync(join(tmpdir(), "buddy-use-case-evidence-"));
+  root = scratchDirectory("buddy-use-case-evidence");
   vi.stubEnv("GITHUB_REPOSITORY", "example/project");
   vi.stubEnv("PR_NUMBER", "42");
   vi.stubEnv("TEST_LIVE_BASE", "main");

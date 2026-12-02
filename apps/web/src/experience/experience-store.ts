@@ -1,34 +1,33 @@
 // Each user's event counts, one row per point (src/db/tables/events.ts).
 // The stores that save what a user does gain and lose counts in the same
 // transaction, so a point is there exactly while what gave it stands.
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { eventOwnedBy } from "@/accounts/owner-scope.ts";
-import { type Database, getDb, type Transaction } from "@/db/client.ts";
-import { keepRead } from "@/db/read-cache.ts";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import type { Database, Transaction } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
-import { withAppErrors } from "@/errors/to-app-error.ts";
-import {
-  EVENT_KIND,
-  type Event,
-  type Experience,
-  experienceOf,
-  NO_EVENTS,
+import type {
+  Event,
+  Experience,
+  RecordedEventKind,
 } from "@/experience/experience.ts";
-import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
+import { readActivityNow } from "@/health/health-store.ts";
+import type { QuestId, UserId } from "@/ids.ts";
+
+import type { Cadence } from "@/streaks/streaks.ts";
 
 // Who gains counts, and the quest they did it in.
 interface PointGainer {
   readonly user: UserId;
   readonly questId: QuestId;
   readonly at?: Date;
+  readonly checkOffCadence?: Cadence | undefined;
 }
 
 // Gives the user a point in the event for each source. The transaction
 // must lock the acting account before the quest to match account deletion.
 async function recordEvents(
   tx: Transaction,
-  { user, questId, at }: PointGainer,
-  event: Event,
+  { user, questId, at, checkOffCadence }: PointGainer,
+  event: RecordedEventKind,
   sources: readonly string[],
 ): Promise<void> {
   if (sources.length === 0) {
@@ -42,6 +41,7 @@ async function recordEvents(
       source,
       gainedAt: at,
       recordedAt: at,
+      checkOffCadence,
     })),
   );
 }
@@ -91,36 +91,10 @@ async function latestCheckOff(
   return row;
 }
 
-// The user's counts in each event and where they put them. Anyone in a
-// quest can take back a point gained in it (takeBackEvents), so the read is
-// kept with the quests the points were gained in.
+// Experience includes slayings from the same cached replay Home reads.
 async function readExperience(user: UserId): Promise<Experience> {
-  "use cache";
-  return await withAppErrors("readExperience", async () => {
-    const rows = await getDb()
-      .select({
-        event: events.event,
-        questId: events.questId,
-        counts: sql<number>`count(*)::int`,
-      })
-      .from(events)
-      .where(eventOwnedBy(user))
-      .groupBy(events.event, events.questId);
-    const counts: Record<Event, number> = { ...NO_EVENTS };
-    const gainedIn = new Set<QuestId>();
-    for (const row of rows) {
-      const event = EVENT_KIND.safeParse(row.event).data;
-      if (event !== undefined) {
-        counts[event] += row.counts;
-      }
-      const questId = parseQuestId(row.questId ?? "");
-      if (questId !== undefined) {
-        gainedIn.add(questId);
-      }
-    }
-    keepRead(user, [...gainedIn]);
-    return experienceOf(counts);
-  });
+  const { experience } = await readActivityNow(user);
+  return experience;
 }
 
 export { latestCheckOff, readExperience, recordEvents, takeBackEvents };

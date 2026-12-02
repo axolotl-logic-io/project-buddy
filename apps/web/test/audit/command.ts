@@ -1,10 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import process from "node:process";
 import { parseArgs } from "node:util";
+import { scratchDirectory } from "../support/scratch-directory.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
-import { AUDIT_RUN_TIMEOUT_MS } from "../support/test-timeouts.mts";
+import { AUDIT_RUN_BUDGET } from "../support/test-timeouts.mts";
 import { ACTION, defaultSampleCount, OPTIONS, PAGE } from "./options.ts";
 
 const { values } = parseArgs({
@@ -41,8 +39,8 @@ Actions: ${ACTION.options.join(", ")}
     );
     process.exitCode = 1;
   } else {
-    const directory = mkdtempSync(join(tmpdir(), "project-buddy-audit-"));
-    const run = subprocesses(AUDIT_RUN_TIMEOUT_MS).start(
+    const directory = scratchDirectory("project-buddy-audit");
+    const run = subprocesses(AUDIT_RUN_BUDGET).start(
       process.execPath,
       [
         "../../node_modules/@playwright/test/cli.js",

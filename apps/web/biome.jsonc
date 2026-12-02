@@ -7,6 +7,18 @@
   // Biome 2.5 matches plugin globs against the full file path.
   "plugins": [
     {
+      "path": "./lint/test-fixture-scope.grit",
+      "includes": ["**/apps/web/test/**"]
+    },
+    {
+      "path": "./lint/test-scratch-directory.grit",
+      "includes": [
+        "**/apps/web/test/**",
+        "**/apps/web/**/*.{test,spec}.{js,jsx,ts,tsx,cjs,mjs,cts,mts}",
+        "!**/apps/web/test/support/scratch-directory.mts"
+      ]
+    },
+    {
       "path": "./lint/unique-test-locators.grit",
       "includes": [
         "**/apps/web/test/**/*.spec.{ts,tsx}",
@@ -25,6 +37,22 @@
     {
       "path": "./lint/stable-playwright.grit",
       "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
+    },
+    {
+      "path": "./lint/playwright-worker-count.grit",
+      "includes": ["**/apps/web/playwright.config.ts"]
+    },
+    {
+      "path": "./lint/playwright-system-budget.grit",
+      "includes": ["**/apps/web/playwright.config.ts"]
+    },
+    {
+      "path": "./lint/system-test-deadline.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,system}/**",
+        "**/apps/web/test/support/playwright/**",
+        "**/apps/web/test/support/parts/**/playwright.ts"
+      ]
     },
     {
       "path": "./lint/stable-browser.grit",
@@ -73,6 +101,13 @@
         "**/apps/web/test/system/**/*.ts",
         "**/apps/web/test/acceptance/**/*.ts"
       ]
+    },
+    {
+      "path": "./lint/zotero-sync.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,system,support}/**/*.ts",
+        "!**/apps/web/test/support/parts/zotero/playwright.ts"
+      ]
     }
   ],
   "files": {
@@ -81,6 +116,19 @@
     "includes": ["**", "!AGENTS.md", "!drizzle/meta", "!design"]
   },
   "overrides": [
+    // Playwright loads this configuration in Node.
+    {
+      "includes": ["playwright.config.ts"],
+      "linter": {
+        "rules": { "correctness": { "noNodejsModules": "off" } }
+      }
+    },
+    {
+      "includes": ["test/support/scratch-directory.mts"],
+      "linter": {
+        "rules": { "correctness": { "noNodejsModules": "off" } }
+      }
+    },
     // The subprocess runner owns process creation, output and cleanup.
     {
       "includes": ["test/support/subprocess-test-kit.mts"],

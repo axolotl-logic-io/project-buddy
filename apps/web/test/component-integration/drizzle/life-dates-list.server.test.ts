@@ -3,15 +3,7 @@
 // empty one named Dates, after its other lists, and changes nothing else.
 // Each test seeds a database of its own at the migrations before it, as the
 // site left it, then applies the rest as a release does.
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { z } from "zod";
@@ -25,6 +17,10 @@ import {
   applyMigrations,
   MIGRATIONS_FOLDER,
 } from "../../../scripts/db/migrations.ts";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../../support/scratch-directory.mts";
 
 // The migration under test.
 const LIFE_DATES_MIGRATION = "0103_life_dates_list";
@@ -58,7 +54,7 @@ async function migrationsBefore(folder: string): Promise<void> {
     throw new Error(`The journal has no ${LIFE_DATES_MIGRATION}`);
   }
   const entries = journal.entries.slice(0, index);
-  await mkdir(join(folder, "meta"), { recursive: true });
+  ensureScratchDirectory(join(folder, "meta"));
   await Promise.all(
     entries.map(({ tag }) =>
       copyFile(
@@ -81,7 +77,7 @@ async function migrated(
 ): Promise<void> {
   // The file's tests run one at a time, so they share the one name.
   const database = scratchDatabase("life_dates");
-  const folder = await mkdtemp(join(tmpdir(), "pb-life-dates-"));
+  const folder = scratchDirectory("pb-life-dates");
   const pool = openPool(database.url);
   const old: OldDatabase = {
     query: async (sql: string): Promise<unknown[]> =>

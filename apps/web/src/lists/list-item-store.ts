@@ -255,6 +255,13 @@ async function split(
   return "saved";
 }
 
+function checkOffCadence(row: Row): Cadence | undefined {
+  if (row.recurring) {
+    return row.cadence;
+  }
+  return undefined;
+}
+
 async function applyExisting(
   write: ListWrite,
   { rows, row }: { readonly rows: readonly Row[]; readonly row: Row },
@@ -295,9 +302,12 @@ async function applyExisting(
         return "unchanged";
       }
       if (change.checkedOff) {
-        await recordEvents(tx, { user, questId }, "checking-off", [
-          String(row.taskNumber),
-        ]);
+        await recordEvents(
+          tx,
+          { user, questId, checkOffCadence: checkOffCadence(row) },
+          "checking-off",
+          [String(row.taskNumber)],
+        );
       } else {
         await takeBackEvents(tx, "checking-off", questId, [
           String(row.taskNumber),
@@ -320,7 +330,15 @@ async function applyExisting(
       ) {
         return "unchanged";
       }
-      await tx.update(listItems).set({ recurring, cadence }).where(target);
+      let recurringSince: typeof row.recurringSince | ReturnType<typeof sql> =
+        null;
+      if (recurring) {
+        recurringSince = sql`now()`;
+      }
+      await tx
+        .update(listItems)
+        .set({ recurring, cadence, recurringSince })
+        .where(target);
       return "saved";
     }
     case "remove":

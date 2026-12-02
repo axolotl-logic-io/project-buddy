@@ -6,11 +6,21 @@
 // test waits for those tasks, signs out and deletes the test's users and
 // data (the kits in test/component-integration/test-database/ and
 // test/support/test-database/).
-import { afterAll, afterEach, inject, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, inject, vi } from "vitest";
 import { checkSuiteEnvironment } from "./scripts/test-env/suite-environment.ts";
 import { closeDb } from "./src/db/client.ts";
-import { afterTasksDone } from "./test/component-integration/test-database/after-test-kit.ts";
-import { clearCookies } from "./test/component-integration/test-database/session-test-kit.ts";
+import {
+  beginAfterTasks,
+  endAfterTasks,
+} from "./test/component-integration/test-database/after-test-kit.ts";
+import {
+  beginReadCacheTest,
+  endReadCacheTest,
+} from "./test/component-integration/test-database/read-cache-test-kit.ts";
+import {
+  beginTestSession,
+  endTestSession,
+} from "./test/component-integration/test-database/session-test-kit.ts";
 import { deleteTestUsers } from "./test/support/test-database/user-test-kit.ts";
 
 checkSuiteEnvironment();
@@ -64,9 +74,16 @@ vi.mock("next/cache", async (importOriginal) => {
 // NEXT_RUNTIME; the server tests stand in for its Node runtime.
 vi.stubEnv("NEXT_RUNTIME", "nodejs");
 
+beforeEach(() => {
+  beginTestSession();
+  beginReadCacheTest();
+  beginAfterTasks();
+});
+
 afterEach(async () => {
-  await afterTasksDone();
-  clearCookies();
+  await endAfterTasks();
+  endReadCacheTest();
+  endTestSession();
   await deleteTestUsers();
 });
 

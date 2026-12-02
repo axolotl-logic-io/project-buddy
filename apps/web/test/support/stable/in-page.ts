@@ -1,6 +1,7 @@
 interface SettleOptions {
   readonly target?: Element | Document;
   readonly description?: string;
+  // The verb normally waits within the test runner’s deadline.
   readonly timeout?: number;
 }
 
@@ -18,7 +19,7 @@ async function nextRenderingUpdate(): Promise<number> {
 // a target limits the wait to its animations, for component browser tests.
 // This function can also run as a serialized Playwright page callback.
 async function settle(options: SettleOptions = {}): Promise<void> {
-  const { target, description = "The page", timeout = 5000 } = options;
+  const { target, description = "The page", timeout } = options;
   const settling = "data-settling";
   let waitingFor = "layout";
   let moving: Animation[] = [];
@@ -104,8 +105,8 @@ async function settle(options: SettleOptions = {}): Promise<void> {
   }
 
   // WebKit can start a transition after the first rendering update and
-  // apply its end style after its finished promise resolves. Require two
-  // quiet rendering updates, restarting when another animation appears.
+  // apply its end style after its finished promise resolves. Count quiet
+  // rendering updates, restarting when another animation appears.
   const quietFrameLimit = 4;
   async function finish(previousQuietFrames: number): Promise<void> {
     if (lifetime.signal.aborted) {
@@ -145,22 +146,27 @@ async function settle(options: SettleOptions = {}): Promise<void> {
     }
   }
 
-  const deadline = Promise.withResolvers<never>();
-  const timer = setTimeout(() => {
-    const names = moving.map(name);
-    if (names.length > 0) {
-      deadline.reject(
-        new Error(`${description} is still animating: ${names.join(", ")}`),
-      );
-    } else {
-      deadline.reject(
-        new Error(
-          `${description} never settled while waiting for ${waitingFor}`,
-        ),
-      );
-    }
-  }, timeout);
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    if (timeout === undefined) {
+      await finish(0);
+      return;
+    }
+    const deadline = Promise.withResolvers<never>();
+    timer = setTimeout(() => {
+      const names = moving.map(name);
+      if (names.length > 0) {
+        deadline.reject(
+          new Error(`${description} is still animating: ${names.join(", ")}`),
+        );
+      } else {
+        deadline.reject(
+          new Error(
+            `${description} never settled while waiting for ${waitingFor}`,
+          ),
+        );
+      }
+    }, timeout);
     await Promise.race([finish(0), deadline.promise]);
   } finally {
     clearTimeout(timer);

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Mockup: Home's Fight card, Ledger card (#1386)</title>
+<style>
+/* Parchment light values from apps/web/src/themes/parchment.css. The build uses the theme's tokens and fonts, not these copies. */
+:root{--p-bg:rgb(246 229 194);--p-surface:rgb(251 237 205);--p-ink:rgb(52 32 18);--p-muted:rgb(98 68 40);--p-line:rgb(134 96 50);--p-primary:rgb(92 55 22);--p-danger:rgb(128 26 36);--p-gold:rgb(201 160 72);--serif:"Source Serif 4",Georgia,serif;--round:Nunito,ui-rounded,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--p-bg);color:var(--p-ink);font-family:var(--round);font-size:14px;padding:16px}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;font-size:13px;margin-bottom:14px}
+.track{height:10px;border-radius:5px;background:color-mix(in oklab,var(--p-danger) 14%,transparent);overflow:hidden}
+.track>i{display:block;height:100%;background:var(--p-danger)}
+.track.gold{background:color-mix(in oklab,var(--p-gold) 22%,transparent)}.track.gold>i{background:var(--p-gold)}
+.track.ink{background:color-mix(in oklab,var(--p-primary) 14%,transparent)}.track.ink>i{background:var(--p-primary)}
+.card{background:var(--p-surface);border:1px solid var(--p-line);border-radius:10px;padding:14px;margin-bottom:14px}
+h2{font-family:var(--serif);margin:0;font-size:20px;color:var(--p-primary)}
+.kicker{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--p-muted);margin-bottom:2px}
+.line{font-family:var(--serif);font-style:italic;color:var(--p-muted);margin:2px 0 10px}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--p-muted);margin:4px 0 10px}
+.stake{border-top:1px dashed var(--p-line);padding-top:8px;font-size:13px}
+.btn{font:inherit;font-size:13px;border:1px solid var(--p-line);background:transparent;color:var(--p-primary);border-radius:8px;padding:6px 12px;min-height:32px}
+.flex{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.state{font-size:11px;color:var(--p-muted);margin:0 0 6px}
+</style></head><body>
+<p class="state">In a fight</p>
+<div class="bars"><span>Health</span><div class="track"><i style="width:82%"></i></div><span>82</span>
+<span>Circle 4</span><div class="track gold"><i style="width:40%"></i></div><span>36 xp</span></div>
+<section class="card">
+ <div class="flex"><div><div class="kicker">Home fight</div><h2>Ink Imp</h2></div><button class="btn">Flee</button></div>
+ <p class="line">A blot that spreads when a page sits untouched.</p>
+ <div class="track ink" role="meter" aria-valuenow="4" aria-valuemin="0" aria-valuemax="7" aria-label="Ink Imp's hit points"><i style="width:57%"></i></div>
+ <div class="meta"><span>4 of 7 hit points</span><span>⚔ Attack 3</span></div>
+ <div class="stake">Tonight: <b>Stretch</b> and <b>Read</b> not done yet, so <b style="color:var(--p-danger)">−6 health</b> at midnight</div>
+</section>
+<p class="state">No fight</p>
+<section class="card">
+ <div class="kicker">Home fight</div>
+ <p style="margin:4px 0 10px">No monster yet. Your Home fight would cover 4 recurring tasks.</p>
+ <button class="btn">Fight a monster</button>
+</section>
+</body></html>

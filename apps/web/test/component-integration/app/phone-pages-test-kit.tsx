@@ -40,6 +40,7 @@ import {
   readParagraphEditor,
 } from "@/essays/essay-store.ts";
 import { NODE_ID } from "@/essays/outline.ts";
+import { readActivityNow } from "@/health/health-store.ts";
 import { readComingUp } from "@/lists/date-store.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
@@ -55,6 +56,7 @@ import { listRites, readRite } from "@/rites/rite-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 import { readTaskQuests } from "@/tasks/task-store.ts";
 
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY, QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 
@@ -65,6 +67,7 @@ import {
   signInAs,
   signOut,
 } from "../auth/current-user-test-kit.ts";
+import { MABEL_ACTIVITY } from "../health/health-store-test-kit.ts";
 import { mockQuestOverview, TASKS } from "../quests/quest-overview-fixtures.ts";
 import { STREAK_QUEST } from "../streaks/streak-quest-fixtures.ts";
 import { inWorkspace } from "./workspace-test-kit.tsx";
@@ -295,6 +298,26 @@ const PHONE_PAGES: readonly PhonePage[] = [
       },
       () => HomePage(),
     ),
+  },
+  {
+    name: "Home, with the monster roster open",
+    path: [],
+    render: workspacePage(
+      () => {
+        vi.mocked(readActivityNow).mockResolvedValue({
+          ...MABEL_ACTIVITY,
+          fight: undefined,
+          atStake: [],
+        });
+      },
+      () => HomePage(),
+    ),
+    open: async (): Promise<void> => {
+      await page.getByRole(...named("button", FIGHTS_COPY.choose)).click();
+      await page
+        .getByRole(...named("dialog", FIGHTS_COPY.choose))
+        .findElement();
+    },
   },
   {
     name: "the Grimoire",

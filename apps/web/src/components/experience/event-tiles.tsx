@@ -3,8 +3,8 @@ import { Icon } from "@/components/ui/icon.tsx";
 import {
   EVENT_KIND_WEIGHTS,
   type Event,
-  type EventCounts,
   type EventStanding,
+  type Experience,
   eventsByExperience,
 } from "@/experience/experience.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
@@ -18,6 +18,7 @@ const EVENT_KIND_ICONS: Readonly<Record<Event, IconName>> = {
   "checking-off": "check",
   "completing-quests": "flag",
   writing: "pencil",
+  slaying: "sparkle",
 };
 
 // One event: its counts and the experience they're worth, or, before its
@@ -28,9 +29,16 @@ function EventTile({
   readonly standing: EventStanding;
 }): JSX.Element {
   const { event, counts, experience } = standing;
+  let hint: string = EXPERIENCE_COPY.untriedSlaying;
   let className = "event-tile";
   if (counts === 0) {
     className = "event-tile event-tile-untried";
+    if (event !== "slaying") {
+      hint = EXPERIENCE_COPY.untried(
+        EXPERIENCE_COPY.firstSteps[event],
+        EVENT_KIND_WEIGHTS[event],
+      );
+    }
   }
   return (
     <li className={className}>
@@ -42,14 +50,7 @@ function EventTile({
         <span className="event-number">{counts}</span>{" "}
         {EXPERIENCE_COPY.eventUnit(counts)}
       </span>{" "}
-      {counts === 0 && (
-        <span className="event-hint">
-          {EXPERIENCE_COPY.untried(
-            EXPERIENCE_COPY.firstSteps[event],
-            EVENT_KIND_WEIGHTS[event],
-          )}
-        </span>
-      )}
+      {counts === 0 && <span className="event-hint">{hint}</span>}
       {counts > 0 && (
         <span className="event-worth">{EXPERIENCE_COPY.worth(experience)}</span>
       )}
@@ -60,11 +61,14 @@ function EventTile({
 // The user's events in descending order of experience earned. An untried
 // event says what its first point is worth.
 export function EventTiles({
-  counts,
+  experience,
 }: {
-  readonly counts: EventCounts;
+  readonly experience: Experience;
 }): JSX.Element {
-  const standings = eventsByExperience(counts);
+  const standings = eventsByExperience(
+    experience.counts,
+    experience.slayingExperience,
+  );
   return (
     <section aria-labelledby={EVENTS_HEADING_ID} className="flex flex-col">
       <h2 className="section-heading" id={EVENTS_HEADING_ID}>

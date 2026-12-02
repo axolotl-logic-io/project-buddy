@@ -1,452 +1,9 @@
 {
-  "id": "b8ca96ec-541c-4e70-9137-16d9560deb9c",
+  "id": "9871163a-3986-489d-8798-9c13cf96fa0d",
   "prevId": "13d340e7-a360-44df-bc62-130b76330010",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.essay_citations": {
-      "name": "essay_citations",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "node_id": {
-          "name": "node_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reference_id": {
-          "name": "reference_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reference_href": {
-          "name": "reference_href",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "work_key": {
-          "name": "work_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "works_cited": {
-          "name": "works_cited",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "default_text": {
-          "name": "default_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "own_text": {
-          "name": "own_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "essay_citations_node_idx": {
-          "name": "essay_citations_node_idx",
-          "columns": [
-            {
-              "expression": "node_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "essay_citations_node_id_essay_outline_nodes_id_fk": {
-          "name": "essay_citations_node_id_essay_outline_nodes_id_fk",
-          "tableFrom": "essay_citations",
-          "tableTo": "essay_outline_nodes",
-          "columnsFrom": [
-            "node_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "essay_citations_reference_id_zotero_references_id_fk": {
-          "name": "essay_citations_reference_id_zotero_references_id_fk",
-          "tableFrom": "essay_citations",
-          "tableTo": "zotero_references",
-          "columnsFrom": [
-            "reference_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.essay_word_changes": {
-      "name": "essay_word_changes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "essay_word_changes_id_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "cache": "1",
-            "cycle": false
-          }
-        },
-        "essay_id": {
-          "name": "essay_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "node_id": {
-          "name": "node_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "at": {
-          "name": "at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "words_before": {
-          "name": "words_before",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "words_after": {
-          "name": "words_after",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ends_change": {
-          "name": "ends_change",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "essay_word_changes_essay_at_idx": {
-          "name": "essay_word_changes_essay_at_idx",
-          "columns": [
-            {
-              "expression": "essay_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "essay_word_changes_user_at_idx": {
-          "name": "essay_word_changes_user_at_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "essay_word_changes_essay_id_lists_id_fk": {
-          "name": "essay_word_changes_essay_id_lists_id_fk",
-          "tableFrom": "essay_word_changes",
-          "tableTo": "lists",
-          "columnsFrom": [
-            "essay_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "essay_word_changes_node_id_essay_outline_nodes_id_fk": {
-          "name": "essay_word_changes_node_id_essay_outline_nodes_id_fk",
-          "tableFrom": "essay_word_changes",
-          "tableTo": "essay_outline_nodes",
-          "columnsFrom": [
-            "node_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "essay_word_changes_user_id_users_id_fk": {
-          "name": "essay_word_changes_user_id_users_id_fk",
-          "tableFrom": "essay_word_changes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.essay_outline_nodes": {
-      "name": "essay_outline_nodes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "essay_id": {
-          "name": "essay_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "content": {
-          "name": "content",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "saved_by": {
-          "name": "saved_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "removal": {
-          "name": "removal",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "essay_outline_siblings_idx": {
-          "name": "essay_outline_siblings_idx",
-          "columns": [
-            {
-              "expression": "essay_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "essay_outline_nodes_essay_id_lists_id_fk": {
-          "name": "essay_outline_nodes_essay_id_lists_id_fk",
-          "tableFrom": "essay_outline_nodes",
-          "tableTo": "lists",
-          "columnsFrom": [
-            "essay_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "essay_outline_nodes_saved_by_users_id_fk": {
-          "name": "essay_outline_nodes_saved_by_users_id_fk",
-          "tableFrom": "essay_outline_nodes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "saved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "essay_outline_parent_fk": {
-          "name": "essay_outline_parent_fk",
-          "tableFrom": "essay_outline_nodes",
-          "tableTo": "essay_outline_nodes",
-          "columnsFrom": [
-            "essay_id",
-            "parent_id"
-          ],
-          "columnsTo": [
-            "essay_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "essay_outline_nodes_essay_id_id_key": {
-          "name": "essay_outline_nodes_essay_id_id_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "essay_id",
-            "id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "essay_outline_position_valid": {
-          "name": "essay_outline_position_valid",
-          "value": "\"essay_outline_nodes\".\"position\" >= 0"
-        },
-        "essay_outline_content_valid": {
-          "name": "essay_outline_content_valid",
-          "value": "(\"essay_outline_nodes\".\"kind\" = 'section' and \"essay_outline_nodes\".\"name\" is not null\n        and char_length(\"essay_outline_nodes\".\"name\") between 1 and 80\n        and \"essay_outline_nodes\".\"name\" = btrim(\"essay_outline_nodes\".\"name\")\n        and \"essay_outline_nodes\".\"name\" !~ U&'[\\000A\\000D\\2028\\2029]'\n        and \"essay_outline_nodes\".\"content\" is null)\n        or (\"essay_outline_nodes\".\"kind\" = 'paragraph' and \"essay_outline_nodes\".\"name\" is null\n        and \"essay_outline_nodes\".\"content\" is not null and char_length(\"essay_outline_nodes\".\"content\") between 1 and 10000)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.events": {
       "name": "events",
       "schema": "",
@@ -481,6 +38,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "check_off_cadence": {
+          "name": "check_off_cadence",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "gained_at": {
           "name": "gained_at",
@@ -572,6 +135,108 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.home_fights": {
+      "name": "home_fights",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monster": {
+          "name": "monster",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fled_at": {
+          "name": "fled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "settled": {
+          "name": "settled",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "home_fights_user_started_idx": {
+          "name": "home_fights_user_started_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "started_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "home_fights_one_unsettled_idx": {
+          "name": "home_fights_one_unsettled_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"home_fights\".\"settled\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "home_fights_user_id_users_id_fk": {
+          "name": "home_fights_user_id_users_id_fk",
+          "tableFrom": "home_fights",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -702,6 +367,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "recurring_since": {
+          "name": "recurring_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "cadence": {
           "name": "cadence",
@@ -892,7 +563,7 @@
       "checkConstraints": {
         "lists_type_valid": {
           "name": "lists_type_valid",
-          "value": "\"lists\".\"type\" in ('plain', 'task', 'quick-note', 'tally', 'date', 'zotero-collection', 'essay')"
+          "value": "\"lists\".\"type\" in ('plain', 'task', 'quick-note', 'tally', 'date', 'zotero-collection')"
         }
       },
       "isRLSEnabled": false
@@ -2711,12 +2382,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "default_citation_text": {
-          "name": "default_citation_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "href": {
           "name": "href",

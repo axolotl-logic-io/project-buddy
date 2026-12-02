@@ -1,3 +1,3 @@
-const TEST_TIMEOUT_MS = 5000;
+const TEST_BUDGET = { name: "instruction counter lane", timeout: 5000 };
 
-export { TEST_TIMEOUT_MS };
+export { TEST_BUDGET };

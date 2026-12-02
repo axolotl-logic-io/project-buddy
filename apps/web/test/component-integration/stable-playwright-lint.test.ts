@@ -1,15 +1,13 @@
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { expect, test } from "vitest";
 import { z } from "zod";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../support/scratch-directory.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
 
-const FIXTURE_AND_ASSERTION_BUDGET_MS = 2000;
-const subprocess = subprocesses(
-  REPOSITORY_TEST_TIMEOUT_MS - FIXTURE_AND_ASSERTION_BUDGET_MS,
-);
 const ROOT = resolve(import.meta.dirname, "../../../..");
 const CONFIG_FILES: readonly string[] = [
   ".gitignore",
@@ -97,14 +95,18 @@ const LOCATOR_EXAMPLES: readonly (readonly [string, string?])[] = [
 
 test("stable verbs lint redirects raw reads and guards the part kits", async ({
   signal,
+  task,
 }) => {
-  const fixture = mkdtempSync(join(tmpdir(), "playwright-lint-"));
+  const fixture = scratchDirectory("playwright-lint");
   try {
     const app = join(fixture, "apps/web");
     for (const file of CONFIG_FILES) {
       cpSync(join(ROOT, file), join(fixture, file), { recursive: true });
     }
     const boxMethod = "boundingBox";
+    const testBudget = "timeout: SYSTEM_TEST_TIMEOUT_MS";
+    const sharedBudget = `${testBudget}, expect: { ${testBudget} }`;
+    const budgetMessage = "both the system test and assertion timeouts";
     const actions: readonly (readonly [string, string?])[] = [
       ['import type { Page } from "@playwright/test";'],
       ["control.boundingBox();", "boxOf"],
@@ -155,6 +157,45 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
         ['page.locator("main");'],
       ],
       "test/system/stable-reads.ts": actions,
+      "playwright.config.ts": [
+        [
+          `defineConfig({ workers: "50%", ${sharedBudget} });`,
+          "CPUs available to the process",
+        ],
+        [`defineConfig({ workers: workerCount, ${sharedBudget} });`],
+        [`defineConfig({ ${testBudget} });`, budgetMessage],
+        [
+          `defineConfig({ ${testBudget}, expect: { timeout: 5000 } });`,
+          budgetMessage,
+        ],
+        [
+          `defineConfig({ timeout: 30000, expect: { ${testBudget} } });`,
+          budgetMessage,
+        ],
+      ],
+      "test/system/deadlines.spec.ts": [
+        ["await expect(status).toBeVisible();"],
+        ["await expect(page).toHaveURL(HOME_PATH);"],
+        ["expect(settings).toEqual({ timeout: 1000 });"],
+        [
+          "await expect(page).toHaveURL(HOME_PATH, { timeout: 5000 });",
+          "shared system test deadline",
+        ],
+        [
+          "await expect(status).toBeVisible({ timeout: 5000 });",
+          "shared system test deadline",
+        ],
+        [
+          "await expect(body).not.toHaveText(text, { timeout: 1000 });",
+          "shared system test deadline",
+        ],
+        [
+          "await expect.poll(read, { timeout }).toBe(true);",
+          "shared system test deadline",
+        ],
+        ["test.setTimeout(90000);", "shared system test deadline"],
+        [waitFor("setDefaultTimeout", "limit"), "shared system test deadline"],
+      ],
       "test/component-integration/stable-reads.browser.test.tsx":
         VITEST_EXAMPLES,
       "test/support/parts/sample/browser.ts": partExamples("browser"),
@@ -170,15 +211,33 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
         [waitFor("waitForSelector", '"h1"')],
         ["control.boundingBox();"],
       ],
+      "test/acceptance/zotero-sync.spec.ts": [
+        [
+          'const sync = page.getByRole(...named("button", COPY.sync));',
+          "syncZoteroList",
+        ],
+        [
+          'await click(page.getByRole(...named("button", ZOTERO_COPY.list.sync)));',
+          "syncZoteroList",
+        ],
+        [
+          'await click(page.getByRole(...named("button", "Sync")));',
+          "syncZoteroList",
+        ],
+        [
+          'await expect(page.getByRole(...named("button", ZOTERO_COPY.list.sync))).toBeVisible();',
+        ],
+        ["await syncZoteroList(page);"],
+      ],
     };
     for (const [file, examples] of Object.entries(samples)) {
-      mkdirSync(join(app, dirname(file)), { recursive: true });
+      ensureScratchDirectory(join(app, dirname(file)));
       writeFileSync(
         join(app, file),
         examples.map(([source]) => source).join("\n"),
       );
     }
-    const result = await subprocess.run(
+    const result = await subprocesses(task).run(
       join(ROOT, "node_modules/.bin/biome"),
       [
         "lint",

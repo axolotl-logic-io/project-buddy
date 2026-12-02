@@ -12,9 +12,61 @@ The operating system releases the lock when the processes holding it exit,
 even after a forced stop. The lanes started by a full run share its lock.
 GitHub Actions runs without the local lock.
 
+In shell tests, match output by content. For a stage's report, use
+[block_contains_lines](../apps/web/test/component-integration/scripts/output-test-kit.sh)
+to check exact lines between the stage result and the next unindented line.
+The repository lane checks shell tests for grep context options.
+
+To replay a shuffled Vitest failure, copy the reporter's `RERUN` command.
+It keeps the seed and reruns the whole file so earlier tests run in the
+same order.
+
 While a local task holds the lock on macOS, `caffeinate` prevents idle system
 sleep for the life of that task's process. Other operating systems need no
 extra command.
+
+### Stress runs in Docker
+
+From `apps/web`, run `mise run stress -- --help` for the lane, commit, and
+load options. Stress runs reserve Docker across this user's checkouts.
+A second launch waits until Docker is free. Pass `--no-wait` to fail
+immediately when another session holds the reservation or a stress runner
+is still running. The operating system releases the reservation when the
+launcher exits.
+
+To add CPU contention independently of the number of copies, set
+`--cpu-load-workers N`. The harness starts N busy workers per copy during
+the lane and records that setting in the session summary. Use the same
+worker count and CPU set when comparing two commits.
+
+The harness checks concurrency against measured per-copy peaks before it
+starts a runner. A run that records an out-of-memory kill or exits 137
+makes the session fail. The summary marks its results as incomplete and
+excludes its test outcomes from failure rates. Raw reports stay in the
+run directory.
+
+### Scratch directories
+
+Use `scratchDirectory` and `ensureScratchDirectory` from
+`test/support/scratch-directory.mts` for filesystem fixtures. Remove the
+fixture in cleanup. Fixtures live in the operating system's temporary
+directory by default. When a tool needs to resolve the checkout's
+dependencies or Git metadata, pass `{ inCheckout: true }` to use the
+ignored `.test-scratch/` directory at the repository root. It sits above
+the site's test discovery and source globs.
+
+### Subprocess deadlines
+
+Pass the Vitest `task` to `subprocesses` in
+`test/support/subprocess-test-kit.mts`. A helper shared across tests can use
+the named budget that also configures their suite or lane. The kit applies
+the full budget to each subprocess and names the budget when the deadline
+expires. Pass the test's `signal` to stop the process if Vitest cancels the
+test or reaches its own deadline.
+
+The repository lane's `repository` and `vite-integration` projects use the
+same budget. The Vite guards start their servers in the test process, so
+Vitest applies the deadline to the whole test.
 
 ### Test server addresses
 
@@ -78,6 +130,8 @@ For example, a mock can return a refusal so the test can verify that Quick Add r
 
 Vitest resets every mock to the implementation it was made with before each test (`apps/web/vitest.mock-isolation.mts`). So set up each answer a test relies on in the test or its `beforeEach`, never at the top of the file or in `beforeAll`. In the browser tests, the default of every Server Action throws `Mock <name> in this test`, so a test that reaches an action supplies its answer.
 
+Create mutable fakes in the test or a per-test helper. The Timer kit's `renderTimer` and `renderSetup` give each render its own clock and return a way to advance it. Keep shared schedule values at module scope and create the running Timer inside the test.
+
 To wait for a mocked action, hold its next call with `holdAction` (`test/support/hold-action-test-kit.ts`). Await its `called` promise for the call's arguments, then give the reply with `answer`. Don't poll a mock's calls with `expect.poll` or `vi.waitFor`.
 
 To draw random inputs, use `seededRandom` (`test/component/seeded-random-test-kit.ts`). A failing test names its seed, which draws the same numbers again.
@@ -90,6 +144,11 @@ For the server email cases, let the real email code deliver to the test outbox. 
 
 ## Stable reads
 
+System tests share one deadline for actions, assertions, and readiness
+waits. Use web-first assertions to wait for the outcome of a server action
+or navigation. A settled page has finished its current layout and motion.
+An outstanding server response can still change it.
+
 Use the verbs in `apps/web/test/support/stable/playwright.ts` to open a page and interact with controls. The verbs wait for hydration where the action needs handlers. After an action, they wait for the layout, fonts and finite animations that are still progressing to settle. Use a web-first assertion on the outcome to wait for server replies or client navigation. Pass `destinationUrl` to `open` when the requested route may stream a redirect, so it waits for the destination before checking hydration and layout.
 
 Use `boxOf` and `scrollOf` when the test measures a finished layout. Use `boxOfNow` only when the test measures motion. Before reading a finished page through another API, such as an axe scan, use `settled`. Supply the expected title when a navigation changes it, and a destination locator for routes that share a title. This lets the scan wait for the destination even while Next.js replaces its metadata. A scan without an expected title can report a missing document title.
@@ -101,6 +160,8 @@ For readiness that has no event or observable DOM state, such as ornament masks 
 In Vitest browser tests, use `expect.element` to wait for an observable state, `setViewport` to resize the page and `tabForward` for keyboard focus. Use `boxOf` for a finished layout and `boxOfNow` when measuring motion or taking several readings after one call to `settled`.
 
 Use the kits under `apps/web/test/support/parts/` to work with the site panel, quest panel, Quick Add and Timer preferences. The kits own the controls' locators and use the runner's stable verbs. Playwright reports each kit action as a named test step.
+
+Use `syncZoteroList(page)` from the Zotero Playwright kit to choose **Sync**. The kit waits for the sync reply and for the List page to re-enable **Sync**. Then assert the references, notes or feedback the scenario expects.
 
 Use `scope.getByRole(...named(role, name))` to match the whole accessible name. Pass `containing(text)` as the name when the stable part of a name is all the test knows. Use the copy constant when the name or text comes from the site. Scope a locator to a landmark or part when more than one element has the same role and name. In Playwright, use `toHaveText([...])` when the order of a collection is the outcome.
 

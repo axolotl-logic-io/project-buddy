@@ -37,10 +37,10 @@ import {
   STREAK_TABLE_PERIODS,
 } from "@/streaks/streaks.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { checkOffAt } from "../../support/test-database/check-off-test-kit.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { checkOffAt } from "./check-off-test-kit.ts";
 
 interface Morning {
   readonly owner: User;

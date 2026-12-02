@@ -1,4 +1,4 @@
-import type { Event } from "@/experience/experience.ts";
+import type { Event, RecordedEventKind } from "@/experience/experience.ts";
 
 // Home's experience strip and Profile's experience card and Events:
 // the user's circle and its title, their experience, and their event counts.
@@ -22,6 +22,7 @@ export const EXPERIENCE_COPY = {
     "checking-off": "Checking off",
     "completing-quests": "Completing quests",
     writing: "Writing",
+    slaying: "Slaying",
   } satisfies Record<Event, string>,
   eventUnit: (counts: number): "event" | "events" => {
     if (counts === 1) {
@@ -37,7 +38,9 @@ export const EXPERIENCE_COPY = {
     "checking-off": "Check off your first task",
     "completing-quests": "Complete your first quest",
     writing: "Write your first hundred words in an essay today",
-  } satisfies Record<Event, string>,
+  } satisfies Record<RecordedEventKind, string>,
+  untriedSlaying:
+    "Not yet tried. Slay your first monster for experience equal to its hit points.",
   // What an event with no counts says: its first step (from firstSteps)
   // and what that first event is worth.
   untried: (firstStep: string, worth: number): string =>

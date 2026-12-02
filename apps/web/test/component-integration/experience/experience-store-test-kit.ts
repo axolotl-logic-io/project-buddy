@@ -13,6 +13,7 @@ const MABEL_EXPERIENCE: Experience = experienceOf({
   "checking-off": 7,
   "completing-quests": 1,
   writing: 2,
+  slaying: 0,
 });
 
 const readExperience = vi.fn<typeof store.readExperience>(() =>

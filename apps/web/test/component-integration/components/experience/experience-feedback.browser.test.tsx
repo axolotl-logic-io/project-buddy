@@ -37,6 +37,7 @@ const BEFORE = experienceOf({
   "checking-off": 0,
   "completing-quests": 0,
   writing: 0,
+  slaying: 0,
 });
 const AFTER = experienceOf({ ...BEFORE.counts, "checking-off": 1 });
 // Circle 2 starts at 5 experience and circle 3 at 15: BEFORE has 2, AFTER

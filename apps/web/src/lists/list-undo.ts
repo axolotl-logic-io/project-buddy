@@ -11,9 +11,10 @@ import { events } from "@/db/tables/events.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
 import { QUEST_ID, type QuestId, USER_ID, type UserId } from "@/ids.ts";
+import { CADENCES } from "@/streaks/streaks.ts";
 import type { ListId } from "./list.ts";
 import { LIST_ITEM_ID } from "./list-item.ts";
-import { LIST_ITEM_RECORD } from "./list-item-record.ts";
+import { LIST_ITEM_RECORD, SAVED_INSTANT } from "./list-item-record.ts";
 import { LIST_ITEM_COLUMNS } from "./quest-today.ts";
 
 const CHECK_OFF = z.object({
@@ -22,10 +23,9 @@ const CHECK_OFF = z.object({
   questId: QUEST_ID,
   event: z.literal("checking-off"),
   source: z.string(),
-  gainedAt: z.union([
-    z.date(),
-    z.iso.datetime().transform((value) => new Date(value)),
-  ]),
+  gainedAt: SAVED_INSTANT,
+  recordedAt: SAVED_INSTANT.optional(),
+  checkOffCadence: z.enum(CADENCES).nullable().optional(),
 });
 
 const LIST_INVERSE = z.object({
@@ -83,7 +83,13 @@ async function undoCheckOff(
     checkOff !== undefined &&
     checkOff.userId === checkOffAccount
   ) {
-    await tx.insert(events).values(checkOff).onConflictDoNothing();
+    await tx
+      .insert(events)
+      .values({
+        ...checkOff,
+        recordedAt: checkOff.recordedAt ?? checkOff.gainedAt,
+      })
+      .onConflictDoNothing();
   }
 }
 
@@ -224,7 +230,11 @@ async function reverseExisting(
       }
       await tx
         .update(listItems)
-        .set({ recurring: before.recurring, cadence: before.cadence })
+        .set({
+          recurring: before.recurring,
+          cadence: before.cadence,
+          recurringSince: before.recurringSince ?? null,
+        })
         .where(target);
       return true;
     case "move":
@@ -249,6 +259,7 @@ async function reverseExisting(
           taskNumber: before.taskNumber,
           ...savedCheckOff(before),
           recurring: before.recurring,
+          recurringSince: before.recurringSince ?? null,
           cadence: before.cadence,
           day: before.day,
         })

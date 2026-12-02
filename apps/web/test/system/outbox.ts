@@ -8,14 +8,11 @@ import {
   type OutboxEntry,
   waitForOutbox,
 } from "../support/email/outbox-files.ts";
+import { SYSTEM_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
 
 // The sign-in link in an email's text.
 const SIGN_IN_LINK =
   /https?:\/\/\S+\/login\/link\?token=[\w-]+(?:&next=[\w%-]+)?/u;
-
-// How long a wait for the outbox may take before it fails the test:
-// Playwright's default expect timeout.
-const OUTBOX_DEADLINE_MS = 5000;
 
 // Waits until count emails have been sent to address, and returns them,
 // oldest first. The site sends each after its response, so it may arrive a
@@ -29,7 +26,7 @@ function waitForEmailsTo(
       emailsAmong(entries, address),
     count,
     description: `emails to ${address}`,
-    deadlineMs: OUTBOX_DEADLINE_MS,
+    deadlineMs: SYSTEM_TEST_TIMEOUT_MS,
   });
 }
 
@@ -46,7 +43,7 @@ function waitForOutboxEntriesTo(
       entriesTo(entries, address),
     count,
     description: `outbox entries to ${address}`,
-    deadlineMs: OUTBOX_DEADLINE_MS,
+    deadlineMs: SYSTEM_TEST_TIMEOUT_MS,
   });
 }
 
