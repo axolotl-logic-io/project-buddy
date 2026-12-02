@@ -1,0 +1,55 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// Shared support code can also use getAttribute on DOM elements.
+pattern playwrightFile() {
+  within JsModule(items=contains JsImport() as $import where {
+    $import <: r"(?s)^.*from[[:space:]]+['\x22](?:@playwright/test|[^'\x22]*/playwright/fixtures[.]ts)['\x22];?$"
+  })
+}
+
+pattern readCall($method) {
+  JsCallExpression(callee=or {
+    JsStaticMemberExpression(member=$method),
+    JsComputedMemberExpression(member=$method)
+  })
+}
+
+// The evaluation callback receives DOM elements in the browser.
+pattern inPage() {
+  within or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression()
+  } as $callback where {
+    $callback <: within JsCallExpression(callee=or {
+      JsStaticMemberExpression(member=r"^(?:evaluate|evaluateAll|evaluateHandle|waitForFunction|addInitScript)$"),
+      JsComputedMemberExpression(member=r"^['\x22](?:evaluate|evaluateAll|evaluateHandle|waitForFunction|addInitScript)['\x22]$")
+    }, arguments=JsCallArguments(args=[$callback, ...]))
+  }
+}
+
+readCall(method=$method) as $call where {
+  $method <: or {
+    r"^['\x22]?(?:textContent|allTextContents)['\x22]?$" where {
+      $assertion = "toHaveText"
+    },
+    r"^['\x22]?(?:innerText|allInnerTexts)['\x22]?$" where {
+      $assertion = "toHaveText with useInnerText"
+    },
+    r"^['\x22]?innerHTML['\x22]?$" where {
+      $assertion = "toHaveJSProperty for innerHTML"
+    },
+    r"^['\x22]?inputValue['\x22]?$" where { $assertion = "toHaveValue" },
+    r"^['\x22]?getAttribute['\x22]?$" where {
+      $call <: playwrightFile(),
+      $call <: not inPage(),
+      $assertion = "toHaveAttribute"
+    },
+    r"^['\x22]?isChecked['\x22]?$" where { $assertion = "toBeChecked" },
+    r"^['\x22]?isEnabled['\x22]?$" where { $assertion = "toBeEnabled" },
+    r"^['\x22]?isDisabled['\x22]?$" where { $assertion = "toBeDisabled" },
+    r"^['\x22]?isEditable['\x22]?$" where { $assertion = "toBeEditable" },
+    r"^['\x22]?count['\x22]?$" where { $assertion = "toHaveCount" }
+  },
+  register_diagnostic(span=$call, message=`Use $assertion. A web-first assertion retries until the page reaches the expected state.`)
+}
