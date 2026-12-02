@@ -50,7 +50,7 @@ async function control(
   origin: string,
   path: string,
   body: Readonly<Record<string, unknown>>,
-): Promise<Response> {
+): Promise<unknown> {
   const response = await fetch(`${origin}/_fake/${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -61,7 +61,8 @@ async function control(
       `The fake Zotero refused ${path}: ${await response.text()}`,
     );
   }
-  return response;
+  const input: unknown = await response.json();
+  return input;
 }
 
 async function readControl<T>(
@@ -70,9 +71,7 @@ async function readControl<T>(
   body: Readonly<Record<string, unknown>>,
   schema: z.ZodType<T>,
 ): Promise<T> {
-  const response = await control(origin, path, body);
-  const input: unknown = await response.json();
-  return schema.parse(input);
+  return schema.parse(await control(origin, path, body));
 }
 
 // A new Zotero account of the test's own: its user ID.

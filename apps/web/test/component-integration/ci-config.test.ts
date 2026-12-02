@@ -2,7 +2,7 @@
 // the runner, so it holds no secret and can write nothing.
 
 import { describe, expect, test } from "vitest";
-import { matching } from "../support/matchers.ts";
+import { matching } from "../support/matchers.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
 import { requireTestCondition } from "../support/test-condition.ts";
 import { REPOSITORY_TEST_BUDGET } from "../support/test-timeouts.mts";

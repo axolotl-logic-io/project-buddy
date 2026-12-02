@@ -20,7 +20,7 @@ import {
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest } from "@/quests/store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { callApi, dataOf } from "../api/api-test-kit.ts";

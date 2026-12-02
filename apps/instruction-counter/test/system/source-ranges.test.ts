@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { matching } from "../../../web/test/support/matchers.ts";
+import { matching } from "../../../web/test/support/matchers.mts";
 import { runCounter } from "./cli-test-kit.ts";
 
 test("accepts statements normalized from Markdown without requiring exact quote transcription", async (): Promise<void> => {

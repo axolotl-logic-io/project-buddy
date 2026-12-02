@@ -82,7 +82,7 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   addInvitee,
   addMember,

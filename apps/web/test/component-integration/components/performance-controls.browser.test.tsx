@@ -14,7 +14,7 @@ import { SIGN_IN_PATH } from "@/routes.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   animationsOf,
   boxOfNow,

@@ -21,7 +21,7 @@ import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import { dateMark } from "../../support/parts/date-list/browser.ts";
 import {
   NARROWEST_VIEWPORT,

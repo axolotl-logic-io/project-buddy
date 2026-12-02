@@ -7,7 +7,7 @@ import { type List, readLists } from "@/lists/list-store.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest } from "@/quests/store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { formOf } from "../test-database/form-test-kit.ts";

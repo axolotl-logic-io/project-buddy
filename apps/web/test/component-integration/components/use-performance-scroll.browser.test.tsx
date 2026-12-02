@@ -11,7 +11,7 @@ import { sendMessageAction } from "@/performances/performance-actions.ts";
 import type { PerformanceMessage } from "@/performances/performance-store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   boxOfNow,
   LAPTOP_VIEWPORT,

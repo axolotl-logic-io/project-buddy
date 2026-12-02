@@ -11,7 +11,7 @@ import {
   resetDatabase,
 } from "../../../../scripts/db/local-databases.ts";
 import { migrationState } from "../../../../scripts/db/migrations.ts";
-import { matching } from "../../../support/matchers.ts";
+import { matching } from "../../../support/matchers.mts";
 import {
   ensureScratchDirectory,
   scratchDirectory,

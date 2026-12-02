@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import { subprocesses } from "../../support/subprocess-test-kit.mts";
 
 const COMMAND_FAILURE =

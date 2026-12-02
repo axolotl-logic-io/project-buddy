@@ -10,7 +10,7 @@ import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { createQuest } from "@/quests/store.ts";
 import { addDays } from "@/streaks/streaks.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";

@@ -12,7 +12,7 @@ import {
 } from "@/app/api/v1/quests/route.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { ensureLife } from "@/quests/store.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { signIn, signOut } from "../test-database/session-test-kit.ts";
 import { twoUsers } from "../test-database/two-users-test-kit.ts";

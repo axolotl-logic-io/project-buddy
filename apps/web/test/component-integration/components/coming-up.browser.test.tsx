@@ -15,7 +15,7 @@ import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   NARROWEST_VIEWPORT,
   PHONE_VIEWPORT,

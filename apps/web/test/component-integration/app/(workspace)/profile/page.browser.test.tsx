@@ -12,7 +12,7 @@ import {
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
-import { matching } from "../../../../support/matchers.ts";
+import { matching } from "../../../../support/matchers.mts";
 import { named } from "../../../../support/stable/named.ts";
 import { MABEL_EXPERIENCE } from "../../../experience/experience-store-test-kit.ts";
 import {

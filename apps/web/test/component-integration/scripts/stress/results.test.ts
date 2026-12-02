@@ -11,7 +11,7 @@ import {
   type RunInfo,
   readRun,
 } from "../../../../scripts/stress/results.ts";
-import { matching } from "../../../support/matchers.ts";
+import { matching } from "../../../support/matchers.mts";
 import {
   ensureScratchDirectory,
   scratchDirectory,

@@ -12,7 +12,7 @@ import { HTTP_STATUS } from "@/http-status.ts";
 import { removeFromQuest } from "@/quests/membership-store.ts";
 import { listQuests as questsOf } from "@/quests/store.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   addInvitee,
   addMember,

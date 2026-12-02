@@ -43,7 +43,7 @@ import { HOME_PATH } from "@/routes.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { QUEST_INVITATION_EMAIL_COPY } from "@/ui/copy/quest-members.ts";
 import { emailsTo } from "../../support/email/outbox-files.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   accountOf,
   addInvitee,

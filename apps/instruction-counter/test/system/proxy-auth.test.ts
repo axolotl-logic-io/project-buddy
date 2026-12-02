@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { matching } from "../../../web/test/support/matchers.ts";
+import { matching } from "../../../web/test/support/matchers.mts";
 import { runCounter } from "./cli-test-kit.ts";
 
 const REPLY = JSON.stringify({

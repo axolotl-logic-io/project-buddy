@@ -7,7 +7,7 @@ import { afterEach, expect, test } from "vitest";
 import type { ViteUserConfig } from "vitest/config";
 import { createViteServer } from "vitest/node";
 import { prebundledBrowserDeps } from "../../vitest.browser-deps.mts";
-import { matching } from "../support/matchers.ts";
+import { matching } from "../support/matchers.mts";
 
 // The app's folder, where the browser projects' Vite servers run: two up
 // from this file, without its URL's trailing slash.

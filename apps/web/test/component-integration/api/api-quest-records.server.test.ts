@@ -8,7 +8,7 @@ import { GET as list } from "@/app/api/v1/quests/[questId]/lists/route.ts";
 import { GET as listRites } from "@/app/api/v1/rites/route.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { readLists } from "@/lists/list-store.ts";
-import { matching } from "../../support/matchers.ts";
+import { matching } from "../../support/matchers.mts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
