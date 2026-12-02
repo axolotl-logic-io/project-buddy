@@ -423,9 +423,7 @@ describe("use_case_health", () => {
     ).toBe(true);
   });
 
-  test("concurrent starts only allow one Home fight", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("concurrent starts only allow one Home fight", async () => {
     const { owner } = await morning();
     const started = await Promise.all([
       changeHomeFight(owner.id, { kind: "start", monster: INK_IMP.id }),
@@ -435,9 +433,7 @@ describe("use_case_health", () => {
     expect((await readActivityNow(owner.id)).fight).toBeDefined();
   });
 
-  test("a new Home fight preserves the last slaying after an uncheck", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("a new Home fight preserves the last slaying after an uncheck", async () => {
     const morningQuest = await morning();
     const { owner, quest, floss } = morningQuest;
     await atFixedInstants(morningQuest);

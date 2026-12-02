@@ -191,7 +191,10 @@ test.describe("use_case_accessible_pages", () => {
           const quest = await testData.quest("Garden");
           await testData.task(quest, "Order seeds");
           const water = await testData.task(quest, "Water plants");
-          const [tasks] = await readLists(account.id, quest.id);
+          const tasks = (await readLists(account.id, quest.id)).at(0);
+          if (tasks === undefined) {
+            throw new Error("Garden has no Tasks list");
+          }
           await writeListContents(account.id, quest.id, tasks.id, {
             kind: "recurring",
             cadence: "daily",
