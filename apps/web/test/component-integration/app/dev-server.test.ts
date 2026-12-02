@@ -10,7 +10,10 @@ import { expect, test } from "vitest";
 import { suiteEnvironment } from "../../../scripts/test-env/suite-environment.ts";
 import { HTTP_STATUS } from "../../../src/http-status.ts";
 import { scratchDirectory } from "../../support/scratch-directory.mts";
-import { subprocesses } from "../../support/subprocess-test-kit.mts";
+import {
+  type SubprocessBudget,
+  subprocesses,
+} from "../../support/subprocess-test-kit.mts";
 
 // Copy the fixture, start Next.js and serve the first request to each page.
 const TEST_TIMEOUT_MS = 90_000;
@@ -36,7 +39,7 @@ const web = fileURLToPath(new URL("../../../", import.meta.url));
 async function withDevelopmentServer(
   hostname: string,
   signal: AbortSignal,
-  timeout: number,
+  budget: SubprocessBudget,
   exercise: (origin: string) => Promise<void>,
 ): Promise<void> {
   const project = scratchDirectory("next-dev", { inCheckout: true });
@@ -50,7 +53,7 @@ async function withDevelopmentServer(
       ),
       writeFile(join(project, "package.json"), '{"private":true}\n'),
     ]);
-    const site = subprocesses(timeout).start(
+    const site = subprocesses(budget).start(
       process.execPath,
       // Next can bind localhost to ::1 while the caller tries 127.0.0.1.
       // Keep the localhost URL and let Next resolve its bind address to IPv4.
@@ -105,7 +108,7 @@ test.for(["localhost", "127.0.0.1"])(
     await withDevelopmentServer(
       hostname,
       signal,
-      task.timeout,
+      task,
       async (origin): Promise<void> => {
         const response = await fetch(`${origin}${PUBLIC_FILE}`, {
           signal,

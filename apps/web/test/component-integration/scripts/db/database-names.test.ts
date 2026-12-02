@@ -13,9 +13,9 @@ import {
 import { isGone } from "../../../../scripts/db/prune.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
 
-const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
+const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const MAX_NAME_LENGTH = 63;
 const ROLES = ["dev", "server", "system"] as const;

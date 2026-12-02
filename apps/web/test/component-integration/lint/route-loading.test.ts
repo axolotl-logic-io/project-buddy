@@ -34,7 +34,7 @@ test("route loading lint accepts a subtree boundary and rejects one around the r
         "export default function Page() { return <main><Suspense><Content /></Suspense></main>; }",
       ),
     ]);
-    const lint = subprocesses(task.timeout);
+    const lint = subprocesses(task);
     const route = await lint.run(
       BIOME,
       ["lint", "--only=plugin", "route.tsx"],

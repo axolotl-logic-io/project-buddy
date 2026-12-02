@@ -14,7 +14,7 @@ test("only the Playwright configs may accept the self-signed certificate", async
 }) => {
   // Spell the option in pieces so this guard cannot match its own source.
   const option = ["ignore", "HTTPS", "Errors"].join("");
-  const matches = await subprocesses(task.timeout).run(
+  const matches = await subprocesses(task).run(
     "git",
     ["grep", "--untracked", "-I", "-l", "-z", "-F", option],
     { cwd: REPOSITORY, signal },
