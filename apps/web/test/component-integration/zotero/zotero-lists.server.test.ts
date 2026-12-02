@@ -926,7 +926,7 @@ describe("use_case_change_zotero_checkmark_tag", () => {
     await saveZoteroListSettingsAction({}, form);
 
     expect((await zoteroListOf(owner, quest)).checkmarkTag).toBe("invalid");
-    expect(await sync(quest)).toBe("synced");
+    await expect(sync(quest)).resolves.toBe("synced");
     expect(
       referenceBy(await zoteroListOf(owner, quest), "Austen").checked,
     ).toBe(true);

@@ -141,6 +141,7 @@ describe("the complete pages", () => {
         `@/app/${STREAMED}/${componentFile}`,
         importPattern,
       );
+
       expect.assert(
         component !== undefined,
         "Expected a shared component import",
@@ -163,6 +164,7 @@ describe("the complete pages", () => {
       QUEST_CONTENT_FROM_PAGE,
       NAMED_IMPORT,
     );
+
     expect.assert(
       component !== undefined,
       "Expected a shared component import",

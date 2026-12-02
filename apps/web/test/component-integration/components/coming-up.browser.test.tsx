@@ -97,7 +97,7 @@ describe("use_case_home_dates", () => {
           .elements()
           .map((each) => each.textContent),
       )
-      .toStrictEqual(DATES.map(({ text }) => expect.stringContaining(text)));
+      .toStrictEqual(DATES.map(({ text }) => matching.stringContaining(text)));
 
     await expect
       .element(row(ABSTRACT))

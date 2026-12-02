@@ -31,14 +31,14 @@ test("emits one JSON line with only the filename and derived totals", async (): 
   expect(result.status).toBe(0);
   expect(result.stdout.trim().split("\n")).toHaveLength(1);
   expect(JSON.parse(result.stdout)).toStrictEqual({
-    filename: expect.stringContaining("/source.txt"),
+    filename: matching.stringContaining("/source.txt"),
     instructionCount: 2,
     descriptiveStatementCount: 1,
     contentLineCount: 3,
   });
   expect(result.invocation).toStrictEqual(
-    expect.objectContaining({
-      args: expect.arrayContaining([
+    matching.objectContaining({
+      args: matching.arrayContaining([
         "--print",
         "--no-tools",
         "--no-context-files",
@@ -64,7 +64,7 @@ test.each([new Uint8Array([0, 1, 2]), new Uint8Array([INVALID_UTF8_BYTE])])(
 
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toStrictEqual({
-      filename: expect.stringContaining("/source.txt"),
+      filename: matching.stringContaining("/source.txt"),
       status: "skipped",
       reason: "binary",
     });
@@ -85,7 +85,7 @@ test("accepts source-code extensions and preserves CRLF line locations", async (
 
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toStrictEqual(
-    expect.objectContaining({ instructionCount: 1 }),
+    matching.objectContaining({ instructionCount: 1 }),
   );
 });
 
@@ -129,7 +129,7 @@ test("handles empty text without a model call", async (): Promise<void> => {
 
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toStrictEqual(
-    expect.objectContaining({
+    matching.objectContaining({
       instructionCount: 0,
       descriptiveStatementCount: 0,
       contentLineCount: 0,

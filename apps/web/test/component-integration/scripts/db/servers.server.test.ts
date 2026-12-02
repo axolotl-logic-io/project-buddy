@@ -152,7 +152,7 @@ describe("a database server's port held by something else", () => {
     expect(problem).toContain(`Port ${server.port}`);
     expect(problem).toContain(`(PID ${process.pid})`);
     expect(problem).toContain(`kill ${process.pid}`);
-    expect(() => startServer(server)).toThrow(`(PID ${process.pid})`);
+    expect(() => { startServer(server); }).toThrow(`(PID ${process.pid})`);
     await expect(containerStates(server.project)).resolves.toBe("");
   });
 
@@ -163,6 +163,7 @@ describe("a database server's port held by something else", () => {
     );
     await docker("compose", "--file", composeFile, "up", "--detach", "--wait");
     const problem = serverProblem(server);
+
     expect(problem).toContain(`Port ${server.port.toString(10)}`);
     expect(problem).toContain(`docker stop ${project}-postgres-1`);
     expect(() => {
@@ -213,6 +214,7 @@ describe("a database server whose container has stopped", () => {
       ["sh", "-c", "echo 'FATAL: the data folder is locked'; exit 1"],
       server.port,
     );
+
     expect(() => {
       startServer(broken);
     }).toThrow(START_FAILURE);

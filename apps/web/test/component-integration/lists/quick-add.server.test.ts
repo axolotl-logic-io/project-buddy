@@ -51,7 +51,7 @@ test("use_case_quick_add", async () => {
   await expect(
     readListItemsNow(owner.id, questId, LIST_ID.parse(second.id)),
   ).resolves.toMatchObject([
-    { text: "First thought", taskNumber: null, createdAt: expect.any(Date) },
+    { text: "First thought", taskNumber: null, createdAt: matching.any(Date) },
   ]);
   await expect(
     readListItemsNow(owner.id, questId, LIST_ID.parse(first.id)),

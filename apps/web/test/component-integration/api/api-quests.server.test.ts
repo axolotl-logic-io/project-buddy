@@ -74,7 +74,7 @@ describe("use_case_api_quests", () => {
     const read = await callApi(getQuest, { params: { questId: quest.id } });
 
     expect(read.body).toStrictEqual({
-      data: expect.objectContaining({
+      data: matching.objectContaining({
         id: quest.id,
         status: "active",
         revision: 0,
@@ -88,7 +88,7 @@ describe("use_case_api_quests", () => {
     });
 
     expect(renamed.body).toStrictEqual({
-      data: expect.objectContaining({ name: "First prototype" }),
+      data: matching.objectContaining({ name: "First prototype" }),
     });
 
     const unnamed = await callApi(renameQuest, {
@@ -108,7 +108,7 @@ describe("use_case_api_quests", () => {
     });
 
     expect(completed.body).toStrictEqual({
-      data: expect.objectContaining({ status: "completed", revision: 1 }),
+      data: matching.objectContaining({ status: "completed", revision: 1 }),
     });
 
     const stale = await callApi(changeStatus, {
@@ -122,7 +122,7 @@ describe("use_case_api_quests", () => {
     });
     expect(
       (await callApi(listQuests, { params: {}, query: "status=active" })).body,
-    ).toStrictEqual({ items: [expect.objectContaining({ name: "Life" })] });
+    ).toStrictEqual({ items: [matching.objectContaining({ name: "Life" })] });
   });
 
   test("another user's quest is not found, whatever the request", async () => {
@@ -147,7 +147,7 @@ describe("use_case_api_quests", () => {
     }
 
     expect((await callApi(listQuests, { params: {} })).body).toStrictEqual({
-      items: [expect.objectContaining({ name: "Life", life: true })],
+      items: [matching.objectContaining({ name: "Life", life: true })],
     });
   });
 
@@ -156,7 +156,7 @@ describe("use_case_api_quests", () => {
     await signInWithLife(her);
 
     expect((await callApi(listQuests, { params: {} })).body).toStrictEqual({
-      items: [expect.objectContaining({ name: "Life", life: true })],
+      items: [matching.objectContaining({ name: "Life", life: true })],
     });
   });
 
@@ -177,7 +177,7 @@ describe("use_case_api_quests", () => {
     expect(
       (await callApi(getQuest, { params: { questId } })).body,
     ).toStrictEqual({
-      data: expect.objectContaining({ status: "active" }),
+      data: matching.objectContaining({ status: "active" }),
     });
   });
 
@@ -190,7 +190,7 @@ describe("use_case_api_quests", () => {
     const again = await callApi(startQuest, { params: {}, body });
 
     expect(first.body).toStrictEqual({
-      data: expect.objectContaining({
+      data: matching.objectContaining({
         name: "Prototype",
         status: "active",
         life: false,

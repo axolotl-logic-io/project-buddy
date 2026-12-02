@@ -667,7 +667,7 @@ describe("use_case_follow_latest_messages", () => {
 
     expect(calls.length).toBeGreaterThan(0);
     expect(calls).toStrictEqual(
-      calls.map(() => [expect.objectContaining({ behavior: "instant" })]),
+      calls.map(() => [matching.objectContaining({ behavior: "instant" })]),
     );
   });
 });

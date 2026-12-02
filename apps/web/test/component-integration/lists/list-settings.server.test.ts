@@ -183,7 +183,7 @@ test("use_case_list_types", async () => {
   await expect(
     saveListAction({}, formOf(settings(tasks, "plain"))),
   ).resolves.toStrictEqual({
-    draft: expect.any(Object),
+    draft: matching.any(Object),
     error: LISTS_COPY.typeTooLong,
   });
   expect((await readLists(owner.id, questId))[0]).toMatchObject({

@@ -15,8 +15,8 @@ test("explicitly loads the installed proxy provider while disabling other extens
 
   expect(result.status).toBe(0);
   expect(result.invocation).toStrictEqual(
-    expect.objectContaining({
-      args: expect.arrayContaining([
+    matching.objectContaining({
+      args: matching.arrayContaining([
         "--no-extensions",
         "--extension",
         matching.stringContaining(
@@ -35,8 +35,8 @@ test("uses ordinary pi credentials when the proxy extension is not installed", a
 
   expect(result.status).toBe(0);
   expect(result.invocation).toStrictEqual(
-    expect.objectContaining({
-      args: expect.not.arrayContaining(["--extension"]),
+    matching.objectContaining({
+      args: matching.not.arrayContaining(["--extension"]),
     }),
   );
 });

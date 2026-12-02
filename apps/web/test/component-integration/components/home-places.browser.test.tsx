@@ -39,6 +39,7 @@ const TARGET_PX = 44;
 beforeAll(() => {
   installThemeFonts();
 });
+
 beforeEach(() => {
   applyTheme("parchment");
 });

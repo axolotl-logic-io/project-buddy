@@ -151,7 +151,7 @@ describe("use_case_see_icon_credit", () => {
 
     const soundCredit =
       page.getByRole("paragraph").filter({ has: soundLicense }).element()
-        .textContent ?? "";
+        .textContent;
     const uncredited = CREDITS_COPY.soundPacks.filter(
       ({ title, author }) => !soundCredit.includes(`${title} by ${author}`),
     );

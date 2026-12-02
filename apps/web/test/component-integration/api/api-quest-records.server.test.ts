@@ -41,6 +41,7 @@ test("use_case_api_quest_records", async () => {
   });
   const { listItems } = dataOf(added);
   const { id } = z.tuple([z.object({ id: z.string() })]).parse(listItems)[0];
+
   expect(added.body).toMatchObject({
     data: { version: 1, listItems: [{ text: "Mix clay", taskNumber: 1 }] },
   });

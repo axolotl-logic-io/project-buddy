@@ -196,6 +196,7 @@ describe("with use_case_reply_order's test quarantined", () => {
     stdout: [],
     stderr: [],
   };
+
   beforeEach(() => {
     vi.stubEnv("PB_USE_CASE_EVIDENCE_DIR", undefined);
     logs.stdout.length = 0;

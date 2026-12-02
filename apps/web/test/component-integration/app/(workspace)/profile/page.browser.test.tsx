@@ -237,6 +237,7 @@ test.each([
     await renderProfile();
     const card = page.getByRole(...named("region", PROFILE_COPY.daysHeading));
     const label = `${total.toString(10)} ${PROFILE_COPY.daysUnit(total)}`;
+
     await expect.element(card.getByText(label, { exact: true })).toBeVisible();
     await expect
       .element(card.getByText(PROFILE_COPY.daysExplanation))

@@ -146,7 +146,7 @@ describe("use_case_date_lists: the list", () => {
 
     await expect
       .poll(() => coming.elements().map((each) => each.textContent))
-      .toStrictEqual(COMING_TEXTS.map((text) => expect.stringContaining(text)));
+      .toStrictEqual(COMING_TEXTS.map((text) => matching.stringContaining(text)));
     expect(
       page.getByRole(...named("button", REORDER_HANDLE)).elements(),
     ).toStrictEqual([]);
@@ -162,8 +162,8 @@ describe("use_case_date_lists: the list", () => {
     await expect
       .poll(() => past.elements().map((each) => each.textContent))
       .toStrictEqual([
-        expect.stringContaining("Committee meeting"),
-        expect.stringContaining("Chapter 2 draft due"),
+        matching.stringContaining("Committee meeting"),
+        matching.stringContaining("Chapter 2 draft due"),
       ]);
     await expect.element(row("Committee meeting")).toBeVisible();
   });

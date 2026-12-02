@@ -490,7 +490,7 @@ describe("CI resilience", () => {
       "main",
     ]);
     expect(at(AUDIT, "on", "schedule")).toStrictEqual([
-      expect.objectContaining({ cron: expect.any(String) }),
+      matching.objectContaining({ cron: matching.any(String) }),
     ]);
 
     const report = stepOf(AUDIT, "npm-audit", "name", "File advisories");

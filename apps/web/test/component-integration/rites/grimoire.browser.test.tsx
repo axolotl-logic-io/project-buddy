@@ -340,6 +340,7 @@ describe("use_case_reply_order", () => {
       .getByRole("list")
       .filter({ has: page.getByText(first ?? "", { exact: true }) })
       .element();
+
     expect(list.tagName).toBe("OL");
     await expect
       .element(page.getByText(GRIMOIRE_COPY.orders.ordered))

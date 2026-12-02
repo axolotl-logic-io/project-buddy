@@ -22,7 +22,7 @@ test("accepts statements normalized from Markdown without requiring exact quote 
 
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toStrictEqual({
-    filename: expect.stringContaining("/source.txt"),
+    filename: matching.stringContaining("/source.txt"),
     instructionCount: 1,
     descriptiveStatementCount: 0,
     contentLineCount: 1,

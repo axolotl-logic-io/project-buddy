@@ -600,6 +600,7 @@ describe("the trail band", () => {
         "Quests' one heading is the band's",
       ).toHaveLength(1);
       await expect.element(trailNavigation()).not.toBeInTheDocument();
+
       const before = boxOfNow(page.getByRole("banner"));
       const main = page.getByRole("main").element();
       const origin = boxOfNow(main).y;

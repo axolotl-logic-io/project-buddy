@@ -335,6 +335,7 @@ describe("use_case_choose_theme", () => {
       // its radio and tooltip, such as ornament, is hidden from assistive
       // technology, so the radio's name is all it announces.
       const texture = material(THEME_COPY.modes[mode]);
+
       expect(texture.textContent.trim()).toBe("");
       expect(isDecorativeSwatch(texture)).toBe(true);
 

@@ -56,13 +56,12 @@ describe("use_case_days_signed_in", () => {
     await expect(
       writeExpiresRead(
         () => readSignedInDays(user.id),
-        async () =>
-          await expect(report()).resolves.toStrictEqual(addedOn("2026-11-01")),
+        async () => { await expect(report()).resolves.toStrictEqual(addedOn("2026-11-01")); },
       ),
     ).resolves.toBe(true);
     await expect(
       tagsExpiredBy(
-        async () => await expect(report()).resolves.toStrictEqual(KNOWN),
+        async () => { await expect(report()).resolves.toStrictEqual(KNOWN); },
       ),
     ).resolves.toStrictEqual(new Set());
 
@@ -150,7 +149,7 @@ describe("use_case_days_signed_in", () => {
 
     await expect(
       tagsExpiredBy(
-        async () => await expect(report()).resolves.toStrictEqual(UNRECORDED),
+        async () => { await expect(report()).resolves.toStrictEqual(UNRECORDED); },
       ),
     ).resolves.toStrictEqual(new Set());
 
@@ -163,7 +162,7 @@ describe("use_case_days_signed_in", () => {
 
     await expect(
       tagsExpiredBy(
-        async () => await expect(report()).resolves.toStrictEqual(UNRECORDED),
+        async () => { await expect(report()).resolves.toStrictEqual(UNRECORDED); },
       ),
     ).resolves.toStrictEqual(new Set());
     await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
