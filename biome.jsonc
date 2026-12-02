@@ -14,7 +14,11 @@
     },
     {
       "path": "./lint/subprocess-budget.grit",
-      "includes": ["**/test/**", "!**/test/support/subprocess-test-kit.mts"]
+      "includes": [
+        "**/test/**",
+        "**/apps/web/vitest.config.mts",
+        "!**/test/support/subprocess-test-kit.mts"
+      ]
     }
   ],
   "vcs": {

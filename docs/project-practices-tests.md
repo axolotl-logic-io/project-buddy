@@ -59,6 +59,10 @@ the full budget to each subprocess and names the budget when the deadline
 expires. Pass the test's `signal` to stop the process if Vitest cancels the
 test or reaches its own deadline.
 
+The repository lane's `repository` and `vite-integration` projects use the
+same budget. The Vite guards start their servers in the test process, so
+Vitest applies the deadline to the whole test.
+
 ### Test server addresses
 
 Bind test HTTP and HTTPS servers to loopback on port zero so the operating system

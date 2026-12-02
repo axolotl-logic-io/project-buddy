@@ -241,6 +241,7 @@ export default defineConfig({
       {
         test: {
           name: "vite-integration",
+          testTimeout: REPOSITORY_TEST_BUDGET.timeout,
           environment: "node",
           include: VITE_INTEGRATION_TESTS,
         },
