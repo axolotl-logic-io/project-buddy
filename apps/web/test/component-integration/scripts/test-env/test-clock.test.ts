@@ -134,6 +134,7 @@ const LIVE_INPUTS = new Map<string, Boundary>([
   ["sendMessageAction", { date: 0, fields: DAY }],
   ["writeListContents", { date: 3, fields: DAY }],
   ["changeListItemAction", { date: 0, fields: DAY }],
+  ["changeOutline", { date: 3 }],
   ["markTaskPeriodAction", { date: 0, fields: STREAK_DATE }],
   ["incrementTallyAction", { date: 0, fields: TALLY_DATE }],
   ["setTallyDayAction", { date: 0, fields: TALLY_DATE }],

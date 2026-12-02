@@ -34,9 +34,12 @@ import CreditsPage from "@/app/(stream)/(site)/credits/page.tsx";
 import SignInLinkPage from "@/app/(stream)/(site)/login/link/page.tsx";
 import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
 import SignUpPage from "@/app/(stream)/(site)/signup/page.tsx";
+import { readEssayOutline } from "@/essays/essay-store.ts";
+import { NODE_ID } from "@/essays/outline.ts";
 import { readComingUp } from "@/lists/date-store.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
+import { type List, readLists } from "@/lists/list-store.ts";
 import {
   listQuestPeople,
   type QuestPeople,
@@ -207,7 +210,10 @@ const questsPage = workspacePage(
 );
 
 // A quest's page, as its owner sees it.
-function questPageFor(section = "overview"): () => Promise<JSX.Element> {
+function questPageFor(
+  section = "overview",
+  setup = noData,
+): () => Promise<JSX.Element> {
   return workspacePage(
     () => {
       vi.mocked(getQuest).mockResolvedValue({
@@ -217,6 +223,7 @@ function questPageFor(section = "overview"): () => Promise<JSX.Element> {
       vi.mocked(listQuests).mockResolvedValue([FOX_QUEST]);
       vi.mocked(listQuestPeople).mockResolvedValue(QUEST_PEOPLE);
       mockQuestOverview();
+      setup();
     },
     async () => (
       <QuestLayout params={QUEST_PARAMS}>
@@ -232,6 +239,14 @@ function questPageFor(section = "overview"): () => Promise<JSX.Element> {
 }
 
 const questPage = questPageFor();
+
+const ESSAY: List = {
+  id: LIST_ID.parse(crypto.randomUUID()),
+  type: "essay",
+  name: LONG_QUEST_NAME,
+  position: 0,
+  version: 0,
+};
 
 const PHONE_PAGES: readonly PhonePage[] = [
   {
@@ -344,6 +359,24 @@ const PHONE_PAGES: readonly PhonePage[] = [
     },
   },
   { name: "a quest", path: QUEST_PATH, render: questPage },
+  {
+    name: "an essay with an outline",
+    path: QUEST_PATH,
+    render: questPageFor(ESSAY.id, () => {
+      vi.mocked(readLists).mockResolvedValue([ESSAY]);
+      vi.mocked(readEssayOutline).mockResolvedValue({
+        nodes: [
+          {
+            id: NODE_ID.parse(crypto.randomUUID()),
+            parentId: null,
+            kind: "section",
+            name: LONG_QUEST_NAME,
+          },
+        ],
+        lastEdited: undefined,
+      });
+    }),
+  },
   {
     name: "a quest with its panel open",
     path: QUEST_PATH,

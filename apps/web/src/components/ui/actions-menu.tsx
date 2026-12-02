@@ -72,14 +72,7 @@ function MenuAction({
   label,
 }: {
   readonly children: ReactNode;
-  readonly icon:
-    | "trash"
-    | "checklist"
-    | "repeat"
-    | "chevron-right"
-    | "split"
-    | "bury"
-    | "unbury";
+  readonly icon: Parameters<typeof Icon>[0]["name"];
   readonly onSelect: () => void;
   readonly disabled?: boolean;
   readonly label?: string;

@@ -26,6 +26,7 @@ import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
 import { LIST_TYPE, type ListId, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
+import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
@@ -40,6 +41,7 @@ const TYPES: readonly ListType[] = [
   "tally",
   "date",
   "zotero-collection",
+  "essay",
 ];
 
 // The dialog's two steps: the kind of list, then what that kind needs.
@@ -163,7 +165,7 @@ function KindStep({
 }
 
 // The name of a list of one of the item kinds, then Back and Create list.
-function ItemListForm({
+function NamedListForm({
   questId,
   type,
   known,
@@ -172,8 +174,13 @@ function ItemListForm({
   readonly questId: QuestId;
   readonly type: ListType;
   readonly known: readonly ListId[];
-  readonly onMade: (known: readonly ListId[], name: string) => void;
+  readonly onMade: (
+    known: readonly ListId[],
+    name: string,
+    essay?: ListId,
+  ) => void;
 }): JSX.Element {
+  const router = useRouter();
   const [making, setMaking] = useState<boolean>(false);
   const [refused, setRefused] = useState<string | undefined>();
   const make = useCallback(
@@ -199,10 +206,19 @@ function ItemListForm({
         return;
       }
       // known is the lists from before the action, in this render.
+      if (type === "essay" && result.listId !== undefined) {
+        onMade(known, name, result.listId);
+        router.push(`/quests/${questId}?section=${result.listId}`);
+        return;
+      }
       onMade(known, name);
     },
-    [known, onMade, questId, type],
+    [known, onMade, questId, router, type],
   );
+  let label = LISTS_COPY.fields.name;
+  if (type === "essay") {
+    label = ESSAY_COPY.title;
+  }
   let status = "";
   if (making) {
     status = COPY.creating;
@@ -211,7 +227,7 @@ function ItemListForm({
     <form className="new-list-form" onSubmit={make}>
       <TextField
         autoComplete="off"
-        label={LISTS_COPY.fields.name}
+        label={label}
         hint={COPY.hints(type)}
         name="name"
         required={true}
@@ -248,7 +264,11 @@ function NewListDialog({
   // Zotero setup, for the quest's owner alone.
   readonly zotero: NewListZotero | undefined;
   // Called when a list is made, with the lists there were before it.
-  readonly onMade: (known: readonly ListId[], name: string) => void;
+  readonly onMade: (
+    known: readonly ListId[],
+    name: string,
+    essay?: ListId,
+  ) => void;
 }): JSX.Element {
   const router = useRouter();
   const setupShown = zotero?.setup !== undefined;
@@ -309,11 +329,13 @@ function NewListDialog({
     setStep("kind");
   }, []);
   const made = useCallback(
-    (before: readonly ListId[], name: string): void => {
+    (before: readonly ListId[], name: string, essay?: ListId): void => {
       setOpen(false);
       setType("task");
       setStep("kind");
-      onMade(before, name);
+      if (essay === undefined) {
+        onMade(before, name);
+      }
     },
     [onMade],
   );
@@ -332,7 +354,7 @@ function NewListDialog({
     );
   } else if (type !== "zotero-collection") {
     body = (
-      <ItemListForm
+      <NamedListForm
         key={type}
         questId={questId}
         type={type}

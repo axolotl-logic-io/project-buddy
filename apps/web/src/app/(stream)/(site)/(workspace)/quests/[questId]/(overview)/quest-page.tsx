@@ -3,6 +3,7 @@ import type { JSX, ReactNode } from "react";
 import { z } from "zod";
 import type { User } from "@/accounts/users-store.ts";
 import { requireUser } from "@/auth/current-user.ts";
+import { EssayPage } from "@/components/essay/essay-page.tsx";
 import { ListPage } from "@/components/list-page.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
 import { PerformanceTranscript } from "@/components/performance-transcript.tsx";
@@ -19,9 +20,11 @@ import {
 import { Notice } from "@/components/ui/form-message.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
+import { readEssayOutline } from "@/essays/essay-store.ts";
+import { outlineSummary } from "@/essays/outline.ts";
 import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
-import { LIST_ID, type ListId } from "@/lists/list.ts";
+import { ITEM_LIST_TYPE, LIST_ID, type ListId } from "@/lists/list.ts";
 import { readListItemsNow, readNextTasks } from "@/lists/list-item-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import {
@@ -85,10 +88,10 @@ async function overviewOf({
   if (lists.some(({ type }) => type === "tally")) {
     talliesRead = readQuestTallies(user, quest.id);
   }
-  const [contents, nextTasks, rites, tallies] = await Promise.all([
+  const [contents, nextTasks, rites, tallies, essays] = await Promise.all([
     Promise.all(
       lists.map(({ id, type }) => {
-        if (type === "zotero-collection") {
+        if (!ITEM_LIST_TYPE.safeParse(type).success) {
           return [];
         }
         return readListItemsNow(user, quest.id, id);
@@ -97,6 +100,21 @@ async function overviewOf({
     readNextTasks(user, quest.id, 1),
     listRites(user),
     talliesRead,
+    Promise.all(
+      lists.map(
+        async ({
+          id,
+          type,
+        }): Promise<ReturnType<typeof outlineSummary> | undefined> => {
+          if (type !== "essay") {
+            return;
+          }
+          return outlineSummary(
+            (await readEssayOutline(user, quest.id, id)).nodes,
+          );
+        },
+      ),
+    ),
   ]);
   let sectionRites: typeof rites | undefined = rites;
   if (performing) {
@@ -133,12 +151,19 @@ async function overviewOf({
       )}
       <QuestFolio
         questId={quest.id}
-        lists={lists.map((list, index) => ({
-          list,
-          contents: contents[index] ?? [],
-          href: sectionPath(quest.id, list.id),
-          zotero: zoteroLists.find(({ list: { id } }) => id === list.id),
-        }))}
+        lists={lists
+          .map((list, index) => ({
+            list,
+            essay: essays[index],
+            contents: contents[index] ?? [],
+            href: sectionPath(quest.id, list.id),
+            zotero: zoteroLists.find(({ list: { id } }) => id === list.id),
+          }))
+          .sort(
+            (left, right) =>
+              Number(left.list.type === "essay") -
+              Number(right.list.type === "essay"),
+          )}
         history={history}
         tallies={tallies}
         next={nextTasks[0]?.id}
@@ -201,7 +226,22 @@ async function QuestContent({
         owner={owner}
       />
     );
-  } else if (list !== undefined && list.type !== "zotero-collection") {
+  } else if (list?.type === "essay") {
+    listPage = (
+      <EssayPage
+        key={list.id}
+        address={{ questId: quest.id, essayId: list.id }}
+        viewer={user}
+        quest={quest.name}
+        title={list.name}
+        back={sectionPath(quest.id)}
+        outline={await readEssayOutline(user, quest.id, list.id)}
+      />
+    );
+  } else if (
+    list !== undefined &&
+    ITEM_LIST_TYPE.safeParse(list.type).success
+  ) {
     let talliesRead: ReturnType<typeof readQuestTallies> | undefined;
     if (list.type === "tally") {
       talliesRead = readQuestTallies(user, quest.id);
@@ -225,7 +265,8 @@ async function QuestContent({
         list={list}
         contents={contents}
         destinations={lists.filter(
-          ({ id, type }) => id !== list.id && type !== "zotero-collection",
+          ({ id, type }) =>
+            id !== list.id && ITEM_LIST_TYPE.safeParse(type).success,
         )}
         history={history}
         tallies={tallies}

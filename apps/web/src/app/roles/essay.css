@@ -1,0 +1,125 @@
+@layer components {
+  .essay-page {
+    @apply min-w-0 gap-4;
+  }
+
+  .essay-back-row {
+    @apply flex items-start justify-between gap-2;
+  }
+
+  .essay-settings,
+  .essay-dialog {
+    @apply grid gap-3;
+  }
+
+  .essay-settings .list-settings-form {
+    @apply sm:grid-cols-[minmax(0,1fr)_auto];
+  }
+
+  .essay-settings > .button,
+  .essay-dialog > .button {
+    @apply justify-self-start;
+  }
+
+  .essay-outline {
+    @apply min-w-0 pb-3;
+  }
+
+  .essay-outline[data-root-drop="true"] {
+    box-shadow: inset 0 -2px var(--primary);
+  }
+
+  .essay-node {
+    --outline-depth: 0;
+    margin-inline-start: calc(
+      var(--outline-depth) *
+      clamp(0.22rem, 1.8vw, 1.35rem)
+    );
+    @apply relative flex min-w-0 items-center border-line/35 border-b;
+  }
+
+  .essay-node[data-depth="1"] {
+    --outline-depth: 1;
+  }
+  .essay-node[data-depth="2"] {
+    --outline-depth: 2;
+  }
+  .essay-node[data-depth="3"] {
+    --outline-depth: 3;
+  }
+  .essay-node[data-depth="4"] {
+    --outline-depth: 4;
+  }
+  .essay-node[data-depth="5"] {
+    --outline-depth: 5;
+  }
+
+  .essay-node[data-kind="section"] {
+    @apply bg-field/45;
+  }
+
+  .essay-node[data-marked="true"] {
+    box-shadow: inset 3px 0 var(--primary);
+    @apply bg-primary/10;
+  }
+
+  .essay-node[data-dragging="true"] {
+    @apply opacity-55;
+  }
+
+  .essay-node[data-drop="before"] {
+    box-shadow: inset 0 2px var(--primary);
+  }
+
+  .essay-node[data-drop="after"] {
+    box-shadow: inset 0 -2px var(--primary);
+  }
+
+  .essay-node[data-drop="inside"] {
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+
+  .essay-node .reorder-handle,
+  .essay-node .editable-more {
+    inline-size: var(--target-size);
+    @apply shrink-0 px-0;
+  }
+
+  .essay-node .essay-section-name {
+    @apply flex min-w-0 flex-1 justify-start gap-1 px-0 text-start font-heading text-base font-semibold no-underline;
+  }
+
+  .essay-section-name .icon {
+    @apply shrink-0 text-primary;
+  }
+
+  .essay-paragraph-name {
+    @apply min-w-0 flex-1 truncate pe-1 text-sm;
+  }
+
+  .essay-node-size,
+  .essay-summary-sections {
+    @apply text-muted text-sm;
+  }
+
+  .essay-node-size {
+    @apply shrink-0 ps-1 tabular-nums;
+  }
+
+  .essay-node-size[data-plan="true"] {
+    @apply italic;
+  }
+
+  .essay-dock {
+    @apply sticky bottom-0 z-10 grid grid-cols-4 gap-1 rounded-control border border-line bg-surface p-1 shadow-raised sm:static sm:flex sm:gap-2 sm:self-start;
+    padding-block-end: max(0.25rem, env(safe-area-inset-bottom));
+  }
+
+  .essay-dock > button {
+    @apply min-w-0 flex-col gap-0 px-0.5 text-xs whitespace-nowrap sm:flex-row sm:gap-2 sm:px-3 sm:text-sm;
+  }
+
+  .essay-summary-sections {
+    @apply px-2.5 wrap-anywhere;
+  }
+}

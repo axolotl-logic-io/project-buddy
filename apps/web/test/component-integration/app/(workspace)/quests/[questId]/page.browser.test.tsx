@@ -513,7 +513,7 @@ describe("use_case_set_up_list: New list", () => {
       .toBeVisible();
   });
 
-  test("a quest member's New list offers no Zotero Collection", {
+  test("a quest member can choose Essay in New list", {
     tags: ["discoverability"],
   }, async () => {
     await openNewList({
@@ -522,7 +522,8 @@ describe("use_case_set_up_list: New list", () => {
     });
     await expect
       .element(dialog().getByRole("radio"))
-      .toHaveLength(ITEM_LIST_TYPE.options.length);
+      .toHaveLength(ITEM_LIST_TYPE.options.length + 1);
+    await expect.element(typeChoice("essay")).toBeVisible();
     await expect
       .element(typeChoice("zotero-collection"))
       .not.toBeInTheDocument();

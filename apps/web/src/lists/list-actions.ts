@@ -4,16 +4,17 @@ import { requireUser } from "@/auth/current-user.ts";
 import { AppError } from "@/errors/app-error.ts";
 import { QUEST_ID } from "@/ids.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { LIST_ID, LIST_SETTINGS } from "./list.ts";
+import { LIST_ID, type ListId, NAMED_LIST_SETTINGS } from "./list.ts";
 import { saveList } from "./list-store.ts";
 
 interface ListFormState {
   readonly draft?: Partial<Record<string, string>>;
   readonly error?: string;
   readonly saved?: boolean;
+  readonly listId?: ListId;
 }
 
-const LIST_FORM = LIST_SETTINGS.extend({
+const LIST_FORM = NAMED_LIST_SETTINGS.extend({
   questId: QUEST_ID,
   listId: LIST_ID.optional(),
 });
@@ -42,6 +43,9 @@ async function saveListAction(
     }
     if (list === "invalid-text") {
       return { draft, error: LISTS_COPY.typeTooLong };
+    }
+    if (list.type === "essay" && listId === undefined) {
+      return { saved: true, listId: list.id };
     }
     return { saved: true };
   } catch (error) {

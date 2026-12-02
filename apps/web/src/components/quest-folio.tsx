@@ -1,6 +1,7 @@
 "use client";
 
 import type { Route } from "next";
+import Link from "next/link";
 import {
   type ChangeEvent,
   type JSX,
@@ -25,8 +26,9 @@ import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useEntry } from "@/components/use-entry.ts";
 import { ZoteroListSection } from "@/components/zotero/zotero-list-section.tsx";
+import type { outlineSummary } from "@/essays/outline.ts";
 import type { QuestId } from "@/ids.ts";
-import { LIST_ID, type ListId } from "@/lists/list.ts";
+import { ITEM_LIST_TYPE, LIST_ID, type ListId } from "@/lists/list.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
@@ -34,6 +36,7 @@ import type { Rite } from "@/rites/rite.ts";
 import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
+import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { entryHolds } from "@/zotero/works-cited.ts";
@@ -48,6 +51,7 @@ interface FolioList {
   readonly href: Route;
   // The list's references, when it is a Zotero Collection list.
   readonly zotero?: ZoteroList | undefined;
+  readonly essay?: ReturnType<typeof outlineSummary> | undefined;
 }
 
 // The list the add box starts on: the first task list, else the first.
@@ -321,10 +325,9 @@ function QuestFolio({
   // The quest's lists when a new list was asked for; the first list not
   // among them is the new one, which the add box moves to.
   const [awaited, setAwaited] = useState<readonly ListId[] | undefined>();
-  // The lists the add box adds to: all but Zotero Collection lists, whose
-  // references come from Zotero.
-  const plain = lists.flatMap(({ list, zotero }) => {
-    if (zotero !== undefined) {
+  // Only item lists can take add box entries.
+  const plain = lists.flatMap(({ list }) => {
+    if (!ITEM_LIST_TYPE.safeParse(list.type).success) {
       return [];
     }
     return [list];
@@ -363,8 +366,36 @@ function QuestFolio({
         onSearch={setSearch}
         zotero={newListZotero}
       />
-      {lists.flatMap(({ list, contents, href, zotero }) => {
+      {lists.flatMap(({ list, contents, href, zotero, essay }) => {
         const rule = <FolioDivider key={`${list.id}-rule`} />;
+        if (essay !== undefined) {
+          return [
+            rule,
+            <section
+              key={list.id}
+              className="essay-summary list-section"
+              aria-label={list.name}
+            >
+              <div className="list-section-head">
+                <h3 className="list-section-title">
+                  <span aria-hidden={true} className="list-section-mark" />
+                  <Link className="list-section-name" href={href}>
+                    <span className="wrap-anywhere">{list.name}</span>
+                    <span className="list-section-size">
+                      {ESSAY_COPY.words(essay.words)}
+                    </span>
+                  </Link>
+                </h3>
+                <span aria-hidden={true} className="list-section-rule" />
+              </div>
+              {essay.sections.length > 0 && (
+                <p className="essay-summary-sections">
+                  {essay.sections.join(" · ")}
+                </p>
+              )}
+            </section>,
+          ];
+        }
         if (zotero !== undefined) {
           return [
             rule,

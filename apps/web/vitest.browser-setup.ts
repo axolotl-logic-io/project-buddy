@@ -232,3 +232,12 @@ vi.mock("@/zotero/zotero-actions.ts", () => ({
   saveZoteroListSettingsAction: vi.fn(unmocked("saveZoteroListSettingsAction")),
   syncZoteroListAction: vi.fn(unmocked("syncZoteroListAction")),
 }));
+
+vi.mock("@/essays/essay-store.ts", () => ({
+  readEssayOutline: vi.fn(),
+}));
+
+vi.mock("@/essays/essay-actions.ts", () => ({
+  changeOutlineAction: vi.fn(unmocked("changeOutlineAction")),
+  removeEssayAction: vi.fn(unmocked("removeEssayAction")),
+}));
