@@ -27,75 +27,80 @@ interface TestCookieStore {
   readonly delete: (name: string) => void;
 }
 
-// The test's cookies, by name.
-const jar = new Map<string, string>();
-// The lifetime each cookie was last set with, by name.
-const maxAges = new Map<string, number>();
+interface TestSession {
+  readonly cookies: Map<string, TestCookie>;
+  readonly store: TestCookieStore;
+}
 
-const store: TestCookieStore = {
-  get: (name: string): TestCookie | undefined => {
-    const value = jar.get(name);
-    if (value === undefined) {
-      return undefined;
-    }
-    const maxAge = maxAges.get(name);
-    if (maxAge === undefined) {
-      return { name, value };
-    }
-    return { name, value, maxAge };
-  },
-  set: ({ name, value, maxAge }: TestCookie): void => {
-    jar.set(name, value);
-    if (maxAge === undefined) {
-      maxAges.delete(name);
-    } else {
-      maxAges.set(name, maxAge);
-    }
-  },
-  delete: (name: string): void => {
-    jar.delete(name);
-    maxAges.delete(name);
-  },
-};
+function createTestSession(): TestSession {
+  const cookies = new Map<string, TestCookie>();
+  return {
+    cookies,
+    store: {
+      get: (name: string): TestCookie | undefined => cookies.get(name),
+      set: (cookie: TestCookie): void => {
+        cookies.set(cookie.name, cookie);
+      },
+      delete: (name: string): void => {
+        cookies.delete(name);
+      },
+    },
+  };
+}
+
+let session: TestSession | undefined;
+
+// The server setup starts a fresh browser session for each test.
+function beginTestSession(): void {
+  session = createTestSession();
+}
+
+function endTestSession(): void {
+  session = undefined;
+}
+
+function testSession(): TestSession {
+  if (session === undefined) {
+    throw new Error("The test session is only available during a server test");
+  }
+  return session;
+}
 
 // The cookie store that next/headers' `cookies()` returns in server tests.
 function sessionCookies(): Promise<TestCookieStore> {
-  return Promise.resolve(store);
+  return Promise.resolve(testSession().store);
 }
 
 // Signs user in, with a session token like the one signing in issues.
 async function signIn(user: User): Promise<void> {
-  jar.set(
-    SESSION_COOKIE_NAME,
-    await createSessionToken(user, readSessionSecret(), new Date()),
-  );
+  const { store } = testSession();
+  store.set({
+    name: SESSION_COOKIE_NAME,
+    value: await createSessionToken(user, readSessionSecret(), new Date()),
+  });
 }
 
 // Gives the test user's session, signed properly but expired long ago.
 async function lapsed(user: User): Promise<void> {
-  jar.set(
-    SESSION_COOKIE_NAME,
-    await createSessionToken(user, readSessionSecret(), new Date(0)),
-  );
+  const { store } = testSession();
+  store.set({
+    name: SESSION_COOKIE_NAME,
+    value: await createSessionToken(user, readSessionSecret(), new Date(0)),
+  });
 }
 
 // Signs the test out: its requests carry no session.
 function signOut(): void {
-  jar.delete(SESSION_COOKIE_NAME);
-}
-
-// Forgets every cookie, as a new visitor has none. The setup file calls it
-// after each test.
-function clearCookies(): void {
-  jar.clear();
-  maxAges.clear();
+  testSession().store.delete(SESSION_COOKIE_NAME);
 }
 
 // A request to url, as fetch would send it with init, that carries the
 // test's cookies, session included, in its Cookie header.
 function requestWithSession(url: string, init: RequestInit = {}): Request {
   const headers = new Headers(init.headers);
-  const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+  const cookie = [...testSession().cookies]
+    .map(([name, { value }]) => `${name}=${value}`)
+    .join("; ");
   if (cookie !== "") {
     headers.set("cookie", cookie);
   }
@@ -103,7 +108,8 @@ function requestWithSession(url: string, init: RequestInit = {}): Request {
 }
 
 export {
-  clearCookies,
+  beginTestSession,
+  endTestSession,
   lapsed,
   requestWithSession,
   sessionCookies,

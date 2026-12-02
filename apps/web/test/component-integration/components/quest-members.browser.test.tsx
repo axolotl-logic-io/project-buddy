@@ -79,11 +79,6 @@ const QUEST_B: PendingQuest = {
 const QUEST_ID = questIdFixture();
 const invite = vi.mocked(inviteToQuestAction);
 const remove = vi.mocked(removeFromQuestAction);
-const answer =
-  vi.fn<
-    (request: { questId: string; accept: boolean }) => Promise<MembershipResult>
-  >();
-
 beforeEach(() => {
   invite.mockResolvedValue({ kind: "saved" });
   remove.mockResolvedValue({ kind: "saved" });
@@ -127,7 +122,13 @@ function hitAtMiddle(element: Element): Element | null {
   );
 }
 
-function invitations(quests: readonly PendingQuest[]): JSX.Element {
+function invitations(
+  quests: readonly PendingQuest[],
+  answer: (request: {
+    questId: string;
+    accept: boolean;
+  }) => Promise<MembershipResult> = vi.fn(),
+): JSX.Element {
   return <PendingQuests answer={answer} quests={quests} />;
 }
 
@@ -477,8 +478,10 @@ describe("invitations on Quests", () => {
   test("accepting one invitation with the keyboard says where the quest is now and leaves the other pending", {
     tags: ["keyboard-focus"],
   }, async () => {
-    answer.mockResolvedValue({ kind: "done" });
-    await render(invitations([QUEST_A, QUEST_B]));
+    const answer = vi.fn(
+      async (): Promise<MembershipResult> => ({ kind: "done" }),
+    );
+    await render(invitations([QUEST_A, QUEST_B], answer));
     await expect
       .element(page.getByRole(...named("list", PENDING_COPY.label)))
       .toBeVisible();
@@ -526,8 +529,10 @@ describe("invitations on Quests", () => {
   test("an invitation already answered elsewhere says so, and leaves the list at once", {
     tags: ["feedback-recovery"],
   }, async () => {
-    answer.mockResolvedValue({ kind: "failed" });
-    await render(invitations([QUEST_A, QUEST_B]));
+    const answer = vi.fn(
+      async (): Promise<MembershipResult> => ({ kind: "failed" }),
+    );
+    await render(invitations([QUEST_A, QUEST_B], answer));
     await page
       .getByRole(...named("button", PENDING_COPY.declineLabel(QUEST_B.name)))
       .click();

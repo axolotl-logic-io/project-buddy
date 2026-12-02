@@ -7,6 +7,10 @@
   // Biome 2.5 matches plugin globs against the full file path.
   "plugins": [
     {
+      "path": "./lint/test-fixture-scope.grit",
+      "includes": ["**/apps/web/test/**"]
+    },
+    {
       "path": "./lint/test-scratch-directory.grit",
       "includes": [
         "**/apps/web/test/**",

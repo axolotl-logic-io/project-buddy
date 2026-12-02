@@ -1,3 +1,4 @@
+import { usePathname } from "next/navigation";
 import type { JSX } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -16,19 +17,18 @@ const COUNTED_TOTAL: number = RENDERED_TOTAL + 1;
 
 // Each test has its own account, as the dates a tab's reports added stay
 // for the tab, by account.
-let account: UserId = USER_ID.parse(crypto.randomUUID());
+function newAccount(): UserId {
+  return USER_ID.parse(crypto.randomUUID());
+}
 
-const navigation = vi.hoisted(() => ({ pathname: "/profile" }));
 vi.mock("next/navigation", () => ({
-  usePathname: (): string => navigation.pathname,
+  usePathname: vi.fn<() => string>(() => "/profile"),
 }));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-01T23:59:59.999Z"));
   vi.mocked(reportVisit).mockReset().mockResolvedValue({ outcome: "known" });
-  navigation.pathname = "/profile";
-  account = USER_ID.parse(crypto.randomUUID());
 });
 
 afterEach(() => {
@@ -39,6 +39,7 @@ afterEach(() => {
 test("a visible visit records once and ignores same-day activity", {
   tags: ["product-outcome"],
 }, async () => {
+  const account = newAccount();
   vi.mocked(reportVisit).mockResolvedValue({
     outcome: "added",
     day: "2026-11-01",
@@ -47,7 +48,7 @@ test("a visible visit records once and ignores same-day activity", {
   document.dispatchEvent(new Event("pointerdown"));
   document.dispatchEvent(new Event("keydown"));
   globalThis.dispatchEvent(new Event("focus"));
-  navigation.pathname = "/quests";
+  vi.mocked(usePathname).mockReturnValue("/quests");
   await screen.rerender(<SignedInVisits account={account} />);
   expect(reportVisit).toHaveBeenCalledTimes(1);
 });
@@ -55,6 +56,7 @@ test("a visible visit records once and ignores same-day activity", {
 test("hidden mounting and background renders do not record, but returning with the same session does", {
   tags: ["product-outcome"],
 }, async () => {
+  const account = newAccount();
   const visibility = vi.spyOn(document, "visibilityState", "get");
   visibility.mockReturnValue("hidden");
   const screen = await render(<SignedInVisits account={account} />);
@@ -77,6 +79,7 @@ test("hidden mounting and background renders do not record, but returning with t
 test("an idle foreground page counts the next date only on interaction or navigation", {
   tags: ["product-outcome"],
 }, async () => {
+  const account = newAccount();
   const screen = await render(<SignedInVisits account={account} />);
   await Promise.resolve();
   expect(reportVisit).toHaveBeenCalledTimes(1);
@@ -87,7 +90,7 @@ test("an idle foreground page counts the next date only on interaction or naviga
   await Promise.resolve();
   expect(reportVisit).toHaveBeenCalledTimes(2);
   vi.setSystemTime(new Date("2026-11-03T00:00:00Z"));
-  navigation.pathname = "/quests";
+  vi.mocked(usePathname).mockReturnValue("/quests");
   await screen.rerender(<SignedInVisits account={account} />);
   await Promise.resolve();
   expect(reportVisit).toHaveBeenCalledTimes(THREE_VISITING_DATES);
@@ -96,6 +99,7 @@ test("an idle foreground page counts the next date only on interaction or naviga
 test("in-flight visits deduplicate and a failed report retries on the next foreground event", {
   tags: ["product-outcome"],
 }, async () => {
+  const account = newAccount();
   const answer =
     Promise.withResolvers<Awaited<ReturnType<typeof reportVisit>>>();
   vi.mocked(reportVisit).mockReturnValueOnce(answer.promise);
@@ -112,11 +116,12 @@ test("in-flight visits deduplicate and a failed report retries on the next foreg
 test("a report completing during navigation still counts as the day's report", {
   tags: ["product-outcome"],
 }, async () => {
+  const account = newAccount();
   const answer =
     Promise.withResolvers<Awaited<ReturnType<typeof reportVisit>>>();
   vi.mocked(reportVisit).mockReturnValueOnce(answer.promise);
   const screen = await render(<SignedInVisits account={account} />);
-  navigation.pathname = "/quests";
+  vi.mocked(usePathname).mockReturnValue("/quests");
   await screen.rerender(<SignedInVisits account={account} />);
   answer.resolve({ outcome: "added", day: "2026-11-01" });
   await answer.promise;
@@ -128,8 +133,8 @@ test.each(["/login", "/signup", "/login/link"])(
   "the authentication page %s cannot report a failed sign-in as a visit",
   { tags: ["product-outcome"] },
   async (pathname) => {
-    navigation.pathname = pathname;
-    await render(<SignedInVisits account={account} />);
+    vi.mocked(usePathname).mockReturnValue(pathname);
+    await render(<SignedInVisits account={newAccount()} />);
     document.dispatchEvent(new Event("pointerdown"));
     expect(reportVisit).not.toHaveBeenCalled();
   },
@@ -137,6 +142,7 @@ test.each(["/login", "/signup", "/login/link"])(
 
 // The card on Profile, which rendered before the report was answered.
 function daysCard(
+  account: UserId,
   days: Parameters<typeof SignedInDaysCard>[0]["days"],
 ): ReturnType<typeof render> {
   return render(
@@ -158,7 +164,7 @@ test("a report that adds the day counts it on the page's total, without fetching
     outcome: "added",
     day: "2026-11-01",
   });
-  await daysCard({ total: 0, trackedSince: null, lastDay: null });
+  await daysCard(newAccount(), { total: 0, trackedSince: null, lastDay: null });
   const card = page.getByRole(...named("region", PROFILE_COPY.daysHeading));
   await expect.element(card.getByText(total(1), { exact: true })).toBeVisible();
   await expect
@@ -185,6 +191,7 @@ function labelledCard(
 test("a day the rendered total already counts is not counted again", {
   tags: ["product-outcome"],
 }, async () => {
+  const account = newAccount();
   vi.mocked(reportVisit).mockResolvedValue({
     outcome: "added",
     day: "2026-11-01",
@@ -223,6 +230,7 @@ test("a day the rendered total already counts is not counted again", {
 test("a date one account's report adds is not counted on another account's total", {
   tags: ["product-outcome"],
 }, async () => {
+  const account = newAccount();
   vi.mocked(reportVisit).mockResolvedValue({
     outcome: "added",
     day: "2026-11-01",

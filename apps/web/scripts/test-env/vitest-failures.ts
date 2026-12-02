@@ -27,10 +27,26 @@ function reportModule(module: TestModule): void {
     command = `mise run ${app}:test:server`;
   } else if (project.startsWith("browser")) {
     command = `mise run ${app}:test:browser`;
-    args.push("--project", project);
+    args.push(
+      "--project",
+      project,
+      "--browser",
+      module.project.config.browser.name,
+    );
   } else if (project !== "") {
     command = `mise run ${app}:test:repository`;
     args.push("--project", project);
+  }
+
+  const seed = module.project.vitest.getSeed();
+  if (seed !== null) {
+    // A test can fail because of an earlier test in the same shuffled file.
+    printRerun(command, [
+      ...args,
+      "--sequence.shuffle",
+      `--sequence.seed=${seed}`,
+    ]);
+    return;
   }
 
   if (failed.length > 0) {

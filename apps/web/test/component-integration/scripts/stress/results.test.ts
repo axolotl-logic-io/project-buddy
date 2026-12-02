@@ -1,17 +1,21 @@
 // The stress harness reads what each test did in a lane run from the run's
 // folder, and how often each failed across runs (scripts/stress/results.ts).
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, expect, test } from "vitest";
+import type { Readable } from "node:stream";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   failureRates,
   type RunInfo,
-  runResults,
+  readRun,
 } from "../../../../scripts/stress/results.ts";
 import {
   ensureScratchDirectory,
   scratchDirectory,
 } from "../../../support/scratch-directory.mts";
+
+import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 
 const BROWSER_FILE =
   "test/component-integration/components/theme.browser.test.tsx";
@@ -118,7 +122,7 @@ test("a Vitest run gives each test's project, outcome, error and screenshots", a
     screenshots: [screenshot],
   });
 
-  expect(runResults(folder, info("r001-c1"))).toStrictEqual([
+  expect(readRun(folder, info("r001-c1")).lines).toStrictEqual([
     expect.objectContaining({
       test: `${BROWSER_FILE} > passes`,
       project: "browser (webkit)",
@@ -157,7 +161,7 @@ test("a repository test failure leaves independent fast step failures visible", 
   });
 
   expect(
-    runResults(folder, { ...info("r001-c1"), lane: "fast" }),
+    readRun(folder, { ...info("r001-c1"), lane: "fast" }).lines,
   ).toStrictEqual([
     expect.objectContaining({
       test: `${BROWSER_FILE} > fails`,
@@ -167,45 +171,46 @@ test("a repository test failure leaves independent fast step failures visible", 
   ]);
 });
 
-test("a step that fails with no failed test, killed for want of memory, is reported as the run's failure", async () => {
+test("an out-of-memory kill invalidates overlapping results even when the copy exits zero", async () => {
   const folder = await runFolder({
-    steps: ['{"step":"test:browser","exit":137,"duration_ms":9000}'],
-    exit: '{"exit":137,"duration_ms":9100,"oom_kills":1}',
+    steps: ['{"step":"test:browser","exit":0,"duration_ms":9000}'],
+    exit: '{"exit":0,"duration_ms":9100,"oom_kills":1}',
+    vitest: {
+      tests: [vitestTest("passes before the kill", "passed")],
+      unhandledErrors: [],
+    },
   });
 
-  expect(
-    runResults(folder, info("r001-c2")).map((line) => ({
-      test: line.test,
-      status: line.status,
-      run: line.run,
-    })),
-  ).toStrictEqual([
-    { test: "(run) test:browser", status: "failed", run: "r001-c2" },
-    { test: "(run) out of memory", status: "failed", run: "r001-c2" },
-  ]);
+  expect(readRun(folder, info("r001-c2"), 0)).toStrictEqual({
+    exit: 1,
+    runnerFailure: true,
+    resultsComplete: false,
+    lines: [
+      expect.objectContaining({
+        test: "(run) out of memory or killed",
+        status: "failed",
+        evidence: ["output.log"],
+      }),
+    ],
+  });
 });
 
-test("a failed test records overlapping out-of-memory kills even when the lane exits with code 1", async () => {
+test("a killed step invalidates the run even when the wrapper reports exit 1", async () => {
   const folder = await runFolder({
-    steps: ['{"step":"test:browser","exit":1,"duration_ms":9000}'],
-    exit: '{"exit":1,"duration_ms":9100,"oom_kills":1}',
+    steps: ['{"step":"test:browser","exit":137,"duration_ms":9000}'],
+    exit: '{"exit":1,"duration_ms":9100}',
     vitest: {
       tests: [vitestTest("fails", "failed")],
       unhandledErrors: [],
     },
   });
 
-  expect(runResults(folder, info("r002-c1"))).toStrictEqual([
-    expect.objectContaining({
-      test: `${BROWSER_FILE} > fails`,
-      status: "failed",
-    }),
-    expect.objectContaining({
-      test: "(run) out of memory",
-      status: "failed",
-      evidence: ["output.log"],
-    }),
-  ]);
+  expect(readRun(folder, info("r001-c1"), 1)).toMatchObject({
+    exit: 1,
+    runnerFailure: true,
+    resultsComplete: false,
+    lines: [{ test: "(run) out of memory or killed", status: "failed" }],
+  });
 });
 
 test("a run stopped at its deadline is reported as timed out", async () => {
@@ -214,7 +219,7 @@ test("a run stopped at its deadline is reported as timed out", async () => {
     exit: '{"exit":124,"duration_ms":2400000,"timedOut":true}',
   });
 
-  expect(runResults(folder, info("r002-c1"))).toStrictEqual([
+  expect(readRun(folder, info("r002-c1")).lines).toStrictEqual([
     expect.objectContaining({ test: "(run)", status: "timedOut" }),
   ]);
 });
@@ -259,7 +264,7 @@ test("a Playwright run names each test by its file and describe blocks, with its
     },
   });
 
-  expect(runResults(folder, info("r001-c3"))).toStrictEqual([
+  expect(readRun(folder, info("r001-c3")).lines).toStrictEqual([
     expect.objectContaining({
       test: `test/${SYSTEM_FILE} > sign-in > sends a link`,
       project: "webkit",
@@ -292,8 +297,8 @@ test("each failing test's rate counts the runs it ran in, worst first", async ()
       }),
     ),
   );
-  const lines = runs.flatMap((folder, index) =>
-    runResults(folder, info(`r00${index + 1}-c1`)),
+  const lines = runs.flatMap(
+    (folder, index) => readRun(folder, info(`r00${index + 1}-c1`)).lines,
   );
 
   expect(
@@ -317,4 +322,215 @@ test("each failing test's rate counts the runs it ran in, worst first", async ()
       failedRuns: ["r001-c1"],
     },
   ]);
+});
+
+const INFO_CALL = /^info /u;
+const FIRST_CLEANUP = /^rm .*first$/u;
+const SECOND_START = /^run .*?-second /u;
+
+describe("stress launcher", () => {
+  const TestTimeoutMs = 15_000;
+  const Executable = 0o755;
+  const subprocess = subprocesses(TestTimeoutMs);
+  const Launch = [
+    "-c",
+    `export STRESS_FIXTURE="$1" PB_STRESS_LOCK_DIR="$1" PATH="$1:$PATH" STRESS_CASE="$2"
+shift 2
+exec perl scripts/stress/lock.pl scripts/stress.ts "$@" 2>&1`,
+    "stress",
+  ];
+  const Docker: string = `#!/bin/bash
+set -eu
+printf '%s\\n' "$*" >> "$STRESS_FIXTURE/calls"
+case "$1" in
+  info) printf '10 8217448448\\n' ;;
+  images) printf 'cached-image\\n' ;;
+  run)
+    while [[ "$1" != --workdir ]]; do
+      if [[ "$1" == *:/out ]]; then
+        printf '%s\\n' "\${1%:/out}" > "$STRESS_FIXTURE/session"
+      fi
+      shift
+    done
+    ;;
+  exec)
+    case "$*" in
+      *'container.sh prepare'*)
+        if [[ "\${STRESS_CASE:-}" == hold ]]; then
+          printf 'Holding runner preparation\\n'
+          read -r
+        fi
+        ;;
+      *'container.sh run'*)
+        dir="$(cat "$STRESS_FIXTURE/session")/runs/r001-c1"
+        printf '%s\\n' '{"tests":[{"project":"browser","file":"test.ts","name":"reported first","state":"passed","durationMs":5,"errors":[]}],"unhandledErrors":[]}' > "$dir/vitest.json"
+        case "\${STRESS_CASE:-}" in
+          killed) exit 137 ;;
+          oom) printf '%s\\n' '{"exit":0,"duration_ms":12,"oom_kills":1}' > "$dir/exit.json" ;;
+          *) printf '%s\\n' '{"exit":0,"duration_ms":12,"oom_kills":0}' > "$dir/exit.json" ;;
+        esac
+        ;;
+    esac
+    ;;
+esac
+`;
+
+  let folder: string;
+
+  beforeEach((): void => {
+    folder = scratchDirectory("stress-guards");
+    writeFileSync(join(folder, "docker"), Docker, { mode: Executable });
+  });
+
+  afterEach((): void => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  function args(label: string, mode: string, ...flags: string[]): string[] {
+    return [
+      ...Launch,
+      folder,
+      mode,
+      "--lane",
+      "browser",
+      "--browser",
+      "webkit",
+      "--label",
+      label,
+      "--out",
+      folder,
+      ...flags,
+    ];
+  }
+
+  function calls(): string[] {
+    return readFileSync(join(folder, "calls"), "utf8").trim().split("\n");
+  }
+
+  async function waitForLine(stream: Readable, message: string): Promise<void> {
+    let output = "";
+    for await (const chunk of stream.iterator({ destroyOnReturn: false })) {
+      output += String(chunk);
+      if (output.includes(message)) {
+        return;
+      }
+    }
+    throw new Error(`Process output ended before "${message}"`);
+  }
+
+  test.each([
+    { flags: ["--concurrency", "2"], maximum: 1 },
+    { flags: ["--memory", "6g"], maximum: 0 },
+  ])(
+    "refuses WebKit over the runner's memory limit and reports a maximum of $maximum",
+    {
+      timeout: TestTimeoutMs,
+    },
+    async ({ flags, maximum }): Promise<void> => {
+      const result = await subprocess.run(
+        "sh",
+        args("refused", "normal", ...flags),
+        { allowFailure: true },
+      );
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain(`Largest safe concurrency: ${maximum}.`);
+      expect(calls()).toEqual([expect.stringMatching(INFO_CALL)]);
+    },
+  );
+
+  test.each([
+    { outcome: "killed", exit: 137 },
+    { outcome: "oom", exit: 1 },
+  ])(
+    "reports incomplete results and fails the session for $outcome",
+    {
+      timeout: TestTimeoutMs,
+    },
+    async ({ outcome, exit }): Promise<void> => {
+      const result = await subprocess.run("sh", args(outcome, outcome), {
+        allowFailure: true,
+      });
+      expect(result.status).toBe(1);
+      const session = readFileSync(join(folder, "session"), "utf8").trim();
+      const summary = JSON.parse(
+        readFileSync(join(session, "summary.json"), "utf8"),
+      );
+      expect(summary).toMatchObject({
+        runs: [
+          {
+            exit,
+            runnerFailure: true,
+            resultsComplete: false,
+          },
+        ],
+        failing: [{ test: "(run) out of memory or killed", failed: 1 }],
+      });
+      expect(
+        readFileSync(join(session, "results.jsonl"), "utf8"),
+      ).not.toContain("reported first");
+      expect(readFileSync(join(session, "summary.md"), "utf8")).toContain(
+        "Runner failure (incomplete results)",
+      );
+    },
+  );
+
+  test.each([
+    { signal: "SIGINT", removesRunner: true },
+    { signal: "SIGKILL", removesRunner: false },
+  ] satisfies { signal: NodeJS.Signals; removesRunner: boolean }[])(
+    "waits for the active session and acquires its lock after $signal",
+    { timeout: TestTimeoutMs },
+    async ({ signal, removesRunner }): Promise<void> => {
+      const first = subprocess.start("sh", args("first", "hold"));
+      try {
+        await first.whileRunning(
+          waitForLine(first.stdout, "Holding runner preparation"),
+          "runner preparation",
+        );
+        const firstCalls = calls();
+        const refused = await subprocess.run(
+          "sh",
+          args("refused", "normal", "--no-wait"),
+          { allowFailure: true },
+        );
+        expect(refused).toMatchObject({
+          status: 1,
+          stdout: expect.stringContaining(
+            "Another stress session holds the Docker lock",
+          ),
+        });
+        const second = subprocess.start("sh", args("second", "normal"));
+        try {
+          await second.whileRunning(
+            waitForLine(
+              second.stdout,
+              "Waiting for the current stress session",
+            ),
+            "the lock wait",
+          );
+          expect(calls()).toEqual(firstCalls);
+          first.stop(signal);
+          await first.finished;
+          await expect(second.finished).resolves.toMatchObject({
+            status: 0,
+            stdout: expect.stringContaining("Complete"),
+          });
+          const allCalls = calls();
+          const secondStart = allCalls.findIndex((call) =>
+            SECOND_START.test(call),
+          );
+          expect(secondStart).toBeGreaterThanOrEqual(firstCalls.length);
+          expect(
+            allCalls
+              .slice(0, secondStart)
+              .some((call) => FIRST_CLEANUP.test(call)),
+          ).toBe(removesRunner);
+        } finally {
+          await second.close();
+        }
+      } finally {
+        await first.close();
+      }
+    },
+  );
 });

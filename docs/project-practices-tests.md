@@ -12,9 +12,28 @@ The operating system releases the lock when the processes holding it exit,
 even after a forced stop. The lanes started by a full run share its lock.
 GitHub Actions runs without the local lock.
 
+To replay a shuffled Vitest failure, copy the reporter's `RERUN` command.
+It keeps the seed and reruns the whole file so earlier tests run in the
+same order.
+
 While a local task holds the lock on macOS, `caffeinate` prevents idle system
 sleep for the life of that task's process. Other operating systems need no
 extra command.
+
+### Stress runs in Docker
+
+From `apps/web`, run `mise run stress -- --help` for the lane, commit, and
+load options. Stress runs reserve Docker across this user's checkouts.
+A second launch waits until Docker is free. Pass `--no-wait` to fail
+immediately when another session holds the reservation or a stress runner
+is still running. The operating system releases the reservation when the
+launcher exits.
+
+The harness checks concurrency against measured per-copy peaks before it
+starts a runner. A run that records an out-of-memory kill or exits 137
+makes the session fail. The summary marks its results as incomplete and
+excludes its test outcomes from failure rates. Raw reports stay in the
+run directory.
 
 ### Scratch directories
 
@@ -87,6 +106,8 @@ For example, a mock can return a refusal so the test can verify that Quick Add r
 ### Mock setup
 
 Vitest resets every mock to the implementation it was made with before each test (`apps/web/vitest.mock-isolation.mts`). So set up each answer a test relies on in the test or its `beforeEach`, never at the top of the file or in `beforeAll`. In the browser tests, the default of every Server Action throws `Mock <name> in this test`, so a test that reaches an action supplies its answer.
+
+Create mutable fakes in the test or a per-test helper. The Timer kit's `renderTimer` and `renderSetup` give each render its own clock and return a way to advance it. Keep shared schedule values at module scope and create the running Timer inside the test.
 
 To wait for a mocked action, hold its next call with `holdAction` (`test/support/hold-action-test-kit.ts`). Await its `called` promise for the call's arguments, then give the reply with `answer`. Don't poll a mock's calls with `expect.poll` or `vi.waitFor`.
 
