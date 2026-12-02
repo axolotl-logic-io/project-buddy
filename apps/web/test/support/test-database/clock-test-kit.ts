@@ -13,4 +13,19 @@ async function testDatabaseTime(
   return new Date(now.getTime() + daysFromNow * MS_PER_DAY);
 }
 
-export { testDatabaseTime };
+const NOON = 12;
+
+// The fixed-offset zone where it is about noon now: Etc/GMT-N is N hours
+// ahead of UTC.
+function noonZone(now: Date): string {
+  const ahead = NOON - now.getUTCHours();
+  if (ahead > 0) {
+    return `Etc/GMT-${String(ahead)}`;
+  }
+  if (ahead < 0) {
+    return `Etc/GMT+${String(-ahead)}`;
+  }
+  return "Etc/GMT";
+}
+
+export { noonZone, testDatabaseTime };

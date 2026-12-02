@@ -4,7 +4,7 @@
 // anyone checked those off. Health has no table of its own: it follows
 // from the events and tasks it reads, so the writes that change those
 // expire it.
-import { and, asc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import {
   checkOffInQuestOpenTo,
   eventOwnedBy,
@@ -12,16 +12,34 @@ import {
   listOpenTo,
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
-import { type Database, getDb } from "@/db/client.ts";
+import {
+  type Database,
+  getDb,
+  inTransaction,
+  type Transaction,
+} from "@/db/client.ts";
 import { databaseNow } from "@/db/database-clock.ts";
+import { expireReads } from "@/db/read-cache.ts";
 import { events } from "@/db/tables/events.ts";
+import { homeFights } from "@/db/tables/home-fights.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { users } from "@/db/tables/users.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
-import { EVENT_KIND } from "@/experience/experience.ts";
-import { readExperience } from "@/experience/experience-store.ts";
+import {
+  EVENT_KIND,
+  type Event,
+  type EventCounts,
+  NO_EVENTS,
+} from "@/experience/experience.ts";
+import {
+  FIGHT_ID,
+  type Fight,
+  type FightId,
+  SETTLED_FIGHT,
+} from "@/fights/home-fight.ts";
+import { type MonsterId, monsterById } from "@/fights/monsters.ts";
 import {
   type Activity,
   activityOf,
@@ -46,7 +64,6 @@ interface OpenQuest extends QuestRef {
 interface Item {
   readonly text: string;
   readonly list: string;
-  readonly cadence: Cadence | undefined;
 }
 
 function cadenceOf(value: string): Cadence {
@@ -97,8 +114,6 @@ async function namedItems(
       questId: listItems.questId,
       number: listItems.taskNumber,
       text: listItems.text,
-      recurring: listItems.recurring,
-      cadence: listItems.cadence,
       list: lists.name,
     })
     .from(listItems)
@@ -117,14 +132,10 @@ async function namedItems(
       ),
     );
   const named = new Map<string, Item>();
-  for (const { id, questId, number, text, recurring, cadence, list } of found) {
-    named.set(id, { text, list, cadence: undefined });
+  for (const { id, questId, number, text, list } of found) {
+    named.set(id, { text, list });
     if (number !== null) {
-      let taskCadence: Cadence | undefined;
-      if (recurring) {
-        taskCadence = cadenceOf(cadence);
-      }
-      named.set(`${questId} ${number}`, { text, list, cadence: taskCadence });
+      named.set(`${questId} ${number}`, { text, list });
     }
   }
   return named;
@@ -139,18 +150,21 @@ async function recordedEvents(
 ): Promise<readonly RecordedEvent[]> {
   const rows = await db
     .select({
+      id: events.id,
       event: events.event,
+      cadence: events.checkOffCadence,
       questId: events.questId,
       source: events.source,
       gainedAt: events.gainedAt,
       recordedAt: events.recordedAt,
     })
     .from(events)
-    .where(and(eventOwnedBy(user), gte(events.recordedAt, since)));
+    .where(and(eventOwnedBy(user), gte(events.recordedAt, since)))
+    .orderBy(asc(events.gainedAt), asc(events.id));
   const items = await namedItems(db, user, rows);
   return rows.flatMap((row) => {
     const event = EVENT_KIND.safeParse(row.event).data;
-    if (event === undefined) {
+    if (event === undefined || event === "slaying") {
       return [];
     }
     const questId = parseQuestId(row.questId ?? "");
@@ -170,14 +184,16 @@ async function recordedEvents(
     }
     return [
       {
+        id: row.id,
         event,
+        taskKey: `${row.questId} ${row.source}`,
         gainedAt: row.gainedAt,
         recordedAt: row.recordedAt,
         timeZone: quest?.timeZone ?? timeZone,
         quest: named,
         subject: item?.text,
         list: item?.list,
-        cadence: item?.cadence,
+        cadence: row.cadence ?? undefined,
       },
     ];
   });
@@ -200,6 +216,7 @@ async function watchedTasks(
       number: listItems.taskNumber,
       text: listItems.text,
       cadence: listItems.cadence,
+      recurringSince: listItems.recurringSince,
       createdAt: listItems.createdAt,
       done: checkedOffAt(now).mapWith(Boolean),
     })
@@ -261,8 +278,12 @@ async function watchedTasks(
     if (row.joinedAt !== null && row.joinedAt > since) {
       watchedFrom = row.joinedAt;
     }
+    if (row.recurringSince !== null && row.recurringSince > watchedFrom) {
+      watchedFrom = row.recurringSince;
+    }
     return [
       {
+        key: `${row.questId} ${row.number}`,
         quest: { id: questId, name: row.questName },
         text: row.text,
         cadence: cadenceOf(row.cadence),
@@ -276,42 +297,196 @@ async function watchedTasks(
   });
 }
 
-// The user's health and Activity Log at the instant now. It is read inside
-// a cached read, which it keeps until the next midnight of the quests open
-// to them, which their own Life's is among. Any write to those quests or to
-// the user's events expires it.
-async function readActivity(user: UserId, now: Date): Promise<Activity> {
-  await keepQuestsReadToday(user);
-  const experience = await readExperience(user);
-  return await withAppErrors("readActivity", async () => {
-    const db = getDb();
-    const [me] = await db
-      .select({ since: users.healthSince, timeZone: users.timeZone })
-      .from(users)
-      .where(eq(users.id, user));
-    const since = me?.since ?? now;
-    const timeZone = me?.timeZone ?? "UTC";
-    const open = await openQuests(db, user);
-    const [recorded, tasks] = await Promise.all([
-      recordedEvents(db, user, { since, timeZone }, open),
-      watchedTasks(db, user, { since, now }),
-    ]);
-    return activityOf({
-      now,
-      since,
-      timeZone,
-      experience: experience.experience,
-      events: recorded,
-      tasks,
-    });
+async function homeFightFacts(
+  db: Database,
+  user: UserId,
+  since: Date,
+  now: Date,
+): Promise<readonly Fight[]> {
+  const rows = await db
+    .select()
+    .from(homeFights)
+    .where(
+      and(
+        eq(homeFights.userId, user),
+        gte(homeFights.startedAt, since),
+        lte(homeFights.startedAt, now),
+      ),
+    )
+    .orderBy(asc(homeFights.startedAt), asc(homeFights.id));
+  return rows.flatMap((row) => {
+    const monster = monsterById(row.monster);
+    const id = FIGHT_ID.safeParse(row.id).data;
+    if (id === undefined || monster === undefined) {
+      return [];
+    }
+    let settled: Fight["settled"];
+    if (row.settled !== null) {
+      settled = SETTLED_FIGHT.parse(row.settled);
+    }
+    let fledAt: Date | null = null;
+    if (row.fledAt !== null && row.fledAt <= now) {
+      ({ fledAt } = row);
+    }
+    return [{ id, monster, startedAt: row.startedAt, fledAt, settled }];
   });
 }
 
-// The user's health and Activity Log now, by the database's clock, for Home
-// and the Activity Log.
+// The persisted events. Slaying is replayed with the Home fight.
+async function countRecordedEvents(
+  db: Database,
+  user: UserId,
+): Promise<EventCounts> {
+  const rows = await db
+    .select({ event: events.event, counts: sql<number>`count(*)::int` })
+    .from(events)
+    .where(eventOwnedBy(user))
+    .groupBy(events.event);
+  const counts: Record<Event, number> = { ...NO_EVENTS };
+  for (const row of rows) {
+    const event = EVENT_KIND.safeParse(row.event).data;
+    if (event !== undefined && event !== "slaying") {
+      counts[event] = row.counts;
+    }
+  }
+  return counts;
+}
+
+interface ReplayRead {
+  readonly activity: Activity;
+  readonly latest: Fight | undefined;
+}
+
+async function replayFrom(
+  db: Database,
+  user: UserId,
+  now: Date,
+): Promise<ReplayRead> {
+  const [me] = await db
+    .select({ since: users.healthSince, timeZone: users.timeZone })
+    .from(users)
+    .where(eq(users.id, user));
+  const since = me?.since ?? now;
+  const timeZone = me?.timeZone ?? "UTC";
+  const open = await openQuests(db, user);
+  const recorded = await recordedEvents(db, user, { since, timeZone }, open);
+  const tasks = await watchedTasks(db, user, { since, now });
+  const fights = await homeFightFacts(db, user, since, now);
+  const counts = await countRecordedEvents(db, user);
+  const activity = activityOf({
+    now,
+    since,
+    timeZone,
+    counts,
+    events: recorded,
+    tasks,
+    fights,
+  });
+  return {
+    activity,
+    latest: fights.find((fight) => fight.settled === undefined),
+  };
+}
+
+// Reads a consistent snapshot of health, experience and fights.
+async function readActivity(user: UserId, now: Date): Promise<Activity> {
+  return await withAppErrors("readActivity", () =>
+    getDb().transaction(
+      async (tx) => {
+        const { activity } = await replayFrom(tx, user, now);
+        return activity;
+      },
+      { isolationLevel: "repeatable read", accessMode: "read only" },
+    ),
+  );
+}
+
 async function readActivityNow(user: UserId): Promise<Activity> {
   "use cache";
+  await keepQuestsReadToday(user);
   return await readActivity(user, await databaseNow());
 }
 
-export { readActivity, readActivityNow };
+type HomeFightChange =
+  | { readonly kind: "start"; readonly monster: MonsterId }
+  | { readonly kind: "flee" | "undo-flee"; readonly fight: FightId };
+
+async function changeWithin(
+  tx: Transaction,
+  user: UserId,
+  change: HomeFightChange,
+): Promise<boolean> {
+  // Serialize fight changes and the acting user's task writes with the
+  // same account row they lock before changing a quest.
+  const [me] = await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, user))
+    .for("update");
+  if (me === undefined) {
+    return false;
+  }
+  const now = await databaseNow(tx, sql`statement_timestamp()`);
+  const { activity, latest } = await replayFrom(tx, user, now);
+  if (change.kind === "start") {
+    const monster = monsterById(change.monster);
+    if (
+      activity.fight !== undefined ||
+      activity.recurringTasks === 0 ||
+      activity.health === 0 ||
+      monster === undefined ||
+      monster.circle > activity.experience.circle
+    ) {
+      return false;
+    }
+    if (latest !== undefined && activity.result !== undefined) {
+      // JSON timestamps are serialized as ISO strings at the storage boundary.
+      await tx
+        .update(homeFights)
+        .set({ settled: activity.result })
+        .where(and(eq(homeFights.userId, user), eq(homeFights.id, latest.id)));
+    }
+    await tx
+      .insert(homeFights)
+      .values({ userId: user, monster: monster.id, startedAt: now });
+    return true;
+  }
+  if (latest?.id !== change.fight || latest.settled !== undefined) {
+    return false;
+  }
+  let fledAt: Date | null = null;
+  if (change.kind === "flee") {
+    if (activity.fight === undefined) {
+      return false;
+    }
+    fledAt = now;
+  } else if (latest.fledAt === null) {
+    return false;
+  }
+  await tx
+    .update(homeFights)
+    .set({ fledAt })
+    .where(
+      and(
+        eq(homeFights.userId, user),
+        eq(homeFights.id, latest.id),
+        isNull(homeFights.settled),
+      ),
+    );
+  return true;
+}
+
+async function changeHomeFight(
+  user: UserId,
+  change: HomeFightChange,
+): Promise<boolean> {
+  const saved = await withAppErrors("changeHomeFight", () =>
+    inTransaction((tx) => changeWithin(tx, user, change)),
+  );
+  if (saved) {
+    expireReads({ accounts: [user] });
+  }
+  return saved;
+}
+
+export { changeHomeFight, readActivity, readActivityNow };

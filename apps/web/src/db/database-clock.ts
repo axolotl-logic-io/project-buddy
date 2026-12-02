@@ -24,9 +24,10 @@ function databaseInstant(now?: Date): SQL {
 // What time it is by the database's clock.
 async function databaseNow(
   db: Pick<Database, "execute"> = getDb(),
+  instant: SQL = databaseInstant(),
 ): Promise<Date> {
   const result = await withAppErrors("databaseNow", () =>
-    db.execute(sql`select ${databaseInstant()} as "now"`),
+    db.execute(sql`select ${instant} as "now"`),
   );
   const [{ now }] = DATABASE_TIME.parse(result).rows;
   return now;

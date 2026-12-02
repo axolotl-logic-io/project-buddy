@@ -104,6 +104,7 @@ test("use_case_experience: a new user starts at Circle 1 · Initiate with no eve
   expect(await readExperience(user.id)).toEqual({
     counts: NO_EVENTS,
     experience: 0,
+    slayingExperience: 0,
     circle: 1,
     title: "Initiate",
     circleStart: 0,

@@ -312,6 +312,7 @@ async function markTaskPeriod(
         await tx.insert(events).values({
           userId: user,
           event: "checking-off",
+          checkOffCadence: cadence,
           questId,
           source: String(change.number),
           gainedAt: sql`(${date}::date + time '12:00') at time zone ${task.timeZone}`,

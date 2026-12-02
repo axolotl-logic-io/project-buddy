@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { saveUserName, type User } from "@/accounts/users-store.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
+import { writeListContents } from "@/lists/list-item-store.ts";
+import { readLists } from "@/lists/list-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { changeRiteAvailability, OWN_RITE_ID } from "@/rites/rite-store.ts";
 import {
@@ -12,6 +14,7 @@ import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
@@ -187,12 +190,36 @@ test.describe("use_case_accessible_pages", () => {
         test("Home", async ({ account, page, testData }) => {
           const quest = await testData.quest("Garden");
           await testData.task(quest, "Order seeds");
+          const water = await testData.task(quest, "Water plants");
+          const tasks = (await readLists(account.id, quest.id)).at(0);
+          if (tasks === undefined) {
+            throw new Error("Garden has no Tasks list");
+          }
+          await writeListContents(account.id, quest.id, tasks.id, {
+            kind: "recurring",
+            cadence: "daily",
+            id: water.id,
+          });
           await logIn(page, account);
           await expect(
             page.getByRole(...named("heading", HOME_COPY.heading)),
           ).toBeVisible();
           await audit(page, "Home with an open task", {
             title: HOME_COPY.title,
+          });
+          await click(page.getByRole(...named("button", FIGHTS_COPY.choose)));
+          await audit(page, "Fight a monster", {
+            destination: page.getByRole(...named("dialog", FIGHTS_COPY.choose)),
+          });
+          await click(
+            page.getByRole(
+              ...named("button", FIGHTS_COPY.fightMonster("Ink Imp")),
+            ),
+          );
+          await audit(page, "Home fight", {
+            destination: page.getByRole(
+              ...named("meter", FIGHTS_COPY.meter("Ink Imp")),
+            ),
           });
           const panel = await sitePanel.open(page);
           await audit(page, "Site panel open");

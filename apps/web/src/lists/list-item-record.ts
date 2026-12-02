@@ -4,6 +4,11 @@ import { CADENCES } from "@/streaks/streaks.ts";
 import { LIST_ID } from "./list.ts";
 import { LIST_ITEM_DAY, LIST_ITEM_ID } from "./list-item.ts";
 
+const SAVED_INSTANT = z.union([
+  z.date(),
+  z.iso.datetime().transform((value) => new Date(value)),
+]);
+
 const LIST_ITEM_RECORD = z.object({
   id: LIST_ITEM_ID,
   questId: QUEST_ID,
@@ -16,10 +21,8 @@ const LIST_ITEM_RECORD = z.object({
   recurring: z.boolean(),
   cadence: z.enum(CADENCES),
   day: LIST_ITEM_DAY.nullable(),
-  createdAt: z.union([
-    z.date(),
-    z.iso.datetime().transform((value) => new Date(value)),
-  ]),
+  createdAt: SAVED_INSTANT,
+  recurringSince: SAVED_INSTANT.nullable().optional(),
 });
 
-export { LIST_ITEM_RECORD };
+export { LIST_ITEM_RECORD, SAVED_INSTANT };

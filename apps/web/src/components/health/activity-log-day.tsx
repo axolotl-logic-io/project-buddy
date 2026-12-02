@@ -168,9 +168,13 @@ function Row({
     when = ACTIVITY_LOG_COPY.midnight;
     cell = (
       <EventCell
-        lead={ACTIVITY_LOG_COPY.missed}
+        lead={ACTIVITY_LOG_COPY.attacked(entry.monster.name)}
         named={HEALTH_COPY.taskList(entry.tasks)}
-        note={ACTIVITY_LOG_COPY.missedEach(entry.cadence, entry.tasks.length)}
+        note={ACTIVITY_LOG_COPY.missedEach(
+          entry.cadence,
+          entry.tasks.length,
+          entry.monster.attack,
+        )}
         quest={entry.quest}
       />
     );
@@ -178,6 +182,9 @@ function Row({
     let note: string = ACTIVITY_LOG_COPY.onTime;
     if (entry.madeOn !== undefined) {
       note = ACTIVITY_LOG_COPY.madeOn(periodName("daily", entry.madeOn));
+    }
+    if (entry.monster !== undefined) {
+      note = `${note} ${ACTIVITY_LOG_COPY.separator} ${ACTIVITY_LOG_COPY.hit(entry.monster.name)}`;
     }
     cell = (
       <EventCell
@@ -187,13 +194,40 @@ function Row({
         quest={entry.quest}
       />
     );
-  } else {
+  } else if (entry.kind === "completing-quests") {
     cell = (
       <EventCell
         lead={ACTIVITY_LOG_COPY.completedQuest}
         named={<QuestName quest={entry.quest} />}
         note={undefined}
         quest="named"
+      />
+    );
+  } else {
+    let lead = "";
+    let trail = "";
+    switch (entry.kind) {
+      case "fight-started":
+        lead = ACTIVITY_LOG_COPY.fightStarted;
+        break;
+      case "slaying":
+        lead = ACTIVITY_LOG_COPY.slain;
+        break;
+      case "defeated":
+        when = ACTIVITY_LOG_COPY.midnight;
+        trail = ACTIVITY_LOG_COPY.defeated;
+        break;
+      default:
+        lead = ACTIVITY_LOG_COPY.fled;
+        break;
+    }
+    cell = (
+      <EventCell
+        lead={lead}
+        named={entry.monster.name}
+        note={undefined}
+        quest="named"
+        trail={trail}
       />
     );
   }
@@ -215,7 +249,7 @@ function AtStakeRow({ stake }: { readonly stake: AtStake }): JSX.Element {
       <EventCell
         lead=""
         named={HEALTH_COPY.taskList(stake.tasks)}
-        note={ACTIVITY_LOG_COPY.atStakeNote}
+        note={ACTIVITY_LOG_COPY.atStakeNote(stake.monster.attack)}
         quest={stake.quest}
         trail={ACTIVITY_LOG_COPY.atStake}
       />
@@ -362,7 +396,7 @@ function rowKey(row: LogRow): string {
     const { entry } = row;
     let named = "";
     if (entry.kind === "missing") {
-      named = entry.tasks.join("\n");
+      named = `${entry.cadence} ${entry.tasks.join("\n")}`;
     } else if (entry.kind === "checking-off") {
       named = entry.task ?? "";
     }
