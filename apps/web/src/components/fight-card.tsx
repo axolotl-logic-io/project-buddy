@@ -325,21 +325,23 @@ function FightCard({
   if (fight !== undefined) {
     headingClass = "fight-monster";
   }
+  let Heading: "h2" | "h3" = "h2";
   let portalRef: typeof setPortal | undefined;
   if (quest !== undefined) {
+    Heading = "h3";
     portalRef = setPortal;
   }
   return (
     <section aria-labelledby={headingId} className="fight-card" ref={portalRef}>
       {fight !== undefined && <p className="fight-label">{label}</p>}
-      <h2
+      <Heading
         className={headingClass}
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
       >
         {fight?.monster.name ?? label}
-      </h2>
+      </Heading>
       <NoticeSlot>
         {body}
         {open === false && problem !== undefined && <Alert>{problem}</Alert>}

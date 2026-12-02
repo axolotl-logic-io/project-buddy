@@ -207,6 +207,8 @@ test.describe("use_case_quest_fight", () => {
     const member = await (await newDevice({ viewport: PHONE })).newPage();
     await openThesis(member, otherAccount, setup);
     await click(checkOff(member));
+    await questPanel.open(member);
+    await expect(meter(member, CANDLE_MOTH)).toHaveAttribute("value", "9");
     await revisit(page, "reload");
     await questPanel.open(page);
     await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "9");
