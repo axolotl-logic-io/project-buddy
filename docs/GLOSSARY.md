@@ -178,11 +178,11 @@ The signed-in state established when a user confirms an emailed link. Signing ou
 
 ### Event
 
-A tracked action that earns experience: adding a list item, checking off a task or completing a quest. An event belongs to the user who performed it, including in a shared quest. Unchecking a task or restoring a completed quest takes its event back. [Experience use case](../apps/web/use-cases/experience.md#use_case_experience)
+A tracked action that earns experience: adding a list item, checking off a task, completing a quest or [writing](ESSAY-GLOSSARY.md#writing-experience) a hundred words of an essay in a day. An event belongs to the user who performed it, including in a shared quest. Unchecking a task or restoring a completed quest takes its event back. [Experience use case](../apps/web/use-cases/experience.md#use_case_experience)
 
 ### Experience
 
-The weighted sum of a user's events. Adding a list item earns 1 experience. Checking off a task earns 3, and completing a quest earns 9. Midnight's uncheck of a recurring task preserves experience.
+The weighted sum of a user's events. Adding a list item earns 1 experience. Checking off a task earns 3, and completing a quest earns 9. Each Writing event earns 1. Midnight's uncheck of a recurring task preserves experience.
 
 ### Circle
 
@@ -217,6 +217,10 @@ A repeating work and break cycle defined by a fixed start time and the two perio
 ### Global timer
 
 A shared schedule with a common fixed start at the Unix epoch. Signed-in users who choose **Join global timer** with the same work and break lengths join the same schedule at its current period. [Global timer use case](../apps/web/use-cases/timer.md#use_case_timer_join_global)
+
+### Header timer
+
+The global timer's phase and time remaining in the site's header, on every page, while this browser follows the global timer. When the user has an essay, it also shows the current [sprint](ESSAY-GLOSSARY.md#sprint)'s words. It links to the Timer page, where the user can stop following. [Header timer use case](../apps/web/use-cases/timer.md#use_case_timer_header)
 
 ### Timer presence
 

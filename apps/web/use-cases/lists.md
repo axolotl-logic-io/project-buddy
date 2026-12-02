@@ -32,6 +32,7 @@ The user adds a list to a quest and sets it up.
 - **Next:**
   - `use_case_date_lists`: keep the days of deadlines and birthdays in a Dates list.
   - [`use_case_connect_zotero`](zotero.md#use_case_connect_zotero): make a Zotero Collection list, the dialog's sixth type, instead.
+  - [`use_case_create_essay`](essays.md#use_case_create_essay): make an Essay, the dialog's seventh type, instead.
 
 ## use_case_split_list_item
 
