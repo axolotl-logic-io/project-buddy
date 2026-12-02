@@ -1,0 +1,7 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsStringLiteralExpression() as $site where {
+  $site <: r"^['\x22](?:--only=plugin|(?:[^'\x22]*/)?[.]bin/biome)['\x22]$",
+  register_diagnostic(span=$site, message="Use lintFixtures to run Grit fixtures in one Biome invocation per test.")
+}

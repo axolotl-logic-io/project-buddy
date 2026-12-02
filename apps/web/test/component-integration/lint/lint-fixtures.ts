@@ -1,0 +1,146 @@
+import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import ts from "typescript";
+import { expect, test } from "vitest";
+import { z } from "zod";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../../support/scratch-directory.mts";
+import { subprocesses } from "../../support/subprocess-test-kit.mts";
+
+const APP = resolve(import.meta.dirname, "../../..");
+const BIOME = resolve(APP, "../../node_modules/.bin/biome");
+const CONFIG = z.object({
+  plugins: z.array(z.union([z.string(), z.looseObject({ path: z.string() })])),
+});
+const REPORT = z.object({
+  diagnostics: z.array(
+    z.object({
+      severity: z.literal("error"),
+      category: z.literal("plugin"),
+      message: z.string(),
+      location: z.object({
+        path: z.string(),
+        start: z.object({ line: z.number() }),
+      }),
+    }),
+  ),
+});
+
+type LintExample = readonly [source: string, message?: string];
+interface LintFixture {
+  readonly name: string;
+  readonly rules: readonly [string, ...string[]];
+  readonly samples: Readonly<Record<string, readonly LintExample[]>>;
+}
+
+function writeConfig(app: string, rules: readonly string[]): void {
+  const configPath = join(APP, "biome.jsonc");
+  const { config, error } = ts.parseConfigFileTextToJson(
+    configPath,
+    readFileSync(configPath, "utf8"),
+  );
+  if (error !== undefined) {
+    throw new Error(ts.flattenDiagnosticMessageText(error.messageText, "\n"));
+  }
+  const { plugins } = CONFIG.parse(config);
+  const selected = rules.map((rule) => {
+    const path = `./lint/${rule}.grit`;
+    const plugin = plugins.find((entry) => {
+      if (typeof entry === "string") {
+        return entry === path;
+      }
+      return entry.path === path;
+    });
+    if (plugin === undefined) {
+      throw new Error(`${configPath} does not configure ${path}`);
+    }
+    cpSync(join(APP, path), join(app, path));
+    return plugin;
+  });
+  writeFileSync(join(app, "biome.json"), JSON.stringify({ plugins: selected }));
+}
+
+function diagnosticMismatches(
+  app: string,
+  samples: LintFixture["samples"],
+  diagnostics: z.infer<typeof REPORT>["diagnostics"],
+): string[] {
+  const mismatches: string[] = [];
+  const remaining = new Set(diagnostics);
+  const byFile = Map.groupBy(diagnostics, ({ location }) =>
+    resolve(app, location.path),
+  );
+  for (const [file, examples] of Object.entries(samples)) {
+    let line = 1;
+    const inFile = byFile.get(join(app, file)) ?? [];
+    for (const [source, message] of examples) {
+      const firstLine = line;
+      line += source.split("\n").length;
+      const nextLine = line;
+      const matches = inFile.filter(
+        ({ location }) =>
+          location.start.line >= firstLine && location.start.line < nextLine,
+      );
+      for (const match of matches) {
+        remaining.delete(match);
+      }
+      const reported = matches.map((diagnostic) => diagnostic.message);
+      const [actual] = reported;
+      const unexpected = message === undefined && reported.length > 0;
+      const missing =
+        message !== undefined &&
+        (reported.length !== 1 || actual?.includes(message) !== true);
+      if (unexpected || missing) {
+        mismatches.push(
+          `${file}:${firstLine} expected ${message ?? "no diagnostic"}, received ${JSON.stringify(reported)}`,
+        );
+      }
+    }
+  }
+  for (const { location, message } of remaining) {
+    mismatches.push(
+      `${location.path}:${location.start.line} unexpected diagnostic: ${message}`,
+    );
+  }
+  return mismatches;
+}
+
+// Give each rule or related group its own test budget. Batch its examples in
+// one invocation and use the plugin scopes from the site's Biome config.
+function lintFixtures(...fixtures: readonly LintFixture[]): void {
+  test.for(fixtures)("$name", async ({ rules, samples }, { signal, task }) => {
+    const fixture = scratchDirectory("grit-lint");
+    try {
+      const app = join(fixture, "apps/web");
+      ensureScratchDirectory(join(app, "lint"));
+      writeConfig(app, rules);
+      const files = Object.keys(samples);
+      for (const [file, examples] of Object.entries(samples)) {
+        const path = join(app, file);
+        ensureScratchDirectory(dirname(path));
+        writeFileSync(path, examples.map(([source]) => source).join("\n"));
+      }
+      const { status, stderr, stdout } = await subprocesses(task).run(
+        BIOME,
+        [
+          "lint",
+          "--only=plugin",
+          "--reporter=json",
+          "--max-diagnostics=none",
+          ...files,
+        ],
+        { cwd: app, allowFailure: true, signal },
+      );
+      expect([0, 1], stderr || stdout).toContain(status);
+      const { diagnostics } = REPORT.parse(JSON.parse(stdout));
+      expect(status, stderr).toBe(Number(diagnostics.length > 0));
+      expect(diagnosticMismatches(app, samples, diagnostics)).toEqual([]);
+    } finally {
+      rmSync(fixture, { recursive: true, force: true });
+    }
+  });
+}
+
+export { type LintExample, lintFixtures };

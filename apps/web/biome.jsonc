@@ -23,6 +23,13 @@
       ]
     },
     {
+      "path": "./lint/grit-fixtures.grit",
+      "includes": [
+        "**/apps/web/test/**",
+        "!**/apps/web/test/component-integration/lint/lint-fixtures.ts"
+      ]
+    },
+    {
       "path": "./lint/unique-test-locators.grit",
       "includes": [
         "**/apps/web/test/**/*.spec.{ts,tsx}",
@@ -596,10 +603,8 @@
       "includes": [
         "test/component-integration/ci-config.test.ts",
         "test/component-integration/ci-migration-upgrade.test.ts",
-        "test/component-integration/stable-playwright-lint.test.ts",
         "test/component-integration/drizzle/*.test.ts",
-        "test/component-integration/lint/no-conditional-in-test.test.ts",
-        "test/component-integration/lint/route-loading.test.ts",
+        "test/component-integration/lint/lint-fixtures.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",
         "test/component-integration/scripts/stress/results.test.ts",
