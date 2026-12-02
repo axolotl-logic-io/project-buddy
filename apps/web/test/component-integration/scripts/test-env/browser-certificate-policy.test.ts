@@ -3,22 +3,30 @@ import { expect, test } from "vitest";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 
 const REPOSITORY = fileURLToPath(new URL("../../../../../..", import.meta.url));
-const PLAYWRIGHT_CONFIGS = [
-  "apps/web/playwright.audit.config.ts",
-  "apps/web/playwright.config.ts",
-];
+// Spell the options in pieces so the guard cannot match its own source.
+const PLAYWRIGHT_EXCEPTION = ["ignore", "HTTPS", "Errors"].join("");
+const CHROMIUM_EXCEPTION = ["--ignore", "certificate", "errors"].join("-");
 
-test("only the Playwright configs may accept the self-signed certificate", async ({
-  signal,
-  task,
-}) => {
-  // Spell the option in pieces so this guard cannot match its own source.
-  const option = ["ignore", "HTTPS", "Errors"].join("");
-  const matches = await subprocesses(task).run(
-    "git",
-    ["grep", "--untracked", "-I", "-l", "-z", "-F", option],
-    { cwd: REPOSITORY, signal },
-  );
-  const paths = matches.stdout.split("\0").filter(Boolean).sort();
-  expect(paths).toEqual(PLAYWRIGHT_CONFIGS);
-});
+test.for([
+  {
+    browser: "WebKit",
+    option: PLAYWRIGHT_EXCEPTION,
+    locations: ["apps/web/playwright.config.ts"],
+  },
+  {
+    browser: "Chromium",
+    option: CHROMIUM_EXCEPTION,
+    locations: ["apps/web/scripts/test-env/chromium-certificate.ts"],
+  },
+])(
+  "$browser certificate options stay in their shared test setup",
+  async ({ option, locations }, { signal, task }) => {
+    const matches = await subprocesses(task).run(
+      "git",
+      ["grep", "--untracked", "-I", "-l", "-z", "-F", "-e", option],
+      { cwd: REPOSITORY, signal },
+    );
+    const paths = matches.stdout.split("\0").filter(Boolean).sort();
+    expect(paths).toEqual(locations);
+  },
+);

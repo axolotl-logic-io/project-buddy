@@ -42,6 +42,7 @@ import {
   type BrowserContextOptions,
   test as base,
   expect,
+  type LaunchOptions,
   type TestInfo,
 } from "@playwright/test";
 import { eq } from "drizzle-orm";
@@ -50,6 +51,7 @@ import { normalizeEmail, type User } from "@/accounts/users-store.ts";
 import { type Database, getDb } from "@/db/client.ts";
 import { signUpLinks } from "@/db/tables/sign-up-links.ts";
 import { users } from "@/db/tables/users.ts";
+import { chromiumCertificateArgument } from "../../../scripts/test-env/chromium-certificate.ts";
 import { playwrightRunId } from "../../../scripts/test-env/suite-environment.ts";
 import { testRequestHeaders } from "../../../scripts/test-env/test-http.mts";
 import { watchPageProblems } from "../page-problems.ts";
@@ -224,7 +226,29 @@ async function usePageProblems(
   expect(problems, "errors the pages logged or threw").toStrictEqual([]);
 }
 
+// The server publishes its certificate before Playwright starts its workers.
+async function useBrowserLaunchOptions(
+  {
+    browserName,
+    launchOptions,
+  }: { browserName: string; launchOptions: LaunchOptions },
+  use: (options: LaunchOptions) => Promise<void>,
+): Promise<void> {
+  if (browserName === "chromium") {
+    await use({
+      ...launchOptions,
+      args: [
+        ...(launchOptions.args ?? []),
+        await chromiumCertificateArgument(),
+      ],
+    });
+    return;
+  }
+  await use(launchOptions);
+}
+
 const test = base.extend<Fixtures & AutoFixtures, WorkerFixtures>({
+  launchOptions: [useBrowserLaunchOptions, { scope: "worker" }],
   pageProblems: [usePageProblems, { auto: true }],
   database: [getDb(), { scope: "worker" }],
   clientAddress: useClientAddress,
