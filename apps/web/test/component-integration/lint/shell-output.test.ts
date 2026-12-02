@@ -14,7 +14,7 @@ const CONTINUATION = /\\\n/gu;
 // Match direct grep invocations, including bundled flags and long options.
 // A standalone -- ends the option list.
 const GREP_CONTEXT =
-  /(?:^|[^\w./-])(?:[\w./-]+\/)?grep[ \t]+(?:-(?!-[ \t])[^ \t;&|()<>"']+[ \t]+)*(?:--(?:after-context|before-context|context)(?=[= \t;&|()<>]|$)|-[a-z]*[ABC](?=[0-9 \t;&|()<>]|$))/u;
+  /(?:^|[^\w./-])(?:[\w./-]+\/)?grep[ \t]+(?:-(?!-[ \t])[^ \t;&|()<>"']+[ \t]+)*(?:--(?:after-context|before-context|context)(?:=[0-9]+)?|-[A-Za-z]*[ABC][0-9]*|-[0-9]+)(?=[ \t;&|()<>]|$)/u;
 
 test("shell tests locate output by content and block boundaries", () => {
   expect(Object.keys(SCRIPTS)).toContain(
