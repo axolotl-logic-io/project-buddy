@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ComingUp } from "@/components/coming-up.tsx";
+import { dayWords } from "@/components/date-words.ts";
 import type { ComingDate } from "@/lists/date-store.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
@@ -19,6 +20,7 @@ import {
   PHONE_VIEWPORT,
   setViewport,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
 const TODAY = "2026-11-30";
@@ -51,17 +53,26 @@ function coming(
   };
 }
 
-const DATES: readonly ComingDate[] = [
-  coming("Advisor check-in", TODAY),
-  coming("Conference abstract due", "2026-12-03"),
-  coming("Mom's birthday", "2026-12-12", LIFE),
-  coming("Grant deadline", "2027-01-15"),
-];
+const ADVISOR = coming("Advisor check-in", TODAY);
+const ABSTRACT = coming("Conference abstract due", "2026-12-03");
+const BIRTHDAY = coming("Mom's birthday", "2026-12-12", LIFE);
+const GRANT = coming("Grant deadline", "2027-01-15");
+const DATES: readonly ComingDate[] = [ADVISOR, ABSTRACT, BIRTHDAY, GRANT];
 
-const timeline = page.getByRole("list", { name: DATES_COPY.home.heading });
+const timeline = page.getByRole(...named("list", DATES_COPY.home.heading));
 
-function row(text: string): ReturnType<typeof page.getByRole> {
-  return timeline.getByRole("listitem").filter({ hasText: text });
+function row({
+  text,
+  day,
+  today,
+  quest,
+}: ComingDate): ReturnType<typeof page.getByRole> {
+  return timeline.getByRole(
+    ...named(
+      "listitem",
+      DATES_COPY.home.row(text, dayWords(day, today).name, quest.name),
+    ),
+  );
 }
 
 beforeEach(async () => {
@@ -75,36 +86,31 @@ describe("use_case_home_dates", () => {
   }, async () => {
     await render(<ComingUp dates={DATES} />);
     await expect
-      .element(page.getByRole("heading", { name: DATES_COPY.home.heading }))
+      .element(page.getByRole(...named("heading", DATES_COPY.home.heading)))
       .toBeVisible();
-    const rows = timeline
-      .getByRole("listitem")
-      .elements()
-      .map((each) => each.querySelector(".coming-date-text")?.textContent);
-    expect(rows).toEqual(DATES.map(({ text }) => text));
+    await expect
+      .poll(() =>
+        timeline
+          .getByRole("listitem")
+          .elements()
+          .map((each) => each.textContent),
+      )
+      .toEqual(DATES.map(({ text }) => expect.stringContaining(text)));
 
     await expect
-      .element(row("Conference abstract due"))
+      .element(row(ABSTRACT))
       .toMatchTextContent("in 3 days · Thesis");
+    await expect.element(row(BIRTHDAY)).toMatchTextContent("in 12 days · Life");
+    await expect.element(row(GRANT)).toMatchTextContent("in 7 weeks · Thesis");
+    const leaf = row(ABSTRACT).getByRole(
+      ...named("img", "Thursday 3 December 2026"),
+    );
+    await expect.element(leaf).toHaveTextContent("Dec3");
     await expect
-      .element(row("Mom's birthday"))
-      .toMatchTextContent("in 12 days · Life");
-    await expect
-      .element(row("Grant deadline"))
-      .toMatchTextContent("in 7 weeks · Thesis");
-    const leaf = row("Conference abstract due")
-      .element()
-      .querySelector(".date-leaf");
-    expect(leaf?.getAttribute("aria-hidden")).toBe("true");
-    expect([
-      leaf?.querySelector(".date-leaf-month")?.textContent,
-      leaf?.querySelector(".date-leaf-day")?.textContent,
-    ]).toEqual(["Dec", "3"]);
-    await expect
-      .element(row("Mom's birthday").getByRole("link", { name: "Life" }))
+      .element(row(BIRTHDAY).getByRole(...named("link", LIFE.name)))
       .toHaveAttribute("href", `/quests/${LIFE.id}`);
     await expect
-      .element(row("Grant deadline").getByRole("link", { name: "Thesis" }))
+      .element(row(GRANT).getByRole(...named("link", THESIS.name)))
       .toHaveAttribute("href", `/quests/${THESIS.id}`);
   });
 
@@ -112,32 +118,41 @@ describe("use_case_home_dates", () => {
     tags: ["discoverability"],
   }, async () => {
     await render(<ComingUp dates={DATES} />);
+    const name = "Thursday 3 December 2026";
     await expect
-      .element(row("Conference abstract due"))
-      .toMatchTextContent("Thursday 3 December 2026, in 3 days");
+      .element(row(ABSTRACT))
+      .toHaveAccessibleName(
+        DATES_COPY.home.row(ABSTRACT.text, name, THESIS.name),
+      );
+    const leaf = row(ABSTRACT).getByRole(...named("img", name));
+    const countdown = row(ABSTRACT).getByText("in 3 days ·", { exact: true });
+    await expect.element(leaf).toBeVisible();
+    await expect.element(countdown).toBeVisible();
+    expect(leaf.element().compareDocumentPosition(countdown.element())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   test("a date on today is washed and its text bold; later dates aren't", {
     tags: ["visual-pointer"],
   }, async () => {
     await render(<ComingUp dates={DATES} />);
-    await expect.element(row("Advisor check-in")).toMatchTextContent("Today");
-    const today = row("Advisor check-in").element();
-    const later = row("Conference abstract due").element();
+    await expect
+      .element(row(ADVISOR))
+      .toMatchTextContent(DATES_COPY.countdown({ kind: "today" }));
+    const today = row(ADVISOR).element();
+    const later = row(ABSTRACT).element();
     expect(today.getAttribute("data-today")).toBe("true");
     expect(later.getAttribute("data-today")).toBe("false");
     expect(getComputedStyle(today).backgroundColor).not.toBe(
       getComputedStyle(later).backgroundColor,
     );
-    function weight(each: Element): number {
-      const text = each.querySelector(".coming-date-text");
-      if (text === null) {
-        throw new Error("The date's text is missing");
-      }
+    function weight(date: ComingDate): number {
+      const text = row(date).getByText(date.text, { exact: true }).element();
       return Number(getComputedStyle(text).fontWeight);
     }
-    expect(weight(today)).toBeGreaterThanOrEqual(BOLD);
-    expect(weight(later)).toBeLessThan(BOLD);
+    expect(weight(ADVISOR)).toBeGreaterThanOrEqual(BOLD);
+    expect(weight(ABSTRACT)).toBeLessThan(BOLD);
   });
 
   test("with nothing coming up, it says how to make a Dates list", {
@@ -153,15 +168,9 @@ describe("use_case_home_dates", () => {
   }, async () => {
     await setViewport(NARROWEST_VIEWPORT);
     const long = "Unbroken".repeat(LONG_NAME_REPEATS);
-    await render(
-      <ComingUp
-        dates={[
-          ...DATES,
-          coming(long, "2027-03-02", { id: THESIS.id, name: long }),
-        ]}
-      />,
-    );
-    await expect.element(row(long)).toBeVisible();
+    const longDate = coming(long, "2027-03-02", { id: THESIS.id, name: long });
+    await render(<ComingUp dates={[...DATES, longDate]} />);
+    await expect.element(row(longDate)).toBeVisible();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       NARROWEST_VIEWPORT.width,
     );

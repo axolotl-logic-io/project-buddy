@@ -86,6 +86,10 @@ In Vitest browser tests, use `expect.element` to wait for an observable state, `
 
 Use the kits under `apps/web/test/support/parts/` to work with the site panel, quest panel, Quick Add and Timer preferences. The kits own the controls' locators and use the runner's stable verbs. Playwright reports each kit action as a named test step.
 
+Use `scope.getByRole(...named(role, name))` to match the whole accessible name. Pass `containing(text)` as the name when the stable part of a name is all the test knows. Use the copy constant when the name or text comes from the site. Scope a locator to a landmark or part when more than one element has the same role and name. In Playwright, use `toHaveText([...])` when the order of a collection is the outcome.
+
+Keep CSS selectors in the part kit and comment on the product gap each one covers. Add an accessible name in the product when it helps users find the same element.
+
 ## Test clocks
 
 Pass an explicit instant to date calculations and stores that already accept a `Date`. When a workflow reads the time at more than one point, pass a `Clock` from `src/clock.ts` so the test controls those reads. A fixed calendar date is suitable for formatting, leap-day and time-zone cases when the test controls the clock that reads it.

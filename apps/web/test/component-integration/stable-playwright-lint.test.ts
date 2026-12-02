@@ -68,6 +68,29 @@ function partExamples(
   ];
 }
 
+const FIRST = "first";
+const CLOSEST = "closest";
+const QUERY = "querySelector";
+
+const LOCATOR_EXAMPLES: readonly (readonly [string, string?])[] = [
+  ["rows.first();", "toHaveText"],
+  ["rows.last();", "toHaveText"],
+  ["rows.nth(1);", "toHaveText"],
+  ["rows?.nth(1);", "toHaveText"],
+  [`rows["${FIRST}"]();`, "toHaveText"],
+  ["const { last } = rows;", "toHaveText"],
+  ['page.locator("main");', "part kit"],
+  [`root.${QUERY}("main");`, "part kit"],
+  ['root.querySelectorAll("button");', "part kit"],
+  ['root?.closest("main");', "part kit"],
+  [`root["${CLOSEST}"]("main");`, "part kit"],
+  ["const { querySelector } = root;", "part kit"],
+  ['page.getByRole(...named("button", label));'],
+  ['await expect(rows).toHaveText(["one", "two"]);'],
+  ["const [first, last] = rows;"],
+  ['test("looks up a name", () => {});'],
+];
+
 test("stable verbs lint redirects raw reads and guards the part kits", async ({
   signal,
 }) => {
@@ -120,6 +143,13 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
       ["await expect(control).toBeVisible();"],
     ];
     const samples: Record<string, readonly (readonly [string, string?])[]> = {
+      "test/acceptance/date-lists.spec.ts": LOCATOR_EXAMPLES,
+      "test/component-integration/components/coming-up.browser.test.tsx":
+        LOCATOR_EXAMPLES,
+      "test/support/parts/sample/selectors.ts": [
+        [`root.${QUERY}("main");`],
+        ['page.locator("main");'],
+      ],
       "test/system/stable-reads.ts": actions,
       "test/component-integration/stable-reads.browser.test.tsx":
         VITEST_EXAMPLES,
