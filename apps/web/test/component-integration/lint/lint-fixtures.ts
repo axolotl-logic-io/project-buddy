@@ -152,4 +152,4 @@ async function checkLintFixture(
   }
 }
 
-export { checkLintFixture, type LintExample };
+export { checkLintFixture, type LintExample, type LintFixture };

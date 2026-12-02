@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type LintExample, checkLintFixture } from "./lint-fixtures.ts";
+import { checkLintFixture, type LintExample } from "./lint-fixtures.ts";
 
 const MESSAGE =
   "Split this into separate tests, pass cases as test data, or use a named and tested helper.";

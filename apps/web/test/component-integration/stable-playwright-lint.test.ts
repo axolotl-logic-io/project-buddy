@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { type LintExample, checkLintFixture } from "./lint/lint-fixtures.ts";
+import {
+  checkLintFixture,
+  type LintExample,
+  type LintFixture,
+} from "./lint/lint-fixtures.ts";
 
 function waitFor(method: string, argument = ""): string {
   return `page.${method}(${argument});`;
@@ -176,7 +180,7 @@ const ACTIONS: readonly LintExample[] = [
   ["await expect(control).toBeVisible();"],
 ];
 
-test.for([
+const fixtures: readonly LintFixture[] = [
   {
     name: "stable Playwright verbs redirect raw page and locator actions",
     rules: ["stable-playwright"],
@@ -339,7 +343,9 @@ test.for([
       ],
     },
   },
-])("$name", async (fixture, { signal, task }) => {
+];
+
+test.for(fixtures)("$name", async (fixture, { signal, task }) => {
   await expect(
     checkLintFixture(fixture, { signal, task }),
   ).resolves.toStrictEqual([]);
