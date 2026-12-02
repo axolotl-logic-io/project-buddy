@@ -246,9 +246,7 @@ function FightCard({
           {FIGHTS_COPY.scopePreview(label, recurringTasks)}
         </p>
       )}
-      {active === true && recurringTasks === 0 && (
-        <p className="fight-empty">{taskHint}</p>
-      )}
+      {recurringTasks === 0 && <p className="fight-empty">{taskHint}</p>}
       {active === false && (
         <p className="fight-empty">{FIGHTS_COPY.inactive}</p>
       )}

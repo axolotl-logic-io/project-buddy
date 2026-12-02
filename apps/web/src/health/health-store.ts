@@ -1,11 +1,20 @@
-// Reads what a user's health and Activity Log are worked out from
-// (src/health/health.ts): their own events since their health began, and
-// the recurring tasks of the Active quests open to them with the moments
-// anyone checked those off. Health has no table of its own: it follows
-// from the events and tasks it reads, so the writes that change those
-// expire it.
-import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+// Reads the facts for health, experience, fights and the Activity Log.
+// Shared fights can depend on a participant's health in other quests.
+// Only the reader's own activity and the fights open to them leave this store.
+import {
+  and,
+  asc,
+  DrizzleQueryError,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import {
   checkOffInQuestOpenTo,
   eventOwnedBy,
@@ -13,12 +22,7 @@ import {
   listOpenTo,
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
-import {
-  type Database,
-  getDb,
-  inTransaction,
-  type Transaction,
-} from "@/db/client.ts";
+import { type Database, getDb, type Transaction } from "@/db/client.ts";
 import { databaseNow } from "@/db/database-clock.ts";
 import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { events } from "@/db/tables/events.ts";
@@ -259,7 +263,6 @@ async function watchedTasks(
       and(
         questOpenTo(user),
         listItemOpenTo(user),
-        or(eq(quests.status, "active"), inArray(quests.id, endedQuests)),
         eq(listItems.recurring, true),
       ),
     )
@@ -270,10 +273,17 @@ async function watchedTasks(
       asc(listItems.position),
       asc(listItems.id),
     );
-  const questIds = [...new Set(rows.map(({ questId }) => questId))];
-  if (questIds.length === 0) {
-    return [];
-  }
+  const ended = new Set<string>(endedQuests);
+  const questIds = [
+    ...new Set(
+      rows.flatMap(({ questId, status }) => {
+        if (status === "active" || ended.has(questId)) {
+          return [questId];
+        }
+        return [];
+      }),
+    ),
+  ];
   const checkOffs = await db
     .select({
       questId: events.questId,
@@ -357,6 +367,7 @@ async function fightFacts(
             gte(fightRecords.startedAt, since),
           ),
           inArray(fightRecords.questId, [...open.keys()]),
+          sql`${fightRecords.settled}->'participants' ? ${user}`,
         ),
         lte(fightRecords.startedAt, now),
       ),
@@ -393,7 +404,7 @@ async function fightFacts(
     }
     const quest = open.get(questId);
     if (quest === undefined) {
-      return [];
+      return [{ ...fight, quest: null }];
     }
     return [
       {
@@ -471,16 +482,19 @@ async function factsFor(
   const open = await openQuests(db, user);
   const fights = await fightFacts(db, user, open, { since, now });
   const endedQuests = fights.flatMap(({ quest, fledAt, settled }) => {
-    if (quest !== undefined && fledAt !== null && settled === undefined) {
+    if (
+      quest !== undefined &&
+      quest !== null &&
+      fledAt !== null &&
+      settled === undefined
+    ) {
       return [quest.id];
     }
     return [];
   });
-  const [recorded, tasks, counts] = await Promise.all([
-    recordedEvents(db, user, { since, timeZone }, open),
-    watchedTasks(db, user, { since, now }, endedQuests),
-    countRecordedEvents(db, user),
-  ]);
+  const recorded = await recordedEvents(db, user, { since, timeZone }, open);
+  const tasks = await watchedTasks(db, user, { since, now }, endedQuests);
+  const counts = await countRecordedEvents(db, user);
   return {
     now,
     since,
@@ -499,31 +513,36 @@ async function factsFor(
 async function collectFacts(
   db: Database,
   now: Date,
-  readers: readonly UserId[],
-  facts = new Map<UserId, StoreFacts>(),
+  pending: readonly UserId[],
+  state: {
+    readonly facts: Map<UserId, StoreFacts>;
+    readonly visited: Set<QuestId>;
+  },
 ): Promise<ReadonlyMap<UserId, StoreFacts>> {
-  const batch = await Promise.all(
-    readers.map(async (user) => ({
-      user,
-      activity: await factsFor(db, user, now),
-    })),
-  );
-  const shared = new Set<QuestId>();
-  for (const { user, activity } of batch) {
-    facts.set(user, activity);
-    for (const fight of activity.fights) {
-      if (fight.settled === undefined && fight.quest !== undefined) {
-        shared.add(fight.quest.id);
-      }
+  const { facts, visited } = state;
+  const [user, ...remaining] = pending;
+  if (user === undefined) {
+    return facts;
+  }
+  const own = await factsFor(db, user, now);
+  facts.set(user, own);
+  const shared = own.fights.flatMap(({ settled, quest }) => {
+    if (
+      settled !== undefined ||
+      quest === undefined ||
+      quest === null ||
+      visited.has(quest.id)
+    ) {
+      return [];
     }
-  }
-  const next = (await participantsIn(db, [...shared])).filter(
-    (user) => !facts.has(user),
+    visited.add(quest.id);
+    return [quest.id];
+  });
+  const next = await participantsIn(db, shared);
+  const unread = new Set(
+    [...remaining, ...next].filter((id) => !facts.has(id)),
   );
-  if (next.length > 0) {
-    return collectFacts(db, now, next, facts);
-  }
-  return facts;
+  return collectFacts(db, now, [...unread], state);
 }
 
 async function replayFrom(
@@ -531,7 +550,10 @@ async function replayFrom(
   user: UserId,
   now: Date,
 ): Promise<ReplayRead> {
-  const facts = await collectFacts(db, now, [user]);
+  const facts = await collectFacts(db, now, [user], {
+    facts: new Map(),
+    visited: new Set(),
+  });
   const open = new Set<QuestId>();
   const timeZones = new Set<string>();
   for (const each of facts.values()) {
@@ -723,12 +745,50 @@ async function changeWithin(
   return undone !== undefined;
 }
 
+const FIGHT_WRITE_RETRIES = 3;
+const WRITE_CONFLICT = z.object({
+  code: z.string(),
+  constraint: z.string().optional(),
+});
+
+function canRetryFightWrite(error: unknown): boolean {
+  if (error instanceof DrizzleQueryError) {
+    return canRetryFightWrite(error.cause);
+  }
+  const conflict = WRITE_CONFLICT.safeParse(error).data;
+  // Concurrent starts can also surface as a uniqueness conflict when both
+  // transactions took their snapshots before either acquired the scope lock.
+  return (
+    conflict?.code === "40001" ||
+    (conflict?.code === "23505" &&
+      (conflict.constraint === "fights_one_unsettled_home_idx" ||
+        conflict.constraint === "fights_one_unsettled_quest_idx"))
+  );
+}
+
+async function saveFightChange(
+  user: UserId,
+  change: FightChange,
+  retries: number,
+): Promise<boolean> {
+  try {
+    return await getDb().transaction((tx) => changeWithin(tx, user, change), {
+      isolationLevel: "serializable",
+    });
+  } catch (error) {
+    if (retries > 0 && canRetryFightWrite(error)) {
+      return saveFightChange(user, change, retries - 1);
+    }
+    throw error;
+  }
+}
+
 async function changeFight(
   user: UserId,
   change: FightChange,
 ): Promise<boolean> {
   const saved = await withAppErrors("change fight", () =>
-    inTransaction((tx) => changeWithin(tx, user, change)),
+    saveFightChange(user, change, FIGHT_WRITE_RETRIES),
   );
   if (saved) {
     expireReads({

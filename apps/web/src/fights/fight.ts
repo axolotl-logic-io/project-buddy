@@ -14,6 +14,7 @@ const PARTICIPANT_RESULT = z.object({
   joinedAt: INSTANT,
   outcome: z.enum(["slaying", "defeated", "fled"]),
   endedAt: INSTANT,
+  midnight: z.boolean().optional(),
   hits: z.array(z.guid()),
   damage: z.array(
     z.object({
@@ -27,6 +28,7 @@ const PARTICIPANT_RESULT = z.object({
 
 const SETTLED_FIGHT = z.object({
   outcome: PARTICIPANT_RESULT.shape.outcome,
+  questName: z.string().optional(),
   participants: z.record(USER_ID, PARTICIPANT_RESULT),
 });
 
@@ -40,7 +42,8 @@ interface Fight {
   readonly startedAt: Date;
   readonly fledAt: Date | null;
   readonly settled: SettledFight | undefined;
-  readonly quest?: QuestRef;
+  // A settled result can outlive access to its quest.
+  readonly quest?: QuestRef | null;
   readonly startedBy?: string | undefined;
   readonly fledBy?: string | undefined;
 }

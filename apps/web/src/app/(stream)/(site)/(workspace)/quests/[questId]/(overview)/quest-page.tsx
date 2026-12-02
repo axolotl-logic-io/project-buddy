@@ -166,13 +166,15 @@ async function QuestContent({
   if (quest === undefined) {
     return <QuestNotFound />;
   }
-  const [people, history, lists, performances, today] = await Promise.all([
-    listQuestPeople(user, quest.id),
-    readTaskHistoryNow(user, quest.id),
-    readLists(user, quest.id),
-    listPerformances(user, quest.id),
-    readQuestToday(user, quest.id),
-  ]);
+  const [people, history, lists, performances, today, activity] =
+    await Promise.all([
+      listQuestPeople(user, quest.id),
+      readTaskHistoryNow(user, quest.id),
+      readLists(user, quest.id),
+      listPerformances(user, quest.id),
+      readQuestToday(user, quest.id),
+      readActivityNow(user),
+    ]);
   const zoteroLists = await readZoteroLists(
     user,
     quest.id,
@@ -306,7 +308,7 @@ async function QuestContent({
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={
         <QuestPanel
-          activity={await readActivityNow(user)}
+          activity={activity}
           quest={quest}
           people={1 + (people?.members.length ?? 0)}
         />

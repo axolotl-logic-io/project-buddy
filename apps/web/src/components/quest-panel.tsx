@@ -11,7 +11,7 @@ import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
 // The panel beside a quest: a link to its Members, with how many are in
-// it, then Complete and Abandon, or Restore quest once it has ended, and
+// it, then the Fight card, Complete and Abandon or Restore quest, and
 // the Timer. Life has no status controls, since it stays Active.
 function QuestPanel({
   quest,

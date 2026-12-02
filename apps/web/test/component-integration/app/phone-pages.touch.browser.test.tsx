@@ -50,11 +50,6 @@ vi.mock(
 );
 
 vi.mock(
-  "@/health/health-store.ts",
-  () => import("../health/health-store-test-kit.ts"),
-);
-
-vi.mock(
   "@/auth/current-user.ts",
   () => import("../auth/current-user-test-kit.ts"),
 );
@@ -77,10 +72,6 @@ vi.mock("next/server", () => ({
   connection: (): Promise<void> => Promise.resolve(),
 }));
 vi.mock("next/navigation", () => import("../components/router-test-kit.ts"));
-
-vi.mock("@/fights/fight-actions.ts", () => ({
-  changeFightAction: vi.fn(),
-}));
 
 // The pages' forms post to Server Actions, which these tests never run.
 vi.mock("@/app/(stream)/(site)/login/actions.ts", () => ({

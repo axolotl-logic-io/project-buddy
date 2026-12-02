@@ -25,6 +25,10 @@
     @apply text-muted text-xs;
   }
 
+  .quest-panel-members + .fight-card {
+    @apply mt-3;
+  }
+
   /* Complete and Abandon side by side, sharing the panel's width, or
      Restore quest across it, with what they did and Undo beneath. */
   .quest-panel-status {

@@ -214,19 +214,25 @@ function Row({
         lead = ACTIVITY_LOG_COPY.slain;
         break;
       case "defeated":
-        when = ACTIVITY_LOG_COPY.midnight;
+        if (entry.midnight) {
+          when = ACTIVITY_LOG_COPY.midnight;
+        }
         trail = ACTIVITY_LOG_COPY.defeated;
         break;
       default:
         lead = ACTIVITY_LOG_COPY.fled;
         break;
     }
+    let quest: QuestRef | undefined | "named" = "named";
+    if (entry.questFight) {
+      ({ quest } = entry);
+    }
     cell = (
       <EventCell
         lead={lead}
         named={entry.monster.name}
         note={entry.actor}
-        quest={entry.quest ?? "named"}
+        quest={quest}
         trail={trail}
       />
     );
@@ -399,7 +405,7 @@ function rowKey(row: LogRow): string {
     const { entry } = row;
     let named = "";
     if (entry.kind === "missing") {
-      named = `${entry.fightId} ${entry.cadence} ${entry.tasks.join("\n")}`;
+      named = `${entry.cadence} ${entry.tasks.join("\n")}`;
     } else if (entry.kind === "checking-off") {
       named = entry.task ?? "";
     }

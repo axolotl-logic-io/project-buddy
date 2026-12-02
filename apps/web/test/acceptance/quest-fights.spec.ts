@@ -10,6 +10,7 @@ import type { Monster } from "@/fights/monsters.ts";
 import { type ListItem, writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import type { Quest } from "@/quests/store.ts";
+import { HOME_PATH } from "@/routes.ts";
 import {
   addDays,
   type Cadence,
@@ -20,6 +21,7 @@ import {
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { CANDLE_MOTH, INK_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
@@ -27,7 +29,7 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
 import { containing, named } from "../support/stable/named.ts";
-import { click, revisit } from "../support/stable/playwright.ts";
+import { click, open, revisit } from "../support/stable/playwright.ts";
 import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
 import {
   noonZone,
@@ -107,6 +109,13 @@ function openThesis(page: Page, user: User, { quest }: Thesis): Promise<void> {
 
 function meter(page: Page, monster: Monster): Locator {
   return page.getByRole(...named("meter", FIGHTS_COPY.meter(monster.name)));
+}
+
+function checkOff(page: Page): Locator {
+  const task = page
+    .getByRole("listitem")
+    .filter({ has: page.getByText(TASK, { exact: true }) });
+  return task.getByRole(...named("checkbox", LISTS_COPY.checkOff));
 }
 
 function health(page: Page): Locator {
@@ -197,7 +206,7 @@ test.describe("use_case_quest_fight", () => {
     await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "10");
     const member = await (await newDevice({ viewport: PHONE })).newPage();
     await openThesis(member, otherAccount, setup);
-    await click(member.getByRole(...named("checkbox", TASK)));
+    await click(checkOff(member));
     await revisit(page, "reload");
     await questPanel.open(page);
     await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "9");
@@ -222,11 +231,11 @@ test.describe("use_case_quest_fight", () => {
     await fighting(setup);
     await seedFight(account, INK_IMP.id, daysAgo(setup, 0, 1));
     await openThesis(page, account, setup);
-    await click(page.getByRole(...named("checkbox", TASK)));
+    await click(checkOff(page));
     await questPanel.open(page);
     await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "9");
     await questPanel.close(page);
-    await click(page.getByRole(...named("link", "Home")));
+    await open(page, HOME_PATH);
     await expect(meter(page, INK_IMP)).toHaveAttribute("value", "6");
   });
 
@@ -260,7 +269,7 @@ test.describe("use_case_quest_fight", () => {
       })),
     );
     await openThesis(page, otherAccount, setup);
-    await click(page.getByRole(...named("checkbox", TASK)));
+    await click(checkOff(page));
     await questPanel.open(page);
     await expect(
       page.getByRole(...named("button", FIGHTS_COPY.choose)),
@@ -268,7 +277,7 @@ test.describe("use_case_quest_fight", () => {
     const owner = await (await newDevice({ viewport: PHONE })).newPage();
     await logIn(owner, account);
     await questPanel.close(page);
-    await click(page.getByRole(...named("link", "Home")));
+    await open(page, HOME_PATH);
     await Promise.all(
       [page, owner].map(async (viewer) => {
         await openLog(viewer);
@@ -332,7 +341,7 @@ test.describe("use_case_quest_fight", () => {
       page.getByRole(...named("button", FIGHTS_COPY.choose)),
     ).toBeVisible();
     await questPanel.close(page);
-    await click(page.getByRole(...named("link", "Home")));
+    await open(page, HOME_PATH);
     await expect(health(page)).toHaveAttribute("value", "100");
     await openLog(page);
     const fled = page

@@ -210,7 +210,10 @@ const questsPage = workspacePage(
 );
 
 // A quest's page, as its owner sees it.
-function questPageFor(section = "overview"): () => Promise<JSX.Element> {
+function questPageFor(
+  section = "overview",
+  recurringTasks = 0,
+): () => Promise<JSX.Element> {
   return workspacePage(
     () => {
       vi.mocked(getQuest).mockResolvedValue({
@@ -219,6 +222,10 @@ function questPageFor(section = "overview"): () => Promise<JSX.Element> {
       });
       vi.mocked(listQuests).mockResolvedValue([FOX_QUEST]);
       vi.mocked(listQuestPeople).mockResolvedValue(QUEST_PEOPLE);
+      vi.mocked(readActivityNow).mockResolvedValue({
+        ...MABEL_ACTIVITY,
+        questRecurringTasks: new Map([[FOX_QUEST.id, recurringTasks]]),
+      });
       mockQuestOverview();
     },
     async () => (
@@ -374,6 +381,18 @@ const PHONE_PAGES: readonly PhonePage[] = [
     open: async (): Promise<void> => {
       await questPanel.open();
       await page.getByRole(...named("button", TIMER_COPY.start)).click();
+    },
+  },
+  {
+    name: "a quest with its monster roster open",
+    path: QUEST_PATH,
+    render: questPageFor("overview", 1),
+    open: async (): Promise<void> => {
+      await questPanel.open();
+      await page.getByRole(...named("button", FIGHTS_COPY.choose)).click();
+      await page
+        .getByRole(...named("dialog", FIGHTS_COPY.choose))
+        .findElement();
     },
   },
   {

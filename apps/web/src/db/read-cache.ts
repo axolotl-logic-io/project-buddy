@@ -42,8 +42,8 @@ function questTag(quest: QuestId): string {
   return `quest:${quest}`;
 }
 
-// Tags the read in progress with its reader's account and the quests it
-// reads through, and keeps it until secondsLeft, when it depends on the
+// Tags the read in progress with its reader's account, the quests it reads
+// through and any other accounts it depends on. Keeps it until secondsLeft, when it depends on the
 // date, such as which tasks are checked off today. Called from inside a
 // "use cache" function. Outside the Next server, as in a system test
 // seeding data, nothing is kept.

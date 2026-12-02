@@ -492,7 +492,7 @@ describe("use_case_health", () => {
   });
 });
 
-describe("use_case_quest_fight", () => {
+describe("quest fight replay", () => {
   test.each(["owner", "member"])(
     "shared fight writes expire the %s's reads",
     async (reader) => {
@@ -628,5 +628,9 @@ describe("use_case_quest_fight", () => {
       expect(experience.slayingExperience).toBe(INK_IMP.hitPoints);
       expect(questFights[0]?.monster.id).toBe(CANDLE_MOTH.id);
     }
+    await removeFromQuest(owner.id, { questId: quest.id, person: member.id });
+    const formerMember = await readActivityNow(member.id);
+    expect(formerMember.experience.slayingExperience).toBe(INK_IMP.hitPoints);
+    expect(formerMember.questFights).toEqual([]);
   });
 });
