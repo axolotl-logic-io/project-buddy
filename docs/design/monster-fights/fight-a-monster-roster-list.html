@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Mockup: Fight a monster, Roster list (#1386)</title>
+<style>
+/* Parchment light values from apps/web/src/themes/parchment.css. The build uses the theme's tokens and fonts, not these copies. */
+:root{--p-bg:rgb(246 229 194);--p-surface:rgb(251 237 205);--p-ink:rgb(52 32 18);--p-muted:rgb(98 68 40);--p-line:rgb(134 96 50);--p-primary:rgb(92 55 22);--serif:"Source Serif 4",Georgia,serif;--round:Nunito,ui-rounded,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:rgb(120 96 70);color:var(--p-ink);font-family:var(--round);font-size:14px;padding:16px}
+.sheet{background:var(--p-surface);border:1px solid var(--p-line);border-radius:12px;padding:14px;box-shadow:0 6px 20px rgb(0 0 0/.25)}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+h2{font-family:var(--serif);margin:0;font-size:20px;color:var(--p-primary)}
+h3{font-family:var(--serif);margin:0;font-size:16px;color:var(--p-primary)}
+.x{font-size:20px;color:var(--p-muted);line-height:1}
+.sub{font-size:12px;color:var(--p-muted);margin:0 0 10px}
+.line{font-family:var(--serif);font-style:italic;color:var(--p-muted);font-size:13px;margin:2px 0 6px}
+.stats{font-size:12px;color:var(--p-muted);display:flex;gap:12px}
+.btn{font:inherit;font-size:13px;border:1px solid var(--p-line);background:transparent;color:var(--p-primary);border-radius:8px;padding:6px 12px;min-height:32px;white-space:nowrap}
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid color-mix(in oklab,var(--p-line) 45%,transparent)}
+.grow{flex:1;min-width:0}
+.locked{opacity:.5}
+.lock{font-size:12px;color:var(--p-muted);white-space:nowrap}
+</style></head><body>
+<div class="sheet" role="dialog" aria-labelledby="t">
+ <div class="head"><h2 id="t">Fight a monster</h2><span class="x" aria-label="Close">×</span></div>
+ <p class="sub">Your Home fight covers 4 recurring tasks.</p>
+ <div class="item"><div class="grow"><h3>Ink Imp</h3><p class="line">A blot that spreads when a page sits untouched.</p><div class="stats"><span>⚔ Attack 3</span><span>♥ 7 hit points</span></div></div><button class="btn">Fight</button></div>
+ <div class="item"><div class="grow"><h3>Candle Moth</h3><p class="line">It eats the evening you meant to use.</p><div class="stats"><span>⚔ Attack 6</span><span>♥ 10 hit points</span></div></div><button class="btn">Fight</button></div>
+ <div class="item"><div class="grow"><h3>Dust Wraith</h3><p class="line">It settles on whatever you left for tomorrow.</p><div class="stats"><span>⚔ Attack 6</span><span>♥ 21 hit points</span></div></div><button class="btn">Fight</button></div>
+ <div class="item locked"><div class="grow"><h3>Margin Gremlin</h3><p class="line">It fills the margins with things for later.</p><div class="stats"><span>⚔ Attack 9</span><span>♥ 30 hit points</span></div></div><span class="lock">🔒 Circle 6</span></div>
+ <div class="item locked"><div class="grow"><h3>Hollow Clerk</h3><p class="line">It files every task under someday.</p><div class="stats"><span>⚔ Attack 12</span><span>♥ 45 hit points</span></div></div><span class="lock">🔒 Circle 10</span></div>
+</div>
+</body></html>
