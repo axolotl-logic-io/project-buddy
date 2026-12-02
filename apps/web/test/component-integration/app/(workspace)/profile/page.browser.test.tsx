@@ -13,10 +13,11 @@ import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { named } from "../../../../support/stable/named.ts";
+import { MABEL_EXPERIENCE } from "../../../experience/experience-store-test-kit.ts";
 import {
-  MABEL_EXPERIENCE,
-  readExperience,
-} from "../../../experience/experience-store-test-kit.ts";
+  MABEL_ACTIVITY,
+  readActivityNow,
+} from "../../../health/health-store-test-kit.ts";
 import { readSignedInDays } from "../../../visits/signed-in-days-store-test-kit.ts";
 
 const actions = vi.hoisted(() => ({
@@ -29,11 +30,15 @@ vi.mock("@/auth/current-user.ts", () => ({
   ),
 }));
 vi.mock(
-  "@/experience/experience-store.ts",
-  () => import("../../../experience/experience-store-test-kit.ts"),
+  "@/health/health-store.ts",
+  () => import("../../../health/health-store-test-kit.ts"),
 );
 
 async function renderProfile(): Promise<void> {
+  readActivityNow.mockResolvedValue({
+    ...MABEL_ACTIVITY,
+    experience: MABEL_EXPERIENCE,
+  });
   await render(ProfileLayout({ children: await ProfilePage() }));
 }
 
@@ -169,9 +174,10 @@ test("Profile lists events by the experience they earned", {
 test("Profile says what an untried event's first point is worth", {
   tags: ["discoverability"],
 }, async () => {
-  readExperience.mockResolvedValueOnce(
-    experienceOf({ ...MABEL_EXPERIENCE.counts, adding: 0 }),
-  );
+  readActivityNow.mockResolvedValueOnce({
+    ...MABEL_ACTIVITY,
+    experience: experienceOf({ ...MABEL_EXPERIENCE.counts, adding: 0 }),
+  });
   await renderProfile();
   const adding = page
     .getByRole("listitem")

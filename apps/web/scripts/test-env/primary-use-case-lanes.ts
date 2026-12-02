@@ -85,6 +85,7 @@ const PRIMARY_USE_CASE_LANES = {
   ],
   system: [
     "use_case_accessible_pages",
+    "use_case_bestiary",
     "use_case_change_auth_page",
     "use_case_content_stays_still",
     "use_case_create_zotero_collection_list",
