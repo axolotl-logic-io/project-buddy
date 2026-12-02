@@ -92,6 +92,14 @@ async function open(
   if (destinationUrl !== undefined) {
     await page.waitForURL(destinationUrl);
   }
+  if (state === "server" && navigation.waitUntil !== "commit") {
+    // A no-script refresh can replace the document after its load event,
+    // even when the complete page has the same URL.
+    await page.locator("noscript > meta[data-complete-page-refresh]").waitFor({
+      state: "detached",
+    });
+    await page.waitForLoadState();
+  }
   if (state !== "server") {
     await whenHydrated(page);
   }
