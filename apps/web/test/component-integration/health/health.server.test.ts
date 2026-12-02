@@ -9,6 +9,7 @@ import { questMembers } from "@/db/tables/quest-members.ts";
 import { users } from "@/db/tables/users.ts";
 import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
+import type { Bestiary } from "@/fights/bestiary.ts";
 import {
   type Activity,
   type ActivityEntry,
@@ -619,48 +620,78 @@ describe("quest fight replay", () => {
     expect(b?.questFights).toEqual(a?.questFights);
   });
 
-  test("starting another quest fight preserves everyone's slaying", async () => {
-    const setup = await morning();
-    const { owner, quest, floss } = setup;
-    const member = await testUser();
-    await addMember(owner, quest.id, member);
-    await atFixedInstants(setup, false);
-    await getDb()
-      .update(questMembers)
-      .set({ joinedAt: HEALTH_SINCE })
-      .where(eq(questMembers.questId, quest.id));
-    await seedFight(owner, INK_IMP.id, HEALTH_SINCE, {
-      quest: quest.id,
-      members: [member],
-    });
-    await checkOffAt(
-      member,
-      quest,
-      { id: floss.id, number: floss.taskNumber ?? 0 },
-      ...Array.from({ length: INK_IMP.hitPoints }, (_, index) => ({
-        at: new Date(`${addDays("2026-03-08", index)}T12:00:00Z`),
-        timeZone: "UTC",
-        cadence: DAILY,
-      })),
-    );
-    expect(
-      await changeFight(member.id, {
-        kind: "start",
-        monster: CANDLE_MOTH.id,
+  test.each(["owner", "member"])(
+    "the deciding quest hit expires the %s's Bestiary and the settled slaying survives unchecking",
+    async (reader) => {
+      const setup = await morning();
+      const { owner, quest, floss } = setup;
+      const member = await testUser();
+      await addMember(owner, quest.id, member);
+      await atFixedInstants(setup, false);
+      await getDb()
+        .update(questMembers)
+        .set({ joinedAt: HEALTH_SINCE })
+        .where(eq(questMembers.questId, quest.id));
+      await seedFight(owner, INK_IMP.id, HEALTH_SINCE, {
         quest: quest.id,
-      }),
-    ).toBe(true);
-    await markFloss(setup, "2026-03-08", false, member);
-    const activities = await Promise.all(
-      [owner, member].map(({ id }) => readActivityNow(id)),
-    );
-    for (const { experience, questFights } of activities) {
-      expect(experience.slayingExperience).toBe(INK_IMP.hitPoints);
-      expect(questFights[0]?.monster.id).toBe(CANDLE_MOTH.id);
-    }
-    await removeFromQuest(owner.id, { questId: quest.id, person: member.id });
-    const formerMember = await readActivityNow(member.id);
-    expect(formerMember.experience.slayingExperience).toBe(INK_IMP.hitPoints);
-    expect(formerMember.questFights).toEqual([]);
-  });
+        members: [member],
+      });
+      await checkOffAt(
+        member,
+        quest,
+        { id: floss.id, number: floss.taskNumber ?? 0 },
+        ...Array.from({ length: INK_IMP.hitPoints }, (_, index) => ({
+          at: new Date(`${addDays("2026-03-08", index)}T12:00:00Z`),
+          timeZone: "UTC",
+          cadence: DAILY,
+        })),
+      );
+      let viewer = owner;
+      if (reader === "member") {
+        viewer = member;
+      }
+      async function read(): Promise<Bestiary> {
+        return (await readActivityNow(viewer.id)).bestiary;
+      }
+      expect((await read()).total).toBe(1);
+      expect(
+        await writeExpiresRead(read, () =>
+          markFloss(setup, "2026-03-08", false, member),
+        ),
+      ).toBe(true);
+      expect((await read()).total).toBe(0);
+      expect(
+        await writeExpiresRead(read, () =>
+          markFloss(setup, "2026-03-08", true, member),
+        ),
+      ).toBe(true);
+      expect((await read()).total).toBe(1);
+
+      expect(
+        await changeFight(member.id, {
+          kind: "start",
+          monster: CANDLE_MOTH.id,
+          quest: quest.id,
+        }),
+      ).toBe(true);
+      await markFloss(setup, "2026-03-08", false, member);
+      const activities = await Promise.all(
+        [owner, member].map(({ id }) => readActivityNow(id)),
+      );
+      for (const { bestiary, experience, questFights } of activities) {
+        expect(bestiary.total).toBe(1);
+        expect(experience.slayingExperience).toBe(INK_IMP.hitPoints);
+        expect(questFights[0]?.monster.id).toBe(CANDLE_MOTH.id);
+      }
+      await removeFromQuest(owner.id, { questId: quest.id, person: member.id });
+      const formerMember = await readActivityNow(member.id);
+      expect(formerMember.experience.slayingExperience).toBe(INK_IMP.hitPoints);
+      expect(formerMember.questFights).toEqual([]);
+      expect(
+        formerMember.bestiary.rows.find(
+          ({ monster }) => monster.id === INK_IMP.id,
+        )?.slayings,
+      ).toMatchObject({ count: 1, quest: undefined, questName: quest.name });
+    },
+  );
 });

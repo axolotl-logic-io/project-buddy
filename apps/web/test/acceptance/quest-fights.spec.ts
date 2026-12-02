@@ -1,121 +1,43 @@
 // Issue #1387, one acceptance test per scenario through the built site.
 import { expect, type Locator, type Page } from "@playwright/test";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { saveTimeZone, type User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
 import { fightRecords } from "@/db/tables/fights.ts";
-import { listItems } from "@/db/tables/lists.ts";
-import { questMembers } from "@/db/tables/quest-members.ts";
 import type { Monster } from "@/fights/monsters.ts";
-import { type ListItem, writeListContents } from "@/lists/list-item-store.ts";
-import { readLists } from "@/lists/list-store.ts";
-import type { Quest } from "@/quests/store.ts";
 import { HOME_PATH } from "@/routes.ts";
-import {
-  addDays,
-  type Cadence,
-  type LocalDate,
-  localDate,
-  startOfDate,
-} from "@/streaks/streaks.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { CANDLE_MOTH, INK_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { addMember } from "../support/quests/quest-members-test-kit.ts";
 import { containing, named } from "../support/stable/named.ts";
 import { click, open, revisit } from "../support/stable/playwright.ts";
 import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
-import {
-  noonZone,
-  testDatabaseTime,
-} from "../support/test-database/clock-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
 
-const DAILY: Cadence = "daily";
+import {
+  checkOff,
+  daysAgo,
+  fighting,
+  openThesis,
+  QUEST,
+  seedThesisHits,
+  TASK,
+  type Thesis,
+  thesis,
+} from "../support/test-database/quest-fight-test-kit.ts";
+
 const PHONE = { width: 390, height: 844 };
-const QUEST = "Thesis";
-const TASK = "Write 500 words";
 const MORNING_HOUR = 8;
-const HOUR = 3_600_000;
 const NEAR_SLAYING = 9;
-const HISTORY_DAYS = 12;
 const WOUND_DAYS = 16;
-
-interface Thesis {
-  readonly owner: User;
-  readonly member: User;
-  readonly quest: Quest;
-  readonly task: ListItem & { readonly taskNumber: number };
-  readonly today: LocalDate;
-  readonly timeZone: string;
-}
-
-function daysAgo({ today, timeZone }: Thesis, days: number, hour = 0): Date {
-  return new Date(
-    startOfDate(addDays(today, -days), timeZone).getTime() + hour * HOUR,
-  );
-}
-
-async function thesis(
-  owner: User,
-  member: User,
-  data: TestData,
-): Promise<Thesis> {
-  const now = await testDatabaseTime();
-  const timeZone = noonZone(now);
-  await saveTimeZone(owner.id, timeZone);
-  const quest = await data.quest(QUEST);
-  const path = (await readLists(owner.id, quest.id)).at(0);
-  const task = await data.task(quest, TASK);
-  if (path === undefined || task.taskNumber === null) {
-    throw new Error("Thesis needs a task in its Tasks list");
-  }
-  const setup = {
-    owner,
-    member,
-    quest,
-    task: { ...task, taskNumber: task.taskNumber },
-    today: localDate(now, timeZone),
-    timeZone,
-  };
-  await writeListContents(owner.id, quest.id, path.id, {
-    kind: "recurring",
-    id: task.id,
-    cadence: DAILY,
-  });
-  await addMember(owner, quest.id, member);
-  const began = daysAgo(setup, HISTORY_DAYS);
-  await getDb()
-    .update(listItems)
-    .set({ createdAt: began, recurringSince: began })
-    .where(eq(listItems.id, task.id));
-  await getDb()
-    .update(questMembers)
-    .set({ joinedAt: began })
-    .where(eq(questMembers.questId, quest.id));
-  return setup;
-}
-
-function openThesis(page: Page, user: User, { quest }: Thesis): Promise<void> {
-  return logIn(page, user, `/quests/${quest.id}`);
-}
 
 function meter(page: Page, monster: Monster): Locator {
   return page.getByRole(...named("meter", FIGHTS_COPY.meter(monster.name)));
-}
-
-function checkOff(page: Page): Locator {
-  const task = page
-    .getByRole("listitem")
-    .filter({ has: page.getByText(TASK, { exact: true }) });
-  return task.getByRole(...named("checkbox", LISTS_COPY.checkOff));
 }
 
 function health(page: Page): Locator {
@@ -124,13 +46,6 @@ function health(page: Page): Locator {
 
 async function openLog(page: Page): Promise<void> {
   await click(page.getByRole(...named("link", HEALTH_COPY.logLink)));
-}
-
-async function fighting(setup: Thesis, days = 0): Promise<void> {
-  await seedFight(setup.owner, CANDLE_MOTH.id, daysAgo(setup, days, 1), {
-    quest: setup.quest.id,
-    members: [setup.member],
-  });
 }
 
 async function nearDefeat(setup: Thesis, data: TestData): Promise<void> {
@@ -144,7 +59,7 @@ async function nearDefeat(setup: Thesis, data: TestData): Promise<void> {
         at: daysAgo(setup, WOUND_DAYS + 1 - index),
         quest: { id: quest.id, name: quest.name },
         tasks: [TASK],
-        cadence: DAILY,
+        cadence: "daily",
       })),
     },
   });
@@ -260,16 +175,7 @@ test.describe("use_case_quest_fight", () => {
   }) => {
     const setup = await thesis(account, otherAccount, testData);
     await fighting(setup, NEAR_SLAYING);
-    await checkOffAt(
-      account,
-      setup.quest,
-      { id: setup.task.id, number: setup.task.taskNumber },
-      ...Array.from({ length: NEAR_SLAYING }, (_, index) => ({
-        at: daysAgo(setup, NEAR_SLAYING - index, MORNING_HOUR),
-        timeZone: setup.timeZone,
-        cadence: DAILY,
-      })),
-    );
+    await seedThesisHits(setup, NEAR_SLAYING);
     await openThesis(page, otherAccount, setup);
     await click(checkOff(page));
     await questPanel.open(page);

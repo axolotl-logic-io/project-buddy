@@ -1,23 +1,10 @@
 // Issue #1386, one acceptance test per scenario, through the built site.
 import { expect, type Locator, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
-import { saveTimeZone, type User } from "@/accounts/users-store.ts";
-import { periodName } from "@/components/calendar-days.ts";
 import { getDb } from "@/db/client.ts";
 import { fightRecords } from "@/db/tables/fights.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import type { Monster } from "@/fights/monsters.ts";
-import type { ListItem } from "@/lists/list-item-store.ts";
-import { writeListContents } from "@/lists/list-item-store.ts";
-import { readLists } from "@/lists/list-store.ts";
-import type { Quest } from "@/quests/store.ts";
-import {
-  addDays,
-  type Cadence,
-  type LocalDate,
-  localDate,
-  startOfDate,
-} from "@/streaks/streaks.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
@@ -29,107 +16,25 @@ import { logIn } from "../support/playwright/log-in.ts";
 import { containing, named } from "../support/stable/named.ts";
 import { click } from "../support/stable/playwright.ts";
 import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
-import {
-  noonZone,
-  testDatabaseTime,
-} from "../support/test-database/clock-test-kit.ts";
-import {
-  type TestData,
-  testData,
-} from "../support/test-database/data-test-kit.ts";
+import { testData } from "../support/test-database/data-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
+import {
+  BANK,
+  daysAgo,
+  type Life,
+  life,
+  STRETCH,
+  seedHits,
+  stretchSquare,
+  taskIdentity,
+} from "../support/test-database/home-fight-test-kit.ts";
 
-const HOUR = 3_600_000;
-const WEEK = 7;
-const PAST_HIT_HOUR = 8;
 const FIRST_LOCK = 3;
 const OLDER_FIGHT_DAYS_AGO = 3;
 const NEAR_SLAYING = 6;
 const INK_IMP_HIT_POINTS = 7;
 const MISSES_TO_NINETY = 4;
 const MISSES_TO_ONE = 33;
-const RECURRING_CADENCE: Cadence = "daily";
-const STRETCH = "Stretch";
-const BANK = "Call the bank";
-
-interface Life {
-  readonly account: User;
-  readonly quest: Quest;
-  readonly stretch: ListItem;
-  readonly today: LocalDate;
-  readonly timeZone: string;
-}
-
-function daysAgo({ today, timeZone }: Life, days: number, hour = 0): Date {
-  return new Date(
-    startOfDate(addDays(today, -days), timeZone).getTime() + hour * HOUR,
-  );
-}
-
-async function life(
-  account: User,
-  data: TestData,
-  recurring = true,
-): Promise<Life> {
-  const now = await testDatabaseTime();
-  const timeZone = noonZone(now);
-  await saveTimeZone(account.id, timeZone);
-  const quest = await data.quest("Life");
-  const stretch = await data.task(quest, STRETCH);
-  await data.task(quest, BANK);
-  const tasks = (await readLists(account.id, quest.id)).at(0);
-  if (tasks === undefined) {
-    throw new Error("Life has no Tasks list");
-  }
-  if (recurring) {
-    await writeListContents(account.id, quest.id, tasks.id, {
-      kind: "recurring",
-      id: stretch.id,
-      cadence: "daily",
-    });
-  }
-  const setup = {
-    account,
-    quest,
-    stretch,
-    today: localDate(now, timeZone),
-    timeZone,
-  };
-  const added = daysAgo(setup, WEEK);
-  await getDb()
-    .update(listItems)
-    .set({ createdAt: added, recurringSince: added })
-    .where(eq(listItems.id, stretch.id));
-  return setup;
-}
-
-function taskIdentity(task: ListItem): {
-  readonly id: ListItem["id"];
-  readonly number: number;
-} {
-  if (task.taskNumber === null) {
-    throw new Error("The fixture has no task number");
-  }
-  return { id: task.id, number: task.taskNumber };
-}
-
-async function seedHits(
-  setup: Life,
-  hits: number,
-  includesToday = false,
-): Promise<void> {
-  const { account, quest, stretch, timeZone } = setup;
-  let firstDay = hits;
-  if (includesToday) {
-    firstDay -= 1;
-  }
-  const moments = Array.from({ length: hits }, (_, index) => ({
-    at: daysAgo(setup, firstDay - index, PAST_HIT_HOUR),
-    timeZone,
-    cadence: RECURRING_CADENCE,
-  }));
-  await checkOffAt(account, quest, taskIdentity(stretch), ...moments);
-}
 
 async function seedWounds(setup: Life, missed: number): Promise<void> {
   const { account, quest, timeZone } = setup;
@@ -172,11 +77,6 @@ function hitPoints(page: Page, monster: Monster): Locator {
 
 function chooseFight(page: Page): Locator {
   return page.getByRole(...named("button", FIGHTS_COPY.choose));
-}
-
-function stretchSquare(page: Page, setup: Life, days = 0): Locator {
-  const period = periodName("daily", addDays(setup.today, -days));
-  return page.getByRole(...named("button", HOME_COPY.square(STRETCH, period)));
 }
 
 async function openLog(page: Page): Promise<void> {
