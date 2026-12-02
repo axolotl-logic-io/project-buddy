@@ -104,7 +104,7 @@ async function simulate(
       [resolve("../../scripts/ops/deploy.ts")],
       {
         cwd: root,
-        env: { PATH: `${root}:/usr/bin:/bin` },
+        env: { PATH: `${root}:/usr/bin:/bin`, NODE_ENV: "test" },
         allowFailure: true,
       },
     );
