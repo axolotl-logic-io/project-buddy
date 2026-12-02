@@ -46,8 +46,18 @@ export const ACTIVITY_LOG_COPY = {
     }
     return `Added ${count} items to `;
   },
-  attacked: (monster: string): string => `${monster} hit you for `,
-  hit: (monster: string): string => `hit the ${monster}`,
+  attacked: (monster: string, questFight = false): string => {
+    if (questFight) {
+      return `The quest’s ${monster} hit you for `;
+    }
+    return `${monster} hit you for `;
+  },
+  hit: (monster: string, quest?: string): string => {
+    if (quest !== undefined) {
+      return `hit the ${monster} in ${quest}`;
+    }
+    return `hit the ${monster}`;
+  },
   fightStarted: "Started a fight with the ",
   slain: "Slew the ",
   defeated: " defeated you",

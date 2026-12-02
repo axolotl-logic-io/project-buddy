@@ -80,9 +80,21 @@ async function openQuestForAudit(
   page: Page,
   account: User,
   testData: TestData,
+  recurring = false,
 ): Promise<Quest> {
   const quest = await testData.quest("Garden");
-  await testData.task(quest, "Order seeds");
+  const task = await testData.task(quest, "Order seeds");
+  if (recurring) {
+    const tasks = (await readLists(account.id, quest.id)).at(0);
+    if (tasks === undefined) {
+      throw new Error("Garden has no Tasks list");
+    }
+    await writeListContents(account.id, quest.id, tasks.id, {
+      kind: "recurring",
+      cadence: "daily",
+      id: task.id,
+    });
+  }
   await testData.rite("Morning pages");
   await logIn(page, account, `/quests/${quest.id}`);
   await expect(
@@ -356,7 +368,7 @@ test.describe("use_case_accessible_pages", () => {
           page,
           testData,
         }) => {
-          const quest = await openQuestForAudit(page, account, testData);
+          const quest = await openQuestForAudit(page, account, testData, true);
           await click(page.getByRole(...named("button", QUEST_COPY.rename)));
           const rename = page.getByRole(
             ...named("dialog", QUEST_COPY.titleLabel),
@@ -381,6 +393,11 @@ test.describe("use_case_accessible_pages", () => {
             docked: viewport.width !== PHONE_WIDTH,
           });
           await audit(page, "Quest panel open");
+          await click(page.getByRole(...named("button", FIGHTS_COPY.choose)));
+          const roster = page.getByRole(...named("dialog", FIGHTS_COPY.choose));
+          await audit(page, "Quest fight roster", { destination: roster });
+          await click(roster.getByRole(...named("button", FIGHTS_COPY.close)));
+          await closed(page, roster);
           await questPanel.close(page);
 
           await click(

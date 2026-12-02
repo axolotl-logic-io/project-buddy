@@ -57,7 +57,7 @@ Everyone in a quest shares it; no one else sees it.
 
 - **Prerequisites:** `use_case_accept_pending_quest` or `use_case_join_quest_by_link`.
 - **Steps:** the owner, a member, a pending invitee, a removed member and another user each try to open the quest, read its performances and send messages, see its images, change its lists and active performance, including through direct addresses.
-- **Outcome:** the owner and members read and change all of it, and see each message with its author: "You" on their own and the author's name on everyone else's. A pending invitee, a removed member and another user see nothing, exactly as of a quest that doesn't exist, and change nothing. Membership never opens a member's own rites or other quests.
+- **Outcome:** the owner and members read and change all of it, and see each message with its author: "You" on their own and the author's name on everyone else's. A pending invitee, a removed member and another user see nothing, exactly as of a quest that doesn't exist, and change nothing. The owner and members fight the quest’s monster together, including members who join while a fight is in progress. Membership never opens a member's own rites or other quests.
 - **Next:**
   - `use_case_quest_member_powers`: manage the quest together.
 
@@ -78,6 +78,6 @@ Someone in a quest removes a member or an invitation, or a member leaves.
 - **Prerequisites:** `use_case_quest_member_access`.
 - **Steps:**
   - In Members, the user chooses Remove beside a member and confirms. They can withdraw an invitation with Withdraw, or choose Leave quest and confirm to leave.
-- **Outcome:** a removed member, or one who left, loses access to the quest at once; leaving opens Quests, where the status line names the quest they left and takes focus. On a phone or tablet the Remove and Leave questions open above the Members section and hold focus until answered. Their messages and other contributions stay, with them as author. A reply their message was still waiting for stops, and anyone left in the quest can ask for it again at once. A withdrawn invitation disappears from the invitee's Pending, and its link stops working. Anyone in the quest can invite them again.
+- **Outcome:** a removed member, or one who left, loses access to the quest and is out of its fight with no fight result. Leaving opens Quests, where the status line names the quest they left and takes focus. On a phone or tablet the Remove and Leave questions open above the Members section and hold focus until answered. Their messages and other contributions stay, with them as author. A reply their message was still waiting for stops, and anyone left in the quest can ask for it again at once. A withdrawn invitation disappears from the invitee's Pending, and its link stops working. Anyone in the quest can invite them again.
 - **Next:**
   - `use_case_invite_to_quest`: invite them again.

@@ -48,7 +48,7 @@ Each area's cases are in their own file:
 - [Tasks](tasks.md)
 - [Performances](performances.md): perform a rite on a list and send messages.
 - [Experience](experience.md): events, experience and circles.
-- [Fights](fights.md): start a Home fight, slay a monster, recover from defeat or flee.
+- [Fights](fights.md): start Home and quest fights, slay a monster, recover from defeat or flee.
 - [Health](health.md): health, its damage and healing, and the Activity Log.
 - [Profile](profile.md): distinct days signed in.
 - [Timer](timer.md): a repeating work and break timer, shared by its link.

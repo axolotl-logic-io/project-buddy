@@ -98,6 +98,7 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_open_missing_page",
     "use_case_open_quest",
     "use_case_perform_rite",
+    "use_case_quest_fight",
     "use_case_quest_lists",
     "use_case_quick_add",
     "use_case_return_signed_in",

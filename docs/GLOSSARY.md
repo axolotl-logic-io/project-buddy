@@ -10,7 +10,7 @@ A workspace for something the user wants to learn, make or do, or for their dail
 
 ### Quest panel
 
-The panel beside a quest's pages: a link to the quest's **Members**, the quest's status controls, and the Timer. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
+The panel beside a quest's pages: a link to the quest's **Members**, the **Fight card**, the quest's status controls, and the Timer. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
 
 ### Life
 
@@ -30,7 +30,7 @@ The account that started the quest. The owner can work in the quest and manage s
 
 ### Quest member
 
-An account that has accepted an invitation to the quest. Members share the quest's lists and performances with the owner. They can rename the quest, change its status, start or stop a performance, invite others and remove other members. A member's own rites and other quests keep their existing access rules. [Quest member access](../apps/web/use-cases/quest-members.md#use_case_quest_member_access)
+An account that has accepted an invitation to the quest. Members share the quest's lists and performances with the owner and fight its monster together. They can rename the quest, change its status, start or stop a performance, invite others and remove other members. A member's own rites and other quests keep their existing access rules. [Quest member access](../apps/web/use-cases/quest-members.md#use_case_quest_member_access)
 
 ### Private and shared quests
 
@@ -136,7 +136,7 @@ A run of consecutive periods of a recurring task's cadence (days, weeks or month
 
 ### Home
 
-The signed-in landing page at the site's root, above Quests, the Grimoire and the Timer in the breadcrumbs. It shows links to Quests, the Grimoire and the Timer, then the user's health and experience as two bars. The **Fight card** shows the [Home fight](#home-fight) or offers **Fight a monster**. The Today card shows damage and healing on two lines that open the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
+The signed-in landing page at the site's root, above Quests, the Grimoire and the Timer in the breadcrumbs. It shows links to Quests, the Grimoire and the Timer, then the user's health and experience as two bars. The **Fight card** shows the [Home fight](#home-fight) or offers **Fight a monster**, then lists the user's [quest fights](#quest-fight) with links to the quests. The Today card shows damage and healing on two lines that open the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
 
 ## Rites and performances
 
@@ -190,7 +190,7 @@ The user's level determined by experience. Progress starts at Circle 1, titled I
 
 ### Health
 
-A user's standing from 0 to 100. It starts full. Damage in a fight lowers it, and one-off check-offs heal it. Healing at full health is lost. Reaching 0 ends a fight in defeat. Each read replays health in order from what happened. Nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+A user's standing from 0 to 100. It starts full. Damage in a fight lowers it, and one-off check-offs heal it. Healing at full health is lost. Reaching 0 takes the user out of each fight they are in. A fight ends in defeat when everyone in it has been defeated. Each read replays health in order from what happened. Nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Damage
 
@@ -216,11 +216,15 @@ A creature from the site's fixed roster with a name, a line about it, an attack 
 
 ### Fight
 
-An encounter with one monster. Missed periods hurt the user and their recurring check-offs hurt the monster. A fight ends when the monster is slain, the user is defeated or the user flees.
+An encounter with one monster in a Home fight or a quest fight. Missed periods hurt the participants and their recurring check-offs hurt the monster. A fight ends when the monster is slain, everyone in the fight is defeated or someone in the fight flees.
 
 ### Home fight
 
 A fight that covers the recurring tasks of every Active quest open to the user. It starts when the user chooses a monster from Home's Fight card. Starting needs a recurring task in scope and health above 0. One Home fight can be in progress at a time. The latest fight's result can change as the user checks off or unchecks tasks. Starting the next Home fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+
+### Quest fight
+
+A fight that covers the recurring tasks of one quest. Anyone the Active quest is open to can start it from its Fight card when they have health above 0 and the quest has a recurring task. One quest fight can be in progress per quest. The owner and members fight together, including members who join during the fight. A member who leaves, is removed or is defeated is out of the fight. A quest fight and a Home fight can overlap, so a task in both can hit both monsters or cost damage from both. Starting the next quest fight preserves the earlier result. [Quest fight use case](../apps/web/use-cases/fights.md#use_case_quest_fight)
 
 ### Attack power
 
@@ -236,11 +240,11 @@ The loss of 1 of the monster's hit points when the user checks off a recurring t
 
 ### Slaying
 
-The event when a hit brings the monster to 0 hit points. The fight ends and the user earns experience equal to the monster's total hit points. [Slay a monster use case](../apps/web/use-cases/fights.md#use_case_slay_monster)
+The event when a hit brings the monster to 0 hit points. The fight ends and everyone still in it earns experience equal to the monster's total hit points. [Slay a monster use case](../apps/web/use-cases/fights.md#use_case_slay_monster)
 
 ### Defeated
 
-The result when damage brings the user to 0 health during a fight. The fight ends and the user must heal before starting another. [Defeat use case](../apps/web/use-cases/fights.md#use_case_defeated)
+The result when damage brings the user to 0 health during a fight. The user leaves the fight and must heal before starting another. [Defeat use case](../apps/web/use-cases/fights.md#use_case_defeated)
 
 ### Flee
 

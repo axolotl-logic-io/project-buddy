@@ -1,5 +1,14 @@
 const FIGHTS_COPY = {
   heading: "Home fight",
+  questHeading: "Quest fight",
+  homeScope: "Your Home fight",
+  questScope: "This quest’s fight",
+  questFights: "Quest fights",
+  questSummary: (monster: string, left: number, total: number): string =>
+    `${monster} · ${left} of ${total} hit points`,
+  defeated: (monster: string): string => `The ${monster} defeated you.`,
+  inactive: "Restore the quest to start a fight.",
+  questNoTasks: "Make a task recurring in this quest to start a fight.",
   choose: "Fight a monster",
   fight: "Fight",
   fightMonster: (monster: string): string => `Fight ${monster}`,
@@ -10,17 +19,17 @@ const FIGHTS_COPY = {
     `${left} of ${total} hit points`,
   meter: (monster: string): string => `${monster}’s hit points`,
   circle: (circle: number): string => `Circle ${circle}`,
-  scope: (count: number): string => {
+  scope: (scope: string, count: number): string => {
     if (count === 1) {
-      return "Your Home fight covers 1 recurring task.";
+      return `${scope} covers 1 recurring task.`;
     }
-    return `Your Home fight covers ${count} recurring tasks.`;
+    return `${scope} covers ${count} recurring tasks.`;
   },
-  scopePreview: (count: number): string => {
+  scopePreview: (scope: string, count: number): string => {
     if (count === 1) {
-      return "No monster yet. Your Home fight would cover 1 recurring task.";
+      return `No monster yet. ${scope} would cover 1 recurring task.`;
     }
-    return `No monster yet. Your Home fight would cover ${count} recurring tasks.`;
+    return `No monster yet. ${scope} would cover ${count} recurring tasks.`;
   },
   noTasks: "Make a task recurring in an Active quest to start a fight.",
   noHealth: "Heal by checking off one-off tasks to start a fight.",
