@@ -8,7 +8,7 @@
     @apply flex flex-col items-center gap-4 text-center sm:flex-row sm:gap-6 sm:text-start;
   }
 
-  .signed-in-days-card {
+  :is(.signed-in-days-card, .bestiary-card) {
     @apply flex min-w-0 flex-col gap-2 rounded-box border-2 border-line bg-field p-5;
   }
 
@@ -161,5 +161,25 @@
   .event-hint {
     @apply text-muted text-sm leading-snug;
     grid-area: hint;
+  }
+}
+
+@layer components {
+  .bestiary-card .bestiary-row {
+    @apply grid-cols-1 gap-x-4 gap-y-1.5 px-2.5 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)];
+  }
+
+  .bestiary-result {
+    @apply text-sm wrap-anywhere sm:text-end;
+  }
+
+  .bestiary-latest {
+    @apply text-muted;
+  }
+
+  .bestiary-card a {
+    @apply inline-grid max-w-full items-center;
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
   }
 }
