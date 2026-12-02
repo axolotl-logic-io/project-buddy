@@ -134,10 +134,12 @@ afterEach(async () => {
 });
 
 describe("use_case_follow_latest_messages", () => {
-  for (const size of [LAPTOP_VIEWPORT, PHONE_VIEWPORT]) {
-    test(`opens at the latest reply, follows a message and its reply, and keeps an earlier reading place at ${size.width}px`, {
+  test.for([LAPTOP_VIEWPORT, PHONE_VIEWPORT])(
+    "opens at the latest reply, follows a message and its reply, and keeps an earlier reading place at $width px",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async (size) => {
       await setViewport(size);
       const reply = Promise.withResolvers<string | undefined>();
       vi.mocked(sendMessageAction).mockReturnValueOnce(reply.promise);
@@ -198,8 +200,8 @@ describe("use_case_follow_latest_messages", () => {
       await nextRenderingUpdate();
 
       expect(bottomGap()).toBeLessThanOrEqual(1);
-    });
-  }
+    },
+  );
 
   test("content shrinking at the end keeps following later growth", {
     tags: ["discoverability"],
@@ -285,10 +287,13 @@ describe("use_case_follow_latest_messages", () => {
         },
     },
   ];
-  for (const { keyboard, prepare } of keyboards) {
-    test(`composer focus keeps the reading place through ${keyboard} keyboard resizing and growth`, {
+
+  test.for(keyboards)(
+    "composer focus keeps the reading place through $keyboard keyboard resizing and growth",
+    {
       tags: ["discoverability"],
-    }, async () => {
+    },
+    async ({ prepare }) => {
       await setViewport(PHONE_VIEWPORT);
       await nextRenderingUpdate();
       const openKeyboard = prepare();
@@ -325,8 +330,8 @@ describe("use_case_follow_latest_messages", () => {
       await nextRenderingUpdate();
 
       expect(bottomGap()).toBeLessThanOrEqual(1);
-    });
-  }
+    },
+  );
 
   test("upward input on a short performance doesn't stop later following", {
     tags: ["discoverability"],
@@ -367,10 +372,13 @@ describe("use_case_follow_latest_messages", () => {
       },
     },
   ];
-  for (const { navigation, navigate } of navigations) {
-    test(`${navigation} back to the end after composer focus resumes following`, {
+
+  test.for(navigations)(
+    "$navigation back to the end after composer focus resumes following",
+    {
       tags: ["navigation-context"],
-    }, async () => {
+    },
+    async ({ navigate }) => {
       await openPerformance();
 
       await expect.element(firstParagraph).toBeInTheDocument();
@@ -388,8 +396,8 @@ describe("use_case_follow_latest_messages", () => {
       await nextRenderingUpdate();
 
       expect(bottomGap()).toBeLessThanOrEqual(1);
-    });
-  }
+    },
+  );
 
   const gestures = [
     {
@@ -424,10 +432,13 @@ describe("use_case_follow_latest_messages", () => {
       },
     },
   ];
-  for (const { input, start } of gestures) {
-    test(`${input} pauses following before its scroll event and a queued viewport update`, {
+
+  test.for(gestures)(
+    "$input pauses following before its scroll event and a queued viewport update",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async ({ start }) => {
       const viewport = stubVisualViewport(window.innerHeight);
       await openPerformance();
 
@@ -458,8 +469,8 @@ describe("use_case_follow_latest_messages", () => {
       await nextRenderingUpdate();
 
       expect(window.scrollY).toBe(readingY);
-    });
-  }
+    },
+  );
 
   test("the browser's own PageUp survives growth and composer focus", {
     tags: ["discoverability"],

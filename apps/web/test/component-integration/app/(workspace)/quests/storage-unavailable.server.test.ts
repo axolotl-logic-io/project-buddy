@@ -5,7 +5,14 @@
 // @header/error.test.tsx for the empty header), and saves nothing. The
 // sign-in form's part is test/component-integration/app/login/storage-unavailable.server.test.ts's.
 
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "vitest";
 import QuestsPage from "@/app/(stream)/(site)/(workspace)/quests/(list)/page.tsx";
 import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { startQuestAction } from "@/app/(stream)/(site)/(workspace)/quests/actions.ts";
@@ -25,11 +32,13 @@ const UNREACHABLE = {
 
 const user = unstoredUser();
 
-// Failures are logged; the tests read what each call did instead.
-spyOnErrorLog();
-
 beforeAll(() => {
   stubStorageDown();
+});
+
+// Failures are logged; the tests read what each call did instead.
+beforeEach(() => {
+  spyOnErrorLog();
 });
 
 afterAll(() => {

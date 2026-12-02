@@ -459,10 +459,12 @@ describe("use_case_view_retirement", () => {
       .toBeVisible();
   });
 
-  for (const mode of ["light", "dark"]) {
-    test(`at 320 px in ${mode} mode, names wrap beside the reply count, actions wrap beneath and the notice wraps`, {
+  test.for(["light", "dark"] satisfies readonly ("light" | "dark")[])(
+    "at 320 px in %s mode, names wrap beside the reply count, actions wrap beneath and the notice wraps",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async (mode) => {
       applyTheme("parchment", mode);
       await setViewport(NARROWEST_VIEWPORT);
       const long = { ...PLAN, name: LONG_NAME };
@@ -490,8 +492,8 @@ describe("use_case_view_retirement", () => {
       const notice = boxOfNow(page.getByRole("status"));
 
       expect(notice.right).toBeLessThanOrEqual(NARROWEST_VIEWPORT.width);
-    });
-  }
+    },
+  );
 });
 
 describe("use_case_restore_retired_definition", () => {

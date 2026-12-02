@@ -1,4 +1,5 @@
-import { type LintExample, lintFixtures } from "./lint-fixtures.ts";
+import { expect, test } from "vitest";
+import { type LintExample, checkLintFixture } from "./lint-fixtures.ts";
 
 const MESSAGE =
   "Split this into separate tests, pass cases as test data, or use a named and tested helper.";
@@ -52,13 +53,22 @@ test.beforeEach(() => {
 });
 `;
 
-lintFixtures({
-  name: "conditional test lint rejects branching in test callbacks and permits it in helpers",
-  rules: ["no-conditional-in-test"],
-  samples: {
-    "test/failing.test.ts": FAILING.map(
-      (source): LintExample => [source, MESSAGE],
+test("conditional test lint rejects branching in test callbacks and permits it in helpers", async ({
+  signal,
+  task,
+}) => {
+  await expect(
+    checkLintFixture(
+      {
+        rules: ["no-conditional-in-test"],
+        samples: {
+          "test/failing.test.ts": FAILING.map(
+            (source): LintExample => [source, MESSAGE],
+          ),
+          "test/passing.test.ts": [[PASSING]],
+        },
+      },
+      { signal, task },
     ),
-    "test/passing.test.ts": [[PASSING]],
-  },
+  ).resolves.toStrictEqual([]);
 });

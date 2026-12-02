@@ -155,10 +155,12 @@ describe("use_case_read_formatted_reply", () => {
     await expect.element(entry.getByText(TYPED, { exact: true })).toBeVisible();
   });
 
-  for (const viewport of [LAPTOP_VIEWPORT, NARROWEST_VIEWPORT]) {
-    test(`at ${viewport.width} px, names come before messages, the reply follows with no head, and the composer's targets are usable`, {
+  test.for([LAPTOP_VIEWPORT, NARROWEST_VIEWPORT])(
+    "at $width px, names come before messages, the reply follows with no head, and the composer's targets are usable",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async (viewport) => {
       await setViewport(viewport);
       await openPerformance();
 
@@ -189,8 +191,8 @@ describe("use_case_read_formatted_reply", () => {
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         viewport.width,
       );
-    });
-  }
+    },
+  );
 
   test("an unsent draft stays in this browser for the viewer and performance until sent", {
     tags: ["product-outcome"],

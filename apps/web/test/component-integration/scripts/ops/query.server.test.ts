@@ -25,7 +25,7 @@ const QUERY = fileURLToPath(
 // The setting scripts/ops/query.ts reads its env file's directory from.
 const OPS_DIR_SETTING = "PROJECT_BUDDY_OPS_DIR";
 const database = scratchDatabase("ops_query");
-let opsDir = "";
+let opsDir: string | undefined;
 
 // One run of the command, as `mise run ops:query production "<sql>"`.
 interface Run {
@@ -35,6 +35,9 @@ interface Run {
 }
 
 async function runQuery(sql: string): Promise<Run> {
+  if (opsDir === undefined) {
+    throw new Error("The ops query fixture has no environment directory");
+  }
   const run = await subprocess.run(
     process.execPath,
     [QUERY, "production", sql],
@@ -75,7 +78,9 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await rm(opsDir, { recursive: true, force: true });
+  if (opsDir !== undefined) {
+    await rm(opsDir, { recursive: true, force: true });
+  }
   await dropDatabase(database);
 });
 

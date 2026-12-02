@@ -321,15 +321,17 @@ describe("a quest's Members tab", () => {
 });
 
 describe("member management inside a drawer", () => {
-  for (const viewport of [
+  test.for([
     NARROWEST_VIEWPORT,
     SMALL_PHONE_VIEWPORT,
     PHONE_VIEWPORT,
     TABLET_VIEWPORT,
-  ]) {
-    test(`at ${viewport.width} px, Remove asks above the drawer, keeps focus in its question, and Cancel and Remove work by touch and keyboard`, {
+  ])(
+    "at $width px, Remove asks above the drawer, keeps focus in its question, and Cancel and Remove work by touch and keyboard",
+    {
       tags: ["keyboard-focus"],
-    }, async () => {
+    },
+    async (viewport) => {
       remove.mockResolvedValue({
         kind: "saved",
         message: QUEST_MEMBERS_COPY.removed,
@@ -395,8 +397,8 @@ describe("member management inside a drawer", () => {
         questId: QUEST_ID,
         person: MEMBER.id,
       });
-    });
-  }
+    },
+  );
 
   test("at 390 px, Escape and Stay in quest cancel Leave without closing the drawer, and Leave quest leaves", {
     tags: ["keyboard-focus"],
@@ -484,14 +486,12 @@ const SEAL_WIDTH = 32;
 const ROW_INSET = 16;
 
 describe("Members rows", () => {
-  for (const viewport of [
-    SMALL_PHONE_VIEWPORT,
-    TABLET_VIEWPORT,
-    LAPTOP_VIEWPORT,
-  ]) {
-    test(`keep each name beside its seal, with the control at the row's end, at ${viewport.width} px`, {
+  test.for([SMALL_PHONE_VIEWPORT, TABLET_VIEWPORT, LAPTOP_VIEWPORT])(
+    "keep each name beside its seal, with the control at the row's end, at $width px",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async (viewport) => {
       await setViewport(viewport);
       applyTheme("parchment");
       await render(members());
@@ -515,8 +515,8 @@ describe("Members rows", () => {
       expect(row.right - removeBox.right).toBeGreaterThanOrEqual(0);
       expect(row.right - removeBox.right).toBeLessThanOrEqual(ROW_INSET);
       expect(removeBox.top).toBeLessThan(nameBox.bottom);
-    });
-  }
+    },
+  );
 });
 
 describe("invitations on Quests", () => {
@@ -606,42 +606,46 @@ describe("invitations on Quests", () => {
 });
 
 describe("members and invitations on phones", () => {
-  for (const viewport of [NARROWEST_VIEWPORT, PHONE_VIEWPORT]) {
-    for (const mode of THEME_MODES) {
-      test(`fit ${viewport.width} px in ${mode}`, {
-        tags: ["visual-pointer"],
-      }, async () => {
-        applyTheme("parchment", mode);
-        await setViewport(viewport);
-        const view = await render(members(MEMBER.id));
+  const cases = [NARROWEST_VIEWPORT, PHONE_VIEWPORT].flatMap((viewport) =>
+    THEME_MODES.map((mode) => ({ viewport, mode })),
+  );
 
-        await expect
-          .element(
-            page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)),
-          )
-          .toBeVisible();
-        expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
-        expect(smallTargets(await measureTargets())).toStrictEqual([]);
-
-        await view.rerender(invitations([QUEST_A, QUEST_B]));
-
-        await expect
-          .element(
-            page.getByRole(
-              ...named("button", PENDING_COPY.acceptLabel(QUEST_A.name)),
-            ),
-          )
-          .toBeVisible();
-        expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
-        expect(smallTargets(await measureTargets())).toStrictEqual([]);
-      });
-    }
-  }
-
-  for (const viewport of [NARROWEST_VIEWPORT, SMALL_PHONE_VIEWPORT]) {
-    test(`at ${viewport.width} px an invitation puts Accept and Decline beneath an unbroken name`, {
+  test.for(cases)(
+    "fit $viewport.width px in $mode",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async ({ viewport, mode }) => {
+      applyTheme("parchment", mode);
+      await setViewport(viewport);
+      const view = await render(members(MEMBER.id));
+
+      await expect
+        .element(page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)))
+        .toBeVisible();
+      expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
+      expect(smallTargets(await measureTargets())).toStrictEqual([]);
+
+      await view.rerender(invitations([QUEST_A, QUEST_B]));
+
+      await expect
+        .element(
+          page.getByRole(
+            ...named("button", PENDING_COPY.acceptLabel(QUEST_A.name)),
+          ),
+        )
+        .toBeVisible();
+      expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
+      expect(smallTargets(await measureTargets())).toStrictEqual([]);
+    },
+  );
+
+  test.for([NARROWEST_VIEWPORT, SMALL_PHONE_VIEWPORT])(
+    "at $width px an invitation puts Accept and Decline beneath an unbroken name",
+    {
+      tags: ["visual-pointer"],
+    },
+    async (viewport) => {
       await setViewport(viewport);
       await render(invitations([{ ...QUEST_A, name: WORD_BREAK_NAME }]));
       const title = page.getByText(WORD_BREAK_NAME).element();
@@ -676,8 +680,8 @@ describe("members and invitations on phones", () => {
 
         expect(tops.size, word).toBe(1);
       }
-    });
-  }
+    },
+  );
 
   test("at 768 px an invitation keeps Accept and Decline beside the name", {
     tags: ["visual-pointer"],

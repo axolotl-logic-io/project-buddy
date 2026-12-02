@@ -602,10 +602,12 @@ describe("use_case_choose_theme", () => {
     },
   );
 
-  for (const id of THEME_IDS) {
-    test(`the ${id} theme: its own fonts, and the site's name on one line, wide and on a phone`, {
+  test.for(THEME_IDS)(
+    "the %s theme: its own fonts, and the site's name on one line, wide and on a phone",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async (id) => {
       await openPanel();
       await closePanel();
 
@@ -622,6 +624,6 @@ describe("use_case_choose_theme", () => {
       await resize(PHONE_VIEWPORT);
 
       expect(lineCount(siteTitle.element()), "on a phone").toBe(1);
-    });
-  }
+    },
+  );
 });

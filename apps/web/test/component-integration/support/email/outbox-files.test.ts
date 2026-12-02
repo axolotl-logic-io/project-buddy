@@ -2,7 +2,7 @@
 // writes into it (src/email/outbox.ts).
 import { appendFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { test as baseTest, expect, type TestContext, vi } from "vitest";
 import { ENTRIES_LOG, writeWithheldToOutbox } from "@/email/outbox.ts";
 import {
   entriesTo,
@@ -18,15 +18,18 @@ const ADDRESS = "waiting@example.test";
 // its own error.
 const DEADLINE_MS = 2000;
 
-let directory = "";
-
-beforeEach(() => {
-  directory = scratchDirectory("outbox");
-});
-
-afterEach(async () => {
-  vi.useRealTimers();
-  await rm(directory, { recursive: true, force: true });
+const test = baseTest.extend<{ directory: string }>({
+  directory: async (
+    { onTestFinished }: TestContext,
+    use: (directory: string) => Promise<void>,
+  ): Promise<void> => {
+    const directory = scratchDirectory("outbox");
+    onTestFinished(async () => {
+      vi.useRealTimers();
+      await rm(directory, { recursive: true, force: true });
+    });
+    await use(directory);
+  },
 });
 
 // A wait for one entry to ADDRESS, and a promise that resolves once the wait
@@ -50,7 +53,9 @@ function oneEntryToAddress(): {
   };
 }
 
-test("a wait finds an entry the site writes after the wait has read the outbox", async () => {
+test("a wait finds an entry the site writes after the wait has read the outbox", async ({
+  directory,
+}) => {
   const { wait, firstRead } = oneEntryToAddress();
   const waiting = waitForOutbox(wait, directory);
   await firstRead;
@@ -62,7 +67,9 @@ test("a wait finds an entry the site writes after the wait has read the outbox",
   ]);
 });
 
-test("a wait finds an entry the site wrote before the wait began", async () => {
+test("a wait finds an entry the site wrote before the wait began", async ({
+  directory,
+}) => {
   await writeWithheldToOutbox(ADDRESS, directory);
 
   await expect(
@@ -70,7 +77,9 @@ test("a wait finds an entry the site wrote before the wait began", async () => {
   ).resolves.toMatchObject([{ kind: "withheld", to: ADDRESS }]);
 });
 
-test("a wait reads a half-written entry again once its writer finishes it", async () => {
+test("a wait reads a half-written entry again once its writer finishes it", async ({
+  directory,
+}) => {
   const entry = JSON.stringify({
     kind: "withheld",
     sequence: 1,
@@ -94,7 +103,9 @@ test("a wait reads a half-written entry again once its writer finishes it", asyn
   ]);
 });
 
-test("a wait fails at its deadline, naming what it waited for", async () => {
+test("a wait fails at its deadline, naming what it waited for", async ({
+  directory,
+}) => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const { wait, firstRead } = oneEntryToAddress();
   const waiting = waitForOutbox(wait, directory);

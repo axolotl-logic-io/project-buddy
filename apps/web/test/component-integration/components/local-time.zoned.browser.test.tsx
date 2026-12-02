@@ -88,6 +88,7 @@ interface ServerTime {
 // mismatch, and every console error.
 interface Hydration {
   readonly serverTime: ServerTime | undefined;
+  readonly reservedWidth: number;
   readonly recoverableErrors: unknown[];
   readonly consoleErrors: unknown[][];
 }
@@ -104,7 +105,6 @@ function readTime(): ServerTime | undefined {
   };
 }
 
-let reservedWidth = 0;
 let root: Root | undefined;
 let container: HTMLElement | undefined;
 
@@ -122,7 +122,7 @@ function serverRenderThenHydrate(tree: ReactNode): Hydration {
   document.body.append(container);
   const serverTime = readTime();
   const time = page.getByRole("time", { includeHidden: true }).query();
-  reservedWidth = 0;
+  let reservedWidth = 0;
   if (time !== null) {
     reservedWidth = boxOfNow(time).width;
   }
@@ -133,6 +133,7 @@ function serverRenderThenHydrate(tree: ReactNode): Hydration {
   });
   return {
     serverTime,
+    reservedWidth,
     recoverableErrors,
     consoleErrors,
   };
@@ -198,7 +199,9 @@ describe("use_case_view_retirement", () => {
 test("hydrating a time keeps about its reserved width, in the body face", {
   tags: ["visual-pointer"],
 }, async () => {
-  serverRenderThenHydrate(<LocalTime dateTime={INSTANT} detail="minute" />);
+  const { reservedWidth } = serverRenderThenHydrate(
+    <LocalTime dateTime={INSTANT} detail="minute" />,
+  );
 
   await expect.element(page.getByText(zoneTimes().minute)).toBeVisible();
 

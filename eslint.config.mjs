@@ -90,7 +90,6 @@ export default defineConfig(
   {
     files: [
       "apps/**/*.{test,bench}.{ts,tsx,mts}",
-      "apps/web/test/component-integration/scripts/db/migration-upgrade.spec.ts",
       "apps/web/vitest.*setup.{ts,mts}",
     ],
     extends: [vitest.configs.all],
@@ -345,17 +344,13 @@ export default defineConfig(
       "playwright/require-tags": "off",
       "playwright/require-top-level-describe": "off",
 
-      "vitest/consistent-test-filename": "off",
       "vitest/max-expects": "off",
       "vitest/no-hooks": "off",
       "vitest/prefer-describe-function-title": "off",
-      "vitest/prefer-each": "off",
       "vitest/prefer-expect-assertions": "off",
       "vitest/prefer-importing-vitest-globals": "off",
       "vitest/prefer-lowercase-title": "off",
-      "vitest/require-hook": "off",
       "vitest/require-top-level-describe": "off",
-      "vitest/unbound-method": "off",
     },
   },
 );

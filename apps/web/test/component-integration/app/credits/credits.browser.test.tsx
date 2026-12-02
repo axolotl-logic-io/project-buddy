@@ -75,10 +75,12 @@ beforeEach(() => {
 });
 
 describe("use_case_see_icon_credit", () => {
-  for (const { name, setSession, content } of PAGES) {
-    test(`the site panel on ${name} links to Credits, and following it closes the panel`, {
+  test.for(PAGES)(
+    "the site panel on $name links to Credits, and following it closes the panel",
+    {
       tags: ["navigation-context"],
-    }, async () => {
+    },
+    async ({ setSession, content }) => {
       setSession();
       await render(await inSiteFrame(await content()));
 
@@ -101,8 +103,8 @@ describe("use_case_see_icon_credit", () => {
       } finally {
         globalThis.removeEventListener("click", stayOnThisPage);
       }
-    });
-  }
+    },
+  );
 
   test("Credits preserves attribution for icons and sounds for a signed-out visitor", {
     tags: ["discoverability"],

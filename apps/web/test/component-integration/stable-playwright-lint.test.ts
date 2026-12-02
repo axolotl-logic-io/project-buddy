@@ -1,4 +1,5 @@
-import { type LintExample, lintFixtures } from "./lint/lint-fixtures.ts";
+import { expect, test } from "vitest";
+import { type LintExample, checkLintFixture } from "./lint/lint-fixtures.ts";
 
 function waitFor(method: string, argument = ""): string {
   return `page.${method}(${argument});`;
@@ -175,7 +176,7 @@ const ACTIONS: readonly LintExample[] = [
   ["await expect(control).toBeVisible();"],
 ];
 
-lintFixtures(
+test.for([
   {
     name: "stable Playwright verbs redirect raw page and locator actions",
     rules: ["stable-playwright"],
@@ -190,7 +191,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "stable browser verbs redirect raw reads and tab navigation",
     rules: ["stable-browser"],
@@ -199,7 +199,6 @@ lintFixtures(
         VITEST_EXAMPLES,
     },
   },
-
   {
     name: "locator lint requires unique and accessible locators",
     rules: ["unique-test-locators", "role-test-locators"],
@@ -213,7 +212,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "part kits import the stable verbs",
     rules: ["stable-parts"],
@@ -222,7 +220,6 @@ lintFixtures(
       "test/support/parts/sample/playwright.ts": partExamples("playwright"),
     },
   },
-
   {
     name: "Playwright reads use web-first assertions",
     rules: ["playwright-web-first"],
@@ -238,7 +235,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "Playwright browser callbacks receive values as arguments",
     rules: ["playwright-browser-references", "stable-playwright"],
@@ -261,7 +257,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "Playwright uses the shared deadlines and available CPUs",
     rules: ["playwright-worker-count", "playwright-system-budget"],
@@ -284,7 +279,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "system and stable verbs tests use the shared deadlines",
     rules: ["playwright-test-deadline", "system-test-deadline"],
@@ -321,7 +315,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "Zotero list tests wait for the sync reply through the part kit",
     rules: ["zotero-sync"],
@@ -346,4 +339,8 @@ lintFixtures(
       ],
     },
   },
-);
+])("$name", async (fixture, { signal, task }) => {
+  await expect(
+    checkLintFixture(fixture, { signal, task }),
+  ).resolves.toStrictEqual([]);
+});

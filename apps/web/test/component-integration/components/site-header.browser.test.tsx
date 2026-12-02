@@ -167,68 +167,68 @@ afterEach(async () => {
 });
 
 describe("use_case_use_on_phone", () => {
-  for (const screen of SCREENS) {
-    describe(`the signed-in header on ${screen.name}`, () => {
-      for (const theme of THEME_IDS) {
-        test(`in ${theme}`, { tags: ["discoverability"] }, async () => {
-          applyTheme(theme);
-          await setViewport(screen.viewport);
-          await renderSignedIn();
+  describe.each(SCREENS)("the signed-in header on $name", (screen) => {
+    test.for(THEME_IDS)(
+      "in %s",
+      { tags: ["discoverability"] },
+      async (theme) => {
+        applyTheme(theme);
+        await setViewport(screen.viewport);
+        await renderSignedIn();
 
-          await expect.element(panelButton()).toBeVisible();
-          await expect
-            .element(page.getByRole(...named("link", QUICK_ADD_COPY.panelItem)))
-            .not.toBeInTheDocument();
+        await expect.element(panelButton()).toBeVisible();
+        await expect
+          .element(page.getByRole(...named("link", QUICK_ADD_COPY.panelItem)))
+          .not.toBeInTheDocument();
 
-          await settled();
-          const buttonBox = boxOfNow(panelButton());
-          const headerBox = boxOfNow(page.getByRole("banner"));
+        await settled();
+        const buttonBox = boxOfNow(panelButton());
+        const headerBox = boxOfNow(page.getByRole("banner"));
 
-          expect(buttonBox.height).toBeGreaterThanOrEqual(BUTTON_HEIGHT_PX);
-          expect(
-            buttonBox.top,
-            "the panel's button is inside the header",
-          ).toBeGreaterThanOrEqual(headerBox.top);
-          expect(buttonBox.bottom).toBeLessThanOrEqual(headerBox.bottom);
-          expect(
-            buttonBox.right,
-            "the panel's button is on the left, where the panel opens",
-          ).toBeLessThan(screen.viewport.width / 2);
-          expect(
-            document.documentElement.scrollWidth,
-            "no sideways scroll",
-          ).toBeLessThanOrEqual(screen.viewport.width);
+        expect(buttonBox.height).toBeGreaterThanOrEqual(BUTTON_HEIGHT_PX);
+        expect(
+          buttonBox.top,
+          "the panel's button is inside the header",
+        ).toBeGreaterThanOrEqual(headerBox.top);
+        expect(buttonBox.bottom).toBeLessThanOrEqual(headerBox.bottom);
+        expect(
+          buttonBox.right,
+          "the panel's button is on the left, where the panel opens",
+        ).toBeLessThan(screen.viewport.width / 2);
+        expect(
+          document.documentElement.scrollWidth,
+          "no sideways scroll",
+        ).toBeLessThanOrEqual(screen.viewport.width);
 
-          await openPanel();
-          const panel = boxOfNow(sitePanel());
+        await openPanel();
+        const panel = boxOfNow(sitePanel());
 
-          expect(panel.left, "the panel is on the left").toBe(0);
+        expect(panel.left, "the panel is on the left").toBe(0);
 
-          const closeBox = boxOfNow(closeButton());
+        const closeBox = boxOfNow(closeButton());
 
-          expect(
-            [closeBox.left, closeBox.top],
-            "the panel's close button lines up with its expand button",
-          ).toStrictEqual([buttonBox.left, buttonBox.top]);
-          expect(
-            panel.top,
-            "the panel opens from the breadcrumb row",
-          ).toBeLessThanOrEqual(buttonBox.top);
-          expect(panel.right, "the panel ends on the screen").toBeLessThan(
-            screen.viewport.width,
-          );
+        expect(
+          [closeBox.left, closeBox.top],
+          "the panel's close button lines up with its expand button",
+        ).toStrictEqual([buttonBox.left, buttonBox.top]);
+        expect(
+          panel.top,
+          "the panel opens from the breadcrumb row",
+        ).toBeLessThanOrEqual(buttonBox.top);
+        expect(panel.right, "the panel ends on the screen").toBeLessThan(
+          screen.viewport.width,
+        );
 
-          const links = page.getByRole("dialog").getByRole("link").all();
+        const links = page.getByRole("dialog").getByRole("link").all();
 
-          expect(links).toHaveLength(PLACES.length + YOU.length + 1);
-          expect(
-            links.filter((link) => heightOf(link) < BUTTON_HEIGHT_PX),
-            `every link at least ${BUTTON_HEIGHT_PX} px tall`,
-          ).toStrictEqual([]);
-        });
-      }
-    });
-  }
+        expect(links).toHaveLength(PLACES.length + YOU.length + 1);
+        expect(
+          links.filter((link) => heightOf(link) < BUTTON_HEIGHT_PX),
+          `every link at least ${BUTTON_HEIGHT_PX} px tall`,
+        ).toStrictEqual([]);
+      },
+    );
+  });
 });
 
 test.each(SCREENS)(
@@ -312,10 +312,12 @@ describe("the site panel", () => {
     expect(panelButton().element()).toHaveFocus();
   });
 
-  for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
-    test(`its close button closes it and returns focus to its button at ${viewport.width} px`, {
+  test.for([PHONE_VIEWPORT, LAPTOP_VIEWPORT])(
+    "its close button closes it and returns focus to its button at $width px",
+    {
       tags: ["keyboard-focus"],
-    }, async () => {
+    },
+    async (viewport) => {
       await setViewport(viewport);
       await renderSignedIn();
       await openPanel();
@@ -324,13 +326,15 @@ describe("the site panel", () => {
       await expect.poll(() => sitePanel().query()).toBeNull();
       await expect.element(panelButton()).toHaveFocus();
       expect(panelButton().element()).toHaveAttribute("aria-expanded", "false");
-    });
-  }
+    },
+  );
 
-  for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
-    test(`following its link to the current page closes it at ${viewport.width} px`, {
+  test.for([PHONE_VIEWPORT, LAPTOP_VIEWPORT])(
+    "following its link to the current page closes it at $width px",
+    {
       tags: ["navigation-context"],
-    }, async () => {
+    },
+    async (viewport) => {
       await setViewport(viewport);
       usePathname.mockReturnValue("/quests");
       await renderSignedIn();
@@ -348,11 +352,15 @@ describe("the site panel", () => {
       await expect
         .element(panelButton())
         .toHaveAttribute("aria-expanded", "false");
-    });
+    },
+  );
 
-    test(`navigation closes it at ${viewport.width} px`, {
+  test.for([PHONE_VIEWPORT, LAPTOP_VIEWPORT])(
+    "navigation closes it at $width px",
+    {
       tags: ["navigation-context"],
-    }, async () => {
+    },
+    async (viewport) => {
       await setViewport(viewport);
       usePathname.mockReturnValue("/grimoire");
       const screen = await render(signedInFrame());
@@ -390,8 +398,8 @@ describe("the site panel", () => {
       await expect
         .element(panelButton())
         .toHaveAttribute("aria-expanded", "false");
-    });
-  }
+    },
+  );
 
   test("on a wide screen, the breadcrumbs keep the room of a panel closed by its link until that page shows", {
     tags: ["navigation-context"],
@@ -437,10 +445,12 @@ describe("the site panel", () => {
     await expect.poll(trailStart).not.toBe(docked);
   });
 
-  for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
-    test(`following its link to another page closes it at once at ${viewport.width} px`, {
+  test.for([PHONE_VIEWPORT, LAPTOP_VIEWPORT])(
+    "following its link to another page closes it at once at $width px",
+    {
       tags: ["navigation-context"],
-    }, async () => {
+    },
+    async (viewport) => {
       await setViewport(viewport);
       usePathname.mockReturnValue("/grimoire");
       await renderSignedIn();
@@ -457,11 +467,15 @@ describe("the site panel", () => {
       await expect
         .element(panelButton())
         .toHaveAttribute("aria-expanded", "false");
-    });
+    },
+  );
 
-    test(`a click beside it closes it at ${viewport.width} px`, {
+  test.for([PHONE_VIEWPORT, LAPTOP_VIEWPORT])(
+    "a click beside it closes it at $width px",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async (viewport) => {
       await setViewport(viewport);
       await renderSignedIn();
       await openPanel();
@@ -475,8 +489,8 @@ describe("the site panel", () => {
       await expect
         .element(panelButton())
         .toHaveAttribute("aria-expanded", "false");
-    });
-  }
+    },
+  );
 
   test("leaves the page beside its drawer undimmed", {
     tags: ["visual-pointer"],
@@ -734,10 +748,12 @@ describe("the trail band", () => {
     window.scrollTo(0, 0);
   });
 
-  for (const mode of ["light", "dark"]) {
-    test(`long names shorten the parents, keep the heading's words and fit 320 px in ${mode}`, {
+  test.for(["light", "dark"] satisfies readonly ("light" | "dark")[])(
+    "long names shorten the parents, keep the heading's words and fit 320 px in %s",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async (mode) => {
       applyTheme("parchment", mode);
       await setViewport(NARROWEST_VIEWPORT);
       const screen = await render(
@@ -819,8 +835,8 @@ describe("the trail band", () => {
 
       await expect.element(trailNavigation()).not.toBeInTheDocument();
       await expect.element(pageHeading()).not.toBeInTheDocument();
-    });
-  }
+    },
+  );
 
   test("keeps the Quests link in deeper trails wider than a phone", {
     tags: ["discoverability"],

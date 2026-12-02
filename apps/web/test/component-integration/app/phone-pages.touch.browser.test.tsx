@@ -255,58 +255,70 @@ describe("use_case_use_on_phone", () => {
     { viewport: NARROWEST_VIEWPORT, wrappedTabs: true },
     { viewport: PHONE_VIEWPORT, wrappedTabs: false },
   ];
-  for (const { viewport, wrappedTabs } of widths) {
-    describe(`at ${viewport.width} px`, () => {
-      for (const theme of THEME_IDS) {
-        for (const phonePage of PHONE_PAGES) {
+
+  describe.each(widths)(
+    "at $viewport.width px",
+    ({ viewport, wrappedTabs }) => {
+      const phonePages = THEME_IDS.flatMap((theme) =>
+        PHONE_PAGES.map((phonePage) => {
           let expectedWrappedRows: readonly string[] = [];
           if (wrappedTabs) {
             expectedWrappedRows = phonePage.wrappedTabRowsAt320 ?? [];
           }
+          return {
+            theme,
+            phonePage,
+            name: phonePage.name,
+            expectedWrappedRows,
+          };
+        }),
+      );
 
-          test(`${phonePage.name} in ${theme}`, {
-            tags: ["visual-pointer"],
-          }, async () => {
-            const {
-              scrollWidth,
-              wideDialogs,
-              targets,
-              wrappedTabRows,
-              pageHeadings,
-            } = await measureOnPhone(phonePage, viewport, theme);
+      test.for(phonePages)(
+        "$name in $theme",
+        {
+          tags: ["visual-pointer"],
+        },
+        async ({ phonePage, expectedWrappedRows, theme }) => {
+          const {
+            scrollWidth,
+            wideDialogs,
+            targets,
+            wrappedTabRows,
+            pageHeadings,
+          } = await measureOnPhone(phonePage, viewport, theme);
 
-            // Compared with the width set, as a phone zooms out to fit
-            // content wider than its screen.
-            expect(scrollWidth, "no sideways scroll").toBeLessThanOrEqual(
-              viewport.width,
-            );
-            expect(wideDialogs, "no sideways scroll in a dialog").toStrictEqual(
-              [],
-            );
-            expect(
-              wrappedTabRows,
-              "tabs follow the approved row layout",
-            ).toStrictEqual(expectedWrappedRows);
-            expect(pageHeadings, "one page heading").toBe(1);
-            expect(
-              smallTargets(targets),
-              `every control at least ${MINIMUM_TARGET_PX}×${MINIMUM_TARGET_PX} px`,
-            ).toStrictEqual([]);
-            expect(
-              targets.map(({ control }) => control),
-              "the controls laid out only on screen were measured",
-            ).toStrictEqual(
-              expect.arrayContaining(
-                (phonePage.laidOutWhenShown ?? []).map(
-                  (name) => `button "${name}"`,
-                ),
+          // Compared with the width set, as a phone zooms out to fit
+          // content wider than its screen.
+          expect(scrollWidth, "no sideways scroll").toBeLessThanOrEqual(
+            viewport.width,
+          );
+          expect(wideDialogs, "no sideways scroll in a dialog").toStrictEqual(
+            [],
+          );
+          expect(
+            wrappedTabRows,
+            "tabs follow the approved row layout",
+          ).toStrictEqual(expectedWrappedRows);
+          expect(pageHeadings, "one page heading").toBe(1);
+          expect(
+            smallTargets(targets),
+            `every control at least ${MINIMUM_TARGET_PX}×${MINIMUM_TARGET_PX} px`,
+          ).toStrictEqual([]);
+          expect(
+            targets.map(({ control }) => control),
+            "the controls laid out only on screen were measured",
+          ).toStrictEqual(
+            expect.arrayContaining(
+              (phonePage.laidOutWhenShown ?? []).map(
+                (name) => `button "${name}"`,
               ),
-            );
-          });
-        }
-      }
-    });
-  }
+            ),
+          );
+        },
+      );
+    },
+  );
 });
 
 vi.mock(

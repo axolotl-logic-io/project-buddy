@@ -95,10 +95,13 @@ describe("use_case_send_message", () => {
         saving.reject(new Error("The reply could not be saved")),
     },
   ];
-  for (const { ending, complete } of endings) {
-    test(`while the reply saves, words beside Send say so, with no picture and nothing moving, until it ${ending}`, {
+
+  test.for(endings)(
+    "while the reply saves, words beside Send say so, with no picture and nothing moving, until it $ending",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async ({ complete }) => {
       await render(view([]));
       const saving = await sendAndWait(ASKED);
       const [rule = ""] = PERFORMANCE.rite.replies;
@@ -123,8 +126,8 @@ describe("use_case_send_message", () => {
       await expect.element(working).not.toBeInTheDocument();
       expect(boxOfNow(shown).top).toBe(top);
       expect(boxOfNow(composer).top - top).toBe(below);
-    });
-  }
+    },
+  );
 
   test("the saved reply takes the place of the one shown, and nothing moves", {
     tags: ["visual-pointer"],

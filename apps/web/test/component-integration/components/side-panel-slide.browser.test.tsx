@@ -187,10 +187,12 @@ describe("use_case_use_on_phone: side panels slide", () => {
     await setViewport(LAPTOP_VIEWPORT);
   });
 
-  for (const viewport of [LAPTOP_VIEWPORT, PHONE_VIEWPORT]) {
-    test(`the site panel slides in when the user opens it and out when they close it at ${viewport.width} px`, {
+  test.for([LAPTOP_VIEWPORT, PHONE_VIEWPORT])(
+    "the site panel slides in when the user opens it and out when they close it at $width px",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async (viewport) => {
       await setViewport(viewport);
       await render(siteFrame());
       const dialog = sitePanelFrame();
@@ -232,8 +234,8 @@ describe("use_case_use_on_phone: side panels slide", () => {
         document.documentElement.scrollWidth,
         "the page doesn't scroll sideways to it",
       ).toBeLessThanOrEqual(viewport.width);
-    });
-  }
+    },
+  );
 
   test("the quest panel docked as the page loads shows at once, and slides out and back when the user closes and opens it", {
     tags: ["visual-pointer"],
@@ -308,10 +310,12 @@ describe("use_case_use_on_phone: side panels with reduced motion", () => {
     await reduceMotion();
   });
 
-  for (const viewport of [LAPTOP_VIEWPORT, PHONE_VIEWPORT]) {
-    test(`the site panel opens and closes at once at ${viewport.width} px`, {
+  test.for([LAPTOP_VIEWPORT, PHONE_VIEWPORT])(
+    "the site panel opens and closes at once at $width px",
+    {
       tags: ["visual-pointer"],
-    }, async () => {
+    },
+    async (viewport) => {
       await setViewport(viewport);
       await render(siteFrame());
       const recorded = recordSlides();
@@ -327,6 +331,6 @@ describe("use_case_use_on_phone: side panels with reduced motion", () => {
       recorded.stop();
 
       expect(recorded.slides).toStrictEqual([]);
-    });
-  }
+    },
+  );
 });

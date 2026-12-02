@@ -389,44 +389,48 @@ describe("use_case_find_quest", () => {
 });
 
 describe("Quests on phones", () => {
-  for (const viewport of [NARROWEST_VIEWPORT, PHONE_VIEWPORT]) {
-    for (const mode of THEME_MODES) {
-      test(`the statuses, filters and a long shared quest fit ${viewport.width} px in ${mode}`, {
-        tags: ["visual-pointer"],
-      }, async () => {
-        applyTheme("parchment", mode);
-        await setViewport(viewport);
-        const name = "One layer up: interface, associativity explorer";
-        await render(
-          finder([
-            row(
-              { name, sharing: { kind: "joined", owner: "Rowan" } },
-              { runningRite: "Brainstorm" },
-            ),
-          ]),
-        );
+  const cases = [NARROWEST_VIEWPORT, PHONE_VIEWPORT].flatMap((viewport) =>
+    THEME_MODES.map((mode) => ({ viewport, mode })),
+  );
 
-        await expect
-          .element(page.getByRole(...named("link", name)))
-          .toBeVisible();
+  test.for(cases)(
+    "the statuses, filters and a long shared quest fit $viewport.width px in $mode",
+    {
+      tags: ["visual-pointer"],
+    },
+    async ({ viewport, mode }) => {
+      applyTheme("parchment", mode);
+      await setViewport(viewport);
+      const name = "One layer up: interface, associativity explorer";
+      await render(
+        finder([
+          row(
+            { name, sharing: { kind: "joined", owner: "Rowan" } },
+            { runningRite: "Brainstorm" },
+          ),
+        ]),
+      );
 
-        const active = statusTab("active", 1);
-        const completed = statusTab("completed", 0);
-        await settled();
-        for (const tab of page.getByRole("tab").elements()) {
-          const box = boxOfNow(tab);
+      await expect
+        .element(page.getByRole(...named("link", name)))
+        .toBeVisible();
 
-          expect(box.left).toBeGreaterThanOrEqual(0);
-          expect(box.right).toBeLessThanOrEqual(viewport.width);
-          expect(box.height).toBeGreaterThanOrEqual(TAB_TARGET_PX);
-        }
+      const active = statusTab("active", 1);
+      const completed = statusTab("completed", 0);
+      await settled();
+      for (const tab of page.getByRole("tab").elements()) {
+        const box = boxOfNow(tab);
 
-        expect(getComputedStyle(active.element()).backgroundColor).not.toBe(
-          getComputedStyle(completed.element()).backgroundColor,
-        );
-        expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
-        expect(smallTargets(await measureTargets())).toStrictEqual([]);
-      });
-    }
-  }
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(viewport.width);
+        expect(box.height).toBeGreaterThanOrEqual(TAB_TARGET_PX);
+      }
+
+      expect(getComputedStyle(active.element()).backgroundColor).not.toBe(
+        getComputedStyle(completed.element()).backgroundColor,
+      );
+      expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
+      expect(smallTargets(await measureTargets())).toStrictEqual([]);
+    },
+  );
 });

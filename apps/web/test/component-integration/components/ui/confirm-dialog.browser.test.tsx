@@ -46,8 +46,9 @@ async function openDialog(shown: JSX.Element): Promise<Element> {
   return await confirm.findElement();
 }
 
-for (const mode of ["light", "dark"]) {
-  describe(`a confirm dialog in ${mode} mode`, () => {
+describe.each(["light", "dark"] satisfies readonly ("light" | "dark")[])(
+  "a confirm dialog in %s mode",
+  (mode) => {
     beforeEach(() => {
       applyTheme("parchment", mode);
     });
@@ -69,5 +70,5 @@ for (const mode of ["light", "dark"]) {
         text: tokenColor("on-danger"),
       });
     });
-  });
-}
+  },
+);

@@ -4,7 +4,15 @@
 // shows (link-request-form.test.tsx). The pages' part is
 // test/component-integration/app/(workspace)/quests/storage-unavailable.server.test.ts's.
 
-import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
 import { requestSignInLinkAction } from "@/app/(stream)/(site)/login/actions.ts";
 import { userMessage } from "@/errors/app-error.ts";
 import { spyOnErrorLog } from "../../errors/error-log-spy.ts";
@@ -28,11 +36,13 @@ vi.mock(import("next/headers"), async (importOriginal) => {
   };
 });
 
-// Failures are logged; the test reads what the action answered instead.
-spyOnErrorLog();
-
 beforeAll(() => {
   stubStorageDown();
+});
+
+// Failures are logged; the test reads what the action answered instead.
+beforeEach(() => {
+  spyOnErrorLog();
 });
 
 afterAll(() => {

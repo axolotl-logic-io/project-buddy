@@ -236,8 +236,9 @@ describe("use_case_recurring_tasks", () => {
     await expect(checkedOffAt(KIRITIMATI_MIDNIGHT)).resolves.toBe(false);
   });
 
-  for (const cadence of ["weekly", "monthly"] as const) {
-    test(`a ${cadence} task stays checked off until its period ends`, async () => {
+  test.for(["weekly", "monthly"] as const)(
+    "a %s task stays checked off until its period ends",
+    async (cadence) => {
       const { owner, quest, tasks } = await morning(cadence);
       // The Monday or the 1st this period started on.
       const start = periodOf(localDate(NOW, "UTC"), cadence);
@@ -257,8 +258,8 @@ describe("use_case_recurring_tasks", () => {
 
       await expect(checkedOn(start)).resolves.toBe(true);
       await expect(checkedOn(addDays(start, -1))).resolves.toBe(false);
-    });
-  }
+    },
+  );
 
   test("changing a task's cadence keeps it and its check-off", async () => {
     const { owner, quest, tasks, stretch } = await morning();

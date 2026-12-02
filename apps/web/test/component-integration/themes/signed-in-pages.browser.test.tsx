@@ -135,25 +135,23 @@ beforeEach(async () => {
 
 // One set of tests per theme, under the use case's slug.
 describe("use_case_choose_theme", () => {
-  for (const id of THEME_IDS) {
-    describe(`the ${id} theme, signed in`, () => {
-      beforeEach(() => {
-        applyTheme(id);
-      });
-
-      test("a long quest title keeps the quest panel on the breadcrumb row at 1280 px", {
-        tags: ["visual-pointer"],
-      }, async () => {
-        await expect(sectionsAlongsideLongName()).resolves.toBe(true);
-      });
-
-      test("a heading in a reply stays smaller than the page's heading", {
-        tags: ["product-outcome"],
-      }, async () => {
-        const sizes = await headingSizes();
-
-        expect(sizes.reply).toBeLessThan(sizes.page);
-      });
+  describe.each(THEME_IDS)("the %s theme, signed in", (id) => {
+    beforeEach(() => {
+      applyTheme(id);
     });
-  }
+
+    test("a long quest title keeps the quest panel on the breadcrumb row at 1280 px", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await expect(sectionsAlongsideLongName()).resolves.toBe(true);
+    });
+
+    test("a heading in a reply stays smaller than the page's heading", {
+      tags: ["product-outcome"],
+    }, async () => {
+      const sizes = await headingSizes();
+
+      expect(sizes.reply).toBeLessThan(sizes.page);
+    });
+  });
 });

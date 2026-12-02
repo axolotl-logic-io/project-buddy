@@ -2,7 +2,14 @@
 // report is answered as unrecorded, an outcome the page expects, so the
 // browser logs no failed request and the next event reports again.
 
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "vitest";
 import { spyOnErrorLog } from "../errors/error-log-spy.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 import {
@@ -12,11 +19,13 @@ import {
 } from "../test-database/storage-down-test-kit.ts";
 import { report, UNRECORDED } from "./visit-report-test-kit.ts";
 
-// Failures are logged; the test reads what the route answered instead.
-spyOnErrorLog();
-
 beforeAll(() => {
   stubStorageDown();
+});
+
+// Failures are logged; the test reads what the route answered instead.
+beforeEach(() => {
+  spyOnErrorLog();
 });
 
 afterAll(() => {
