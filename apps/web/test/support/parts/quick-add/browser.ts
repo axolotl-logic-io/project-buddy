@@ -1,39 +1,31 @@
 import { type Locator, page } from "vitest/browser";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { click, shown } from "../../stable/browser.ts";
+import { named } from "../../stable/named.ts";
 import { openPanel, sitePanel } from "../site-panel/browser.ts";
 
 function trigger(): Locator {
-  return sitePanel().getByRole("button", {
-    name: QUICK_ADD_COPY.panelItem,
-    exact: true,
-  });
+  return sitePanel().getByRole(...named("button", QUICK_ADD_COPY.panelItem));
 }
 
 function dialog(): Locator {
-  return page.getByRole("dialog", {
-    name: QUICK_ADD_COPY.heading,
-    exact: true,
-  });
+  return page.getByRole(...named("dialog", QUICK_ADD_COPY.heading));
 }
 
 function text(): Locator {
-  return dialog().getByRole("textbox", { name: QUICK_ADD_COPY.textLabel });
+  return dialog().getByRole(...named("textbox", QUICK_ADD_COPY.textLabel));
 }
 
 function list(): Locator {
-  return dialog().getByRole("combobox", { name: QUICK_ADD_COPY.listLabel });
+  return dialog().getByRole(...named("combobox", QUICK_ADD_COPY.listLabel));
 }
 
 function quest(): Locator {
-  return dialog().getByRole("combobox", { name: QUICK_ADD_COPY.questLabel });
+  return dialog().getByRole(...named("combobox", QUICK_ADD_COPY.questLabel));
 }
 
 function submitButton(): Locator {
-  return dialog().getByRole("button", {
-    name: QUICK_ADD_COPY.save,
-    exact: true,
-  });
+  return dialog().getByRole(...named("button", QUICK_ADD_COPY.save));
 }
 
 async function open({ loading = false } = {}): Promise<void> {

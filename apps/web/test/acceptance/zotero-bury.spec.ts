@@ -1,6 +1,7 @@
 // Acceptance scenarios from issues #1314 and #1327 through the built
 // site and the run's fake Zotero: burying and unburying references,
 // preserving their places, and updating the list's count.
+
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
@@ -13,6 +14,7 @@ import {
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { named } from "../support/stable/named.ts";
 import { click, revisit } from "../support/stable/playwright.ts";
 import { addZoteroItem } from "../support/zotero/fake-zotero-kit.ts";
 import {
@@ -51,12 +53,12 @@ function listPath({ questId, listId }: ZoteroQuest): string {
 
 // The list's entries, in the order it shows them.
 function entriesOn(page: Page): Locator {
-  return page.getByRole("list", { name: "Reading" }).getByRole("listitem");
+  return page.getByRole(...named("list", "Reading")).getByRole("listitem");
 }
 
 // The Buried section's entries, in the order it shows them.
 function buriedOn(page: Page): Locator {
-  return page.getByRole("list", { name: COPY.buried }).getByRole("listitem");
+  return page.getByRole(...named("list", COPY.buried)).getByRole("listitem");
 }
 
 async function idBy(
@@ -90,10 +92,10 @@ async function choose(
   const button = page
     .getByRole("listitem")
     .filter({ hasText: author })
-    .getByRole("button", { name: ACTIONS });
+    .getByRole(...named("button", ACTIONS));
   await expect(button).toBeEnabled();
   await click(button);
-  await click(page.getByRole("menuitem", { name: action }));
+  await click(page.getByRole(...named("menuitem", action)));
 }
 
 async function sources(owner: User, buriedCount = 0): Promise<ZoteroQuest> {
@@ -112,18 +114,16 @@ async function sources(owner: User, buriedCount = 0): Promise<ZoteroQuest> {
   return quest;
 }
 
-async function chooseFirst(
+async function chooseVolume(
   page: Page,
   list: string,
+  volume: number,
   action: string,
 ): Promise<void> {
-  await click(
-    page
-      .getByRole("list", { name: list, exact: true })
-      .getByRole("button", { name: ACTIONS })
-      .first(),
-  );
-  await click(page.getByRole("menuitem", { name: action, exact: true }));
+  const entry = `Austen, Jane. Volume ${volume}. Example Press, 2020.`;
+  const references = page.getByRole(...named("list", list));
+  await click(references.getByRole(...named("button", COPY.actions(entry))));
+  await click(page.getByRole(...named("menuitem", action)));
 }
 
 test.describe("use_case_bury_zotero_reference", () => {
@@ -155,7 +155,7 @@ test.describe("use_case_bury_zotero_reference", () => {
       DICKENS,
     ]);
     await expect(
-      page.getByRole("list", { name: COPY.buried }),
+      page.getByRole(...named("list", COPY.buried)),
     ).not.toBeAttached();
   });
 
@@ -208,7 +208,7 @@ test.describe("use_case_bury_zotero_reference", () => {
       bib: bookBib("Defoe, Daniel", "Robinson Crusoe"),
     });
     await logIn(page, account, listPath(quest));
-    const sync = page.getByRole("button", { name: COPY.sync });
+    const sync = page.getByRole(...named("button", COPY.sync));
     await expect(sync).toBeEnabled();
 
     await click(sync);
@@ -226,14 +226,13 @@ test.describe("use_case_bury_zotero_reference", () => {
       page.getByText("12 references", { exact: true }),
     ).toBeVisible();
 
-    await chooseFirst(page, SOURCES, COPY.bury);
-    await chooseFirst(page, SOURCES, COPY.bury);
-    await chooseFirst(page, SOURCES, COPY.bury);
+    await [1, 2, BURIED_COUNT].reduce(async (prior, volume) => {
+      await prior;
+      await chooseVolume(page, SOURCES, volume, COPY.bury);
+    }, Promise.resolve());
 
     await expect(page.getByText("9 references", { exact: true })).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Buried 3", exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole(...named("heading", "Buried 3"))).toBeVisible();
   });
 
   test("Overview counts nine references and links to four more", {
@@ -243,10 +242,10 @@ test.describe("use_case_bury_zotero_reference", () => {
     await logIn(page, account, `/quests/${quest.questId}`);
 
     await expect(
-      page.getByRole("heading", { name: "Sources 9 references", exact: true }),
+      page.getByRole(...named("heading", "Sources 9 references")),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "4 more in Sources", exact: true }),
+      page.getByRole(...named("link", "4 more in Sources")),
     ).toBeVisible();
   });
 
@@ -256,7 +255,7 @@ test.describe("use_case_bury_zotero_reference", () => {
     const quest = await sources(account, BURIED_COUNT);
     await logIn(page, account, listPath(quest));
 
-    await chooseFirst(page, COPY.buried, COPY.unbury);
+    await chooseVolume(page, COPY.buried, 1, COPY.unbury);
 
     await expect(
       page.getByText("10 references", { exact: true }),
@@ -282,11 +281,11 @@ test.describe("use_case_bury_zotero_reference", () => {
     const quest = await sources(account, SOURCE_COUNT - 1);
     await logIn(page, account, listPath(quest));
 
-    await chooseFirst(page, SOURCES, COPY.bury);
+    await chooseVolume(page, SOURCES, SOURCE_COUNT, COPY.bury);
 
     await expect(page.getByText("0 references", { exact: true })).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Buried 12", exact: true }),
+      page.getByRole(...named("heading", "Buried 12")),
     ).toBeVisible();
   });
 });

@@ -19,6 +19,7 @@ import {
   boxOfNow,
   reduceMotion,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import {
   PERFORMANCE,
   performanceView,
@@ -36,13 +37,8 @@ const AGAIN = "And after that?";
 // The message the composer sent, by the id it made.
 const SENT = z.object({ id: z.string() });
 
-const composer = page.getByRole("textbox", {
-  name: PERFORMANCE_COPY.message,
-});
-const send = page.getByRole("button", {
-  name: PERFORMANCE_COPY.send,
-  exact: true,
-});
+const composer = page.getByRole(...named("textbox", PERFORMANCE_COPY.message));
+const send = page.getByRole(...named("button", PERFORMANCE_COPY.send));
 const working = page.getByRole("status").filter({
   hasText: PERFORMANCE_COPY.working,
 });
@@ -143,9 +139,9 @@ describe("use_case_send_message", () => {
 
 describe("use_case_send_message: on a Dates list", () => {
   const Today = "2026-11-30";
-  const dialog = page.getByRole("dialog", {
-    name: DATES_COPY.dialog.addTitle("Deadlines"),
-  });
+  const dialog = page.getByRole(
+    ...named("dialog", DATES_COPY.dialog.addTitle("Deadlines")),
+  );
 
   test("Send opens the Add a date dialog on the message, Cancel keeps the draft, and Add date sends it with its day", {
     tags: ["product-outcome", "keyboard-focus"],
@@ -168,18 +164,18 @@ describe("use_case_send_message: on a Dates list", () => {
     await send.click();
     await expect.element(dialog).toBeVisible();
     await expect
-      .element(dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }))
+      .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
       .toHaveValue("Book the venue");
     await expect
       .element(
-        dialog.getByRole("button", { name: dayWords(Today, Today).name }),
+        dialog.getByRole(...named("button", dayWords(Today, Today).name)),
       )
       .toHaveFocus();
     expect(sendMessageAction).not.toHaveBeenCalled();
 
     // Cancel sends nothing and keeps the draft.
     await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.cancel })
+      .getByRole(...named("button", DATES_COPY.dialog.cancel))
       .click();
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(composer).toHaveValue("Book the venue");
@@ -189,10 +185,10 @@ describe("use_case_send_message: on a Dates list", () => {
     vi.mocked(sendMessageAction).mockResolvedValueOnce(undefined);
     await send.click();
     await dialog
-      .getByRole("button", { name: dayWords("2026-12-04", Today).name })
+      .getByRole(...named("button", dayWords("2026-12-04", Today).name))
       .click();
     await userEvent.click(
-      dialog.getByRole("button", { name: DATES_COPY.dialog.add }),
+      dialog.getByRole(...named("button", DATES_COPY.dialog.add)),
     );
     await expect.element(dialog).not.toBeInTheDocument();
     expect(sendMessageAction).toHaveBeenCalledWith({
@@ -235,7 +231,7 @@ describe("the message composer", () => {
     await composer.fill(AGAIN);
     await expect.element(send).toBeDisabled();
     await expect
-      .element(page.getByRole("button", { name: PERFORMANCE_COPY.stop }))
+      .element(page.getByRole(...named("button", PERFORMANCE_COPY.stop)))
       .toBeDisabled();
     reply.resolve(undefined);
     await expect.element(working).not.toBeInTheDocument();
@@ -262,10 +258,10 @@ describe("the message composer", () => {
     await render(view([]));
     await expect.element(page.getByText(ASKED, { exact: true })).toBeVisible();
     vi.mocked(sendMessageAction).mockResolvedValueOnce(undefined);
-    await page.getByRole("button", { name: PERFORMANCE_COPY.retry }).click();
+    await page.getByRole(...named("button", PERFORMANCE_COPY.retry)).click();
     expect(sendMessageAction).toHaveBeenLastCalledWith(sent);
     await expect
-      .element(page.getByRole("button", { name: PERFORMANCE_COPY.retry }))
+      .element(page.getByRole(...named("button", PERFORMANCE_COPY.retry)))
       .not.toBeInTheDocument();
     await expect.element(composer).toHaveFocus();
   });
@@ -283,10 +279,10 @@ describe("the message composer", () => {
     await expect.element(alert).toBeVisible();
     expect(alert.element().textContent).toContain(PERFORMANCE_COPY.signedOut);
     await expect
-      .element(alert.getByRole("link", { name: PERFORMANCE_COPY.signIn }))
+      .element(alert.getByRole(...named("link", PERFORMANCE_COPY.signIn)))
       .toHaveAttribute("href", SIGN_IN_PATH);
     await expect
-      .element(page.getByRole("button", { name: PERFORMANCE_COPY.retry }))
+      .element(page.getByRole(...named("button", PERFORMANCE_COPY.retry)))
       .toBeVisible();
   });
 });

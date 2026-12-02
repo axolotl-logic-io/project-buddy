@@ -11,6 +11,7 @@ import {
   NARROWEST_VIEWPORT,
   setViewport,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 
 const TARGET_SIZE = 44;
 
@@ -33,17 +34,15 @@ test.each(THEME_MODES)(
   async (mode) => {
     await render(<AppearanceChoices settings={true} />);
     const name = THEME_COPY.modes[mode];
-    const radio = page.getByRole("radio", { name, exact: true });
+    const radio = page.getByRole(...named("radio", name));
     await commands.tap(
-      page.getByRole("radio", {
-        name: THEME_COPY.modes["soot-brass"],
-        exact: true,
-      }).selector,
+      page.getByRole(...named("radio", THEME_COPY.modes["soot-brass"]))
+        .selector,
     );
     await commands.tap(radio.selector);
     await expect.element(radio).toBeChecked();
     await expect.element(radio).toHaveFocus();
-    const tooltip = page.getByRole("tooltip", { name });
+    const tooltip = page.getByRole(...named("tooltip", name));
     await expect.element(tooltip).toBeVisible();
     const bounds = await boxOf(tooltip);
     expect(bounds.left).toBeGreaterThanOrEqual(0);

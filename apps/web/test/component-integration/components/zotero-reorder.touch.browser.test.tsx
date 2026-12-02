@@ -21,6 +21,7 @@ import {
   NARROWEST_VIEWPORT,
   setViewport,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
 const AUTHORS = ["Austen, Jane", "Brontë, Charlotte", "Carroll, Lewis"];
@@ -85,11 +86,14 @@ test("a tapped handle takes focus, is big enough to press and doesn't scroll the
       owner={false}
     />,
   );
-  const handle = page.getByRole("button", {
-    name: REORDER_COPY.reorder(
-      "Carroll, Lewis. Collected Works. Example Press, 2020.",
+  const handle = page.getByRole(
+    ...named(
+      "button",
+      REORDER_COPY.reorder(
+        "Carroll, Lewis. Collected Works. Example Press, 2020.",
+      ),
     ),
-  });
+  );
 
   await commands.tap(handle.selector);
 

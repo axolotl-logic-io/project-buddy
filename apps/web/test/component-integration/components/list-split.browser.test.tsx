@@ -14,6 +14,7 @@ import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
 const LIST: List = {
@@ -58,19 +59,19 @@ function actions(): ReturnType<typeof page.getByRole> {
   return page
     .getByRole("listitem")
     .filter({ hasText: SHOP })
-    .getByRole("button", { name: LISTS_COPY.actions("task") });
+    .getByRole(...named("button", LISTS_COPY.actions("task")));
 }
 
 async function openSplit(): Promise<ReturnType<typeof page.getByRole>> {
   await actions().click();
   await page
-    .getByRole("menuitem", { name: LISTS_COPY.splitListItem("task") })
+    .getByRole(...named("menuitem", LISTS_COPY.splitListItem("task")))
     .click();
-  return page.getByRole("dialog", { name: COPY.title });
+  return page.getByRole(...named("dialog", COPY.title));
 }
 
 function part(number: number): ReturnType<typeof page.getByRole> {
-  return page.getByRole("textbox", { name: COPY.part(number) });
+  return page.getByRole(...named("textbox", COPY.part(number)));
 }
 
 afterEach(() => {
@@ -96,10 +97,10 @@ describe("use_case_split_list_item", () => {
 
     await part(1).fill("Buy flour");
     await part(2).fill("Buy yeast");
-    await dialog.getByRole("button", { name: COPY.addPart }).click();
+    await dialog.getByRole(...named("button", COPY.addPart)).click();
     await expect.element(part(THIRD)).toHaveFocus();
     await userEvent.keyboard("Buy salt");
-    await dialog.getByRole("button", { name: COPY.submit(THIRD) }).click();
+    await dialog.getByRole(...named("button", COPY.submit(THIRD))).click();
 
     expect(changeListItemAction).toHaveBeenCalledWith({
       questId: QUEST_ID,
@@ -123,19 +124,19 @@ describe("use_case_split_list_item", () => {
     await render(list([task(SHOP)]));
     const dialog = await openSplit();
     await expect
-      .element(dialog.getByRole("button", { name: COPY.removePart(2) }))
+      .element(dialog.getByRole(...named("button", COPY.removePart(2))))
       .not.toBeInTheDocument();
 
     await part(1).fill("Buy flour");
-    await dialog.getByRole("button", { name: COPY.submit(2) }).click();
+    await dialog.getByRole(...named("button", COPY.submit(2))).click();
     expect(changeListItemAction).not.toHaveBeenCalled();
     await expect.element(part(2)).toHaveFocus();
     await expect
       .element(part(2))
       .toHaveAccessibleDescription(LISTS_COPY.changeProblems["invalid-text"]);
 
-    await dialog.getByRole("button", { name: COPY.addPart }).click();
-    await dialog.getByRole("button", { name: COPY.removePart(THIRD) }).click();
+    await dialog.getByRole(...named("button", COPY.addPart)).click();
+    await dialog.getByRole(...named("button", COPY.removePart(THIRD))).click();
     await expect.element(part(THIRD)).not.toBeInTheDocument();
     await expect.element(part(2)).toHaveFocus();
   });
@@ -184,16 +185,12 @@ describe("use_case_split_list_item", () => {
     await actions().click();
     await expect
       .element(
-        page.getByRole("menuitem", {
-          name: LISTS_COPY.removeListItem("task"),
-        }),
+        page.getByRole(...named("menuitem", LISTS_COPY.removeListItem("task"))),
       )
       .toBeVisible();
     await expect
       .element(
-        page.getByRole("menuitem", {
-          name: LISTS_COPY.splitListItem("task"),
-        }),
+        page.getByRole(...named("menuitem", LISTS_COPY.splitListItem("task"))),
       )
       .not.toBeInTheDocument();
   });

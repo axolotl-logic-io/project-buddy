@@ -7,6 +7,7 @@ import { expect } from "@playwright/test";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import { named } from "../support/stable/named.ts";
 import { click, open as openPage } from "../support/stable/playwright.ts";
 
 // The site's scripts, but not its stylesheets, which hold the page's own
@@ -28,17 +29,14 @@ test.describe("use_case_new_quest", () => {
     try {
       // The held scripts hold the load event too.
       await openPage(page, "/quests", { waitUntil: "commit", state: "server" });
-      const open = page.getByRole("button", {
-        name: NEW_QUEST_COPY.open,
-        exact: true,
-      });
+      const open = page.getByRole(...named("button", NEW_QUEST_COPY.open));
       await expect(open).toBeDisabled();
 
       const opened = click(open, { state: "server" });
       scripts.resolve();
       await opened;
       await expect(
-        page.getByRole("dialog", { name: NEW_QUEST_COPY.title }),
+        page.getByRole(...named("dialog", NEW_QUEST_COPY.title)),
       ).toBeVisible();
     } finally {
       scripts.resolve();

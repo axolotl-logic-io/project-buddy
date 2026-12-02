@@ -16,6 +16,7 @@ import {
   THEME_ATTRIBUTE,
 } from "@/themes/theme-choice.ts";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
+import { named } from "../../support/stable/named.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
 // The browser's cookies when Dark is saved, beside a stale cookie from the
@@ -35,7 +36,7 @@ describe("use_case_open_missing_page", () => {
       .element(page.getByText(PROBLEMS_COPY.pageNotFound))
       .toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: PROBLEMS_COPY.questsLink }))
+      .element(page.getByRole(...named("link", PROBLEMS_COPY.questsLink)))
       .toHaveAttribute("href", "/quests");
   });
 

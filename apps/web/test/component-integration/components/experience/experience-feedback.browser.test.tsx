@@ -14,6 +14,7 @@ import {
   reduceMotion,
   setViewport,
 } from "../../../support/stable/browser.ts";
+import { named } from "../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -62,7 +63,7 @@ test("use_case_experience_feedback", {
   signInAs(SIGNED_IN_USER);
   await setViewport(NARROWEST_VIEWPORT);
   const screen = await render(await frame(BEFORE));
-  const status = page.getByRole("status", { name: EXPERIENCE_COPY.heading });
+  const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
   expect(status.element()).toBeEmptyDOMElement();
 
   await screen.rerender(await frame(AFTER, "Quest overview"));
@@ -85,7 +86,7 @@ test("shows a still gain with reduced motion and starts fresh after sign-out", {
   signInAs(SIGNED_IN_USER);
   const screen = await render(await frame(BEFORE));
   await screen.rerender(await frame(AFTER));
-  const status = page.getByRole("status", { name: EXPERIENCE_COPY.heading });
+  const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
   await expect.element(status.getByText("+3 experience")).toBeVisible();
   const notice = status.element().firstElementChild;
   expect(notice && getComputedStyle(notice).animationName).toBe("none");
@@ -106,7 +107,7 @@ test("plays a chime for a gain, a swell for a new circle, and nothing until swit
   const played = listenForSounds();
   signInAs(SIGNED_IN_USER);
   const screen = await render(await frame(BEFORE));
-  const status = page.getByRole("status", { name: EXPERIENCE_COPY.heading });
+  const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
 
   await screen.rerender(await frame(AFTER));
   await expect.element(status.getByText("+3 experience")).toBeVisible();

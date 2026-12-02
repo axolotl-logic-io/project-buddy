@@ -1,3 +1,4 @@
+import { swatchLabel } from "../appearance/browser.ts";
 // For the site panel's browser tests: the panel the way the user meets it
 // (open it, choose a theme or a mode, close it), and the choice the page
 // has applied. On a wide screen, such as the tests' own laptop, the panel
@@ -14,6 +15,7 @@ import {
   settled,
   shown,
 } from "../../stable/browser.ts";
+import { named } from "../../stable/named.ts";
 
 // The theme and mode on <html>, as the page applies them.
 interface AppliedChoice {
@@ -31,15 +33,12 @@ function appliedChoice(): AppliedChoice {
 
 // The button under the header that opens the site panel.
 function panelButton(scope: Pick<Locator, "getByRole"> = page): Locator {
-  return scope.getByRole("button", {
-    name: SITE_PANEL_COPY.title,
-    exact: true,
-  });
+  return scope.getByRole(...named("button", SITE_PANEL_COPY.title));
 }
 
 // The open site panel's close button, in the place of panelButton.
 function closeButton(): Locator {
-  return page.getByRole("button", { name: SITE_PANEL_COPY.close });
+  return page.getByRole(...named("button", SITE_PANEL_COPY.close));
 }
 
 // The open site panel.
@@ -53,7 +52,7 @@ function sitePanelFrame(): HTMLDialogElement {
 }
 
 function sitePanel(): Locator {
-  return page.getByRole("dialog", { name: SITE_PANEL_COPY.title });
+  return page.getByRole(...named("dialog", SITE_PANEL_COPY.title));
 }
 
 // Opens the panel, and waits until it has slid all the way in.
@@ -82,18 +81,15 @@ async function closePanel(): Promise<void> {
 // choices.
 function choice(group: string, name: string): Locator {
   return page
-    .getByRole("group", { name: group })
-    .getByRole("radio", { name, exact: true });
+    .getByRole(...named("group", group))
+    .getByRole(...named("radio", name));
 }
 
 // Chooses name in the panel's group, which stays open, by clicking its
 // label, as the user does: a mode's radio button is hidden under it.
 async function choose(group: string, name: string): Promise<void> {
   const radio = choice(group, name);
-  const label = radio.element().closest("label");
-  if (label === null) {
-    throw new Error(`${name} has no label to click`);
-  }
+  const label = swatchLabel(radio.element());
   await click(label);
   await checked(radio);
 }

@@ -4,7 +4,9 @@ import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
+import { streamBoundary } from "../support/parts/streamed-page/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
+import { named } from "../support/stable/named.ts";
 import { click, open, press } from "../support/stable/playwright.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
 
@@ -44,7 +46,7 @@ async function deferSignInHeader(page: Page): Promise<() => Promise<void>> {
     boundary.resolve(boundaryId);
   });
   return async (): Promise<void> => {
-    const template = page.locator(`[id="${await boundary.promise}"]`);
+    const template = streamBoundary(page, await boundary.promise);
     await expect(template).toBeAttached();
     await page.evaluate((event) => {
       document.dispatchEvent(new Event(event));
@@ -58,8 +60,8 @@ test.describe("use_case_change_auth_page", () => {
     tag: "@feedback-recovery",
   }, async ({ page }) => {
     const revealHeader = await deferSignInHeader(page);
-    const signUp = page.getByRole("link", { name: LOGIN_COPY.signUpLink });
-    const band = page.getByRole("region", { name: SITE_COPY.breadcrumbs });
+    const signUp = page.getByRole(...named("link", LOGIN_COPY.signUpLink));
+    const band = page.getByRole(...named("region", SITE_COPY.breadcrumbs));
     const status = band.getByRole("status");
     const openPanel = sitePanel.trigger(band);
     const panel = sitePanel.dialog(page);
@@ -81,7 +83,7 @@ test.describe("use_case_change_auth_page", () => {
         const closePanel = sitePanel.closeButton(page);
         await expect(closePanel).toBeFocused();
         await expect(
-          panel.getByRole("link", { name: CREDITS_COPY.panelLink }),
+          panel.getByRole(...named("link", CREDITS_COPY.panelLink)),
         ).toBeVisible();
         await press(closePanel, "Enter");
         await expect(panel).toBeHidden();

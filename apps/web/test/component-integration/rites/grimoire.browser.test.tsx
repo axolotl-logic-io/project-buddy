@@ -6,6 +6,9 @@ import GrimoirePage from "@/app/(stream)/(site)/(workspace)/grimoire/page.tsx";
 import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
 import { changeRiteAction } from "@/rites/rite-actions.ts";
 import { listRites, readRite } from "@/rites/rite-store.ts";
+import { FINDER_COPY } from "@/ui/copy/finder.ts";
+import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
+import { TEXT_LIST_COPY } from "@/ui/copy/text-list.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import {
   boxOf,
@@ -15,6 +18,7 @@ import {
   NARROWEST_VIEWPORT,
   setViewport,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
@@ -74,7 +78,7 @@ function storeHolds(active: readonly Rite[], forgotten: readonly Rite[]): void {
 // A rite's row in the finder, by its name.
 function row(name: string): ReturnType<typeof page.getByRole> {
   return page.getByRole("listitem").filter({
-    has: page.getByRole("link", { name, exact: true }),
+    has: page.getByRole(...named("link", name)),
   });
 }
 
@@ -120,16 +124,16 @@ describe("use_case_grimoire_page", () => {
       }),
     );
     await expect
-      .element(page.getByRole("searchbox", { name: "Find a rite" }))
+      .element(page.getByRole(...named("searchbox", GRIMOIRE_COPY.searchLabel)))
       .toHaveValue("capt");
     await expect
-      .element(page.getByRole("tab", { name: "Built-in 1" }))
+      .element(page.getByRole(...named("tab", "Built-in 1")))
       .toHaveAttribute("aria-selected", "true");
     await expect
-      .element(page.getByRole("link", { name: "Capture", exact: true }))
+      .element(page.getByRole(...named("link", "Capture")))
       .toHaveAttribute("href", "/grimoire/capture");
     await expect
-      .element(page.getByRole("link", { name: "Brainstorm" }))
+      .element(page.getByRole(...named("link", "Brainstorm")))
       .not.toBeInTheDocument();
   });
 
@@ -145,26 +149,30 @@ describe("use_case_grimoire_page", () => {
     );
     const all = BUILT_IN_RITES.length + 1;
     await expect
-      .element(page.getByRole("tab", { name: `All ${all}` }))
+      .element(page.getByRole(...named("tab", `All ${all}`)))
       .toHaveAttribute("aria-selected", "true");
     await expect
-      .element(page.getByRole("tab", { name: "Yours 1" }))
+      .element(page.getByRole(...named("tab", "Yours 1")))
       .toBeVisible();
     await expect
-      .element(page.getByRole("tab", { name: "Forgotten 1" }))
+      .element(page.getByRole(...named("tab", "Forgotten 1")))
       .toBeVisible();
     await expect.element(row("Plan")).toMatchTextContent(ONE_REPLY);
     await expect
-      .element(row("Capture").getByText("Built-in", { exact: true }))
+      .element(
+        row("Capture").getByText(GRIMOIRE_COPY.builtInTag, { exact: true }),
+      )
       .toBeVisible();
-    const search = page.getByRole("searchbox", { name: "Find a rite" });
+    const search = page.getByRole(
+      ...named("searchbox", GRIMOIRE_COPY.searchLabel),
+    );
     await search.fill("plan begins");
     await expect.element(row("Plan")).toBeVisible();
     await expect.element(row("Capture")).not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("tab", { name: "Built-in 0" }))
+      .element(page.getByRole(...named("tab", "Built-in 0")))
       .toBeVisible();
-    await page.getByRole("button", { name: "Clear the search" }).click();
+    await page.getByRole(...named("button", FINDER_COPY.clear)).click();
     await expect.element(search).toHaveValue("");
     await expect.element(search).toHaveFocus();
     await expect.element(row("Capture")).toBeVisible();
@@ -195,7 +203,7 @@ describe("use_case_grimoire_page", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    await page.getByRole("tab", { name: "Yours 0" }).click();
+    await page.getByRole(...named("tab", "Yours 0")).click();
     await expect
       .element(
         page.getByText("You have no rites of your own yet.", { exact: false }),
@@ -214,16 +222,20 @@ describe("use_case_grimoire_page", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    await expect.element(page.getByText("Built-in rite")).toBeVisible();
-    await expect.element(page.getByText("Read-only")).toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: "Make a copy" }))
+      .element(page.getByText(GRIMOIRE_COPY.sources["built-in"]))
+      .toBeVisible();
+    await expect.element(page.getByText(GRIMOIRE_COPY.readOnly)).toBeVisible();
+    await expect
+      .element(page.getByRole(...named("button", GRIMOIRE_COPY.copy)))
       .toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: "Forget" }))
+      .element(page.getByRole(...named("button", GRIMOIRE_COPY.forget)))
       .not.toBeInTheDocument();
     expect(page.getByRole("textbox").elements()).toHaveLength(0);
-    const legend = page.getByRole("region", { name: "Placeholders" });
+    const legend = page.getByRole(
+      ...named("region", GRIMOIRE_COPY.placeholders),
+    );
     await expect.element(legend).toMatchTextContent(LIST_MEANING);
   });
 
@@ -237,15 +249,17 @@ describe("use_case_grimoire_page", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    await expect.element(page.getByText("Your rite")).toBeVisible();
     await expect
-      .element(page.getByRole("textbox", { name: "Rite name" }))
+      .element(page.getByText(GRIMOIRE_COPY.sources.own))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole(...named("textbox", GRIMOIRE_COPY.name)))
       .toHaveValue("Plan");
     await expect
-      .element(page.getByRole("button", { name: "Make a copy" }))
+      .element(page.getByRole(...named("button", GRIMOIRE_COPY.copy)))
       .toBeVisible();
     const forget = nextChange();
-    await page.getByRole("button", { name: "Forget" }).click();
+    await page.getByRole(...named("button", GRIMOIRE_COPY.forget)).click();
     expect(await forget).toEqual({ id: ACTIVE_PLAN.id, change: "forget" });
   });
 });
@@ -267,7 +281,7 @@ describe("use_case_reply_order", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    const replies = page.getByRole("list", { name: "Replies" });
+    const replies = page.getByRole(...named("list", GRIMOIRE_COPY.replies));
     await expect
       .element(replies.getByText("1.", { exact: true }))
       .toBeVisible();
@@ -276,14 +290,14 @@ describe("use_case_reply_order", () => {
       .toBeVisible();
 
     await page
-      .getByRole("combobox", { name: "Reply order" })
+      .getByRole(...named("combobox", GRIMOIRE_COPY.order))
       .selectOptions("Random, without repeats");
     await expect
       .element(replies.getByText("1.", { exact: true }))
       .not.toBeInTheDocument();
-    expect(replies.getByText("•", { exact: true }).elements()).toHaveLength(
-      steps.replies.length,
-    );
+    expect(
+      replies.getByText(TEXT_LIST_COPY.bullet, { exact: true }).elements(),
+    ).toHaveLength(steps.replies.length);
   });
 
   test("a read-only rite numbers its replies in order, and shows its ending and final reply", {
@@ -304,12 +318,16 @@ describe("use_case_reply_order", () => {
     );
     const [first] = concluding.replies;
     const list = page
-      .getByText(first ?? "", { exact: true })
-      .element()
-      .closest("ol, ul");
+      .getByRole("list")
+      .filter({ has: page.getByText(first ?? "", { exact: true }) })
+      .element();
     expect(list?.tagName).toBe("OL");
-    await expect.element(page.getByText("In order")).toBeVisible();
-    await expect.element(page.getByText("Concludes")).toBeVisible();
+    await expect
+      .element(page.getByText(GRIMOIRE_COPY.orders.ordered))
+      .toBeVisible();
+    await expect
+      .element(page.getByText(GRIMOIRE_COPY.endingFacts.conclude))
+      .toBeVisible();
     await expect
       .element(page.getByText(concluding.finalReply, { exact: true }))
       .toBeVisible();
@@ -325,10 +343,12 @@ describe("use_case_reply_order", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    const finalReply = page.getByRole("textbox", { name: "Final reply" });
+    const finalReply = page.getByRole(
+      ...named("textbox", GRIMOIRE_COPY.finalReply),
+    );
     await expect.element(finalReply).not.toBeInTheDocument();
     await page
-      .getByRole("combobox", { name: "After the last reply" })
+      .getByRole(...named("combobox", GRIMOIRE_COPY.ending))
       .selectOptions("Conclude with a final reply");
     await expect.element(finalReply).toBeVisible();
   });
@@ -346,13 +366,13 @@ describe("use_case_view_retirement", () => {
     const plan = row("Plan");
     await expect.element(plan.getByText(PLAN_FORGOTTEN_ON)).toBeVisible();
     await expect
-      .element(plan.getByRole("link", { name: "Plan" }))
+      .element(plan.getByRole(...named("link", "Plan")))
       .toHaveAttribute("href", `/grimoire/${PLAN.id}`);
     await expect
-      .element(plan.getByRole("button", { name: "Restore" }))
+      .element(plan.getByRole(...named("button", GRIMOIRE_COPY.restore)))
       .toBeVisible();
     await expect
-      .element(plan.getByRole("button", { name: "Delete forever" }))
+      .element(plan.getByRole(...named("button", GRIMOIRE_COPY.delete)))
       .toBeVisible();
   });
 
@@ -364,11 +384,9 @@ describe("use_case_view_retirement", () => {
     await expect.element(row("Sketch")).toBeVisible();
     await expect.element(row("Plan")).not.toBeInTheDocument();
     await page
-      .getByRole("searchbox", { name: "Find a rite" })
+      .getByRole(...named("searchbox", GRIMOIRE_COPY.searchLabel))
       .fill("nothing like it");
-    await expect
-      .element(page.getByText("No rites match your search."))
-      .toBeVisible();
+    await expect.element(page.getByText(GRIMOIRE_COPY.noMatches)).toBeVisible();
   });
 
   test("explains an empty Forgotten tab as copy, not a notice", {
@@ -395,10 +413,10 @@ describe("use_case_view_retirement", () => {
     await expect.element(page.getByText("First reply")).toBeVisible();
     expect(page.getByRole("textbox").elements()).toHaveLength(0);
     await expect
-      .element(page.getByRole("button", { name: "Restore" }))
+      .element(page.getByRole(...named("button", GRIMOIRE_COPY.restore)))
       .toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: "Delete forever" }))
+      .element(page.getByRole(...named("button", GRIMOIRE_COPY.delete)))
       .toBeVisible();
   });
 
@@ -416,11 +434,11 @@ describe("use_case_view_retirement", () => {
         NARROWEST_VIEWPORT.width,
       );
       const card = await boxOf(row(LONG_NAME));
-      const name = boxOfNow(page.getByRole("link", { name: LONG_NAME }));
+      const name = boxOfNow(page.getByRole(...named("link", LONG_NAME)));
       const count = boxOfNow(row(LONG_NAME).getByText("1 reply"));
       expect(name.right).toBeLessThanOrEqual(count.left);
       for (const action of ["Restore", "Delete forever"]) {
-        const box = boxOfNow(page.getByRole("button", { name: action }));
+        const box = boxOfNow(page.getByRole(...named("button", action)));
         expect(box.top).toBeGreaterThanOrEqual(name.bottom);
         expect(box.right).toBeLessThanOrEqual(card.right);
         expect(box.height).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
@@ -438,7 +456,9 @@ describe("use_case_restore_retired_definition", () => {
     storeHolds([], [PLAN, SKETCH]);
     const view = await renderForgottenTab();
     const restore = nextChange();
-    await row("Plan").getByRole("button", { name: "Restore" }).click();
+    await row("Plan")
+      .getByRole(...named("button", GRIMOIRE_COPY.restore))
+      .click();
     expect(await restore).toEqual({ id: PLAN.id, change: "restore" });
     storeHolds([], [SKETCH]);
     vi.mocked(readRite).mockResolvedValue(ACTIVE_PLAN);
@@ -471,14 +491,16 @@ describe("use_case_delete_retired_definition", () => {
     await renderForgottenTab();
     const trigger = page
       .getByRole("listitem")
-      .filter({ has: page.getByRole("link", { name: "Plan" }) })
-      .getByRole("button", { name: "Delete forever" });
+      .filter({ has: page.getByRole(...named("link", "Plan")) })
+      .getByRole(...named("button", GRIMOIRE_COPY.delete));
     await trigger.click();
     const dialog = page.getByRole("alertdialog");
     await expect
       .element(dialog.getByRole("heading"))
       .toHaveTextContent("Delete “Plan” forever?");
-    await dialog.getByRole("button", { name: "Keep forgotten" }).click();
+    await dialog
+      .getByRole(...named("button", GRIMOIRE_COPY.keepForgotten))
+      .click();
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(trigger).toHaveFocus();
     expect(changeRiteAction).not.toHaveBeenCalled();
@@ -492,12 +514,12 @@ describe("use_case_delete_retired_definition", () => {
     const deletion = nextChange();
     await page
       .getByRole("listitem")
-      .filter({ has: page.getByRole("link", { name: "Plan" }) })
-      .getByRole("button", { name: "Delete forever" })
+      .filter({ has: page.getByRole(...named("link", "Plan")) })
+      .getByRole(...named("button", GRIMOIRE_COPY.delete))
       .click();
     await page
       .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete forever" })
+      .getByRole(...named("button", GRIMOIRE_COPY.delete))
       .click();
     expect(await deletion).toEqual({ id: PLAN.id, change: "delete" });
     storeHolds([], [SKETCH]);
@@ -507,7 +529,7 @@ describe("use_case_delete_retired_definition", () => {
     const notice = page.getByRole("status");
     await expect
       .element(notice)
-      .toHaveTextContent("The rite is deleted forever.");
+      .toHaveTextContent(GRIMOIRE_COPY.changed.delete);
     await expect.element(notice).toHaveFocus();
     await expect.element(row("Plan")).not.toBeInTheDocument();
   });
@@ -522,19 +544,21 @@ describe("use_case_delete_retired_definition", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    await page.getByRole("button", { name: "Delete forever" }).click();
+    await page.getByRole(...named("button", GRIMOIRE_COPY.delete)).click();
     const dialog = page.getByRole("alertdialog");
     await expect
       .element(dialog.getByRole("heading"))
       .toHaveTextContent("Delete “Plan” forever?");
-    await dialog.getByRole("button", { name: "Keep forgotten" }).click();
+    await dialog
+      .getByRole(...named("button", GRIMOIRE_COPY.keepForgotten))
+      .click();
     await expect.element(dialog).not.toBeInTheDocument();
     expect(changeRiteAction).not.toHaveBeenCalled();
     const deletion = nextChange();
-    await page.getByRole("button", { name: "Delete forever" }).click();
+    await page.getByRole(...named("button", GRIMOIRE_COPY.delete)).click();
     await page
       .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete forever" })
+      .getByRole(...named("button", GRIMOIRE_COPY.delete))
       .click();
     expect(await deletion).toEqual({ id: PLAN.id, change: "delete" });
   });
@@ -546,6 +570,6 @@ describe("use_case_delete_retired_definition", () => {
     await renderForgottenTab({ changed: "unavailable" });
     await expect
       .element(page.getByRole("status"))
-      .toHaveTextContent("This rite is unavailable.");
+      .toHaveTextContent(GRIMOIRE_COPY.unavailable);
   });
 });

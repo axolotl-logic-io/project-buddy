@@ -6,6 +6,7 @@ import { EditorLoading } from "@/components/ui/editor-loading.tsx";
 import { PageError } from "@/components/ui/page-error.tsx";
 import { EditorFrame } from "@/components/ui/page-frame.tsx";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
+import { editorFrame } from "../../../support/parts/editor-frame/browser.ts";
 import {
   animationsOf,
   boxOfNow,
@@ -16,6 +17,7 @@ import {
   settled,
   setViewport,
 } from "../../../support/stable/browser.ts";
+import { named } from "../../../support/stable/named.ts";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
 
 const COPY = { navigation: "Navigation", heading: "Editor", prompt: "Prompt" };
@@ -36,20 +38,6 @@ function shell(content: JSX.Element): JSX.Element {
   );
 }
 
-// The editor's frame: what EditorFrame draws in the workspace's slot,
-// found as the part of the slot that holds `inside`, so ornament beside it
-// doesn't matter.
-function editorFrame(inside: Element): Element {
-  const slot = document.querySelector("[data-slot]");
-  const frame = [...(slot?.children ?? [])].find((child) =>
-    child.contains(inside),
-  );
-  if (frame === undefined) {
-    throw new Error("The editor's frame isn't in the workspace's slot");
-  }
-  return frame;
-}
-
 afterEach(async () => {
   await setViewport(LAPTOP_VIEWPORT);
 });
@@ -58,6 +46,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
   beforeEach(() => {
     applyTheme("parchment", mode);
   });
+
   test("keeps the editor surface wide before the form arrives with reduced motion", {
     tags: ["visual-pointer"],
   }, async () => {
@@ -94,7 +83,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
     expect(boxOfNow(frame).x).toEqual(before.x);
     expect(before.width).toBeGreaterThan(STANDARD_WIDTH);
     await expect
-      .element(page.getByRole("textbox", { name: "Prompt" }))
+      .element(page.getByRole(...named("textbox", "Prompt")))
       .toBeVisible();
   });
   test("retains editor width and navigation when its segment fails and can retry", {
@@ -127,9 +116,9 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
       .element(page.getByText("Private server detail"))
       .not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("link", { name: COPY.navigation }))
+      .element(page.getByRole(...named("link", COPY.navigation)))
       .toBeVisible();
-    await page.getByRole("button", { name: PROBLEMS_COPY.retry }).click();
+    await page.getByRole(...named("button", PROBLEMS_COPY.retry)).click();
     expect(retry).toHaveBeenCalledOnce();
   });
 
@@ -145,7 +134,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
           </EditorFrame>,
         ),
       );
-      const navigation = page.getByRole("link", { name: COPY.navigation });
+      const navigation = page.getByRole(...named("link", COPY.navigation));
       navigation.element().focus();
       await screen.rerender(
         shell(
@@ -163,7 +152,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
       expect(navigation.element()).toHaveFocus();
       await settled();
       const retry = boxOfNow(
-        page.getByRole("button", { name: PROBLEMS_COPY.retry }),
+        page.getByRole(...named("button", PROBLEMS_COPY.retry)),
       );
       expect(retry.left).toBeGreaterThanOrEqual(0);
       expect(retry.right).toBeLessThanOrEqual(viewport.width);

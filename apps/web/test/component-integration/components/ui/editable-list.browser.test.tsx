@@ -8,6 +8,9 @@ import {
 } from "@/components/ui/editable-list.tsx";
 import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
 import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
+import { named } from "../../../support/stable/named.ts";
+
+const CLAY_ACTIONS = "Clay actions";
 
 const EDITOR: EditorOptions = {
   label: "Text",
@@ -42,14 +45,14 @@ test("a failed edit says the text could not be saved and keeps the draft", {
       </EditableList>
     </EditableListScope>,
   );
-  await page.getByRole("button", { name: "Edit ink “Ink”" }).click();
-  const field = page.getByRole("textbox", { name: "Text" });
+  await page.getByRole(...named("button", "Edit ink “Ink”")).click();
+  const field = page.getByRole(...named("textbox", EDITOR.label));
   await field.fill("Try ink");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole(...named("button", EDITOR.save)).click();
 
   await expect
     .element(page.getByRole("alert"))
-    .toHaveTextContent("The text couldn’t be saved. Try again.");
+    .toHaveTextContent(EDITABLE_LIST_COPY.saveFailed);
   await expect.element(field).toHaveValue("Try ink");
 });
 
@@ -84,7 +87,7 @@ test("a second click-away save waits for the first and leaves focus outside", {
           text="Clay"
           editor={EDITOR}
           editLabel="Edit clay"
-          actionsLabel="Clay actions"
+          actionsLabel={CLAY_ACTIONS}
           disabled={false}
           onSave={saveSecond}
         >
@@ -95,22 +98,17 @@ test("a second click-away save waits for the first and leaves focus outside", {
     </EditableListScope>,
   );
   await page
-    .getByRole("button", {
-      name: EDITABLE_LIST_COPY.edit("Edit ink", "Ink"),
-    })
+    .getByRole(...named("button", EDITABLE_LIST_COPY.edit("Edit ink", "Ink")))
     .click();
-  await page.getByRole("textbox", { name: "Text" }).fill("Try ink");
+  await page.getByRole(...named("textbox", EDITOR.label)).fill("Try ink");
   await page
-    .getByRole("button", {
-      name: EDITABLE_LIST_COPY.edit("Edit clay", "Clay"),
-    })
+    .getByRole(...named("button", EDITABLE_LIST_COPY.edit("Edit clay", "Clay")))
     .click();
-  await page
-    .getByRole("listitem")
-    .last()
-    .getByRole("textbox", { name: "Text" })
-    .fill("Try clay");
-  const outside = page.getByRole("textbox", { name: "Outside the list" });
+  const clay = page.getByRole("listitem").filter({
+    has: page.getByRole(...named("button", CLAY_ACTIONS)),
+  });
+  await clay.getByRole(...named("textbox", EDITOR.label)).fill("Try clay");
+  const outside = page.getByRole(...named("textbox", "Outside the list"));
   await outside.click();
 
   expect(saveFirst).toHaveBeenCalledExactlyOnceWith("Try ink");
@@ -119,7 +117,7 @@ test("a second click-away save waits for the first and leaves focus outside", {
 
   expect(await waitingForSecond.promise).toBe("Try clay");
   await expect
-    .element(page.getByRole("textbox", { name: "Text" }))
+    .element(page.getByRole(...named("textbox", EDITOR.label)))
     .not.toBeInTheDocument();
   await expect.element(outside).toHaveFocus();
 });

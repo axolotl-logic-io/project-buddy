@@ -92,8 +92,8 @@ interface Hydration {
 }
 
 // The first time in element, if it holds one.
-function readTime(element: HTMLElement): ServerTime | undefined {
-  const time = element.querySelector("time");
+function readTime(): ServerTime | undefined {
+  const time = page.getByRole("time", { includeHidden: true }).query();
   if (time === null) {
     return undefined;
   }
@@ -119,8 +119,8 @@ function serverRenderThenHydrate(tree: ReactNode): Hydration {
   container.innerHTML = renderToString(tree);
   // Read before hydrating, which changes the element in place.
   document.body.append(container);
-  const serverTime = readTime(container);
-  const time = container.querySelector("time");
+  const serverTime = readTime();
+  const time = page.getByRole("time", { includeHidden: true }).query();
   reservedWidth = 0;
   if (time !== null) {
     reservedWidth = boxOfNow(time).width;
@@ -198,7 +198,7 @@ test("hydrating a time keeps about its reserved width, in the body face", {
 }, async () => {
   serverRenderThenHydrate(<LocalTime dateTime={INSTANT} detail="minute" />);
   await expect.element(page.getByText(zoneTimes().minute)).toBeVisible();
-  const time = container?.querySelector("time");
+  const time = page.getByRole("time").query();
   if (time === null || time === undefined) {
     throw new Error("No time was rendered");
   }

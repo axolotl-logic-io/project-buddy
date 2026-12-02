@@ -1,17 +1,20 @@
+import { expect, type Page } from "@playwright/test";
+import { readZoteroOrigins } from "@/env.ts";
+import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
+import { newListKindName } from "../support/parts/new-list/names.ts";
+import { worksCitedTitle } from "../support/parts/zotero/playwright.ts";
+import { test } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
 // Connecting Zotero and importing a collection, through the built site and
 // the run's fake Zotero (test/support/zotero/fake-zotero.ts), whose origin
 // playwright.config.ts copies into ZOTERO_API_ORIGIN. The server tests
 // (test/component-integration/zotero/zotero-lists.server.test.ts) cover
 // each case's rules; this test covers the OAuth round trip through the
 // browser and the pages it lands on.
-import { expect, type Page } from "@playwright/test";
-import { readZoteroOrigins } from "@/env.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
-import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
-import { test } from "../support/playwright/fixtures.ts";
-import { logIn } from "../support/playwright/log-in.ts";
+import { named } from "../support/stable/named.ts";
 import { check, click, fill, open } from "../support/stable/playwright.ts";
+import { ZOTERO_CONSENT } from "../support/zotero/fake-zotero.ts";
 import {
   addZoteroCollection,
   addZoteroItem,
@@ -55,32 +58,35 @@ test.describe("use_case_create_zotero_collection_list", () => {
     await logIn(page, account);
 
     // The dialog's second step, named for a Zotero Collection list.
-    const setup = page.getByRole("dialog", {
-      name: QUEST_OVERVIEW_COPY.newList.titleOf("zotero-collection"),
-    });
+    const setup = page.getByRole(
+      ...named(
+        "dialog",
+        QUEST_OVERVIEW_COPY.newList.titleOf("zotero-collection"),
+      ),
+    );
 
-    const connect = setup.getByRole("button", {
-      name: ZOTERO_COPY.setup.connect,
-    });
+    const connect = setup.getByRole(
+      ...named("button", ZOTERO_COPY.setup.connect),
+    );
 
     await test.step("declining in Zotero returns to the New list dialog to try again", async () => {
       await open(page, `/quests/${quest.id}`);
       await click(
-        page.getByRole("button", { name: QUEST_OVERVIEW_COPY.addBox.newList }),
+        page.getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList)),
       );
-      const kinds = page.getByRole("dialog", {
-        name: QUEST_OVERVIEW_COPY.newList.title,
-      });
+      const kinds = page.getByRole(
+        ...named("dialog", QUEST_OVERVIEW_COPY.newList.title),
+      );
       await check(
-        kinds.getByRole("radio", {
-          name: LISTS_COPY.types["zotero-collection"],
-        }),
+        kinds.getByRole(
+          ...named("radio", newListKindName("zotero-collection")),
+        ),
       );
       await click(
-        kinds.getByRole("button", { name: QUEST_OVERVIEW_COPY.newList.next }),
+        kinds.getByRole(...named("button", QUEST_OVERVIEW_COPY.newList.next)),
       );
       await click(connect, { state: "pending" });
-      await click(page.getByRole("button", { name: "Deny" }), {
+      await click(page.getByRole(...named("button", ZOTERO_CONSENT.deny)), {
         state: "server",
       });
       await expect(
@@ -91,7 +97,7 @@ test.describe("use_case_create_zotero_collection_list", () => {
     await test.step("approving in Zotero shows the account's collections", async () => {
       await click(connect, { state: "pending" });
       await fill(page.getByLabel("Username"), username, { state: "server" });
-      await click(page.getByRole("button", { name: "Accept" }), {
+      await click(page.getByRole(...named("button", ZOTERO_CONSENT.allow)), {
         state: "server",
       });
       await expect(
@@ -109,47 +115,47 @@ test.describe("use_case_create_zotero_collection_list", () => {
 
     await test.step("Create and sync opens the new list with its entries", async () => {
       await page.setViewportSize({ width: 320, height: 640 });
-      await check(setup.getByRole("radio", { name: READING }));
+      await check(setup.getByRole(...named("radio", READING)));
       await check(
-        setup.getByRole("checkbox", { name: ZOTERO_COPY.setup.checkable }),
+        setup.getByRole(...named("checkbox", ZOTERO_COPY.setup.checkable)),
       );
       await fill(
         setup.getByLabel(ZOTERO_COPY.setup.tag, { exact: true }),
         "read",
       );
-      const create = setup.getByRole("button", {
-        name: ZOTERO_COPY.setup.create,
-      });
+      const create = setup.getByRole(
+        ...named("button", ZOTERO_COPY.setup.create),
+      );
       await expect(create).toBeInViewport();
       await click(create);
       await expect(
-        page.getByRole("heading", { level: 2, name: "Reading" }),
+        page.getByRole(...named("heading", "Reading", { level: 2 })),
       ).toBeVisible();
-      const references = page.getByRole("list", { name: "Reading" });
+      const references = page.getByRole(...named("list", "Reading"));
       await expect(references.getByRole("listitem")).toHaveText([
         "Austen, Jane. Emma. Penguin, 2003.Open in ZoteroAdd a note",
       ]);
-      await expect(references.locator("i")).toHaveText("Emma");
+      await expect(worksCitedTitle(references)).toHaveText("Emma");
       await expect(
-        page.getByRole("button", { name: ZOTERO_COPY.list.sync }),
+        page.getByRole(...named("button", ZOTERO_COPY.list.sync)),
       ).toBeVisible();
     });
 
     await test.step("a note written here waits for Sync, then goes to Zotero", async () => {
       const entry = "Austen, Jane. Emma. Penguin, 2003.";
       await click(
-        page.getByRole("button", { name: ZOTERO_COPY.notes.addFor(entry) }),
+        page.getByRole(...named("button", ZOTERO_COPY.notes.addFor(entry))),
       );
       await fill(
-        page.getByRole("textbox", { name: ZOTERO_COPY.notes.field(entry) }),
+        page.getByRole(...named("textbox", ZOTERO_COPY.notes.field(entry))),
         "Box Hill & the picnic.",
       );
-      await click(page.getByRole("button", { name: ZOTERO_COPY.notes.save }));
+      await click(page.getByRole(...named("button", ZOTERO_COPY.notes.save)));
       await expect(page.getByText(ZOTERO_COPY.notes.waiting)).toBeVisible();
       await expect(
         page.getByText(ZOTERO_COPY.list.pending({ marks: 0, notes: 1 })),
       ).toBeVisible();
-      await click(page.getByRole("button", { name: ZOTERO_COPY.list.sync }));
+      await click(page.getByRole(...named("button", ZOTERO_COPY.list.sync)));
       await expect(
         page.getByText(ZOTERO_COPY.notes.inZotero, { exact: true }),
       ).toBeVisible();

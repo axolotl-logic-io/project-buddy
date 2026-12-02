@@ -14,6 +14,7 @@ import { LINK_PAGE_COPY, LOGIN_COPY } from "@/ui/copy/login.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { emailsTo } from "../support/email/outbox-files.ts";
 import { test } from "../support/playwright/fixtures.ts";
+import { named } from "../support/stable/named.ts";
 import { click, fill, open } from "../support/stable/playwright.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 import { expireSignInLinksOf } from "./sign-in-clock.ts";
@@ -57,7 +58,7 @@ test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
   });
 
   await test.step("continuing on another device signs her in there for 30 days", async () => {
-    await click(phone.getByRole("button", { name: LINK_PAGE_COPY.continue }));
+    await click(phone.getByRole(...named("button", LINK_PAGE_COPY.continue)));
 
     await expect(phone).toHaveURL(HOME_PATH);
     await expectSignedInFor30Days(device);
@@ -65,9 +66,7 @@ test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
     // By role: while the page refreshes after loading, Next keeps a hidden
     // copy of the list, which a text match finds too.
     // Exact: Continue also links to the quest, labelled with its name.
-    await expect(
-      phone.getByRole("link", { name: quest.name, exact: true }),
-    ).toBeVisible();
+    await expect(phone.getByRole(...named("link", quest.name))).toBeVisible();
   });
 
   await test.step("an address with no account gets the same answer and a sign-up link", async () => {
@@ -106,12 +105,12 @@ test.describe("use_case_sign_in_by_link", () => {
           options.state = "server";
         }
         await open(page, `${SIGN_IN_PATH}?${query}`, options);
-        const field = page.getByRole("textbox", {
-          name: LOGIN_COPY.emailLabel,
-        });
+        const field = page.getByRole(
+          ...named("textbox", LOGIN_COPY.emailLabel),
+        );
         await fill(field, account.email, options);
         await click(
-          page.getByRole("button", { name: LOGIN_COPY.send }),
+          page.getByRole(...named("button", LOGIN_COPY.send)),
           options,
         );
         const [email] = await waitForEmailsTo(account.email, 1);
@@ -157,7 +156,7 @@ test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
 
     await open(page, "/quests");
     await expect(
-      page.getByRole("heading", { level: 1, name: QUESTS_COPY.heading }),
+      page.getByRole(...named("heading", QUESTS_COPY.heading, { level: 1 })),
     ).toBeVisible();
   });
 });
@@ -174,7 +173,7 @@ test("use_case_sign_in_link_expired", { tag: "@feedback-recovery" }, async ({
 
     await expect(page.getByText(LINK_PAGE_COPY.expired)).toBeVisible();
     await expect(
-      page.getByRole("button", { name: LINK_PAGE_COPY.continue }),
+      page.getByRole(...named("button", LINK_PAGE_COPY.continue)),
     ).toHaveCount(0);
   });
 
@@ -189,13 +188,13 @@ test("use_case_sign_in_link_expired", { tag: "@feedback-recovery" }, async ({
     await open(page, fresh);
     await expireSignInLinksOf(account.id);
 
-    await click(page.getByRole("button", { name: LINK_PAGE_COPY.continue }));
+    await click(page.getByRole(...named("button", LINK_PAGE_COPY.continue)));
 
     await expect(page.getByText(LINK_PAGE_COPY.expired)).toBeVisible();
   });
 
   await test.step("a new link from the sign-in page signs her in", async () => {
-    await click(page.getByRole("link", { name: LINK_PAGE_COPY.logIn }));
+    await click(page.getByRole(...named("link", LINK_PAGE_COPY.logIn)));
     await expect(page).toHaveURL("/login");
 
     await signInByLink(page, account.email);

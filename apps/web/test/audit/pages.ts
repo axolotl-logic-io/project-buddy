@@ -1,11 +1,19 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
+import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
+import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
-import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
+import { NEW_QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
+import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
+import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
+import { named } from "../support/stable/named.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import type { PageName } from "./options.ts";
 
@@ -51,20 +59,21 @@ async function seedPages(testData: TestData): Promise<Seed> {
 
 function mainText(text: string): Marker {
   return (page: Page): Locator =>
-    page.getByRole("main").getByText(text, { exact: true }).first();
+    page.getByRole("main").getByText(text, { exact: true });
 }
 
 function mainLink(name: string): Marker {
   return (page: Page): Locator =>
-    page.getByRole("main").getByRole("link", { name, exact: true }).first();
+    page.getByRole("main").getByRole(...named("link", name));
 }
 
 function auditPages(seed: Seed): Record<PageName, AuditPage> {
   const home = {
     path: "/",
-    marker: mainText(seed.task),
+    marker: (page: Page): Locator =>
+      page.getByRole("main").getByRole(...named("checkbox", seed.task)),
     ownContent: true,
-    change: { from: "/quests", panel: true, link: "Home" },
+    change: { from: "/quests", panel: true, link: HOME_COPY.headerLink },
   } satisfies AuditPage;
   return {
     login: {
@@ -82,7 +91,10 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
     credits: {
       path: "/credits",
       signedOut: true,
-      marker: mainText(CREDITS_COPY.heading),
+      marker: (page: Page): Locator =>
+        page
+          .getByRole("main")
+          .getByRole(...named("heading", CREDITS_COPY.heading)),
       change: { from: "/login", panel: true, link: CREDITS_COPY.panelLink },
     },
     home,
@@ -90,7 +102,7 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
       path: "/quests",
       marker: mainLink(seed.quest),
       ownContent: true,
-      change: { from: "/", panel: true, link: "Quests" },
+      change: { from: "/", panel: true, link: QUESTS_COPY.headerLink },
       dialog: { open: NEW_QUEST_COPY.open, name: NEW_QUEST_COPY.title },
     },
     overview: {
@@ -99,7 +111,7 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
       ownContent: true,
       change: { from: "/quests", link: seed.quest },
       dialog: {
-        open: QUEST_OVERVIEW_COPY.performRiteOn("Tasks"),
+        open: QUEST_OVERVIEW_COPY.performRiteOn(LISTS_COPY.types.task),
         name: QUEST_OVERVIEW_COPY.performRite,
       },
     },
@@ -114,29 +126,29 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
       marker: (page: Page): Locator =>
         page
           .getByRole("main")
-          .getByRole("textbox", { name: GRIMOIRE_COPY.name }),
+          .getByRole(...named("textbox", GRIMOIRE_COPY.name)),
       ownContent: true,
       change: { from: "/grimoire", link: seed.rite },
     },
     timer: {
       path: "/timer",
       marker: (page: Page): Locator =>
-        page.getByRole("combobox", { name: "Work for" }),
-      change: { from: "/", panel: true, link: "Timer" },
+        page.getByRole(...named("combobox", TIMER_COPY.workLabel)),
+      change: { from: "/", panel: true, link: TIMER_COPY.panelLink },
     },
     profile: {
       path: "/profile",
       marker: (page: Page): Locator =>
         page
           .getByRole("main")
-          .getByRole("textbox", { name: "Name", exact: true }),
-      change: { from: "/", panel: true, link: "Profile" },
+          .getByRole(...named("textbox", ACCOUNT_COPY.nameLabel)),
+      change: { from: "/", panel: true, link: PROFILE_COPY.headerLink },
     },
     settings: {
       path: "/settings",
       marker: (page: Page): Locator =>
-        page.getByRole("heading", { name: "Appearance", exact: true }),
-      change: { from: "/", panel: true, link: "Settings" },
+        page.getByRole(...named("heading", WORKSPACES_COPY.appearance)),
+      change: { from: "/", panel: true, link: SETTINGS_COPY.headerLink },
     },
   };
 }

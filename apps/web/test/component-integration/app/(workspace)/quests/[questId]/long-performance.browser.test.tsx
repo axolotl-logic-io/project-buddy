@@ -28,6 +28,7 @@ import {
   setViewport,
   waitForCondition,
 } from "../../../../../support/stable/browser.ts";
+import { named } from "../../../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -154,29 +155,28 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
         await setViewport(viewport);
         await render(await questPage());
         const transcript = page
-          .getByRole("region", { name: PERFORMANCE.rite.name })
+          .getByRole(...named("region", PERFORMANCE.rite.name))
           .getByRole("list")
-          .first();
+          .filter({ hasText: REPLY_END });
         await expect
           .poll(() => transcript.element().textContent)
           .toContain(REPLY_END);
 
         await scrollToBottom();
-        const trails = page.getByRole("navigation", {
-          name: SITE_COPY.breadcrumbs,
-        });
+        const trails = page.getByRole(
+          ...named("navigation", SITE_COPY.breadcrumbs),
+        );
         expect(trails.elements()).toHaveLength(1);
         await expect.element(trails).toBeInViewport({ ratio: 1 });
-        const band = trails.element().closest("header");
-        if (band === null) {
-          throw new Error("The breadcrumbs have no trail band");
-        }
+        const band = page.getByRole("banner").filter({ has: trails });
         // The quest's name is the page's one heading, in the same band.
         const heading = page.getByRole("heading", { level: 1 });
         expect(heading.elements()).toHaveLength(1);
         await expect.element(heading).toHaveTextContent(name);
         await expect.element(heading).toBeInViewport({ ratio: 1 });
-        expect(heading.element().closest("header")).toBe(band);
+        await expect
+          .element(band.getByRole("heading", { level: 1 }))
+          .toHaveTextContent(name);
         const bandBox = boxOfNow(band);
         expect(
           bandBox.bottom - Math.max(0, bandBox?.top ?? 0),
@@ -185,13 +185,12 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
 
         // The way back to the quests and the composer: each wholly on
         // screen, and in reach.
-        const backLink = trails.getByRole("link", {
-          name: QUESTS_COPY.heading,
-          exact: true,
-        });
+        const backLink = trails.getByRole(
+          ...named("link", QUESTS_COPY.heading),
+        );
         const targets = [
           backLink,
-          page.getByRole("textbox", { name: PERFORMANCE_COPY.message }),
+          page.getByRole(...named("textbox", PERFORMANCE_COPY.message)),
         ];
         await Promise.all(
           targets.map((target) =>

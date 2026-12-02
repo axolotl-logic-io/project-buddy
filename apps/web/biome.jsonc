@@ -9,15 +9,17 @@
     {
       "path": "./lint/unique-test-locators.grit",
       "includes": [
-        "**/apps/web/test/acceptance/date-lists.spec.ts",
-        "**/apps/web/test/component-integration/components/{coming-up,date-list-page}.browser.test.tsx"
+        "**/apps/web/test/**/*.spec.{ts,tsx}",
+        "**/apps/web/test/**/*.browser.test.{ts,tsx}",
+        "**/apps/web/test/audit/*.ts"
       ]
     },
     {
       "path": "./lint/role-test-locators.grit",
       "includes": [
-        "**/apps/web/test/acceptance/date-lists.spec.ts",
-        "**/apps/web/test/component-integration/components/{coming-up,date-list-page}.browser.test.tsx"
+        "**/apps/web/test/**/*.spec.{ts,tsx}",
+        "**/apps/web/test/**/*.browser.test.{ts,tsx}",
+        "**/apps/web/test/audit/*.ts"
       ]
     },
     {
@@ -327,7 +329,7 @@
     },
     // Swap measurements use rendered text and exclude hidden DOM content.
     {
-      "includes": ["test/audit/observations.ts"],
+      "includes": ["test/support/parts/page-change/playwright.ts"],
       "linter": {
         "rules": {
           "nursery": { "useDomNodeTextContent": "off" }

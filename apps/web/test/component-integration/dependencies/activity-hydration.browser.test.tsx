@@ -2,6 +2,7 @@ import { act, createElement } from "next/dist/compiled/react";
 import { hydrateRoot } from "next/dist/compiled/react-dom/client";
 import { renderToString } from "next/dist/compiled/react-dom/server.browser";
 import { afterEach, expect, test, vi } from "vitest";
+import { page } from "vitest/browser";
 import { HeaderAndMain } from "./activity-hydration-test-kit.tsx";
 
 afterEach(() => {
@@ -23,8 +24,8 @@ test("Hiding the still-hydrating header leaves the main content visible", {
     createElement(HeaderAndMain, { mode: "visible" }),
   );
   document.body.append(container);
-  const header = container.querySelector("header");
-  const main = container.querySelector("main");
+  const header = page.getByRole("banner", { includeHidden: true });
+  const main = page.getByRole("main", { includeHidden: true });
 
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const root = await act(async () =>
@@ -35,15 +36,15 @@ test("Hiding the still-hydrating header leaves the main content visible", {
   );
   try {
     await attempted.promise;
-    expect(header).toBeVisible();
-    expect(main).toBeVisible();
+    await expect.element(header).toBeVisible();
+    await expect.element(main).toBeVisible();
 
     await act(async () =>
       root.render(createElement(HeaderAndMain, { mode: "hidden", hold })),
     );
 
-    expect(header).not.toBeVisible();
-    expect(main).toBeVisible();
+    await expect.element(header).not.toBeVisible();
+    await expect.element(main).toBeVisible();
   } finally {
     await act(async () => root.unmount());
     container.remove();

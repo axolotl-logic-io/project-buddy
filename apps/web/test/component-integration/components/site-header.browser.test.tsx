@@ -24,12 +24,15 @@ import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
+import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
+import { trailContent } from "../../support/parts/header/browser.ts";
 import {
   closeButton,
   closePanel,
@@ -48,6 +51,7 @@ import {
   setViewport,
   type ViewportSize,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
 import {
   installThemeFonts,
@@ -96,7 +100,7 @@ function heightOf(target: Locator): number {
 // The names of the links in the panel's list labelled label, in order.
 function linkNames(label: string): readonly string[] {
   return page
-    .getByRole("list", { name: label })
+    .getByRole(...named("list", label))
     .getByRole("link")
     .elements()
     .map((link) => link.textContent);
@@ -171,12 +175,7 @@ describe("use_case_use_on_phone", () => {
           await renderSignedIn();
           await expect.element(panelButton()).toBeVisible();
           await expect
-            .element(
-              page.getByRole("link", {
-                name: QUICK_ADD_COPY.panelItem,
-                exact: true,
-              }),
-            )
+            .element(page.getByRole(...named("link", QUICK_ADD_COPY.panelItem)))
             .not.toBeInTheDocument();
           await settled();
           const buttonBox = boxOfNow(panelButton());
@@ -231,11 +230,11 @@ test.each(SCREENS)(
     await renderSignedIn();
     const header = page.getByRole("banner");
     expect(
-      header.getByRole("link", { name: QUESTS_COPY.headerLink }).query(),
+      header.getByRole(...named("link", QUESTS_COPY.headerLink)).query(),
     ).toBeNull();
     await openPanel();
     await expect
-      .element(sitePanel().getByRole("link", { name: QUESTS_COPY.headerLink }))
+      .element(sitePanel().getByRole(...named("link", QUESTS_COPY.headerLink)))
       .toHaveAttribute("href", "/quests");
     await closePanel();
   },
@@ -251,10 +250,10 @@ describe("the site panel", () => {
     expect(linkNames(SITE_PANEL_COPY.placesLabel)).toEqual(PLACES);
     expect(linkNames(SITE_PANEL_COPY.youLabel)).toEqual(YOU);
     expect(
-      page.getByText("Appearance", { exact: true }).elements(),
+      page.getByText(WORKSPACES_COPY.appearance, { exact: true }).elements(),
     ).toHaveLength(0);
     await expect
-      .element(page.getByRole("group", { name: THEME_COPY.modeLabel }))
+      .element(page.getByRole(...named("group", THEME_COPY.modeLabel)))
       .toBeVisible();
     expect(
       page.getByRole("dialog").getByRole("link").elements().at(-1)?.textContent,
@@ -269,7 +268,10 @@ describe("the site panel", () => {
 
     expect(panelButton().element()).toHaveAttribute("aria-expanded", "false");
     expect(
-      [...document.querySelectorAll("a")].map((link) => link.textContent),
+      page
+        .getByRole("link", { includeHidden: true })
+        .elements()
+        .map((link) => link.textContent),
     ).toEqual(expect.arrayContaining([...PLACES, ...YOU]));
     expect(page.getByRole("dialog").query()).toBeNull();
   });
@@ -322,7 +324,7 @@ describe("the site panel", () => {
       globalThis.addEventListener("click", stayOnThisPage);
       try {
         await sitePanel()
-          .getByRole("link", { name: QUESTS_COPY.headerLink })
+          .getByRole(...named("link", QUESTS_COPY.headerLink))
           .click();
       } finally {
         globalThis.removeEventListener("click", stayOnThisPage);
@@ -386,7 +388,7 @@ describe("the site panel", () => {
     await openPanel();
     // Where the breadcrumbs start, past the docked panel or not.
     function trailStart(): string {
-      const trail = document.querySelector(".trail-content");
+      const trail = trailContent();
       if (trail === null) {
         return "";
       }
@@ -396,7 +398,7 @@ describe("the site panel", () => {
     globalThis.addEventListener("click", stayOnThisPage);
     try {
       await sitePanel()
-        .getByRole("link", { name: QUESTS_COPY.headerLink })
+        .getByRole(...named("link", QUESTS_COPY.headerLink))
         .click();
     } finally {
       globalThis.removeEventListener("click", stayOnThisPage);
@@ -422,7 +424,7 @@ describe("the site panel", () => {
       globalThis.addEventListener("click", stayOnThisPage);
       try {
         await sitePanel()
-          .getByRole("link", { name: QUESTS_COPY.headerLink })
+          .getByRole(...named("link", QUESTS_COPY.headerLink))
           .click();
       } finally {
         globalThis.removeEventListener("click", stayOnThisPage);
@@ -505,11 +507,11 @@ describe("the site panel", () => {
       .element(
         page
           .getByRole("dialog")
-          .getByRole("link", { name: CREDITS_COPY.panelLink }),
+          .getByRole(...named("link", CREDITS_COPY.panelLink)),
       )
       .toHaveAttribute("href", "/credits");
     await expect
-      .element(page.getByRole("group", { name: THEME_COPY.modeLabel }))
+      .element(page.getByRole(...named("group", THEME_COPY.modeLabel)))
       .toBeVisible();
   });
 });
@@ -529,7 +531,7 @@ function bandedHeader(items: readonly Breadcrumb[]): JSX.Element {
 }
 
 function trailNavigation(): Locator {
-  return page.getByRole("navigation", { name: SITE_COPY.breadcrumbs });
+  return page.getByRole(...named("navigation", SITE_COPY.breadcrumbs));
 }
 
 function pageHeading(): Locator {
@@ -576,7 +578,7 @@ describe("the trail band", () => {
       expect(before.top).toBe(0);
       expect(origin).toBeLessThanOrEqual(MAX_SINGLE_ROW_HEIGHT_PX);
       await expect
-        .element(page.getByRole("link", { name: SITE_COPY.name }))
+        .element(page.getByRole(...named("link", SITE_COPY.name)))
         .not.toBeInTheDocument();
       await screen.rerender(await location(false));
       await expect
@@ -586,7 +588,7 @@ describe("the trail band", () => {
       expect(boxOfNow(main).y).toBe(origin);
       await expect
         .element(
-          trailNavigation().getByRole("link", { name: QUESTS_COPY.heading }),
+          trailNavigation().getByRole(...named("link", QUESTS_COPY.heading)),
         )
         .toHaveAttribute("href", "/quests");
       await openPanel();
@@ -619,7 +621,9 @@ describe("the trail band", () => {
       QUESTS_COPY.heading,
       "Our quest",
     ]);
-    await expect.element(pageHeading()).toHaveTextContent("Members");
+    await expect
+      .element(pageHeading())
+      .toHaveTextContent(QUEST_MEMBERS_COPY.heading);
     expect(
       page.getByRole("heading", { level: 1 }).elements(),
       "one heading",
@@ -665,7 +669,7 @@ describe("the trail band", () => {
     await expect.element(pageHeading()).toBeInViewport({ ratio: 1 });
     await expect
       .element(
-        trailNavigation().getByRole("link", { name: QUESTS_COPY.heading }),
+        trailNavigation().getByRole(...named("link", QUESTS_COPY.heading)),
       )
       .toBeInViewport({ ratio: 1 });
     // The panel's expand button stays pinned with the breadcrumbs.
@@ -702,10 +706,10 @@ describe("the trail band", () => {
       await expect.element(trailNavigation()).toBeVisible();
       await expect
         .element(
-          trailNavigation().getByRole("link", { name: QUESTS_COPY.heading }),
+          trailNavigation().getByRole(...named("link", QUESTS_COPY.heading)),
         )
         .not.toBeInTheDocument();
-      const parent = trailNavigation().getByRole("link", { name: LONG_NAME });
+      const parent = trailNavigation().getByRole(...named("link", LONG_NAME));
       expect(
         getComputedStyle(parent.element()).textOverflow,
         "the shortened parent ends in an ellipsis",
@@ -718,7 +722,9 @@ describe("the trail band", () => {
       const bounds = boxOfNow(parent);
       expect(bounds.width).toBeGreaterThanOrEqual(BUTTON_HEIGHT_PX);
       expect(bounds.height).toBeGreaterThanOrEqual(BUTTON_HEIGHT_PX);
-      await expect.element(pageHeading()).toHaveTextContent("Members");
+      await expect
+        .element(pageHeading())
+        .toHaveTextContent(QUEST_MEMBERS_COPY.heading);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         NARROWEST_VIEWPORT.width,
       );
@@ -727,7 +733,7 @@ describe("the trail band", () => {
       await screen.rerender(bandedHeader([QUESTS, { label: LONG_NAME }]));
       await expect
         .element(
-          trailNavigation().getByRole("link", { name: QUESTS_COPY.heading }),
+          trailNavigation().getByRole(...named("link", QUESTS_COPY.heading)),
         )
         .toBeVisible();
       const heading = pageHeading().element();
@@ -768,7 +774,7 @@ describe("the trail band", () => {
     );
     await expect
       .element(
-        trailNavigation().getByRole("link", { name: QUESTS_COPY.heading }),
+        trailNavigation().getByRole(...named("link", QUESTS_COPY.heading)),
       )
       .toBeVisible();
   });

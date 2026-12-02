@@ -26,6 +26,7 @@ import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
+import { newListKindName } from "../../../../../support/parts/new-list/names.ts";
 import { questPanel } from "../../../../../support/parts/quest-panel/browser.ts";
 import {
   boxOf,
@@ -35,6 +36,7 @@ import {
   reduceMotion,
   setViewport,
 } from "../../../../../support/stable/browser.ts";
+import { named } from "../../../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -135,20 +137,20 @@ test("use_case_open_quest", { tags: ["discoverability"] }, async () => {
   vi.mocked(listRites).mockResolvedValue([...BUILT_IN_RITES]);
   await open(FOX_QUEST);
   await expect
-    .element(page.getByRole("link", { name: `${LIST.name} 0 open` }))
+    .element(page.getByRole(...named("link", `${LIST.name} 0 open`)))
     .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=${LIST.id}`);
   await expect
     .element(
-      page.getByRole("button", {
-        name: QUEST_OVERVIEW_COPY.performRiteOn(LIST.name),
-      }),
+      page.getByRole(
+        ...named("button", QUEST_OVERVIEW_COPY.performRiteOn(LIST.name)),
+      ),
     )
     .toBeVisible();
   await expect
-    .element(page.getByRole("link", { name: MEMBERS_LINK }))
+    .element(page.getByRole(...named("link", MEMBERS_LINK)))
     .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=members`);
   await expect
-    .element(page.getByRole("textbox", { name: "Message" }))
+    .element(page.getByRole(...named("textbox", PERFORMANCE_COPY.message)))
     .not.toBeInTheDocument();
 });
 
@@ -158,14 +160,14 @@ test("use_case_open_quest: a list section checks off its next task and hides it"
   mockQuestOverview();
   const checkOff = holdAction(vi.mocked(changeListItemAction));
   await open(FOX_QUEST);
-  const section = page.getByRole("region", { name: TASKS_SECTION });
+  const section = page.getByRole(...named("region", TASKS_SECTION));
   await expect.element(section.getByText("5 open")).toBeVisible();
   await expect
     .element(
       section
         .getByRole("listitem")
         .filter({ hasText: NEXT_TASK.text })
-        .getByRole("img", { name: QUEST_SIDEBAR_COPY.nextTask }),
+        .getByRole(...named("img", QUEST_SIDEBAR_COPY.nextTask)),
     )
     .toBeVisible();
   await expect
@@ -176,15 +178,15 @@ test("use_case_open_quest: a list section checks off its next task and hides it"
     .not.toBeInTheDocument();
   await expect
     .element(
-      section.getByRole("link", {
-        name: QUEST_OVERVIEW_COPY.more(1, TASKS.name),
-      }),
+      section.getByRole(
+        ...named("link", QUEST_OVERVIEW_COPY.more(1, TASKS.name)),
+      ),
     )
     .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=${TASKS.id}`);
   await section
     .getByRole("listitem")
     .filter({ hasText: NEXT_TASK.text })
-    .getByRole("checkbox", { name: LISTS_COPY.checkOff })
+    .getByRole(...named("checkbox", LISTS_COPY.checkOff))
     .click();
   // Until the saved check-off comes back with the page without the task.
   await expect
@@ -214,14 +216,14 @@ test("use_case_open_quest: a list section checks off recurring tasks in place, w
   const checkOff = holdAction(vi.mocked(changeListItemAction));
   await open(FOX_QUEST);
   await expect
-    .element(page.getByRole("heading", { name: TODAY_HEADING }))
+    .element(page.getByRole(...named("heading", TODAY_HEADING)))
     .not.toBeInTheDocument();
-  const section = page.getByRole("region", { name: TASKS_SECTION });
+  const section = page.getByRole(...named("region", TASKS_SECTION));
   await expect.element(section.getByText(STRETCH_STREAK)).toBeVisible();
   const sketch = section.getByRole("listitem").filter({ hasText: SKETCH });
-  await sketch.getByRole("checkbox", { name: LISTS_COPY.checkOff }).click();
+  await sketch.getByRole(...named("checkbox", LISTS_COPY.checkOff)).click();
   await expect
-    .element(sketch.getByRole("checkbox", { name: LISTS_COPY.uncheck }))
+    .element(sketch.getByRole(...named("checkbox", LISTS_COPY.uncheck)))
     .toBeChecked();
   await expect.element(section.getByText("4 open")).toBeVisible();
   expect(await checkOff.called).toEqual([
@@ -238,7 +240,7 @@ describe("use_case_open_quest: the add box", () => {
   const AddBox = QUEST_OVERVIEW_COPY.addBox;
 
   function addBox(): ReturnType<typeof page.getByRole> {
-    return page.getByRole("form", { name: AddBox.label });
+    return page.getByRole(...named("form", AddBox.label));
   }
 
   beforeEach(() => {
@@ -252,11 +254,11 @@ describe("use_case_open_quest: the add box", () => {
     tags: ["product-outcome"],
   }, async () => {
     await open(FOX_QUEST);
-    const field = addBox().getByRole("searchbox", {
-      name: LIST_PAGE_COPY.searchIn("task", TASKS.name),
-    });
+    const field = addBox().getByRole(
+      ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
+    );
     await expect
-      .element(addBox().getByRole("radio", { name: TASKS.name }))
+      .element(addBox().getByRole(...named("radio", TASKS.name)))
       .toBeChecked();
     await field.fill("Order the textbook");
     await userEvent.keyboard("{Enter}");
@@ -278,16 +280,21 @@ describe("use_case_open_quest: the add box", () => {
     tags: ["product-outcome"],
   }, async () => {
     await open(FOX_QUEST);
-    await addBox().getByRole("radio", { name: PHRASES.name }).click();
-    const field = addBox().getByRole("searchbox", {
-      name: LIST_PAGE_COPY.searchIn("quick-note", PHRASES.name),
-    });
+    await addBox()
+      .getByRole(...named("radio", PHRASES.name))
+      .click();
+    const field = addBox().getByRole(
+      ...named(
+        "searchbox",
+        LIST_PAGE_COPY.searchIn("quick-note", PHRASES.name),
+      ),
+    );
     await expect.element(field).toHaveFocus();
     await expect
       .element(
-        page.getByRole("region", {
-          name: new RegExp(`^${PHRASES.name} `, "u"),
-        }),
+        page.getByRole(
+          ...named("region", new RegExp(`^${PHRASES.name} `, "u")),
+        ),
       )
       .toHaveAttribute("data-target", "true");
     await field.fill("¿Dónde está la estación?");
@@ -303,16 +310,16 @@ describe("use_case_open_quest: the add box", () => {
     tags: ["product-outcome"],
   }, async () => {
     await open(FOX_QUEST);
-    const field = addBox().getByRole("searchbox", {
-      name: LIST_PAGE_COPY.searchIn("task", TASKS.name),
-    });
+    const field = addBox().getByRole(
+      ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
+    );
     await expect
       .element(addBox().getByText(LIST_PAGE_COPY.hint("task")))
       .toBeVisible();
-    const tasks = page.getByRole("region", { name: TASKS_SECTION });
-    const phrases = page.getByRole("region", {
-      name: new RegExp(`^${PHRASES.name} `, "u"),
-    });
+    const tasks = page.getByRole(...named("region", TASKS_SECTION));
+    const phrases = page.getByRole(
+      ...named("region", new RegExp(`^${PHRASES.name} `, "u")),
+    );
     await field.fill("SUBTITLES");
     await expect
       .element(
@@ -327,9 +334,9 @@ describe("use_case_open_quest: the add box", () => {
       .not.toBeInTheDocument();
     await expect
       .element(
-        tasks.getByRole("link", {
-          name: QUEST_OVERVIEW_COPY.more(1, TASKS.name),
-        }),
+        tasks.getByRole(
+          ...named("link", QUEST_OVERVIEW_COPY.more(1, TASKS.name)),
+        ),
       )
       .not.toBeInTheDocument();
     await expect
@@ -354,9 +361,9 @@ describe("use_case_open_quest: the add box", () => {
     tags: ["product-outcome"],
   }, async () => {
     await open(FOX_QUEST);
-    const field = addBox().getByRole("searchbox", {
-      name: LIST_PAGE_COPY.searchIn("task", TASKS.name),
-    });
+    const field = addBox().getByRole(
+      ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
+    );
     await field.fill(DONE_TASK.text.toUpperCase());
     await expect
       .element(addBox().getByText(LIST_PAGE_COPY.already(DONE_TASK.text, true)))
@@ -376,37 +383,39 @@ describe("use_case_set_up_list: New list", () => {
   // The dialog, named New list on its first step and for the kind chosen
   // on its second.
   function dialog(): ReturnType<typeof page.getByRole> {
-    return page.getByRole("dialog", { name: NEW_LIST_TITLE });
+    return page.getByRole(...named("dialog", NEW_LIST_TITLE));
   }
 
   async function openNewList(quest: Quest): Promise<void> {
     await open(quest);
     await page
-      .getByRole("form", { name: QUEST_OVERVIEW_COPY.addBox.label })
-      .getByRole("button", { name: QUEST_OVERVIEW_COPY.addBox.newList })
+      .getByRole(...named("form", QUEST_OVERVIEW_COPY.addBox.label))
+      .getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList))
       .click();
     await dialog().findElement();
   }
 
   // A kind's tile, named for the kind and then what it is for.
   function typeChoice(type: ListType): ReturnType<typeof page.getByRole> {
-    return dialog().getByRole("radio", {
-      name: new RegExp(`^${LISTS_COPY.types[type]} `, "u"),
-    });
+    return dialog().getByRole(...named("radio", newListKindName(type)));
   }
 
   // Chooses the kind on the first step, then goes on with Next.
   async function chooseKind(type: ListType): Promise<void> {
     await typeChoice(type).click();
-    await dialog().getByRole("button", { name: dialogCopy.next }).click();
+    await dialog()
+      .getByRole(...named("button", dialogCopy.next))
+      .click();
   }
 
   // The step the dialog is on, as its step marks say.
   function currentStep(): string | undefined {
     const steps = dialog()
-      .getByRole("list", { name: dialogCopy.steps })
-      .query();
-    return steps?.querySelector('[aria-current="step"]')?.textContent;
+      .getByRole(...named("list", dialogCopy.steps))
+      .getByRole("listitem")
+      .elements();
+    return steps.find((step) => step.getAttribute("aria-current") === "step")
+      ?.textContent;
   }
 
   beforeEach(() => {
@@ -420,21 +429,23 @@ describe("use_case_set_up_list: New list", () => {
     vi.mocked(saveListAction).mockReset().mockResolvedValue({ saved: true });
     await openNewList(FOX_QUEST);
     await expect
-      .element(page.getByRole("dialog", { name: dialogCopy.title }))
+      .element(page.getByRole(...named("dialog", dialogCopy.title)))
       .toBeVisible();
     await expect.poll(currentStep).toContain(dialogCopy.kind);
     await expect.element(typeChoice("task")).toBeChecked();
     await chooseKind("tally");
     await expect
-      .element(page.getByRole("dialog", { name: dialogCopy.titleOf("tally") }))
+      .element(page.getByRole(...named("dialog", dialogCopy.titleOf("tally"))))
       .toBeVisible();
     await expect.poll(currentStep).toContain(dialogCopy.details);
-    const name = dialog().getByRole("textbox", {
-      name: LISTS_COPY.fields.name,
-    });
+    const name = dialog().getByRole(
+      ...named("textbox", LISTS_COPY.fields.name),
+    );
     await expect.element(name).toHaveFocus();
     await name.fill("Words");
-    await dialog().getByRole("button", { name: dialogCopy.create }).click();
+    await dialog()
+      .getByRole(...named("button", dialogCopy.create))
+      .click();
     const form = vi.mocked(saveListAction).mock.lastCall?.[1];
     expect(form?.get("questId")).toBe(FOX_QUEST.id);
     expect(form?.get("name")).toBe("Words");
@@ -451,7 +462,9 @@ describe("use_case_set_up_list: New list", () => {
   }, async () => {
     await openNewList(FOX_QUEST);
     await chooseKind("plain");
-    await dialog().getByRole("button", { name: dialogCopy.back }).click();
+    await dialog()
+      .getByRole(...named("button", dialogCopy.back))
+      .click();
     await expect.poll(currentStep).toContain(dialogCopy.kind);
     await expect.element(typeChoice("plain")).toBeChecked();
     await expect.element(typeChoice("plain")).toHaveFocus();
@@ -466,14 +479,16 @@ describe("use_case_set_up_list: New list", () => {
     await openNewList(FOX_QUEST);
     await chooseKind("task");
     await dialog()
-      .getByRole("textbox", { name: LISTS_COPY.fields.name })
+      .getByRole(...named("textbox", LISTS_COPY.fields.name))
       .fill("Reading");
-    await dialog().getByRole("button", { name: dialogCopy.create }).click();
+    await dialog()
+      .getByRole(...named("button", dialogCopy.create))
+      .click();
     await expect
       .element(dialog().getByRole("alert"))
       .toHaveTextContent(LISTS_COPY.unavailable);
     await expect
-      .element(dialog().getByRole("textbox", { name: LISTS_COPY.fields.name }))
+      .element(dialog().getByRole(...named("textbox", LISTS_COPY.fields.name)))
       .toHaveValue("Reading");
   });
 
@@ -488,9 +503,9 @@ describe("use_case_set_up_list: New list", () => {
     );
     await expect
       .element(
-        page.getByRole("dialog", {
-          name: dialogCopy.titleOf("zotero-collection"),
-        }),
+        page.getByRole(
+          ...named("dialog", dialogCopy.titleOf("zotero-collection")),
+        ),
       )
       .toBeVisible();
     await expect
@@ -519,18 +534,20 @@ describe("use_case_set_up_list: New list", () => {
     await open(FOX_QUEST, "zotero");
     await expect
       .element(
-        page.getByRole("dialog", {
-          name: dialogCopy.titleOf("zotero-collection"),
-        }),
+        page.getByRole(
+          ...named("dialog", dialogCopy.titleOf("zotero-collection")),
+        ),
       )
       .toBeVisible();
     await expect.poll(currentStep).toContain(dialogCopy.details);
     await expect
       .element(
-        dialog().getByRole("button", { name: ZOTERO_COPY.setup.connect }),
+        dialog().getByRole(...named("button", ZOTERO_COPY.setup.connect)),
       )
       .toBeVisible();
-    await dialog().getByRole("button", { name: dialogCopy.close }).click();
+    await dialog()
+      .getByRole(...named("button", dialogCopy.close))
+      .click();
     expect(replace).toHaveBeenCalledWith(`/quests/${FOX_QUEST.id}`, {
       scroll: false,
     });
@@ -545,11 +562,11 @@ test("use_case_open_quest: a list section's Add opens an editor under its items"
     .mockReset()
     .mockResolvedValue({ kind: "saved" });
   await open(FOX_QUEST);
-  const section = page.getByRole("region", { name: TASKS_SECTION });
+  const section = page.getByRole(...named("region", TASKS_SECTION));
   const label = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
-  const opener = section.getByRole("button", { name: label });
+  const opener = section.getByRole(...named("button", label));
   await opener.click();
-  const field = section.getByRole("textbox", { name: label });
+  const field = section.getByRole(...named("textbox", label));
   await expect.element(field).toHaveFocus();
   await field.fill("Read a chapter aloud");
   await userEvent.keyboard("{Enter}");
@@ -573,16 +590,16 @@ const UUID =
 
 describe("use_case_perform_rite", () => {
   function riteDialog(): ReturnType<typeof page.getByRole> {
-    return page.getByRole("dialog", { name: QUEST_OVERVIEW_COPY.performRite });
+    return page.getByRole(...named("dialog", QUEST_OVERVIEW_COPY.performRite));
   }
 
   async function openRiteDialog(): Promise<void> {
     mockQuestOverview();
     await open(FOX_QUEST);
     await page
-      .getByRole("button", {
-        name: QUEST_OVERVIEW_COPY.performRiteOn(TASKS.name),
-      })
+      .getByRole(
+        ...named("button", QUEST_OVERVIEW_COPY.performRiteOn(TASKS.name)),
+      )
       .click();
     await riteDialog().findElement();
   }
@@ -604,10 +621,7 @@ describe("use_case_perform_rite", () => {
   }
 
   function composer(): ReturnType<typeof page.getByRole> {
-    return page.getByRole("textbox", {
-      name: PERFORMANCE_COPY.message,
-      exact: true,
-    });
+    return page.getByRole(...named("textbox", PERFORMANCE_COPY.message));
   }
 
   test("performs the chosen rite on the section's list, showing it before the server replies", {
@@ -622,14 +636,12 @@ describe("use_case_perform_rite", () => {
     await expect
       .element(
         dialog
-          .getByRole("group", { name: QUEST_OVERVIEW_COPY.rite.own })
-          .getByRole("radio", { name: OWN_RITE_CHOICE }),
+          .getByRole(...named("group", QUEST_OVERVIEW_COPY.rite.own))
+          .getByRole(...named("radio", OWN_RITE_CHOICE)),
       )
       .toBeVisible();
-    await dialog.getByRole("radio", { name: BRAINSTORM_CHOICE }).click();
-    await dialog
-      .getByRole("button", { name: PERFORMANCE_COPY.start, exact: true })
-      .click();
+    await dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)).click();
+    await dialog.getByRole(...named("button", PERFORMANCE_COPY.start)).click();
 
     expect(startPerformanceAction).toHaveBeenLastCalledWith({
       id: expect.stringMatching(UUID),
@@ -640,7 +652,7 @@ describe("use_case_perform_rite", () => {
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(composer()).toBeVisible();
     await expect
-      .element(page.getByRole("heading", { name: "Brainstorm", level: 2 }))
+      .element(page.getByRole(...named("heading", "Brainstorm", { level: 2 })))
       .toHaveFocus();
 
     answer();
@@ -653,10 +665,8 @@ describe("use_case_perform_rite", () => {
     const answer = holdStart();
     await openRiteDialog();
     const dialog = riteDialog();
-    await dialog.getByRole("radio", { name: BRAINSTORM_CHOICE }).click();
-    await dialog
-      .getByRole("button", { name: PERFORMANCE_COPY.start, exact: true })
-      .click();
+    await dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)).click();
+    await dialog.getByRole(...named("button", PERFORMANCE_COPY.start)).click();
     await expect.element(composer()).toBeVisible();
 
     answer(PERFORMANCE_COPY.unavailable);
@@ -666,10 +676,10 @@ describe("use_case_perform_rite", () => {
       .element(dialog.getByRole("alert"))
       .toHaveTextContent(PERFORMANCE_COPY.unavailable);
     await expect
-      .element(dialog.getByRole("radio", { name: BRAINSTORM_CHOICE }))
+      .element(dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)))
       .toBeChecked();
     await dialog
-      .getByRole("button", { name: QUEST_OVERVIEW_COPY.rite.cancel })
+      .getByRole(...named("button", QUEST_OVERVIEW_COPY.rite.cancel))
       .click();
     await expect.element(dialog).not.toBeInTheDocument();
     expect(startPerformanceAction).toHaveBeenCalledOnce();
@@ -679,16 +689,16 @@ describe("use_case_perform_rite", () => {
 test("use_case_quest_panel", { tags: ["discoverability"] }, async () => {
   await open(FOX_QUEST);
   await expect
-    .element(page.getByRole("link", { name: MEMBERS_LINK }))
+    .element(page.getByRole(...named("link", MEMBERS_LINK)))
     .toHaveTextContent(
       `${QUEST_MEMBERS_COPY.heading} ${QUEST_OVERVIEW_COPY.membersHint(1)}`,
     );
-  const status = page.getByRole("region", { name: QUEST_OVERVIEW_COPY.status });
+  const status = page.getByRole(...named("region", QUEST_OVERVIEW_COPY.status));
   await expect
-    .element(status.getByRole("button", { name: QUEST_STATUS_COPY.complete }))
+    .element(status.getByRole(...named("button", QUEST_STATUS_COPY.complete)))
     .toBeVisible();
   await expect
-    .element(status.getByRole("button", { name: QUEST_STATUS_COPY.abandon }))
+    .element(status.getByRole(...named("button", QUEST_STATUS_COPY.abandon)))
     .toBeVisible();
 });
 
@@ -697,10 +707,10 @@ test("use_case_quest_panel on Life has no status controls", {
 }, async () => {
   await open({ ...FOX_QUEST, life: true });
   await expect
-    .element(page.getByRole("link", { name: MEMBERS_LINK }))
+    .element(page.getByRole(...named("link", MEMBERS_LINK)))
     .toBeVisible();
   await expect
-    .element(page.getByRole("region", { name: QUEST_OVERVIEW_COPY.status }))
+    .element(page.getByRole(...named("region", QUEST_OVERVIEW_COPY.status)))
     .not.toBeInTheDocument();
 });
 
@@ -709,25 +719,25 @@ test("use_case_tailored_quest_overviews", {
 }, async () => {
   await open({ ...FOX_QUEST, name: "Morning", status: "completed" });
   await expect
-    .element(page.getByRole("button", { name: "Start Day" }))
+    .element(page.getByRole(...named("button", "Start Day")))
     .not.toBeInTheDocument();
   await expect
-    .element(page.getByRole("button", { name: QUEST_STATUS_COPY.restore }))
+    .element(page.getByRole(...named("button", QUEST_STATUS_COPY.restore)))
     .toBeVisible();
 });
 
 test("use_case_tasks_panel", { tags: ["discoverability"] }, async () => {
   await open(FOX_QUEST, LIST.id);
   await expect
-    .element(page.getByRole("heading", { name: "Bench" }))
+    .element(page.getByRole(...named("heading", "Bench")))
     .toBeVisible();
   await expect
     .element(
-      page.getByRole("searchbox", { name: "Search or add a task to Bench" }),
+      page.getByRole(...named("searchbox", "Search or add a task to Bench")),
     )
     .toBeVisible();
   await expect
-    .element(page.getByRole("link", { name: `Back to ${FOX_QUEST.name}` }))
+    .element(page.getByRole(...named("link", `Back to ${FOX_QUEST.name}`)))
     .toHaveAttribute("href", `/quests/${FOX_QUEST.id}`);
 });
 
@@ -744,16 +754,13 @@ describe("use_case_timer_quest_panel", () => {
 
   const panel = questPanel.dialog();
   const expand = questPanel.trigger();
-  const start = panel.getByRole("button", {
-    name: TIMER_COPY.start,
-    exact: true,
-  });
-  const composer = page.getByRole("textbox", {
-    name: PERFORMANCE_COPY.message,
-  });
-  const countdown = panel.getByRole("timer", {
-    name: TIMER_COPY.remainingLabel,
-  });
+  const start = panel.getByRole(...named("button", TIMER_COPY.start));
+  const composer = page.getByRole(
+    ...named("textbox", PERFORMANCE_COPY.message),
+  );
+  const countdown = panel.getByRole(
+    ...named("timer", TIMER_COPY.remainingLabel),
+  );
 
   test("keeps the Timer schedule and active performance when the dock closes and reopens by keyboard", {
     tags: ["keyboard-focus"],
@@ -812,7 +819,7 @@ describe("use_case_timer_quest_panel", () => {
     await questPanel.open();
     await start.click();
     await expect
-      .element(panel.getByRole("heading", { name: TIMER_COPY.phase("work") }))
+      .element(panel.getByRole(...named("heading", TIMER_COPY.phase("work"))))
       .toBeVisible();
     await expect.element(countdown).toBeVisible();
 
@@ -821,7 +828,7 @@ describe("use_case_timer_quest_panel", () => {
     );
     const nextPhase = await boxOf(nextBreak);
     const reset = boxOfNow(
-      panel.getByRole("button", { name: TIMER_COPY.startAgain }),
+      panel.getByRole(...named("button", TIMER_COPY.startAgain)),
     );
     expect(nextPhase.bottom).toBeLessThanOrEqual(reset.top);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(

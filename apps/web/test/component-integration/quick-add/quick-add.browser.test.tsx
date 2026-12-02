@@ -26,6 +26,7 @@ import {
   setViewport,
   tabForward,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
@@ -132,7 +133,7 @@ describe("use_case_quick_add", () => {
     await text.fill("Glaze the blue bowl");
     await quickAdd.submitButton().click();
     await expect
-      .element(dialog.getByRole("button", { name: QUICK_ADD_COPY.saving }))
+      .element(dialog.getByRole(...named("button", QUICK_ADD_COPY.saving)))
       .toBeDisabled();
     await expect.element(text).toHaveFocus();
     await expect
@@ -182,32 +183,32 @@ describe("use_case_quick_add", () => {
     await quickAdd.submitButton().click();
 
     // The Date step, in the same dialog, starts on the quest's today.
-    const step = dialog.getByRole("group", { name: DATES_COPY.quickAdd.step });
+    const step = dialog.getByRole(...named("group", DATES_COPY.quickAdd.step));
     await expect.element(step).toBeVisible();
     await expect.element(text).not.toBeInTheDocument();
     await expect.element(dialog.getByText("Grant deadline")).toBeVisible();
     await expect
-      .element(step.getByRole("button", { name: dayWords(TODAY, TODAY).name }))
+      .element(step.getByRole(...named("button", dayWords(TODAY, TODAY).name)))
       .toHaveFocus();
     expect(sent).toEqual([]);
 
     // Back keeps the text, which takes focus.
     await dialog
-      .getByRole("button", { name: DATES_COPY.quickAdd.back })
+      .getByRole(...named("button", DATES_COPY.quickAdd.back))
       .click();
     await expect.element(text).toHaveValue("Grant deadline");
     await expect.element(text).toHaveFocus();
 
     await quickAdd.submitButton().click();
-    const next = step.getByRole("button", {
-      name: DATES_COPY.dialog.nextMonth,
-    });
+    const next = step.getByRole(
+      ...named("button", DATES_COPY.dialog.nextMonth),
+    );
     await next.click();
     await next.click();
     await step
-      .getByRole("button", { name: dayWords("2027-01-15", TODAY).name })
+      .getByRole(...named("button", dayWords("2027-01-15", TODAY).name))
       .click();
-    await dialog.getByRole("button", { name: DATES_COPY.dialog.add }).click();
+    await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
 
     await expect
       .element(dialog.getByRole("status"))
@@ -236,7 +237,7 @@ describe("use_case_quick_add", () => {
     const item = quickAdd.trigger();
     await expect.element(item).toHaveAttribute("aria-busy", "true");
     // The band animates, but doesn't say a page is loading.
-    const band = page.getByRole("region", { name: SITE_COPY.breadcrumbs });
+    const band = page.getByRole(...named("region", SITE_COPY.breadcrumbs));
     await expect.element(band).toHaveAttribute("data-loading");
     await expect.element(band).not.toHaveAttribute("aria-busy");
     const bandElement = band.element();
@@ -360,14 +361,28 @@ describe("use_case_quick_add", () => {
 
     const quest = quickAdd.quest();
     await expect.element(quest).toBeVisible();
-    const options = [...quest.element().querySelectorAll("option")].map(
-      (option) => option.textContent,
-    );
-    expect(options).toEqual([
-      "Kiln",
-      QUEST_SHARING_COPY.option("Kiln", JOINED_QUEST.sharing),
-    ]);
-    expect(options[1]).toContain("Rowan");
+    await expect
+      .poll(() =>
+        quest
+          .getByRole("option", { includeHidden: true })
+          .elements()
+          .map((option) => option.textContent),
+      )
+      .toEqual([
+        "Kiln",
+        QUEST_SHARING_COPY.option("Kiln", JOINED_QUEST.sharing),
+      ]);
+    await expect
+      .element(
+        quest.getByRole(
+          ...named(
+            "option",
+            QUEST_SHARING_COPY.option("Kiln", JOINED_QUEST.sharing),
+            { includeHidden: true },
+          ),
+        ),
+      )
+      .toMatchTextContent("Rowan");
   });
 
   test("with no Active quest the dialog points to Quests", {
@@ -377,7 +392,7 @@ describe("use_case_quick_add", () => {
 
     const dialog = quickAdd.dialog();
     await expect
-      .element(dialog.getByRole("link", { name: QUICK_ADD_COPY.noQuestsLink }))
+      .element(dialog.getByRole(...named("link", QUICK_ADD_COPY.noQuestsLink)))
       .toHaveAttribute("href", "/quests");
     await expect.element(quickAdd.text()).not.toBeInTheDocument();
   });

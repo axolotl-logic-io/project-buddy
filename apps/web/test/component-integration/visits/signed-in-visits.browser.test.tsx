@@ -7,6 +7,7 @@ import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { SignedInDaysCard } from "@/visits/signed-in-days-card.tsx";
 import { SignedInVisits } from "@/visits/signed-in-visits.tsx";
 import { reportVisit } from "@/visits/visit-report.ts";
+import { named } from "../../support/stable/named.ts";
 
 const THREE_VISITING_DATES = 3;
 // A total as rendered before the report, and with the date it adds.
@@ -158,7 +159,7 @@ test("a report that adds the day counts it on the page's total, without fetching
     day: "2026-11-01",
   });
   await daysCard({ total: 0, trackedSince: null, lastDay: null });
-  const card = page.getByRole("region", { name: PROFILE_COPY.daysHeading });
+  const card = page.getByRole(...named("region", PROFILE_COPY.daysHeading));
   await expect.element(card.getByText(total(1), { exact: true })).toBeVisible();
   await expect
     .element(
@@ -206,14 +207,14 @@ test("a day the rendered total already counts is not counted again", {
   await expect
     .element(
       page
-        .getByRole("region", { name: "Rendered before the date" })
+        .getByRole(...named("region", "Rendered before the date"))
         .getByText(total(COUNTED_TOTAL), { exact: true }),
     )
     .toBeVisible();
   await expect
     .element(
       page
-        .getByRole("region", { name: "Rendered with the date" })
+        .getByRole(...named("region", "Rendered with the date"))
         .getByText(total(RENDERED_TOTAL), { exact: true }),
     )
     .toBeVisible();
@@ -242,14 +243,14 @@ test("a date one account's report adds is not counted on another account's total
   await expect
     .element(
       page
-        .getByRole("region", { name: "Reporting account" })
+        .getByRole(...named("region", "Reporting account"))
         .getByText(total(COUNTED_TOTAL), { exact: true }),
     )
     .toBeVisible();
   await expect
     .element(
       page
-        .getByRole("region", { name: "Other account" })
+        .getByRole(...named("region", "Other account"))
         .getByText(total(RENDERED_TOTAL), { exact: true }),
     )
     .toBeVisible();
