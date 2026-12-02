@@ -13,6 +13,7 @@ import { FINDER_COPY } from "@/ui/copy/finder.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
@@ -30,6 +31,7 @@ import {
   open as openPage,
   revisit,
   select,
+  settled,
 } from "../support/stable/playwright.ts";
 import { testData as dataOf } from "../support/test-database/data-test-kit.ts";
 
@@ -398,6 +400,13 @@ test.describe("use_case_sign_out", () => {
     // browser on to sign in.
     await revisit(page, "back");
     await expect(page).toHaveURL(SIGN_IN_PAGE);
+    await settled(page, {
+      title: LOGIN_COPY.title,
+      destination: page.getByRole("button", {
+        name: LOGIN_COPY.send,
+        exact: true,
+      }),
+    });
     await revisit(page, "back");
 
     await expect(page.getByText(quest.name)).toHaveCount(0);
