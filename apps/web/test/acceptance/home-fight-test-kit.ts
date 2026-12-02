@@ -15,10 +15,13 @@ import {
   startOfDate,
 } from "@/streaks/streaks.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { named } from "../stable/named.ts";
-import { checkOffAt } from "./check-off-test-kit.ts";
-import { noonZone, testDatabaseTime } from "./clock-test-kit.ts";
-import type { TestData } from "./data-test-kit.ts";
+import { named } from "../support/stable/named.ts";
+import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
+import {
+  noonZone,
+  testDatabaseTime,
+} from "../support/test-database/clock-test-kit.ts";
+import type { TestData } from "../support/test-database/data-test-kit.ts";
 
 const HOUR = 3_600_000;
 const WEEK = 7;

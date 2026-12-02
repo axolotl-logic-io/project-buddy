@@ -16,14 +16,17 @@ import {
   startOfDate,
 } from "@/streaks/streaks.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { CANDLE_MOTH } from "../fights-test-kit.ts";
-import { logIn } from "../playwright/log-in.ts";
-import { addMember } from "../quests/quest-members-test-kit.ts";
-import { named } from "../stable/named.ts";
-import { checkOffAt } from "./check-off-test-kit.ts";
-import { noonZone, testDatabaseTime } from "./clock-test-kit.ts";
-import type { TestData } from "./data-test-kit.ts";
-import { seedFight } from "./fight-test-kit.ts";
+import { CANDLE_MOTH } from "../support/fights-test-kit.ts";
+import { logIn } from "../support/playwright/log-in.ts";
+import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { named } from "../support/stable/named.ts";
+import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
+import {
+  noonZone,
+  testDatabaseTime,
+} from "../support/test-database/clock-test-kit.ts";
+import type { TestData } from "../support/test-database/data-test-kit.ts";
+import { seedFight } from "../support/test-database/fight-test-kit.ts";
 
 const DAILY: Cadence = "daily";
 const QUEST = "Thesis";

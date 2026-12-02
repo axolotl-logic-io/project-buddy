@@ -19,7 +19,7 @@ import {
   life,
   seedHits,
   stretchSquare,
-} from "../support/test-database/home-fight-test-kit.ts";
+} from "./home-fight-test-kit.ts";
 import {
   checkOff,
   fighting,
@@ -28,7 +28,7 @@ import {
   seedThesisHits,
   thesis,
   daysAgo as thesisDaysAgo,
-} from "../support/test-database/quest-fight-test-kit.ts";
+} from "./quest-fight-test-kit.ts";
 
 const PROFILE = "/profile";
 const EARLIER_SLAYING_DAYS_AGO = 8;

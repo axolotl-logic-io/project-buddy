@@ -27,7 +27,7 @@ import {
   seedHits,
   stretchSquare,
   taskIdentity,
-} from "../support/test-database/home-fight-test-kit.ts";
+} from "./home-fight-test-kit.ts";
 
 const FIRST_LOCK = 3;
 const OLDER_FIGHT_DAYS_AGO = 3;

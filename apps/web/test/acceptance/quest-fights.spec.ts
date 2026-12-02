@@ -29,7 +29,7 @@ import {
   TASK,
   type Thesis,
   thesis,
-} from "../support/test-database/quest-fight-test-kit.ts";
+} from "./quest-fight-test-kit.ts";
 
 const PHONE = { width: 390, height: 844 };
 const MORNING_HOUR = 8;
