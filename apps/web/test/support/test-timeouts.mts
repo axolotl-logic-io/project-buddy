@@ -1,5 +1,6 @@
 // The Node lanes and their subprocesses share these deadlines.
-const REPOSITORY_TEST_BUDGET = { name: "repository lane", timeout: 5000 };
+// Biome fixture tests have exceeded 5 s under controlled CPU contention.
+const REPOSITORY_TEST_BUDGET = { name: "repository lane", timeout: 10_000 };
 const MIGRATION_UPGRADE_TEST_TIMEOUT_MS = 60_000;
 const AUDIT_RUN_BUDGET = { name: "Playwright audit", timeout: 2_400_000 };
 

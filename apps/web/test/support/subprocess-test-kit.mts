@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import process from "node:process";
 import type { Readable } from "node:stream";
 
@@ -49,15 +49,22 @@ function outputTail(output: string): string {
 }
 
 // Shells and tools such as mise can leave descendants holding pipes or locks.
-function killGroup(pid: number | undefined, signal: NodeJS.Signals): boolean {
+function killGroup(child: ChildProcess, signal: NodeJS.Signals): boolean {
+  const { pid } = child;
   if (pid === undefined) {
     return false;
   }
   try {
     return process.kill(-pid, signal);
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ESRCH") {
-      return false;
+    if (error instanceof Error && "code" in error) {
+      if (error.code === "ESRCH") {
+        return false;
+      }
+      // macOS can report EPERM for a group whose last member just exited.
+      if (error.code === "EPERM") {
+        return child.kill(signal);
+      }
     }
     throw error;
   }
@@ -127,7 +134,7 @@ function subprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
     });
 
     function stop(exitSignal: NodeJS.Signals = "SIGKILL"): boolean {
-      const sent = !closed && killGroup(child.pid, exitSignal);
+      const sent = !closed && killGroup(child, exitSignal);
       killed ||= sent;
       return sent;
     }
@@ -141,13 +148,9 @@ function subprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
       failure ??= `subprocess reached the ${budget} deadline`;
       stop();
     }, timeout);
-    signal?.addEventListener("abort", abort, { once: true });
-    if (signal?.aborted === true) {
-      abort();
-    }
     const exit = new Promise<SubprocessResult>((resolve) => {
       child.on("error", (error): void => {
-        failure = error.message;
+        failure ??= error.message;
       });
       child.once("close", (status, exitSignal): void => {
         closed = true;
@@ -156,6 +159,10 @@ function subprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
         resolve({ status, signal: exitSignal, stdout, stderr });
       });
     });
+    signal?.addEventListener("abort", abort, { once: true });
+    if (signal?.aborted === true) {
+      abort();
+    }
     const finished = exit.then((result) => {
       if (failure !== undefined) {
         throw new SubprocessFailure(file, failure, killed, result);
