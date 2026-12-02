@@ -4,6 +4,7 @@ import {
   type JSX,
   type KeyboardEvent,
   type MouseEvent,
+  type SubmitEvent,
   useCallback,
   useId,
   useState,

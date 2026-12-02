@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   type JSX,
   type KeyboardEvent,
+  type SubmitEvent,
   useCallback,
   useEffect,
   useId,
