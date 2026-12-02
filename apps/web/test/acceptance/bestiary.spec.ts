@@ -5,9 +5,9 @@ import { HOME_PATH } from "@/routes.ts";
 import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { CANDLE_MOTH, INK_IMP } from "../support/fights-test-kit.ts";
+import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
@@ -93,7 +93,6 @@ test.describe("use_case_bestiary", () => {
     await expect(
       wraith.getByText("Not yet slain", { exact: true }),
     ).toBeVisible();
-    await expect(wraith.getByText("Circle 3", { exact: true })).toBeVisible();
   });
 
   test(
@@ -119,8 +118,9 @@ test.describe("use_case_bestiary", () => {
       await seedThesisHits(setup, previousHits);
       await openThesis(page, account, setup);
       await click(checkOff(page));
+      await questPanel.open(page);
       await expect(
-        page.getByRole("status").filter({ hasText: LISTS_COPY.checkedOff }),
+        page.getByRole(...named("button", FIGHTS_COPY.choose)),
       ).toBeVisible();
       await open(page, PROFILE);
       const imp = row(page, INK_IMP.name);
@@ -147,8 +147,9 @@ test.describe("use_case_bestiary", () => {
       await seedThesisHits(setup, previousHits);
       await openThesis(page, otherAccount, setup);
       await click(checkOff(page));
+      await questPanel.open(page);
       await expect(
-        page.getByRole("status").filter({ hasText: LISTS_COPY.checkedOff }),
+        page.getByRole(...named("button", FIGHTS_COPY.choose)),
       ).toBeVisible();
       await open(page, PROFILE);
       await expect(
@@ -206,5 +207,8 @@ test.describe("use_case_bestiary", () => {
     await expect(
       card.getByRole(...named("link", HOME_COPY.heading)),
     ).toHaveAttribute("href", HOME_PATH);
+    await expect(
+      row(page, "Dust Wraith").getByText("Circle 3", { exact: true }),
+    ).toBeVisible();
   });
 });
