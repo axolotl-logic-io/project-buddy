@@ -27,6 +27,7 @@ import {
   paragraphPath,
   paragraphText,
 } from "@/essays/paragraph.ts";
+import { noteSavedWords } from "@/essays/saved-words.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 import {
   CitationDetails,
@@ -250,6 +251,7 @@ function ParagraphEditor({
         setCitationDrafts(new Map());
         setDraft(result.current?.text ?? "");
         setStatus(COPY.paragraphSaved);
+        noteSavedWords();
         const { destination } = request;
         if (destination?.kind === "previous" || destination?.kind === "next") {
           let id = result.next;

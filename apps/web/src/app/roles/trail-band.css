@@ -2,6 +2,7 @@
 @layer roles {
   /* The parent pages' links lead into the page heading. */
   .trail-band {
+    --trail-end: var(--header-gutter);
     position: relative;
     min-block-size: var(--trail-band-min-height);
     padding-block: var(--trail-band-padding);
@@ -44,12 +45,12 @@
 
   .trail-content {
     margin-inline-start: calc(var(--panel-tab-width) + var(--header-gutter));
-    margin-inline-end: var(--header-gutter);
+    margin-inline-end: var(--trail-end);
     @apply flex min-w-0 flex-1 items-center gap-2;
   }
 
-  .trail-band:has(.header-panel-control .quest-sidebar-expand) .trail-content {
-    margin-inline-end: calc(var(--panel-tab-width) + var(--header-gutter));
+  .trail-band:has(.header-panel-control .quest-sidebar-expand) {
+    --trail-end: calc(var(--panel-tab-width) + var(--header-gutter));
   }
 
   @media (width < 32rem) {
@@ -71,8 +72,8 @@
       margin-inline-start: calc(var(--site-panel-width) + var(--header-gutter));
     }
 
-    .trail-band:has(.quest-sidebar-expand[hidden]) .trail-content {
-      margin-inline-end: calc(var(--quest-panel-width) + var(--header-gutter));
+    .trail-band:has(.quest-sidebar-expand[hidden]) {
+      --trail-end: calc(var(--quest-panel-width) + var(--header-gutter));
     }
   }
 
@@ -136,5 +137,60 @@
     font-family: var(--display-font);
     font-weight: var(--display-weight);
     letter-spacing: var(--display-tracking);
+  }
+
+  .header-timer {
+    flex: 0 0 auto;
+    max-inline-size: 45%;
+    margin-inline: --spacing(1) var(--trail-end);
+  }
+
+  .header-timer-link {
+    min-block-size: var(--target-size);
+    @apply flex flex-wrap content-center items-center justify-center gap-x-1 rounded-control px-2 text-center text-foreground text-xs tabular-nums hover:bg-field;
+  }
+
+  .header-timer-link > span:not(.sr-only) {
+    @apply max-w-full truncate;
+  }
+
+  .trail-band:has(.header-timer) .trail-content {
+    margin-inline-end: 0;
+  }
+
+  @media (width < 32rem) {
+    .header-timer {
+      min-inline-size: 6rem;
+      max-inline-size: 35%;
+    }
+
+    .header-timer-link {
+      @apply grid place-items-center;
+    }
+
+    .header-timer-separator {
+      display: none;
+    }
+
+    .trail-band:has(.header-timer) .trail-content {
+      margin-inline-start: calc(var(--panel-tab-width) + --spacing(2));
+      column-gap: --spacing(1);
+    }
+
+    .trail-band:has(.header-timer) .trail-heading {
+      @apply block truncate text-base;
+    }
+
+    .trail-band:has(.header-timer) .trail-parents {
+      min-inline-size: var(--target-size);
+    }
+
+    .trail-band:has(.header-timer) .trail-parents ol {
+      grid-auto-columns: minmax(var(--target-size), max-content);
+    }
+
+    .trail-band:has(.header-timer) .breadcrumb-separator {
+      display: none;
+    }
   }
 }

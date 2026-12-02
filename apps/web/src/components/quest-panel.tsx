@@ -7,6 +7,7 @@ import { QuestTimer } from "@/components/timer/quest-timer.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { EssayAddress } from "@/essays/essay-store.ts";
 import type { EssayToolsView } from "@/essays/essay-words.ts";
+import type { UserId } from "@/ids.ts";
 import type { Quest } from "@/quests/store.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -18,9 +19,11 @@ import { TIMER_COPY } from "@/ui/copy/timer.ts";
 function QuestPanel({
   quest,
   people,
+  account,
   essay,
 }: {
   readonly quest: Pick<Quest, "id" | "life" | "status" | "statusRevision">;
+  readonly account: UserId;
   // How many are in the quest, the owner included.
   readonly people: number;
   readonly essay?:
@@ -58,7 +61,7 @@ function QuestPanel({
     return (
       <EssayToolTabs
         essay={<EssayTools {...essay} />}
-        timer={<QuestTimer />}
+        timer={<QuestTimer account={account} questId={quest.id} />}
         quest={controls}
       />
     );
@@ -71,7 +74,7 @@ function QuestPanel({
           <Icon name="hourglass" />
           {TIMER_COPY.heading}
         </h3>
-        <QuestTimer />
+        <QuestTimer account={account} questId={quest.id} />
       </section>
     </>
   );

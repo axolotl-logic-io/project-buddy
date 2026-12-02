@@ -417,6 +417,7 @@ async function QuestContent({
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={
         <QuestPanel
+          account={user}
           quest={quest}
           people={1 + (people?.members.length ?? 0)}
           essay={essayTools}

@@ -100,6 +100,10 @@ vi.mock("@/timer/presence-action.ts", () => ({
   reportTimerPresenceAction: vi.fn(unmocked("reportTimerPresenceAction")),
 }));
 
+vi.mock("@/timer/sprint-action.ts", () => ({
+  readSprintWordsAction: vi.fn(unmocked("readSprintWordsAction")),
+}));
+
 // Quests and a quest's Members tab reach these. Tests of membership flows
 // supply their own results; by default a quest shows no Members tab, the
 // user has no pending invitations, and no emailed link is an invitation's.
