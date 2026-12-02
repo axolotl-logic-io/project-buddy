@@ -43,7 +43,10 @@ test("a failed account insert rolls back sign-up consumption and permits exactly
       "@/accounts/sign-up-links.ts"
     );
 
-    await expect(confirmSignUp(token, now, MABEL)).rejects.toThrow();
+    await expect(confirmSignUp(token, now, MABEL)).rejects.toMatchObject({
+      errorCase: "database-query-failed",
+      cause: { cause: { message: "simulated account storage failure" } },
+    });
     await expect(readSignUpEmail(token, now)).resolves.toBe(email);
     expect(
       (await pool.query("select id from users where email = $1", [email])).rows,

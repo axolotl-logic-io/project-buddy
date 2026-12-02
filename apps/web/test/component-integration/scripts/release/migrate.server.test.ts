@@ -244,7 +244,10 @@ test("a full retry after promotion keeps the gate closed until pending migration
 
     await expect(
       pool.query("insert into release_notes values ('')"),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({
+      code: "23514",
+      constraint: "release_notes_nonempty",
+    });
     await expect(migrationState(database.url, migrations)).resolves.toBe(
       "current",
     );

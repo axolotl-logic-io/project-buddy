@@ -21,7 +21,7 @@ import {
 } from "../../../support/timer/timer-test-kit.tsx";
 
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../support/timer/timer-router.ts"),
 );
 

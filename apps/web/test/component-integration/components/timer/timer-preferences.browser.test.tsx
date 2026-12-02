@@ -37,7 +37,7 @@ import {
 import { applyTheme } from "../../themes/theme-test-kit.ts";
 
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../support/timer/timer-router.ts"),
 );
 

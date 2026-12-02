@@ -67,7 +67,7 @@ import {
 import { expectQuestNotFound } from "./missing-quest-test-kit.tsx";
 import { emailedInvitationToken } from "./quest-members-test-kit.ts";
 
-vi.mock("next/headers", async () => {
+vi.mock(import("next/headers"), async () => {
   const { sessionCookies } = await import(
     "../test-database/session-test-kit.ts"
   );
