@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, use } from "react";
 import type { QuestId, UserId } from "@/ids.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Performance } from "@/performances/performance-store.ts";
@@ -33,9 +33,10 @@ interface PerformanceStart {
 const PerformanceStartContext = createContext<PerformanceStart | undefined>(
   undefined,
 );
+PerformanceStartContext.displayName = "Performance Start";
 
 function usePerformanceStart(): PerformanceStart {
-  const start = useContext(PerformanceStartContext);
+  const start = use(PerformanceStartContext);
   if (start === undefined) {
     throw new Error("A performance starts only on a quest page");
   }

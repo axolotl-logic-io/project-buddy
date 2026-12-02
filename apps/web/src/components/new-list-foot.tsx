@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, type ReactNode, useContext } from "react";
+import { type JSX, type ReactNode, use } from "react";
 import { NewListBackContext } from "@/components/new-list-back-context.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
@@ -13,7 +13,7 @@ function NewListFoot({
 }: {
   readonly children?: ReactNode;
 }): JSX.Element {
-  const back = useContext(NewListBackContext);
+  const back = use(NewListBackContext);
   return (
     <div className="new-list-foot">
       {back !== undefined && (
