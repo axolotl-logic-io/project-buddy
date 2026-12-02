@@ -91,17 +91,15 @@ export default defineConfig(
       // rule counts assertion calls, even when they prove one outcome.
       // apps/web/use-cases/README.md#conventions
       "playwright/max-expects": "off",
-      // Non-semantic markup (such as the no-script refresh marker) needs a
-      // selector in its kit. docs/project-practices-tests.md#stable-reads
-      "playwright/no-raw-locators": "off",
       // Biome's useValidTestTitle requires a literal or template. The
       // parameterized tests and configurable audit samples need distinct
       // titles. apps/web/README.md#run-the-lighthouse-audit
       "playwright/no-template-literal-title": "off",
-      // The last outcome can be asserted in an audit, a test kit, or a try
-      // block with mandatory cleanup. The rule sees only the last statement.
-      // docs/project-practices.md#tests and docs/project-practices-tests.md#stable-reads
-      "playwright/prefer-ending-with-an-expect": "off",
+      // The Playwright kits use expect… for helpers that assert an outcome.
+      "playwright/prefer-ending-with-an-expect": [
+        "error",
+        { assertFunctionPatterns: ["^expect[A-Z]"] },
+      ],
       // A failed readiness assertion must stop dependent actions. Soft
       // assertions can collect independent audit findings. The rule has no
       // options for this distinction. docs/project-practices-tests.md#stable-reads

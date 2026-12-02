@@ -7,8 +7,10 @@
 
 import { expect, type Page } from "@playwright/test";
 import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
+import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { test, testClientHeaders } from "../support/playwright/fixtures.ts";
+import { named } from "../support/stable/named.ts";
 import {
   signInLinkIn,
   waitForEmailsTo,
@@ -79,6 +81,11 @@ test.describe("sign-in request limits", () => {
         PER_ADDRESS_AND_CONNECTION + 2,
       );
       await continueSignIn(page, signInLinkIn(emails[0]));
+      await expect(
+        page
+          .getByRole("main")
+          .getByRole(...named("region", HEALTH_COPY.heading)),
+      ).toBeVisible();
     });
   });
 });

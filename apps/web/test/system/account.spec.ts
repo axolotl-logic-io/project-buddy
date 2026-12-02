@@ -8,7 +8,6 @@ import type { User } from "@/accounts/users-store.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
-import { serverSignOut } from "../support/parts/account/playwright.ts";
 import { type NewDevice, test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
@@ -183,7 +182,11 @@ test.describe("account sessions", () => {
       const other = await (await newDevice()).newPage();
       await logIn(page, account, "/settings", { state: "server" });
       await logIn(other, account);
-      await click(serverSignOut(page), { state: "server" });
+      const signOutEverywhere = page.getByRole(
+        ...named("button", ACCOUNT_COPY.signOutEverywhere),
+      );
+      await expect(signOutEverywhere).toHaveCount(1);
+      await click(signOutEverywhere, { state: "server" });
       await expect(page).toHaveURL("/login");
       await open(other, "/settings", { destinationUrl: "/login" });
       await expect(other).toHaveURL("/login");

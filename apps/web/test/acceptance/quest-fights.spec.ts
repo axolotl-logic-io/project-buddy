@@ -48,6 +48,22 @@ async function openLog(page: Page): Promise<void> {
   await click(page.getByRole(...named("link", HEALTH_COPY.logLink)));
 }
 
+async function expectSharedSlayingInActivityLogs(
+  viewers: readonly Page[],
+): Promise<void> {
+  await Promise.all(
+    viewers.map(async (viewer) => {
+      await openLog(viewer);
+      const slaying = viewer
+        .getByRole("row")
+        .filter({ hasText: ACTIVITY_LOG_COPY.slain });
+      await expect(slaying).toContainText(CANDLE_MOTH.name);
+      await expect(slaying.getByRole(...named("link", QUEST))).toBeVisible();
+      await expect(slaying.getByRole(...named("cell", "+10"))).toBeVisible();
+    }),
+  );
+}
+
 async function nearDefeat(setup: Thesis, data: TestData): Promise<void> {
   const { member, quest, timeZone } = setup;
   await seedFight(member, CANDLE_MOTH.id, daysAgo(setup, WOUND_DAYS + 2), {
@@ -187,17 +203,7 @@ test.describe("use_case_quest_fight", () => {
     await logIn(owner, account);
     await questPanel.close(page);
     await open(page, HOME_PATH);
-    await Promise.all(
-      [page, owner].map(async (viewer) => {
-        await openLog(viewer);
-        const slaying = viewer
-          .getByRole("row")
-          .filter({ hasText: ACTIVITY_LOG_COPY.slain });
-        await expect(slaying).toContainText(CANDLE_MOTH.name);
-        await expect(slaying.getByRole(...named("link", QUEST))).toBeVisible();
-        await expect(slaying.getByRole(...named("cell", "+10"))).toBeVisible();
-      }),
-    );
+    await expectSharedSlayingInActivityLogs([page, owner]);
   });
 
   test("a defeated member is out of the fight", {

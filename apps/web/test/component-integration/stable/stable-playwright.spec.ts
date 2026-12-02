@@ -23,7 +23,8 @@ test.describe("stable Playwright reads @webkit", () => {
           contentType: "text/html",
           body: `<noscript>
             <meta data-complete-page-refresh http-equiv="refresh" content="0;url=/complete">
-          </noscript>`,
+          </noscript>
+          <main hidden>Streamed document</main>`,
         });
       });
       const loaded = page.waitForEvent("load");
@@ -38,6 +39,7 @@ test.describe("stable Playwright reads @webkit", () => {
       await open(page, "/streamed", { state: "server" });
 
       expect(new URL(page.url()).pathname).toBe("/complete");
+      await expect(page.getByRole("main")).toHaveText("Complete document");
     });
   });
 

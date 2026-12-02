@@ -3,10 +3,7 @@ import { readZoteroOrigins } from "@/env.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { newListKindName } from "../support/parts/new-list/names.ts";
-import {
-  syncZoteroList,
-  worksCitedTitle,
-} from "../support/parts/zotero/playwright.ts";
+import { syncZoteroList } from "../support/parts/zotero/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 // Connecting Zotero and importing a collection, through the built site and
@@ -140,7 +137,10 @@ test.describe("use_case_create_zotero_collection_list", () => {
       await expect(references.getByRole("listitem")).toHaveText([
         "Austen, Jane. Emma. Penguin, 2003.Open in ZoteroAdd a note",
       ]);
-      await expect(worksCitedTitle(references)).toHaveText("Emma");
+      await expect(references.getByText("Emma", { exact: true })).toHaveCSS(
+        "font-style",
+        "italic",
+      );
       await expect(
         page.getByRole(...named("button", ZOTERO_COPY.list.sync)),
       ).toBeVisible();

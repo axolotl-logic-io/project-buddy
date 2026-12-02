@@ -5,8 +5,8 @@
 
 import { expect } from "@playwright/test";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
-import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import { test } from "../support/playwright/request-fixtures.ts";
 import { named } from "../support/stable/named.ts";
 import { click, open as openPage } from "../support/stable/playwright.ts";
 
@@ -15,32 +15,22 @@ import { click, open as openPage } from "../support/stable/playwright.ts";
 const SCRIPT_CHUNK = /\/_next\/static\/chunks\/[^?]+\.js(?:\?|$)/u;
 
 test.describe("use_case_new_quest", () => {
-  test("the New quest button opens its dialog once the page can respond", {
+  test("the New quest button stays disabled until the page can open its dialog", {
     tag: ["@feedback-recovery", "@webkit"],
-  }, async ({ account, page }) => {
+  }, async ({ account, holdRequests, page }) => {
     await logIn(page, account);
-    const scripts = Promise.withResolvers<void>();
     // Routing turns off the browser's cache, so the page asks for every
-    // script again.
-    await page.route(SCRIPT_CHUNK, async (route) => {
-      await scripts.promise;
-      await route.fallback();
-    });
-    try {
-      // The held scripts hold the load event too.
-      await openPage(page, "/quests", { waitUntil: "commit", state: "server" });
-      const open = page.getByRole(...named("button", NEW_QUEST_COPY.open));
-      await expect(open).toBeDisabled();
+    // script again. The held scripts hold the load event too.
+    const scripts = await holdRequests(SCRIPT_CHUNK);
+    await openPage(page, "/quests", { waitUntil: "commit", state: "server" });
+    const open = page.getByRole(...named("button", NEW_QUEST_COPY.open));
+    await expect(open).toBeDisabled();
 
-      const opened = click(open, { state: "server" });
-      scripts.resolve();
-      await opened;
-      await expect(
-        page.getByRole(...named("dialog", NEW_QUEST_COPY.title)),
-      ).toBeVisible();
-    } finally {
-      scripts.resolve();
-      await page.unrouteAll({ behavior: "wait" });
-    }
+    const opened = click(open, { state: "server" });
+    scripts.release();
+    await opened;
+    await expect(
+      page.getByRole(...named("dialog", NEW_QUEST_COPY.title)),
+    ).toBeVisible();
   });
 });
