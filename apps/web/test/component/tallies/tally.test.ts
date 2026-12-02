@@ -51,12 +51,20 @@ describe("use_case_tally_lists", () => {
       ["12", " 2.5 ", "-3", "+4", "-.25", "7.", "123456789012.123456"].map(
         parseAmount,
       ),
-    ).toEqual(["12", "2.5", "-3", "4", "-.25", "7.", "123456789012.123456"]);
+    ).toStrictEqual([
+      "12",
+      "2.5",
+      "-3",
+      "4",
+      "-.25",
+      "7.",
+      "123456789012.123456",
+    ]);
     expect(
       ["", "-", ".", "1e3", "1,000", "1.1234567", "1000000000000", "abc"].map(
         parseAmount,
       ),
-    ).toEqual(Array.from({ length: 8 }, () => undefined));
+    ).toStrictEqual(Array.from({ length: 8 }, () => undefined));
   });
 
   test("an amount shows decimal places only when they aren't 0, and every digit", () => {
@@ -68,13 +76,10 @@ describe("use_case_tally_lists", () => {
         "1234.5",
         "123456789012.123456",
       ].map(formatAmount),
-    ).toEqual(["2", "2.5", "-0.25", "1,234.5", "123,456,789,012.123456"]);
-    expect(["2.000000", "-0.250000", "12", "0"].map(plainAmount)).toEqual([
-      "2",
-      "-0.25",
-      "12",
-      "0",
-    ]);
+    ).toStrictEqual(["2", "2.5", "-0.25", "1,234.5", "123,456,789,012.123456"]);
+    expect(["2.000000", "-0.250000", "12", "0"].map(plainAmount)).toStrictEqual(
+      ["2", "-0.25", "12", "0"],
+    );
   });
 
   test("a tally's days fill in 0 where it has no total", () => {
@@ -84,7 +89,7 @@ describe("use_case_tally_lists", () => {
         "2026-11-24",
         TALLY_DAYS,
       ),
-    ).toEqual([
+    ).toStrictEqual([
       { date: "2026-11-18", total: "0" },
       { date: "2026-11-19", total: "0" },
       { date: "2026-11-20", total: "0" },
@@ -100,6 +105,7 @@ describe("use_case_tally_lists", () => {
       kind: "increment",
       amount: "-0.000001",
     });
+
     expect(words(changed)?.days).toContainEqual({
       date: "2026-11-24",
       total: "249.999999",
@@ -115,6 +121,7 @@ describe("use_case_tally_lists", () => {
       kind: "increment",
       amount: "2.5",
     });
+
     expect(changed.tallies.find(({ id }) => id === BOOKS)).toMatchObject({
       days: [{ date: "2026-11-24", total: "2.5" }],
       sum: "2.5",
@@ -127,6 +134,7 @@ describe("use_case_tally_lists", () => {
       date: "2026-11-23",
       total: "-12",
     });
+
     expect(words(changed)?.days).toContainEqual({
       date: "2026-11-23",
       total: "-12",

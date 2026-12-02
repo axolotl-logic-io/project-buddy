@@ -80,6 +80,7 @@ const QUEST_B: PendingQuest = {
 const QUEST_ID = questIdFixture();
 const invite = vi.mocked(inviteToQuestAction);
 const remove = vi.mocked(removeFromQuestAction);
+
 beforeEach(() => {
   invite.mockResolvedValue({ kind: "saved" });
   remove.mockResolvedValue({ kind: "saved" });
@@ -143,6 +144,7 @@ describe("a quest's Members tab", () => {
     });
     await render(members());
     const list = page.getByRole(...named("list", QUEST_MEMBERS_COPY.listLabel));
+
     await expect.element(list.getByText("Morgan (you)")).toBeVisible();
     await expect
       .element(list.getByText(QUEST_MEMBERS_COPY.owner))
@@ -170,8 +172,11 @@ describe("a quest's Members tab", () => {
       ...named("textbox", QUEST_MEMBERS_COPY.emailLabel),
     );
     await settled();
+
     expect(boxOfNow(email).bottom).toBeLessThan(boxOfNow(list).top);
+
     const [owner, member, invited] = list.getByRole("listitem").elements();
+
     expect(owner).toHaveProperty(
       "textContent",
       expect.stringContaining("Morgan (you)"),
@@ -184,8 +189,10 @@ describe("a quest's Members tab", () => {
       "textContent",
       expect.stringContaining(INVITEE.displayName),
     );
+
     await email.fill("ash@example.test");
     await userEvent.keyboard("{Enter}");
+
     await expect
       .element(
         page.getByText(
@@ -226,6 +233,7 @@ describe("a quest's Members tab", () => {
     });
     await email.fill("rae@example.test");
     await page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)).click();
+
     await expect
       .element(page.getByText(QUEST_MEMBERS_COPY.inQuest("rae@example.test")))
       .toBeVisible();
@@ -237,6 +245,7 @@ describe("a quest's Members tab", () => {
       message: QUEST_MEMBERS_COPY.invitationResult.invited("rae@example.test"),
     });
     await page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)).click();
+
     await expect
       .element(
         page.getByText(
@@ -259,6 +268,7 @@ describe("a quest's Members tab", () => {
     await page
       .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
       .click();
+
     await expect
       .element(
         page
@@ -267,10 +277,12 @@ describe("a quest's Members tab", () => {
       )
       .toBeVisible();
     expect(remove).not.toHaveBeenCalled();
+
     await page
       .getByRole("alertdialog")
       .getByRole(...named("button", QUEST_MEMBERS_COPY.remove))
       .click();
+
     await expect
       .element(page.getByText(QUEST_MEMBERS_COPY.removed))
       .toBeVisible();
@@ -288,9 +300,11 @@ describe("a quest's Members tab", () => {
       message: QUEST_MEMBERS_COPY.removed,
     });
     await render(members(MEMBER.id));
+
     await expect
       .element(page.getByRole(...named("button", QUEST_MEMBERS_COPY.leave)))
       .toBeVisible();
+
     await page
       .getByRole(
         ...named(
@@ -299,6 +313,7 @@ describe("a quest's Members tab", () => {
         ),
       )
       .click();
+
     await expect
       .element(page.getByText(QUEST_MEMBERS_COPY.removed))
       .toBeVisible();
@@ -331,13 +346,16 @@ describe("member management inside a drawer", () => {
       const drawer = page.getByRole(
         ...named("dialog", MEMBERS_PANEL_LABELS.label),
       );
+
       await expect.element(drawer).toBeVisible();
 
       await drawer
         .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
         .click();
       const question = page.getByRole("alertdialog");
+
       await expect.element(question).toBeVisible();
+
       const cancel = question.getByRole(
         ...named("button", QUEST_MEMBERS_COPY.removeCancel),
       );
@@ -346,16 +364,21 @@ describe("member management inside a drawer", () => {
       );
       // Shown above the drawer: a tap at its buttons reaches them.
       await animationsDone();
+
       expect(hitAtMiddle(cancel.element())).toBe(cancel.element());
       expect(hitAtMiddle(confirm.element())).toBe(confirm.element());
       await expect.element(cancel).toHaveFocus();
+
       // Three presses from Cancel end on Remove only if focus wraps
       // within the question, never reaching the drawer behind it.
       await tabForward();
       await tabForward();
       await tabForward();
+
       await expect.element(confirm).toHaveFocus();
+
       await cancel.click();
+
       await expect.element(question).not.toBeInTheDocument();
       await expect.element(drawer).toBeVisible();
       expect(remove).not.toHaveBeenCalled();
@@ -363,10 +386,15 @@ describe("member management inside a drawer", () => {
       await drawer
         .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
         .click();
+
       await expect.element(cancel).toHaveFocus();
+
       await tabForward();
+
       await expect.element(confirm).toHaveFocus();
+
       await userEvent.keyboard("{Enter}");
+
       await expect
         .element(drawer.getByText(QUEST_MEMBERS_COPY.removed))
         .toBeVisible();
@@ -391,8 +419,11 @@ describe("member management inside a drawer", () => {
     const question = page.getByRole("alertdialog");
 
     await leave.click();
+
     await expect.element(question).toBeVisible();
+
     await userEvent.keyboard("{Escape}");
+
     await expect.element(question).not.toBeInTheDocument();
     await expect.element(drawer).toBeVisible();
 
@@ -401,8 +432,11 @@ describe("member management inside a drawer", () => {
       ...named("button", QUEST_MEMBERS_COPY.leaveCancel),
     );
     await animationsDone();
+
     expect(hitAtMiddle(stay.element())).toBe(stay.element());
+
     await stay.click();
+
     await expect.element(question).not.toBeInTheDocument();
     expect(remove).not.toHaveBeenCalled();
 
@@ -411,12 +445,16 @@ describe("member management inside a drawer", () => {
       ...named("button", QUEST_MEMBERS_COPY.leaveConfirmButton),
     );
     await animationsDone();
+
     expect(hitAtMiddle(confirm.element())).toBe(confirm.element());
+
     const leaving = holdAction(remove);
     await confirm.click();
-    expect(await leaving.called).toEqual([
+
+    await expect(leaving.called).resolves.toStrictEqual([
       { questId: QUEST_ID, person: MEMBER.id },
     ]);
+
     leaving.answer({ kind: "saved" });
   });
 
@@ -436,8 +474,11 @@ describe("member management inside a drawer", () => {
       .getByRole("alertdialog")
       .getByRole(...named("button", QUEST_MEMBERS_COPY.remove));
     await animationsDone();
+
     expect(hitAtMiddle(confirm.element())).toBe(confirm.element());
+
     await confirm.click();
+
     await expect
       .element(page.getByText(QUEST_MEMBERS_COPY.removed))
       .toBeVisible();
@@ -474,6 +515,7 @@ describe("Members rows", () => {
           ...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")),
         ),
       );
+
       // The seal sits between the row's start and the name.
       expect(nameBox.left - row.left).toBeGreaterThan(SEAL_WIDTH);
       expect(removeBox.left).toBeGreaterThan(nameBox.right);
@@ -492,6 +534,7 @@ describe("invitations on Quests", () => {
       async (): Promise<MembershipResult> => ({ kind: "done" }),
     );
     await render(invitations([QUEST_A, QUEST_B], answer));
+
     await expect
       .element(page.getByRole(...named("list", PENDING_COPY.label)))
       .toBeVisible();
@@ -502,6 +545,7 @@ describe("invitations on Quests", () => {
         .elements(),
     ).toHaveLength(2);
     await expect.element(page.getByText(INVITED_BY_MORGAN)).toBeVisible();
+
     page
       .getByRole(...named("button", PENDING_COPY.acceptLabel(QUEST_A.name)))
       .element()
@@ -512,6 +556,7 @@ describe("invitations on Quests", () => {
       QUEST_A.name,
       QUEST_STATUS_COPY.labels.active,
     );
+
     await expect
       .element(page.getByRole("status").filter({ hasText: accepted }))
       .toBeVisible();
@@ -546,6 +591,7 @@ describe("invitations on Quests", () => {
     await page
       .getByRole(...named("button", PENDING_COPY.declineLabel(QUEST_B.name)))
       .click();
+
     await expect
       .element(page.getByRole("alert"))
       .toHaveTextContent(PENDING_COPY.failed);
@@ -575,14 +621,17 @@ describe("members and invitations on phones", () => {
         applyTheme("parchment", mode);
         await setViewport(viewport);
         const view = await render(members(MEMBER.id));
+
         await expect
           .element(
             page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)),
           )
           .toBeVisible();
         expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
-        expect(smallTargets(await measureTargets())).toEqual([]);
+        expect(smallTargets(await measureTargets())).toStrictEqual([]);
+
         await view.rerender(invitations([QUEST_A, QUEST_B]));
+
         await expect
           .element(
             page.getByRole(
@@ -591,7 +640,7 @@ describe("members and invitations on phones", () => {
           )
           .toBeVisible();
         expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
-        expect(smallTargets(await measureTargets())).toEqual([]);
+        expect(smallTargets(await measureTargets())).toStrictEqual([]);
       });
     }
   }
@@ -609,14 +658,18 @@ describe("members and invitations on phones", () => {
           ...named("button", PENDING_COPY.acceptLabel(WORD_BREAK_NAME)),
         ),
       );
+
       expect(accept.top).toBeGreaterThanOrEqual(boxOfNow(title).bottom);
+
       // Each word of the name fits on a line: none is split.
       const range = document.createRange();
       range.selectNodeContents(title);
       const lines = new Set(
         [...range.getClientRects()].map((rect) => Math.round(rect.top)),
       );
+
       expect(lines.size).toBeLessThanOrEqual(WORD_BREAK_NAME.split(" ").length);
+
       for (const word of WORD_BREAK_NAME.split(" ")) {
         const start = WORD_BREAK_NAME.indexOf(word);
         const node = title.firstChild;
@@ -627,6 +680,7 @@ describe("members and invitations on phones", () => {
         const tops = new Set(
           [...wordRange.getClientRects()].map((rect) => Math.round(rect.top)),
         );
+
         expect(tops.size, word).toBe(1);
       }
     });
@@ -644,6 +698,7 @@ describe("members and invitations on phones", () => {
         ...named("button", PENDING_COPY.acceptLabel(QUEST_A.name)),
       ),
     );
+
     expect(accept.top).toBeLessThan(title.bottom);
     expect(accept.left).toBeGreaterThan(title.right);
   });

@@ -18,13 +18,14 @@ function project(
 // OpenGL, and a click after a render can wait seconds for them (#1275).
 test("the system tests' WebKit paints on the CPU and keeps this process's environment", () => {
   const webkit = project("webkit");
+
   expect(webkit?.use).toMatchObject(devices["Desktop Safari"]);
   expect(webkit?.use?.launchOptions?.env).toMatchObject(WEBKIT_CPU_RENDERING);
   expect(webkit?.use?.launchOptions?.env).toHaveProperty("PATH");
 });
 
 test("the system tests' Chromium launches as it did", () => {
-  expect(project("chromium")?.use).toEqual(devices["Desktop Chrome"]);
+  expect(project("chromium")?.use).toStrictEqual(devices["Desktop Chrome"]);
 });
 
 const TIMING_REPORT = /^playwright-runs\/[^/]+\/timings\.json$/u;
@@ -34,6 +35,7 @@ test("each CI system run writes a per-test JSON report beside its diagnostics", 
   vi.resetModules();
   try {
     const { default: ci } = await import("../../playwright.config.ts");
+
     expect(ci.reporter).toContainEqual([
       "json",
       { outputFile: expect.stringMatching(TIMING_REPORT) },

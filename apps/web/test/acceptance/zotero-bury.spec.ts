@@ -128,7 +128,7 @@ async function chooseVolume(
 }
 
 test.describe("use_case_bury_zotero_reference", () => {
-  test("Bury in Brontë's menu moves it under Buried", {
+  test("choosing Bury in Brontë's menu moves it under Buried", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
@@ -140,7 +140,7 @@ test.describe("use_case_bury_zotero_reference", () => {
     await expect(buriedOn(page)).toHaveText([BRONTE]);
   });
 
-  test("Unbury in Brontë's menu puts it back in its place", {
+  test("choosing Unbury in Brontë's menu puts it back in its place", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
@@ -160,7 +160,7 @@ test.describe("use_case_bury_zotero_reference", () => {
     ).not.toBeAttached();
   });
 
-  test("Unbury after Austen moved to the end puts Brontë first", {
+  test("choosing Unbury after Austen moved to the end puts Brontë first", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
@@ -232,7 +232,7 @@ test.describe("use_case_bury_zotero_reference", () => {
     await expect(page.getByRole(...named("heading", "Buried 3"))).toBeVisible();
   });
 
-  test("Overview counts nine references and links to four more", {
+  test("the Overview counts nine references and links to four more", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await sources(account, BURIED_COUNT);

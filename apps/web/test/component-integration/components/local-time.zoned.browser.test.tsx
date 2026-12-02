@@ -153,6 +153,7 @@ function hydrationErrors({
 }
 
 beforeAll(installThemeFonts);
+
 beforeEach(async () => {
   zoneTimes();
   applyTheme(DEFAULT_THEME_CHOICE.theme);
@@ -198,13 +199,16 @@ test("hydrating a time keeps about its reserved width, in the body face", {
   tags: ["visual-pointer"],
 }, async () => {
   serverRenderThenHydrate(<LocalTime dateTime={INSTANT} detail="minute" />);
+
   await expect.element(page.getByText(zoneTimes().minute)).toBeVisible();
+
   const time = page.getByRole("time").query();
   requireTestCondition(
     time !== null && time !== undefined,
     "No time was rendered",
   );
   const look = getComputedStyle(time);
+
   expect(look.fontFamily).toBe(getComputedStyle(document.body).fontFamily);
   expect(look.fontVariantNumeric).toBe("tabular-nums");
   expect(Math.abs((await boxOf(time)).width - reservedWidth)).toBeLessThan(

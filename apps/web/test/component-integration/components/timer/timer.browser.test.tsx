@@ -58,6 +58,7 @@ describe("use_case_timer_start", () => {
     tags: ["product-outcome"],
   }, async () => {
     await renderSetup();
+
     await expect.element(workSelect()).toHaveValue("50");
     await expect.element(breakSelect()).toHaveValue("10");
 
@@ -109,7 +110,9 @@ describe("use_case_timer_see_others", () => {
     await renderTimer(FIFTY_TEN);
 
     await expect.element(page.getByText("2 others here")).toBeVisible();
+
     await timerPreferences.open();
+
     await expect
       .element(page.getByRole(...named("button", TIMER_COPY.copyLink)))
       .toBeVisible();
@@ -128,7 +131,9 @@ describe("use_case_timer_see_others", () => {
     });
 
     await expect.element(countdown()).toHaveTextContent("45:00");
+
     await timerPreferences.open();
+
     await expect
       .element(page.getByRole(...named("button", TIMER_COPY.copyLink)))
       .toBeVisible();
@@ -150,10 +155,13 @@ describe("use_case_timer_return_to_setup", () => {
       breakMinutes: 15,
       startMs: T,
     });
+
     await expect.element(countdown()).toBeVisible();
+
     await shown.unmount();
 
     await renderSetup();
+
     await expect.element(workSelect()).toHaveValue("25");
     await expect.element(breakSelect()).toHaveValue("15");
   });

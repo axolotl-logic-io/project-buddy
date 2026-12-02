@@ -16,14 +16,16 @@ test("the Zotero fake rejects requests outside its run's URL prefix", async () =
       ...createUser,
       signal: AbortSignal.timeout(REPOSITORY_TEST_BUDGET.timeout),
     });
+
     expect(unprefixed.status).toBe(HTTP_STATUS.notFound);
 
     const prefixed = await fetch(`${origin}${path}`, {
       ...createUser,
       signal: AbortSignal.timeout(REPOSITORY_TEST_BUDGET.timeout),
     });
+
     expect(prefixed.status).toBe(HTTP_STATUS.ok);
-    expect(await prefixed.json()).toHaveProperty("userId");
+    await expect(prefixed.json()).resolves.toHaveProperty("userId");
   } finally {
     await server[Symbol.asyncDispose]();
   }

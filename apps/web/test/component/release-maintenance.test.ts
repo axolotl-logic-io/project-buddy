@@ -35,13 +35,16 @@ describe("production upgrades", () => {
     const page = await releaseMaintenance(
       new Request(`${SITE}/quests`, { headers: { accept: "text/html" } }),
     );
+
     expect(page?.status).toBe(HTTP_STATUS.serviceUnavailable);
     expect(page?.headers.get("cache-control")).toBe("no-store");
     expect(page?.headers.get("content-type")).toContain("text/html");
-    expect(await page?.text()).toContain(UPGRADE_COPY.title);
+    await expect(page?.text()).resolves.toContain(UPGRADE_COPY.title);
+
     const submission = await releaseMaintenance(
       new Request(`${SITE}/api/v1/quests`, { method: "POST" }),
     );
+
     expect(submission?.status).toBe(HTTP_STATUS.serviceUnavailable);
     expect(submission?.headers.get("content-type")).toContain("text/plain");
   });
@@ -51,17 +54,22 @@ describe("production upgrades", () => {
     const url = `${SITE}/login`;
     const headers = new Headers();
     headers.set(SMOKE_HEADER, BYPASS);
-    expect(
-      await releaseMaintenance(new Request(url, { headers })),
-    ).toBeUndefined();
+
+    await expect(
+      releaseMaintenance(new Request(url, { headers })),
+    ).resolves.toBeUndefined();
     expect((await releaseMaintenance(new Request(url)))?.status).toBe(
       HTTP_STATUS.serviceUnavailable,
     );
+
     const submission = new Request(url, { headers, method: "POST" });
+
     expect((await releaseMaintenance(submission))?.status).toBe(
       HTTP_STATUS.serviceUnavailable,
     );
+
     headers.set("cookie", "session=example");
+
     expect(
       (await releaseMaintenance(new Request(url, { headers })))?.status,
     ).toBe(HTTP_STATUS.serviceUnavailable);
@@ -70,15 +78,20 @@ describe("production upgrades", () => {
   test("only the open deployment serves traffic", async () => {
     const request = new Request(SITE);
     setReleaseState("open:dpl_previous");
+
     expect((await releaseMaintenance(request))?.status).toBe(
       HTTP_STATUS.serviceUnavailable,
     );
+
     setReleaseState(`open:${DEPLOYMENT}`);
-    expect(await releaseMaintenance(request)).toBeUndefined();
+
+    await expect(releaseMaintenance(request)).resolves.toBeUndefined();
+
     const probe = new Request(SITE, {
       headers: { "x-project-buddy-release-probe": "1" },
     });
     const gate = await releaseMaintenance(probe);
+
     expect(gate?.headers.get("x-project-buddy-release")).toBe(
       `${DEPLOYMENT} open:${DEPLOYMENT}`,
     );
@@ -87,10 +100,13 @@ describe("production upgrades", () => {
   test("a missing or unusable setting closes production only", async () => {
     vi.stubEnv("RELEASE_CONFIG_URL", undefined);
     const request = new Request(SITE);
+
     expect((await releaseMaintenance(request))?.status).toBe(
       HTTP_STATUS.serviceUnavailable,
     );
+
     vi.stubEnv("VERCEL_ENV", "preview");
-    expect(await releaseMaintenance(request)).toBeUndefined();
+
+    await expect(releaseMaintenance(request)).resolves.toBeUndefined();
   });
 });

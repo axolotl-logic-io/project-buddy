@@ -40,7 +40,7 @@ async function expectFirstRow(panel: Locator): Promise<void> {
 }
 
 test.describe("use_case_timer_return_to_setup", () => {
-  test("Timer preferences offers Back to controls first in the docked panel", {
+  test("the docked Timer preferences offers Back to controls first", {
     tag: "@visual-pointer",
   }, async ({ account, page }) => {
     await reduceMotion(page);
@@ -57,7 +57,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     { work: 25, rest: 5 },
     { work: 52, rest: 7 },
   ]) {
-    test(`Back to controls opens setup with ${work} minutes of work and ${rest} of break`, {
+    test(`choosing Back to controls opens setup with ${work} minutes of work and ${rest} of break`, {
       tag: "@navigation-context",
     }, async ({ page }) => {
       await open(page, `/timer/${work}/${rest}/0`);
@@ -83,7 +83,7 @@ test.describe("use_case_timer_return_to_setup", () => {
       reducedMotion: "reduce",
     });
 
-    test("Back to controls closes the drawer and setup fits on the phone", {
+    test("choosing Back to controls closes the drawer and setup fits on the phone", {
       tag: ["@visual-pointer", "@webkit"],
     }, async ({ page }) => {
       await open(page, SHARED_TIMER);
@@ -110,7 +110,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     });
   });
 
-  test("A signed-out visitor sees Back to controls", {
+  test("a signed-out visitor sees Back to controls", {
     tag: "@discoverability",
   }, async ({ context, page }) => {
     await open(page, SHARED_TIMER);
@@ -127,7 +127,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     await expect(panel).toBeVisible();
   });
 
-  test("Starting a new timer leaves the other person on the original schedule", {
+  test("starting a new timer leaves the other person on the original schedule", {
     tag: "@product-outcome",
   }, async ({ page, newDevice }) => {
     await open(page, SHARED_TIMER);
@@ -154,7 +154,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     await expect(countdown).toHaveText("10:00");
   });
 
-  test("An unknown timer offers setup directly", {
+  test("an unknown timer offers setup directly", {
     tag: "@discoverability",
   }, async ({ page }) => {
     await open(page, UNKNOWN_TIMER);
@@ -164,7 +164,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     await expect(timerPreferences.trigger(page)).toHaveCount(0);
   });
 
-  test("A quest's running timer keeps its controls in the quest panel", {
+  test("a quest's running timer keeps its controls in the quest panel", {
     tag: "@discoverability",
   }, async ({ page, testData }) => {
     await page.setViewportSize({ width: PHONE_WIDTH, height: PHONE_HEIGHT });

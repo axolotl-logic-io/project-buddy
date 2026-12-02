@@ -85,7 +85,26 @@ export default defineConfig(
       "apps/web/test/**/playwright.{ts,tsx,mts}",
     ],
     plugins: playwright.configs["flat/recommended"].plugins,
-    rules: playwrightRules,
+    rules: {
+      ...playwrightRules,
+      // Use case conventions require checking each promised outcome. This
+      // rule counts assertion calls, even when they prove one outcome.
+      // apps/web/use-cases/README.md#conventions
+      "playwright/max-expects": "off",
+      // Biome's useValidTestTitle requires a literal or template. The
+      // parameterized tests and configurable audit samples need distinct
+      // titles. apps/web/README.md#run-the-lighthouse-audit
+      "playwright/no-template-literal-title": "off",
+      // The Playwright kits use expect… for helpers that assert an outcome.
+      "playwright/prefer-ending-with-an-expect": [
+        "error",
+        { assertFunctionPatterns: ["^expect[A-Z]"] },
+      ],
+      // A failed readiness assertion must stop dependent actions. Soft
+      // assertions can collect independent audit findings. The rule has no
+      // options for this distinction. docs/project-practices-tests.md#stable-reads
+      "playwright/require-soft-assertions": "off",
+    },
   },
   {
     files: [
@@ -332,37 +351,16 @@ export default defineConfig(
       "n/require-child-process-timeout": "off",
       "n/shebang": "off",
 
-      "playwright/consistent-spacing-between-blocks": "off",
-      "playwright/max-expects": "off",
-      "playwright/no-hooks": "off",
-      "playwright/no-raw-locators": "off",
-      "playwright/no-template-literal-title": "off",
-      "playwright/prefer-ending-with-an-expect": "off",
-      "playwright/prefer-lowercase-title": "off",
-      "playwright/prefer-strict-equal": "off",
-      "playwright/require-hook": "off",
-      "playwright/require-soft-assertions": "off",
-      "playwright/require-tags": "off",
-      "playwright/require-top-level-describe": "off",
-
       "vitest/consistent-test-filename": "off",
       "vitest/max-expects": "off",
       "vitest/no-hooks": "off",
-      "vitest/padding-around-all": "off",
-      "vitest/padding-around-before-all-blocks": "off",
-      "vitest/padding-around-before-each-blocks": "off",
-      "vitest/padding-around-expect-groups": "off",
-      "vitest/padding-around-test-blocks": "off",
-      "vitest/prefer-called-times": "off",
       "vitest/prefer-called-with": "off",
       "vitest/prefer-describe-function-title": "off",
       "vitest/prefer-each": "off",
       "vitest/prefer-expect-assertions": "off",
-      "vitest/prefer-expect-resolves": "off",
       "vitest/prefer-import-in-mock": "off",
       "vitest/prefer-importing-vitest-globals": "off",
       "vitest/prefer-lowercase-title": "off",
-      "vitest/prefer-strict-equal": "off",
       "vitest/require-awaited-expect-poll": "off",
       "vitest/require-hook": "off",
       "vitest/require-mock-type-parameters": "off",

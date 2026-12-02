@@ -65,18 +65,25 @@ test("use_case_experience_feedback", {
   await setViewport(NARROWEST_VIEWPORT);
   const screen = await render(await frame(BEFORE));
   const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
+
   expect(status.element()).toBeEmptyDOMElement();
 
   await screen.rerender(await frame(AFTER, "Quest overview"));
   const message = status.getByText("+3 experience");
+
   await expect.element(message).toBeInViewport({ ratio: 1 });
+
   const notice = status.element().firstElementChild;
+
   expect(notice).toBeInstanceOf(HTMLElement);
   expect(notice && getComputedStyle(notice).animationName).not.toBe("none");
+
   const header = page.getByRole("banner").element();
+
   expect(boxOfNow(message).top).toBeGreaterThan(boxOfNow(header).bottom);
 
   await screen.rerender(await frame(BEFORE));
+
   expect(status.element()).toBeEmptyDOMElement();
 });
 
@@ -88,17 +95,23 @@ test("shows a still gain with reduced motion and starts fresh after sign-out", {
   const screen = await render(await frame(BEFORE));
   await screen.rerender(await frame(AFTER));
   const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
+
   await expect.element(status.getByText("+3 experience")).toBeVisible();
+
   const notice = status.element().firstElementChild;
+
   expect(notice && getComputedStyle(notice).animationName).toBe("none");
 
   signOut();
   await screen.rerender(
     <ExperienceFeedback>{await SignedInHeader()}</ExperienceFeedback>,
   );
+
   expect(status.element()).toBeEmptyDOMElement();
+
   signInAs(SIGNED_IN_USER);
   await screen.rerender(await frame(AFTER));
+
   expect(status.element()).toBeEmptyDOMElement();
 });
 
@@ -111,23 +124,32 @@ test("plays a chime for a gain, a swell for a new circle, and nothing until swit
   const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
 
   await screen.rerender(await frame(AFTER));
+
   await expect.element(status.getByText("+3 experience")).toBeVisible();
-  expect(played()).toEqual([]);
+  expect(played()).toStrictEqual([]);
 
   chooseSound("experience", true);
   await screen.rerender(await frame(BEFORE));
   await screen.rerender(await frame(AFTER));
-  await expect.poll(played).toEqual(effects("circle-reached"));
+
+  await expect.poll(played).toStrictEqual(effects("circle-reached"));
+
   await screen.rerender(await frame(LATER));
-  await expect.poll(played).toEqual(effects("circle-reached", "middle-gain"));
-  await screen.rerender(await frame(LATEST));
+
   await expect
     .poll(played)
-    .toEqual(effects("circle-reached", "middle-gain", "small-gain"));
+    .toStrictEqual(effects("circle-reached", "middle-gain"));
+
+  await screen.rerender(await frame(LATEST));
+
+  await expect
+    .poll(played)
+    .toStrictEqual(effects("circle-reached", "middle-gain", "small-gain"));
 
   // Experience taken back plays nothing.
   await screen.rerender(await frame(LATER));
-  expect(played()).toEqual(
+
+  expect(played()).toStrictEqual(
     effects("circle-reached", "middle-gain", "small-gain"),
   );
 });

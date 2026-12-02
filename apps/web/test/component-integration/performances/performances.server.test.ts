@@ -49,16 +49,19 @@ test("use_case_perform_rite", async () => {
     tasks !== undefined && ideas !== undefined,
     "The quest has no starting lists",
   );
-  expect(
-    await startPerformanceAction({
+
+  await expect(
+    startPerformanceAction({
       id: newPerformanceId(),
       questId,
       listId: ideas.id,
       riteId: "capture",
     }),
-  ).toBeUndefined();
+  ).resolves.toBeUndefined();
+
   const [first] = await listPerformances(user.id, questId);
   requireTestCondition(first !== undefined, "The performance was not saved");
+
   expect(first).toMatchObject({
     rite: { name: "Capture" },
     listId: ideas.id,
@@ -72,26 +75,29 @@ test("use_case_perform_rite", async () => {
     text: "Try a paper prototype",
   };
   await Promise.all([sendMessageAction(message), sendMessageAction(message)]);
-  expect(await readListItemsNow(user.id, questId, ideas.id)).toMatchObject([
-    { text: message.text },
-  ]);
-  expect(await readPerformanceMessages(user.id, first.id)).toMatchObject([
-    { text: message.text, added: 1 },
-  ]);
 
-  expect(
-    await startPerformanceAction({
+  await expect(
+    readListItemsNow(user.id, questId, ideas.id),
+  ).resolves.toMatchObject([{ text: message.text }]);
+  await expect(
+    readPerformanceMessages(user.id, first.id),
+  ).resolves.toMatchObject([{ text: message.text, added: 1 }]);
+
+  await expect(
+    startPerformanceAction({
       id: newPerformanceId(),
       questId,
       listId: tasks.id,
       riteId: "brainstorm",
     }),
-  ).toBeUndefined();
+  ).resolves.toBeUndefined();
+
   const [second, ended] = await listPerformances(user.id, questId);
   requireTestCondition(
     second !== undefined && ended !== undefined,
     "The performances were not listed",
   );
+
   expect(second).toMatchObject({
     rite: { name: "Brainstorm" },
     listId: tasks.id,
@@ -101,9 +107,9 @@ test("use_case_perform_rite", async () => {
     id: first.id,
     closing: "Capture ends. 1 item added.",
   });
-  expect(
-    await stopPerformanceAction({ questId, performanceId: second.id }),
-  ).toBeUndefined();
+  await expect(
+    stopPerformanceAction({ questId, performanceId: second.id }),
+  ).resolves.toBeUndefined();
   expect(
     (await listPerformances(user.id, questId)).every(
       ({ endedAt }) => endedAt !== null,
@@ -120,12 +126,13 @@ test("a start with an existing id leaves the active performance in place", async
   requireTestCondition(list !== undefined, "The quest has no starting lists");
   const id = newPerformanceId();
   const request = { id, questId, listId: list.id, riteId: "capture" };
-  expect(await startPerformanceAction(request)).toBeUndefined();
 
-  expect(
-    await startPerformanceAction({ ...request, riteId: "brainstorm" }),
-  ).toBe(PERFORMANCE_COPY.unavailable);
-  expect(await listPerformances(user.id, questId)).toMatchObject([
+  await expect(startPerformanceAction(request)).resolves.toBeUndefined();
+
+  await expect(
+    startPerformanceAction({ ...request, riteId: "brainstorm" }),
+  ).resolves.toBe(PERFORMANCE_COPY.unavailable);
+  await expect(listPerformances(user.id, questId)).resolves.toMatchObject([
     { id, endedAt: null, rite: { name: "Capture" } },
   ]);
 });
@@ -154,22 +161,28 @@ test("a stopped performance keeps its messages, and a stranger reads none", asyn
     id: crypto.randomUUID(),
     text: "Prepare materials",
   };
-  expect(await sendMessageAction(first)).toBeUndefined();
-  expect(
-    await stopPerformanceAction({ questId, performanceId: performance.id }),
-  ).toBeUndefined();
-  expect(await sendMessageAction({ ...first, id: crypto.randomUUID() })).toBe(
-    "Start a performance to send a message.",
-  );
-  expect(await readPerformanceMessages(user.id, performance.id)).toMatchObject([
+
+  await expect(sendMessageAction(first)).resolves.toBeUndefined();
+  await expect(
+    stopPerformanceAction({ questId, performanceId: performance.id }),
+  ).resolves.toBeUndefined();
+  await expect(
+    sendMessageAction({ ...first, id: crypto.randomUUID() }),
+  ).resolves.toBe("Start a performance to send a message.");
+  await expect(
+    readPerformanceMessages(user.id, performance.id),
+  ).resolves.toMatchObject([
     { text: first.text, added: 1, author: "Quest member" },
   ]);
 
   const stranger = await testUser();
-  expect(await listPerformances(stranger.id, questId)).toEqual([]);
-  expect(await readPerformanceMessages(stranger.id, performance.id)).toEqual(
+
+  await expect(listPerformances(stranger.id, questId)).resolves.toStrictEqual(
     [],
   );
+  await expect(
+    readPerformanceMessages(stranger.id, performance.id),
+  ).resolves.toStrictEqual([]);
 });
 
 test("use_case_api_performance", async () => {
@@ -191,14 +204,17 @@ test("use_case_api_performance", async () => {
   const params = { questId, performanceId };
   const body = { id: crypto.randomUUID(), text: "Make a plan" };
   const sent = await callApi(send, { params, body });
+
   expect(sent.body).toMatchObject({
     data: { text: body.text, added: 1, reply: expect.any(String) },
   });
-  expect(await readListItemsNow(user.id, questId, list.id)).toMatchObject([
-    { text: body.text },
-  ]);
+  await expect(
+    readListItemsNow(user.id, questId, list.id),
+  ).resolves.toMatchObject([{ text: body.text }]);
 
-  expect((await callApi(stop, { params, method: "DELETE" })).body).toEqual({
+  expect(
+    (await callApi(stop, { params, method: "DELETE" })).body,
+  ).toStrictEqual({
     data: { id: performanceId },
   });
   expect((await callApi(read, { params })).body).toMatchObject({
@@ -214,6 +230,7 @@ test("use_case_api_performance", async () => {
   ).toMatchObject({ error: { code: "performance_required" } });
 
   await signIn(await testUser());
+
   expect((await callApi(read, { params })).body).toMatchObject({
     error: { code: "not_found" },
   });

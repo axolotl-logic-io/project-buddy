@@ -300,10 +300,12 @@ describe("use_case_choose_theme", () => {
     tags: ["discoverability"],
   }, async () => {
     await openPanel();
+
     expect(page.getByRole("dialog").getByRole("radio").all()).toHaveLength(
       MODE_COUNT,
     );
     expect(appliedColors()).toBe(DEFAULT_THEME_CHOICE.mode);
+
     await Promise.all(
       THEME_MODES.map((mode) =>
         expect
@@ -331,22 +333,35 @@ describe("use_case_choose_theme", () => {
       // its radio and tooltip, such as ornament, is hidden from assistive
       // technology, so the radio's name is all it announces.
       const texture = material(THEME_COPY.modes[mode]);
+
       expect(texture).toHaveTextContent("");
       expect(isDecorativeSwatch(texture)).toBe(true);
+
       const tooltip = page.getByRole(
         ...named("tooltip", THEME_COPY.modes[mode]),
       );
+
       await expect.element(tooltip).not.toBeInTheDocument();
+
       await radio.hover();
+
       await expect.element(tooltip).toBeVisible();
+
       await tooltip.hover();
+
       await expect.element(tooltip).toBeVisible();
+
       await userEvent.keyboard("{Escape}");
+
       await expect.element(tooltip).not.toBeInTheDocument();
+
       await page.getByText(THEME_COPY.modeLabel, { exact: true }).hover();
       await radio.hover();
+
       await expect.element(tooltip).toBeVisible();
+
       await page.getByText(THEME_COPY.modeLabel, { exact: true }).hover();
+
       await expect.element(tooltip).not.toBeInTheDocument();
       expect(label).toHaveTextContent(THEME_COPY.modes[mode]);
     },
@@ -359,13 +374,18 @@ describe("use_case_choose_theme", () => {
     await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
     const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
     const tooltip = page.getByRole(...named("tooltip", THEME_COPY.modes.dark));
+
     await expect.element(tooltip).toBeVisible();
+
     await userEvent.keyboard("{Escape}");
+
     await expect.element(tooltip).not.toBeInTheDocument();
     await expect.element(radio).toHaveFocus();
     await expect.element(radio).toBeChecked();
     await expect.element(page.getByRole("dialog")).toBeVisible();
+
     await userEvent.keyboard("{ArrowLeft}");
+
     await expect
       .element(
         page.getByRole(...named("tooltip", THEME_COPY.modes["soot-brass"])),
@@ -384,14 +404,19 @@ describe("use_case_choose_theme", () => {
       const last = group.getByRole(...named("radio", THEME_COPY.modes.dark));
       await settled();
       const rowWidth = boxOfNow(last).right - boxOfNow(first).left;
+
       expect(rowWidth).toBeLessThanOrEqual(COMPACT_ROW_MAX_WIDTH);
+
       await first.hover();
       const tooltip = page.getByRole(
         ...named("tooltip", THEME_COPY.modes.light),
       );
       await settled();
+
       await expect.element(tooltip).toBeVisible();
+
       const legend = group.getByText(THEME_COPY.modeLabel, { exact: true });
+
       expect(boxOfNow(tooltip).top).toBeGreaterThanOrEqual(
         boxOfNow(legend).bottom,
       );
@@ -413,15 +438,18 @@ describe("use_case_choose_theme", () => {
       await ornamentsPainted([selector]);
       const [uncovered] = await commands.materialPixels([selector]);
       await radio.hover();
+
       await expect
         .element(page.getByRole(...named("tooltip", THEME_COPY.modes[mode])))
         .toBeVisible();
+
       const [covered] = await commands.materialPixels([selector]);
       requireTestCondition(
         uncovered !== undefined && covered !== undefined,
         "The swatch disappeared while showing its tooltip",
       );
       const change = materialChange(uncovered, covered);
+
       expect(
         change.largest,
         changeMessage(THEME_COPY.modes[mode], change),
@@ -469,6 +497,7 @@ describe("use_case_choose_theme", () => {
           "A swatch disappeared after changing appearance",
         );
         const change = materialChange(previous, next);
+
         expect(
           change.largest,
           changeMessage(THEME_COPY.modes[swatchMode], change),
@@ -498,18 +527,26 @@ describe("use_case_choose_theme", () => {
       await openPanel();
       await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
       await choose(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
+
       expect(appliedChoice().mode).toBe(mode);
       await expect
         .poll(() => document.cookie.split("; "))
         .toContain(`theme=parchment.${mode}`);
       expect(appliedColors()).toBe(mode);
+
       const texture = pageTexture();
+
       expect(texture, "the page shows a texture image").toMatch(PAINT_URL);
+
       await decodePaint(texture);
       await commands.emulateColorScheme("dark");
+
       expect(pageTexture()).toBe(texture);
+
       await commands.emulateColorScheme("light");
+
       expect(pageTexture()).toBe(texture);
+
       await closePanel();
     },
   );
@@ -529,11 +566,14 @@ describe("use_case_choose_theme", () => {
     await userEvent.keyboard("{Shift}");
     first.focus();
     await userEvent.keyboard("{ArrowRight}");
+
     await expect
       .element(choice(THEME_COPY.modeLabel, THEME_COPY.modes["soot-brass"]))
       .toBeChecked();
     expect(appliedChoice().mode).toBe("soot-brass");
+
     const label = swatchLabel(document.activeElement);
+
     await expect
       .poll(() => getComputedStyle(label).outlineStyle)
       .toBe("dashed");
@@ -546,13 +586,16 @@ describe("use_case_choose_theme", () => {
       await resize(viewport);
       await openPanel();
       const dialog = page.getByRole("dialog").element();
+
       expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+
       for (const mode of THEME_MODES) {
         const radio = choice(
           THEME_COPY.modeLabel,
           THEME_COPY.modes[mode],
         ).element();
         const { width: targetWidth, height } = boxOfNow(radio);
+
         expect(targetWidth).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
         expect(height).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
       }
@@ -565,14 +608,19 @@ describe("use_case_choose_theme", () => {
     }, async () => {
       await openPanel();
       await closePanel();
+
       expect(appliedChoice().theme).toBe(id);
 
-      expect(await fontsLoaded()).toStrictEqual(ALL_FONTS_LOADED);
+      await expect(fontsLoaded()).resolves.toStrictEqual(ALL_FONTS_LOADED);
+
       await loadFonts();
 
       await resize(LAPTOP_VIEWPORT);
+
       expect(lineCount(siteTitle.element()), "wide").toBe(1);
+
       await resize(PHONE_VIEWPORT);
+
       expect(lineCount(siteTitle.element()), "on a phone").toBe(1);
     });
   }

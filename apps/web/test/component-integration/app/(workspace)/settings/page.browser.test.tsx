@@ -39,6 +39,7 @@ test("Settings shows appearance and security together, with no name field", {
   tags: ["discoverability"],
 }, async () => {
   await render(SettingsLayout({ children: await SettingsPage() }));
+
   await expect
     .element(page.getByRole(...named("heading", WORKSPACES_COPY.appearance)))
     .toBeVisible();
@@ -59,13 +60,16 @@ test("use_case_choose_sounds", { tags: ["product-outcome"] }, async () => {
   const screen = await render(
     SettingsLayout({ children: await SettingsPage() }),
   );
+
   await expect
     .element(page.getByRole(...named("heading", SOUNDS_COPY.heading)))
     .toBeVisible();
+
   const timer = page.getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer));
   const experience = page.getByRole(
     ...named("checkbox", SOUNDS_COPY.kinds.experience),
   );
+
   await expect.element(timer).toBeChecked();
   await expect.element(experience).not.toBeChecked();
   await expect
@@ -74,15 +78,19 @@ test("use_case_choose_sounds", { tags: ["product-outcome"] }, async () => {
 
   await experience.click();
   await timer.click();
+
   await expect.element(experience).toBeChecked();
   await expect.element(timer).not.toBeChecked();
+
   playSound("work-begins");
   playSound("small-gain");
-  expect(played()).toEqual(effects("small-gain"));
+
+  expect(played()).toStrictEqual(effects("small-gain"));
 
   // The browser keeps the choices for the next page.
   await screen.unmount();
   await render(SettingsLayout({ children: await SettingsPage() }));
+
   await expect
     .element(page.getByRole(...named("checkbox", SOUNDS_COPY.kinds.experience)))
     .toBeChecked();
@@ -98,6 +106,7 @@ test("use_case_set_time_zone", { tags: ["product-outcome"] }, async () => {
   const field = page.getByRole(
     ...named("combobox", ACCOUNT_COPY.timeZoneLabel),
   );
+
   await expect.element(field).toHaveValue("America/Chicago");
 
   await field.selectOptions("Europe/Lisbon");
@@ -106,7 +115,9 @@ test("use_case_set_time_zone", { tags: ["product-outcome"] }, async () => {
   await expect
     .element(page.getByText(ACCOUNT_COPY.timeZoneSaved))
     .toBeVisible();
+
   const [, form] = actions.setTimeZoneAction.mock.calls[0] ?? [];
+
   expect(form?.get("timeZone")).toBe("Europe/Lisbon");
 });
 
@@ -119,6 +130,7 @@ test("a refused time zone says to choose one from the list", {
   });
   await render(SettingsLayout({ children: await SettingsPage() }));
   await page.getByRole(...named("button", ACCOUNT_COPY.saveTimeZone)).click();
+
   await expect
     .element(page.getByText(ACCOUNT_COPY.timeZoneUnknown))
     .toBeVisible();
@@ -128,5 +140,6 @@ test("Settings sends a signed-out visitor to sign in", {
   tags: ["navigation-context"],
 }, async () => {
   signOut();
+
   await expect(SettingsPage()).rejects.toThrow(SIGNED_OUT_REDIRECT);
 });

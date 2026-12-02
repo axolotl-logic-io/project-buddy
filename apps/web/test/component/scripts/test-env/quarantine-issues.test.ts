@@ -29,16 +29,18 @@ function quarantined(issue: number): {
 }
 
 test("passes while every issue is open", async () => {
-  expect(await issueProblems([quarantined(OPEN)], stateOf)).toEqual([]);
+  await expect(
+    issueProblems([quarantined(OPEN)], stateOf),
+  ).resolves.toStrictEqual([]);
 });
 
 test("names a closed issue and a missing one", async () => {
-  expect(
-    await issueProblems(
+  await expect(
+    issueProblems(
       [quarantined(OPEN), quarantined(CLOSED), quarantined(MISSING)],
       stateOf,
     ),
-  ).toEqual([
+  ).resolves.toStrictEqual([
     "test/x.test.ts > flaky: issue #2 is closed. If its flake is fixed, remove the test's quarantine tag and its entry in test/quarantine.mts; if not, reopen the issue.",
     "test/x.test.ts > flaky: issue #3 doesn't exist. Give the open issue about its flake.",
   ]);
@@ -60,6 +62,7 @@ describe("GitHub issue lookup", () => {
         new Response('{"state":"open","pull_request":{}}'),
       );
     }
+
     await expect(gitHubIssueState(OPEN, reply)).rejects.toThrow(
       "GitHub #1 is a pull request. Give the open issue about its flake.",
     );
@@ -69,6 +72,7 @@ describe("GitHub issue lookup", () => {
     function reply(): Promise<Response> {
       return Promise.resolve(new Response(null, { status: 404 }));
     }
+
     await expect(gitHubIssueState(MISSING, reply)).resolves.toBe("missing");
   });
 
@@ -76,6 +80,7 @@ describe("GitHub issue lookup", () => {
     function reply(): Promise<Response> {
       return Promise.resolve(new Response(null, { status: 403 }));
     }
+
     await expect(gitHubIssueState(OPEN, reply)).rejects.toThrow(
       "GitHub answered 403 for issue #1",
     );
@@ -86,6 +91,7 @@ describe("GitHub issue lookup", () => {
     async (name) => {
       vi.stubEnv(name, undefined);
       const request = vi.fn<typeof fetch>();
+
       await expect(gitHubIssueState(OPEN, request)).rejects.toThrow(
         "Set GITHUB_REPOSITORY and a GITHUB_TOKEN",
       );
@@ -97,6 +103,7 @@ describe("GitHub issue lookup", () => {
     function request(): Promise<Response> {
       return Promise.reject(new Error("connection reset"));
     }
+
     await expect(gitHubIssueState(OPEN, request)).rejects.toThrow(
       "connection reset",
     );

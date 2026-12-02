@@ -113,20 +113,27 @@ test.for(["localhost", "127.0.0.1"])(
         const response = await fetch(`${origin}${PUBLIC_FILE}`, {
           signal,
         });
+
         expect(response.ok).toBe(true);
+
         const direct = await fetch(`${origin}/document/login`, {
           headers: { cookie: "pb-complete-page=true" },
           redirect: "manual",
           signal,
         });
+
         expect(direct.status).toBe(HTTP_STATUS.notFound);
+
         const login = await fetch(`${origin}/login`, {
           headers: { cookie: "pb-complete-page=true; theme=parchment.dark" },
           redirect: "manual",
           signal,
         });
+
         expect(login.status).toBe(HTTP_STATUS.ok);
+
         const html = await login.text();
+
         expect(html).toMatch(DARK_DOCUMENT);
         expect(html).toContain(">Email me a link</button>");
       },

@@ -17,9 +17,11 @@ test("a transaction reads its own writes, commits, and rolls back on failure", a
       .select({ name: users.name })
       .from(users)
       .where(eq(users.id, user.id));
+
     expect(saved?.name).toBe("Committed");
   });
   const failure = new Error("Cancel this change");
+
   await expect(
     inTransaction(async (tx) => {
       await tx
@@ -29,10 +31,12 @@ test("a transaction reads its own writes, commits, and rolls back on failure", a
       throw failure;
     }),
   ).rejects.toBe(failure);
+
   const [saved] = await getDb()
     .select({ name: users.name })
     .from(users)
     .where(eq(users.id, user.id));
+
   expect(saved?.name).toBe("Committed");
 });
 
@@ -41,6 +45,7 @@ test("a transaction reads its own writes, commits, and rolls back on failure", a
 test("the app's database runs a transaction that reads its own writes and rolls back", async () => {
   const user = await testUser();
   const failure = new Error("Cancel this change");
+
   await expect(
     getDb().transaction(async (tx) => {
       await tx
@@ -51,14 +56,18 @@ test("the app's database runs a transaction that reads its own writes and rolls 
         .select({ name: users.name })
         .from(users)
         .where(eq(users.id, user.id));
+
       expect(inside?.name).toBe("Rolled back");
+
       throw failure;
     }),
   ).rejects.toBe(failure);
+
   const [saved] = await getDb()
     .select({ name: users.name })
     .from(users)
     .where(eq(users.id, user.id));
+
   expect(saved?.name).toBeNull();
 });
 
@@ -74,6 +83,7 @@ test("a native PostgreSQL constraint error is a failed query", async () => {
       () => undefined,
       (error: unknown) => error,
     );
+
   expect(failure).toBeDefined();
   expect(databaseErrorCase(failure)).toBe("database-query-failed");
 });

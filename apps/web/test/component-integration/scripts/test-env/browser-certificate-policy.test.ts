@@ -27,6 +27,7 @@ test.for([
       { cwd: REPOSITORY, signal },
     );
     const paths = matches.stdout.split("\0").filter(Boolean).sort();
-    expect(paths).toEqual(locations);
+
+    expect(paths).toStrictEqual(locations);
   },
 );

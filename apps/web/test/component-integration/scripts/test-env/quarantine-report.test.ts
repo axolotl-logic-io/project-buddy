@@ -75,6 +75,7 @@ test("a run that skips the quarantined tests names them and their issues", () =>
     "Quarantine: skip (PB_QUARANTINE=skip). These quarantined tests were skipped. In CI, only pull requests into integration skip them:",
     `  ${FLAKY} > group > case %s: skipped. #1346, quarantined since 2026-12-01.`,
   ];
+
   expect(logged.join("")).toBe(`${expected.join("\n")}\n`);
   expect(readFileSync(summary, "utf8")).toContain(
     `${expected[0]}\n\n- ${FLAKY} > group > case %s: skipped. #1346`,
@@ -83,6 +84,7 @@ test("a run that skips the quarantined tests names them and their issues", () =>
 
 test("a run of only the quarantined tests reports a failure of any case", () => {
   report("only", ["passed", "failed"]);
+
   expect(logged.join("")).toContain(
     `  ${FLAKY} > group > case %s: failed. #1346`,
   );
@@ -93,6 +95,7 @@ test("a run of only the quarantined tests reports a failure of any case", () => 
 
 test("a run of every test reports the quarantined ones' results", () => {
   report("run", ["passed", "passed"]);
+
   expect(logged.join("")).toContain(
     `  ${FLAKY} > group > case %s: passed. #1346`,
   );
@@ -101,6 +104,7 @@ test("a run of every test reports the quarantined ones' results", () => {
 test("a run with no quarantined test logs its mode and leaves the summary alone", () => {
   vi.stubEnv("PB_QUARANTINE", "skip");
   reportQuarantine(() => false, []);
+
   expect(logged.join("")).toBe(
     "Quarantine: skip (PB_QUARANTINE=skip). No test of this run is quarantined.\n",
   );
@@ -113,6 +117,7 @@ test("lists each lane's files, with literal Playwright path patterns", () => {
   vi.stubEnv("GITHUB_BASE_REF", "integration");
   writeQuarantinedFiles();
   const systemPattern = "test/system/flaky\\.\\[sign-in\\]\\+\\.spec\\.ts";
+
   expect(readFileSync(output, "utf8")).toBe(
     `run=true\nrepository=${FLAKY}\nbrowser=\nserver=\nsystem=${systemPattern}\n`,
   );
@@ -129,5 +134,6 @@ test.each([
   vi.stubEnv("GITHUB_BASE_REF", base);
   vi.stubEnv("GITHUB_REF_NAME", ref);
   writeQuarantinedFiles();
+
   expect(() => readFileSync(output, "utf8")).toThrow("ENOENT");
 });

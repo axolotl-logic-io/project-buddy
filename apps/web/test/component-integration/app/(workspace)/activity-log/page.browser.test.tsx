@@ -71,11 +71,13 @@ describe("use_case_activity_log", () => {
     tags: ["product-outcome"],
   }, async () => {
     await renderLog();
+
     await expect
       .element(page.getByRole(...named("meter", HEALTH_COPY.health)))
       .toHaveAttribute("value", "84");
 
     const today = day(TODAY);
+
     await expect
       .element(row(today, ACTIVITY_LOG_COPY.startedDay))
       .toMatchTextContent("8375");
@@ -90,6 +92,7 @@ describe("use_case_activity_log", () => {
       .toMatchTextContent("8478");
 
     const friday = day(FRIDAY);
+
     await expect
       .element(row(friday, ACTIVITY_LOG_COPY.midnight))
       .toMatchTextContent("Floss, Take vitamins, Stretch");
@@ -123,6 +126,7 @@ describe("use_case_activity_log", () => {
     tags: ["product-outcome"],
   }, async () => {
     await renderLog("health");
+
     await expect
       .element(
         page
@@ -130,7 +134,9 @@ describe("use_case_activity_log", () => {
           .getByRole(...named("link", ACTIVITY_LOG_COPY.filters.health)),
       )
       .toHaveAttribute("aria-current", "page");
+
     const friday = day(FRIDAY);
+
     await expect.element(row(friday, "Brush teeth")).toBeVisible();
     await expect.element(row(friday, ACTIVITY_LOG_COPY.midnight)).toBeVisible();
     await expect.element(row(friday, "Vocabulary")).not.toBeInTheDocument();
@@ -146,6 +152,7 @@ describe("use_case_activity_log", () => {
     tags: ["product-outcome"],
   }, async () => {
     await renderLog("experience");
+
     await expect.element(day(FRIDAY)).toBeVisible();
     await expect
       .element(row(day(FRIDAY), ACTIVITY_LOG_COPY.midnight))

@@ -233,6 +233,7 @@ describe("use_case_use_on_phone", () => {
           if (wrappedTabs) {
             expectedWrappedRows = phonePage.wrappedTabRowsAt320 ?? [];
           }
+
           test(`${phonePage.name} in ${theme}`, {
             tags: ["visual-pointer"],
           }, async () => {
@@ -249,20 +250,22 @@ describe("use_case_use_on_phone", () => {
             expect(scrollWidth, "no sideways scroll").toBeLessThanOrEqual(
               viewport.width,
             );
-            expect(wideDialogs, "no sideways scroll in a dialog").toEqual([]);
+            expect(wideDialogs, "no sideways scroll in a dialog").toStrictEqual(
+              [],
+            );
             expect(
               wrappedTabRows,
               "tabs follow the approved row layout",
-            ).toEqual(expectedWrappedRows);
+            ).toStrictEqual(expectedWrappedRows);
             expect(pageHeadings, "one page heading").toBe(1);
             expect(
               smallTargets(targets),
               `every control at least ${MINIMUM_TARGET_PX}×${MINIMUM_TARGET_PX} px`,
-            ).toEqual([]);
+            ).toStrictEqual([]);
             expect(
               targets.map(({ control }) => control),
               "the controls laid out only on screen were measured",
-            ).toEqual(
+            ).toStrictEqual(
               expect.arrayContaining(
                 (phonePage.laidOutWhenShown ?? []).map(
                   (name) => `button "${name}"`,

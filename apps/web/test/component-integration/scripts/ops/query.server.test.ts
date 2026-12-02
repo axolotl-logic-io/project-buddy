@@ -81,9 +81,10 @@ afterAll(async () => {
 
 test("prints the rows of one statement as JSON", async () => {
   const run = await runQuery("select body from ops_notes");
+
   expect(run.stderr).toBe("");
   expect(run.status).toBe(0);
-  expect(JSON.parse(run.stdout)).toEqual([{ body: "kept" }]);
+  expect(JSON.parse(run.stdout)).toStrictEqual([{ body: "kept" }]);
 });
 
 test.each([
@@ -95,12 +96,14 @@ test.each([
   ],
 ])("refuses %s and changes nothing", async (_name, sql) => {
   const run = await runQuery(sql);
+
   expect(run.status).not.toBe(0);
-  expect(await noteCount()).toBe(1);
+  await expect(noteCount()).resolves.toBe(1);
 });
 
 test("refuses a string of several statements, such as one lifting the timeout", async () => {
   const run = await runQuery("set statement_timeout = 0; select 1");
+
   expect(run.status).not.toBe(0);
   expect(run.stderr).toContain("cannot insert multiple commands");
 });

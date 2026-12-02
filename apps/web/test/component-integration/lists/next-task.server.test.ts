@@ -20,7 +20,9 @@ test("use_case_ask_whats_next", async () => {
     first !== undefined && second !== undefined,
     "The quest has no starting lists",
   );
-  expect(await readNextTasks(user.id, quest.id, 1)).toEqual([]);
+
+  await expect(readNextTasks(user.id, quest.id, 1)).resolves.toStrictEqual([]);
+
   // The plain second list sits between two task lists.
   const later = await saveList(user.id, quest.id, {
     name: "Later",
@@ -44,14 +46,17 @@ test("use_case_ask_whats_next", async () => {
   });
   const [firstTask] = await readListItemsNow(user.id, quest.id, first.id);
   requireTestCondition(firstTask !== undefined, "The task was not saved");
+
   expect((await readNextTasks(user.id, quest.id, 1))[0]?.text).toBe(
     firstTask.text,
   );
+
   await writeListContents(user.id, quest.id, first.id, {
     kind: "check",
     id: firstTask.id,
     checkedOff: true,
   });
+
   expect((await readNextTasks(user.id, quest.id, 1))[0]?.text).toBe(
     "In a later list",
   );

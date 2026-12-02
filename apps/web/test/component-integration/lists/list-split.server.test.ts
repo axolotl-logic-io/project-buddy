@@ -63,7 +63,11 @@ test("use_case_split_list_item", async () => {
       writeListContents(outsider.id, quest.id, listId, split),
     ),
   );
-  expect(outsiders.map(({ result }) => result)).toEqual(["missing", "missing"]);
+
+  expect(outsiders.map(({ result }) => result)).toStrictEqual([
+    "missing",
+    "missing",
+  ]);
   expect(
     (
       await writeListContents(member.id, quest.id, listId, {
@@ -85,6 +89,7 @@ test("use_case_split_list_item", async () => {
     { id: bake.id, text: "Bake" },
   ]);
   expect((await readExperience(member.id)).counts.adding).toBe(2);
+
   const version = saved.list?.version;
   requireTestCondition(version !== undefined, "Missing change version");
 
@@ -92,7 +97,8 @@ test("use_case_split_list_item", async () => {
     kind: "undo",
     version,
   });
-  expect(undone.list?.listItems.map(({ text }) => text)).toEqual([
+
+  expect(undone.list?.listItems.map(({ text }) => text)).toStrictEqual([
     "Mix",
     "Shop for flour and yeast",
     "Bake",
@@ -140,5 +146,5 @@ test("use_case_split_list_item: Undo keeps a part changed since", async () => {
     (await readListItemsNow(owner.id, quest.id, listId)).map(
       ({ text }) => text,
     ),
-  ).toEqual(["Wash", "Dry"]);
+  ).toStrictEqual(["Wash", "Dry"]);
 });
