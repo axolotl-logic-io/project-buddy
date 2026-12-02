@@ -10,6 +10,7 @@ import {
 import { outlineSummary } from "@/essays/outline.ts";
 import { saveList } from "@/lists/list-store.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
@@ -60,7 +61,7 @@ test("use_case_save_paragraph_conflict", async () => {
       text: "A stranger's changes.",
     }),
   ).toEqual({ kind: "unavailable" });
-  const at = new Date("2026-12-02T16:40:00Z");
+  const at = await testDatabaseTime();
   expect(
     await writeExpiresRead(read, async () => {
       const first = await saveParagraph(
@@ -140,6 +141,7 @@ test("splitting and joining move citation rows with their markers and keep the n
       nodeId: id,
       worksCited: [{ text: "Floods", italic: true }],
       defaultText: "Lee",
+      workKey: "library:lee",
     });
 
   const split = await saveParagraph(owner.id, address, {

@@ -1,7 +1,12 @@
 // The weighted sum of recorded events sets the user’s experience and circle.
 import { z } from "zod";
 
-const EVENTS = ["adding", "checking-off", "completing-quests"] as const;
+const EVENTS = [
+  "adding",
+  "checking-off",
+  "completing-quests",
+  "writing",
+] as const;
 
 const EVENT_KIND = z.enum(EVENTS);
 
@@ -11,6 +16,7 @@ const EVENT_KIND_WEIGHTS: Readonly<Record<Event, number>> = {
   adding: 1,
   "checking-off": 3,
   "completing-quests": 9,
+  writing: 1,
 };
 
 // Each circle needs CIRCLE_STEP more experience than the one before it did:
@@ -49,6 +55,7 @@ const NO_EVENTS: EventCounts = {
   adding: 0,
   "checking-off": 0,
   "completing-quests": 0,
+  writing: 0,
 };
 
 // The experience circle starts at; circle 1 starts at 0.

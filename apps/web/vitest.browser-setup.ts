@@ -239,6 +239,10 @@ vi.mock("@/essays/essay-store.ts", () => ({
   readParagraphEditor: vi.fn(),
 }));
 
+vi.mock("@/essays/essay-word-store.ts", () => ({
+  readEssayTools: vi.fn(() => Promise.resolve(undefined)),
+}));
+
 vi.mock("@/essays/essay-actions.ts", () => ({
   changeOutlineAction: vi.fn(unmocked("changeOutlineAction")),
   removeEssayAction: vi.fn(unmocked("removeEssayAction")),

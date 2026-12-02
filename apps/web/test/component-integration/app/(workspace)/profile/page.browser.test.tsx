@@ -135,13 +135,24 @@ test("Profile lists events by the experience they earned", {
     .getByRole(...named("region", EXPERIENCE_COPY.eventsLabel))
     .getByRole("listitem");
   // Mabel earned 21 for checking off tasks, 17 for adding and 9 for completing quests.
-  const order = ["checking-off", "adding", "completing-quests"] as const;
+  const order = [
+    "checking-off",
+    "adding",
+    "completing-quests",
+    "writing",
+  ] as const;
   await expect.element(events).toHaveLength(order.length);
   expect(events.elements().map((tile) => tile.textContent)).toEqual(
     order.map((event) =>
       expect.stringContaining(EXPERIENCE_COPY.events[event]),
     ),
   );
+  const writing = events.filter({
+    has: page.getByText(EXPERIENCE_COPY.events.writing, { exact: true }),
+  });
+  await expect
+    .element(writing.getByText(EXPERIENCE_COPY.worth(2)))
+    .toBeVisible();
   const [most] = order;
   await expect
     .element(

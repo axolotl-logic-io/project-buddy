@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
+import { removeEssay, saveParagraph } from "@/essays/essay-store.ts";
 import { NO_EVENTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { newPerformanceId } from "@/ids.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
-import { readLists } from "@/lists/list-store.ts";
+import { readLists, saveList } from "@/lists/list-store.ts";
 import { saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import {
   PERFORMANCE_MESSAGE,
@@ -18,6 +19,7 @@ import { signIn } from "../test-database/session-test-kit.ts";
 
 // The experience the first circle ends at, where the second starts.
 const SECOND_CIRCLE_START = 5;
+const FIRST_WRITING_EVENT_WORDS = 100;
 
 // A new user's quest and its two starting lists.
 async function ownQuest(): Promise<{
@@ -96,6 +98,31 @@ test("use_case_experience", async () => {
   });
   expect((await readExperience(owner.id)).counts["checking-off"]).toBe(1);
   expect((await readExperience(member.id)).counts["checking-off"]).toBe(0);
+});
+
+test("use_case_experience: removing an essay keeps its Writing events", async () => {
+  const { owner, quest } = await ownQuest();
+  const essay = await saveList(owner.id, quest.id, {
+    type: "essay",
+    name: "River records",
+  });
+  if (essay === undefined || essay === "invalid-text") {
+    throw new Error("Essay not created");
+  }
+  const address = { questId: quest.id, essayId: essay.id };
+  const before = await readExperience(owner.id);
+  expect(
+    (
+      await saveParagraph(owner.id, address, {
+        text: "river ".repeat(FIRST_WRITING_EVENT_WORDS),
+      })
+    ).kind,
+  ).toBe("saved");
+  expect(await removeEssay(owner.id, address)).toBe(true);
+  expect(await readExperience(owner.id)).toMatchObject({
+    counts: { writing: 1 },
+    experience: before.experience + 1,
+  });
 });
 
 test("use_case_experience: a new user starts at Circle 1 · Initiate with no events", async () => {

@@ -21,6 +21,7 @@ export const EXPERIENCE_COPY = {
     adding: "Adding",
     "checking-off": "Checking off",
     "completing-quests": "Completing quests",
+    writing: "Writing",
   } satisfies Record<Event, string>,
   eventUnit: (counts: number): "event" | "events" => {
     if (counts === 1) {
@@ -35,6 +36,7 @@ export const EXPERIENCE_COPY = {
     adding: "Add your first list item",
     "checking-off": "Check off your first task",
     "completing-quests": "Complete your first quest",
+    writing: "Write your first hundred words in an essay today",
   } satisfies Record<Event, string>,
   // What an event with no counts says: its first step (from firstSteps)
   // and what that first event is worth.

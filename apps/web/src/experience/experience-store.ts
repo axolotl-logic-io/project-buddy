@@ -20,24 +20,30 @@ import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
 interface PointGainer {
   readonly user: UserId;
   readonly questId: QuestId;
+  readonly at?: Date;
 }
 
 // Gives the user a point in the event for each source. The transaction
 // must lock the acting account before the quest to match account deletion.
 async function recordEvents(
   tx: Transaction,
-  { user, questId }: PointGainer,
+  { user, questId, at }: PointGainer,
   event: Event,
   sources: readonly string[],
 ): Promise<void> {
   if (sources.length === 0) {
     return;
   }
-  await tx
-    .insert(events)
-    .values(
-      sources.map((source) => ({ userId: user, event, questId, source })),
-    );
+  await tx.insert(events).values(
+    sources.map((source) => ({
+      userId: user,
+      event,
+      questId,
+      source,
+      gainedAt: at,
+      recordedAt: at,
+    })),
+  );
 }
 
 // Takes back the newest point the event gained from each source, whoever

@@ -139,6 +139,7 @@ async function recordedEvents(
 ): Promise<readonly RecordedEvent[]> {
   const rows = await db
     .select({
+      id: events.id,
       event: events.event,
       questId: events.questId,
       source: events.source,
@@ -147,7 +148,11 @@ async function recordedEvents(
     })
     .from(events)
     .where(and(eventOwnedBy(user), gte(events.recordedAt, since)));
-  const items = await namedItems(db, user, rows);
+  const items = await namedItems(
+    db,
+    user,
+    rows.filter(({ event }) => event === "adding" || event === "checking-off"),
+  );
   return rows.flatMap((row) => {
     const event = EVENT_KIND.safeParse(row.event).data;
     if (event === undefined) {
@@ -170,6 +175,7 @@ async function recordedEvents(
     }
     return [
       {
+        id: row.id,
         event,
         gainedAt: row.gainedAt,
         recordedAt: row.recordedAt,

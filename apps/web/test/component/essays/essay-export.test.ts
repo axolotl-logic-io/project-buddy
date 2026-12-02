@@ -37,8 +37,7 @@ function citation(label: string, entry = label): ExportCitation {
     defaultText: label,
     ownText: null,
     entry: entryFromBib(entry),
-    href: null,
-    workKey: null,
+    workKey: label,
   };
 }
 

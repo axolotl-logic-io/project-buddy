@@ -338,22 +338,63 @@
     @apply grid grid-cols-4 overflow-hidden rounded-control border border-line bg-surface;
   }
 
-  .essay-export-tabs > button {
+  :is(.essay-export-tabs, .essay-tool-tabs) > button {
     @apply min-w-0 whitespace-nowrap font-action text-action-ink;
     min-block-size: var(--target-size);
     font-size: clamp(0.75rem, 3.3vw, 1rem);
   }
 
-  .essay-export-tabs > button + button {
+  :is(.essay-export-tabs, .essay-tool-tabs) > button + button {
     @apply border-s border-line;
   }
 
-  .essay-export-tabs > button[data-state="active"] {
+  :is(.essay-export-tabs, .essay-tool-tabs) > button[data-state="active"] {
     @apply bg-action-fill text-on-action;
   }
 
-  .essay-export-tabs > button:focus-visible {
+  :is(.essay-export-tabs, .essay-tool-tabs) > button:focus-visible {
     outline-offset: -3px;
+  }
+
+  .essay-tool-tabs {
+    @apply mt-4 grid grid-cols-3 overflow-hidden rounded-control border border-line bg-surface;
+  }
+
+  .essay-tools {
+    @apply grid min-w-0 gap-2 pt-4;
+  }
+
+  .essay-tools-count {
+    @apply font-heading text-2xl font-semibold tabular-nums;
+  }
+
+  .essay-tools-count > span {
+    @apply font-normal text-sm italic;
+  }
+
+  .essay-tools-progress {
+    @apply text-muted;
+  }
+
+  .essay-tools th {
+    @apply text-start font-normal;
+  }
+
+  .essay-tools td {
+    @apply text-end font-semibold tabular-nums;
+  }
+
+  .essay-tools th,
+  .essay-tools td {
+    @apply border-line/50 border-b px-2 py-1.5;
+  }
+
+  .essay-tools tr[data-current="true"] {
+    background: color-mix(in oklab, var(--hud-gold) 16%, transparent);
+  }
+
+  .essay-tools > a {
+    @apply mt-2 w-full justify-center;
   }
 
   .essay-export-setting {

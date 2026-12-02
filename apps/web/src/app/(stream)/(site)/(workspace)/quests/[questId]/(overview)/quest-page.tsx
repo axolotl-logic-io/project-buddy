@@ -28,6 +28,7 @@ import {
   readEssayOutline,
   readParagraphEditor,
 } from "@/essays/essay-store.ts";
+import { readEssayTools } from "@/essays/essay-word-store.ts";
 import { outlineSummary } from "@/essays/outline.ts";
 import { parseParagraphTarget } from "@/essays/paragraph.ts";
 import type { QuestId } from "@/ids.ts";
@@ -276,6 +277,7 @@ async function QuestContent({
     ({ endedAt }) => endedAt === null,
   );
   let listPage: JSX.Element | undefined;
+  let essayTools: Parameters<typeof QuestPanel>[0]["essay"];
   const zotero = zoteroLists.find(({ list: { id } }) => id === list?.id);
   if (zotero !== undefined) {
     listPage = (
@@ -289,12 +291,24 @@ async function QuestContent({
       />
     );
   } else if (list?.type === "essay") {
-    listPage = await essayPage(
-      { questId: quest.id, essayId: list.id },
-      user,
-      { quest: quest.name, title: list.name },
-      { paragraph, after, exporting: exporting === "1" },
-    );
+    const address = { questId: quest.id, essayId: list.id };
+    const [page, view] = await Promise.all([
+      essayPage(
+        address,
+        user,
+        { quest: quest.name, title: list.name },
+        {
+          paragraph,
+          after,
+          exporting: exporting === "1",
+        },
+      ),
+      readEssayTools(user, address),
+    ]);
+    listPage = page;
+    if (view !== undefined) {
+      essayTools = { address, view };
+    }
   } else if (
     list !== undefined &&
     ITEM_LIST_TYPE.safeParse(list.type).success
@@ -402,7 +416,11 @@ async function QuestContent({
       title={quest.name}
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={
-        <QuestPanel quest={quest} people={1 + (people?.members.length ?? 0)} />
+        <QuestPanel
+          quest={quest}
+          people={1 + (people?.members.length ?? 0)}
+          essay={essayTools}
+        />
       }
     >
       <PerformanceStarts stage={stage}>

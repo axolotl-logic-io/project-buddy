@@ -1,8 +1,16 @@
-function words(count: number): string {
+function wordCount(count: number): string {
+  return count.toLocaleString("en-US");
+}
+
+function wordUnit(count: number): "word" | "words" {
   if (count === 1) {
-    return "1 word";
+    return "word";
   }
-  return `${count.toLocaleString("en-US")} words`;
+  return "words";
+}
+
+function words(count: number): string {
+  return `${wordCount(count)} ${wordUnit(count)}`;
 }
 
 function paragraphs(count: number): string {
@@ -15,9 +23,11 @@ function paragraphs(count: number): string {
 const ESSAY_COPY = Object.freeze({
   back: (quest: string): string => `Back to ${quest}`,
   words,
+  wordCount,
+  wordUnit,
   paragraphs,
-  summary: (wordCount: number, paragraphCount: number): string =>
-    `${words(wordCount)} · ${paragraphs(paragraphCount)}`,
+  summary: (count: number, paragraphCount: number): string =>
+    `${words(count)} · ${paragraphs(paragraphCount)}`,
   sectionCount: (count: number): string => `${count.toLocaleString("en-US")} ¶`,
   outline: "Outline",
   export: "Export",
@@ -44,6 +54,11 @@ const ESSAY_COPY = Object.freeze({
   paragraph: "+ Paragraph",
   section: "+ Section",
   tools: "Tools",
+  toolTabs: { essay: "Essay", timer: "Timer", quest: "Quest" },
+  dayTotals: "Day totals",
+  today: "Today",
+  writingProgress: (total: string, remaining: number): string =>
+    `${total} today · ${words(remaining)} to the next experience`,
   dock: "Essay actions",
   addSection: "Add section",
   sectionName: "Section name",

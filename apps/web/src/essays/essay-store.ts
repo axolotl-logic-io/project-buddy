@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
-import { listOpenTo } from "@/accounts/owner-scope.ts";
+import { listOpenTo, questOpenTo } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction, type Transaction } from "@/db/client.ts";
 import { moveBefore } from "@/db/move-before.ts";
@@ -10,6 +10,7 @@ import {
   outlineNodes,
 } from "@/db/tables/essays.ts";
 import { lists } from "@/db/tables/lists.ts";
+import { quests } from "@/db/tables/quests.ts";
 import { users } from "@/db/tables/users.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import type { QuestId, UserId } from "@/ids.ts";
@@ -23,6 +24,7 @@ import {
   toCitation,
 } from "./citation-store.ts";
 import { type EssayExport, flattenEssay } from "./essay-export.ts";
+import { recordWords, type WordChange } from "./essay-word-store.ts";
 import {
   CITATION_MARKER,
   CONTENT,
@@ -182,13 +184,23 @@ async function readEssayOutline(
 }
 
 // Outline changes and paragraph saves share this lock before reading or
-// changing nodes.
+// changing nodes and awarding Writing events.
 async function lockEssay(
   tx: Transaction,
   user: UserId,
   address: EssayAddress,
 ): Promise<boolean> {
   if (!(await lockAccountForWrite(tx, user))) {
+    return false;
+  }
+  // A Writing event references its quest. Lock it before its essay so a
+  // concurrent quest deletion can cascade without a lock cycle.
+  const [quest] = await tx
+    .select({ id: quests.id })
+    .from(quests)
+    .where(and(eq(quests.id, address.questId), questOpenTo(user)))
+    .for("key share");
+  if (quest === undefined) {
     return false;
   }
   const [essay] = await tx
@@ -204,30 +216,6 @@ interface OutlineWrite {
   readonly address: EssayAddress;
   readonly user: UserId;
   readonly at: Date;
-}
-
-interface WordChange {
-  readonly nodeId: NodeId;
-  readonly wordsBefore: number;
-  readonly wordsAfter: number;
-}
-
-async function recordWords(
-  { tx, address: { essayId }, user, at }: OutlineWrite,
-  kind: (typeof essayWordChanges.$inferInsert)["kind"],
-  changes: readonly WordChange[],
-): Promise<void> {
-  if (changes.length > 0) {
-    await tx.insert(essayWordChanges).values(
-      changes.map((change) => ({
-        ...change,
-        essayId,
-        userId: user,
-        at,
-        kind,
-      })),
-    );
-  }
 }
 
 function outlineWordChanges(
@@ -422,7 +410,7 @@ async function changeOutline(
     inTransaction((tx) => changeWithin({ tx, user, address, at }, change)),
   );
   if (result.kind === "saved") {
-    expireReads({ quests: [address.questId] });
+    expireReads({ accounts: [user], quests: [address.questId] });
   }
   return result;
 }
@@ -1113,7 +1101,7 @@ async function saveParagraph(
     inTransaction((tx) => saveWithin({ tx, user, address, at }, change, parts)),
   );
   if (result.kind === "saved") {
-    expireReads({ quests: [address.questId] });
+    expireReads({ accounts: [user], quests: [address.questId] });
   }
   return result;
 }

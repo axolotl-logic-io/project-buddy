@@ -109,7 +109,8 @@
     @apply grid place-items-center self-stretch;
   }
 
-  .streak-date:nth-last-child(2),
+  .streak-table:not([data-read-only="true"]) .streak-date:nth-last-child(2),
+  .tally-ledger[data-read-only="true"] .streak-date:last-child,
   .streak-cell[data-current="true"] {
     background: color-mix(in oklab, var(--hud-gold) 16%, transparent);
   }
@@ -192,6 +193,10 @@
     --streak-columns: minmax(0, 1fr) repeat(7, 3.25rem) var(--target-size);
   }
 
+  .tally-ledger[data-read-only="true"] {
+    --streak-columns: minmax(0, 1fr) repeat(7, 3.25rem);
+  }
+
   .tally-cell-value {
     @apply wrap-anywhere px-0.5 text-center text-xs tabular-nums;
   }
@@ -215,6 +220,10 @@
   @container (width < 30rem) {
     .tally-ledger {
       --streak-columns: repeat(7, minmax(0, 1fr)) var(--target-size);
+    }
+
+    .tally-ledger[data-read-only="true"] {
+      --streak-columns: repeat(7, minmax(0, 1fr));
     }
   }
 

@@ -39,6 +39,7 @@ export const ACTIVITY_LOG_COPY = {
   // period it was for, and names the day it was made.
   onTime: "on time",
   madeOn: (day: string): string => `late, checked off ${day}`,
+  wrote: "Wrote a hundred words",
   completedQuest: "Completed quest ",
   added: (count: number): string => {
     if (count === 1) {

@@ -3,6 +3,7 @@ CREATE TABLE "essay_citations" (
 	"node_id" uuid NOT NULL,
 	"reference_id" uuid,
 	"reference_href" text,
+	"work_key" text NOT NULL,
 	"works_cited" jsonb NOT NULL,
 	"default_text" text NOT NULL,
 	"own_text" text
@@ -16,7 +17,8 @@ CREATE TABLE "essay_word_changes" (
 	"at" timestamp with time zone NOT NULL,
 	"words_before" integer NOT NULL,
 	"words_after" integer NOT NULL,
-	"kind" text NOT NULL
+	"kind" text NOT NULL,
+	"ends_change" boolean NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "essay_outline_nodes" (
@@ -44,6 +46,7 @@ CREATE TABLE "essay_outline_nodes" (
 );
 --> statement-breakpoint
 ALTER TABLE "lists" DROP CONSTRAINT "lists_type_valid";--> statement-breakpoint
+ALTER TABLE "zotero_references" ADD COLUMN "default_citation_text" text;--> statement-breakpoint
 ALTER TABLE "essay_citations" ADD CONSTRAINT "essay_citations_node_id_essay_outline_nodes_id_fk" FOREIGN KEY ("node_id") REFERENCES "public"."essay_outline_nodes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "essay_citations" ADD CONSTRAINT "essay_citations_reference_id_zotero_references_id_fk" FOREIGN KEY ("reference_id") REFERENCES "public"."zotero_references"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "essay_word_changes" ADD CONSTRAINT "essay_word_changes_essay_id_lists_id_fk" FOREIGN KEY ("essay_id") REFERENCES "public"."lists"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

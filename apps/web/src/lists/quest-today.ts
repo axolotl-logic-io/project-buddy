@@ -13,13 +13,18 @@ import { getTableColumns, type SQL, sql } from "drizzle-orm";
 import { databaseInstant } from "@/db/database-clock.ts";
 import { listItems } from "@/db/tables/lists.ts";
 
+// The date of a timestamptz in the quest owner's time zone.
+function dateInTimeZone(instant: SQL, timeZone: SQL): SQL<string> {
+  return sql<string>`(${instant} at time zone ${timeZone})::date`;
+}
+
 // The date at an instant, a Postgres timestamptz, as a Postgres date in the
 // time zone of the owner of the quest of the list_items row the query reads
 // or writes. The outer column is written in full so it stays a correlated
 // subquery.
 function questDateAt(instant: SQL): SQL<string> {
   return sql<string>`(
-  select (${instant} at time zone owner.time_zone)::date
+  select ${dateInTimeZone(instant, sql`owner.time_zone`)}
   from quests as owned
   join users as owner on owner.id = owned.user_id
   where owned.id = "list_items"."quest_id"
@@ -33,7 +38,7 @@ const QUEST_TODAY: SQL<string> = questDateAt(databaseInstant());
 // the quest, for a row that isn't written yet.
 function questTodayOf(questId: string, now?: Date): SQL<string> {
   return sql<string>`(
-  select (${databaseInstant(now)} at time zone owner.time_zone)::date
+  select ${dateInTimeZone(databaseInstant(now), sql`owner.time_zone`)}
   from quests as owned
   join users as owner on owner.id = owned.user_id
   where owned.id = ${questId}
@@ -102,6 +107,7 @@ export {
   CHECKED_OFF_NOW,
   checkedOffAt,
   checkedOffOn,
+  dateInTimeZone,
   LIST_ITEM_COLUMNS,
   listItemColumnsAt,
   QUEST_TODAY,

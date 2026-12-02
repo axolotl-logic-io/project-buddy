@@ -17,6 +17,7 @@ const EVENT_KIND_ICONS: Readonly<Record<Event, IconName>> = {
   adding: "plus",
   "checking-off": "check",
   "completing-quests": "flag",
+  writing: "pencil",
 };
 
 // One event: its counts and the experience they're worth, or, before its

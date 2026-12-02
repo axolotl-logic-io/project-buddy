@@ -40,6 +40,7 @@ interface QuestRef {
 // quest and subject (the task's or list item's text) are undefined once
 // they are gone.
 interface RecordedEvent {
+  readonly id?: string;
   readonly event: Event;
   readonly gainedAt: Date;
   readonly recordedAt: Date;
@@ -106,6 +107,11 @@ type ActivityEntry = EntryChange &
       }
     | {
         readonly kind: "completing-quests";
+        readonly quest: QuestRef | undefined;
+      }
+    | {
+        readonly kind: "writing";
+        readonly eventId: string | undefined;
         readonly quest: QuestRef | undefined;
       }
     | {
@@ -218,8 +224,18 @@ function eventEntry(
       list: event.list,
     };
   }
+  if (event.event === "writing") {
+    return {
+      kind: "writing",
+      eventId: event.id,
+      at,
+      health: 0,
+      experience,
+      quest: event.quest,
+    };
+  }
   return {
-    kind: "completing-quests",
+    kind: event.event,
     at,
     health: 0,
     experience,

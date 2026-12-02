@@ -1,5 +1,5 @@
 {
-  "id": "b9d541cc-7099-4064-94bf-e931b49e5ab9",
+  "id": "b8ca96ec-541c-4e70-9137-16d9560deb9c",
   "prevId": "13d340e7-a360-44df-bc62-130b76330010",
   "version": "7",
   "dialect": "postgresql",
@@ -32,6 +32,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "work_key": {
+          "name": "work_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         },
         "works_cited": {
           "name": "works_cited",
@@ -163,6 +169,12 @@
         "kind": {
           "name": "kind",
           "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_change": {
+          "name": "ends_change",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": true
         }
@@ -2699,6 +2711,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "default_citation_text": {
+          "name": "default_citation_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "href": {
           "name": "href",

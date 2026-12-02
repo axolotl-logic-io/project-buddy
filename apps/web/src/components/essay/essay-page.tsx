@@ -12,6 +12,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { EssayToolsButton } from "@/components/essay/essay-tools-button.tsx";
 import {
   ActionsMenu,
   MenuAction,
@@ -600,10 +601,7 @@ function EssayPage({
           <Icon name="section" />
           {COPY.section}
         </Button>
-        <Button variant="secondary" disabled={true}>
-          <Icon name="hourglass" />
-          {COPY.tools}
-        </Button>
+        <EssayToolsButton />
       </fieldset>
       {mode !== undefined && (
         <OutlineDialog

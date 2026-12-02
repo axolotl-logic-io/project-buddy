@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   foreignKey,
   index,
@@ -80,7 +81,7 @@ const essayCitations = pgTable(
       onDelete: "set null",
     }),
     referenceHref: text("reference_href"),
-    workKey: text("work_key"),
+    workKey: text("work_key").notNull(),
     worksCited: jsonb("works_cited").notNull(),
     defaultText: text("default_text").notNull(),
     ownText: text("own_text"),
@@ -109,6 +110,7 @@ const essayWordChanges = pgTable(
     wordsBefore: integer("words_before").notNull(),
     wordsAfter: integer("words_after").notNull(),
     kind: text("kind", { enum: ["save", "remove", "restore"] }).notNull(),
+    endsChange: boolean("ends_change").notNull(),
   },
   (table) => [
     index("essay_word_changes_essay_at_idx").on(table.essayId, table.at),

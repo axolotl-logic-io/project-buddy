@@ -187,6 +187,15 @@ function Row({
         quest={entry.quest}
       />
     );
+  } else if (entry.kind === "writing") {
+    cell = (
+      <EventCell
+        lead={ACTIVITY_LOG_COPY.wrote}
+        named={undefined}
+        note={undefined}
+        quest={entry.quest}
+      />
+    );
   } else {
     cell = (
       <EventCell
@@ -365,6 +374,8 @@ function rowKey(row: LogRow): string {
       named = entry.tasks.join("\n");
     } else if (entry.kind === "checking-off") {
       named = entry.task ?? "";
+    } else if (entry.kind === "writing") {
+      named = entry.eventId ?? "";
     }
     return `${entry.kind} ${entry.at.getTime()} ${entry.quest?.id} ${named}`;
   }

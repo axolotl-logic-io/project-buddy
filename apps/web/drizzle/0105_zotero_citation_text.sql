@@ -1,1 +1,0 @@
-ALTER TABLE "zotero_references" ADD COLUMN "default_citation_text" text;

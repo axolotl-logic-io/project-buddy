@@ -11,9 +11,9 @@ import {
 
 type ExportCitation = Pick<
   Citation,
-  "id" | "ownText" | "defaultText" | "entry" | "href"
+  "id" | "ownText" | "defaultText" | "entry"
 > & {
-  readonly workKey: string | null;
+  readonly workKey: string;
 };
 
 type EssayBlock =
@@ -85,16 +85,6 @@ function exportParagraph(
   return chunks.join("").trim();
 }
 
-function workIdentity({ workKey, href, entry }: ExportCitation): string {
-  if (workKey !== null) {
-    return `work:${workKey}`;
-  }
-  if (href !== null) {
-    return `href:${href}`;
-  }
-  return `entry:${JSON.stringify(entry.map(({ text, italic }) => [text, italic]))}`;
-}
-
 function flattenEssay(
   title: string,
   nodes: readonly OutlineNode[],
@@ -140,21 +130,10 @@ function flattenEssay(
     }
   }
 
-  // Older snapshots can match an identified work by their stored Zotero link.
-  const keysByHref = new Map<string, string>();
-  for (const citation of cited) {
-    if (citation.href !== null && citation.workKey !== null) {
-      keysByHref.set(citation.href, workIdentity(citation));
-    }
-  }
   const works = new Map<string, WorksCitedEntry>();
-  for (const citation of cited) {
-    let key = workIdentity(citation);
-    if (citation.workKey === null && citation.href !== null) {
-      key = keysByHref.get(citation.href) ?? key;
-    }
-    if (!works.has(key)) {
-      works.set(key, citation.entry);
+  for (const { workKey, entry } of cited) {
+    if (!works.has(workKey)) {
+      works.set(workKey, entry);
     }
   }
   return {
