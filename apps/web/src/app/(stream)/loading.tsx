@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { PageHeader } from "@/components/page-header.tsx";
+import { LoadingHeader } from "@/components/page-header.tsx";
 import { CompletePageRefresh } from "./complete-page-refresh.tsx";
 
 // The boundary above the shared site layout streams this shell on first
@@ -8,7 +8,7 @@ import { CompletePageRefresh } from "./complete-page-refresh.tsx";
 export default function SiteLoading(): JSX.Element {
   return (
     <>
-      <PageHeader loading={true} panel={null} />
+      <LoadingHeader />
       <main className="flex flex-1 flex-col" />
       <CompletePageRefresh />
     </>

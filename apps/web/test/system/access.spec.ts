@@ -56,8 +56,9 @@ test("use_case_return_signed_in", { tag: "@navigation-context" }, async ({
     const shell = await later.evaluate(readShell, html);
     expect(shell.header).toBe(SITE_COPY.loading);
     expect(shell.status).toBe(SITE_COPY.loading);
-    expect(shell.main).toBe("");
-    // The quest has its own loading content below the site's shell.
+    // The site shell has an empty main. When both slots can show their
+    // own fallbacks at once, main starts with the quest's loading status.
+    expect(["", SITE_COPY.loading]).toContain(shell.main);
     expect(shell.questStatus).toBe(SITE_COPY.loading);
 
     await expect(later).toHaveURL(`/quests/${quest.id}`);

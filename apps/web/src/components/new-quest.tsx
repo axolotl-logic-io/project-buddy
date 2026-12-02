@@ -108,6 +108,7 @@ function startedQuestPage(name: QuestName): PendingPage {
       { label: name },
     ],
     main: <QuestFrame>{null}</QuestFrame>,
+    compactTitle: true,
   };
 }
 

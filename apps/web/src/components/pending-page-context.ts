@@ -9,6 +9,7 @@ import type { Breadcrumb } from "@/components/breadcrumb.ts";
 interface PendingPage {
   readonly trail: (current: readonly Breadcrumb[]) => readonly Breadcrumb[];
   readonly main: ReactNode;
+  readonly compactTitle?: boolean;
 }
 
 interface PendingPages {
@@ -37,7 +38,7 @@ function usePendingPage(): PendingPage | undefined {
   return useContext(PendingPagesContext)?.page;
 }
 
-// Whether a page the user opened is still on its way.
+// Whether a page the user opened is still on its way, if any.
 function usePagePending(): boolean {
   return usePendingPage() !== undefined;
 }

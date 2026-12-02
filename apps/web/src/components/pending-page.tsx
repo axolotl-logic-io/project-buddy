@@ -37,16 +37,23 @@ function PendingPages({
 // The trail band's trail, or a pending page's.
 function Trail({
   items,
+  compactTitle,
 }: {
   readonly items: readonly Breadcrumb[];
+  readonly compactTitle: boolean;
 }): JSX.Element {
   const page = usePendingPage();
   return (
     <>
       <Activity mode={modeWhile(page)}>
-        <TrailBand items={items} />
+        <TrailBand items={items} compactTitle={compactTitle} />
       </Activity>
-      {page !== undefined && <TrailBand items={page.trail(items)} />}
+      {page !== undefined && (
+        <TrailBand
+          items={page.trail(items)}
+          compactTitle={page.compactTitle ?? false}
+        />
+      )}
     </>
   );
 }

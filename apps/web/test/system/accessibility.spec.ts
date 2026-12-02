@@ -101,6 +101,9 @@ async function openQuestForAudit(
   await expect(
     page.getByRole(...named("list", LISTS_COPY.types.task)),
   ).toBeVisible();
+  await expect(
+    page.getByRole(...named("heading", quest.name, { level: 1 })),
+  ).toBeVisible();
   return quest;
 }
 
@@ -426,7 +429,12 @@ test.describe("use_case_accessible_pages", () => {
           await click(page.getByRole(...named("link", GRIMOIRE_COPY.create)));
           const name = page.getByRole(...named("textbox", GRIMOIRE_COPY.name));
           await expect(name).toBeVisible();
-          await audit(page, "New rite form", { title: SITE_COPY.name });
+          await audit(page, "New rite form", {
+            title: SITE_COPY.name,
+            destination: page.getByRole(
+              ...named("heading", GRIMOIRE_COPY.create, { level: 1 }),
+            ),
+          });
         });
 
         test("Rite and its edit form", async ({ account, page, testData }) => {
@@ -434,7 +442,12 @@ test.describe("use_case_accessible_pages", () => {
           await logIn(page, account, `/grimoire/${rite.id}`);
           const name = page.getByRole(...named("textbox", GRIMOIRE_COPY.name));
           await expect(name).toHaveValue(rite.name);
-          await audit(page, "Own rite editor", { title: SITE_COPY.name });
+          await audit(page, "Own rite editor", {
+            title: SITE_COPY.name,
+            destination: page.getByRole(
+              ...named("heading", rite.name, { level: 1 }),
+            ),
+          });
           await fill(name, "");
           await click(page.getByRole(...named("button", GRIMOIRE_COPY.save)));
           await expect(page.getByText(GRIMOIRE_COPY.invalidName)).toBeVisible();
@@ -452,7 +465,12 @@ test.describe("use_case_accessible_pages", () => {
           await expect(
             page.getByText(GRIMOIRE_COPY.sources.forgotten, { exact: true }),
           ).toBeVisible();
-          await audit(page, "Forgotten rite", { title: SITE_COPY.name });
+          await audit(page, "Forgotten rite", {
+            title: SITE_COPY.name,
+            destination: page.getByRole(
+              ...named("heading", forgotten.name, { level: 1 }),
+            ),
+          });
           await click(page.getByRole(...named("button", GRIMOIRE_COPY.delete)));
           await expect(
             page.getByRole(

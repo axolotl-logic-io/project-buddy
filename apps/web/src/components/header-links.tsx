@@ -56,7 +56,9 @@ async function HeaderLinksAt({
       return item;
     },
   );
-  return SignedInHeader({ breadcrumbs });
+  const compactTitle =
+    path.length === 2 && (path[0] === "quests" || path[0] === "grimoire");
+  return SignedInHeader({ breadcrumbs, compactTitle });
 }
 
 export { HeaderLinksAt };
