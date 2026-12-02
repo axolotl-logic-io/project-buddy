@@ -66,6 +66,7 @@ describe("use_case_open_quest", () => {
     );
     const banner = page.getByRole("banner");
     const serverHeader = banner.element();
+
     // The content hydrates first and puts its control in the slot it
     // moves into the header, while the header waits for its part.
     await expect.poll(controlInSlot).toBe(true);

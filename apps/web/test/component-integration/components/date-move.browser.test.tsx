@@ -83,16 +83,19 @@ describe("use_case_date_lists: moving into a Dates list", () => {
     tags: ["product-outcome"],
   }, async () => {
     await moveToDeadlines();
+
     await expect.element(dialog).toBeVisible();
     await expect.element(dialog.getByText(ABSTRACT.text)).toBeVisible();
     await expect
       .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
       .not.toBeInTheDocument();
     await expect.element(dayButton(TODAY)).toHaveFocus();
+
     await dayButton("2026-12-03").click();
     const move = holdAction(vi.mocked(changeListItemAction));
     await dialog.getByRole(...named("button", DATES_COPY.dialog.save)).click();
-    expect(await move.called).toEqual([
+
+    await expect(move.called).resolves.toStrictEqual([
       {
         questId: QUEST_ID,
         listId: IDEAS.id,
@@ -104,7 +107,9 @@ describe("use_case_date_lists: moving into a Dates list", () => {
         },
       },
     ]);
+
     move.answer({ kind: "saved", undoVersion: IDEAS.version + 1 });
+
     await expect.element(dialog).not.toBeInTheDocument();
     await expect
       .element(page.getByRole("status"))
@@ -121,10 +126,13 @@ describe("use_case_date_lists: moving into a Dates list", () => {
     tags: ["feedback-recovery"],
   }, async () => {
     await moveToDeadlines();
+
     await expect.element(dialog).toBeVisible();
+
     await dialog
       .getByRole(...named("button", DATES_COPY.dialog.cancel))
       .click();
+
     await expect.element(dialog).not.toBeInTheDocument();
     expect(changeListItemAction).not.toHaveBeenCalled();
     await expect

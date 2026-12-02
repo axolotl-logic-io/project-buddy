@@ -342,15 +342,16 @@ describe("the CI migration-upgrade job", () => {
     expect(job.changed).toBe(true);
     expect(job.changes).toBe("apps/web/drizzle/0002_pr.sql");
     expect(job.upgradeBase).toBe(mergedInto);
+
     const script = await upgradeScriptMigrations(
       workspace,
       job.upgradeBase ?? "",
     );
+
     expect(script.status, script.stderr).toBe(0);
-    expect(script.stdout.split("\n").filter((line) => line !== "")).toEqual([
-      "0000_start.sql",
-      "0001_integration.sql",
-    ]);
+    expect(
+      script.stdout.split("\n").filter((line) => line !== ""),
+    ).toStrictEqual(["0000_start.sql", "0001_integration.sql"]);
   });
 
   test("skips the upgrade test when only integration changed migrations", async () => {

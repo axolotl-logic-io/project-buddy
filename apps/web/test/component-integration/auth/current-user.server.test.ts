@@ -15,7 +15,7 @@ describe("currentUser", () => {
 
     await endEverySession(user.id);
 
-    expect(await currentUser()).toBeUndefined();
+    await expect(currentUser()).resolves.toBeUndefined();
     await expect(
       expectRedirect(() => requireUser(), SIGN_IN_PATH),
     ).resolves.toBeUndefined();

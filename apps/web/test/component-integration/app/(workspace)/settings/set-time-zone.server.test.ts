@@ -15,12 +15,12 @@ describe("use_case_set_time_zone", () => {
     const [user, other] = [await testUser(), await testUser()];
     await signIn(user);
 
-    expect(
-      await setTimeZoneAction(
+    await expect(
+      setTimeZoneAction(
         { kind: "idle" },
         formOf({ timeZone: "America/Chicago", userId: other.id }),
       ),
-    ).toEqual({ kind: "saved" });
+    ).resolves.toStrictEqual({ kind: "saved" });
     expect((await findUserByEmail(user.email))?.timeZone).toBe(
       "America/Chicago",
     );
@@ -33,9 +33,12 @@ describe("use_case_set_time_zone", () => {
       const user = await testUser();
       await signIn(user);
 
-      expect(
-        await setTimeZoneAction({ kind: "idle" }, formOf({ timeZone })),
-      ).toEqual({ kind: "invalid", message: ACCOUNT_COPY.timeZoneUnknown });
+      await expect(
+        setTimeZoneAction({ kind: "idle" }, formOf({ timeZone })),
+      ).resolves.toStrictEqual({
+        kind: "invalid",
+        message: ACCOUNT_COPY.timeZoneUnknown,
+      });
       expect((await findUserByEmail(user.email))?.timeZone).toBe("UTC");
     },
   );

@@ -63,10 +63,12 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
     const frame = editorFrame(status.element());
     await settled();
     const before = boxOfNow(frame);
+
     expect(
       animationsOf(status.element()),
       "the loading placeholder holds still with reduced motion",
-    ).toEqual([]);
+    ).toStrictEqual([]);
+
     await screen.rerender(
       shell(
         <EditorFrame>
@@ -79,13 +81,15 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
       ),
     );
     await settled();
-    expect(boxOfNow(frame).width).toEqual(before.width);
-    expect(boxOfNow(frame).x).toEqual(before.x);
+
+    expect(boxOfNow(frame).width).toStrictEqual(before.width);
+    expect(boxOfNow(frame).x).toStrictEqual(before.x);
     expect(before.width).toBeGreaterThan(STANDARD_WIDTH);
     await expect
       .element(page.getByRole(...named("textbox", "Prompt")))
       .toBeVisible();
   });
+
   test("retains editor width and navigation when its segment fails and can retry", {
     tags: ["visual-pointer"],
   }, async () => {
@@ -109,8 +113,9 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
       ),
     );
     await settled();
-    expect(boxOfNow(frame).width).toEqual(before.width);
-    expect(boxOfNow(frame).x).toEqual(before.x);
+
+    expect(boxOfNow(frame).width).toStrictEqual(before.width);
+    expect(boxOfNow(frame).x).toStrictEqual(before.x);
     await expect.element(page.getByRole("alert")).toBeVisible();
     await expect
       .element(page.getByText("Private server detail"))
@@ -118,8 +123,10 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
     await expect
       .element(page.getByRole(...named("link", COPY.navigation)))
       .toBeVisible();
+
     await page.getByRole(...named("button", PROBLEMS_COPY.retry)).click();
-    expect(retry).toHaveBeenCalledOnce();
+
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   test.each([NARROWEST_VIEWPORT, PHONE_VIEWPORT])(
@@ -146,14 +153,17 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
           </EditorFrame>,
         ),
       );
+
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         viewport.width,
       );
       expect(navigation.element()).toHaveFocus();
+
       await settled();
       const retry = boxOfNow(
         page.getByRole(...named("button", PROBLEMS_COPY.retry)),
       );
+
       expect(retry.left).toBeGreaterThanOrEqual(0);
       expect(retry.right).toBeLessThanOrEqual(viewport.width);
     },

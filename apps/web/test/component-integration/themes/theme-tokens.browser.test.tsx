@@ -178,16 +178,19 @@ describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
       expect(
         THEME_SET_TOKENS.filter((token) => tokenValue(token) === ""),
         "tokens the contract reads that this appearance leaves unset",
-      ).toEqual([]);
+      ).toStrictEqual([]);
     });
 
     test("sets every colour token to a colour in sRGB", {
       tags: ["visual-pointer"],
     }, () => {
       expect(COLOR_TOKENS.length).toBeGreaterThan(0);
+
       for (const token of COLOR_TOKENS) {
         expect(tokenValue(token), `--${token} is set`).not.toBe("");
+
         const value = color(token);
+
         expect(parse(value), `--${token}: ${value}`).toBeDefined();
         expect(displayable(value), `--${token} (${value}) is in sRGB`).toBe(
           true,
@@ -198,6 +201,7 @@ describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
     test("passes WCAG AA", { tags: ["visual-pointer"] }, () => {
       for (const { front, back, minimum } of PAIRS) {
         const ratio = wcagContrast(color(front), color(back));
+
         expect(ratio, `${front} on ${back}`).toBeGreaterThanOrEqual(minimum);
       }
     });
@@ -257,7 +261,7 @@ describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
       ];
     });
     for (const appearance of sizes) {
-      expect(appearance).toEqual(sizes[0]);
+      expect(appearance).toStrictEqual(sizes[0]);
     }
   });
 

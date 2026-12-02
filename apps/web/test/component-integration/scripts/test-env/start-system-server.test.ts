@@ -111,7 +111,8 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
     try {
       await first.whileRunning(once(first.stdout, "data"), "the system server");
       const activeCalls = calls();
-      expect(activeCalls).toEqual(ONE_LAUNCH);
+
+      expect(activeCalls).toStrictEqual(ONE_LAUNCH);
 
       await expect(launch("--audit")).rejects.toMatchObject({
         stderr: expect.stringContaining(
@@ -123,9 +124,10 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
           "A system test or audit is already running in this checkout",
         ),
       });
-      expect(calls()).toEqual(activeCalls);
+      expect(calls()).toStrictEqual(activeCalls);
 
       first.stop(signal);
+
       await expect(first.finished).resolves.toMatchObject({
         status: null,
         signal,
@@ -133,7 +135,8 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
 
       rmSync(hold);
       await launch("--audit");
-      expect(calls()).toEqual([...ONE_LAUNCH, ...ONE_LAUNCH].sort());
+
+      expect(calls()).toStrictEqual([...ONE_LAUNCH, ...ONE_LAUNCH].sort());
     } finally {
       await first.close();
     }
@@ -145,6 +148,7 @@ test("lets the next launch reset and build after a build failure", {
 }, async () => {
   const failure = join(checkout, "fail-build");
   writeFileSync(failure, "");
+
   await expect(launch()).rejects.toMatchObject({
     code: 17,
     stderr: expect.stringContaining(
@@ -152,22 +156,25 @@ test("lets the next launch reset and build after a build failure", {
     ),
   });
   // The failed launch exits only once its reset has stopped.
-  expect(calls()).toEqual(["build", RESET]);
+  expect(calls()).toStrictEqual(["build", RESET]);
+
   rmSync(failure);
 
   await launch();
-  expect(calls()).toEqual(["build", "build", RESET, RESET, "start"]);
+
+  expect(calls()).toStrictEqual(["build", "build", RESET, RESET, "start"]);
 });
 
 test("starts no site after the reset fails", {
   timeout: TEST_BUDGET.timeout,
 }, async () => {
   writeFileSync(join(checkout, "fail-reset"), "");
+
   await expect(launch()).rejects.toMatchObject({
     code: 23,
     stderr: expect.stringContaining(
       `resetting the test database failed (exit 23).\nRERUN: ${RERUN}`,
     ),
   });
-  expect(calls()).toEqual(["build", RESET]);
+  expect(calls()).toStrictEqual(["build", RESET]);
 });

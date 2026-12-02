@@ -79,15 +79,15 @@ test("deleting an account succeeds while a performance message earns experience"
     text: "Mix the glaze",
   });
 
-  expect(
-    await deleteWhileWriting(owner.id, () =>
+  await expect(
+    deleteWhileWriting(owner.id, () =>
       sendMessage(owner.id, quest.id, message),
     ),
-  ).toEqual([
+  ).resolves.toStrictEqual([
     { status: "fulfilled", value: undefined },
     { status: "fulfilled", value: undefined },
   ]);
-  expect(await readLists(owner.id, quest.id)).toEqual([]);
+  await expect(readLists(owner.id, quest.id)).resolves.toStrictEqual([]);
   expect((await readExperience(owner.id)).experience).toBe(0);
 });
 
@@ -134,7 +134,8 @@ test.each([
         version,
       }),
     );
-    expect(deletion).toEqual({ status: "fulfilled", value: undefined });
+
+    expect(deletion).toStrictEqual({ status: "fulfilled", value: undefined });
     expect(undo).toMatchObject({ status: "fulfilled", value: expected });
     expect((await readExperience(earner.id)).experience).toBe(0);
     expect((await readExperience(undoer.id)).counts["checking-off"]).toBe(0);
@@ -159,9 +160,12 @@ test("a database fault still rolls back the experience earned by a message", asy
     performanceId: performance.id,
     text: "Mix the glaze",
   });
-  expect(await sendMessage(owner.id, quest.id, message)).toMatchObject({
-    added: 1,
-  });
+
+  await expect(sendMessage(owner.id, quest.id, message)).resolves.toMatchObject(
+    {
+      added: 1,
+    },
+  );
 
   // The message id belongs to the owner's message. It is not a retry of
   // the member's own message, and the insert fails the primary key check.
@@ -173,7 +177,7 @@ test("a database fault still rolls back the experience earned by a message", asy
       errorCase: "database-query-failed",
       cause: { cause: { code: "23505" } },
     });
-    expect(errorLog).toHaveBeenCalledOnce();
+    expect(errorLog).toHaveBeenCalledTimes(1);
     expect((await readExperience(member.id)).experience).toBe(0);
     expect((await readExperience(owner.id)).experience).toBe(1);
   } finally {

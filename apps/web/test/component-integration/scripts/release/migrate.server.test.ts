@@ -144,6 +144,7 @@ test("a full retry after promotion keeps the gate closed until pending migration
       new URL(`/${PRODUCTION_HOST}/login`, vercel.origin),
       { signal },
     );
+
     expect(probe.status).toBe(HTTP_STATUS.notFound);
 
     const { NODE_ENV, PATH } = process.env;
@@ -203,13 +204,16 @@ test("a full retry after promotion keeps the gate closed until pending migration
 
     await gate("close", candidateId);
     vercel.promote(candidate);
+
     await expect(
       runMigration("true", database.url, true),
     ).resolves.toMatchObject({
       status: 1,
       stderr: expect.stringMatching(MIGRATION_FAILURE),
     });
-    expect(await migrationState(database.url, migrations)).toBe("pending");
+    await expect(migrationState(database.url, migrations)).resolves.toBe(
+      "pending",
+    );
     expect(vercel.gate()).toBe("closed:dpl_candidate");
 
     // A full retry builds a new deployment of the commit already live.
@@ -218,6 +222,7 @@ test("a full retry after promotion keeps the gate closed until pending migration
     await gate("close", retryId);
     vercel.promote({ ...candidate, id: retryId });
     const unavailable = scratchDatabase("release_absent");
+
     await expect(
       runMigration("true", unavailable.url, true),
     ).resolves.toMatchObject({
@@ -232,26 +237,35 @@ test("a full retry after promotion keeps the gate closed until pending migration
       stderr: expect.stringMatching(ISOLATION_MESSAGE),
     });
     expect(vercel.gate()).toBe("closed:dpl_retry");
+
     await pool.query("update release_notes set body = 'kept'");
     await runMigration();
+
     await expect(
       pool.query("insert into release_notes values ('')"),
     ).rejects.toThrow();
-    expect(await migrationState(database.url, migrations)).toBe("current");
-    expect((await pool.query("select body from release_notes")).rows).toEqual([
-      { body: "kept" },
-    ]);
+    await expect(migrationState(database.url, migrations)).resolves.toBe(
+      "current",
+    );
+    expect(
+      (await pool.query("select body from release_notes")).rows,
+    ).toStrictEqual([{ body: "kept" }]);
     expect(vercel.gate()).toBe("closed:dpl_retry");
 
     vercel.rejectNextUpdate();
+
     await expect(gate("verify", retryId, true)).resolves.toMatchObject({
       status: 22,
       stderr: expect.stringMatching(GATE_FAILURE),
     });
     expect(vercel.gate()).toBe("closed:dpl_retry");
+
     await gate("verify", retryId);
+
     expect(vercel.gate()).toBe("verify:dpl_retry");
+
     await gate("reopen", retryId);
+
     expect(vercel.gate()).toBe("open:dpl_retry");
 
     // Once applied, the same release requires no migration permission.

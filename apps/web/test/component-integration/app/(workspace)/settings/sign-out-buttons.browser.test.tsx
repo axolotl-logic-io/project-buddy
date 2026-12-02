@@ -23,6 +23,7 @@ test("Settings keeps both sign-out actions when the page fails", {
   await render(
     <SettingsError error={new Error("Balance unavailable")} retry={retry} />,
   );
+
   await expect.element(signOut).toBeVisible();
   await expect
     .element(page.getByRole(...named("button", ACCOUNT_COPY.signOutEverywhere)))

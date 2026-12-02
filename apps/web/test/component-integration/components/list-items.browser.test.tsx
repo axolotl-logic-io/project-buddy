@@ -101,6 +101,7 @@ describe("use_case_recurring_tasks", () => {
     });
     const stretch = task(STRETCH, 1);
     const screen = await render(list([stretch, task(WATER, 2)], history()));
+
     await expect
       .element(
         row(STRETCH).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
@@ -108,9 +109,11 @@ describe("use_case_recurring_tasks", () => {
       .not.toBeInTheDocument();
 
     await openMenu(STRETCH);
+
     await expect
       .element(page.getByRole(...named("menuitem", LISTS_COPY.makeOneOff)))
       .not.toBeInTheDocument();
+
     await page
       .getByRole(...named("menuitem", CADENCE_COPY.repeat("daily")))
       .click();
@@ -131,6 +134,7 @@ describe("use_case_recurring_tasks", () => {
     await screen.rerender(
       list([{ ...stretch, recurring: true }, task(WATER, 2)], history()),
     );
+
     await expect
       .element(
         row(STRETCH).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
@@ -144,14 +148,17 @@ describe("use_case_recurring_tasks", () => {
 
     // A daily task offers the other cadences and one-off, not daily again.
     await openMenu(STRETCH);
+
     await expect
       .element(
         page.getByRole(...named("menuitem", CADENCE_COPY.repeat("daily"))),
       )
       .not.toBeInTheDocument();
+
     await page
       .getByRole(...named("menuitem", CADENCE_COPY.repeat("weekly")))
       .click();
+
     expect(changeListItemAction).toHaveBeenLastCalledWith({
       questId: QUEST_ID,
       listId: LIST.id,
@@ -160,6 +167,7 @@ describe("use_case_recurring_tasks", () => {
 
     await openMenu(STRETCH);
     await page.getByRole(...named("menuitem", LISTS_COPY.makeOneOff)).click();
+
     expect(changeListItemAction).toHaveBeenLastCalledWith({
       questId: QUEST_ID,
       listId: LIST.id,
@@ -176,6 +184,7 @@ describe("use_case_recurring_tasks", () => {
     });
     // Today, Friday 20 November, is in the week from Monday the 16th.
     await render(list([call], history(["2026-11-04", "2026-11-13"])));
+
     await expect
       .element(
         row("Call grandma").getByRole(
@@ -204,6 +213,7 @@ describe("use_case_recurring_tasks", () => {
     await row(STRETCH)
       .getByRole(...named("button", LISTS_COPY.actions("plain")))
       .click();
+
     await expect
       .element(
         page.getByRole(
@@ -234,13 +244,16 @@ describe("use_case_daily_streaks", () => {
     const note = row(STRETCH).getByText(
       "4-day streak. Check it off to make it 5.",
     );
+
     await expect.element(note).toBeVisible();
+
     const text = row(STRETCH).getByRole(
       ...named(
         "button",
         EDITABLE_LIST_COPY.edit(LISTS_COPY.editListItem(LIST.type), STRETCH),
       ),
     );
+
     expect((await boxOf(note)).top).toBeGreaterThanOrEqual(
       boxOfNow(text).bottom,
     );
@@ -251,6 +264,7 @@ describe("use_case_daily_streaks", () => {
     await screen.rerender(
       list([{ ...stretch, checkedOff: true }, task(WATER, 2)], days),
     );
+
     await expect
       .element(row(STRETCH).getByText("5-day streak.", { exact: true }))
       .toBeVisible();
@@ -261,6 +275,7 @@ describe("use_case_daily_streaks", () => {
   }, async () => {
     const stretch = task(STRETCH, 1, { recurring: true });
     await render(list([stretch], history(["2026-11-17", "2026-11-18"])));
+
     await expect
       .element(row(STRETCH).getByText("Check it off to start a streak."))
       .toBeVisible();
@@ -271,6 +286,7 @@ describe("use_case_daily_streaks", () => {
   }, async () => {
     const stretch = task(STRETCH, 1, { recurring: true });
     await render(list([stretch], history(["2026-11-18", "2026-11-19"])));
+
     await expect
       .element(
         row(STRETCH).getByText("2-day streak. Check it off to make it 3."),
@@ -282,6 +298,7 @@ describe("use_case_daily_streaks", () => {
     tags: ["discoverability"],
   }, async () => {
     await render(list([task(STRETCH, 1, { recurring: true })]));
+
     await expect
       .element(
         row(STRETCH).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),

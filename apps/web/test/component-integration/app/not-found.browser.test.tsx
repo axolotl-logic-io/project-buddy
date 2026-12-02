@@ -32,6 +32,7 @@ describe("use_case_open_missing_page", () => {
     tags: ["feedback-recovery"],
   }, async () => {
     await render(<NotFound />);
+
     await expect
       .element(page.getByText(PROBLEMS_COPY.pageNotFound))
       .toBeVisible();
@@ -44,6 +45,7 @@ describe("use_case_open_missing_page", () => {
     tags: ["feedback-recovery"],
   }, async () => {
     await render(<QuestNotFound />);
+
     await expect
       .element(page.getByText(userMessage("not-found")))
       .toBeVisible();
@@ -61,6 +63,7 @@ describe("use_case_choose_theme", () => {
     await render(<NotFound />);
 
     const root = document.documentElement;
+
     expect(root.getAttribute(MODE_ATTRIBUTE)).toBe("dark");
     expect(root.hasAttribute("data-hide")).toBe(false);
   });

@@ -39,6 +39,7 @@ test("kills a cancelled process and reports the signal and its last output", asy
     child.stdout.once("data", (): void => ready.resolve());
     await child.whileRunning(ready.promise, "the child to be ready");
     controller.abort();
+
     await expect(child.finished).rejects.toMatchObject({
       code: null,
       message: expect.stringMatching(CANCELLED_FAILURE),
@@ -68,6 +69,7 @@ test("gives a subprocess the full test budget and reports it on expiry", async (
       await child.whileRunning(ready.promise, "the child to be ready");
 
       vi.advanceTimersByTime(1);
+
       await expect(child.finished).rejects.toThrow(
         `subprocess reached the "${task.name}" budget (${task.timeout} ms) deadline`,
       );

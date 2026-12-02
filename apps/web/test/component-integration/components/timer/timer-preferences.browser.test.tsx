@@ -78,10 +78,13 @@ test("use_case_timer_choose_appearance", {
   const shown = await renderTimer(SCHEDULE, minutesAfter(SCHEDULE, PARTWAY));
   const initialInk = getComputedStyle(countdown().element()).color;
   await openPanel();
+
   await expect
     .element(selectedAppearance(THEME_COPY.modes.light))
     .toBeChecked();
+
   await selectSiteAppearance(THEME_COPY.modes["soot-brass"]);
+
   await expect
     .element(selectedAppearance(THEME_COPY.modes["soot-brass"]))
     .toBeChecked();
@@ -96,10 +99,14 @@ test("use_case_timer_choose_appearance", {
   await expect
     .element(page.getByText("Project Buddy · Timer", { exact: true }))
     .not.toBeInTheDocument();
+
   await shown.unmount();
   await renderTimer(SCHEDULE, minutesAfter(SCHEDULE, SCHEDULE.workMinutes));
+
   await expect.element(sitePanel()).not.toBeInTheDocument();
+
   await openPanel();
+
   await expect
     .element(selectedAppearance(THEME_COPY.modes["soot-brass"]))
     .toBeChecked();
@@ -110,18 +117,23 @@ test("use_case_timer_choose_appearance", {
 test("use_case_timer_copy_link", { tags: ["product-outcome"] }, async () => {
   await setViewport({ width: DESKTOP_WIDTH, height: HEIGHT });
   await renderTimer(SCHEDULE);
+
   await expect
     .element(page.getByRole(...named("button", TIMER_COPY.copyLink)))
     .not.toBeInTheDocument();
+
   await timerPreferences.open();
+
   await expect
     .element(timerPreferences.dialog().getByRole("radio"))
     .not.toBeInTheDocument();
+
   const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
   await timerPreferences
     .dialog()
     .getByRole(...named("button", TIMER_COPY.copyLink))
     .click();
+
   expect(copy).toHaveBeenCalledWith(globalThis.location.href);
   await expect
     .element(
@@ -130,11 +142,13 @@ test("use_case_timer_copy_link", { tags: ["product-outcome"] }, async () => {
         .getByRole(...named("button", TIMER_COPY.copiedLabel)),
     )
     .toBeVisible();
+
   copy.mockRejectedValue(new Error("Clipboard denied"));
   await timerPreferences
     .dialog()
     .getByRole(...named("button", TIMER_COPY.copiedLabel))
     .click();
+
   await expect
     .element(
       timerPreferences
@@ -158,6 +172,7 @@ test("Timer sounds in Timer preferences silence the timer", {
   const timerSounds = timerPreferences
     .dialog()
     .getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer));
+
   await expect.element(timerSounds).toBeChecked();
   await expect
     .element(
@@ -168,10 +183,13 @@ test("Timer sounds in Timer preferences silence the timer", {
     .not.toBeInTheDocument();
 
   await timerSounds.click();
+
   await expect.element(timerSounds).not.toBeChecked();
+
   returnToTabAt(minutesAfter(SCHEDULE, SCHEDULE.workMinutes));
+
   await expect.element(phaseHeading("Break")).toBeVisible();
-  expect(played()).toEqual([]);
+  expect(played()).toStrictEqual([]);
 });
 
 test("the phone drawer traps focus, closes with Escape, and restores focus", {
@@ -182,22 +200,31 @@ test("the phone drawer traps focus, closes with Escape, and restores focus", {
   await renderTimer(SCHEDULE);
   await timerPreferences.open();
   const close = timerPreferences.closeButton();
+
   await expect.element(close).toHaveFocus();
+
   const timerOnly = timerPreferences
     .dialog()
     .getByRole(...named("link", TIMER_COPY.timerOnlyLink));
+
   await expect
     .element(timerOnly)
     .toHaveAttribute("href", `${timerPath(SCHEDULE)}?mode=focus`);
+
   timerOnly.element().focus();
   await tabForward();
   const timerSounds = timerPreferences
     .dialog()
     .getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer));
+
   await expect.element(timerSounds).toHaveFocus();
+
   await tabForward();
+
   await expect.element(close).toHaveFocus();
+
   await userEvent.keyboard("{Escape}");
+
   await expect.element(timerPreferences.dialog()).not.toBeInTheDocument();
   await expect.element(timerPreferences.trigger()).toHaveFocus();
 });
@@ -218,16 +245,22 @@ test.each([PHONE_WIDTH, DESKTOP_WIDTH])(
     const timerOnly = panel.getByRole(
       ...named("link", TIMER_COPY.timerOnlyLink),
     );
+
     await expect.element(copy).toBeVisible();
     await expect.element(timerOnly).toBeVisible();
 
     const copyBounds = boxOfNow(copy);
+
     expect(copyBounds.top).toBeGreaterThanOrEqual(boxOfNow(close).bottom);
+
     const timerOnlyBounds = boxOfNow(timerOnly);
+
     expect(timerOnlyBounds.top).toBeGreaterThan(copyBounds.bottom);
+
     const timerSounds = panel.getByRole(
       ...named("checkbox", SOUNDS_COPY.kinds.timer),
     );
+
     await expect.element(timerSounds).toBeVisible();
     expect(boxOfNow(timerSounds).top).toBeGreaterThan(timerOnlyBounds.bottom);
   },
@@ -243,12 +276,14 @@ test.each(THEME_MODES)(
     applyTheme("parchment", mode);
     const { returnToTabAt } = await renderTimer(longSchedule);
     await timerPreferences.open();
+
     // The illustration sits on the page's own texture and adds no second
     // paper surface.
     expect(
       parse(getComputedStyle(timerStage()).backgroundColor)?.alpha,
       "the timer's stage paints no surface of its own",
     ).toBe(0);
+
     const paper = backdrop(timerStage());
     for (const element of [
       countdown().element(),
@@ -259,22 +294,29 @@ test.each(THEME_MODES)(
         wcagContrast(getComputedStyle(element).color, paper),
       ).toBeGreaterThanOrEqual(AA_TEXT_CONTRAST);
     }
+
     expect(wcagContrast(progressColor(), paper)).toBeGreaterThanOrEqual(
       AA_GRAPHIC_CONTRAST,
     );
+
     await userEvent.keyboard("{Escape}");
+
     await expect.element(countdown()).toHaveTextContent("02:00:00");
+
     await settled();
     const bounds = boxOfNow(countdown());
     const circle = boxOfNow(timerIllustration());
     const centerX = bounds.left + bounds.width / 2;
+
     expect(centerX).toBeCloseTo(circle.left + circle.width / 2, 0);
     expect(bounds.left).toBeGreaterThanOrEqual(0);
     expect(bounds.right).toBeLessThanOrEqual(PHONE_WIDTH);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       PHONE_WIDTH,
     );
+
     returnToTabAt(minutesAfter(longSchedule, TWO_HOURS));
+
     await expect.element(phaseHeading("Break")).toBeVisible();
     await expect.element(countdown()).toHaveTextContent("10:00");
   },
@@ -309,16 +351,23 @@ test.each(["soot-brass", "dark"] as const)(
     await settled();
     const dialBounds = boxOfNow(timerIllustration());
     const timeBounds = boxOfNow(countdown());
+
     expect(timeBounds.top + timeBounds.height / 2).toBeCloseTo(
       dialBounds.top + dialBounds.height / 2,
       0,
     );
     expect(litMarkers(timerStage())).toBe(1);
+
     returnToTabAt(minutesAfter(SCHEDULE, PARTWAY));
+
     await expect.element(countdown()).toHaveTextContent("25:00");
+
     const HalfDial = 7;
+
     expect(litMarkers(timerStage())).toBe(HalfDial);
+
     returnToTabAt(minutesAfter(SCHEDULE, SCHEDULE.workMinutes));
+
     await expect.element(phaseHeading("Break")).toBeVisible();
     expect(litMarkers(timerStage())).toBe(1);
   },
@@ -331,28 +380,41 @@ test("the hourglass drains, fills, and resets with the next period", {
   const { returnToTabAt } = await renderTimer(SCHEDULE);
   const { top, bottom } = sand();
   await settled();
+
   expect(boxOfNow(countdown()).top).toBeGreaterThan(
     boxOfNow(timerIllustration()).bottom,
   );
+
   const fullTop = sandHeight(top);
+
   expect(fullTop).toBeGreaterThan(0);
   expect(sandHeight(bottom)).toBe(0);
+
   returnToTabAt(minutesAfter(SCHEDULE, PARTWAY));
+
   await expect.element(countdown()).toHaveTextContent("25:00");
   expect(sandHeight(top)).toBeCloseTo(fullTop / 2);
+
   const halfBottom = sandHeight(bottom);
+
   expect(halfBottom).toBeGreaterThan(0);
+
   returnToTabAt(minutesAfter(SCHEDULE, SCHEDULE.workMinutes - 1));
+
   await expect.element(countdown()).toHaveTextContent("01:00");
   expect(sandHeight(top)).toBeLessThan(fullTop / 2);
   expect(sandHeight(bottom)).toBeGreaterThan(halfBottom);
+
   returnToTabAt(minutesAfter(SCHEDULE, SCHEDULE.workMinutes));
+
   await expect.element(phaseHeading("Break")).toBeVisible();
   expect(sandHeight(top)).toBe(fullTop);
   expect(sandHeight(bottom)).toBe(0);
+
   returnToTabAt(
     minutesAfter(SCHEDULE, SCHEDULE.workMinutes + SCHEDULE.breakMinutes / 2),
   );
+
   await expect.element(countdown()).toHaveTextContent("05:00");
   expect(sandHeight(top)).toBeCloseTo(fullTop / 2);
   expect(sandHeight(bottom)).toBeCloseTo(halfBottom);
@@ -375,6 +437,7 @@ test.each([
     const edgeList = 16;
     const readableNumberSize = 64;
     await settled();
+
     expect(boxOfNow(time).top).toBeGreaterThanOrEqual(0);
     expect(boxOfNow(time).bottom).toBeLessThanOrEqual(height - edgeList);
     expect(boxOfNow(next).bottom).toBeLessThanOrEqual(height - edgeList);

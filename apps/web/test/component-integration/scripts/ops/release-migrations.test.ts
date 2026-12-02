@@ -15,8 +15,9 @@ test("nullable and defaulted columns are additive", () => {
       ].join(BREAK),
     },
   ]);
-  expect(migration?.needsReview).toEqual([]);
-  expect(migration?.additive).toEqual([
+
+  expect(migration?.needsReview).toStrictEqual([]);
+  expect(migration?.additive).toStrictEqual([
     "adds the nullable column `performance_messages.reply_index`",
     "adds the defaulted column `rites.loop`",
   ]);
@@ -32,7 +33,8 @@ test("a new table may take unique indexes and foreign keys", () => {
   const [migration] = classifyMigrations([
     { name: "0095_notes", sql: statements.join(BREAK) },
   ]);
-  expect(migration?.needsReview).toEqual([]);
+
+  expect(migration?.needsReview).toStrictEqual([]);
   expect(migration?.additive).toHaveLength(statements.length);
 });
 
@@ -49,6 +51,7 @@ test("statements the live build might not run with need review", () => {
   const [migration] = classifyMigrations([
     { name: "0096_breaking", sql: statements.join(BREAK) },
   ]);
-  expect(migration?.additive).toEqual([]);
+
+  expect(migration?.additive).toStrictEqual([]);
   expect(migration?.needsReview).toHaveLength(statements.length);
 });

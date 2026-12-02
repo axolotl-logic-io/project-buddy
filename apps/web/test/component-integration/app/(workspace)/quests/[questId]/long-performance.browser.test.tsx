@@ -159,6 +159,7 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
           .getByRole(...named("region", PERFORMANCE.rite.name))
           .getByRole("list")
           .filter({ hasText: REPLY_END });
+
         await expect
           .poll(() => transcript.element().textContent)
           .toContain(REPLY_END);
@@ -167,18 +168,23 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
         const trails = page.getByRole(
           ...named("navigation", SITE_COPY.breadcrumbs),
         );
+
         expect(trails.elements()).toHaveLength(1);
         await expect.element(trails).toBeInViewport({ ratio: 1 });
+
         const band = page.getByRole("banner").filter({ has: trails });
         // The quest's name is the page's one heading, in the same band.
         const heading = page.getByRole("heading", { level: 1 });
+
         expect(heading.elements()).toHaveLength(1);
         await expect.element(heading).toHaveTextContent(name);
         await expect.element(heading).toBeInViewport({ ratio: 1 });
         await expect
           .element(band.getByRole("heading", { level: 1 }))
           .toHaveTextContent(name);
+
         const bandBox = boxOfNow(band);
+
         expect(
           bandBox.bottom - Math.max(0, bandBox?.top ?? 0),
           "the trail band stays within its budget",
@@ -198,9 +204,10 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
             expect.element(target).toBeInViewport({ ratio: 1 }),
           ),
         );
+
         expect(
           targets.map((target) => topmostAtCentre(target.element())),
-        ).toEqual([true, true]);
+        ).toStrictEqual([true, true]);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
           viewport.width,
         );
@@ -209,6 +216,7 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
         const first = transcript.element().firstElementChild;
         requireTestCondition(first !== null, "The transcript is empty");
         first.scrollIntoView({ block: "start" });
+
         expect(boxOfNow(first).top).toBeGreaterThanOrEqual(
           boxOfNow(band).bottom,
         );

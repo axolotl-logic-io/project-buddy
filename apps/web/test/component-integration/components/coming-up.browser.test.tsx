@@ -85,6 +85,7 @@ describe("use_case_home_dates", () => {
     tags: ["product-outcome"],
   }, async () => {
     await render(<ComingUp dates={DATES} />);
+
     await expect
       .element(page.getByRole(...named("heading", DATES_COPY.home.heading)))
       .toBeVisible();
@@ -95,16 +96,18 @@ describe("use_case_home_dates", () => {
           .elements()
           .map((each) => each.textContent),
       )
-      .toEqual(DATES.map(({ text }) => expect.stringContaining(text)));
+      .toStrictEqual(DATES.map(({ text }) => expect.stringContaining(text)));
 
     await expect
       .element(row(ABSTRACT))
       .toMatchTextContent("in 3 days · Thesis");
     await expect.element(row(BIRTHDAY)).toMatchTextContent("in 12 days · Life");
     await expect.element(row(GRANT)).toMatchTextContent("in 7 weeks · Thesis");
+
     const leaf = row(ABSTRACT).getByRole(
       ...named("img", "Thursday 3 December 2026"),
     );
+
     await expect.element(leaf).toHaveTextContent("Dec3");
     await expect
       .element(row(BIRTHDAY).getByRole(...named("link", LIFE.name)))
@@ -119,13 +122,16 @@ describe("use_case_home_dates", () => {
   }, async () => {
     await render(<ComingUp dates={DATES} />);
     const name = "Thursday 3 December 2026";
+
     await expect
       .element(row(ABSTRACT))
       .toHaveAccessibleName(
         DATES_COPY.home.row(ABSTRACT.text, name, THESIS.name),
       );
+
     const leaf = row(ABSTRACT).getByRole(...named("img", name));
     const countdown = row(ABSTRACT).getByText("in 3 days ·", { exact: true });
+
     await expect.element(leaf).toBeVisible();
     await expect.element(countdown).toBeVisible();
     expect(leaf.element().compareDocumentPosition(countdown.element())).toBe(
@@ -137,20 +143,25 @@ describe("use_case_home_dates", () => {
     tags: ["visual-pointer"],
   }, async () => {
     await render(<ComingUp dates={DATES} />);
+
     await expect
       .element(row(ADVISOR))
       .toMatchTextContent(DATES_COPY.countdown({ kind: "today" }));
+
     const today = row(ADVISOR).element();
     const later = row(ABSTRACT).element();
+
     expect(today.getAttribute("data-today")).toBe("true");
     expect(later.getAttribute("data-today")).toBe("false");
     expect(getComputedStyle(today).backgroundColor).not.toBe(
       getComputedStyle(later).backgroundColor,
     );
+
     function weight(date: ComingDate): number {
       const text = row(date).getByText(date.text, { exact: true }).element();
       return Number(getComputedStyle(text).fontWeight);
     }
+
     expect(weight(ADVISOR)).toBeGreaterThanOrEqual(BOLD);
     expect(weight(ABSTRACT)).toBeLessThan(BOLD);
   });
@@ -159,6 +170,7 @@ describe("use_case_home_dates", () => {
     tags: ["discoverability"],
   }, async () => {
     await render(<ComingUp dates={[]} />);
+
     await expect.element(page.getByText(DATES_COPY.home.empty)).toBeVisible();
     await expect.element(timeline).not.toBeInTheDocument();
   });
@@ -170,6 +182,7 @@ describe("use_case_home_dates", () => {
     const long = "Unbroken".repeat(LONG_NAME_REPEATS);
     const longDate = coming(long, "2027-03-02", { id: THESIS.id, name: long });
     await render(<ComingUp dates={[...DATES, longDate]} />);
+
     await expect.element(row(longDate)).toBeVisible();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       NARROWEST_VIEWPORT.width,

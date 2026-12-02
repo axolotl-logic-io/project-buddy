@@ -45,7 +45,9 @@ describe("use_case_storage_unavailable", () => {
     const form = new FormData();
     form.set("email", email);
 
-    expect(await requestSignInLinkAction({ kind: "idle" }, form)).toEqual({
+    await expect(
+      requestSignInLinkAction({ kind: "idle" }, form),
+    ).resolves.toStrictEqual({
       kind: "error",
       message: userMessage("database-unreachable"),
       email,

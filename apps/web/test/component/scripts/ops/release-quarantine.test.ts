@@ -15,12 +15,14 @@ const REGISTRY: string = SOURCES["../../../quarantine.mts"] ?? "";
 const EMPTY_LIST = "const QUARANTINED_TESTS: readonly QuarantinedTest[] = [];";
 
 test("loads the list from its source alone", async () => {
-  await expect(quarantinedTestsIn(REGISTRY)).resolves.toEqual([]);
+  await expect(quarantinedTestsIn(REGISTRY)).resolves.toStrictEqual([]);
+
   const listed = REGISTRY.replace(
     EMPTY_LIST,
     'const QUARANTINED_TESTS: readonly QuarantinedTest[] = [{ file: "test/system/a.spec.ts", test: "signs out", issue: 1346, since: "2026-12-01" }];',
   );
-  await expect(quarantinedTestsIn(listed)).resolves.toEqual([
+
+  await expect(quarantinedTestsIn(listed)).resolves.toStrictEqual([
     {
       file: "test/system/a.spec.ts",
       test: "signs out",
@@ -31,7 +33,7 @@ test("loads the list from its source alone", async () => {
 });
 
 test("says when no test is quarantined", () => {
-  expect(quarantineLines([])).toEqual(["- Quarantined tests: none."]);
+  expect(quarantineLines([])).toStrictEqual(["- Quarantined tests: none."]);
 });
 
 test("lists each quarantined test with its issue and day", () => {
@@ -44,7 +46,7 @@ test("lists each quarantined test with its issue and day", () => {
         since: "2026-12-01",
       },
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     "- Quarantined tests: CI skips these on pull requests into integration. This release runs them with the rest of the suite:",
     "  - `test/system/a.spec.ts` > signing out > signs out: #1346, quarantined since 2026-12-01.",
   ]);

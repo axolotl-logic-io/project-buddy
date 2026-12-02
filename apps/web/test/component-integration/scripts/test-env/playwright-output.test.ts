@@ -199,6 +199,7 @@ test("a new server test run has an empty outbox and preserves the earlier run's 
   try {
     const active = serverOutboxMessage(root);
     const { EMAIL_OUTBOX_DIR: next } = suiteEnvironment("server");
+
     expect(existsSync(join(root, next))).toBe(false);
     expect(existsSync(active)).toBe(true);
   } finally {
@@ -236,16 +237,20 @@ test.each([
       );
 
       const first = await runPlaywright(root, activeConfig);
+
       expect(first.status, first.output).toBe(0);
+
       const files = readdirSync(root, { recursive: true, encoding: "utf8" });
       const results = files.filter((path) => basename(path) === DIAGNOSTIC);
       const reports = files.filter((path) =>
         ["index.html", "summary.json"].includes(basename(path)),
       );
       const emails = files.filter((path) => basename(path) === SYSTEM_EMAIL);
+
       expect(results).toHaveLength(1);
       expect(reports).toHaveLength(1);
       expect(emails).toHaveLength(1);
+
       const [result = "", report = "", email = ""] = [
         ...results,
         ...reports,
@@ -256,7 +261,9 @@ test.each([
         reportRunDirectory,
         result,
       ).startsWith(`results${sep}`);
+
       expect(reportSharesRunDirectory).toBe(activeConfig === SYSTEM_CONFIG);
+
       const active = [
         join(root, result),
         join(root, report),
@@ -267,17 +274,20 @@ test.each([
       const second = await runPlaywright(root, refusedConfig, {
         server: REFUSING_SERVER,
       });
+
       expect(second.status, second.output).toBe(1);
       expect(second.output).toContain(
         "Process from config.webServer was not able to start. Exit code: 1",
       );
+
       const changed = active
         .filter(
           ({ path, content }) =>
             !existsSync(path) || readFileSync(path, "utf8") !== content,
         )
         .map(({ path }) => path);
-      expect(changed).toEqual([]);
+
+      expect(changed).toStrictEqual([]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -298,15 +308,18 @@ test.each([
         server: AUDIT_SITE,
         ci,
       });
+
       expect(status, output).toBe(0);
+
       const reuse = `Using the audit build of ${commit}`;
+
       expect(
         output.split("\n").filter((line) => line.includes(reuse)),
         output,
-      ).toEqual([`[WebServer] ${reuse}`]);
+      ).toStrictEqual([`[WebServer] ${reuse}`]);
       expect(
         output.split("\n").filter((line) => line.includes(NEXT_STDOUT)),
-      ).toEqual([`[WebServer] ${NEXT_STDOUT}`]);
+      ).toStrictEqual([`[WebServer] ${NEXT_STDOUT}`]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -335,10 +348,13 @@ test.each([
         server: `printf '%s\\n' '${NEXT_STDOUT}'; printf '%s\\n' ${lines} >&2; exit ${exit}`,
         ci,
       });
+
       expect(status, output).toBe(1);
+
       const printed = output.split("\n");
       for (const line of [NEXT_STDOUT, ...SETUP_OUTPUT]) {
         const copies = printed.filter((text) => text === `[WebServer] ${line}`);
+
         expect(copies, output).toHaveLength(1);
       }
     } finally {
@@ -367,6 +383,7 @@ test("only product specs need a use-case title in the Playwright run", {
       ci: false,
       useCaseLane: "system",
     });
+
     expect(status, output).toBe(1);
     expect(output).toContain("2 passed");
     expect(output).toContain(

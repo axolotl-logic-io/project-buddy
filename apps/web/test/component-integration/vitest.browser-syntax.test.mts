@@ -106,6 +106,7 @@ describe("a served module that does not parse", () => {
     await server.environments.client.transformRequest(MODULE_URL);
 
     const report = errors.join("\n");
+
     expect(report).toContain(BROKEN_POSITION);
     expect(report).toContain(BEFORE_LINE);
     expect(report).toContain(BROKEN_LINE);
@@ -135,5 +136,5 @@ test("a served module that parses is not reported", async () => {
   const served = await server.environments.client.transformRequest(MODULE_URL);
 
   expect(served?.code).toContain(BEFORE_LINE);
-  expect(errors).toEqual([]);
+  expect(errors).toStrictEqual([]);
 });

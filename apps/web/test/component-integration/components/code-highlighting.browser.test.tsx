@@ -37,7 +37,10 @@ test("the first code block becomes highlighted without preloading the engine", {
       running={false}
     />,
   );
+
   await expect.element(page.getByText("print(1)")).toBeVisible();
+
   await highlighting(container);
+
   expect(codeColors(document)).toBeGreaterThan(1);
 });

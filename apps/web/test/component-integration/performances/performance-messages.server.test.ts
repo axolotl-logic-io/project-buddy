@@ -105,21 +105,23 @@ test("use_case_send_message", async () => {
   const { user, list, performance } = setup;
   const sent = request(setup, "Try a paper prototype");
 
-  expect(await sendMessageAction(sent)).toBeUndefined();
+  await expect(sendMessageAction(sent)).resolves.toBeUndefined();
 
-  expect(
-    await readListItemsNow(user.id, setup.quest.id, list.id),
-  ).toMatchObject([{ text: sent.text }]);
+  await expect(
+    readListItemsNow(user.id, setup.quest.id, list.id),
+  ).resolves.toMatchObject([{ text: sent.text }]);
+
   const [entry] = await readPerformanceMessages(user.id, performance.id);
+
   expect(entry).toMatchObject({ id: sent.id, text: sent.text, added: 1 });
   expect(performance.rite.replies).toContain(entry?.reply);
 
-  expect(await sendMessageAction(request(setup, "   "))).toBe(
+  await expect(sendMessageAction(request(setup, "   "))).resolves.toBe(
     PERFORMANCE_COPY.required,
   );
-  expect(await readPerformanceMessages(user.id, performance.id)).toHaveLength(
-    1,
-  );
+  await expect(
+    readPerformanceMessages(user.id, performance.id),
+  ).resolves.toHaveLength(1);
 });
 
 test("use_case_send_message: a message to a Dates list adds a date on its day", async () => {
@@ -151,17 +153,19 @@ test("use_case_send_message: a message to a Dates list adds a date on its day", 
     DAYS_UNTIL_BOOKING,
   );
 
-  expect(
-    await sendMessageAction({
+  await expect(
+    sendMessageAction({
       ...request(setup, "Book the venue"),
       day,
     }),
-  ).toBeUndefined();
+  ).resolves.toBeUndefined();
 
-  expect(await readListItemsNow(user.id, quest.id, list.id)).toMatchObject([
-    { text: "Book the venue", day },
-  ]);
+  await expect(
+    readListItemsNow(user.id, quest.id, list.id),
+  ).resolves.toMatchObject([{ text: "Book the venue", day }]);
+
   const [entry] = await readPerformanceMessages(user.id, performance.id);
+
   expect(entry).toMatchObject({ text: "Book the venue", added: 1 });
   expect(performance.rite.replies).toContain(entry?.reply);
 });
@@ -172,10 +176,14 @@ test("use_case_send_message: a message the list can't hold adds nothing", async 
   const limit = listItemLimit(list.type);
   const tooLong = "x".repeat(limit + 1);
 
-  expect(await sendMessageAction(request(setup, tooLong))).toBeUndefined();
+  await expect(
+    sendMessageAction(request(setup, tooLong)),
+  ).resolves.toBeUndefined();
 
-  expect(await listItemTexts(setup)).toEqual([]);
+  await expect(listItemTexts(setup)).resolves.toStrictEqual([]);
+
   const [entry] = await readPerformanceMessages(user.id, performance.id);
+
   expect(entry).toMatchObject({
     added: 0,
     reply: PERFORMANCE_COPY.refused(limit, LISTS_COPY.nouns(list.type).one),
@@ -187,12 +195,13 @@ test("use_case_leave_during_reply", async () => {
   const sent = request(setup, "Sketch the frame");
 
   await Promise.all([sendMessageAction(sent), sendMessageAction(sent)]);
-  expect(await sendMessageAction(sent)).toBeUndefined();
 
-  expect(await listItemTexts(setup)).toEqual([sent.text]);
-  expect(
-    await readPerformanceMessages(setup.user.id, setup.performance.id),
-  ).toMatchObject([{ id: sent.id, text: sent.text }]);
+  await expect(sendMessageAction(sent)).resolves.toBeUndefined();
+
+  await expect(listItemTexts(setup)).resolves.toStrictEqual([sent.text]);
+  await expect(
+    readPerformanceMessages(setup.user.id, setup.performance.id),
+  ).resolves.toMatchObject([{ id: sent.id, text: sent.text }]);
 });
 
 test("use_case_performance_required", async () => {
@@ -200,21 +209,22 @@ test("use_case_performance_required", async () => {
   const quest = await createQuest(user.id, QUEST_NAME.parse("Workshop"));
   await signIn(user);
 
-  expect(
-    await sendMessageAction({
+  await expect(
+    sendMessageAction({
       questId: quest.id,
       performanceId: crypto.randomUUID(),
       id: crypto.randomUUID(),
       text: "Nothing to send to",
     }),
-  ).toBe(PERFORMANCE_COPY.required);
+  ).resolves.toBe(PERFORMANCE_COPY.required);
 
   const lists = await readLists(user.id, quest.id);
   const contents = await Promise.all(
     lists.map(({ id }) => readListItemsNow(user.id, quest.id, id)),
   );
-  expect(contents.flat()).toEqual([]);
-  expect(await listPerformances(user.id, quest.id)).toEqual([]);
+
+  expect(contents.flat()).toStrictEqual([]);
+  await expect(listPerformances(user.id, quest.id)).resolves.toStrictEqual([]);
 });
 
 test("use_case_continue_performance", async () => {
@@ -226,15 +236,23 @@ test("use_case_continue_performance", async () => {
   // Reopening the quest: a new visit reads the active performance again.
   await signIn(user);
   const [active] = await listPerformances(user.id, quest.id);
-  expect(active).toMatchObject({ id: performance.id, endedAt: null });
-  const second = request(setup, "Cut the panels");
-  expect(await sendMessageAction(second)).toBeUndefined();
 
-  expect(await readPerformanceMessages(user.id, performance.id)).toMatchObject([
+  expect(active).toMatchObject({ id: performance.id, endedAt: null });
+
+  const second = request(setup, "Cut the panels");
+
+  await expect(sendMessageAction(second)).resolves.toBeUndefined();
+
+  await expect(
+    readPerformanceMessages(user.id, performance.id),
+  ).resolves.toMatchObject([
     { id: first.id, text: first.text, reply: expect.any(String) },
     { id: second.id, text: second.text, reply: expect.any(String) },
   ]);
-  expect(await listItemTexts(setup)).toEqual([first.text, second.text]);
+  await expect(listItemTexts(setup)).resolves.toStrictEqual([
+    first.text,
+    second.text,
+  ]);
 });
 
 test("use_case_reply_fails", async () => {
@@ -245,18 +263,20 @@ test("use_case_reply_fails", async () => {
     throw new Error("The reply could not be made");
   });
 
-  expect(await sendMessageAction(sent)).toBe(
+  await expect(sendMessageAction(sent)).resolves.toBe(
     new AppError("unknown", undefined).message,
   );
-  expect(await listItemTexts(setup)).toEqual([]);
-  expect(await readPerformanceMessages(user.id, performance.id)).toEqual([]);
+  await expect(listItemTexts(setup)).resolves.toStrictEqual([]);
+  await expect(
+    readPerformanceMessages(user.id, performance.id),
+  ).resolves.toStrictEqual([]);
 
   // Retry reply sends the same message again.
-  expect(await sendMessageAction(sent)).toBeUndefined();
-  expect(await listItemTexts(setup)).toEqual([sent.text]);
-  expect(await readPerformanceMessages(user.id, performance.id)).toMatchObject([
-    { id: sent.id, added: 1 },
-  ]);
+  await expect(sendMessageAction(sent)).resolves.toBeUndefined();
+  await expect(listItemTexts(setup)).resolves.toStrictEqual([sent.text]);
+  await expect(
+    readPerformanceMessages(user.id, performance.id),
+  ).resolves.toMatchObject([{ id: sent.id, added: 1 }]);
 });
 
 test("use_case_send_while_rite_replies", async () => {
@@ -269,19 +289,23 @@ test("use_case_send_while_rite_replies", async () => {
 
   const answers = await Promise.all(sent.map(sendMessageAction));
 
-  expect(answers).toEqual([undefined, undefined]);
+  expect(answers).toStrictEqual([undefined, undefined]);
+
   const texts = sent.map(({ text }) => text);
   const entries = await readPerformanceMessages(user.id, performance.id);
+
   expect(entries).toHaveLength(sent.length);
-  expect(entries.map(({ text }) => text)).toEqual(
+  expect(entries.map(({ text }) => text)).toStrictEqual(
     expect.arrayContaining(texts),
   );
+
   for (const entry of entries) {
     expect(performance.rite.replies).toContain(entry.reply);
   }
   const listItems = await listItemTexts(setup);
+
   expect(listItems).toHaveLength(sent.length);
-  expect(listItems).toEqual(expect.arrayContaining(texts));
+  expect(listItems).toStrictEqual(expect.arrayContaining(texts));
 });
 
 test("use_case_session_expired_in_performance", async () => {
@@ -289,13 +313,16 @@ test("use_case_session_expired_in_performance", async () => {
   const { user, performance } = setup;
   await lapsed(user);
 
-  expect(await sendMessageAction(request(setup, "Still there?"))).toBe(
+  await expect(sendMessageAction(request(setup, "Still there?"))).resolves.toBe(
     PERFORMANCE_COPY.signedOut,
   );
 
   await signIn(user);
-  expect(await readPerformanceMessages(user.id, performance.id)).toEqual([]);
-  expect(await listItemTexts(setup)).toEqual([]);
+
+  await expect(
+    readPerformanceMessages(user.id, performance.id),
+  ).resolves.toStrictEqual([]);
+  await expect(listItemTexts(setup)).resolves.toStrictEqual([]);
 });
 
 // A signed-in user performing their own rite on the quest's first list.
@@ -335,16 +362,16 @@ test("use_case_reply_order: the browser's choice of reply is saved", async () =>
     finalReply: "",
   });
 
-  expect(
-    await sendMessageAction({
+  await expect(
+    sendMessageAction({
       ...request(setup, "idea"),
       reply: { kind: "reply", index: 1 },
     }),
-  ).toBeUndefined();
+  ).resolves.toBeUndefined();
 
-  expect(
-    await readPerformanceMessages(setup.user.id, setup.performance.id),
-  ).toMatchObject([{ reply: "Second idea", replyIndex: 1 }]);
+  await expect(
+    readPerformanceMessages(setup.user.id, setup.performance.id),
+  ).resolves.toMatchObject([{ reply: "Second idea", replyIndex: 1 }]);
 });
 
 test("use_case_conclude_rite", async () => {
@@ -357,16 +384,27 @@ test("use_case_conclude_rite", async () => {
   const { user, quest, list, performance } = setup;
 
   const sent = ["One", "Two", "Three"];
-  expect(await sendMessageAction(request(setup, "One"))).toBeUndefined();
-  expect(await sendMessageAction(request(setup, "Two"))).toBeUndefined();
-  expect(await sendMessageAction(request(setup, "Three"))).toBeUndefined();
 
-  expect(await readPerformanceMessages(user.id, performance.id)).toMatchObject([
+  await expect(
+    sendMessageAction(request(setup, "One")),
+  ).resolves.toBeUndefined();
+  await expect(
+    sendMessageAction(request(setup, "Two")),
+  ).resolves.toBeUndefined();
+  await expect(
+    sendMessageAction(request(setup, "Three")),
+  ).resolves.toBeUndefined();
+
+  await expect(
+    readPerformanceMessages(user.id, performance.id),
+  ).resolves.toMatchObject([
     { reply: "First", replyIndex: 0 },
     { reply: "Second", replyIndex: 1 },
     { reply: `That is ${list.name} done.`, replyIndex: null },
   ]);
+
   const [ended] = await listPerformances(user.id, quest.id);
+
   expect(ended?.endedAt).not.toBeNull();
   expect(ended?.closing).toBe(
     PERFORMANCE_COPY.closing(
@@ -375,8 +413,8 @@ test("use_case_conclude_rite", async () => {
       LISTS_COPY.nouns(list.type).many,
     ),
   );
-  expect(await sendMessageAction(request(setup, "Four"))).toBe(
+  await expect(sendMessageAction(request(setup, "Four"))).resolves.toBe(
     PERFORMANCE_COPY.required,
   );
-  expect(await listItemTexts(setup)).toEqual(sent);
+  await expect(listItemTexts(setup)).resolves.toStrictEqual(sent);
 });

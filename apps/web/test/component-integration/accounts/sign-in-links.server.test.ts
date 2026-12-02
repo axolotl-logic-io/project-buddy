@@ -23,5 +23,7 @@ test("a sign-in link signs its user in for 30 minutes, and then not", async () =
   expect((await readSignInLinkUser(token, new Date(expiry - 1)))?.id).toBe(
     user.id,
   );
-  expect(await readSignInLinkUser(token, new Date(expiry))).toBeUndefined();
+  await expect(
+    readSignInLinkUser(token, new Date(expiry)),
+  ).resolves.toBeUndefined();
 });

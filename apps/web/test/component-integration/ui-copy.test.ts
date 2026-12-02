@@ -140,5 +140,6 @@ test("test lookups and assertions reference product copy by name", () => {
     }
     visit(ast);
   }
+
   expect(diagnostics.join("\n")).toBe("");
 });
