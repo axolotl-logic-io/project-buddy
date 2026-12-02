@@ -63,6 +63,15 @@ function playwrightSiteOrigin(): string | undefined {
   return BUDDY_SYSTEM_TEST_ORIGIN;
 }
 
+// The public certificate captured from the system test server's output.
+function playwrightCertificatePath(): string {
+  const { NODE_EXTRA_CA_CERTS } = process.env;
+  if (NODE_EXTRA_CA_CERTS === undefined) {
+    throw new Error("The run needs the system test site's certificate");
+  }
+  return NODE_EXTRA_CA_CERTS;
+}
+
 // Throws unless this process has one suite's settings, so no test runs
 // against the development database or sends real email.
 function checkSuiteEnvironment(): void {
@@ -83,6 +92,7 @@ export {
   applySuiteEnvironment,
   checkSuiteEnvironment,
   isBrowserStressRun,
+  playwrightCertificatePath,
   playwrightRunId,
   playwrightSiteOrigin,
   suiteEnvironment,

@@ -18,7 +18,7 @@ extra command.
 
 ### Test server addresses
 
-Bind test HTTP servers to loopback on port zero so the operating system
+Bind test HTTP and HTTPS servers to loopback on port zero so the operating system
 chooses a free port. Give each run's clients a request header or URL prefix
 unique to the run. Reject requests without it before they reach application
 routes, fake service state, or test measurements. The Playwright site and
@@ -29,12 +29,27 @@ origin. The audit can issue this request with a fetch destination of
 regression fixture use private URL paths. Playwright gets its servers'
 addresses from their startup output after they bind.
 
+The Playwright site serves HTTPS on localhost so both browsers can use
+the site's Secure session cookie. The Zotero and Vercel fakes use HTTP
+for requests from the site server.
+
 The Compose PostgreSQL test server keeps its shared port so checkout tasks can
 find it. PostgreSQL uses its own wire protocol. The database collision test
 deliberately occupies a known port with a bare TCP socket. The `next dev`
 startup test uses a random port and exercises Next's own CLI and exact public
 and page URLs. The audit browser's DevTools listener also uses a random port.
 Chromium owns that listener and Puppeteer uses its DevTools protocol.
+
+### Test run isolation
+
+Each Playwright run generates a fresh self-signed localhost certificate
+and private key with OpenSSL. The public certificate stays beside the
+test results in the run's ignored `playwright-runs` directory. The
+server removes the private key file after reading it. The Playwright
+configs allow the test browsers to use the certificate. Node workers
+trust it through `NODE_EXTRA_CA_CERTS`. Next.js trusts the same certificate
+when it fetches its own redirects. The Lighthouse browser accepts the
+certificate's public key for that audit run.
 
 ## Product test categories
 

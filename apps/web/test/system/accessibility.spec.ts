@@ -1,8 +1,12 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { saveUserName, type User } from "@/accounts/users-store.ts";
+import { HTTP_STATUS } from "@/http-status.ts";
 import type { Quest } from "@/quests/store.ts";
 import { changeRiteAvailability, OWN_RITE_ID } from "@/rites/rite-store.ts";
-import { MODE_ATTRIBUTE, themeChoiceCookie } from "@/themes/theme-choice.ts";
+import {
+  APPEARANCE_PREFERENCE_PATH,
+  MODE_ATTRIBUTE,
+} from "@/themes/theme-choice.ts";
 import { DEFAULT_THEME_CHOICE, THEME_MODES } from "@/themes/themes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
@@ -94,11 +98,14 @@ test.describe("use_case_accessible_pages", () => {
           if (baseURL === undefined) {
             throw new Error("The appearance cookie needs the site's base URL");
           }
-          const { name, value } = themeChoiceCookie({
-            ...DEFAULT_THEME_CHOICE,
-            mode,
-          });
-          await context.addCookies([{ name, value, url: baseURL }]);
+          const response = await context.request.put(
+            APPEARANCE_PREFERENCE_PATH,
+            {
+              headers: { origin: baseURL },
+              data: { ...DEFAULT_THEME_CHOICE, mode },
+            },
+          );
+          expect(response.status()).toBe(HTTP_STATUS.noContent);
         });
 
         test.afterEach(async ({ page }) => {

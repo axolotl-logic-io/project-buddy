@@ -1,4 +1,9 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { request } from "node:https";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
+import { createSystemTestCertificate } from "../../../../scripts/test-env/system-test-certificate.mts";
 import { startSystemTestServer } from "../../../../scripts/test-env/system-test-server.mts";
 import { testRequestHeaders } from "../../../../scripts/test-env/test-http.mts";
 import { HTTP_STATUS } from "../../../../src/http-status.ts";
@@ -8,33 +13,61 @@ const PUBLIC_FILE = "/icons/favicon.svg";
 const MANIFEST = "/manifest.webmanifest";
 const token = crypto.randomUUID();
 let origin: string;
+let ca: Buffer;
 
 beforeAll(async () => {
-  // The listener decides whether the site's handler sees the request.
-  const { origin: siteOrigin, server } = await startSystemTestServer(
-    token,
-    (_request, response) => {
-      response.writeHead(HTTP_STATUS.ok).end();
-    },
-  );
-  origin = siteOrigin;
-  return async (): Promise<void> => {
-    await server[Symbol.asyncDispose]();
-  };
+  const directory = await mkdtemp(join(tmpdir(), "buddy-system-tls-"));
+  try {
+    const certificate = createSystemTestCertificate(directory);
+    ca = certificate.cert;
+    // The listener decides whether the site's handler sees the request.
+    const { origin: siteOrigin, server } = await startSystemTestServer(
+      token,
+      certificate,
+      (_request, response) => {
+        response.writeHead(HTTP_STATUS.ok).end();
+      },
+    );
+    origin = siteOrigin;
+    return async (): Promise<void> => {
+      await server[Symbol.asyncDispose]();
+    };
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
-async function requestStatus(
+function requestStatus(
   path: string,
   headers: Record<string, string> = {},
   options: Pick<RequestInit, "method" | "mode"> = {},
 ): Promise<number> {
-  const response = await fetch(new URL(path, origin), {
-    ...options,
-    headers,
-    signal: AbortSignal.timeout(REPOSITORY_TEST_TIMEOUT_MS),
+  return new Promise((resolve, reject) => {
+    const client = request(
+      new URL(path, origin),
+      {
+        ca,
+        headers: { "sec-fetch-mode": options.mode ?? "cors", ...headers },
+        method: options.method,
+        signal: AbortSignal.timeout(REPOSITORY_TEST_TIMEOUT_MS),
+      },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode ?? 0);
+      },
+    );
+    client.on("error", reject);
+    client.end();
   });
-  return response.status;
 }
+
+test("serves the system site over HTTPS on localhost", async () => {
+  expect(new URL(origin).protocol).toBe("https:");
+  expect(new URL(origin).hostname).toBe("localhost");
+  expect(await requestStatus(PUBLIC_FILE, testRequestHeaders(token))).toBe(
+    HTTP_STATUS.ok,
+  );
+});
 
 test("requires the test runner's header on site requests", async () => {
   expect(await requestStatus(PUBLIC_FILE)).toBe(HTTP_STATUS.notFound);

@@ -152,7 +152,7 @@ if [[ "$1" == scripts/db/reset.ts && "$2" == system ]]; then
 fi
 [[ "$1" == scripts/test-env/serve-system.ts ]] || exit 2
 printf '%s\\n' '${NEXT_STDOUT}'
-printf 'System test site BUDDY_SYSTEM_TEST_ORIGIN=http://localhost:12345\\n'
+printf 'System test site BUDDY_SYSTEM_TEST_ORIGIN=https://localhost:12345 NODE_EXTRA_CA_CERTS=probe-cert.pem\\n'
 read -r
 `,
     { mode: EXECUTABLE },
@@ -172,7 +172,8 @@ fi
     join(root, "probe.spec.cjs"),
     `const { test, expect } = require("@playwright/test");
     test("audit receives the listening address", ({ baseURL }) => {
-      expect(baseURL).toBe("http://localhost:12345");
+      expect(baseURL).toBe("https://localhost:12345");
+      expect(process.env.NODE_EXTRA_CA_CERTS).toBe("probe-cert.pem");
     });`,
   );
   return commit;

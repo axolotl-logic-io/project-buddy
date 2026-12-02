@@ -22,7 +22,7 @@ export default defineConfig({
   timeout: 120_000,
   globalTimeout: AUDIT_RUN_TIMEOUT_MS,
   expect: { timeout: 5000 },
-  use: { ...system.use, trace: "off" },
+  use: { ...system.use, ignoreHTTPSErrors: true, trace: "off" },
   reporter: [["dot"], ["./test/audit/reporter.ts"]],
   webServer: testWebServers(true),
 });
