@@ -24,7 +24,9 @@ A leaf of the outline: one block of prose, with its [citations](#citation) in pl
 
 The place where the writer writes one paragraph's prose and inserts its citations. When the writer starts a new paragraph inside the editor with a blank line and saves, the site splits the text into paragraphs in that place in the section: the first keeps its identity, and the others are new. Saving a paragraph with no text removes it. **Join with previous paragraph** adds the paragraph's text and citations to the end of the paragraph before it in its section, and removes it.
 
-**Context**, when on, shows the paragraph before and the paragraph after, in essay order, read-only and quieter than the paragraph being edited. Those neighbors can come from other sections. Context is off at first.
+**Previous paragraph** and **Next paragraph** move the editor through the paragraphs in essay order, across sections.
+
+**Context** chooses which other paragraphs the editor shows around the one being edited: **None**, **Before**, **After**, **Both** or **All**. Before and After show the neighbor in essay order, which can come from another section. All shows every paragraph of the essay. The other paragraphs are read-only and quieter than the paragraph being edited. Context starts at None.
 
 When someone else saved the paragraph after the writer opened it, the site refuses the save. It shows the newer text beside the writer's own, so they can copy what they need and save again.
 
