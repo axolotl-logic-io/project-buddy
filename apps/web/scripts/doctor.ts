@@ -43,14 +43,14 @@ function checkServers(): void {
 async function checkDatabase(): Promise<void> {
   const [{ localDatabase }, { migrationState }] = await Promise.all([
     import("./db/database-names.ts"),
-    import("./db/migrate.ts"),
+    import("./db/migrations.ts"),
   ]);
   try {
-    const state = await migrationState(localDatabase("dev"));
+    const state = await migrationState(localDatabase("dev").url);
     if (state === "diverged") {
       report(
         false,
-        "This branch's development database has migrations this checkout lacks. Run mise run //apps/web:db:migrate to reset it; its data is lost.",
+        "This branch's development database has a different migration history from this checkout. Run mise run //apps/web:db:migrate to reset it; its data is lost.",
       );
     } else if (state === "pending") {
       report(
