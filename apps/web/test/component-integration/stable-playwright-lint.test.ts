@@ -158,6 +158,24 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
         ['page.locator("main");'],
       ],
       "test/system/stable-reads.ts": actions,
+      "test/acceptance/zotero-sync.spec.ts": [
+        [
+          'const sync = page.getByRole(...named("button", COPY.sync));',
+          "syncZoteroList",
+        ],
+        [
+          'await click(page.getByRole(...named("button", ZOTERO_COPY.list.sync)));',
+          "syncZoteroList",
+        ],
+        [
+          'await click(page.getByRole(...named("button", "Sync")));',
+          "syncZoteroList",
+        ],
+        [
+          'await expect(page.getByRole(...named("button", ZOTERO_COPY.list.sync))).toBeVisible();',
+        ],
+        ["await syncZoteroList(page);"],
+      ],
       "test/component-integration/stable-reads.browser.test.tsx":
         VITEST_EXAMPLES,
       "test/support/parts/sample/browser.ts": partExamples("browser"),

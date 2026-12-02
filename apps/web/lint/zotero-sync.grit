@@ -1,0 +1,9 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsCallExpression(callee=JsStaticMemberExpression(member=`getByRole`)) as $locator where {
+  $locator <: contains JsCallExpression(callee=`named`, arguments=JsCallArguments(args=[`"button"`, $name, ...])),
+  $name <: or { `"Sync"`, `$_.sync` },
+  $locator <: not within `expect($locator)`,
+  register_diagnostic(span=$locator, message="Use syncZoteroList to click Sync and wait for the List page to apply its reply.")
+}

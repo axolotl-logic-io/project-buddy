@@ -39,6 +39,13 @@
       "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
     },
     {
+      "path": "./lint/zotero-sync.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,system,support}/**/*.ts",
+        "!**/apps/web/test/support/parts/zotero/playwright.ts"
+      ]
+    },
+    {
       "path": "./lint/stable-browser.grit",
       "includes": [
         "**/apps/web/test/**/*.browser.test.tsx",

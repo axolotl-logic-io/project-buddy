@@ -133,6 +133,8 @@ In Vitest browser tests, use `expect.element` to wait for an observable state, `
 
 Use the kits under `apps/web/test/support/parts/` to work with the site panel, quest panel, Quick Add and Timer preferences. The kits own the controls' locators and use the runner's stable verbs. Playwright reports each kit action as a named test step.
 
+Use `syncZoteroList(page)` from the Zotero Playwright kit to choose **Sync**. The kit waits for the sync reply and for the List page to re-enable **Sync**. Then assert the references, notes or feedback the scenario expects.
+
 Use `scope.getByRole(...named(role, name))` to match the whole accessible name. Pass `containing(text)` as the name when the stable part of a name is all the test knows. Use the copy constant when the name or text comes from the site. Scope a locator to a landmark or part when more than one element has the same role and name. In Playwright, use `toHaveText([...])` when the order of a collection is the outcome.
 
 Keep CSS selectors in the part kit and comment on the product gap each one covers. Add an accessible name in the product when it helps users find the same element.
