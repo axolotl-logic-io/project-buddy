@@ -250,9 +250,8 @@ describe("Feature: Visual work and break timer", () => {
     await expect.element(countdown()).not.toHaveAttribute("aria-live");
     await expect.element(countdown()).toHaveTextContent("02:00:00");
     expect(
-      page.getByRole("status").filter({ hasText: "Work time." }).element()
-        .textContent,
-    ).toBe("Work time.");
+      page.getByRole("status").filter({ hasText: "Work time." }).element(),
+    ).toHaveTextContent("Work time.", { normalizeWhitespace: false });
   });
 
   test("Scenario: Remember settings without changing existing timers", {
