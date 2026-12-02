@@ -8,10 +8,12 @@ import { twoUsers } from "../../../../test-database/two-users-test-kit.ts";
 
 // The page renders here outside Next's App Router, which New list's dialog
 // navigates with; notFound and the rest stay Next's own.
-vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: (): { replace: () => void } => ({ replace: vi.fn() }),
-}));
+vi.mock(import("next/navigation"), async (importOriginal) => {
+  const { useRouter } = await import(
+    "../../../../components/router-test-kit.ts"
+  );
+  return { ...(await importOriginal()), useRouter };
+});
 
 // The quest's page, as the signed-in user sees it.
 async function pageHtml(questId: string): Promise<string> {
