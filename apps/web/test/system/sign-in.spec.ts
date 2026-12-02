@@ -26,6 +26,8 @@ import {
   signInByLink,
 } from "./sign-in-pages.ts";
 
+const COMPLETE_PAGE_REQUEST = /\/complete-page$/u;
+
 test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
   account,
   newAddress,
@@ -121,6 +123,37 @@ test.describe("use_case_sign_in_by_link", () => {
       });
     });
   }
+});
+
+test.describe("Sign-in without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the sign-in form waits for the complete page", {
+    tag: ["@navigation-context", "@webkit"],
+  }, async ({ page }) => {
+    const requested = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    await page.route(COMPLETE_PAGE_REQUEST, async (route) => {
+      requested.resolve();
+      await release.promise;
+      await route.continue();
+    });
+    const field = page.getByRole(...named("textbox", LOGIN_COPY.emailLabel));
+    try {
+      const loaded = page.waitForEvent("load");
+      await Promise.all([
+        open(page, SIGN_IN_PATH, { state: "server", waitUntil: "commit" }),
+        requested.promise,
+        loaded,
+      ]);
+      // A web-first assertion waits for the navigation we are holding.
+      expect(await field.count()).toBe(0);
+    } finally {
+      release.resolve();
+      await page.unrouteAll({ behavior: "wait" });
+    }
+    await expect(field).toBeVisible();
+  });
 });
 
 test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
