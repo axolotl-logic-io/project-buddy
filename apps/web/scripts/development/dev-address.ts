@@ -4,7 +4,10 @@ import { developmentPort } from "../db/database-names.ts";
 // Use the same port in the server command, setup instructions and sign-in links.
 function devPort(): string {
   const { PORT } = process.env;
-  return PORT || String(developmentPort());
+  if (PORT === undefined || PORT === "") {
+    return String(developmentPort());
+  }
+  return PORT;
 }
 
 function devOrigin(): string {

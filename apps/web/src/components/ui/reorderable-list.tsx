@@ -114,7 +114,9 @@ function ReorderableList({
             setAnnouncement(REORDER_COPY.reordered);
           }
         })
-        .catch(() => setAnnouncement(REORDER_COPY.failed));
+        .catch(() => {
+          setAnnouncement(REORDER_COPY.failed);
+        });
     },
     [onMove],
   );

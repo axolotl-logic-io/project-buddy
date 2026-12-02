@@ -67,8 +67,9 @@ function SplitPart({
   const problemId = useId();
   const { key } = part;
   const change = useCallback(
-    (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void =>
-      onChange(key, event.currentTarget.value),
+    (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void => {
+      onChange(key, event.currentTarget.value);
+    },
     [key, onChange],
   );
   const paste = useCallback(
@@ -102,7 +103,9 @@ function SplitPart({
     },
     [editor.multiline],
   );
-  const remove = useCallback((): void => onRemove(key), [key, onRemove]);
+  const remove = useCallback((): void => {
+    onRemove(key);
+  }, [key, onRemove]);
   let describedBy: string | undefined;
   if (part.problem !== undefined) {
     describedBy = problemId;
@@ -178,7 +181,7 @@ function SplitForm({
     }
     focusRef.current = undefined;
     formRef.current
-      ?.querySelector<HTMLElement>(`[data-part="${key}"]`)
+      ?.querySelector<HTMLElement>(`[data-part="${key.toString(10)}"]`)
       ?.focus();
   }, [parts]);
   const fresh = useCallback((partText: string): Part => {
@@ -288,8 +291,9 @@ function SplitForm({
     hint = <p className="field-hint">{copy.pasteHint}</p>;
   }
   const submitSplit = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void =>
-      reportAsyncEventFailure(submit(event)),
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(submit(event));
+    },
     [submit],
   );
   return (
@@ -386,7 +390,9 @@ function SplitDialog({
   readonly onCloseAutoFocus: (event: Event) => void;
 }): JSX.Element {
   const contentRef = useRef<HTMLDivElement>(null);
-  const done = useCallback((): void => onOpenChange(false), [onOpenChange]);
+  const done = useCallback((): void => {
+    onOpenChange(false);
+  }, [onOpenChange]);
   // The first part takes focus, ready to write in.
   const focusFirstPart = useCallback((event: Event): void => {
     event.preventDefault();

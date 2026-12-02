@@ -43,6 +43,7 @@ import { HOME_PATH } from "@/routes.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { QUEST_INVITATION_EMAIL_COPY } from "@/ui/copy/quest-members.ts";
 import { emailsTo } from "../../support/email/outbox-files.ts";
+import { matching } from "../../support/matchers.ts";
 import {
   accountOf,
   addInvitee,
@@ -170,8 +171,8 @@ describe("use_case_invite_to_quest", () => {
 
     await expect(emailsTo(user.email)).resolves.toStrictEqual([]);
     expect(errorLog).toHaveBeenCalledWith(
-      expect.stringContaining("send quest invitation"),
-      expect.any(String),
+      matching.stringContaining("send quest invitation"),
+      matching.any(String),
     );
     await expect(listPendingQuests(user.id)).resolves.toMatchObject([
       { questId: first.id },
@@ -556,7 +557,7 @@ describe("use_case_accept_pending_quest", () => {
         name: first.name,
         status: "active",
         invitedBy: owner.email,
-        invitedAt: expect.any(Date),
+        invitedAt: matching.any(Date),
       },
     ]);
     await expect(listQuestPeople(user.id, first.id)).resolves.toBeUndefined();

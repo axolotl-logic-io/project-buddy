@@ -134,8 +134,9 @@ function DateForm({
     );
   }
   const submitSave = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void =>
-      reportAsyncEventFailure(save(event)),
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(save(event));
+    },
     [save],
   );
   return (

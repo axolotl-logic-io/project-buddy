@@ -27,7 +27,7 @@ import {
   setViewport,
   tabForward,
 } from "../../support/stable/browser.ts";
-import { named } from "../../support/stable/named.ts";
+import { containing, named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
@@ -126,9 +126,7 @@ describe("use_case_quick_add", () => {
 
     await expect
       .element(text)
-      .toHaveAccessibleDescription(
-        expect.stringContaining(QUICK_ADD_COPY.problem("empty")),
-      );
+      .toHaveAccessibleDescription(containing(QUICK_ADD_COPY.problem("empty")));
     await expect.element(text).toHaveFocus();
 
     const list = quickAdd.list();

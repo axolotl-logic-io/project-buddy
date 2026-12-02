@@ -54,7 +54,9 @@ const PAGES: readonly {
   },
   {
     name: "the Credits page",
-    setSession: () => signInAs(SIGNED_IN_USER),
+    setSession: () => {
+      signInAs(SIGNED_IN_USER);
+    },
     content: () => <CreditsPage />,
   },
 ];

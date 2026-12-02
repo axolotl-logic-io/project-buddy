@@ -37,10 +37,12 @@ interface LintFixture {
 
 function writeConfig(app: string, rules: readonly string[]): void {
   const configPath = join(APP, "biome.jsonc");
-  const { config, error } = ts.parseConfigFileTextToJson(
+  const parsed = ts.parseConfigFileTextToJson(
     configPath,
     readFileSync(configPath, "utf8"),
   );
+  const { error } = parsed;
+  const config: unknown = parsed.config;
   if (error !== undefined) {
     throw new Error(ts.flattenDiagnosticMessageText(error.messageText, "\n"));
   }
@@ -94,14 +96,14 @@ function diagnosticMismatches(
         (reported.length !== 1 || actual?.includes(message) !== true);
       if (unexpected || missing) {
         mismatches.push(
-          `${file}:${firstLine} expected ${message ?? "no diagnostic"}, received ${JSON.stringify(reported)}`,
+          `${file}:${firstLine.toString(10)} expected ${message ?? "no diagnostic"}, received ${JSON.stringify(reported)}`,
         );
       }
     }
   }
   for (const { location, message } of remaining) {
     mismatches.push(
-      `${location.path}:${location.start.line} unexpected diagnostic: ${message}`,
+      `${location.path}:${location.start.line.toString(10)} unexpected diagnostic: ${message}`,
     );
   }
   return mismatches;

@@ -26,6 +26,7 @@ import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
+import { matching } from "../../../../../support/matchers.ts";
 import { newListKindName } from "../../../../../support/parts/new-list/names.ts";
 import { questPanel } from "../../../../../support/parts/quest-panel/browser.ts";
 import {
@@ -661,7 +662,9 @@ describe("use_case_perform_rite", () => {
             answer = resolve;
           }),
       );
-    return (problem?: StartAnswer): void => answer(problem);
+    return (problem?: StartAnswer): void => {
+      answer(problem);
+    };
   }
 
   function composer(): ReturnType<typeof page.getByRole> {
@@ -690,7 +693,7 @@ describe("use_case_perform_rite", () => {
     await dialog.getByRole(...named("button", PERFORMANCE_COPY.start)).click();
 
     expect(startPerformanceAction).toHaveBeenLastCalledWith({
-      id: expect.stringMatching(UUID),
+      id: matching.stringMatching(UUID),
       questId: FOX_QUEST.id,
       riteId: "brainstorm",
       listId: TASKS.id,

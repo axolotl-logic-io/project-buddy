@@ -82,6 +82,7 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { matching } from "../../support/matchers.ts";
 import {
   addInvitee,
   addMember,
@@ -507,7 +508,7 @@ describe("use_case_quest_member_access", () => {
           return [
             name,
             opened.filter(({ open }) => open).map(({ role }) => role),
-          ];
+          ] as const;
         }),
       ),
     );
@@ -696,7 +697,7 @@ describe("use_case_quest_member_access", () => {
 
       expect([active, stopped]).toMatchObject([
         { listId: ideas.id, endedAt: null },
-        { id: shared.performanceId, endedAt: expect.any(Date) },
+        { id: shared.performanceId, endedAt: matching.any(Date) },
       ]);
       await expect(
         sendMessageAction({

@@ -12,6 +12,7 @@ import {
 } from "@/app/api/v1/quests/route.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { ensureLife } from "@/quests/store.ts";
+import { matching } from "../../support/matchers.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { signIn, signOut } from "../test-database/session-test-kit.ts";
 import { twoUsers } from "../test-database/two-users-test-kit.ts";
@@ -31,7 +32,7 @@ describe("use_case_api_quests", () => {
     expect(answer).toStrictEqual({
       status: HTTP_STATUS.unauthorized,
       body: {
-        error: expect.objectContaining({
+        error: matching.objectContaining({
           code: "authorization_required",
           retryable: false,
         }),
@@ -61,8 +62,8 @@ describe("use_case_api_quests", () => {
 
     expect(listed.body).toStrictEqual({
       items: [
-        expect.objectContaining({ name: "Life", life: true }),
-        expect.objectContaining({
+        matching.objectContaining({ name: "Life", life: true }),
+        matching.objectContaining({
           id: quest.id,
           name: "Prototype",
           life: false,

@@ -48,7 +48,9 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await globalThis.cookieStore?.delete("theme");
+  if ("cookieStore" in globalThis) {
+    await globalThis.cookieStore.delete("theme");
+  }
 });
 
 const SCHEDULE = { workMinutes: 50, breakMinutes: 10, startMs: T } as const;

@@ -12,7 +12,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { z } from "zod";
 
-type Outcome = "passed" | "failed" | "timedOut";
+const OUTCOME = z.enum(["passed", "failed", "timedOut"]);
+type Outcome = z.infer<typeof OUTCOME>;
 
 // Where and how one run ran, as recorded in each of its lines.
 interface RunInfo {
@@ -37,6 +38,22 @@ interface Measured {
   readonly evidence: readonly string[];
 }
 
+const RESULT_LINE = z.object({
+  session: z.string(),
+  run: z.string(),
+  round: z.number(),
+  copy: z.number(),
+  lane: z.string(),
+  commit: z.string(),
+  seed: z.number().nullable(),
+  test: z.string(),
+  project: z.string(),
+  status: OUTCOME,
+  durationMs: z.number(),
+  error: z.string().nullable(),
+  stack: z.string().nullable(),
+  evidence: z.array(z.string()),
+});
 type ResultLine = RunInfo & Measured;
 
 interface TestRate {
@@ -397,7 +414,7 @@ function readRun(runDir: string, info: RunInfo, hostExit?: number): RunResult {
   ) {
     let error = "The run or one of its steps exited 137.";
     if (oomKills > 0) {
-      error = `The runner recorded ${oomKills} out-of-memory kills during this run. The count includes all copies.`;
+      error = `The runner recorded ${oomKills.toString(10)} out-of-memory kills during this run. The count includes all copies.`;
     }
     return runnerFailure(runDir, info, exit, {
       test: `${RUN_FAILURE} out of memory or killed`,
@@ -426,7 +443,7 @@ function readRun(runDir: string, info: RunInfo, hostExit?: number): RunResult {
       project: "",
       status: "failed",
       durationMs: step.duration_ms,
-      error: `${step.step} exited ${step.exit} with no failed test`,
+      error: `${step.step} exited ${step.exit.toString(10)} with no failed test`,
       stack: logTail(runDir),
       evidence: ["output.log"],
     }));
@@ -475,4 +492,4 @@ function failureRates(lines: readonly ResultLine[]): TestRate[] {
 }
 
 export type { Outcome, ResultLine, RunInfo, TestRate };
-export { failureRates, KILLED_EXIT, readRun, TIMEOUT_EXIT };
+export { failureRates, KILLED_EXIT, RESULT_LINE, readRun, TIMEOUT_EXIT };

@@ -101,13 +101,16 @@ function useQuestAction<Request>(
     [action, failed, showFeedback],
   );
   const start = useCallback(
-    (request: Request, outcome: Outcome = {}): void =>
-      perform(request, outcome, ignoreSaved),
+    (request: Request, outcome: Outcome = {}): void => {
+      perform(request, outcome, ignoreSaved);
+    },
     [perform],
   );
   const run = useCallback(
     (request: Request, outcome: Outcome = {}): Promise<boolean> =>
-      new Promise((resolve) => perform(request, outcome, resolve)),
+      new Promise((resolve) => {
+        perform(request, outcome, resolve);
+      }),
     [perform],
   );
   return {

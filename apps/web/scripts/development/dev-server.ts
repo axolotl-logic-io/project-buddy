@@ -36,14 +36,17 @@ function lockPid(webRoot: string): number | undefined {
 function isCheckoutServer(pid: number, webRoot: string): boolean {
   const title = spawnSync("ps", ["-p", String(pid), "-o", "command="], {
     encoding: "utf8",
-  }).stdout;
-  if (!title?.trim().startsWith(NEXT_SERVER_TITLE)) {
+  });
+  if (
+    title.status !== 0 ||
+    !title.stdout.trim().startsWith(NEXT_SERVER_TITLE)
+  ) {
     return false;
   }
   const cwd = realpathSync(webRoot);
   if (process.platform === "linux") {
     try {
-      return realpathSync(`/proc/${pid}/cwd`) === cwd;
+      return realpathSync(`/proc/${pid.toString(10)}/cwd`) === cwd;
     } catch {
       return false;
     }
@@ -55,7 +58,7 @@ function isCheckoutServer(pid: number, webRoot: string): boolean {
       encoding: "utf8",
     },
   );
-  return result.stdout?.split("\n").includes(`n${cwd}`) === true;
+  return result.status === 0 && result.stdout.split("\n").includes(`n${cwd}`);
 }
 
 function signalServer(pid: number, signal: NodeJS.Signals | 0): boolean {

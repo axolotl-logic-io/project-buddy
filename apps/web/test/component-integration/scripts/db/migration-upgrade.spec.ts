@@ -57,8 +57,11 @@ test("Release upgrades existing accounts, quests and tasks", async ({
 
     const {
       rows: [base],
-    } = await pool.query(
-      "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS needs_health_reset, now() AS began",
+    } = await pool.query<{
+      readonly began: Date;
+      readonly needsHealthReset: boolean;
+    }>(
+      "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS \"needsHealthReset\", now() AS began",
     );
     await subprocesses(task).run(
       process.execPath,
@@ -91,12 +94,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
           `SELECT CASE WHEN $3 THEN health_since BETWEEN $2 AND now()
                      ELSE health_since = $4 END AS expected
          FROM users WHERE email = $1`,
-          [
-            email,
-            base?.began,
-            base?.needs_health_reset,
-            "2025-01-01T00:00:00Z",
-          ],
+          [email, base?.began, base?.needsHealthReset, "2025-01-01T00:00:00Z"],
         )
       ).rows,
     ).toStrictEqual([{ expected: true }]);

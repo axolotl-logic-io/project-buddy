@@ -1,5 +1,6 @@
 // The stress harness reads what each test did in a lane run from the run's
 // folder, and how often each failed across runs (scripts/stress/results.ts).
+
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -10,6 +11,7 @@ import {
   type RunInfo,
   readRun,
 } from "../../../../scripts/stress/results.ts";
+import { matching } from "../../../support/matchers.ts";
 import {
   ensureScratchDirectory,
   scratchDirectory,
@@ -123,7 +125,7 @@ test("a Vitest run gives each test's project, outcome, error and screenshots", a
   });
 
   expect(readRun(folder, info("r001-c1")).lines).toStrictEqual([
-    expect.objectContaining({
+    matching.objectContaining({
       test: `${BROWSER_FILE} > passes`,
       project: "browser (webkit)",
       status: "passed",
@@ -131,14 +133,14 @@ test("a Vitest run gives each test's project, outcome, error and screenshots", a
       error: null,
       evidence: [],
     }),
-    expect.objectContaining({
+    matching.objectContaining({
       test: `${BROWSER_FILE} > fails`,
       status: "failed",
       error: "expected 1 to be 2",
       stack: STACK,
       evidence: [screenshot],
     }),
-    expect.objectContaining({
+    matching.objectContaining({
       test: `${BROWSER_FILE} > waits`,
       status: "timedOut",
     }),
@@ -163,11 +165,11 @@ test("a repository test failure leaves independent fast step failures visible", 
   expect(
     readRun(folder, { ...info("r001-c1"), lane: "fast" }).lines,
   ).toStrictEqual([
-    expect.objectContaining({
+    matching.objectContaining({
       test: `${BROWSER_FILE} > fails`,
       status: "failed",
     }),
-    expect.objectContaining({ test: "(run) test:scripts", status: "failed" }),
+    matching.objectContaining({ test: "(run) test:scripts", status: "failed" }),
   ]);
 });
 
@@ -186,7 +188,7 @@ test("an out-of-memory kill invalidates overlapping results even when the copy e
     runnerFailure: true,
     resultsComplete: false,
     lines: [
-      expect.objectContaining({
+      matching.objectContaining({
         test: "(run) out of memory or killed",
         status: "failed",
         evidence: ["output.log"],
@@ -220,7 +222,7 @@ test("a run stopped at its deadline is reported as timed out", async () => {
   });
 
   expect(readRun(folder, info("r002-c1")).lines).toStrictEqual([
-    expect.objectContaining({ test: "(run)", status: "timedOut" }),
+    matching.objectContaining({ test: "(run)", status: "timedOut" }),
   ]);
 });
 
@@ -265,7 +267,7 @@ test("a Playwright run names each test by its file and describe blocks, with its
   });
 
   expect(readRun(folder, info("r001-c3")).lines).toStrictEqual([
-    expect.objectContaining({
+    matching.objectContaining({
       test: `test/${SYSTEM_FILE} > sign-in > sends a link`,
       project: "webkit",
       status: "timedOut",
@@ -298,7 +300,8 @@ test("each failing test's rate counts the runs it ran in, worst first", async ()
     ),
   );
   const lines = runs.flatMap(
-    (folder, index) => readRun(folder, info(`r00${index + 1}-c1`)).lines,
+    (folder, index) =>
+      readRun(folder, info(`r00${(index + 1).toString(10)}-c1`)).lines,
   );
 
   expect(
@@ -455,7 +458,7 @@ esac
       expect(result.status).toBe(1);
 
       const session = readFileSync(join(folder, "session"), "utf8").trim();
-      const summary = JSON.parse(
+      const summary: unknown = JSON.parse(
         readFileSync(join(session, "summary.json"), "utf8"),
       );
 
@@ -500,7 +503,7 @@ esac
 
         expect(refused).toMatchObject({
           status: 1,
-          stdout: expect.stringContaining(
+          stdout: matching.stringContaining(
             "Another stress session holds the Docker lock",
           ),
         });
@@ -522,7 +525,7 @@ esac
 
           await expect(second.finished).resolves.toMatchObject({
             status: 0,
-            stdout: expect.stringContaining("Complete"),
+            stdout: matching.stringContaining("Complete"),
           });
 
           const allCalls = calls();

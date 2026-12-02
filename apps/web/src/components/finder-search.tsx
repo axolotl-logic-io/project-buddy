@@ -63,7 +63,9 @@ function FinderSearch({
       focusOnSlash(fieldRef, event);
     }
     document.addEventListener("keydown", onKey);
-    return (): void => document.removeEventListener("keydown", onKey);
+    return (): void => {
+      document.removeEventListener("keydown", onKey);
+    };
   }, []);
   const type = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {

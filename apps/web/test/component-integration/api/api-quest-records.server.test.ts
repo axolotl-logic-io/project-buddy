@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { z } from "zod";
 import {
   POST as change,
   GET as read,
@@ -7,6 +8,7 @@ import { GET as list } from "@/app/api/v1/quests/[questId]/lists/route.ts";
 import { GET as listRites } from "@/app/api/v1/rites/route.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { readLists } from "@/lists/list-store.ts";
+import { matching } from "../../support/matchers.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
@@ -38,10 +40,7 @@ test("use_case_api_quest_records", async () => {
     body: { kind: "add", text: "Mix clay" },
   });
   const { listItems } = dataOf(added);
-  requireTestCondition(Array.isArray(listItems), "Missing added list item");
-  const [item] = listItems;
-  const { id } = item;
-
+  const { id } = z.tuple([z.object({ id: z.string() })]).parse(listItems)[0];
   expect(added.body).toMatchObject({
     data: { version: 1, listItems: [{ text: "Mix clay", taskNumber: 1 }] },
   });
@@ -71,7 +70,9 @@ test("use_case_api_quest_records", async () => {
     data: { listItems: [{ id, taskNumber: null }] },
   });
   expect((await callApi(listRites, { params: {} })).body).toMatchObject({
-    items: expect.arrayContaining([expect.objectContaining({ id: "capture" })]),
+    items: matching.arrayContaining([
+      matching.objectContaining({ id: "capture" }),
+    ]),
   });
 
   await signIn(other);

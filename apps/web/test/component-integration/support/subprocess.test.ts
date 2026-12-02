@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { matching } from "../../support/matchers.ts";
 import { subprocesses } from "../../support/subprocess-test-kit.mts";
 
 const COMMAND_FAILURE =
@@ -18,7 +19,7 @@ test("reports both output streams and the exit code of a failed command", async 
 
   await expect(command).rejects.toMatchObject({
     code: 23,
-    message: expect.stringMatching(COMMAND_FAILURE),
+    message: matching.stringMatching(COMMAND_FAILURE),
     stdout: "setup output\n",
     stderr: "setup error\n",
   });
@@ -36,13 +37,15 @@ test("kills a cancelled process and reports the signal and its last output", asy
 
   try {
     const ready = Promise.withResolvers<void>();
-    child.stdout.once("data", (): void => ready.resolve());
+    child.stdout.once("data", (): void => {
+      ready.resolve();
+    });
     await child.whileRunning(ready.promise, "the child to be ready");
     controller.abort();
 
     await expect(child.finished).rejects.toMatchObject({
       code: null,
-      message: expect.stringMatching(CANCELLED_FAILURE),
+      message: matching.stringMatching(CANCELLED_FAILURE),
       stdout: "ready\n",
       stderr: "waiting\n",
     });
@@ -64,14 +67,16 @@ test("gives a subprocess the full test budget and reports it on expiry", async (
     );
     try {
       const ready = Promise.withResolvers<void>();
-      child.stdout.once("data", (): void => ready.resolve());
+      child.stdout.once("data", (): void => {
+        ready.resolve();
+      });
       vi.advanceTimersByTime(task.timeout - 1);
       await child.whileRunning(ready.promise, "the child to be ready");
 
       vi.advanceTimersByTime(1);
 
       await expect(child.finished).rejects.toThrow(
-        `subprocess reached the "${task.name}" budget (${task.timeout} ms) deadline`,
+        `subprocess reached the "${task.name}" budget (${task.timeout.toString(10)} ms) deadline`,
       );
     } finally {
       await child.close();

@@ -47,8 +47,6 @@ const CONNECTION_FAILURE = z.object({
     "EPIPE",
   ]),
 });
-const CONNECTING_MESSAGE = /^Error connecting to database/u;
-const SERVER_ERROR_MESSAGE = /^Server error \(HTTP status/u;
 
 function readNeonDbError(error: unknown): NeonDbErrorFields | undefined {
   return NEON_DB_ERROR.safeParse(error).data;
@@ -59,8 +57,8 @@ function neonDbErrorCase(error: NeonDbErrorFields): DatabaseErrorCase {
   // before running the query.
   if (
     error.sourceError !== undefined ||
-    CONNECTING_MESSAGE.test(error.message) ||
-    SERVER_ERROR_MESSAGE.test(error.message)
+    error.message.startsWith("Error connecting to database") ||
+    error.message.startsWith("Server error (HTTP status")
   ) {
     return "database-unreachable";
   }

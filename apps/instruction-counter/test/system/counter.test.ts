@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { matching } from "../../../web/test/support/matchers.ts";
 import type { Analysis } from "../../src/report.ts";
 import { runCounter } from "./cli-test-kit.ts";
 
@@ -50,7 +51,7 @@ test("emits one JSON line with only the filename and derived totals", async (): 
         "--model",
         "openai/gpt-6-luna",
       ]),
-      input: expect.stringContaining("Prefer small functions."),
+      input: matching.stringContaining("Prefer small functions."),
     }),
   );
   expect(result.stdout).not.toContain("fake pi diagnostic");

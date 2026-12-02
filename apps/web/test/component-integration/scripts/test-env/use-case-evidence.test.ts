@@ -192,17 +192,29 @@ describe("with use_case_reply_order's test quarantined", () => {
     { titles: ["use_case_reply_order"], at: "test/example", passed: false },
   ];
 
+  const logs: { stdout: string[]; stderr: string[] } = {
+    stdout: [],
+    stderr: [],
+  };
   beforeEach(() => {
     vi.stubEnv("PB_USE_CASE_EVIDENCE_DIR", undefined);
-    vi.spyOn(process.stdout, "write").mockReturnValue(true);
-    vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    logs.stdout.length = 0;
+    logs.stderr.length = 0;
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+      logs.stdout.push(String(chunk));
+      return true;
+    });
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      logs.stderr.push(String(chunk));
+      return true;
+    });
   });
 
   test("a run that skips the quarantined tests doesn't need it to pass", () => {
     vi.stubEnv("PB_QUARANTINE", "skip");
 
     expect(checkUseCaseEvidence("repository", failing)).toBe(false);
-    expect(process.stdout.write).toHaveBeenCalledWith(
+    expect(logs.stdout).toContain(
       "use_case_reply_order: no passing test in test:repository, since its quarantined tests were skipped (PB_QUARANTINE=skip).\n",
     );
   });
@@ -227,7 +239,7 @@ describe("with use_case_reply_order's test quarantined", () => {
     vi.stubEnv("PB_QUARANTINE", "run");
 
     expect(checkUseCaseEvidence("repository", failing)).toBe(true);
-    expect(process.stderr.write).toHaveBeenCalledWith(
+    expect(logs.stderr).toContain(
       "Use-case check failed\nuse_case_reply_order: no passing test in test:repository\n",
     );
   });

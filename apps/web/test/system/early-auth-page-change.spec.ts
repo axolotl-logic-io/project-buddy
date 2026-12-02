@@ -66,10 +66,9 @@ test.describe("use_case_change_auth_page", () => {
     const openPanel = sitePanel.trigger(band);
     const panel = sitePanel.dialog(page);
 
-    await holdPageResponse(page, SIGNUP_REQUEST, async ({ requested }) => {
+    await holdPageResponse(page, SIGNUP_REQUEST, async ({ start: startNavigation }) => {
       await open(page, "/login", { state: "pending" });
-      await click(signUp, { noWaitAfter: true, state: "pending" });
-      await requested;
+      await startNavigation(() => click(signUp, { state: "pending" }));
       await revealHeader();
 
       await expect(page.getByText(LOGIN_COPY.intro)).toBeVisible();

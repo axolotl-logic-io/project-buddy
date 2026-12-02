@@ -312,7 +312,7 @@ describe("the site panel", () => {
   });
 
   for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
-    test(`its close button closes it and returns focus to its button at ${viewport.width} px`, {
+    test(`its close button closes it and returns focus to its button at ${viewport.width.toString(10)} px`, {
       tags: ["keyboard-focus"],
     }, async () => {
       await setViewport(viewport);
@@ -327,7 +327,7 @@ describe("the site panel", () => {
   }
 
   for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
-    test(`following its link to the current page closes it at ${viewport.width} px`, {
+    test(`following its link to the current page closes it at ${viewport.width.toString(10)} px`, {
       tags: ["navigation-context"],
     }, async () => {
       await setViewport(viewport);
@@ -349,7 +349,7 @@ describe("the site panel", () => {
         .toHaveAttribute("aria-expanded", "false");
     });
 
-    test(`navigation closes it at ${viewport.width} px`, {
+    test(`navigation closes it at ${viewport.width.toString(10)} px`, {
       tags: ["navigation-context"],
     }, async () => {
       await setViewport(viewport);
@@ -435,7 +435,7 @@ describe("the site panel", () => {
   });
 
   for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
-    test(`following its link to another page closes it at once at ${viewport.width} px`, {
+    test(`following its link to another page closes it at once at ${viewport.width.toString(10)} px`, {
       tags: ["navigation-context"],
     }, async () => {
       await setViewport(viewport);
@@ -456,7 +456,7 @@ describe("the site panel", () => {
         .toHaveAttribute("aria-expanded", "false");
     });
 
-    test(`a click beside it closes it at ${viewport.width} px`, {
+    test(`a click beside it closes it at ${viewport.width.toString(10)} px`, {
       tags: ["visual-pointer"],
     }, async () => {
       await setViewport(viewport);
@@ -543,7 +543,10 @@ describe("the site panel", () => {
 const LONG_NAME_REPEATS = 20;
 const LONG_NAME = "Long quest and performance name ".repeat(LONG_NAME_REPEATS);
 // Enough lines to scroll the page on any screen.
-const SCROLL_LINES = Array.from({ length: 200 }, (_, line) => `Line ${line}`);
+const SCROLL_LINES = Array.from(
+  { length: 200 },
+  (_, line) => `Line ${line.toString(10)}`,
+);
 const QUESTS: Breadcrumb = { label: QUESTS_COPY.heading, href: "/quests" };
 
 // The signed-in header with the trail band of items, as the @header slot
@@ -597,8 +600,7 @@ describe("the trail band", () => {
         "Quests' one heading is the band's",
       ).toHaveLength(1);
       await expect.element(trailNavigation()).not.toBeInTheDocument();
-
-      const before = boxOfNow(page.getByRole("banner")).toJSON();
+      const before = boxOfNow(page.getByRole("banner"));
       const main = page.getByRole("main").element();
       const origin = boxOfNow(main).y;
 

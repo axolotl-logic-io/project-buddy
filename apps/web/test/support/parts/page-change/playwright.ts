@@ -33,7 +33,7 @@ async function observePageChange(
         return document.querySelector("main")?.innerText ?? "";
       }
       function viewport(): string {
-        return `${innerWidth}x${innerHeight}/${visualViewport?.width}x${visualViewport?.height}`;
+        return `${innerWidth.toString(10)}x${innerHeight.toString(10)}/${visualViewport?.width.toString(10) ?? "unavailable"}x${visualViewport?.height.toString(10) ?? "unavailable"}`;
       }
       const initialViewport = viewport();
       let viewportChanged = false;
@@ -73,7 +73,7 @@ async function observePageChange(
           }
           feedbackFrame =
             busy &&
-            trail?.querySelector("[role=status]")?.textContent?.trim() ===
+            trail.querySelector("[role=status]")?.textContent.trim() ===
               loadingCopy;
         }
         const text = main();
@@ -171,7 +171,9 @@ async function observePageChange(
     viewportChanged: async (): Promise<boolean> =>
       await observer.evaluate((probe) => probe.viewportChanged()),
     close: async (): Promise<void> => {
-      await observer.evaluate((probe) => probe.close());
+      await observer.evaluate((probe) => {
+        probe.close();
+      });
       await observer.dispose();
     },
   };

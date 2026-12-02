@@ -21,7 +21,10 @@ import {
 } from "../../../auth/current-user-test-kit.ts";
 
 const actions = vi.hoisted(() => ({
-  setTimeZoneAction: vi.fn(),
+  setTimeZoneAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/(workspace)/settings/actions.ts").setTimeZoneAction
+    >(),
   signOutAction: vi.fn(),
   signOutEverywhereAction: vi.fn(),
 }));

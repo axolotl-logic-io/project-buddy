@@ -36,9 +36,12 @@ const PLACES = [
 // The site's --target-size, a touch target's height.
 const TARGET_PX = 44;
 
-beforeAll(() => installThemeFonts());
-
-beforeEach(() => applyTheme("parchment"));
+beforeAll(() => {
+  installThemeFonts();
+});
+beforeEach(() => {
+  applyTheme("parchment");
+});
 
 function ribbon(): ReturnType<typeof page.getByRole> {
   return page.getByRole(...named("navigation", SITE_PANEL_COPY.placesLabel));

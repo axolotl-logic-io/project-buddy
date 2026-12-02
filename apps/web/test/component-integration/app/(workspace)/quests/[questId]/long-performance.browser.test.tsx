@@ -149,7 +149,7 @@ afterEach(async () => {
 describe("use_case_breadcrumbs_in_long_performance", () => {
   for (const { viewport, bandBudget } of SCREENS) {
     for (const name of [FOX_QUEST.name, LONG_QUEST_NAME]) {
-      test(`${viewport.width} px wide, for ${name}`, {
+      test(`${viewport.width.toString(10)} px wide, for ${name}`, {
         tags: ["visual-pointer"],
       }, async () => {
         vi.mocked(getQuest).mockResolvedValue({ ...FOX_QUEST, name });
@@ -186,7 +186,7 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
         const bandBox = boxOfNow(band);
 
         expect(
-          bandBox.bottom - Math.max(0, bandBox?.top ?? 0),
+          bandBox.bottom - Math.max(0, bandBox.top),
           "the trail band stays within its budget",
         ).toBeLessThanOrEqual(bandBudget);
 

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 interface HeldResponse {
-  readonly requested: Promise<void>;
+  readonly start: (action: () => Promise<void>) => Promise<void>;
   readonly release: () => void;
 }
 
@@ -27,12 +27,23 @@ async function holdPageResponse(
     await route.fulfill({ response });
   });
 
+  let actionFinished: Promise<void> | undefined;
+  function start(action: () => Promise<void>): Promise<void> {
+    actionFinished = action();
+    return Promise.race([
+      requested.promise,
+      actionFinished.then(() => requested.promise),
+    ]);
+  }
+
   try {
-    await check({ requested: requested.promise, release: release.resolve });
+    await check({ start, release: release.resolve });
   } finally {
     release.resolve();
     await page.unrouteAll({ behavior: "wait" });
+    await Promise.allSettled([actionFinished]);
   }
+  await actionFinished;
 }
 
 export { holdPageResponse };

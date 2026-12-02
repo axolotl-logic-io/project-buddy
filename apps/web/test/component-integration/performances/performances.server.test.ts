@@ -20,6 +20,7 @@ import {
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest } from "@/quests/store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
+import { matching } from "../../support/matchers.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { callApi, dataOf } from "../api/api-test-kit.ts";
@@ -206,7 +207,7 @@ test("use_case_api_performance", async () => {
   const sent = await callApi(send, { params, body });
 
   expect(sent.body).toMatchObject({
-    data: { text: body.text, added: 1, reply: expect.any(String) },
+    data: { text: body.text, added: 1, reply: matching.any(String) },
   });
   await expect(
     readListItemsNow(user.id, questId, list.id),

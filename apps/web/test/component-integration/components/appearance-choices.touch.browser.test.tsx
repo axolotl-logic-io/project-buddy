@@ -25,7 +25,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await globalThis.cookieStore?.delete("theme");
+  if ("cookieStore" in globalThis) {
+    await globalThis.cookieStore.delete("theme");
+  }
 });
 
 test.each(THEME_MODES)(

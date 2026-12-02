@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { matching } from "../../../support/matchers.ts";
 import {
   ensureScratchDirectory,
   scratchDirectory,
@@ -115,12 +116,12 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
       expect(activeCalls).toStrictEqual(ONE_LAUNCH);
 
       await expect(launch("--audit")).rejects.toMatchObject({
-        stderr: expect.stringContaining(
+        stderr: matching.stringContaining(
           "A system test or audit is already running in this checkout",
         ),
       });
       await expect(launch()).rejects.toMatchObject({
-        stderr: expect.stringContaining(
+        stderr: matching.stringContaining(
           "A system test or audit is already running in this checkout",
         ),
       });
@@ -151,7 +152,7 @@ test("lets the next launch reset and build after a build failure", {
 
   await expect(launch()).rejects.toMatchObject({
     code: 17,
-    stderr: expect.stringContaining(
+    stderr: matching.stringContaining(
       `building the site failed (exit 17).\nRERUN: ${RERUN}`,
     ),
   });
@@ -172,7 +173,7 @@ test("starts no site after the reset fails", {
 
   await expect(launch()).rejects.toMatchObject({
     code: 23,
-    stderr: expect.stringContaining(
+    stderr: matching.stringContaining(
       `resetting the test database failed (exit 23).\nRERUN: ${RERUN}`,
     ),
   });

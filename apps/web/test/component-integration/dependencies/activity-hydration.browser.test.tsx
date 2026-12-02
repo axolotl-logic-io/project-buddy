@@ -40,14 +40,20 @@ test("Hiding the still-hydrating header leaves the main content visible", {
     await expect.element(header).toBeVisible();
     await expect.element(main).toBeVisible();
 
-    await act(async () =>
-      root.render(createElement(HeaderAndMain, { mode: "hidden", hold })),
+    await act(() =>
+      Promise.resolve().then(() => {
+        root.render(createElement(HeaderAndMain, { mode: "hidden", hold }));
+      }),
     );
 
     await expect.element(header).not.toBeVisible();
     await expect.element(main).toBeVisible();
   } finally {
-    await act(async () => root.unmount());
+    await act(() =>
+      Promise.resolve().then(() => {
+        root.unmount();
+      }),
+    );
     container.remove();
   }
 });

@@ -132,8 +132,7 @@ describe("use_case_date_lists: on the quest's overview", () => {
     const texts = section
       .getByRole("listitem")
       .elements()
-      .map((each) => each.textContent ?? "");
-
+      .map((each) => each.textContent);
     expect(texts).toHaveLength(2);
     expect(texts[0]).toContain("Advisor check-in");
     expect(texts[1]).toContain("Conference abstract due");

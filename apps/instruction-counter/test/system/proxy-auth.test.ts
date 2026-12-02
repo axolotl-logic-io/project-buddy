@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { matching } from "../../../web/test/support/matchers.ts";
 import { runCounter } from "./cli-test-kit.ts";
 
 const REPLY = JSON.stringify({
@@ -18,7 +19,7 @@ test("explicitly loads the installed proxy provider while disabling other extens
       args: expect.arrayContaining([
         "--no-extensions",
         "--extension",
-        expect.stringContaining(
+        matching.stringContaining(
           "/agent/npm/node_modules/pi-cliproxyapi/index.ts",
         ),
         "--no-tools",

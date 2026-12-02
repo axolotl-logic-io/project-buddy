@@ -14,8 +14,6 @@ const { "./theme-fonts.ts": FONTS_SOURCE = "" } = import.meta.glob<string>(
 // Each font's options, as in `Nunito({ variable: "--typeface-nunito", ... })`.
 const FONT_OPTIONS = /\(\{(?<options>[^}]*)\}\)/gu;
 const TYPEFACE_VARIABLE = /variable: "--(?<name>typeface-[\w-]+)"/gu;
-const NO_PRELOAD = /preload: false/u;
-const TYPEFACE = /^typeface-/u;
 // The next/font modules theme-fonts.ts imports from.
 const FONT_MODULE = /from "(?<module>next\/font\/[\w-]+)"/gu;
 // Each font's file, as in `src: "./fonts/nunito/nunito-latin-wght-normal.woff2"`.
@@ -48,7 +46,7 @@ function typefaceVariable(options: string): string {
 const FONTS = [...FONTS_SOURCE.matchAll(FONT_OPTIONS)].map(
   ({ groups: { options = "" } = {} }) => ({
     typeface: typefaceVariable(options),
-    preloads: !NO_PRELOAD.test(options),
+    preloads: !options.includes("preload: false"),
   }),
 );
 

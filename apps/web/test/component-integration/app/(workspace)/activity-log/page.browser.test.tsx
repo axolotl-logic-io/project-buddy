@@ -38,7 +38,9 @@ const TODAY = /^Today/u;
 const FRIDAY = /^Friday/u;
 const THURSDAY = /^Thursday/u;
 
-beforeEach(() => signInAs(SIGNED_IN_USER));
+beforeEach(() => {
+  signInAs(SIGNED_IN_USER);
+});
 
 async function renderLog(show?: string): Promise<void> {
   let searchParams: Record<string, string> = {};

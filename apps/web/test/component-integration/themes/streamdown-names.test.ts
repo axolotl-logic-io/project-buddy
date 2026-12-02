@@ -21,7 +21,6 @@ const SOURCES = import.meta.glob<string>(
 const CSS_COMMENT = /\/\*[\s\S]*?\*\//gu;
 // A // comment, but not the // of a URL such as https://.
 const LINE_COMMENT = /(?<=^|\s)\/\/.*$/gmu;
-const CSS_FILE = /\.css$/u;
 
 // Tailwind's utilities that take a colour from a --color-* theme name, such
 // as bg-<name> or border-t-<name>.
@@ -114,7 +113,7 @@ function withoutDescriptions(source: string): string {
 
 // The text of a file that can hold classes: without comments or description prose.
 function classText(path: string, source: string): string {
-  if (CSS_FILE.test(path)) {
+  if (path.endsWith(".css")) {
     return source.replace(CSS_COMMENT, "");
   }
   return withoutDescriptions(source).replace(LINE_COMMENT, "");

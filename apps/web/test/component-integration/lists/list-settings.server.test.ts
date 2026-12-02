@@ -7,6 +7,7 @@ import { type List, readLists } from "@/lists/list-store.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest } from "@/quests/store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { matching } from "../../support/matchers.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { formOf } from "../test-database/form-test-kit.ts";
@@ -177,7 +178,7 @@ test("use_case_list_types", async () => {
     }),
   ).resolves.toMatchObject({
     kind: "problem",
-    text: expect.stringContaining("one line"),
+    text: matching.stringContaining("one line"),
   });
   await expect(
     saveListAction({}, formOf(settings(tasks, "plain"))),

@@ -218,8 +218,9 @@ function QuickAddForm({
     [],
   );
   const changeText = useCallback(
-    (event: ChangeEvent<HTMLTextAreaElement>): void =>
-      setText(event.target.value),
+    (event: ChangeEvent<HTMLTextAreaElement>): void => {
+      setText(event.target.value);
+    },
     [],
   );
   // Leaving the Date step, by Back or by Add date, focuses the text, as
@@ -473,8 +474,12 @@ function QuickAdd({
       }
       setLoading(true);
       loadAction()
-        .then((offered) => show(offered, undefined))
-        .catch(() => show(undefined, QUICK_ADD_COPY.failed));
+        .then((offered) => {
+          show(offered, undefined);
+        })
+        .catch(() => {
+          show(undefined, QUICK_ADD_COPY.failed);
+        });
     },
     [loadAction, loading, pathname],
   );
@@ -482,7 +487,9 @@ function QuickAdd({
     event.preventDefault();
     returnFocusRef.current?.focus();
   }, []);
-  const closeDialog = useCallback((): void => setOpen(false), []);
+  const closeDialog = useCallback((): void => {
+    setOpen(false);
+  }, []);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>

@@ -31,6 +31,7 @@ import { saveRite } from "@/rites/rite-store.ts";
 import { addDays, localDate } from "@/streaks/streaks.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
+import { matching } from "../../support/matchers.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";

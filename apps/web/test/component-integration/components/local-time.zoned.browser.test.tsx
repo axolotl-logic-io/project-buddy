@@ -203,10 +203,7 @@ test("hydrating a time keeps about its reserved width, in the body face", {
   await expect.element(page.getByText(zoneTimes().minute)).toBeVisible();
 
   const time = page.getByRole("time").query();
-  requireTestCondition(
-    time !== null && time !== undefined,
-    "No time was rendered",
-  );
+  requireTestCondition(time !== null, "No time was rendered");
   const look = getComputedStyle(time);
 
   expect(look.fontFamily).toBe(getComputedStyle(document.body).fontFamily);

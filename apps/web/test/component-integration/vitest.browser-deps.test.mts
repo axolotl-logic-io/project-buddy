@@ -2,10 +2,12 @@
 // An .mts file, as vitest.config.mts is: tsc reads it after the .ts files, so
 // the browser matcher types vitest/node brings in don't replace the
 // toHaveTextContent(RegExp) that test/component-integration/browser-matchers.d.ts gives the specs.
+
 import { afterEach, expect, test } from "vitest";
 import type { ViteUserConfig } from "vitest/config";
 import { createViteServer } from "vitest/node";
 import { prebundledBrowserDeps } from "../../vitest.browser-deps.mts";
+import { matching } from "../support/matchers.ts";
 
 // The app's folder, where the browser projects' Vite servers run: two up
 // from this file, without its URL's trailing slash.
@@ -63,7 +65,7 @@ test("a bare import the resolved list holds passes", async () => {
 
   await expect(
     pluginContainer.resolveId(UNLISTED_PACKAGE, APP_FILE),
-  ).resolves.toMatchObject({ id: expect.stringContaining(UNLISTED_PACKAGE) });
+  ).resolves.toMatchObject({ id: matching.stringContaining(UNLISTED_PACKAGE) });
 });
 
 test("dependency discovery is off", async () => {

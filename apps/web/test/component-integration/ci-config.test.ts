@@ -1,6 +1,8 @@
 // Guard the CI workflow's isolation: it runs PR code with a test database on
 // the runner, so it holds no secret and can write nothing.
+
 import { describe, expect, test } from "vitest";
+import { matching } from "../support/matchers.ts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
 import { requireTestCondition } from "../support/test-condition.ts";
 import { REPOSITORY_TEST_BUDGET } from "../support/test-timeouts.mts";

@@ -7,6 +7,7 @@ import {
 import { expect, test, vi } from "vitest";
 import config from "../../playwright.config.ts";
 import { WEBKIT_CPU_RENDERING } from "../../scripts/test-env/webkit-cpu-rendering.mts";
+import { matching } from "../support/matchers.ts";
 
 function project(
   name: string,
@@ -38,7 +39,7 @@ test("each CI system run writes a per-test JSON report beside its diagnostics", 
 
     expect(ci.reporter).toContainEqual([
       "json",
-      { outputFile: expect.stringMatching(TIMING_REPORT) },
+      { outputFile: matching.stringMatching(TIMING_REPORT) },
     ]);
   } finally {
     vi.unstubAllEnvs();

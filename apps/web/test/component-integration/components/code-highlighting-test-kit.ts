@@ -13,7 +13,9 @@ function loadCodeHighlighting(
   const loaded = Promise.withResolvers<void>();
   const cached = CODE_HIGHLIGHTER.highlight(
     { code: "", language, themes: CODE_HIGHLIGHTER.getThemes() },
-    () => loaded.resolve(),
+    () => {
+      loaded.resolve();
+    },
   );
   if (cached !== null) {
     loaded.resolve();
