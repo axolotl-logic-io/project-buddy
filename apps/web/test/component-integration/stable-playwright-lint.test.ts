@@ -108,6 +108,9 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
       cpSync(join(ROOT, file), join(fixture, file), { recursive: true });
     }
     const boxMethod = "boundingBox";
+    const testBudget = "timeout: SYSTEM_TEST_TIMEOUT_MS";
+    const sharedBudget = `${testBudget}, expect: { ${testBudget} }`;
+    const budgetMessage = "both the system test and assertion timeouts";
     const actions: readonly (readonly [string, string?])[] = [
       ['import type { Page } from "@playwright/test";'],
       ["control.boundingBox();", "boxOf"],
@@ -159,12 +162,29 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
       ],
       "test/system/stable-reads.ts": actions,
       "playwright.config.ts": [
-        ['defineConfig({ workers: "50%" });', "CPUs available to the process"],
-        ["defineConfig({ workers: workerCount });"],
+        [
+          `defineConfig({ workers: "50%", ${sharedBudget} });`,
+          "CPUs available to the process",
+        ],
+        [`defineConfig({ workers: workerCount, ${sharedBudget} });`],
+        [`defineConfig({ ${testBudget} });`, budgetMessage],
+        [
+          `defineConfig({ ${testBudget}, expect: { timeout: 5000 } });`,
+          budgetMessage,
+        ],
+        [
+          `defineConfig({ timeout: 30000, expect: { ${testBudget} } });`,
+          budgetMessage,
+        ],
       ],
       "test/system/deadlines.spec.ts": [
         ["await expect(status).toBeVisible();"],
+        ["await expect(page).toHaveURL(HOME_PATH);"],
         ["expect(settings).toEqual({ timeout: 1000 });"],
+        [
+          "await expect(page).toHaveURL(HOME_PATH, { timeout: 5000 });",
+          "shared system test deadline",
+        ],
         [
           "await expect(status).toBeVisible({ timeout: 5000 });",
           "shared system test deadline",

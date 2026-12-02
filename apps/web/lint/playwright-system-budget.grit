@@ -1,0 +1,14 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern systemTimeout() {
+  JsPropertyObjectMember(name=`timeout`, value=`SYSTEM_TEST_TIMEOUT_MS`)
+}
+
+JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[$options])) as $site where {
+  $options <: not JsObjectExpression(members=and {
+    some systemTimeout(),
+    some JsPropertyObjectMember(name=`expect`, value=JsObjectExpression(members=some systemTimeout()))
+  }),
+  register_diagnostic(span=$site, message="Set both the system test and assertion timeouts to SYSTEM_TEST_TIMEOUT_MS.")
+}

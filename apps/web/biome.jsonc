@@ -43,6 +43,10 @@
       "includes": ["**/apps/web/playwright.config.ts"]
     },
     {
+      "path": "./lint/playwright-system-budget.grit",
+      "includes": ["**/apps/web/playwright.config.ts"]
+    },
+    {
       "path": "./lint/system-test-deadline.grit",
       "includes": [
         "**/apps/web/test/{acceptance,system}/**",
