@@ -10,39 +10,29 @@ env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
-  container-stress:
-    name: Playwright container (${{ matrix.label }})
+  controlled-reproduction:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: before
-            sha: 6f42294de101b013513d1733aab1578caf64f46c
-          - label: after
-            sha: cfff74b6ece335400b7fccc2365b103e0f8942e8
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: ${{ matrix.sha }}
+          ref: 402222756d829237708d9cfbf252b8c2c0b4f4b2
           fetch-depth: 0
           persist-credentials: false
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
       - run: npm ci --no-audit --no-fund
-      - name: Run 32 sign-in spec repetitions in four concurrent copies
-        env:
-          STRESS_LABEL: ${{ matrix.label }}
+      - name: Exercise the outgoing form with the refresh canceled
         run: |
           umask 000
           mise run //apps/web:stress -- --lane system --file test/system/sign-in.spec.ts \
-            --browser webkit --cpus 4 --concurrency 4 --repeat 8 \
-            --label "$STRESS_LABEL" --out "$RUNNER_TEMP/sign-in-stress"
+            --browser webkit --cpus 4 --concurrency 4 --repeat 1 \
+            --test-name 'the sign-in form waits for the complete page' \
+            --label controlled-baseline --out "$RUNNER_TEMP/sign-in-stress"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
         with:
-          name: sign-in-stress-${{ matrix.label }}
+          name: controlled-baseline
           path: ${{ runner.temp }}/sign-in-stress/
           retention-days: 30
