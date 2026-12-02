@@ -80,7 +80,7 @@
   }
 
   .fight-roster-row {
-    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 border-line/45 border-t py-2.5;
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 border-line/45 border-t py-2.5 text-foreground;
   }
 
   .fight-roster-row .fight-monster {
@@ -91,8 +91,14 @@
     @apply mt-0.5 mb-1.5;
   }
 
-  .fight-roster-row[data-locked="true"] .fight-monster {
+  .fight-roster-row[data-locked="true"] {
     @apply text-muted;
+    background: color-mix(in oklab, var(--muted) 6%, var(--surface));
+  }
+
+  .fight-roster-row :is(.fight-line, .fight-stat),
+  .fight-roster-row[data-locked="true"] .fight-monster {
+    color: inherit;
   }
 
   .fight-stats {
