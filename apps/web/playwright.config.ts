@@ -153,7 +153,6 @@ export default defineConfig({
   expect: { timeout: SYSTEM_TEST_TIMEOUT_MS },
   use: {
     baseURL: playwrightSiteOrigin(),
-    ignoreHTTPSErrors: true,
     extraHTTPHeaders: testRequestHeaders(runId),
     // Every run keeps a failing test's trace, in its run's results.
     trace: "retain-on-failure",
@@ -177,6 +176,7 @@ export default defineConfig({
       ...webkitFilter(),
       use: {
         ...devices["Desktop Safari"],
+        ignoreHTTPSErrors: true,
         launchOptions: { env: cpuRenderingEnvironment() },
       },
     },

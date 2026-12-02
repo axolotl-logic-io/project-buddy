@@ -97,11 +97,12 @@ Chromium owns that listener and Puppeteer uses its DevTools protocol.
 Each Playwright run generates a fresh self-signed localhost certificate
 and private key with OpenSSL. The public certificate stays beside the
 test results in the run's ignored `playwright-runs` directory. The
-server removes the private key file after reading it. The Playwright
-configs allow the test browsers to use the certificate. Node workers
-trust it through `NODE_EXTRA_CA_CERTS`. Next.js trusts the same certificate
-when it fetches its own redirects. The Lighthouse browser accepts the
-certificate's public key for that audit run.
+server removes the private key file after reading it. Chromium system tests
+and Lighthouse audits use the run's public-key pin so Chromium can accept
+the certificate during the TLS handshake. WebKit uses Playwright's project
+setting to accept the certificate. Node workers trust it through
+`NODE_EXTRA_CA_CERTS`. Next.js trusts the same certificate when it fetches
+its own redirects.
 
 ## Product test categories
 
