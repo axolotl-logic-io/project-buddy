@@ -320,12 +320,6 @@ export default defineConfig(
     name: "project-buddy/pending-plugin-fixes",
     // Enable each rule when its plugin follow-up clears the measured baseline.
     rules: {
-      "@eslint-react/no-context-provider": "off",
-      "@eslint-react/no-missing-context-display-name": "off",
-      "@eslint-react/no-unnecessary-use-prefix": "off",
-      "@eslint-react/no-use-context": "off",
-      "@eslint-react/use-state": "off",
-
       "@typescript-eslint/await-thenable": "off",
       "@typescript-eslint/consistent-generic-constructors": "off",
       "@typescript-eslint/no-confusing-void-expression": "off",
