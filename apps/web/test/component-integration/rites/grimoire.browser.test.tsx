@@ -22,9 +22,12 @@ import { named } from "../../support/stable/named.ts";
 import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
-vi.mock("next/navigation", () => import("../components/router-test-kit.ts"));
 vi.mock(
-  "@/auth/current-user.ts",
+  import("next/navigation"),
+  () => import("../components/router-test-kit.ts"),
+);
+vi.mock(
+  import("@/auth/current-user.ts"),
   () => import("../auth/current-user-test-kit.ts"),
 );
 

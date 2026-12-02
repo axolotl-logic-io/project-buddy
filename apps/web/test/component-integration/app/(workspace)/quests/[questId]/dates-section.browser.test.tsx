@@ -42,12 +42,14 @@ import { inWorkspace } from "../../../workspace-test-kit.tsx";
 import { FOX_QUEST } from "../../page-fixtures.ts";
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../../../auth/current-user-test-kit.ts"),
 );
-vi.mock("@/quests/store.ts", () => ({ getQuest: vi.fn() }));
+vi.mock(import("@/quests/store.ts"), () => ({
+  getQuest: vi.fn<typeof import("@/quests/store.ts").getQuest>(),
+}));
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../../components/router-test-kit.ts"),
 );
 

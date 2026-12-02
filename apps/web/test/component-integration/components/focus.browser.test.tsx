@@ -19,7 +19,7 @@ import { named } from "../../support/stable/named.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import { focusLook, showsGlow } from "./focus-look-test-kit.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 // How far, in pixels, a link card's overlay may be from the card's size.
 const OVERLAY_TOLERANCE = 1;

@@ -15,7 +15,7 @@ import {
 } from "../../support/parts/quest-panel/browser.ts";
 import { QuestPage } from "./quest-side-panel-hydration-test-kit.tsx";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST_PANEL_LABELS = {
   label: "Quest panel",
