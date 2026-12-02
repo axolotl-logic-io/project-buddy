@@ -1,3 +1,4 @@
+import { ReadonlyURLSearchParams } from "next/dist/client/components/readonly-url-search-params.js";
 // The pinned page header and its site panel in Chromium and WebKit.
 
 import type { JSX } from "react";
@@ -62,11 +63,11 @@ import { usePathname, useSearchParams } from "./router-test-kit.ts";
 
 // SignedInHeader reads the session and reports experience gains.
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../experience/experience-store-test-kit.ts"),
 );
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../auth/current-user-test-kit.ts"),
 );
 
@@ -357,7 +358,9 @@ describe("the site panel", () => {
       const screen = await render(signedInFrame());
       await openPanel();
 
-      useSearchParams.mockReturnValue(new URLSearchParams("filter=forgotten"));
+      useSearchParams.mockReturnValue(
+        new ReadonlyURLSearchParams("filter=forgotten"),
+      );
       await screen.rerender(signedInFrame());
 
       await expect
@@ -837,4 +840,4 @@ describe("the trail band", () => {
   });
 });
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));

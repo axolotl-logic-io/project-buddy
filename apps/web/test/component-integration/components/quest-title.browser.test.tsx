@@ -11,12 +11,12 @@ import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 
 // The header reads the experience total for feedback after saves.
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../experience/experience-store-test-kit.ts"),
 );
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../auth/current-user-test-kit.ts"),
 );
 

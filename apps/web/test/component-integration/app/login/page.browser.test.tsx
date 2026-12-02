@@ -5,8 +5,11 @@ import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { named } from "../../../support/stable/named.ts";
 
-vi.mock("@/app/(stream)/(site)/login/actions.ts", () => ({
-  requestSignInLinkAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/login/actions.ts"), () => ({
+  requestSignInLinkAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/login/actions.ts").requestSignInLinkAction
+    >(),
 }));
 
 test("new users can reach sign-up from the login page", {

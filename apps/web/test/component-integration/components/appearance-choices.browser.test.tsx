@@ -307,18 +307,18 @@ describe("use_case_choose_theme", () => {
     expect(appliedColors()).toBe(DEFAULT_THEME_CHOICE.mode);
 
     await Promise.all(
-      THEME_MODES.map((mode) =>
-        expect
+      THEME_MODES.map(async (mode) => {
+        await expect
           .element(choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]))
-          .toBeInTheDocument(),
-      ),
+          .toBeInTheDocument();
+      }),
     );
     await Promise.all(
-      ["Light", "Dark", "System"].map((name) =>
-        expect
+      ["Light", "Dark", "System"].map(async (name) => {
+        await expect
           .element(page.getByRole(...named("radio", name)))
-          .not.toBeInTheDocument(),
-      ),
+          .not.toBeInTheDocument();
+      }),
     );
   });
 

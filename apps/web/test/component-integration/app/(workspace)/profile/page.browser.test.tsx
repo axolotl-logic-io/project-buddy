@@ -9,6 +9,7 @@ import {
   experienceOf,
   nextTitleOf,
 } from "@/experience/experience.ts";
+import { USER_ID } from "@/ids.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -23,14 +24,25 @@ import { readSignedInDays } from "../../../visits/signed-in-days-store-test-kit.
 const actions = vi.hoisted(() => ({
   setNameAction: vi.fn<typeof setNameAction>(),
 }));
-vi.mock("@/app/(stream)/(site)/(workspace)/profile/actions.ts", () => actions);
-vi.mock("@/auth/current-user.ts", () => ({
-  requireUser: vi.fn(() =>
-    Promise.resolve({ id: "user", name: "Mabel", role: "user" }),
+vi.mock(
+  import("@/app/(stream)/(site)/(workspace)/profile/actions.ts"),
+  () => actions,
+);
+vi.mock(import("@/auth/current-user.ts"), () => ({
+  requireUser: vi.fn<typeof import("@/auth/current-user.ts").requireUser>(() =>
+    Promise.resolve({
+      id: USER_ID.parse("00000000-0000-4000-8000-000000000002"),
+      name: "Mabel",
+      role: "user",
+      email: "mabel@example.test",
+      sessionEpoch: 0,
+      accountState: "signed_up",
+      timeZone: "UTC",
+    }),
   ),
 }));
 vi.mock(
-  "@/health/health-store.ts",
+  import("@/health/health-store.ts"),
   () => import("../../../health/health-store-test-kit.ts"),
 );
 
@@ -214,7 +226,7 @@ test("Profile says what an untried event's first point is worth", {
 });
 
 vi.mock(
-  "@/visits/signed-in-days-store.ts",
+  import("@/visits/signed-in-days-store.ts"),
   () => import("../../../visits/signed-in-days-store-test-kit.ts"),
 );
 
