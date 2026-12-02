@@ -21,15 +21,15 @@ export const HEALTH_COPY = {
   // The Today card's lines, by their accessible name.
   todayLabel: "Health today",
   // The start of each line, before the tasks it names in bold.
-  damage: (amount: number): string => {
+  damage: (amount: number, monsters: readonly string[]): string => {
     if (amount === 0) {
       return "No damage from missed tasks";
     }
-    return `Took ${amount} damage from missed tasks: `;
+    return `${monsters.join(", ")} hit you for `;
   },
   healing: (amount: number): string => {
     if (amount === 0) {
-      return "No healing yet. Check off a task to heal.";
+      return "No healing yet. Check off a one-off task to heal.";
     }
     return `Healed ${amount} health from tasks: `;
   },

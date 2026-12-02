@@ -52,6 +52,7 @@ const listItems = pgTable(
     // that holds that date, by its cadence.
     checkedOffOn: date("checked_off_on", { mode: "string" }),
     recurring: boolean("recurring").notNull().default(false),
+    recurringSince: timestamp("recurring_since", { withTimezone: true }),
     // How often a recurring task repeats. A one-off task keeps the cadence
     // it last had, which it takes again if it is made recurring.
     cadence: text("cadence", { enum: ["daily", "weekly", "monthly"] })
