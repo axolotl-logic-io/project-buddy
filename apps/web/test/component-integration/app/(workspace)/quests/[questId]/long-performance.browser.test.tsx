@@ -200,9 +200,9 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
           page.getByRole(...named("textbox", PERFORMANCE_COPY.message)),
         ];
         await Promise.all(
-          targets.map((target) =>
-            expect.element(target).toBeInViewport({ ratio: 1 }),
-          ),
+          targets.map(async (target) => {
+            await expect.element(target).toBeInViewport({ ratio: 1 });
+          }),
         );
 
         expect(
