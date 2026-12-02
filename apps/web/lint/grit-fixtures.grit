@@ -61,7 +61,12 @@ pattern biomeSegment() {
 // Match argument arrays and executable expressions at their declarations as
 // well as inline in the subprocess invocation.
 or {
-  r"^['\x22\x60](?:--only=plugin|(?:[^'\x22\x60]*/)?[.]bin/biome)['\x22\x60]$",
+  or {
+    JsStringLiteralExpression(),
+    JsTemplateExpression()
+  } as $literal where {
+    $literal <: r"^['\x22\x60](?:--only=plugin|(?:[^'\x22\x60]*/)?[.]bin/biome)['\x22\x60]$"
+  },
   JsArrayExpression(elements=[..., onlyFlag(), pluginCategory(), ...]),
   JsCallExpression(callee=pathBuilder(), arguments=JsCallArguments(args=[
     ..., binSegment(), biomeSegment()

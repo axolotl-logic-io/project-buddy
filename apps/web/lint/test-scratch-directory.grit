@@ -11,7 +11,10 @@ or {
   JsCallExpression(callee=fixtureMethod()),
   JsStaticMemberExpression(member=fixtureMethod()),
   JsComputedMemberExpression(member=fixtureMethod()),
-  JsObjectBindingPatternProperty(member=fixtureMethod()),
+  JsObjectBindingPatternProperty(member=or {
+    fixtureMethod(),
+    JsComputedMemberName(expression=fixtureMethod())
+  }),
   JsObjectBindingPatternShorthandProperty() as $binding where {
     $binding <: fixtureMethod()
   }

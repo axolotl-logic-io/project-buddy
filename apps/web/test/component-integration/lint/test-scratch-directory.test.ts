@@ -10,6 +10,10 @@ lintFixtures({
       ["fs.promises[ `mkdtemp` ](prefix);", MESSAGE],
       ["fs[ `mkdirSync` ](path);", MESSAGE],
       [
+        "const { [ `mkdtemp` ]: temp } = fs.promises; await temp(prefix);",
+        MESSAGE,
+      ],
+      [
         "await fs.promises.cp(source, 'test/component-integration/generated', { recursive: true });",
         MESSAGE,
       ],
