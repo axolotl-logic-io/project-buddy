@@ -19,7 +19,7 @@ import {
   choose,
   closePanel,
   openPanel,
-} from "./site-panel-test-kit.ts";
+} from "../../support/parts/site-panel/browser.ts";
 
 const COOKIE_STORE = "cookieStore";
 

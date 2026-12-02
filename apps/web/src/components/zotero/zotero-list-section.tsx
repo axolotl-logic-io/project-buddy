@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type JSX, useId } from "react";
 import { Icon } from "@/components/ui/icon.tsx";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
+import { splitReferences } from "@/zotero/reference-view.ts";
 import { entryHolds } from "@/zotero/works-cited.ts";
 import type { ZoteroList } from "@/zotero/zotero-list-store.ts";
 import { WorksCitedText } from "./zotero-references.tsx";
@@ -29,12 +30,10 @@ function ZoteroListSection({
 }): JSX.Element {
   const headingId = useId();
   const { list } = zotero;
-  const references = [
-    ...zotero.references.filter(({ buried }) => !buried),
-    ...zotero.references.filter(({ buried }) => buried),
-  ];
+  const { open, buried } = splitReferences(zotero.references);
+  const references = [...open, ...buried];
   let inView = references.slice(0, SECTION_REFERENCES);
-  let rest = references.length - inView.length;
+  let rest = Math.max(0, open.length - SECTION_REFERENCES);
   if (search.trim() !== "") {
     inView = references.filter((reference) =>
       entryHolds(reference.entry, search),
@@ -50,7 +49,7 @@ function ZoteroListSection({
             <span className="wrap-anywhere">{list.name}</span>
             <span className="list-section-size">
               <span aria-hidden={true} className="list-section-dot" />{" "}
-              {COPY.count(references.length)}
+              {COPY.count(open.length)}
             </span>
           </Link>
         </h3>

@@ -11,6 +11,7 @@ import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
+import { LIFE_STARTING_LISTS, QUEST_STARTING_LISTS } from "@/lists/list.ts";
 import { seedLists } from "@/lists/list-store.ts";
 import type { QuestSharing } from "@/quests/membership.ts";
 import type { QuestName } from "@/quests/quest-name.ts";
@@ -167,7 +168,7 @@ async function insertQuest(
         })),
       );
       if (quest !== undefined) {
-        await seedLists(tx, quest.id);
+        await seedLists(tx, quest.id, QUEST_STARTING_LISTS);
       }
       return quest;
     }),
@@ -221,7 +222,7 @@ async function ensureLife(owner: UserId): Promise<void> {
         .returning({ id: quests.id });
       const id = parseQuestId(life?.id ?? "");
       if (id !== undefined) {
-        await seedLists(tx, id);
+        await seedLists(tx, id, LIFE_STARTING_LISTS);
       }
       return id !== undefined;
     }),

@@ -35,7 +35,7 @@ run = "mise run '//apps/...:build'"
 
 [tasks.lint]
 description = "Check automation, dependencies, repository scripts, workspace manifests, and every app"
-depends = ["lint:workflows", "lint:shell", "lint:dependencies"]
+depends = ["lint:workflows", "lint:shell"]
 run = [
   "npm query --workspace @project-buddy/react-doctor-tool --expect-result-count=0 ':scope > :not([name=\"react-doctor\"][version=\"0.9.23\"][license=\"SEE LICENSE IN LICENSE\"])'",
   "biome check --error-on-warnings scripts lint package.json apps/*/package.json tools/react-doctor/package.json",
@@ -57,25 +57,28 @@ git ls-files --cached --others --exclude-standard --deduplicate -z -- \
   xargs -0 shellcheck --external-sources --source-path=SCRIPTDIR --
 '''
 
-[tasks."lint:dependencies"]
+[tasks."audit:dependencies"]
 description = "Audit the complete npm workspace lockfile"
-run = "npm audit --audit-level=info --include=dev --include=optional --include=peer"
+run = "npm audit --package-lock-only --audit-level=info --include=dev --include=optional --include=peer"
 
 [tasks.format]
 description = "Format every app's files with Biome"
 run = "mise run '//apps/...:format'"
 
 [tasks.test]
-description = "Every test: the release script tests and every app's tests"
-run = [
-  "bash .github/scripts/vercel-promote.test.sh",
-  "bash .github/scripts/deployment-workflows.test.sh",
-  "mise run '//apps/...:test'",
-]
+description = "Every test: the workflow script tests and every app's tests"
+run = """
+perl scripts/test-run.pl test bash -ec '
+  bash .github/scripts/vercel-promote.test.sh
+  bash .github/scripts/deployment-workflows.test.sh
+  bash .github/scripts/ci-resilience.test.sh
+  mise run "//apps/...:test"
+'
+"""
 
 [tasks."test:e2e"]
 description = "Every app's browser and end-to-end tests"
-run = "mise run '//apps/...:test:e2e'"
+run = "perl scripts/test-run.pl test:e2e mise run '//apps/...:test:e2e'"
 
 [tasks.sign-in-link]
 description = "Print a sign-in link to the development site for EMAIL, or the developer account, making the account if it's missing"
@@ -106,6 +109,12 @@ arg "[environment]" help="production, preview or development"
 arg "[sql]" help="One SQL statement, quoted"
 '''
 run = 'node scripts/ops/query.ts "$usage_environment" "$usage_sql"'
+
+# Compares the workflow jobs with the checks branch protection requires on
+# integration and main. Needs `gh auth login`; see scripts/ops/required-checks.ts.
+[tasks."ops:required-checks"]
+description = "List the CI and preview jobs that integration's or main's branch protection doesn't require, and print the commands that fix it; changes nothing"
+run = 'node scripts/ops/required-checks.ts'
 
 # Releases integration to production: checks, release PR, merge, and the
 # Release workflow. Needs `gh auth login`; see scripts/ops/deploy.ts.

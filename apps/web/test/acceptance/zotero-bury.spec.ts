@@ -1,9 +1,7 @@
-// Issue #1314's scenarios, one test each, through the built site and the
-// run's fake Zotero (test/support/zotero/fake-zotero.ts): burying a Zotero
-// Collection list's references under Buried with their actions menus, and
-// unburying them back to their places. In each, a quest owner has a Zotero
-// Collection list of the references "Austen", "Brontë", "Carroll" and
-// "Dickens", in that order.
+// Acceptance scenarios from issues #1314 and #1327 through the built
+// site and the run's fake Zotero: burying and unburying references,
+// preserving their places, and updating the list's count.
+
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
@@ -16,6 +14,8 @@ import {
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { named } from "../support/stable/named.ts";
+import { click, revisit } from "../support/stable/playwright.ts";
 import { addZoteroItem } from "../support/zotero/fake-zotero-kit.ts";
 import {
   bookBib,
@@ -32,6 +32,9 @@ const BRONTE = /^Brontë/u;
 const CARROLL = /^Carroll/u;
 const DEFOE = /^Defoe/u;
 const DICKENS = /^Dickens/u;
+const SOURCES = "Sources";
+const SOURCE_COUNT = 12;
+const BURIED_COUNT = 3;
 
 const FOUR_BOOKS = [
   { bib: bookBib("Austen, Jane", "Emma") },
@@ -50,12 +53,12 @@ function listPath({ questId, listId }: ZoteroQuest): string {
 
 // The list's entries, in the order it shows them.
 function entriesOn(page: Page): Locator {
-  return page.getByRole("list", { name: "Reading" }).getByRole("listitem");
+  return page.getByRole(...named("list", "Reading")).getByRole("listitem");
 }
 
 // The Buried section's entries, in the order it shows them.
 function buriedOn(page: Page): Locator {
-  return page.getByRole("list", { name: COPY.buried }).getByRole("listitem");
+  return page.getByRole(...named("list", COPY.buried)).getByRole("listitem");
 }
 
 async function idBy(
@@ -89,10 +92,38 @@ async function choose(
   const button = page
     .getByRole("listitem")
     .filter({ hasText: author })
-    .getByRole("button", { name: ACTIONS });
+    .getByRole(...named("button", ACTIONS));
   await expect(button).toBeEnabled();
-  await button.click();
-  await page.getByRole("menuitem", { name: action }).click();
+  await click(button);
+  await click(page.getByRole(...named("menuitem", action)));
+}
+
+async function sources(owner: User, buriedCount = 0): Promise<ZoteroQuest> {
+  const items = Array.from({ length: SOURCE_COUNT }, (_, index) => ({
+    bib: bookBib("Austen, Jane", `Volume ${index + 1}`),
+  }));
+  const quest = await zoteroQuest(owner, { collection: SOURCES, items });
+  const { references } = await zoteroListOf(owner, quest);
+  await Promise.all(
+    references.slice(0, buriedCount).map(async ({ id: referenceId }) => {
+      expect(
+        await buryZoteroReference(owner.id, { ...quest, referenceId }, true),
+      ).toBe("saved");
+    }),
+  );
+  return quest;
+}
+
+async function chooseVolume(
+  page: Page,
+  list: string,
+  volume: number,
+  action: string,
+): Promise<void> {
+  const entry = `Austen, Jane. Volume ${volume}. Example Press, 2020.`;
+  const references = page.getByRole(...named("list", list));
+  await click(references.getByRole(...named("button", COPY.actions(entry))));
+  await click(page.getByRole(...named("menuitem", action)));
 }
 
 test.describe("use_case_bury_zotero_reference", () => {
@@ -124,7 +155,7 @@ test.describe("use_case_bury_zotero_reference", () => {
       DICKENS,
     ]);
     await expect(
-      page.getByRole("list", { name: COPY.buried }),
+      page.getByRole(...named("list", COPY.buried)),
     ).not.toBeAttached();
   });
 
@@ -177,12 +208,84 @@ test.describe("use_case_bury_zotero_reference", () => {
       bib: bookBib("Defoe, Daniel", "Robinson Crusoe"),
     });
     await logIn(page, account, listPath(quest));
-    const sync = page.getByRole("button", { name: COPY.sync });
+    const sync = page.getByRole(...named("button", COPY.sync));
     await expect(sync).toBeEnabled();
 
-    await sync.click();
+    await click(sync);
 
     await expect(entriesOn(page)).toHaveText([AUSTEN, BRONTE, CARROLL, DEFOE]);
     await expect(buriedOn(page)).toHaveText([DICKENS]);
+  });
+
+  test("burying three references lowers the List page count to nine", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await sources(account);
+    await logIn(page, account, listPath(quest));
+    await expect(
+      page.getByText("12 references", { exact: true }),
+    ).toBeVisible();
+
+    await [1, 2, BURIED_COUNT].reduce(async (prior, volume) => {
+      await prior;
+      await chooseVolume(page, SOURCES, volume, COPY.bury);
+    }, Promise.resolve());
+
+    await expect(page.getByText("9 references", { exact: true })).toBeVisible();
+    await expect(page.getByRole(...named("heading", "Buried 3"))).toBeVisible();
+  });
+
+  test("Overview counts nine references and links to four more", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await sources(account, BURIED_COUNT);
+    await logIn(page, account, `/quests/${quest.questId}`);
+
+    await expect(
+      page.getByRole(...named("heading", "Sources 9 references")),
+    ).toBeVisible();
+    await expect(
+      page.getByRole(...named("link", "4 more in Sources")),
+    ).toBeVisible();
+  });
+
+  test("unburying one reference raises the List page count to ten", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await sources(account, BURIED_COUNT);
+    await logIn(page, account, listPath(quest));
+
+    await chooseVolume(page, COPY.buried, 1, COPY.unbury);
+
+    await expect(
+      page.getByText("10 references", { exact: true }),
+    ).toBeVisible();
+  });
+
+  test("a quest member sees the saved count after opening and reloading the List page", {
+    tag: "@product-outcome",
+  }, async ({ account, otherAccount, page }) => {
+    const quest = await sources(account, BURIED_COUNT);
+    await addMember(account, quest.questId, otherAccount);
+    await logIn(page, otherAccount, listPath(quest));
+
+    const count = page.getByText("9 references", { exact: true });
+    await expect(count).toBeVisible();
+    await revisit(page, "reload");
+    await expect(count).toBeVisible();
+  });
+
+  test("burying the last reference leaves a count of zero", {
+    tag: "@product-outcome",
+  }, async ({ account, page }) => {
+    const quest = await sources(account, SOURCE_COUNT - 1);
+    await logIn(page, account, listPath(quest));
+
+    await chooseVolume(page, SOURCES, SOURCE_COUNT, COPY.bury);
+
+    await expect(page.getByText("0 references", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole(...named("heading", "Buried 12")),
+    ).toBeVisible();
   });
 });

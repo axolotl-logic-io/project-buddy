@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
+import { named } from "../../../support/stable/named.ts";
 
 vi.mock("@/app/(stream)/(site)/login/actions.ts", () => ({
   requestSignInLinkAction: vi.fn(),
@@ -16,6 +17,6 @@ test("new users can reach sign-up from the login page", {
     .element(page.getByText(LOGIN_COPY.signUpPrompt, { exact: false }))
     .toBeVisible();
   await expect
-    .element(page.getByRole("link", { name: LOGIN_COPY.signUpLink }))
+    .element(page.getByRole(...named("link", LOGIN_COPY.signUpLink)))
     .toHaveAttribute("href", "/signup");
 });

@@ -6,6 +6,7 @@ import {
 } from "@/auth/session-token.ts";
 import { readSessionSecret } from "@/env.ts";
 import { HOME_PATH } from "@/routes.ts";
+import { type OpenOptions, open } from "../stable/playwright.ts";
 
 type Cookie = Parameters<BrowserContext["addCookies"]>[0][number];
 
@@ -47,8 +48,9 @@ export async function logIn(
   page: Page,
   account: SessionUser,
   path = HOME_PATH,
+  options: OpenOptions = {},
 ): Promise<void> {
   await addSession(page, account);
-  await page.goto(path);
+  await open(page, path, options);
   await expect(page).toHaveURL(path);
 }

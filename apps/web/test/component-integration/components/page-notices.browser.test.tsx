@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-
 import { TextField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
-
-import { tabForward } from "../../support/keyboard-test-kit.ts";
-import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
+  boxOf,
+  boxOfNow,
   MINIMUM_TARGET_PX,
   NARROWEST_VIEWPORT,
   setViewport,
-} from "../viewports-test-kit.ts";
+  tabForward,
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
+
+import { applyTheme } from "../themes/theme-test-kit.ts";
 
 const WARNING = "This quest is completed. ";
 const RESTORE = "Restore this quest";
@@ -38,15 +40,15 @@ for (const mode of ["light", "dark"]) {
       );
       expect(page.getByRole("status").elements()).toHaveLength(0);
       expect(page.getByRole("alert").elements()).toHaveLength(0);
-      const link = page.getByRole("link", { name: "Restore this quest" });
+      const link = page.getByRole(...named("link", "Restore this quest"));
       await tabForward();
       await expect.element(link).toHaveFocus();
       const look = getComputedStyle(link.element());
       expect(look.outlineStyle).not.toBe("none");
-      expect(
-        link.element().getBoundingClientRect().height,
-      ).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
-      expect(link.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+      expect((await boxOf(link)).height).toBeGreaterThanOrEqual(
+        MINIMUM_TARGET_PX,
+      );
+      expect(boxOfNow(link).right).toBeLessThanOrEqual(
         NARROWEST_VIEWPORT.width,
       );
     });
@@ -75,14 +77,16 @@ for (const mode of ["light", "dark"]) {
         </>,
       );
       const errors = page.getByRole("alert");
-      await expect.element(errors.first()).toHaveTextContent(FAILED);
+      await expect
+        .poll(() => errors.elements().map((error) => error.textContent))
+        .toEqual([FAILED, REQUIRED]);
+      const notice = errors.filter({ hasText: FAILED });
+      const fieldError = errors.filter({ hasText: REQUIRED });
       expect(
-        Number.parseFloat(
-          getComputedStyle(errors.first().element()).borderTopWidth,
-        ),
+        Number.parseFloat(getComputedStyle(notice.element()).borderTopWidth),
       ).toBeGreaterThan(0);
       expect(
-        Number.parseFloat(getComputedStyle(errors.last().element()).paddingTop),
+        Number.parseFloat(getComputedStyle(fieldError.element()).paddingTop),
       ).toBe(0);
     });
   });

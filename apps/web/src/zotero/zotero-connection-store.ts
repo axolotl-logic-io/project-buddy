@@ -2,6 +2,7 @@
 // Postgres. Each belongs to its user alone (src/accounts/owner-scope.ts).
 // The API key stays in this module and src/zotero/: what pages read is a
 // ZoteroConnection, which holds no key.
+
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import {
   zoteroAuthorizationOwnedBy,
@@ -9,6 +10,7 @@ import {
   zoteroListOwnedBy,
 } from "@/accounts/owner-scope.ts";
 import { getDb, inTransaction } from "@/db/client.ts";
+import { databaseInstant } from "@/db/database-clock.ts";
 import { expireReads } from "@/db/read-cache.ts";
 import {
   zoteroAuthorizations,
@@ -92,6 +94,7 @@ function saveZoteroAuthorization(
 function takeZoteroAuthorization(
   owner: UserId,
   token: string,
+  now?: Date,
 ): Promise<{ readonly secret: string; readonly returnTo: string } | undefined> {
   return withAppErrors("takeZoteroAuthorization", async () => {
     const [row] = await getDb()
@@ -105,7 +108,7 @@ function takeZoteroAuthorization(
       .returning({
         secret: zoteroAuthorizations.secret,
         returnTo: zoteroAuthorizations.returnTo,
-        fresh: sql<boolean>`${zoteroAuthorizations.createdAt} > now() - ${AUTHORIZATION_LIFETIME}`,
+        fresh: sql<boolean>`${zoteroAuthorizations.createdAt} > ${databaseInstant(now)} - ${AUTHORIZATION_LIFETIME}`,
       });
     if (row === undefined || !row.fresh) {
       return;
@@ -139,7 +142,7 @@ async function saveZoteroConnection(
         .values({ ...connection, userId: owner })
         .onConflictDoUpdate({
           target: zoteroConnections.userId,
-          set: { ...connection, connectedAt: sql`now()` },
+          set: { ...connection, connectedAt: databaseInstant() },
         });
       if (earlier === undefined || earlier.apiKey === apiKey) {
         return;

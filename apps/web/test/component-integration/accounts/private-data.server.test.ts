@@ -29,7 +29,7 @@ import {
 } from "@/accounts/owner-scope.ts";
 import type { User } from "@/accounts/users-store.ts";
 import QuestsPage from "@/app/(stream)/(site)/(workspace)/quests/(list)/page.tsx";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
+import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { getDb } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
@@ -69,7 +69,7 @@ import { removeFromQuest } from "@/quests/membership-store.ts";
 import { getQuest, listQuests, type Quest } from "@/quests/store.ts";
 import { markTaskPeriodAction } from "@/streaks/streak-actions.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
-import { addDays, localDate } from "@/streaks/streaks.ts";
+import { localDate } from "@/streaks/streaks.ts";
 import {
   incrementTallyAction,
   setTallyDayAction,
@@ -86,6 +86,7 @@ import {
   addInvitee,
   addMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { expectQuestNotFound } from "../quests/missing-quest-test-kit.tsx";
@@ -113,7 +114,7 @@ function pageArgs<Params>(params: Params): PageArgs<Params> {
 
 // The signed-in user's page of the quest, as HTML.
 async function questPageHtml(questId: string): Promise<string> {
-  return renderToStaticMarkup(await QuestPage(pageArgs({ questId })));
+  return renderToStaticMarkup(await QuestContent(pageArgs({ questId })));
 }
 
 // The signed-in user's Quests page, as HTML.
@@ -269,12 +270,14 @@ async function sharedQuest(): Promise<{
     source: "1",
   });
   // A day's total, written directly, so the lists stay as they are.
-  await getDb().insert(tallyDays).values({
-    questId: quest.id,
-    listItemId: first.id,
-    localDate: "2026-11-24",
-    total: "3",
-  });
+  await getDb()
+    .insert(tallyDays)
+    .values({
+      questId: quest.id,
+      listItemId: first.id,
+      localDate: localDate(await testDatabaseTime(-1), "UTC"),
+      total: "3",
+    });
   return {
     users: {
       owner,
@@ -562,7 +565,7 @@ describe("use_case_quest_member_access", () => {
       expect(
         await markTaskPeriodAction({
           questId: quest.id,
-          localDate: addDays(localDate(new Date(), "UTC"), -1),
+          localDate: localDate(await testDatabaseTime(-1), "UTC"),
           number: 1,
           done: true,
         }),
@@ -582,7 +585,7 @@ describe("use_case_quest_member_access", () => {
         await setTallyDayAction({
           questId: quest.id,
           id: first.id,
-          date: "2026-11-24",
+          date: localDate(await testDatabaseTime(-1), "UTC"),
           total: "1",
         }),
       ).toEqual(tallyMissing);

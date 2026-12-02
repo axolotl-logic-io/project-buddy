@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
+import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { listPerformances } from "@/performances/performance-store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { expectQuestNotFound } from "../../../../quests/missing-quest-test-kit.tsx";
@@ -16,7 +16,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 // The quest's page, as the signed-in user sees it.
 async function pageHtml(questId: string): Promise<string> {
   return renderToStaticMarkup(
-    await QuestPage({
+    await QuestContent({
       params: Promise.resolve({ questId }),
       searchParams: Promise.resolve({}),
     }),

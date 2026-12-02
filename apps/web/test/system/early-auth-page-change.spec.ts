@@ -2,10 +2,13 @@ import { expect, type Page } from "@playwright/test";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
-import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { SITE_COPY } from "@/ui/copy/site.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
+import { streamBoundary } from "../support/parts/streamed-page/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
+import { named } from "../support/stable/named.ts";
+import { click, open, press } from "../support/stable/playwright.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
-import { waitForHydrated } from "./page-helpers.ts";
 
 const SIGNUP_REQUEST = /\/signup(?:\?|$)/u;
 const STREAM_REVEAL = /\$RC\("(?<boundaryId>B:[a-z0-9]+)","S:[a-z0-9]+"\)/gu;
@@ -43,7 +46,7 @@ async function deferSignInHeader(page: Page): Promise<() => Promise<void>> {
     boundary.resolve(boundaryId);
   });
   return async (): Promise<void> => {
-    const template = page.locator(`[id="${await boundary.promise}"]`);
+    const template = streamBoundary(page, await boundary.promise);
     await expect(template).toBeAttached();
     await page.evaluate((event) => {
       document.dispatchEvent(new Event(event));
@@ -57,19 +60,18 @@ test.describe("use_case_change_auth_page", () => {
     tag: "@feedback-recovery",
   }, async ({ page }) => {
     const revealHeader = await deferSignInHeader(page);
-    const signUp = page.getByRole("link", { name: LOGIN_COPY.signUpLink });
-    const band = page.getByRole("region", { name: SITE_COPY.breadcrumbs });
+    const signUp = page.getByRole(...named("link", LOGIN_COPY.signUpLink));
+    const band = page.getByRole(...named("region", SITE_COPY.breadcrumbs));
     const status = band.getByRole("status");
-    const openPanel = band.getByRole("button", { name: SITE_PANEL_COPY.title });
-    const panel = page.getByRole("dialog", { name: SITE_PANEL_COPY.title });
+    const openPanel = sitePanel.trigger(band);
+    const panel = sitePanel.dialog(page);
 
     await holdPageResponse(
       page,
       SIGNUP_REQUEST,
       async ({ requested, release }) => {
-        await page.goto("/login");
-        await waitForHydrated(signUp);
-        await signUp.click({ noWaitAfter: true });
+        await open(page, "/login", { state: "pending" });
+        await click(signUp, { noWaitAfter: true, state: "pending" });
         await requested;
         await revealHeader();
 
@@ -77,15 +79,13 @@ test.describe("use_case_change_auth_page", () => {
         await expect(band).toHaveAttribute("aria-busy", "true");
         await expect(status).toHaveText(SITE_COPY.loading);
         await expect(openPanel).toBeEnabled();
-        await openPanel.press("Enter");
-        const closePanel = panel.getByRole("button", {
-          name: SITE_PANEL_COPY.close,
-        });
+        await press(openPanel, "Enter");
+        const closePanel = sitePanel.closeButton(page);
         await expect(closePanel).toBeFocused();
         await expect(
-          panel.getByRole("link", { name: CREDITS_COPY.panelLink }),
+          panel.getByRole(...named("link", CREDITS_COPY.panelLink)),
         ).toBeVisible();
-        await closePanel.press("Enter");
+        await press(closePanel, "Enter");
         await expect(panel).toBeHidden();
         await expect(openPanel).toBeFocused();
 

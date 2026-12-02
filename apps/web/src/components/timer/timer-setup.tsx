@@ -9,6 +9,7 @@ import {
   useId,
   useState,
 } from "react";
+import { systemNowMs } from "@/clock.ts";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { useShowPage } from "@/components/pending-page-context.ts";
 import { useRememberedDurations } from "@/components/timer/remembered-durations.ts";
@@ -20,8 +21,8 @@ import { TimerFrame } from "@/components/ui/page-frame.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import {
   GLOBAL_START_MS,
+  menuMinutes,
   parseTimerDurations,
-  TIMER_MINUTES,
   TIMER_PATH,
   type TimerDurations,
   type TimerSchedule,
@@ -29,17 +30,14 @@ import {
 } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
-// The time a new schedule starts at, in milliseconds since the epoch.
-function currentTimeMs(): number {
-  return Date.now();
+// The lengths, as a duration selector's options.
+function minuteOptions(lengths: readonly number[]): JSX.Element[] {
+  return lengths.map((minutes) => (
+    <option key={minutes} value={minutes}>
+      {TIMER_COPY.minutes(minutes)}
+    </option>
+  ));
 }
-
-// The preset lengths, as a duration selector's options.
-const MINUTE_OPTIONS = TIMER_MINUTES.map((minutes) => (
-  <option key={minutes} value={minutes}>
-    {TIMER_COPY.minutes(minutes)}
-  </option>
-));
 
 // A timer link's trail, from the Timer's own: the Timer, then the
 // schedule, with its tools. Who else follows it shows once the server's
@@ -64,7 +62,7 @@ function timerTrail(
 // from the schedule, while its page loads. A quest runs the same schedule
 // in place.
 function TimerSetup({
-  clock = currentTimeMs,
+  clock = systemNowMs,
 }: {
   readonly clock?: () => number;
 }): JSX.Element {
@@ -92,7 +90,7 @@ function TimerSetup({
 }
 
 function TimerSettings({
-  clock = currentTimeMs,
+  clock = systemNowMs,
   onStart,
   onJoinGlobal,
   running = false,
@@ -146,14 +144,14 @@ function TimerSettings({
         onChange={changeWork}
         value={durations.workMinutes}
       >
-        {MINUTE_OPTIONS}
+        {minuteOptions(menuMinutes("work", remembered.workMinutes))}
       </SelectField>
       <SelectField
         label={TIMER_COPY.breakLabel}
         onChange={changeBreak}
         value={durations.breakMinutes}
       >
-        {MINUTE_OPTIONS}
+        {minuteOptions(menuMinutes("break", remembered.breakMinutes))}
       </SelectField>
     </div>
   );

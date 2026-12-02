@@ -8,8 +8,9 @@ import { SESSION_COOKIE_NAME } from "@/auth/session-token.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { LINK_PAGE_COPY, LOGIN_COPY } from "@/ui/copy/login.ts";
 import { emailsTo } from "../support/email/outbox-files.ts";
+import { named } from "../support/stable/named.ts";
+import { click, fill, open } from "../support/stable/playwright.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
-import { fillWhenReady } from "./page-helpers.ts";
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_DAY = 86_400;
@@ -26,20 +27,20 @@ function formStatus(page: Page): ReturnType<Page["getByRole"]> {
 // Asks for a sign-in link to address on the sign-in page, and checks the
 // page says to check her email, as it does whether or not one is sent.
 async function askForSignInLink(page: Page, address: string): Promise<void> {
-  await page.goto("/login");
-  await fillWhenReady(
-    page.getByRole("textbox", { name: LOGIN_COPY.emailLabel }),
+  await open(page, "/login");
+  await fill(
+    page.getByRole(...named("textbox", LOGIN_COPY.emailLabel)),
     address,
   );
-  await page.getByRole("button", { name: LOGIN_COPY.send }).click();
+  await click(page.getByRole(...named("button", LOGIN_COPY.send)));
   await expect(formStatus(page)).toHaveText(LOGIN_COPY.checkEmail);
 }
 
 // Opens the link, and continues on the page it opens, which signs the
 // page's browser in and shows the home page.
 async function continueSignIn(page: Page, link: string): Promise<void> {
-  await page.goto(link);
-  await page.getByRole("button", { name: LINK_PAGE_COPY.continue }).click();
+  await open(page, link);
+  await click(page.getByRole(...named("button", LINK_PAGE_COPY.continue)));
   await expect(page).toHaveURL(HOME_PATH);
 }
 

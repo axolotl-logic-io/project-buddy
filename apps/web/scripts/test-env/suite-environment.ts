@@ -51,6 +51,18 @@ function playwrightRunId(): string {
   return id;
 }
 
+function isBrowserStressRun(): boolean {
+  const { PB_PLAYWRIGHT_ALL_WEBKIT_TESTS } = process.env;
+  return PB_PLAYWRIGHT_ALL_WEBKIT_TESTS === "1";
+}
+
+// Playwright receives the address from the listening server after loading
+// its config. Only the workers, which reload it, need the address.
+function playwrightSiteOrigin(): string | undefined {
+  const { BUDDY_SYSTEM_TEST_ORIGIN } = process.env;
+  return BUDDY_SYSTEM_TEST_ORIGIN;
+}
+
 // Throws unless this process has one suite's settings, so no test runs
 // against the development database or sends real email.
 function checkSuiteEnvironment(): void {
@@ -70,6 +82,8 @@ export type { Suite };
 export {
   applySuiteEnvironment,
   checkSuiteEnvironment,
+  isBrowserStressRun,
   playwrightRunId,
+  playwrightSiteOrigin,
   suiteEnvironment,
 };

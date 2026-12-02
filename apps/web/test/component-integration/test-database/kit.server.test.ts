@@ -12,6 +12,7 @@ import {
 import { readSessionSecret } from "@/env.ts";
 import { listQuests } from "@/quests/store.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import {
   deleteTestUsers,
@@ -151,11 +152,11 @@ describe("a server test's after() tasks", () => {
 });
 
 describe("a server test's quests", () => {
-  test("can have fixed dates so newest-first order does not depend on the clock", async () => {
+  test("sort by creation time even when inserted in the opposite order", async () => {
     const owner = await testUser();
     const data = testData(owner);
-    const newerDate = new Date("2026-10-03T09:00:00Z");
-    const olderDate = new Date("2026-10-01T09:00:00Z");
+    const newerDate = await testDatabaseTime(-1);
+    const olderDate = await testDatabaseTime(-2);
     // Insert the newer quest first: insertion order cannot prove chronology.
     const newer = await data.quest("Newer quest", newerDate);
     const older = await data.quest("Older quest", olderDate);

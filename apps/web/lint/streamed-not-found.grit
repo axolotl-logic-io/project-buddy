@@ -1,0 +1,25 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern not_found_specifier() {
+  or {
+    `notFound`,
+    `notFound as $alias`
+  }
+}
+
+or {
+  `import { $specifiers } from "next/navigation"` where {
+    $specifiers <: contains not_found_specifier()
+  },
+  `export { $specifiers } from "next/navigation"` where {
+    $specifiers <: r"(?s)(?:^|.*,)\s*notFound(?:\s+as\s+[^,]+)?\s*(?:,.*|$)"
+  },
+  `import * as $navigation from "next/navigation"`,
+  `export * from "next/navigation"`,
+  `export * as $navigation from "next/navigation"`,
+  `import("next/navigation")`
+} as $import where {
+  not $import <: within JsModule(directives=[..., `"use server";`, ...]),
+  register_diagnostic(span=$import, message="Render not-found content in a streamed page. Decide HTTP 404 before streaming starts.")
+}

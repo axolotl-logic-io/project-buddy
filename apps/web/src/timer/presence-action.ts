@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/auth/current-user.ts";
+import { systemNow } from "@/clock.ts";
 import { AppError } from "@/errors/app-error.ts";
 import type { TimerPresence } from "@/timer/presence.ts";
 import { reportTimerPresence } from "@/timer/presence-store.ts";
@@ -19,7 +20,7 @@ export async function reportTimerPresenceAction(
     return { kind: "unavailable" };
   }
   try {
-    const others = await reportTimerPresence(user.id, schedule, new Date());
+    const others = await reportTimerPresence(user.id, schedule, systemNow());
     if (others === undefined) {
       return { kind: "unavailable" };
     }

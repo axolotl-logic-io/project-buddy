@@ -13,6 +13,7 @@ import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { named } from "../../support/stable/named.ts";
 
 const POST = "Post the parcel";
 const BANK = "Call the bank about the standing order";
@@ -39,14 +40,14 @@ describe("use_case_home_tasks", () => {
     await render(<HomeTasks quests={[ERRANDS]} />);
 
     await expect
-      .element(page.getByRole("link", { name: "Errands" }))
+      .element(page.getByRole(...named("link", "Errands")))
       .toHaveAttribute("href", `/quests/${ERRANDS.quest.id}`);
     await expect.element(page.getByText(HOME_COPY.openCount(2))).toBeVisible();
     await expect
-      .element(page.getByRole("checkbox", { name: POST }))
+      .element(page.getByRole(...named("checkbox", POST)))
       .not.toBeChecked();
     await expect
-      .element(page.getByRole("checkbox", { name: BANK }))
+      .element(page.getByRole(...named("checkbox", BANK)))
       .not.toBeChecked();
   });
 
@@ -58,14 +59,17 @@ describe("use_case_home_tasks", () => {
     const screen = await render(<HomeTasks quests={[ERRANDS]} />);
 
     // From the keyboard, since WebKit doesn't focus a clicked checkbox.
-    page.getByRole("checkbox", { name: POST }).element().focus();
+    page
+      .getByRole(...named("checkbox", POST))
+      .element()
+      .focus();
     await userEvent.keyboard(" ");
 
     await expect
-      .element(page.getByRole("checkbox", { name: POST }))
+      .element(page.getByRole(...named("checkbox", POST)))
       .not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("checkbox", { name: BANK }))
+      .element(page.getByRole(...named("checkbox", BANK)))
       .toHaveFocus();
     await expect.element(page.getByText(LISTS_COPY.checkedOff)).toBeVisible();
     expect(await checkOff.called).toEqual([
@@ -83,10 +87,10 @@ describe("use_case_home_tasks", () => {
     );
     await expect.element(page.getByText(LISTS_COPY.checkedOff)).toBeVisible();
     await expect
-      .element(page.getByRole("checkbox", { name: POST }))
+      .element(page.getByRole(...named("checkbox", POST)))
       .not.toBeInTheDocument();
 
-    await page.getByRole("button", { name: LISTS_COPY.undo }).click();
+    await page.getByRole(...named("button", LISTS_COPY.undo)).click();
 
     expect(await undo.called).toEqual([
       {
@@ -95,14 +99,14 @@ describe("use_case_home_tasks", () => {
         change: { kind: "check", id: POST_ID, checkedOff: false },
       },
     ]);
-    const restoredTask = page.getByRole("checkbox", { name: POST });
+    const restoredTask = page.getByRole(...named("checkbox", POST));
     await expect.element(restoredTask).not.toBeChecked();
     await expect.element(page.getByText(LISTS_COPY.unchecked)).toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: LISTS_COPY.undo }))
+      .element(page.getByRole(...named("button", LISTS_COPY.undo)))
       .not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("heading", { name: HOME_COPY.tasksHeading }))
+      .element(page.getByRole(...named("heading", HOME_COPY.tasksHeading)))
       .toHaveFocus();
 
     // Deliver the saved Home data while the Undo transition still holds.
@@ -115,7 +119,7 @@ describe("use_case_home_tasks", () => {
     await expect.element(page.getByText(LISTS_COPY.unchecked)).toBeVisible();
     await expect.element(restoredTask).not.toBeChecked();
     await expect
-      .element(page.getByRole("heading", { name: HOME_COPY.tasksHeading }))
+      .element(page.getByRole(...named("heading", HOME_COPY.tasksHeading)))
       .toHaveFocus();
   });
 
@@ -125,10 +129,13 @@ describe("use_case_home_tasks", () => {
     const checkOff = holdAction(vi.mocked(changeListItemAction));
     await render(<HomeTasks quests={[ERRANDS]} />);
 
-    page.getByRole("checkbox", { name: POST }).element().focus();
+    page
+      .getByRole(...named("checkbox", POST))
+      .element()
+      .focus();
     await userEvent.keyboard(" ");
     await expect
-      .element(page.getByRole("checkbox", { name: POST }))
+      .element(page.getByRole(...named("checkbox", POST)))
       .not.toBeInTheDocument();
 
     checkOff.answer({ kind: "problem", text: LISTS_COPY.saveFailed });
@@ -138,17 +145,23 @@ describe("use_case_home_tasks", () => {
       .element(page.getByText(LISTS_COPY.checkedOff))
       .not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("checkbox", { name: POST }))
+      .element(page.getByRole(...named("checkbox", POST)))
       .not.toBeChecked();
     // Back where it was: first, above the bank.
+    const tasks = page.getByRole(...named("region", HOME_COPY.tasksHeading));
     await expect
-      .element(page.getByRole("checkbox").first())
-      .toHaveAccessibleName(POST);
+      .poll(() =>
+        tasks
+          .getByRole("listitem")
+          .elements()
+          .map((item) => item.textContent),
+      )
+      .toEqual([POST, BANK]);
     await expect
-      .element(page.getByRole("checkbox", { name: BANK }))
+      .element(page.getByRole(...named("checkbox", BANK)))
       .toHaveFocus();
     await expect
-      .element(page.getByRole("button", { name: LISTS_COPY.undo }))
+      .element(page.getByRole(...named("button", LISTS_COPY.undo)))
       .not.toBeInTheDocument();
   });
 

@@ -2,14 +2,17 @@ import { expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Icon } from "@/components/ui/icon.tsx";
-import { tabForward } from "../../../support/keyboard-test-kit.ts";
+import { decorativeIcon } from "../../../support/parts/icon/browser.ts";
+import { boxOf, tabForward } from "../../../support/stable/browser.ts";
+import { named } from "../../../support/stable/named.ts";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
 
 const ORDINARY_ICON_SIZE_PX = 16;
 const NEXT_CONTROL = "Next";
 
+const ICON_LABEL = "Tasks";
 const SYMBOLS = [
-  { name: "checklist", label: "Tasks" },
+  { name: "checklist", label: ICON_LABEL },
   { name: "pencil", label: "Edit" },
 ] as const;
 
@@ -29,17 +32,24 @@ test.each(["light", "dark"] as const)(
         <button type="button">{NEXT_CONTROL}</button>
       </div>,
     );
-    page.getByRole("button", { name: "Tasks", exact: true }).element().focus();
+    page
+      .getByRole(...named("button", ICON_LABEL))
+      .element()
+      .focus();
     await SYMBOLS.reduce(async (previous, { label }) => {
       await previous;
-      const button = page.getByRole("button", { name: label, exact: true });
+      const button = page.getByRole(...named("button", label));
       await expect.element(button).toBeVisible();
       await expect.element(button).toHaveAccessibleName(label);
       await expect.element(button).toHaveFocus();
-      const svg = button.element().querySelector("svg");
+      const svg = decorativeIcon(button.element());
       expect(svg).not.toBeNull();
-      expect(svg?.getBoundingClientRect().width).toBe(ORDINARY_ICON_SIZE_PX);
-      expect(svg?.getBoundingClientRect().height).toBe(ORDINARY_ICON_SIZE_PX);
+      if (svg === null) {
+        throw new Error("The icon has no SVG");
+      }
+      const { width, height } = await boxOf(svg);
+      expect(width).toBe(ORDINARY_ICON_SIZE_PX);
+      expect(height).toBe(ORDINARY_ICON_SIZE_PX);
       expect(svg?.getAttribute("aria-hidden")).toBe("true");
       expect(svg?.getAttribute("focusable")).toBe("false");
       expect(svg && getComputedStyle(svg).stroke).toBe(
@@ -48,7 +58,7 @@ test.each(["light", "dark"] as const)(
       await tabForward();
     }, Promise.resolve());
     await expect
-      .element(page.getByRole("button", { name: NEXT_CONTROL }))
+      .element(page.getByRole(...named("button", NEXT_CONTROL)))
       .toHaveFocus();
   },
 );

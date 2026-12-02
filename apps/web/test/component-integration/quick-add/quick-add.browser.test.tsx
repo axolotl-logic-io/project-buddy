@@ -14,19 +14,21 @@ import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
-import { tabForward } from "../../support/keyboard-test-kit.ts";
-import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
+import { quickAdd } from "../../support/parts/quick-add/browser.ts";
 import {
   openPanel,
   panelButton,
   sitePanel,
-} from "../components/site-panel-test-kit.ts";
-import { applyTheme } from "../themes/theme-test-kit.ts";
+} from "../../support/parts/site-panel/browser.ts";
 import {
   LAPTOP_VIEWPORT,
   PHONE_VIEWPORT,
   setViewport,
-} from "../viewports-test-kit.ts";
+  tabForward,
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
+import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
+import { applyTheme } from "../themes/theme-test-kit.ts";
 
 const TODAY = "2026-11-30";
 
@@ -84,22 +86,18 @@ function quickAddHeader({
   loadAction = async (): Promise<readonly QuickAddQuest[]> => OFFERED,
   saveAction = async (): Promise<QuickAddResult> => ({ kind: "saved" }),
 }: Partial<QuickAddInputs>): JSX.Element {
-  const quickAdd = <QuickAdd loadAction={loadAction} saveAction={saveAction} />;
+  const add = <QuickAdd loadAction={loadAction} saveAction={saveAction} />;
   return (
-    <PageHeader
-      panel={<SitePanel links={<AccountLinks quickAdd={quickAdd} />} />}
-    />
+    <PageHeader panel={<SitePanel links={<AccountLinks quickAdd={add} />} />} />
   );
 }
 
 async function openQuickAdd(
   inputs: Partial<QuickAddInputs> = {},
+  options: { readonly loading?: boolean } = {},
 ): Promise<void> {
   await render(quickAddHeader(inputs));
-  await panelButton().click();
-  await page
-    .getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true })
-    .click();
+  await quickAdd.open(options);
 }
 
 beforeEach(() => {
@@ -115,18 +113,14 @@ describe("use_case_quick_add", () => {
     const reply = Promise.withResolvers<QuickAddResult>();
     await openQuickAdd({ saveAction: () => reply.promise });
 
-    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
+    const dialog = quickAdd.dialog();
     await expect.element(dialog).toBeVisible();
     await expect.element(sitePanel()).not.toBeInTheDocument();
-    const quest = dialog.getByRole("combobox", {
-      name: QUICK_ADD_COPY.questLabel,
-    });
+    const quest = quickAdd.quest();
     await expect.element(quest).toHaveValue(FOX_QUEST.id);
 
-    const text = dialog.getByRole("textbox", {
-      name: QUICK_ADD_COPY.textLabel,
-    });
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    const text = quickAdd.text();
+    await quickAdd.submitButton().click();
     await expect
       .element(text)
       .toHaveAccessibleDescription(
@@ -134,14 +128,12 @@ describe("use_case_quick_add", () => {
       );
     await expect.element(text).toHaveFocus();
 
-    const list = dialog.getByRole("combobox", {
-      name: QUICK_ADD_COPY.listLabel,
-    });
+    const list = quickAdd.list();
     await list.selectOptions("Sketches");
     await text.fill("Glaze the blue bowl");
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await quickAdd.submitButton().click();
     await expect
-      .element(dialog.getByRole("button", { name: QUICK_ADD_COPY.saving }))
+      .element(dialog.getByRole(...named("button", QUICK_ADD_COPY.saving)))
       .toBeDisabled();
     await expect.element(text).toHaveFocus();
     await expect
@@ -152,9 +144,7 @@ describe("use_case_quick_add", () => {
     await expect.element(text).toHaveValue("");
 
     reply.resolve({ kind: "saved" });
-    await expect
-      .element(dialog.getByRole("button", { name: QUICK_ADD_COPY.save }))
-      .toBeEnabled();
+    await expect.element(quickAdd.submitButton()).toBeEnabled();
     await expect
       .element(dialog.getByRole("status"))
       .toHaveTextContent(
@@ -183,46 +173,42 @@ describe("use_case_quick_add", () => {
         return Promise.resolve({ kind: "saved" });
       },
     });
-    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-    const text = dialog.getByRole("textbox", {
-      name: QUICK_ADD_COPY.textLabel,
-    });
-    await dialog
-      .getByRole("combobox", { name: QUICK_ADD_COPY.listLabel })
-      .selectOptions("Deadlines");
+    const dialog = quickAdd.dialog();
+    const text = quickAdd.text();
+    await quickAdd.list().selectOptions("Deadlines");
     await text.fill("Grant deadline");
     // The status region stays mounted through the Date step, so it
     // announces the save when Add date returns to the text.
     const region = dialog.getByRole("status").element();
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await quickAdd.submitButton().click();
 
     // The Date step, in the same dialog, starts on the quest's today.
-    const step = dialog.getByRole("group", { name: DATES_COPY.quickAdd.step });
+    const step = dialog.getByRole(...named("group", DATES_COPY.quickAdd.step));
     await expect.element(step).toBeVisible();
     await expect.element(text).not.toBeInTheDocument();
     await expect.element(dialog.getByText("Grant deadline")).toBeVisible();
     await expect
-      .element(step.getByRole("button", { name: dayWords(TODAY, TODAY).name }))
+      .element(step.getByRole(...named("button", dayWords(TODAY, TODAY).name)))
       .toHaveFocus();
     expect(sent).toEqual([]);
 
     // Back keeps the text, which takes focus.
     await dialog
-      .getByRole("button", { name: DATES_COPY.quickAdd.back })
+      .getByRole(...named("button", DATES_COPY.quickAdd.back))
       .click();
     await expect.element(text).toHaveValue("Grant deadline");
     await expect.element(text).toHaveFocus();
 
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
-    const next = step.getByRole("button", {
-      name: DATES_COPY.dialog.nextMonth,
-    });
+    await quickAdd.submitButton().click();
+    const next = step.getByRole(
+      ...named("button", DATES_COPY.dialog.nextMonth),
+    );
     await next.click();
     await next.click();
     await step
-      .getByRole("button", { name: dayWords("2027-01-15", TODAY).name })
+      .getByRole(...named("button", dayWords("2027-01-15", TODAY).name))
       .click();
-    await dialog.getByRole("button", { name: DATES_COPY.dialog.add }).click();
+    await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
 
     await expect
       .element(dialog.getByRole("status"))
@@ -246,25 +232,20 @@ describe("use_case_quick_add", () => {
     tags: ["product-outcome"],
   }, async () => {
     const offer = Promise.withResolvers<QuickAddQuest[]>();
-    await openQuickAdd({ loadAction: () => offer.promise });
+    await openQuickAdd({ loadAction: () => offer.promise }, { loading: true });
 
-    const item = sitePanel().getByRole("button", {
-      name: QUICK_ADD_COPY.panelItem,
-      exact: true,
-    });
+    const item = quickAdd.trigger();
     await expect.element(item).toHaveAttribute("aria-busy", "true");
     // The band animates, but doesn't say a page is loading.
-    const band = page.getByRole("region", { name: SITE_COPY.breadcrumbs });
+    const band = page.getByRole(...named("region", SITE_COPY.breadcrumbs));
     await expect.element(band).toHaveAttribute("data-loading");
     await expect.element(band).not.toHaveAttribute("aria-busy");
     const bandElement = band.element();
-    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
+    const dialog = quickAdd.dialog();
     await expect.element(dialog).not.toBeInTheDocument();
 
     offer.resolve([OTHER_QUEST]);
-    await expect
-      .element(dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }))
-      .toBeVisible();
+    await expect.element(quickAdd.text()).toBeVisible();
     await expect.element(sitePanel()).not.toBeInTheDocument();
     // Quick Add hides the band from assistive technology, so it is held
     // from before it opened.
@@ -281,19 +262,12 @@ describe("use_case_quick_add", () => {
       await render(quickAddHeader({}));
       await openPanel();
       const panel = sitePanel().element();
-      const item = sitePanel().getByRole("button", {
-        name: QUICK_ADD_COPY.panelItem,
-        exact: true,
-      });
+      const item = quickAdd.trigger();
       await item.click();
 
-      const dialog = page.getByRole("dialog", {
-        name: QUICK_ADD_COPY.heading,
-      });
+      const dialog = quickAdd.dialog();
       await expect.element(dialog).toBeVisible();
-      await dialog
-        .getByRole("textbox", { name: QUICK_ADD_COPY.textLabel })
-        .click();
+      await quickAdd.text().click();
       // Quick Add hides the page from assistive technology, so the panel is
       // held from before it opened.
       expect(
@@ -326,17 +300,11 @@ describe("use_case_quick_add", () => {
       },
     });
 
-    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-    await expect
-      .element(
-        dialog.getByRole("combobox", { name: QUICK_ADD_COPY.questLabel }),
-      )
-      .toHaveValue(OTHER_QUEST.id);
-    const text = dialog.getByRole("textbox", {
-      name: QUICK_ADD_COPY.textLabel,
-    });
+    const dialog = quickAdd.dialog();
+    await expect.element(quickAdd.quest()).toHaveValue(OTHER_QUEST.id);
+    const text = quickAdd.text();
     await text.fill("Fire on Friday");
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await quickAdd.submitButton().click();
     await expect.element(text).toHaveValue("");
 
     first.resolve({ kind: "problem", text: QUICK_ADD_COPY.listUnavailable });
@@ -346,10 +314,7 @@ describe("use_case_quick_add", () => {
       .toHaveTextContent(QUICK_ADD_COPY.listUnavailable);
     await expect.element(text).toHaveValue("Fire on Friday");
     await expect.element(dialog.getByRole("status")).toHaveTextContent("");
-    const save = dialog.getByRole("button", {
-      name: QUICK_ADD_COPY.save,
-      exact: true,
-    });
+    const save = quickAdd.submitButton();
     await expect.element(text).toHaveFocus();
     await tabForward();
     await expect.element(save).toHaveFocus();
@@ -370,17 +335,13 @@ describe("use_case_quick_add", () => {
   }, async () => {
     const reply = Promise.withResolvers<QuickAddResult>();
     await openQuickAdd({ saveAction: () => reply.promise });
-    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-    const text = dialog.getByRole("textbox", {
-      name: QUICK_ADD_COPY.textLabel,
-    });
+    const dialog = quickAdd.dialog();
+    const text = quickAdd.text();
     await text.fill("Fire on Friday");
-    await dialog.getByRole("button", { name: QUICK_ADD_COPY.save }).click();
+    await quickAdd.submitButton().click();
     await expect.element(text).toHaveValue("");
     await text.fill("Glaze on Saturday");
-    const list = dialog.getByRole("combobox", {
-      name: QUICK_ADD_COPY.listLabel,
-    });
+    const list = quickAdd.list();
     await list.click();
     await expect.element(list).toHaveFocus();
 
@@ -398,18 +359,30 @@ describe("use_case_quick_add", () => {
   }, async () => {
     await openQuickAdd({ loadAction: async () => [OTHER_QUEST, JOINED_QUEST] });
 
-    const quest = page
-      .getByRole("dialog", { name: QUICK_ADD_COPY.heading })
-      .getByRole("combobox", { name: QUICK_ADD_COPY.questLabel });
+    const quest = quickAdd.quest();
     await expect.element(quest).toBeVisible();
-    const options = [...quest.element().querySelectorAll("option")].map(
-      (option) => option.textContent,
-    );
-    expect(options).toEqual([
-      "Kiln",
-      QUEST_SHARING_COPY.option("Kiln", JOINED_QUEST.sharing),
-    ]);
-    expect(options[1]).toContain("Rowan");
+    await expect
+      .poll(() =>
+        quest
+          .getByRole("option", { includeHidden: true })
+          .elements()
+          .map((option) => option.textContent),
+      )
+      .toEqual([
+        "Kiln",
+        QUEST_SHARING_COPY.option("Kiln", JOINED_QUEST.sharing),
+      ]);
+    await expect
+      .element(
+        quest.getByRole(
+          ...named(
+            "option",
+            QUEST_SHARING_COPY.option("Kiln", JOINED_QUEST.sharing),
+            { includeHidden: true },
+          ),
+        ),
+      )
+      .toMatchTextContent("Rowan");
   });
 
   test("with no Active quest the dialog points to Quests", {
@@ -417,12 +390,10 @@ describe("use_case_quick_add", () => {
   }, async () => {
     await openQuickAdd({ loadAction: async () => [] });
 
-    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
+    const dialog = quickAdd.dialog();
     await expect
-      .element(dialog.getByRole("link", { name: QUICK_ADD_COPY.noQuestsLink }))
+      .element(dialog.getByRole(...named("link", QUICK_ADD_COPY.noQuestsLink)))
       .toHaveAttribute("href", "/quests");
-    await expect
-      .element(dialog.getByRole("textbox", { name: QUICK_ADD_COPY.textLabel }))
-      .not.toBeInTheDocument();
+    await expect.element(quickAdd.text()).not.toBeInTheDocument();
   });
 });

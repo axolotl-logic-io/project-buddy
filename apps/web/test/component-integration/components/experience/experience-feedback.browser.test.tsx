@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { expect, test, vi } from "vitest";
-import { commands, page } from "vitest/browser";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ExperienceFeedback } from "@/components/experience/experience-feedback.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
@@ -9,12 +9,18 @@ import { chooseSound } from "@/sounds/sound-effects.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
 import {
+  boxOfNow,
+  NARROWEST_VIEWPORT,
+  reduceMotion,
+  setViewport,
+} from "../../../support/stable/browser.ts";
+import { named } from "../../../support/stable/named.ts";
+import {
   SIGNED_IN_USER,
   signInAs,
   signOut,
 } from "../../auth/current-user-test-kit.ts";
 import { readExperience } from "../../experience/experience-store-test-kit.ts";
-import { NARROWEST_VIEWPORT, setViewport } from "../../viewports-test-kit.ts";
 
 vi.mock(
   "@/auth/current-user.ts",
@@ -53,11 +59,11 @@ async function frame(
 test("use_case_experience_feedback", {
   tags: ["discoverability"],
 }, async () => {
-  await commands.reduceMotion(false);
+  await reduceMotion(false);
   signInAs(SIGNED_IN_USER);
   await setViewport(NARROWEST_VIEWPORT);
   const screen = await render(await frame(BEFORE));
-  const status = page.getByRole("status", { name: EXPERIENCE_COPY.heading });
+  const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
   expect(status.element()).toBeEmptyDOMElement();
 
   await screen.rerender(await frame(AFTER, "Quest overview"));
@@ -67,9 +73,7 @@ test("use_case_experience_feedback", {
   expect(notice).toBeInstanceOf(HTMLElement);
   expect(notice && getComputedStyle(notice).animationName).not.toBe("none");
   const header = page.getByRole("banner").element();
-  expect(message.element().getBoundingClientRect().top).toBeGreaterThan(
-    header.getBoundingClientRect().bottom,
-  );
+  expect(boxOfNow(message).top).toBeGreaterThan(boxOfNow(header).bottom);
 
   await screen.rerender(await frame(BEFORE));
   expect(status.element()).toBeEmptyDOMElement();
@@ -78,11 +82,11 @@ test("use_case_experience_feedback", {
 test("shows a still gain with reduced motion and starts fresh after sign-out", {
   tags: ["visual-pointer"],
 }, async () => {
-  await commands.reduceMotion();
+  await reduceMotion();
   signInAs(SIGNED_IN_USER);
   const screen = await render(await frame(BEFORE));
   await screen.rerender(await frame(AFTER));
-  const status = page.getByRole("status", { name: EXPERIENCE_COPY.heading });
+  const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
   await expect.element(status.getByText("+3 experience")).toBeVisible();
   const notice = status.element().firstElementChild;
   expect(notice && getComputedStyle(notice).animationName).toBe("none");
@@ -103,7 +107,7 @@ test("plays a chime for a gain, a swell for a new circle, and nothing until swit
   const played = listenForSounds();
   signInAs(SIGNED_IN_USER);
   const screen = await render(await frame(BEFORE));
-  const status = page.getByRole("status", { name: EXPERIENCE_COPY.heading });
+  const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
 
   await screen.rerender(await frame(AFTER));
   await expect.element(status.getByText("+3 experience")).toBeVisible();

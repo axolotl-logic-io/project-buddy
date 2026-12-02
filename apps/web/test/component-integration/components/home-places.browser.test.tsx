@@ -15,15 +15,17 @@ import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  setViewport,
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
+import {
   installThemeFonts,
   loadFonts,
 } from "../themes/theme-fonts-test-kit.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
-import {
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  setViewport,
-} from "../viewports-test-kit.ts";
 
 const PLACES = [
   { name: QUESTS_COPY.headerLink, href: "/quests" },
@@ -38,7 +40,7 @@ beforeAll(() => installThemeFonts());
 beforeEach(() => applyTheme("parchment"));
 
 function ribbon(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("navigation", { name: SITE_PANEL_COPY.placesLabel });
+  return page.getByRole(...named("navigation", SITE_PANEL_COPY.placesLabel));
 }
 
 describe("use_case_home_streaks", () => {
@@ -48,14 +50,13 @@ describe("use_case_home_streaks", () => {
     await setViewport(LAPTOP_VIEWPORT);
     await render(<HomePlaces />);
     const links = ribbon().getByRole("link");
-    await expect.element(links.first()).toBeVisible();
     expect(links.elements()).toHaveLength(PLACES.length);
     await Promise.all(
-      PLACES.map(({ name, href }) =>
-        expect
-          .element(ribbon().getByRole("link", { name }))
-          .toHaveAttribute("href", href),
-      ),
+      PLACES.map(async ({ name, href }) => {
+        const link = ribbon().getByRole(...named("link", name));
+        await expect.element(link).toBeVisible();
+        await expect.element(link).toHaveAttribute("href", href);
+      }),
     );
   });
 
@@ -65,9 +66,9 @@ describe("use_case_home_streaks", () => {
     await setViewport(NARROWEST_VIEWPORT);
     await render(<HomePlaces />);
     await loadFonts();
-    const nav = ribbon().element().getBoundingClientRect();
+    const nav = boxOfNow(ribbon());
     const boxes = PLACES.map(({ name }) =>
-      ribbon().getByRole("link", { name }).element().getBoundingClientRect(),
+      boxOfNow(ribbon().getByRole(...named("link", name))),
     );
     for (const box of boxes) {
       expect(box.top).toBe(boxes[0]?.top);

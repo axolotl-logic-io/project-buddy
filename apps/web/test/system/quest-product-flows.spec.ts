@@ -7,11 +7,18 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
-import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import { named } from "../support/stable/named.ts";
+import {
+  check,
+  click,
+  fill,
+  open,
+  revisit,
+} from "../support/stable/playwright.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
-import { fillWhenReady, waitForHydrated } from "./page-helpers.ts";
 
 const RITE_CHOICE = /^Garden rite/u;
 const TASKS_SECTION_LINK = /^Tasks /u;
@@ -25,30 +32,25 @@ test("use_case_join_quest_by_link", { tag: "@product-outcome" }, async ({
 }) => {
   const quest = await testData.quest("Shared garden");
   await logIn(page, account, `/quests/${quest.id}?section=members`);
-  await fillWhenReady(
-    page.getByRole("textbox", { name: QUEST_MEMBERS_COPY.emailLabel }),
+  await fill(
+    page.getByRole(...named("textbox", QUEST_MEMBERS_COPY.emailLabel)),
     otherAccount.email,
   );
-  await page
-    .getByRole("button", { name: QUEST_MEMBERS_COPY.invite, exact: true })
-    .click();
+  await click(page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)));
   const [email] = await waitForEmailsTo(otherAccount.email, 1);
   const invitee = await newDevice();
   const joinedPage = await invitee.newPage();
-  await joinedPage.goto(signInLinkIn(email));
-  const accept = joinedPage.getByRole("button", {
-    name: LINK_PAGE_COPY.continue,
-  });
-  await waitForHydrated(accept);
-  await accept.click();
+  await open(joinedPage, signInLinkIn(email));
+  const accept = joinedPage.getByRole(
+    ...named("button", LINK_PAGE_COPY.continue),
+  );
+  await click(accept);
   await expect(joinedPage).toHaveURL(`/quests/${quest.id}`);
-  const heading = joinedPage.getByRole("heading", {
-    name: quest.name,
-    level: 1,
-    exact: true,
-  });
+  const heading = joinedPage.getByRole(
+    ...named("heading", quest.name, { level: 1 }),
+  );
   await expect(heading).toBeVisible();
-  await joinedPage.reload();
+  await revisit(joinedPage, "reload");
   await expect(heading).toBeVisible();
 });
 
@@ -61,39 +63,31 @@ test("use_case_send_message", { tag: "@product-outcome" }, async ({
   const rite = await testData.rite("Garden rite");
   const message = "Order sunflower seeds";
   await logIn(page, account, `/quests/${quest.id}`);
-  const perform = page.getByRole("button", {
-    name: QUEST_OVERVIEW_COPY.performRiteOn("Tasks"),
-  });
-  await waitForHydrated(perform);
-  await perform.click();
-  const dialog = page.getByRole("dialog", {
-    name: QUEST_OVERVIEW_COPY.performRite,
-  });
-  await dialog.getByRole("radio", { name: RITE_CHOICE }).check();
-  await dialog
-    .getByRole("button", { name: PERFORMANCE_COPY.start, exact: true })
-    .click();
-  const performance = page.getByRole("region", { name: rite.name });
-  await performance
-    .getByRole("textbox", { name: PERFORMANCE_COPY.message })
-    .fill(message);
-  const send = performance.getByRole("button", {
-    name: PERFORMANCE_COPY.send,
-    exact: true,
-  });
-  await send.click();
+  const perform = page.getByRole(
+    ...named("button", QUEST_OVERVIEW_COPY.performRiteOn("Tasks")),
+  );
+  await click(perform);
+  const dialog = page.getByRole(
+    ...named("dialog", QUEST_OVERVIEW_COPY.performRite),
+  );
+  await check(dialog.getByRole(...named("radio", RITE_CHOICE)));
+  await click(dialog.getByRole(...named("button", PERFORMANCE_COPY.start)));
+  const performance = page.getByRole(...named("region", rite.name));
+  await fill(
+    performance.getByRole(...named("textbox", PERFORMANCE_COPY.message)),
+    message,
+  );
+  const send = performance.getByRole(...named("button", PERFORMANCE_COPY.send));
+  await click(send);
   await expect(performance.getByText("Noted.", { exact: true })).toBeVisible();
   await expect(
-    performance.getByRole("button", {
-      name: PERFORMANCE_COPY.stop,
-      exact: true,
-    }),
+    performance.getByRole(...named("button", PERFORMANCE_COPY.stop)),
   ).toBeEnabled();
-  await page.reload();
+  await revisit(page, "reload");
 
   await expect(performance.getByText(message, { exact: true })).toHaveCount(1);
   await expect(performance.getByText("Noted.", { exact: true })).toHaveCount(1);
-  const tasks = page.getByRole("list", { name: "Tasks", exact: true });
+  const tasks = page.getByRole(...named("list", LISTS_COPY.types.task));
   await expect(tasks.getByText(message, { exact: true })).toHaveCount(1);
 });
 
@@ -109,32 +103,17 @@ test("use_case_quick_add", { tag: "@product-outcome" }, async ({
   });
   const note = "Sketch the blue bowl";
   await logIn(page, account, `/quests/${quest.id}`);
-  const panel = page.getByRole("button", { name: SITE_PANEL_COPY.title });
-  await waitForHydrated(panel);
-  await panel.click();
-  await page
-    .getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true })
-    .click();
-  const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-  await dialog
-    .getByRole("combobox", { name: QUICK_ADD_COPY.listLabel })
-    .selectOption({ label: "Sketches" });
-  await dialog
-    .getByRole("textbox", { name: QUICK_ADD_COPY.textLabel })
-    .fill(note);
-  const add = dialog.getByRole("button", {
-    name: QUICK_ADD_COPY.save,
-    exact: true,
-  });
-  await add.click();
+  const dialog = await quickAdd.open(page);
+  await quickAdd.add(dialog, note, "Sketches");
+  const add = quickAdd.submitButton(dialog);
   await expect(dialog.getByRole("status")).toHaveText(
     QUICK_ADD_COPY.savedToList(quest.name, "Sketches"),
   );
   await expect(add).toBeEnabled();
-  await page.reload();
-  const sketches = page.getByRole("list", { name: "Sketches", exact: true });
+  await revisit(page, "reload");
+  const sketches = page.getByRole(...named("list", "Sketches"));
   await expect(sketches.getByText(note, { exact: true })).toHaveCount(1);
-  const tasks = page.getByRole("list", { name: "Tasks", exact: true });
+  const tasks = page.getByRole(...named("list", LISTS_COPY.types.task));
   await expect(tasks.getByText(note, { exact: true })).toHaveCount(0);
 });
 
@@ -147,30 +126,29 @@ test("use_case_quest_lists", { tag: "@product-outcome" }, async ({
   const task = await testData.task(quest, "Renew the passport");
   await saveList(account.id, quest.id, { name: "Errands", type: "task" });
   await logIn(page, account, `/quests/${quest.id}`);
-  await page.getByRole("link", { name: TASKS_SECTION_LINK }).click();
+  await click(page.getByRole(...named("link", TASKS_SECTION_LINK)));
   // The overview shows the same Tasks list and row, so the list page must
   // have replaced it before the row's menu opens, or the menu goes with it.
-  const back = page.getByRole("link", {
-    name: LIST_PAGE_COPY.back(quest.name),
-  });
+  const back = page.getByRole(
+    ...named("link", LIST_PAGE_COPY.back(quest.name)),
+  );
   await expect(back).toBeVisible();
-  const tasks = page.getByRole("list", { name: "Tasks", exact: true });
+  const tasks = page.getByRole(...named("list", LISTS_COPY.types.task));
   const taskRow = tasks.getByRole("listitem").filter({ hasText: task.text });
-  const actions = taskRow.getByRole("button", {
-    name: LISTS_COPY.actions("task"),
-  });
-  await waitForHydrated(actions);
-  await actions.click();
-  await page
-    .getByRole("menuitem", { name: LISTS_COPY.moveInto("Errands") })
-    .click();
+  const actions = taskRow.getByRole(
+    ...named("button", LISTS_COPY.actions("task")),
+  );
+  await click(actions);
+  await click(
+    page.getByRole(...named("menuitem", LISTS_COPY.moveInto("Errands"))),
+  );
 
   await expect(taskRow).toHaveCount(0);
-  await back.click();
-  const errands = page.getByRole("list", { name: "Errands", exact: true });
+  await click(back);
+  const errands = page.getByRole(...named("list", "Errands"));
   const moved = errands.getByText(task.text, { exact: true });
   await expect(moved).toBeVisible();
-  await page.reload();
+  await revisit(page, "reload");
   await expect(moved).toHaveCount(1);
   await expect(taskRow).toHaveCount(0);
 });

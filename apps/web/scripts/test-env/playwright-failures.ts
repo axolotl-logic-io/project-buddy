@@ -5,9 +5,16 @@ import type {
   FullResult,
   Reporter,
   Suite,
+  TestCase,
   TestError,
 } from "@playwright/test/reporter";
-import { literalPattern, printRerun } from "./rerun-command.ts";
+import {
+  laneOf,
+  PLAYWRIGHT_QUARANTINE_TAG,
+  type QuarantinedResult,
+  reportQuarantine,
+} from "./quarantine.mts";
+import { literalPattern, printRerun } from "./rerun-command.mts";
 import {
   checkUseCaseEvidence,
   type UseCaseEvidence,
@@ -19,32 +26,64 @@ function reportFileError(error: TestError): void {
   if (error.location !== undefined) {
     const file = relative(process.cwd(), error.location.file);
     if (
-      file.startsWith("test/system/") ||
-      file.startsWith("test/acceptance/")
+      laneOf(file) === "system" ||
+      file.startsWith("test/component-integration/stable/")
     ) {
       printRerun(COMMAND, [literalPattern(file)]);
     }
   }
 }
 
+// The test's titles from its file's outermost group.
+function titlesOf(testCase: TestCase): string[] {
+  const titles = [testCase.title];
+  for (
+    let group: Suite | undefined = testCase.parent;
+    group?.type === "describe";
+    group = group.parent
+  ) {
+    titles.unshift(group.title);
+  }
+  return titles;
+}
+
+function* quarantinedResults(suite: Suite): Generator<QuarantinedResult> {
+  for (const testCase of suite.allTests()) {
+    if (testCase.tags.includes(PLAYWRIGHT_QUARANTINE_TAG)) {
+      const outcome = testCase.outcome();
+      let state: QuarantinedResult["state"] = "failed";
+      if (outcome === "expected") {
+        state = "passed";
+      } else if (outcome === "skipped") {
+        state = "skipped";
+      }
+      yield {
+        file: relative(process.cwd(), testCase.location.file),
+        test: titlesOf(testCase).join(" > "),
+        state,
+      };
+    }
+  }
+}
+
 function* collectCaseEvidence(suite: Suite): Generator<UseCaseEvidence> {
   for (const testCase of suite.allTests()) {
-    const titles = [testCase.title];
-    for (
-      let group: Suite | undefined = testCase.parent;
-      group?.type === "describe";
-      group = group.parent
-    ) {
-      titles.push(group.title);
-    }
     const { file, line } = testCase.location;
-    yield {
-      titles,
-      at: `${relative(process.cwd(), file)}:${line}`,
-      passed:
-        testCase.expectedStatus === "passed" &&
-        testCase.results.some(({ status }) => status === "passed"),
-    };
+    const path = relative(process.cwd(), file);
+    // The same Playwright run exercises the helpers at component integration
+    // level. Only system and acceptance specs supply product use-case evidence.
+    if (laneOf(path) === "system") {
+      yield {
+        titles: titlesOf(testCase),
+        at: `${path}:${line}`,
+        skippedAsQuarantined:
+          testCase.outcome() === "skipped" &&
+          testCase.tags.includes(PLAYWRIGHT_QUARANTINE_TAG),
+        passed:
+          testCase.expectedStatus === "passed" &&
+          testCase.results.some(({ status }) => status === "passed"),
+      };
+    }
   }
 }
 
@@ -75,6 +114,12 @@ class PlaywrightFailures implements Reporter {
       printRerun(COMMAND, [`--project=${project}`, ...filters]);
     }
 
+    // The quarantined specs a run skips aren't in its suite.
+    let quarantined: QuarantinedResult[] = [];
+    if (this.suite !== undefined) {
+      quarantined = Array.from(quarantinedResults(this.suite));
+    }
+    reportQuarantine((file) => laneOf(file) === "system", quarantined);
     const { PB_USE_CASE_LANE: lane } = process.env;
     if (
       result.status === "passed" &&

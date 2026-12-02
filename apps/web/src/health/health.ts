@@ -7,8 +7,9 @@
 //
 // Like a streak (src/streaks/streaks.ts), health is worked out from what
 // is stored on every read: nothing runs at midnight. So a check-off made
-// after its period ended takes back that period's damage, from the moment
-// it landed, as if the period was never missed. This module imports
+// after its period ended counts as made in it: the period was never
+// missed, and the check-off heals at the end of the period, before the
+// midnight that ended it, as if it had been made then. This module imports
 // nothing from the server.
 import type { Event } from "@/experience/experience.ts";
 import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
@@ -86,15 +87,16 @@ interface EntryChange {
 }
 
 // One line of the Activity Log: an event, or the damage one quest's missed
-// tasks did at the end of their period. A check-off made for an earlier
-// period says the date its period starts (lateFor).
+// tasks did at the end of their period. A check-off made after its period
+// ended is at the end of that period, and says the date it was made
+// (madeOn).
 type ActivityEntry = EntryChange &
   (
     | {
         readonly kind: "checking-off";
         readonly quest: QuestRef | undefined;
         readonly task: string | undefined;
-        readonly lateFor: LocalDate | undefined;
+        readonly madeOn: LocalDate | undefined;
       }
     | {
         readonly kind: "adding";
@@ -164,25 +166,37 @@ function clampHealth(health: number): number {
   return Math.min(MAX_HEALTH, Math.max(0, health));
 }
 
-// The first date of the period a check-off counts for when it was made
-// after that period ended, or undefined when it was made in it.
-function lateFor(event: RecordedEvent): LocalDate | undefined {
+// When an event counts in the log. A check-off made after its period
+// ended counts at the last moment of that period, just before the
+// midnight that ended it, unless that is before the user's health began.
+// Every other event counts when it was made.
+function countedAt(event: RecordedEvent, since: Date): Date {
   const { cadence, timeZone } = event;
-  if (cadence === undefined) {
-    return undefined;
+  if (event.event !== "checking-off" || cadence === undefined) {
+    return event.recordedAt;
   }
-  const counted = periodOf(localDate(event.gainedAt, timeZone), cadence);
-  const made = periodOf(localDate(event.recordedAt, timeZone), cadence);
-  if (counted < made) {
-    return counted;
+  const period = periodOf(localDate(event.gainedAt, timeZone), cadence);
+  const end = startOfDate(addPeriods(period, cadence, 1), timeZone);
+  const last = new Date(end.getTime() - 1);
+  if (event.recordedAt < end || last < since) {
+    return event.recordedAt;
   }
-  return undefined;
+  return last;
 }
 
-function eventEntry(event: RecordedEvent): ActivityEntry {
-  const at = event.recordedAt;
+// The entry an event makes, at the moment it counts. timeZone is the
+// user's, whose dates the log reads in.
+function eventEntry(
+  event: RecordedEvent,
+  { since, timeZone }: { readonly since: Date; readonly timeZone: string },
+): ActivityEntry {
+  const at = countedAt(event, since);
   const experience = EVENT_KIND_WEIGHTS[event.event];
   if (event.event === "checking-off") {
+    let madeOn: LocalDate | undefined;
+    if (at < event.recordedAt) {
+      madeOn = localDate(event.recordedAt, timeZone);
+    }
     return {
       kind: "checking-off",
       at,
@@ -190,7 +204,7 @@ function eventEntry(event: RecordedEvent): ActivityEntry {
       experience,
       quest: event.quest,
       task: event.subject,
-      lateFor: lateFor(event),
+      madeOn,
     };
   }
   if (event.event === "adding") {
@@ -326,7 +340,7 @@ function activityOf(facts: ActivityFacts): Activity {
   const entries = [
     ...facts.events
       .filter((event) => event.recordedAt >= since && event.recordedAt <= now)
-      .map(eventEntry),
+      .map((event) => eventEntry(event, { since, timeZone })),
     ...damageEntries(facts.tasks, now),
   ].toSorted(byTime);
   const today = localDate(now, timeZone);
@@ -387,7 +401,8 @@ function taskNames(entries: readonly ActivityEntry[]): readonly string[] {
 }
 
 // Today's damage, from periods that ended since today began, and today's
-// healing, from tasks checked off today.
+// healing, from check-offs that count today: those made today for today's
+// periods.
 function todayTotals(activity: Activity): TodayTotals {
   const began = activity.todayBegan.getTime();
   const recent = activity.days

@@ -6,13 +6,14 @@ import CreditsPage from "@/app/(stream)/(site)/credits/page.tsx";
 import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
 import NotFound from "@/app/(stream)/(site)/not-found.tsx";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
-import { tabForward } from "../../../support/keyboard-test-kit.ts";
+import { openPanel } from "../../../support/parts/site-panel/browser.ts";
+import { tabForward } from "../../../support/stable/browser.ts";
+import { named } from "../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
   signOut,
 } from "../../auth/current-user-test-kit.ts";
-import { openPanel } from "../../components/site-panel-test-kit.ts";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
 import { inSiteFrame } from "../site-frame-test-kit.tsx";
 
@@ -73,7 +74,7 @@ describe("use_case_see_icon_credit", () => {
       await openPanel();
       const credits = page
         .getByRole("dialog")
-        .getByRole("link", { name: CREDITS_COPY.panelLink, exact: true });
+        .getByRole(...named("link", CREDITS_COPY.panelLink));
       await expect.element(credits).toBeVisible();
       await expect.element(credits).toHaveAttribute("href", "/credits");
 
@@ -94,41 +95,41 @@ describe("use_case_see_icon_credit", () => {
     signOut();
     await render(await inSiteFrame(<CreditsPage />));
     await expect
-      .element(
-        page.getByRole("heading", {
-          name: CREDITS_COPY.heading,
-          exact: true,
-        }),
-      )
+      .element(page.getByRole(...named("heading", CREDITS_COPY.heading)))
       .toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: CREDITS_COPY.iconLibrary }))
+      .element(page.getByRole(...named("link", CREDITS_COPY.iconLibrary)))
       .toHaveAttribute("href", "https://lucide.dev");
-    const iconLicense = page.getByRole("link", {
-      name: CREDITS_COPY.iconLicense,
-    });
+    const iconLicense = page.getByRole(
+      ...named("link", CREDITS_COPY.iconLicense),
+    );
     await expect
       .element(iconLicense)
       .toHaveAttribute("href", "/licenses/lucide.txt");
     await expect.element(iconLicense).toHaveAttribute("rel", "license");
     page
-      .getByRole("link", { name: CREDITS_COPY.iconLibrary })
+      .getByRole(...named("link", CREDITS_COPY.iconLibrary))
       .element()
       .focus();
     await tabForward();
     await expect.element(iconLicense).toHaveFocus();
 
-    const soundLicense = page.getByRole("link", {
-      name: CREDITS_COPY.soundLicense,
-    });
+    const soundLicense = page.getByRole(
+      ...named("link", CREDITS_COPY.soundLicense),
+    );
     await expect
       .element(soundLicense)
       .toHaveAttribute("href", "/licenses/sound-effects.txt");
     const packLinks = CREDITS_COPY.soundPacks.map(({ title }) =>
-      page.getByRole("link", { name: title }).element().getAttribute("href"),
+      page
+        .getByRole(...named("link", title))
+        .element()
+        .getAttribute("href"),
     );
     expect(packLinks).toEqual(CREDITS_COPY.soundPacks.map(({ href }) => href));
-    const soundCredit = soundLicense.element().closest("p")?.textContent ?? "";
+    const soundCredit =
+      page.getByRole("paragraph").filter({ has: soundLicense }).element()
+        .textContent ?? "";
     const uncredited = CREDITS_COPY.soundPacks.filter(
       ({ title, author }) => !soundCredit.includes(`${title} by ${author}`),
     );

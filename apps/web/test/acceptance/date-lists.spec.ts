@@ -6,6 +6,7 @@
 // "Deadlines". The Background's today is 30 November 2026; the site's
 // clock is real, so each day is counted from the quest's today as the
 // database reads it, and the scenario's dates keep their distance from it.
+
 import { expect, type Locator, type Page } from "@playwright/test";
 import { saveTimeZone, type User } from "@/accounts/users-store.ts";
 import { dayWords } from "@/components/date-words.ts";
@@ -17,7 +18,7 @@ import {
   readListItemsNow,
   writeListContents,
 } from "@/lists/list-item-store.ts";
-import { type List, saveList } from "@/lists/list-store.ts";
+import { type List, readLists, saveList } from "@/lists/list-store.ts";
 import { startPerformance } from "@/performances/performance-store.ts";
 import { readLife } from "@/quests/quest-index-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
@@ -28,12 +29,23 @@ import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
-import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { containing, named } from "../support/stable/named.ts";
+import {
+  boxOf,
+  click,
+  fill,
+  press,
+  revisit,
+  scrollOf,
+  scrollToBottom,
+  select,
+  whenHydrated,
+} from "../support/stable/playwright.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
 
 // How many days from the quest's today each of the Background's dates is.
 const COMMITTEE = -12;
@@ -106,11 +118,11 @@ function listPath({ questId, deadlines }: Thesis): string {
 
 // The list's dates of today and later, in the order it shows them.
 function comingOn(page: Page): Locator {
-  return page.getByRole("list", { name: "Deadlines", exact: true });
+  return page.getByRole(...named("list", "Deadlines"));
 }
 
-function pastFold(page: Page): Locator {
-  return page.locator("details.date-past");
+function pastFold(page: Page, count: number): Locator {
+  return page.getByRole(...named("group", DATES_COPY.pastCount(count)));
 }
 
 function dateRow(page: Page, text: string): Locator {
@@ -118,27 +130,24 @@ function dateRow(page: Page, text: string): Locator {
 }
 
 function searchBox(page: Page): Locator {
-  return page.getByRole("searchbox", {
-    name: LIST_PAGE_COPY.searchIn("date", "Deadlines"),
-  });
+  return page.getByRole(
+    ...named("searchbox", LIST_PAGE_COPY.searchIn("date", "Deadlines")),
+  );
 }
 
 function addButton(page: Page): Locator {
-  return page.getByRole("button", { name: LIST_PAGE_COPY.add, exact: true });
+  return page.getByRole(...named("button", LIST_PAGE_COPY.add));
 }
 
 function addDialog(page: Page): Locator {
-  return page.getByRole("dialog", {
-    name: DATES_COPY.dialog.addTitle("Deadlines"),
-  });
+  return page.getByRole(
+    ...named("dialog", DATES_COPY.dialog.addTitle("Deadlines")),
+  );
 }
 
 // The day's button in the calendar within scope.
 function dayButton(scope: Locator, today: LocalDate, day: LocalDate): Locator {
-  return scope.getByRole("button", {
-    name: dayWords(day, today).name,
-    exact: true,
-  });
+  return scope.getByRole(...named("button", dayWords(day, today).name));
 }
 
 // How many months on from from's month day's month is.
@@ -156,25 +165,24 @@ async function chooseDay(
   from: LocalDate,
   day: LocalDate,
 ): Promise<void> {
-  const next = scope.getByRole("button", { name: DATES_COPY.dialog.nextMonth });
+  const next = scope.getByRole(...named("button", DATES_COPY.dialog.nextMonth));
   const turns = monthsFrom(from, day);
   await Array.from({ length: turns }).reduce<Promise<void>>(
     async (previous) => {
       await previous;
-      await next.click();
+      await click(next);
     },
     Promise.resolve(),
   );
-  await dayButton(scope, today, day).click();
+  await click(dayButton(scope, today, day));
 }
 
 // Types text into the list's search box once the page has hydrated, and
 // opens the Add a date dialog on it with Add.
 async function openAddDialog(page: Page, text: string): Promise<Locator> {
   const box = searchBox(page);
-  await waitForHydrated(box);
-  await box.fill(text);
-  await addButton(page).click();
+  await fill(box, text);
+  await click(addButton(page));
   const dialog = addDialog(page);
   await expect(dialog).toBeVisible();
   return dialog;
@@ -202,7 +210,9 @@ test.describe("use_case_date_lists", () => {
 
     const rows = comingOn(page).getByRole("listitem");
     await expect(rows).toHaveCount(2);
-    await expect(rows).toContainText(["Advisor check-in", "Grant deadline"]);
+    await expect(rows).toHaveText(
+      ["Advisor check-in", "Grant deadline"].map(containing),
+    );
     await expect(dateRow(page, "Advisor check-in")).toContainText(
       DATES_COPY.countdown({ kind: "today" }),
     );
@@ -222,10 +232,10 @@ test.describe("use_case_date_lists", () => {
 
     await logIn(page, account, listPath(setup));
 
-    const fold = pastFold(page);
-    await expect(fold.locator("summary")).toContainText(
-      DATES_COPY.pastCount(1),
-    );
+    const fold = pastFold(page, 1);
+    await expect(
+      fold.getByText(DATES_COPY.pastCount(1), { exact: true }),
+    ).toContainText(DATES_COPY.pastCount(1));
     await expect(fold).not.toHaveAttribute("open");
     await expect(fold.getByText("Committee meeting")).toBeAttached();
     await expect(fold.getByText("Committee meeting")).toBeHidden();
@@ -247,11 +257,11 @@ test.describe("use_case_date_lists", () => {
 
     await logIn(page, account, listPath(setup));
 
-    const fold = pastFold(page);
-    await expect(fold.locator("summary")).toContainText(
-      DATES_COPY.pastCount(1),
-    );
-    await fold.locator("summary").click();
+    const fold = pastFold(page, 1);
+    await expect(
+      fold.getByText(DATES_COPY.pastCount(1), { exact: true }),
+    ).toContainText(DATES_COPY.pastCount(1));
+    await click(fold.getByText(DATES_COPY.pastCount(1), { exact: true }));
     await expect(fold.getByText("Advisor check-in")).toBeVisible();
     await expect(comingOn(page)).toHaveCount(0);
   });
@@ -265,7 +275,7 @@ test.describe("use_case_date_lists", () => {
     const dialog = await openAddDialog(page, "Abstract due");
 
     await expect(
-      dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }),
+      dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)),
     ).toHaveValue("Abstract due");
     const today = dayButton(dialog, setup.today, setup.today);
     await expect(today).toHaveAttribute("aria-pressed", "true");
@@ -288,9 +298,7 @@ test.describe("use_case_date_lists", () => {
     const dialog = await openAddDialog(page, "Abstract due");
     const abstract = addDays(today, ABSTRACT);
     await chooseDay(dialog, today, today, abstract);
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
-      .click();
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.add)));
 
     await expect(dialog).toBeHidden();
     await expect(
@@ -299,13 +307,11 @@ test.describe("use_case_date_lists", () => {
       ),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: LISTS_COPY.undo, exact: true }),
+      page.getByRole(...named("button", LISTS_COPY.undo)),
     ).toBeVisible();
-    await expect(comingOn(page).getByRole("listitem")).toContainText([
-      "Advisor check-in",
-      "Abstract due",
-      "Mom's birthday",
-    ]);
+    await expect(comingOn(page).getByRole("listitem")).toHaveText(
+      ["Advisor check-in", "Abstract due", "Mom's birthday"].map(containing),
+    );
     await expect
       .poll(async () => (await readExperience(account.id)).counts.adding)
       .toBe(before + 1);
@@ -317,19 +323,16 @@ test.describe("use_case_date_lists", () => {
     const setup = await thesis(account, testData);
     await logIn(page, account, listPath(setup));
     const box = searchBox(page);
-    await waitForHydrated(box);
-    await box.fill("Abstract due");
+    await fill(box, "Abstract due");
 
-    await box.press("Enter");
+    await press(box, "Enter");
     const dialog = addDialog(page);
     await expect(dayButton(dialog, setup.today, setup.today)).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("Enter");
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
-      .click();
+    await press(page, "ArrowRight");
+    await press(page, "ArrowRight");
+    await press(page, "ArrowRight");
+    await press(page, "Enter");
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.add)));
 
     await expect(dialog).toBeHidden();
     await expect(comingOn(page).getByText("Abstract due")).toBeVisible();
@@ -347,11 +350,20 @@ test.describe("use_case_date_lists", () => {
     await logIn(page, account, listPath(setup));
 
     const dialog = await openAddDialog(page, "Abstract due");
-    await page.keyboard.press("Escape");
+    await press(page, "Escape");
 
     await expect(dialog).toBeHidden();
     await expect(searchBox(page)).toHaveValue("Abstract due");
-    expect(await datesOf(setup, setup.deadlines.id)).toEqual([]);
+    // Prove the cancellation across the next successful save and a reload.
+    const next = await openAddDialog(page, "Book a room");
+    await click(next.getByRole(...named("button", DATES_COPY.dialog.add)));
+    await expect(comingOn(page).getByText("Book a room")).toBeVisible();
+    await revisit(page, "reload");
+    await expect(comingOn(page).getByText("Book a room")).toBeVisible();
+    await expect(comingOn(page).getByText("Abstract due")).toHaveCount(0);
+    expect(await datesOf(setup, setup.deadlines.id)).toEqual([
+      { text: "Book a room", day: setup.today },
+    ]);
   });
 
   test("a duplicate needs the same text and the same day", {
@@ -370,11 +382,8 @@ test.describe("use_case_date_lists", () => {
 
     const dialog = await openAddDialog(page, "Mom's birthday");
     await chooseDay(dialog, today, today, birthday);
-    const add = dialog.getByRole("button", {
-      name: DATES_COPY.dialog.add,
-      exact: true,
-    });
-    await add.click();
+    const add = dialog.getByRole(...named("button", DATES_COPY.dialog.add));
+    await click(add);
 
     await expect(
       dialog.getByText(
@@ -386,7 +395,7 @@ test.describe("use_case_date_lists", () => {
     ).toBeVisible();
     const nextYear = aYearOn(birthday);
     await chooseDay(dialog, today, birthday, nextYear);
-    await add.click();
+    await click(add);
 
     await expect(dialog).toBeHidden();
     await expect
@@ -411,37 +420,24 @@ test.describe("use_case_date_lists", () => {
     );
     await logIn(page, account, listPath(setup));
     const add = addButton(page);
-    await waitForHydrated(add);
+    await whenHydrated(add);
     // A screen a little shorter than the page, so at its bottom the page
     // has scrolled and Add is still in view.
-    const box = await add.boundingBox();
-    const height = await page.evaluate(
-      () => document.documentElement.scrollHeight,
-    );
-    if (box === null) {
-      throw new Error("Add isn't on the page");
-    }
+    const box = await boxOf(add);
+    const { height } = await scrollOf(page);
     await page.setViewportSize({
       width: DESKTOP_WIDTH,
       height: Math.round(height - box.y / 2),
     });
-    await page.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight);
-    });
-    function shape(): Promise<readonly number[]> {
-      return page.evaluate(() => [
-        window.scrollY,
-        document.documentElement.scrollHeight,
-      ]);
-    }
-    const before = await shape();
-    expect(before[0]).toBeGreaterThan(0);
+    await scrollToBottom(page);
+    const before = await scrollOf(page);
+    expect(before.top).toBeGreaterThan(0);
     await expect(add).toBeInViewport();
 
-    await add.click();
+    await click(add);
 
     await expect(addDialog(page)).toBeVisible();
-    expect(await shape()).toEqual(before);
+    expect(await scrollOf(page)).toEqual(before);
   });
 
   test("changing a date's day", { tag: "@product-outcome" }, async ({
@@ -455,22 +451,19 @@ test.describe("use_case_date_lists", () => {
     await addDates(setup, setup.deadlines.id, [["Abstract due", ABSTRACT]]);
     await logIn(page, account, listPath(setup));
 
-    const leaf = page.getByRole("button", {
-      name: DATES_COPY.changeDay(
-        "Abstract due",
-        dayWords(abstract, today).name,
+    const leaf = page.getByRole(
+      ...named(
+        "button",
+        DATES_COPY.changeDay("Abstract due", dayWords(abstract, today).name),
       ),
-    });
-    await waitForHydrated(leaf);
-    await leaf.click();
-    const dialog = page.getByRole("dialog", {
-      name: DATES_COPY.dialog.changeTitle,
-    });
+    );
+    await click(leaf);
+    const dialog = page.getByRole(
+      ...named("dialog", DATES_COPY.dialog.changeTitle),
+    );
     const venue = addDays(today, VENUE);
     await chooseDay(dialog, today, abstract, venue);
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.save, exact: true })
-      .click();
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.save)));
 
     await expect(dialog).toBeHidden();
     await expect
@@ -484,33 +477,15 @@ test.describe("use_case_date_lists", () => {
     const setup = await thesis(account, testData);
     const { today } = setup;
     await logIn(page, account, `/quests/${setup.questId}`);
-    const panel = page.getByRole("button", { name: SITE_PANEL_COPY.title });
-    await waitForHydrated(panel);
-    await panel.click();
-    await page
-      .getByRole("button", { name: QUICK_ADD_COPY.panelItem, exact: true })
-      .click();
-    const dialog = page.getByRole("dialog", { name: QUICK_ADD_COPY.heading });
-    await dialog
-      .getByRole("combobox", { name: QUICK_ADD_COPY.questLabel })
-      .selectOption({ label: "Thesis" });
-    await dialog
-      .getByRole("combobox", { name: QUICK_ADD_COPY.listLabel })
-      .selectOption({ label: "Deadlines" });
-    await dialog
-      .getByRole("textbox", { name: QUICK_ADD_COPY.textLabel })
-      .fill("Grant deadline");
-    await dialog
-      .getByRole("button", { name: QUICK_ADD_COPY.save, exact: true })
-      .click();
+    const dialog = await quickAdd.open(page);
+    await select(quickAdd.quest(dialog), { label: "Thesis" });
+    await quickAdd.add(dialog, "Grant deadline", "Deadlines");
 
-    const step = dialog.getByRole("group", { name: DATES_COPY.quickAdd.step });
+    const step = dialog.getByRole(...named("group", DATES_COPY.quickAdd.step));
     await expect(step).toBeVisible();
     const grant = addDays(today, GRANT);
     await chooseDay(step, today, today, grant);
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
-      .click();
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.add)));
 
     await expect(dialog.getByRole("status")).toHaveText(
       QUICK_ADD_COPY.savedToList("Thesis", "Deadlines"),
@@ -531,28 +506,22 @@ test.describe("use_case_date_lists", () => {
       riteId: "capture",
     });
     await logIn(page, account, `/quests/${setup.questId}`);
-    const performance = page.getByRole("region", {
-      name: "Capture",
-      exact: true,
-    });
-    const message = performance.getByRole("textbox", {
-      name: PERFORMANCE_COPY.message,
-    });
-    await waitForHydrated(message);
-    await message.fill("Book the venue");
-    await performance
-      .getByRole("button", { name: PERFORMANCE_COPY.send, exact: true })
-      .click();
+    const performance = page.getByRole(...named("region", "Capture"));
+    const message = performance.getByRole(
+      ...named("textbox", PERFORMANCE_COPY.message),
+    );
+    await fill(message, "Book the venue");
+    await click(
+      performance.getByRole(...named("button", PERFORMANCE_COPY.send)),
+    );
 
     const dialog = addDialog(page);
     await expect(
-      dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }),
+      dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)),
     ).toHaveValue("Book the venue");
     const venue = addDays(today, VENUE);
     await chooseDay(dialog, today, today, venue);
-    await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.add, exact: true })
-      .click();
+    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.add)));
 
     await expect(dialog).toBeHidden();
     await expect(performance.getByText(CAPTURE_REPLY)).toBeVisible();
@@ -581,16 +550,13 @@ test.describe("use_case_date_lists", () => {
       `/quests/${setup.questId}?section=${someday.id}`,
     );
 
-    const settings = page.getByRole("button", { name: LISTS_COPY.settings });
-    await waitForHydrated(settings);
-    await settings.click();
-    const form = page.getByRole("form", { name: LISTS_COPY.settings });
-    await form
-      .getByRole("combobox", { name: LISTS_COPY.fields.type })
-      .selectOption({ label: LISTS_COPY.types.date });
-    await form
-      .getByRole("button", { name: LISTS_COPY.save, exact: true })
-      .click();
+    const settings = page.getByRole(...named("button", LISTS_COPY.settings));
+    await click(settings);
+    const form = page.getByRole(...named("form", LISTS_COPY.settings));
+    await select(form.getByRole(...named("combobox", LISTS_COPY.fields.type)), {
+      label: LISTS_COPY.types.date,
+    });
+    await click(form.getByRole(...named("button", LISTS_COPY.save)));
 
     await expect(form.getByText(LISTS_COPY.saved)).toBeVisible();
     expect(await datesOf(setup, someday.id)).toEqual([
@@ -602,7 +568,7 @@ test.describe("use_case_date_lists", () => {
 test.describe("use_case_home_dates", () => {
   // Home's Coming up, and the dates it shows.
   function comingUp(page: Page): Locator {
-    return page.getByRole("list", { name: DATES_COPY.home.heading });
+    return page.getByRole(...named("list", DATES_COPY.home.heading));
   }
 
   test("Home shows every current and future date", {
@@ -619,9 +585,12 @@ test.describe("use_case_home_dates", () => {
     if (life === undefined) {
       throw new Error("The account has no Life");
     }
-    const lifeDates = saved(
-      await saveList(account.id, life.id, { name: "Dates", type: "date" }),
+    const lifeDates = (await readLists(account.id, life.id)).find(
+      ({ type }) => type === "date",
     );
+    if (lifeDates === undefined) {
+      throw new Error("Life has no Dates list");
+    }
     await addDates({ ...setup, questId: life.id }, lifeDates.id, [
       ["Mom's birthday", BIRTHDAY],
     ]);
@@ -631,12 +600,38 @@ test.describe("use_case_home_dates", () => {
     const coming = ["Advisor check-in", "Mom's birthday", "Thesis defense"];
     const rows = comingUp(page).getByRole("listitem");
     await expect(rows).toHaveCount(coming.length);
-    await expect(rows).toContainText(coming);
+    await expect(rows).toHaveText(coming.map(containing));
     await expect(
-      dateRow(page, "Advisor check-in").getByRole("link", { name: "Thesis" }),
+      rows
+        .and(
+          page.getByRole(
+            ...named(
+              "listitem",
+              DATES_COPY.home.row(
+                "Advisor check-in",
+                dayWords(setup.today, setup.today).name,
+                "Thesis",
+              ),
+            ),
+          ),
+        )
+        .getByRole(...named("link", "Thesis")),
     ).toBeVisible();
     await expect(
-      dateRow(page, "Mom's birthday").getByRole("link", { name: "Life" }),
+      rows
+        .and(
+          page.getByRole(
+            ...named(
+              "listitem",
+              DATES_COPY.home.row(
+                "Mom's birthday",
+                dayWords(addDays(setup.today, BIRTHDAY), setup.today).name,
+                "Life",
+              ),
+            ),
+          ),
+        )
+        .getByRole(...named("link", "Life")),
     ).toBeVisible();
     await expect(comingUp(page).getByText("Committee meeting")).toHaveCount(0);
   });
@@ -670,7 +665,7 @@ test.describe("use_case_home_dates", () => {
 
     const row = dateRow(page, "Advisor check-in");
     await expect(row).toBeVisible();
-    await expect(row.getByRole("link", { name: "Thesis" })).toHaveAttribute(
+    await expect(row.getByRole(...named("link", "Thesis"))).toHaveAttribute(
       "href",
       `/quests/${setup.questId}`,
     );

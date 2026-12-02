@@ -15,6 +15,7 @@ import {
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite, readUserName } from "@/accounts/users-store.ts";
+import { type Clock, systemNow } from "@/clock.ts";
 import {
   type Database,
   getDb,
@@ -171,6 +172,7 @@ async function stopWithin(
   tx: Transaction,
   user: UserId,
   performance: Performance,
+  clock: Clock,
 ): Promise<void> {
   const [list] = await tx
     .select({ type: lists.type })
@@ -187,7 +189,7 @@ async function stopWithin(
   await tx
     .update(performances)
     .set({
-      endedAt: new Date(),
+      endedAt: clock(),
       closing: PERFORMANCE_COPY.closing(
         performance.rite.name,
         performance.added,
@@ -207,6 +209,7 @@ async function startPerformance(
     readonly listId: ListId;
     readonly riteId: string;
   },
+  clock: Clock = systemNow,
 ): Promise<Performance | undefined> {
   const started = await withAppErrors("startPerformance", async () => {
     const rite = await readRite(user, input.riteId);
@@ -233,7 +236,7 @@ async function startPerformance(
       }
       const previous = await active(tx, user, questId);
       if (previous !== undefined) {
-        await stopWithin(tx, user, previous);
+        await stopWithin(tx, user, previous, clock);
       }
       const [row] = await tx
         .insert(performances)
@@ -270,6 +273,7 @@ async function stopPerformance(
   user: UserId,
   questId: QuestId,
   id: PerformanceId,
+  clock: Clock = systemNow,
 ): Promise<boolean> {
   const stopped = await withAppErrors("stopPerformance", () =>
     inTransaction(async (tx) => {
@@ -280,7 +284,7 @@ async function stopPerformance(
       if (performance?.id !== id) {
         return false;
       }
-      await stopWithin(tx, user, performance);
+      await stopWithin(tx, user, performance, clock);
       return true;
     }),
   );
@@ -350,6 +354,7 @@ async function sendMessage(
   user: UserId,
   questId: QuestId,
   input: PerformanceMessageRequest,
+  clock: Clock = systemNow,
 ): Promise<PerformanceMessage | undefined> {
   const sent = await withAppErrors("sendMessage", async () => {
     const author = (await readUserName(user)) ?? PERFORMANCE_COPY.unnamed;
@@ -385,7 +390,7 @@ async function sendMessage(
       }
       const entry = await addPerformanceMessage(
         tx,
-        { user, questId, author },
+        { user, questId, author, clock },
         performance,
         input,
       );
@@ -402,10 +407,12 @@ async function addPerformanceMessage(
     user,
     questId,
     author,
+    clock,
   }: {
     readonly user: UserId;
     readonly questId: QuestId;
     readonly author: string;
+    readonly clock: Clock;
   },
   performance: Performance,
   input: PerformanceMessageRequest,
@@ -484,10 +491,15 @@ async function addPerformanceMessage(
     throw new Error("Inserting a performance message returned none");
   }
   if (concluded) {
-    await stopWithin(tx, user, {
-      ...performance,
-      added: performance.added + added,
-    });
+    await stopWithin(
+      tx,
+      user,
+      {
+        ...performance,
+        added: performance.added + added,
+      },
+      clock,
+    );
   }
   return entry;
 }

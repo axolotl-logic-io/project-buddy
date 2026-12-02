@@ -45,7 +45,7 @@ Tests are sorted by the ISTQB (CTFL v4.0) test levels. A test lives in `test/<le
 | System integration | the program against real external services; opt-in, never in the default gates | `system-integration/` |
 | Acceptance | an issue's Gherkin scenarios, one test each, through the built program's entry points | `acceptance/` |
 
-- **A flake is a failure**. Fix the cause or the measurement; never rerun until it passes. A passing repeat adds no evidence, and no test may depend on timing.
+- **A flake is a failure**. Fix the cause or the measurement; never rerun until it passes. A passing repeat adds no evidence, and no test may depend on timing. While its fix is in progress, a flake with an open issue can be [quarantined](project-practices-tests.md#quarantined-tests); releases still run it.
 - **Fix a known flake first, on its own,** before other work that would trip on it. A flake left open costs a run in every branch that meets it.
 - **Test a feature or reproduce a bug, not an implementation.** A test checks behavior that a user or caller relies on, or reproduces a bug that was fixed. It doesn't pin private helpers, call order, internal state or wording that nothing relies on.
 - **No tautological tests.** A test that can't fail while the code is wrong proves nothing: one that checks a mock returns what it was given, compares a value with itself, or re-proves the language or framework. Delete it, or rewrite it to check an outcome.
@@ -72,6 +72,7 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 ## Site design
 
 - Keep routes and pages thin. Put domain decisions in domain modules.
+- Render the not-found view directly when a page or its child cannot find its data. Calling Next.js's `notFound()` during rendering can abort a Suspense boundary after the response has started. When the document needs HTTP 404, decide it in the request gate before Next.js streams the page. The Biome rule also covers shared components and helpers. Server Action modules can still use `notFound()` to handle form submissions.
 
 ## Site UI
 
@@ -89,7 +90,7 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 
 ## Site tests
 
-See [Project Buddy test practices](project-practices-tests.md) for product test categories, mock assertions, and the audit checklist.
+See [Project Buddy test practices](project-practices-tests.md) for local test runs, product test categories, mock assertions, and the audit checklist.
 
 - Give each use case a primary test in the lane that can observe its risk. Use the repository lane for behavior a component can establish on its own, browser tests for rendering and interaction, Playwright system tests for outcomes that depend on the built site and its router, and server tests for real server or database behavior that needs no page.
 - Add a second test only for a distinct risk. Run a regression test with the bug present and confirm it fails for the expected reason.
@@ -100,6 +101,7 @@ See [Project Buddy test practices](project-practices-tests.md) for product test 
 
 ## Site production
 
+- Production serves <https://buddy.axolotl-logic.io>. The release workflow's `PRODUCTION_HOST` and `scripts/ops/deploy.ts` name that domain.
 - Production needs exclusive access to its Neon database. Use separate database access for Preview and Development. Keep test data out of production. Keep Claude available during smoke tests.
 - Run `mise run deploy` to release. The workflow builds, shows the upgrade page, puts the new build live behind it, applies pending migrations, and verifies the applied migration history. The site reopens after the schema and smoke checks pass. A retry checks the database even when the candidate already owns the production domain.
 

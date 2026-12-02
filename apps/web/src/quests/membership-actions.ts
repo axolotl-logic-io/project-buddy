@@ -5,6 +5,7 @@ import { z } from "zod";
 import { linkOrigin } from "@/accounts/emailed-link.ts";
 import { EMAIL_FIELD } from "@/app/(stream)/(site)/login/link-request.ts";
 import { requireUser } from "@/auth/current-user.ts";
+import { systemNow } from "@/clock.ts";
 import type { QuestActionResult } from "@/components/use-quest-action.ts";
 import { QUEST_ID, USER_ID } from "@/ids.ts";
 import type { MembershipResult } from "@/quests/membership.ts";
@@ -55,7 +56,7 @@ async function inviteToQuestAction(
       ...invite,
       origin: linkOrigin(await headers()),
     },
-    new Date(),
+    systemNow(),
   );
   switch (result.kind) {
     case "invited":

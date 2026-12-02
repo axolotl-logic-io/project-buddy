@@ -14,11 +14,19 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { readSignInLinkUser } from "@/accounts/sign-in-links.ts";
-
 import type { getQuest, listQuests } from "@/quests/store.ts";
-
 import { THEME_IDS, type ThemeId } from "@/themes/themes.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import {
+  boxOfNow,
+  MINIMUM_TARGET_PX,
+  NARROWEST_VIEWPORT,
+  PHONE_VIEWPORT,
+  settled,
+  setViewport,
+  type ViewportSize,
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 
 import { loadCodeHighlighting } from "../components/code-highlighting-test-kit.ts";
 import {
@@ -32,13 +40,6 @@ import {
   pageScrollWidth,
   smallTargets,
 } from "../touch-targets-test-kit.ts";
-import {
-  MINIMUM_TARGET_PX,
-  NARROWEST_VIEWPORT,
-  PHONE_VIEWPORT,
-  setViewport,
-  type ViewportSize,
-} from "../viewports-test-kit.ts";
 import { PHONE_PAGES, type PhonePage } from "./phone-pages-test-kit.tsx";
 import { inSiteFrame } from "./site-frame-test-kit.tsx";
 import { siteHeaderAt } from "./site-header-test-kit.tsx";
@@ -120,17 +121,19 @@ const TAB_ROW_NAVIGATIONS: readonly string[] = [];
 // tabs, which wrap so that every one shows in its narrow width.
 const WRAPPING_TAB_LISTS: readonly string[] = [TIMER_COPY.heading];
 
-function tabRows(): Element[] {
+function tabRows(): ReturnType<typeof page.getByRole>[] {
   return [
     ...page
       .getByRole("tablist")
-      .elements()
+      .all()
       .filter(
         (row) =>
-          !WRAPPING_TAB_LISTS.includes(row.getAttribute("aria-label") ?? ""),
+          !WRAPPING_TAB_LISTS.includes(
+            row.element().getAttribute("aria-label") ?? "",
+          ),
       ),
     ...TAB_ROW_NAVIGATIONS.flatMap((name) =>
-      page.getByRole("navigation", { name, exact: true }).elements(),
+      page.getByRole(...named("navigation", name)).all(),
     ),
   ];
 }
@@ -139,12 +142,17 @@ function tabRows(): Element[] {
 function measureWrappedTabRows(): string[] {
   return tabRows().flatMap((row) => {
     const tops = new Set(
-      Array.from(row.querySelectorAll("a, button"), (tab) =>
-        Math.round(tab.getBoundingClientRect().top),
-      ),
+      row
+        .getByRole("link", { includeHidden: true })
+        .or(row.getByRole("button", { includeHidden: true }))
+        .or(row.getByRole("tab", { includeHidden: true }))
+        .elements()
+        .map((tab) => Math.round(boxOfNow(tab).top)),
     );
     if (tops.size > 1) {
-      return [`${row.getAttribute("aria-label") ?? row.tagName}: ${tops.size}`];
+      return [
+        `${row.element().getAttribute("aria-label") ?? row.element().tagName}: ${tops.size}`,
+      ];
     }
     return [];
   });
@@ -153,12 +161,13 @@ function measureWrappedTabRows(): string[] {
 // Waits until the page shows its heading and each button laid out only
 // once on screen.
 async function waitForContent(phonePage: PhonePage): Promise<void> {
-  await vi.waitFor(() => page.getByRole("heading", { level: 1 }).element());
-  await vi.waitFor(() => {
-    for (const name of phonePage.laidOutWhenShown ?? []) {
-      page.getByRole("button", { name, exact: true }).first().element();
-    }
-  });
+  await page.getByRole("heading", { level: 1 }).findElement();
+  await Promise.all(
+    (phonePage.laidOutWhenShown ?? []).map((name) =>
+      page.getByRole(...named("button", name)).findElement(),
+    ),
+  );
+  await settled();
 }
 
 // The names of the open dialogs whose content is wider than they are.

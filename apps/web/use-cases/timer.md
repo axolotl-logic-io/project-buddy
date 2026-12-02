@@ -9,7 +9,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Steps:**
   - They open Timer from the site panel, or open `/timer` when signed out.
   - They choose how long to work for and how long to break for, and choose Start.
-- **Outcome:** each length is one of 10, 15, 25, 30, 45, 50, 60 or 120 minutes; a tab that has shown no timer offers 50 minutes of work and 10 of break. Start opens the new timer's link, showing the timer at once from the chosen schedule, before the server's page arrives. It begins with work and its whole length left. An hourglass drains in Ivory Vellum; a large ring fills in the darker appearances. The period's name, Work or Break, and the time left, as MM:SS or from an hour HH:MM:SS, accompany the illustration. The timer moves between work and break by itself.
+- **Outcome:** Work for offers 10, 15, 25, 30, 45, 50, 60 and 120 minutes, and Break for offers 3, 5, 10, 15, 25, 30, 45, 50, 60 and 120 minutes, shortest first; the Timer in the quest panel offers the same. A tab that has shown no timer offers 50 minutes of work and 10 of break. Start opens the new timer's link, showing the timer at once from the chosen schedule, before the server's page arrives. It begins with work and its whole length left. An hourglass drains in Ivory Vellum; a large ring fills in the darker appearances. The period's name, Work or Break, and the time left, as MM:SS or from an hour HH:MM:SS, accompany the illustration. The timer moves between work and break by itself.
 - **Next:**
   - [`use_case_timer_follow_cycle`](#use_case_timer_follow_cycle): work and rest by the timer.
   - [`use_case_timer_join_link`](#use_case_timer_join_link): share the page's link so someone else follows the same schedule.
@@ -20,7 +20,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Prerequisites:** someone shared a timer's link with them ([`use_case_timer_start`](#use_case_timer_start) or [`use_case_timer_join_global`](#use_case_timer_join_global)).
 - **Steps:**
   - They open the link, at any time after the timer began, signed in or not.
-- **Outcome:** they see the schedule's current period and the time left of it, not a new countdown, and refreshing keeps the same schedule. A signed-out visitor sees the same timer and Copy link in Timer preferences, with no sign-in first. A link that doesn't name a timer, such as one with a missing, zero, negative or other length than the presets, or a start more than a minute ahead of their clock, says so and offers the way to set up a timer, with no countdown. Opening a link changes no one else's timer.
+- **Outcome:** they see the schedule's current period and the time left of it, not a new countdown, and refreshing keeps the same schedule. A signed-out visitor sees the same timer and Copy link in Timer preferences, with no sign-in first. A link may name any whole number of minutes from 1 up for either period, written in digits, such as `/timer/52/7/START_MS` for 52 minutes of work and a 7-minute break, where `START_MS` is the start in milliseconds since the Unix epoch; leading zeros are allowed, so `05` means 5. Such a timer runs, plays its sounds, counts others and copies its link like one with the menus' lengths. A link that doesn't name a timer, such as one with a missing part, a length of 0, a length that isn't all digits (such as `-5`, `2.5` or `ten`), a length too long for the timer to work out, or a start more than a minute ahead of their clock, says so and offers the way to set up a timer, with no countdown. Opening a link changes no one else's timer.
 - **Next:**
   - [`use_case_timer_follow_cycle`](#use_case_timer_follow_cycle): follow the cycle.
   - [`use_case_timer_return_to_setup`](#use_case_timer_return_to_setup): leave it for another schedule.
@@ -61,9 +61,9 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Intent:** Leave a timer and choose another schedule.
 - **Prerequisites:** an open timer.
 - **Steps:**
-  - They choose Timer in the page's trail, or Timer in the site panel.
+  - They open Timer preferences and choose Back to controls. They can also choose Timer in the page's trail or in the site panel.
   - They may change the lengths and start again.
-- **Outcome:** setup offers the lengths of the timer last shown in this browser tab; another tab or device offers its own. A new Start makes a new schedule with a new link. Links already shared, and other people's timers, are unchanged.
+- **Outcome:** on phones, Back to controls closes the drawer. Setup offers the lengths of the timer last shown in this browser tab. Each tab or device remembers its own lengths. If a remembered length isn't in its menu, the menu inserts it in order, such as 7 minutes between 5 and 10, and selects it for Start and Join global timer. A new Start makes a new schedule with a new link. Links already shared, and other people's timers, are unchanged.
 - **Next:**
   - [`use_case_timer_start`](#use_case_timer_start) or [`use_case_timer_join_global`](#use_case_timer_join_global): begin another timer.
 
@@ -82,7 +82,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Prerequisites:** a running timer is open, signed in or not.
 - **Steps:**
   - They open Timer preferences and choose Copy link.
-- **Outcome:** Timer preferences shows Copy link, Show only the timer and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) on separate rows in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
+- **Outcome:** Timer preferences shows Back to controls, Copy link, Show only the timer and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
 
 ## use_case_timer_quest_panel
 

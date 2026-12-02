@@ -3,16 +3,28 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import { THEME_MODES } from "@/themes/themes.ts";
 import { timerPath } from "@/timer/schedule.ts";
-import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { SOUNDS_COPY } from "@/ui/copy/sounds.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
-import { tabForward } from "../../../support/keyboard-test-kit.ts";
+import { swatchLabel } from "../../../support/parts/appearance/browser.ts";
+import {
+  openPanel,
+  sitePanel,
+} from "../../../support/parts/site-panel/browser.ts";
+import { litMarkers } from "../../../support/parts/timer-dial/browser.ts";
+import { timerPreferences } from "../../../support/parts/timer-preferences/browser.ts";
 import { listenForSounds } from "../../../support/sound-test-kit.ts";
+import {
+  boxOfNow,
+  reduceMotion,
+  settled,
+  setViewport,
+  tabForward,
+} from "../../../support/stable/browser.ts";
+import { named } from "../../../support/stable/named.ts";
 import {
   countdown,
   minutesAfter,
-  openTimerPreferences,
   phaseHeading,
   progressColor,
   renderTimer,
@@ -24,7 +36,6 @@ import {
   timerStage,
 } from "../../../support/timer/timer-test-kit.tsx";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
-import { openPanel, sitePanel } from "../site-panel-test-kit.ts";
 
 vi.mock(
   "next/navigation",
@@ -50,33 +61,24 @@ const TWO_HOURS = 120;
 const AA_TEXT_CONTRAST = 4.5;
 const AA_GRAPHIC_CONTRAST = 3;
 
-function preferences(): ReturnType<typeof page.getByRole> {
-  return page.getByRole("dialog", { name: TIMER_COPY.preferences });
-}
-
 function selectedAppearance(name: string): ReturnType<typeof page.getByRole> {
-  return page.getByRole("radio", { name });
+  return page.getByRole(...named("radio", name));
 }
 
 async function selectSiteAppearance(name: string): Promise<void> {
-  const label = selectedAppearance(name).element().closest("label");
-  if (label === null) {
-    throw new Error("The appearance choice has no label");
-  }
+  const label = swatchLabel(selectedAppearance(name).element());
   await userEvent.click(label);
 }
 
 test("use_case_timer_choose_appearance", {
   tags: ["product-outcome"],
 }, async () => {
-  await page.viewport(DESKTOP_WIDTH, HEIGHT);
+  await setViewport({ width: DESKTOP_WIDTH, height: HEIGHT });
   // A former timer-only preference must not override the shared appearance.
   localStorage.setItem("timer-appearance", "manuscript");
   const shown = await renderTimer(SCHEDULE, minutesAfter(SCHEDULE, PARTWAY));
   const initialInk = getComputedStyle(countdown().element()).color;
-  await page
-    .getByRole("button", { name: SITE_PANEL_COPY.title, exact: true })
-    .click();
+  await openPanel();
   await expect
     .element(selectedAppearance(THEME_COPY.modes.light))
     .toBeChecked();
@@ -107,36 +109,42 @@ test("use_case_timer_choose_appearance", {
 });
 
 test("use_case_timer_copy_link", { tags: ["product-outcome"] }, async () => {
-  await page.viewport(DESKTOP_WIDTH, HEIGHT);
+  await setViewport({ width: DESKTOP_WIDTH, height: HEIGHT });
   await renderTimer(SCHEDULE);
   await expect
-    .element(page.getByRole("button", { name: TIMER_COPY.copyLink }))
+    .element(page.getByRole(...named("button", TIMER_COPY.copyLink)))
     .not.toBeInTheDocument();
-  await openTimerPreferences();
+  await timerPreferences.open();
   await expect
-    .element(preferences().getByRole("radio"))
+    .element(timerPreferences.dialog().getByRole("radio"))
     .not.toBeInTheDocument();
   const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-  await preferences()
-    .getByRole("button", { name: TIMER_COPY.copyLink })
+  await timerPreferences
+    .dialog()
+    .getByRole(...named("button", TIMER_COPY.copyLink))
     .click();
   expect(copy).toHaveBeenCalledWith(globalThis.location.href);
   await expect
     .element(
-      preferences().getByRole("button", { name: TIMER_COPY.copiedLabel }),
+      timerPreferences
+        .dialog()
+        .getByRole(...named("button", TIMER_COPY.copiedLabel)),
     )
     .toBeVisible();
   copy.mockRejectedValue(new Error("Clipboard denied"));
-  await preferences()
-    .getByRole("button", { name: TIMER_COPY.copiedLabel })
+  await timerPreferences
+    .dialog()
+    .getByRole(...named("button", TIMER_COPY.copiedLabel))
     .click();
   await expect
     .element(
-      preferences().getByRole("button", { name: TIMER_COPY.copyFailedLabel }),
+      timerPreferences
+        .dialog()
+        .getByRole(...named("button", TIMER_COPY.copyFailedLabel)),
     )
     .toBeVisible();
   await expect
-    .element(preferences().getByRole("status"))
+    .element(timerPreferences.dialog().getByRole("status"))
     .toHaveTextContent(TIMER_COPY.copyFailed);
   await expect.element(countdown()).toBeVisible();
 });
@@ -145,18 +153,18 @@ test("Timer sounds in Timer preferences silence the timer", {
   tags: ["product-outcome"],
 }, async () => {
   const played = listenForSounds();
-  await page.viewport(DESKTOP_WIDTH, HEIGHT);
+  await setViewport({ width: DESKTOP_WIDTH, height: HEIGHT });
   await renderTimer(SCHEDULE, T, { signedIn: false });
-  await openTimerPreferences();
-  const timerSounds = preferences().getByRole("checkbox", {
-    name: SOUNDS_COPY.kinds.timer,
-  });
+  await timerPreferences.open();
+  const timerSounds = timerPreferences
+    .dialog()
+    .getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer));
   await expect.element(timerSounds).toBeChecked();
   await expect
     .element(
-      preferences().getByRole("checkbox", {
-        name: SOUNDS_COPY.kinds.experience,
-      }),
+      timerPreferences
+        .dialog()
+        .getByRole(...named("checkbox", SOUNDS_COPY.kinds.experience)),
     )
     .not.toBeInTheDocument();
 
@@ -170,71 +178,59 @@ test("Timer sounds in Timer preferences silence the timer", {
 test("the phone drawer traps focus, closes with Escape, and restores focus", {
   tags: ["keyboard-focus"],
 }, async () => {
-  await commands.reduceMotion();
-  await page.viewport(PHONE_WIDTH, HEIGHT);
+  await reduceMotion();
+  await setViewport({ width: PHONE_WIDTH, height: HEIGHT });
   await renderTimer(SCHEDULE);
-  await openTimerPreferences();
-  const close = preferences().getByRole("button", {
-    name: TIMER_COPY.closePreferences,
-  });
+  await timerPreferences.open();
+  const close = timerPreferences.closeButton();
   await expect.element(close).toHaveFocus();
-  const timerOnly = preferences().getByRole("link", {
-    name: TIMER_COPY.timerOnlyLink,
-  });
+  const timerOnly = timerPreferences
+    .dialog()
+    .getByRole(...named("link", TIMER_COPY.timerOnlyLink));
   await expect
     .element(timerOnly)
     .toHaveAttribute("href", `${timerPath(SCHEDULE)}?mode=focus`);
   timerOnly.element().focus();
   await tabForward();
-  const timerSounds = preferences().getByRole("checkbox", {
-    name: SOUNDS_COPY.kinds.timer,
-  });
+  const timerSounds = timerPreferences
+    .dialog()
+    .getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer));
   await expect.element(timerSounds).toHaveFocus();
   await tabForward();
   await expect.element(close).toHaveFocus();
   await userEvent.keyboard("{Escape}");
-  await expect.element(preferences()).not.toBeInTheDocument();
-  await expect
-    .element(
-      page.getByRole("button", { name: TIMER_COPY.preferences, exact: true }),
-    )
-    .toHaveFocus();
+  await expect.element(timerPreferences.dialog()).not.toBeInTheDocument();
+  await expect.element(timerPreferences.trigger()).toHaveFocus();
 });
 
 test.each([PHONE_WIDTH, DESKTOP_WIDTH])(
   "Timer preferences actions have separate rows at %i CSS pixels",
   { tags: ["visual-pointer"] },
   async (width) => {
-    await commands.reduceMotion();
-    await page.viewport(width, HEIGHT);
+    await reduceMotion();
+    await setViewport({ width, height: HEIGHT });
     applyTheme("parchment", "dark");
     await renderTimer(SCHEDULE);
-    await openTimerPreferences();
+    await timerPreferences.open();
 
-    const panel = preferences();
-    const close = panel.getByRole("button", {
-      name: TIMER_COPY.closePreferences,
-    });
-    const copy = panel.getByRole("button", { name: TIMER_COPY.copyLink });
-    const timerOnly = panel.getByRole("link", {
-      name: TIMER_COPY.timerOnlyLink,
-    });
+    const panel = timerPreferences.dialog();
+    const close = timerPreferences.closeButton();
+    const copy = panel.getByRole(...named("button", TIMER_COPY.copyLink));
+    const timerOnly = panel.getByRole(
+      ...named("link", TIMER_COPY.timerOnlyLink),
+    );
     await expect.element(copy).toBeVisible();
     await expect.element(timerOnly).toBeVisible();
 
-    const copyBounds = copy.element().getBoundingClientRect();
-    expect(copyBounds.top).toBeGreaterThanOrEqual(
-      close.element().getBoundingClientRect().bottom,
-    );
-    const timerOnlyBounds = timerOnly.element().getBoundingClientRect();
+    const copyBounds = boxOfNow(copy);
+    expect(copyBounds.top).toBeGreaterThanOrEqual(boxOfNow(close).bottom);
+    const timerOnlyBounds = boxOfNow(timerOnly);
     expect(timerOnlyBounds.top).toBeGreaterThan(copyBounds.bottom);
-    const timerSounds = panel.getByRole("checkbox", {
-      name: SOUNDS_COPY.kinds.timer,
-    });
-    await expect.element(timerSounds).toBeVisible();
-    expect(timerSounds.element().getBoundingClientRect().top).toBeGreaterThan(
-      timerOnlyBounds.bottom,
+    const timerSounds = panel.getByRole(
+      ...named("checkbox", SOUNDS_COPY.kinds.timer),
     );
+    await expect.element(timerSounds).toBeVisible();
+    expect(boxOfNow(timerSounds).top).toBeGreaterThan(timerOnlyBounds.bottom);
   },
 );
 
@@ -242,12 +238,12 @@ test.each(THEME_MODES)(
   "%s fits on phones in work, break, and hour-long periods",
   { tags: ["visual-pointer"] },
   async (mode) => {
-    await commands.reduceMotion();
-    await page.viewport(PHONE_WIDTH, HEIGHT);
+    await reduceMotion();
+    await setViewport({ width: PHONE_WIDTH, height: HEIGHT });
     const longSchedule = { ...SCHEDULE, workMinutes: TWO_HOURS } as const;
     applyTheme("parchment", mode);
     await renderTimer(longSchedule);
-    await openTimerPreferences();
+    await timerPreferences.open();
     // The illustration sits on the page's own texture and adds no second
     // paper surface.
     expect(
@@ -269,8 +265,9 @@ test.each(THEME_MODES)(
     );
     await userEvent.keyboard("{Escape}");
     await expect.element(countdown()).toHaveTextContent("02:00:00");
-    const bounds = countdown().element().getBoundingClientRect();
-    const circle = timerIllustration().getBoundingClientRect();
+    await settled();
+    const bounds = boxOfNow(countdown());
+    const circle = boxOfNow(timerIllustration());
     const centerX = bounds.left + bounds.width / 2;
     expect(centerX).toBeCloseTo(circle.left + circle.width / 2, 0);
     expect(bounds.left).toBeGreaterThanOrEqual(0);
@@ -302,69 +299,41 @@ function backdrop(element: Element): string {
   );
 }
 
-// How a marker is drawn: the paint, opacity and filter of it and each shape
-// in it, so a lit marker differs from an unlit one however it is lit.
-function drawing(marker: Element): string {
-  return [marker, ...marker.querySelectorAll("*")]
-    .map((part) => {
-      const style = getComputedStyle(part);
-      return [
-        style.color,
-        style.fill,
-        style.stroke,
-        style.opacity,
-        style.filter,
-      ].join(" ");
-    })
-    .join("|");
-}
-
-// How many of the dial's markers are drawn lit: like the first, which the
-// arc has passed from the period's start. The dial marks each with
-// data-passed (timer-dial.tsx).
-function litMarkers(): number {
-  const markers = [...timerStage().querySelectorAll("[data-passed]")];
-  const first = markers.at(0);
-  if (first === undefined) {
-    throw new Error("The dial has no markers marked data-passed");
-  }
-  const lit = drawing(first);
-  return markers.filter((marker) => drawing(marker) === lit).length;
-}
-
 test.each(["soot-brass", "dark"] as const)(
   "%s lights symbols as the arc passes them and resets with the next period",
   { tags: ["discoverability"] },
   async (mode) => {
-    await commands.reduceMotion();
+    await reduceMotion();
     applyTheme("parchment", mode);
-    await page.viewport(PHONE_WIDTH, HEIGHT);
+    await setViewport({ width: PHONE_WIDTH, height: HEIGHT });
     await renderTimer(SCHEDULE);
-    const dialBounds = timerIllustration().getBoundingClientRect();
-    const timeBounds = countdown().element().getBoundingClientRect();
+    await settled();
+    const dialBounds = boxOfNow(timerIllustration());
+    const timeBounds = boxOfNow(countdown());
     expect(timeBounds.top + timeBounds.height / 2).toBeCloseTo(
       dialBounds.top + dialBounds.height / 2,
       0,
     );
-    expect(litMarkers()).toBe(1);
+    expect(litMarkers(timerStage())).toBe(1);
     returnToTabAt(minutesAfter(SCHEDULE, PARTWAY));
     await expect.element(countdown()).toHaveTextContent("25:00");
     const HalfDial = 7;
-    expect(litMarkers()).toBe(HalfDial);
+    expect(litMarkers(timerStage())).toBe(HalfDial);
     returnToTabAt(minutesAfter(SCHEDULE, SCHEDULE.workMinutes));
     await expect.element(phaseHeading("Break")).toBeVisible();
-    expect(litMarkers()).toBe(1);
+    expect(litMarkers(timerStage())).toBe(1);
   },
 );
 
 test("the hourglass drains, fills, and resets with the next period", {
   tags: ["visual-pointer"],
 }, async () => {
-  await page.viewport(PHONE_WIDTH, HEIGHT);
+  await setViewport({ width: PHONE_WIDTH, height: HEIGHT });
   await renderTimer(SCHEDULE);
   const { top, bottom } = sand();
-  expect(countdown().element().getBoundingClientRect().top).toBeGreaterThan(
-    timerIllustration().getBoundingClientRect().bottom,
+  await settled();
+  expect(boxOfNow(countdown()).top).toBeGreaterThan(
+    boxOfNow(timerIllustration()).bottom,
   );
   const fullTop = sandHeight(top);
   expect(fullTop).toBeGreaterThan(0);
@@ -398,7 +367,7 @@ test.each([
   "the hourglass readout fits a short $width × $height phone",
   { tags: ["visual-pointer"] },
   async ({ width, height }) => {
-    await page.viewport(width, height);
+    await setViewport({ width, height });
     await renderTimer(SCHEDULE, minutesAfter(SCHEDULE, PARTWAY));
     const next = page
       .getByText(TIMER_COPY.next("break"), { exact: true })
@@ -406,13 +375,10 @@ test.each([
     const time = countdown().element();
     const edgeList = 16;
     const readableNumberSize = 64;
-    expect(time.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
-    expect(time.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      height - edgeList,
-    );
-    expect(next.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      height - edgeList,
-    );
+    await settled();
+    expect(boxOfNow(time).top).toBeGreaterThanOrEqual(0);
+    expect(boxOfNow(time).bottom).toBeLessThanOrEqual(height - edgeList);
+    expect(boxOfNow(next).bottom).toBeLessThanOrEqual(height - edgeList);
     expect(
       Number.parseFloat(getComputedStyle(time).fontSize),
     ).toBeGreaterThanOrEqual(readableNumberSize);

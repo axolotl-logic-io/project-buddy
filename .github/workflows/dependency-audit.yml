@@ -1,0 +1,52 @@
+name: Dependency audit
+
+on:
+  schedule:
+    - cron: '23 10 * * *'
+  push:
+    branches: [integration, main]
+    paths: [package-lock.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit
+  cancel-in-progress: false
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+jobs:
+  npm-audit:
+    name: npm-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+      - name: Audit the lockfile
+        id: audit
+        timeout-minutes: 3
+        run: bash .github/scripts/dependency-audit.sh scan
+      - name: Upload the audit report
+        if: always() && steps.audit.outcome != 'skipped'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: npm-audit
+          path: ${{ runner.temp }}/npm-audit.json
+          retention-days: 30
+          overwrite: true
+      - name: File advisories
+        if: steps.audit.outputs.findings == 'true'
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/dependency-audit.sh report

@@ -14,7 +14,7 @@ The panel beside a quest's pages: a link to the quest's **Members**, the quest's
 
 ### Life
 
-The quest every user has for the things they do every day. Each user has exactly one, made when they sign up or sign in without one, named Life. Quests pins it above their other quests with how many of its recurring tasks are done today and one of those not done yet, suggested at random to check off. Life stays Active. [Life use case](../apps/web/use-cases/quests.md#use_case_life)
+The quest every user has for the things they do every day. Each user has exactly one, made when they sign up or sign in without one, named Life, with a Tasks list, an Ideas list and a Dates list. Quests pins it above their other quests with how many of its recurring tasks are done today and one of those not done yet, suggested at random to check off. Life stays Active. [Life use case](../apps/web/use-cases/quests.md#use_case_life)
 
 ### Quest status
 
@@ -102,7 +102,7 @@ A list linked to one collection from the connected Zotero account. The quest own
 
 ### Buried
 
-The section under a Zotero Collection list that holds the references someone in the quest has set aside with **Bury**, like a task list's **Done**. A buried reference keeps its place in the list's order, so **Unbury** puts it back there. Burials are shared with the quest and stay in Project Buddy: Zotero never sees them. [Bury a reference use case](../apps/web/use-cases/zotero.md#use_case_bury_zotero_reference)
+The section under a Zotero Collection list that holds the references someone in the quest has set aside with **Bury**, like a task list's **Done**. A buried reference leaves the list's count on the List page and Overview. It keeps its place in the list's order, so **Unbury** puts it back there. Burials are shared with the quest and stay in Project Buddy: Zotero never sees them. [Bury a reference use case](../apps/web/use-cases/zotero.md#use_case_bury_zotero_reference)
 
 ### Zotero sync
 
@@ -190,15 +190,15 @@ The user's level determined by experience. Progress starts at Circle 1, titled I
 
 ### Health
 
-A user's standing from keeping up their tasks, from 0 to 100. It starts full, when the user signs up or, for an account made before health, when health began. **Damage** lowers it and **healing** raises it, and it never goes below 0 or above 100, so healing at full health is lost. Reaching 0 changes nothing else. Like a streak, health is worked out on each read: nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+A user's standing from keeping up their tasks, from 0 to 100. It starts full, when the user signs up or, for an account made before health, when health began. **Damage** lowers it and **healing** raises it, and it never goes below 0 or above 100, so healing at full health is lost. Reaching 0 changes nothing else. Like a streak, health is worked out on each read: nothing runs at midnight. Each read replays the damage and healing in order and keeps health between 0 and 100 at every step, so a check-off made later for an earlier period heals as if it was made at the end of that period. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Damage
 
-What a missed period of a recurring task costs: 2 health for each day, week or month, by its cadence, that ends without a check-off. It lands at the midnight that ends the period, in the quest owner's time zone. A recurring task in an Active quest damages everyone the quest is open to, a member only for periods that end after they joined. A check-off made later for an earlier period, from Home's Streaks, takes back that period's damage for everyone, as if the period was never missed. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+What a missed period of a recurring task costs: 2 health for each day, week or month, by its cadence, that ends without a check-off. It lands at the midnight that ends the period, in the quest owner's time zone. A recurring task in an Active quest damages everyone the quest is open to, a member only for periods that end after they joined. A check-off made later for an earlier period, from Home's Streaks, counts as made in that period, so the period does no damage to anyone, as if it was never missed. Unchecking it brings the damage back. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Healing
 
-What checking off a task gives the user who checked it off: 1 health, whether they check it off in its period or later for an earlier one. Healing belongs to the check-off's event, so unchecking the task takes it back with the experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+What checking off a task gives the user who checked it off: 1 health, whether they check it off in its period or later for an earlier one. A later check-off heals at the end of the period it was for. Healing belongs to the check-off's event, so unchecking the task takes it back with the experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Activity Log
 
@@ -212,7 +212,7 @@ The private Profile count of distinct dates with a qualifying signed-in visit. D
 
 ### Timer schedule
 
-A repeating work and break cycle defined by a fixed start time and the two period lengths. Anyone with its link sees the current period and time remaining. The same schedule can run on the **Timer** page or in a quest's **quest panel**. Sharing the link shares only the schedule. [Timer use cases](../apps/web/use-cases/timer.md)
+A repeating work and break cycle defined by a fixed start time and the two period lengths. Anyone with its link sees the current period and time remaining. The same schedule can run on the **Timer** page or in a quest's **quest panel**. Sharing the link shares only the schedule. A link may fine-tune either length to any whole number of minutes. [Timer use cases](../apps/web/use-cases/timer.md)
 
 ### Global timer
 

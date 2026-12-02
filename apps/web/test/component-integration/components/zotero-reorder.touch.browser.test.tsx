@@ -4,6 +4,7 @@
 // (zotero-list-page.browser.test.tsx). What a finger's drag needs is
 // checked here: a tap takes focus without moving anything, each handle is
 // big enough to press, and a drag on it doesn't scroll the page.
+
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, page } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -15,10 +16,12 @@ import { moveZoteroReferenceAction } from "@/zotero/zotero-actions.ts";
 import type { ZoteroReference } from "@/zotero/zotero-list-store.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import {
+  boxOf,
   MINIMUM_TARGET_PX,
   NARROWEST_VIEWPORT,
   setViewport,
-} from "../viewports-test-kit.ts";
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
 const AUTHORS = ["Austen, Jane", "Brontë, Charlotte", "Carroll, Lewis"];
@@ -83,17 +86,20 @@ test("a tapped handle takes focus, is big enough to press and doesn't scroll the
       owner={false}
     />,
   );
-  const handle = page.getByRole("button", {
-    name: REORDER_COPY.reorder(
-      "Carroll, Lewis. Collected Works. Example Press, 2020.",
+  const handle = page.getByRole(
+    ...named(
+      "button",
+      REORDER_COPY.reorder(
+        "Carroll, Lewis. Collected Works. Example Press, 2020.",
+      ),
     ),
-  });
+  );
 
   await commands.tap(handle.selector);
 
   await expect.element(handle).toHaveFocus();
   expect(moveZoteroReferenceAction).not.toHaveBeenCalled();
-  const bounds = handle.element().getBoundingClientRect();
+  const bounds = await boxOf(handle);
   expect(bounds.width).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
   expect(bounds.height).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
   expect(getComputedStyle(handle.element()).touchAction).toBe("none");

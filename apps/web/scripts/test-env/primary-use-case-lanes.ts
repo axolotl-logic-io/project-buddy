@@ -1,3 +1,6 @@
+// A use case's slug, which a test or group takes as its title.
+const SLUG_TITLE = /^use_case_[a-z0-9_]+$/u;
+
 // Each slug names the gated task that exercises its primary risk.
 const PRIMARY_USE_CASE_LANES = {
   repository: ["use_case_reply_order"],
@@ -115,4 +118,4 @@ const PRIMARY_USE_CASE_LANES = {
 type UseCaseLane = keyof typeof PRIMARY_USE_CASE_LANES;
 
 export type { UseCaseLane };
-export { PRIMARY_USE_CASE_LANES };
+export { PRIMARY_USE_CASE_LANES, SLUG_TITLE };

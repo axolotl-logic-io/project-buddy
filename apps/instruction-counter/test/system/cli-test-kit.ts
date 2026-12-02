@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -9,6 +8,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
+import { subprocesses } from "../../../web/test/support/subprocess-test-kit.mts";
+import { TEST_TIMEOUT_MS } from "../../test-timeout.ts";
+
+const subprocess = subprocesses(TEST_TIMEOUT_MS);
 
 interface RunOptions {
   fileName?: string;
@@ -16,35 +19,35 @@ interface RunOptions {
   proxyInstalled?: boolean;
 }
 
-function runCounter(
+async function runCounter(
   source: string | Uint8Array,
   reply: string,
   options: RunOptions = {},
-): {
+): Promise<{
   status: number | null;
   stdout: string;
   stderr: string;
   invocation: unknown;
-} {
+}> {
   const directory = mkdtempSync(join(tmpdir(), "instruction-counter-"));
   try {
-    return runInDirectory(directory, source, reply, options);
+    return await runInDirectory(directory, source, reply, options);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
 }
 
-function runInDirectory(
+async function runInDirectory(
   directory: string,
   source: string | Uint8Array,
   reply: string,
   options: RunOptions,
-): {
+): Promise<{
   status: number | null;
   stdout: string;
   stderr: string;
   invocation: unknown;
-} {
+}> {
   const input = join(directory, options.fileName ?? "source.txt");
   const record = join(directory, "invocation.json");
   const agentDir = join(directory, "agent");
@@ -58,12 +61,11 @@ function runInDirectory(
   symlinkSync(fixture, join(directory, "pi"));
   const { PATH: originalPath } = process.env;
   const Path = directory + delimiter + (originalPath ?? "");
-  const result = spawnSync(
+  const result = await subprocess.run(
     process.execPath,
     [resolve(import.meta.dirname, "../../src/cli.ts"), input],
     {
-      encoding: "utf8",
-      timeout: 10_000,
+      allowFailure: true,
       env: {
         ...process.env,
         PATH: Path,
@@ -88,15 +90,15 @@ function runInDirectory(
   };
 }
 
-function runInvalidInvocation(args: string[]): {
+async function runInvalidInvocation(args: string[]): Promise<{
   status: number | null;
   stdout: string;
   stderr: string;
-} {
-  const result = spawnSync(
+}> {
+  const result = await subprocess.run(
     process.execPath,
     [resolve(import.meta.dirname, "../../src/cli.ts"), ...args],
-    { encoding: "utf8", timeout: 10_000 },
+    { allowFailure: true },
   );
   return {
     status: result.status,

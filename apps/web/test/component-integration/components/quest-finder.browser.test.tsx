@@ -20,6 +20,14 @@ import { THEME_MODES } from "@/themes/themes.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { QUEST_FINDER_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import {
+  boxOfNow,
+  NARROWEST_VIEWPORT,
+  PHONE_VIEWPORT,
+  settled,
+  setViewport,
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
@@ -27,11 +35,6 @@ import {
   pageScrollWidth,
   smallTargets,
 } from "../touch-targets-test-kit.ts";
-import {
-  NARROWEST_VIEWPORT,
-  PHONE_VIEWPORT,
-  setViewport,
-} from "../viewports-test-kit.ts";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
 
@@ -95,10 +98,9 @@ function finder(
 }
 
 function statusTab(status: QuestStatus, count: number): Locator {
-  return page.getByRole("tab", {
-    name: `${QUEST_STATUS_COPY.labels[status]} ${count}`,
-    exact: true,
-  });
+  return page.getByRole(
+    ...named("tab", `${QUEST_STATUS_COPY.labels[status]} ${count}`),
+  );
 }
 
 function questNames(): string[] {
@@ -129,10 +131,10 @@ describe("use_case_view_quests", () => {
       .element(statusTab("completed", 1))
       .toHaveAttribute("aria-selected", "true");
     await expect
-      .element(page.getByRole("link", { name: FOX_QUEST.name }))
+      .element(page.getByRole(...named("link", FOX_QUEST.name)))
       .toHaveAttribute("href", `/quests/${FOX_QUEST.id}`);
     await expect
-      .element(page.getByRole("button", { name: QUEST_STATUS_COPY.restore }))
+      .element(page.getByRole(...named("button", QUEST_STATUS_COPY.restore)))
       .toBeVisible();
     expect(new URL(globalThis.location.href).searchParams.get("status")).toBe(
       "completed",
@@ -176,7 +178,7 @@ describe("use_case_view_quests", () => {
     tags: ["product-outcome"],
   }, async () => {
     await render(finder([row(), SHARED]));
-    const shared = page.getByRole("button", { name: QUEST_FINDER_COPY.shared });
+    const shared = page.getByRole(...named("button", QUEST_FINDER_COPY.shared));
     await shared.click();
     await expect.element(shared).toHaveAttribute("aria-pressed", "true");
     expect(questNames()).toEqual([SHARED.quest.name]);
@@ -199,9 +201,9 @@ describe("use_case_view_quests", () => {
       ]),
     );
     expect(questNames()).toEqual(["Low-poly fox", "Choir", "Bread"]);
-    const sort = page.getByRole("combobox", {
-      name: QUEST_FINDER_COPY.sortLabel,
-    });
+    const sort = page.getByRole(
+      ...named("combobox", QUEST_FINDER_COPY.sortLabel),
+    );
     await sort.selectOptions(QUEST_FINDER_COPY.sorts.name);
     expect(questNames()).toEqual(["Bread", "Choir", "Low-poly fox"]);
     await sort.selectOptions(QUEST_FINDER_COPY.sorts.newest);
@@ -225,23 +227,23 @@ describe("use_case_view_quests", () => {
       finder([row({ status: "completed", statusRevision: 1 })], "completed"),
     );
     page
-      .getByRole("button", { name: QUEST_STATUS_COPY.restore })
+      .getByRole(...named("button", QUEST_STATUS_COPY.restore))
       .element()
       .focus();
     await userEvent.keyboard("{Enter}");
     await expect
-      .element(page.getByRole("button", { name: QUEST_STATUS_COPY.undo }))
+      .element(page.getByRole(...named("button", QUEST_STATUS_COPY.undo)))
       .toBeVisible();
     await view.rerender(
       finder([row({ status: "active", statusRevision: 2 })], "completed"),
     );
     await expect
-      .element(page.getByRole("link", { name: FOX_QUEST.name }))
+      .element(page.getByRole(...named("link", FOX_QUEST.name)))
       .not.toBeInTheDocument();
     await expect.element(page.getByRole("status")).toHaveFocus();
     expect(changeQuestStatusAction).toHaveBeenCalledTimes(1);
     await expect
-      .element(page.getByRole("button", { name: QUEST_STATUS_COPY.undo }))
+      .element(page.getByRole(...named("button", QUEST_STATUS_COPY.undo)))
       .toBeVisible();
   });
 });
@@ -252,7 +254,7 @@ describe("use_case_find_quest", () => {
     await userEvent.keyboard("/");
     await expect
       .element(
-        page.getByRole("searchbox", { name: QUEST_FINDER_COPY.searchLabel }),
+        page.getByRole(...named("searchbox", QUEST_FINDER_COPY.searchLabel)),
       )
       .toHaveFocus();
   });
@@ -263,16 +265,16 @@ describe("use_case_find_quest", () => {
     await render(
       finder([LIFE, row({ status: "abandoned" }), SHARED], "active", "LI"),
     );
-    const quests = page.getByRole("region", {
-      name: `${QUEST_FINDER_COPY.questsHeading} 1`,
-    });
+    const quests = page.getByRole(
+      ...named("region", `${QUEST_FINDER_COPY.questsHeading} 1`),
+    );
     await expect.element(quests).toBeVisible();
     await expect
-      .element(quests.getByRole("link", { name: "Life" }))
+      .element(quests.getByRole(...named("link", "Life")))
       .toBeVisible();
     await expect.element(quests.getByText("Li", { exact: true })).toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: "Choir" }))
+      .element(page.getByRole(...named("link", "Choir")))
       .not.toBeInTheDocument();
   });
 
@@ -290,24 +292,27 @@ describe("use_case_find_quest", () => {
       repeats: { cadence: "weekly", streak: 4 },
     });
     await render(finder([row()], "active", "fern", [water]));
-    const tasks = page.getByRole("region", {
-      name: `${QUEST_FINDER_COPY.tasksHeading} ${QUEST_FINDER_COPY.taskCounts(1, 0)}`,
-    });
+    const tasks = page.getByRole(
+      ...named(
+        "region",
+        `${QUEST_FINDER_COPY.tasksHeading} ${QUEST_FINDER_COPY.taskCounts(1, 0)}`,
+      ),
+    );
     await expect
       .element(tasks.getByText(`${FOX_QUEST.name} · 4-week streak`))
       .toBeVisible();
     await expect
-      .element(tasks.getByRole("img", { name: "Repeats weekly" }))
+      .element(tasks.getByRole(...named("img", "Repeats weekly")))
       .toBeVisible();
     await expect
       .element(
-        tasks.getByRole("link", {
-          name: QUEST_FINDER_COPY.openTaskLabel(FOX_QUEST.name),
-        }),
+        tasks.getByRole(
+          ...named("link", QUEST_FINDER_COPY.openTaskLabel(FOX_QUEST.name)),
+        ),
       )
       .toHaveAttribute("href", `/quests/${FOX_QUEST.id}`);
     // Checking it off changes the counts in the group's name.
-    const box = page.getByRole("checkbox", { name: water.text });
+    const box = page.getByRole(...named("checkbox", water.text));
     await box.click();
     await expect.element(box).toBeChecked();
     expect(changeListItemAction).toHaveBeenCalledWith({
@@ -328,18 +333,18 @@ describe("use_case_find_quest", () => {
       ]),
     );
     await expect
-      .element(page.getByRole("checkbox", { name: "Buy a fern" }))
+      .element(page.getByRole(...named("checkbox", "Buy a fern")))
       .not.toBeInTheDocument();
-    const more = page.getByRole("button", {
-      name: QUEST_FINDER_COPY.showEarlier(1),
-    });
+    const more = page.getByRole(
+      ...named("button", QUEST_FINDER_COPY.showEarlier(1)),
+    );
     await more.click();
     await expect
-      .element(page.getByRole("checkbox", { name: "Buy a fern" }))
+      .element(page.getByRole(...named("checkbox", "Buy a fern")))
       .toBeChecked();
     await expect
       .element(
-        page.getByRole("button", { name: QUEST_FINDER_COPY.hideEarlier }),
+        page.getByRole(...named("button", QUEST_FINDER_COPY.hideEarlier)),
       )
       .toHaveAttribute("aria-expanded", "true");
   });
@@ -348,9 +353,9 @@ describe("use_case_find_quest", () => {
     tags: ["keyboard-focus"],
   }, async () => {
     await render(finder([row()], "active", "fern", [task("Repot the fern")]));
-    const search = page.getByRole("searchbox", {
-      name: QUEST_FINDER_COPY.searchLabel,
-    });
+    const search = page.getByRole(
+      ...named("searchbox", QUEST_FINDER_COPY.searchLabel),
+    );
     await search.click();
     await userEvent.keyboard("{Escape}");
     await expect.element(search).toHaveValue("");
@@ -375,11 +380,14 @@ describe("Quests on phones", () => {
             ),
           ]),
         );
-        await expect.element(page.getByRole("link", { name })).toBeVisible();
+        await expect
+          .element(page.getByRole(...named("link", name)))
+          .toBeVisible();
         const active = statusTab("active", 1);
         const completed = statusTab("completed", 0);
+        await settled();
         for (const tab of page.getByRole("tab").elements()) {
-          const box = tab.getBoundingClientRect();
+          const box = boxOfNow(tab);
           expect(box.left).toBeGreaterThanOrEqual(0);
           expect(box.right).toBeLessThanOrEqual(viewport.width);
           expect(box.height).toBeGreaterThanOrEqual(TAB_TARGET_PX);

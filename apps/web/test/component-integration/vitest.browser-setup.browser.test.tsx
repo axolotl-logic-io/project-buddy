@@ -2,9 +2,10 @@
 // WebKit: scrolling a test's page leaves Vitest's runner page, which holds
 // it, where it is, so nothing pinned to the top of the window moves above it
 // in a later test.
+
 import { afterEach, expect, test } from "vitest";
 import { page } from "vitest/browser";
-import { LAPTOP_VIEWPORT } from "./viewports-test-kit.ts";
+import { LAPTOP_VIEWPORT } from "../support/stable/browser.ts";
 
 // How many windows tall the test's page is, so it scrolls.
 const SCREENS = 4;

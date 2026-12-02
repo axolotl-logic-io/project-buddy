@@ -6,17 +6,21 @@ import {
 } from "@playwright/test";
 import type lighthouse from "lighthouse";
 import { SITE_COPY } from "@/ui/copy/site.ts";
+import { observePageChange } from "../support/parts/page-change/playwright.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "../system/page-helpers.ts";
-import { withAuditBrowser } from "./browser.ts";
+import { named } from "../support/stable/named.ts";
 import {
-  loadWindow,
-  observePageChange,
-  recordNetwork,
-} from "./observations.ts";
+  click,
+  open as openPage,
+  press,
+  whenHydrated,
+} from "../support/stable/playwright.ts";
+import { withAuditBrowser } from "./browser.ts";
+import { loadWindow, recordNetwork } from "./observations.ts";
 import { PAGE, PROFILE } from "./options.ts";
-import { auditPages, checkContent, openSitePanel, seedPages } from "./pages.ts";
+import { auditPages, checkContent, seedPages } from "./pages.ts";
 import { type Case, keepReport, reportSample, type Sample } from "./results.ts";
 import { auditRun } from "./run-options.ts";
 
@@ -26,7 +30,7 @@ type Flags = NonNullable<Parameters<typeof lighthouse>[1]>;
 const run = auditRun();
 
 async function goto(page: Page, url: string): Promise<void> {
-  const response = await page.goto(url);
+  const response = await openPage(page, url);
   if (
     response?.ok() !== true ||
     page.url() !== url ||
@@ -111,7 +115,7 @@ async function measure(
 
   await runCase("cold", url, async (result) => {
     // End requests from sign-in before clearing the cache for the cold load.
-    await page.goto("about:blank");
+    await openPage(page, "about:blank", { state: "server" });
     await network.send("Network.clearBrowserCache");
     await keepReport(
       sample,
@@ -135,13 +139,12 @@ async function measure(
   await runCase("change", url, async (result) => {
     result.change = { from: target.change.from, to: target.path };
     await goto(page, new URL(target.change.from, origin).href);
+    let scope = page.getByRole("main");
     if (target.change.panel === true) {
-      await openSitePanel(page);
+      scope = await sitePanel.open(page);
     }
-    const link = page
-      .getByRole("link", { name: target.change.link, exact: true })
-      .first();
-    await waitForHydrated(link);
+    const link = scope.getByRole(...named("link", target.change.link));
+    await whenHydrated(link);
     const observer = await observePageChange(
       link,
       SITE_COPY.breadcrumbs,
@@ -159,7 +162,7 @@ async function measure(
         flags: { ...flags, onlyCategories, throttlingMethod: "provided" },
       });
       try {
-        await link.click();
+        await click(link, { state: "pending" });
         await page.waitForURL(end, { timeout: PAGE_CHANGE_TIMEOUT_MS });
         await expect(
           target.marker(page),
@@ -206,16 +209,9 @@ async function measure(
       );
       return;
     }
-    const open = page.getByRole("button", {
-      name: target.dialog.open,
-      exact: true,
-    });
-    await waitForHydrated(open);
-    await open.click();
-    const dialog = page.getByRole("dialog", {
-      name: target.dialog.name,
-      exact: true,
-    });
+    const open = page.getByRole(...named("button", target.dialog.open));
+    await click(open);
+    const dialog = page.getByRole(...named("dialog", target.dialog.name));
     await expect(dialog, "snapshot state check").toBeVisible();
     await keepReport(
       sample,
@@ -226,7 +222,7 @@ async function measure(
       }),
       url,
     );
-    await page.keyboard.press("Escape");
+    await press(page, "Escape");
     await expect(dialog).toBeHidden();
   });
 }

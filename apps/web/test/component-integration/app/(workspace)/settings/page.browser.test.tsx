@@ -12,6 +12,7 @@ import {
   effects,
   listenForSounds,
 } from "../../../../support/sound-test-kit.ts";
+import { named } from "../../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
   SIGNED_OUT_REDIRECT,
@@ -39,18 +40,16 @@ test("Settings shows appearance and security together, with no name field", {
 }, async () => {
   await render(SettingsLayout({ children: await SettingsPage() }));
   await expect
-    .element(page.getByRole("heading", { name: WORKSPACES_COPY.appearance }))
+    .element(page.getByRole(...named("heading", WORKSPACES_COPY.appearance)))
     .toBeVisible();
   await expect
-    .element(page.getByRole("radio", { name: THEME_COPY.modes.dark }))
+    .element(page.getByRole(...named("radio", THEME_COPY.modes.dark)))
     .toBeVisible();
   await expect
-    .element(
-      page.getByRole("button", { name: ACCOUNT_COPY.signOut, exact: true }),
-    )
+    .element(page.getByRole(...named("button", ACCOUNT_COPY.signOut)))
     .toBeVisible();
   await expect
-    .element(page.getByRole("textbox", { name: ACCOUNT_COPY.nameLabel }))
+    .element(page.getByRole(...named("textbox", ACCOUNT_COPY.nameLabel)))
     .not.toBeInTheDocument();
   await expect.element(page.getByRole("tab")).not.toBeInTheDocument();
 });
@@ -61,12 +60,12 @@ test("use_case_choose_sounds", { tags: ["product-outcome"] }, async () => {
     SettingsLayout({ children: await SettingsPage() }),
   );
   await expect
-    .element(page.getByRole("heading", { name: SOUNDS_COPY.heading }))
+    .element(page.getByRole(...named("heading", SOUNDS_COPY.heading)))
     .toBeVisible();
-  const timer = page.getByRole("checkbox", { name: SOUNDS_COPY.kinds.timer });
-  const experience = page.getByRole("checkbox", {
-    name: SOUNDS_COPY.kinds.experience,
-  });
+  const timer = page.getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer));
+  const experience = page.getByRole(
+    ...named("checkbox", SOUNDS_COPY.kinds.experience),
+  );
   await expect.element(timer).toBeChecked();
   await expect.element(experience).not.toBeChecked();
   await expect
@@ -85,10 +84,10 @@ test("use_case_choose_sounds", { tags: ["product-outcome"] }, async () => {
   await screen.unmount();
   await render(SettingsLayout({ children: await SettingsPage() }));
   await expect
-    .element(page.getByRole("checkbox", { name: SOUNDS_COPY.kinds.experience }))
+    .element(page.getByRole(...named("checkbox", SOUNDS_COPY.kinds.experience)))
     .toBeChecked();
   await expect
-    .element(page.getByRole("checkbox", { name: SOUNDS_COPY.kinds.timer }))
+    .element(page.getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer)))
     .not.toBeChecked();
 });
 
@@ -96,13 +95,13 @@ test("use_case_set_time_zone", { tags: ["product-outcome"] }, async () => {
   signInAs({ ...SIGNED_IN_USER, timeZone: "America/Chicago" });
   actions.setTimeZoneAction.mockResolvedValue({ kind: "saved" });
   await render(SettingsLayout({ children: await SettingsPage() }));
-  const field = page.getByRole("combobox", {
-    name: ACCOUNT_COPY.timeZoneLabel,
-  });
+  const field = page.getByRole(
+    ...named("combobox", ACCOUNT_COPY.timeZoneLabel),
+  );
   await expect.element(field).toHaveValue("America/Chicago");
 
   await field.selectOptions("Europe/Lisbon");
-  await page.getByRole("button", { name: ACCOUNT_COPY.saveTimeZone }).click();
+  await page.getByRole(...named("button", ACCOUNT_COPY.saveTimeZone)).click();
 
   await expect
     .element(page.getByText(ACCOUNT_COPY.timeZoneSaved))
@@ -119,7 +118,7 @@ test("a refused time zone says to choose one from the list", {
     message: ACCOUNT_COPY.timeZoneUnknown,
   });
   await render(SettingsLayout({ children: await SettingsPage() }));
-  await page.getByRole("button", { name: ACCOUNT_COPY.saveTimeZone }).click();
+  await page.getByRole(...named("button", ACCOUNT_COPY.saveTimeZone)).click();
   await expect
     .element(page.getByText(ACCOUNT_COPY.timeZoneUnknown))
     .toBeVisible();

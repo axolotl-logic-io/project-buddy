@@ -24,6 +24,7 @@ import {
 import type { Cadence } from "@/streaks/streaks.ts";
 import { searchTasks } from "@/tasks/task-search-store.ts";
 import { QUEST_FINDER_COPY } from "@/ui/copy/quests.ts";
+import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 
@@ -85,7 +86,7 @@ async function checkOff(
 }
 
 describe("use_case_life", () => {
-  test("each user gets one Life, with a Tasks and an Ideas list, however often it is asked for", async () => {
+  test("each user gets one Life, with its Tasks, Ideas and Dates lists, however often it is asked for", async () => {
     const user = await testUser();
 
     await Promise.all([ensureLife(user.id), ensureLife(user.id)]);
@@ -107,6 +108,7 @@ describe("use_case_life", () => {
     ).toEqual([
       { name: "Tasks", type: "task" },
       { name: "Ideas", type: "plain" },
+      { name: "Dates", type: "date" },
     ]);
   });
 
@@ -184,10 +186,9 @@ describe("use_case_view_quests", () => {
       { id: older.id, openTasks: 1 },
       { id: newer.id, openTasks: 0 },
     ]);
-    expect(finderQuests(entries, new Date()).map(({ seal }) => seal)).toEqual([
-      "O",
-      "N",
-    ]);
+    expect(
+      finderQuests(entries, await testDatabaseTime()).map(({ seal }) => seal),
+    ).toEqual(["O", "N"]);
   });
 
   test("counts each quest's check-offs this week, but not one taken back", async () => {
@@ -206,8 +207,9 @@ describe("use_case_view_quests", () => {
       checkedOff: false,
     });
 
-    const entries = await readQuestEntries(user.id);
-    const rows = finderQuests(entries, new Date());
+    const now = await testDatabaseTime();
+    const entries = await readQuestEntries(user.id, now);
+    const rows = finderQuests(entries, now);
 
     expect(
       entries.map(({ quest, doneThisWeek }) => ({

@@ -14,8 +14,9 @@ import { LINK_PAGE_COPY, LOGIN_COPY } from "@/ui/copy/login.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { emailsTo } from "../support/email/outbox-files.ts";
 import { test } from "../support/playwright/fixtures.ts";
+import { named } from "../support/stable/named.ts";
+import { click, fill, open } from "../support/stable/playwright.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
-import { fillWhenReady } from "./page-helpers.ts";
 import { expireSignInLinksOf } from "./sign-in-clock.ts";
 import {
   askForSignInLink,
@@ -24,6 +25,8 @@ import {
   newSignInLink,
   signInByLink,
 } from "./sign-in-pages.ts";
+
+const COMPLETE_PAGE_REQUEST = /\/complete-page$/u;
 
 test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
   account,
@@ -47,7 +50,7 @@ test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
   const link = signInLinkIn(email);
 
   await test.step("opening the link alone signs no one in", async () => {
-    await phone.goto(link);
+    await open(phone, link);
 
     await expect(phone.getByText(LINK_PAGE_COPY.intro)).toBeVisible();
     const cookies = await device.cookies();
@@ -57,17 +60,15 @@ test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
   });
 
   await test.step("continuing on another device signs her in there for 30 days", async () => {
-    await phone.getByRole("button", { name: LINK_PAGE_COPY.continue }).click();
+    await click(phone.getByRole(...named("button", LINK_PAGE_COPY.continue)));
 
     await expect(phone).toHaveURL(HOME_PATH);
     await expectSignedInFor30Days(device);
-    await phone.goto("/quests");
+    await open(phone, "/quests");
     // By role: while the page refreshes after loading, Next keeps a hidden
     // copy of the list, which a text match finds too.
     // Exact: Continue also links to the quest, labelled with its name.
-    await expect(
-      phone.getByRole("link", { name: quest.name, exact: true }),
-    ).toBeVisible();
+    await expect(phone.getByRole(...named("link", quest.name))).toBeVisible();
   });
 
   await test.step("an address with no account gets the same answer and a sign-up link", async () => {
@@ -101,16 +102,19 @@ test.describe("use_case_sign_in_by_link", () => {
         const query = new URLSearchParams({
           [SIGN_IN_DESTINATION_PARAMETER]: destination,
         });
-        await page.goto(`${SIGN_IN_PATH}?${query}`);
-        const field = page.getByRole("textbox", {
-          name: LOGIN_COPY.emailLabel,
-        });
-        if (javaScriptEnabled) {
-          await fillWhenReady(field, account.email);
-        } else {
-          await field.fill(account.email);
+        const options: { state?: "server" } = {};
+        if (!javaScriptEnabled) {
+          options.state = "server";
         }
-        await page.getByRole("button", { name: LOGIN_COPY.send }).click();
+        await open(page, `${SIGN_IN_PATH}?${query}`, options);
+        const field = page.getByRole(
+          ...named("textbox", LOGIN_COPY.emailLabel),
+        );
+        await fill(field, account.email, options);
+        await click(
+          page.getByRole(...named("button", LOGIN_COPY.send)),
+          options,
+        );
         const [email] = await waitForEmailsTo(account.email, 1);
         const link = new URL(signInLinkIn(email));
         expect(link.searchParams.get(SIGN_IN_DESTINATION_PARAMETER)).toBe(
@@ -119,6 +123,38 @@ test.describe("use_case_sign_in_by_link", () => {
       });
     });
   }
+
+  test.describe("Complete page without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("the sign-in form waits for the complete page", {
+      tag: ["@navigation-context", "@webkit"],
+    }, async ({ page }) => {
+      // Cancel the first refresh so both browsers keep the outgoing document
+      // available for inspection. The next visit follows the refresh.
+      await page.route(
+        COMPLETE_PAGE_REQUEST,
+        (route) => route.abort("aborted"),
+        {
+          times: 1,
+        },
+      );
+      const field = page.getByRole(...named("textbox", LOGIN_COPY.emailLabel));
+      const loaded = page.waitForEvent("load");
+      const canceled = page.waitForEvent("requestfailed", (request) =>
+        COMPLETE_PAGE_REQUEST.test(request.url()),
+      );
+      await Promise.all([
+        open(page, SIGN_IN_PATH, { state: "server", waitUntil: "commit" }),
+        loaded,
+        canceled,
+      ]);
+      await expect(field).toBeHidden();
+
+      await open(page, SIGN_IN_PATH, { state: "server" });
+      await expect(field).toBeVisible();
+    });
+  });
 });
 
 test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
@@ -140,21 +176,21 @@ test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
   });
 
   await test.step("the first browser stays signed in", async () => {
-    await page.goto("/quests");
+    await open(page, "/quests");
 
     await expect(page).toHaveURL("/quests");
   });
 
   await test.step("it signs her in again in the same browser after signing out", async () => {
     await context.clearCookies({ name: SESSION_COOKIE_NAME });
-    await page.goto("/quests");
+    await open(page, "/quests", { destinationUrl: "/login" });
     await expect(page).toHaveURL("/login");
 
     await continueSignIn(page, link);
 
-    await page.goto("/quests");
+    await open(page, "/quests");
     await expect(
-      page.getByRole("heading", { level: 1, name: QUESTS_COPY.heading }),
+      page.getByRole(...named("heading", QUESTS_COPY.heading, { level: 1 })),
     ).toBeVisible();
   });
 });
@@ -167,37 +203,37 @@ test("use_case_sign_in_link_expired", { tag: "@feedback-recovery" }, async ({
 
   await test.step("a late link says it has expired, with a way to log in", async () => {
     await expireSignInLinksOf(account.id);
-    await page.goto(link);
+    await open(page, link);
 
     await expect(page.getByText(LINK_PAGE_COPY.expired)).toBeVisible();
     await expect(
-      page.getByRole("button", { name: LINK_PAGE_COPY.continue }),
+      page.getByRole(...named("button", LINK_PAGE_COPY.continue)),
     ).toHaveCount(0);
   });
 
   await test.step("she is still signed out", async () => {
-    await page.goto("/quests");
+    await open(page, "/quests", { destinationUrl: "/login" });
 
     await expect(page).toHaveURL("/login");
   });
 
   await test.step("a link that expires while its page is open says so on continuing", async () => {
     const fresh = await newSignInLink(page, account.email);
-    await page.goto(fresh);
+    await open(page, fresh);
     await expireSignInLinksOf(account.id);
 
-    await page.getByRole("button", { name: LINK_PAGE_COPY.continue }).click();
+    await click(page.getByRole(...named("button", LINK_PAGE_COPY.continue)));
 
     await expect(page.getByText(LINK_PAGE_COPY.expired)).toBeVisible();
   });
 
   await test.step("a new link from the sign-in page signs her in", async () => {
-    await page.getByRole("link", { name: LINK_PAGE_COPY.logIn }).click();
+    await click(page.getByRole(...named("link", LINK_PAGE_COPY.logIn)));
     await expect(page).toHaveURL("/login");
 
     await signInByLink(page, account.email);
 
-    await page.goto("/quests");
+    await open(page, "/quests");
     await expect(page).toHaveURL("/quests");
   });
 });

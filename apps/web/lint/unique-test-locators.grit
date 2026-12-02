@@ -1,0 +1,16 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern positionalLocator($method) {
+  or {
+    JsStaticMemberExpression(member=$method),
+    JsComputedMemberExpression(member=$method),
+    JsObjectBindingPatternProperty(member=$method),
+    JsObjectBindingPatternShorthandProperty(identifier=$method)
+  }
+}
+
+positionalLocator(method=$method) as $site where {
+  $method <: r"^['\x22]?(?:first|last|nth)['\x22]?$",
+  register_diagnostic(span=$site, message="Scope to a unique locator with named or a part kit. For order use toHaveText([...]) or an ARIA snapshot.")
+}

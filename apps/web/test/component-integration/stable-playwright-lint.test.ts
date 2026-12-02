@@ -1,0 +1,213 @@
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { expect, test } from "vitest";
+import { z } from "zod";
+import { subprocesses } from "../support/subprocess-test-kit.mts";
+import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
+
+const FIXTURE_AND_ASSERTION_BUDGET_MS = 2000;
+const subprocess = subprocesses(
+  REPOSITORY_TEST_TIMEOUT_MS - FIXTURE_AND_ASSERTION_BUDGET_MS,
+);
+const ROOT = resolve(import.meta.dirname, "../../../..");
+const CONFIG_FILES: readonly string[] = [
+  ".gitignore",
+  "biome.jsonc",
+  "lint",
+  "apps/web/biome.jsonc",
+  "apps/web/lint",
+];
+
+function waitFor(method: string, argument = ""): string {
+  return `page.${method}(${argument});`;
+}
+
+const REPORT = z.object({
+  diagnostics: z.array(
+    z.object({
+      severity: z.literal("error"),
+      category: z.literal("plugin"),
+      message: z.string(),
+      location: z.object({
+        path: z.string(),
+        start: z.object({ line: z.number() }),
+      }),
+    }),
+  ),
+});
+
+const VITEST_EXAMPLES: readonly (readonly [string, string?])[] = [
+  ["control.getBoundingClientRect();", "boxOf"],
+  ["control?.getBoundingClientRect();", "boxOfNow"],
+  ["await vi.waitFor(() => ready());", "waitForCondition"],
+  ["await new Promise(requestAnimationFrame);", "nextRenderingUpdate"],
+  ["window.requestAnimationFrame(frame);", "nextRenderingUpdate"],
+  ["panel.getAnimations({ subtree: true });", "settled"],
+  ["await document.fonts.ready;", "settled"],
+  ["await userEvent.tab();", "tabForward"],
+  ["await boxOf(control);"],
+  ["boxOfNow(control);"],
+  ["await expect.element(control).toBeVisible();"],
+  ["await waitForCondition(name, painted, limit);"],
+  ["await settled();"],
+  ["await nextRenderingUpdate();"],
+  ["animationsOf(panel);"],
+  ["await tabForward();"],
+];
+
+function partExamples(
+  runner: "browser" | "playwright",
+): readonly (readonly [string, string?])[] {
+  const message = "stable browser or Playwright verbs";
+  return [
+    ['import { settle } from "../../stable/in-page.ts";', message],
+    ['import "../../stable/in-page.ts";', message],
+    ['const core = import("../../stable/in-page.ts");', message],
+    [`import { settled } from "../../stable/${runner}.ts";`],
+  ];
+}
+
+const FIRST = "first";
+const CLOSEST = "closest";
+const QUERY = "querySelector";
+
+const LOCATOR_EXAMPLES: readonly (readonly [string, string?])[] = [
+  ["rows.first();", "toHaveText"],
+  ["rows.last();", "toHaveText"],
+  ["rows.nth(1);", "toHaveText"],
+  ["rows?.nth(1);", "toHaveText"],
+  [`rows["${FIRST}"]();`, "toHaveText"],
+  ["const { last } = rows;", "toHaveText"],
+  ['page.locator("main");', "part kit"],
+  [`root.${QUERY}("main");`, "part kit"],
+  ['root.querySelectorAll("button");', "part kit"],
+  ['root?.closest("main");', "part kit"],
+  [`root["${CLOSEST}"]("main");`, "part kit"],
+  ["const { querySelector } = root;", "part kit"],
+  ['page.getByRole("button", { name: label });', "named"],
+  ['page.getByRole("button", { disabled: true, name });', "named"],
+  ['page.getByRole("heading", { level: 1 });'],
+  ['page.getByRole(...named("button", label));'],
+  ['page.getByRole(...named("button", containing(label)));'],
+  ['await expect(rows).toHaveText(["one", "two"]);'],
+  ["const [first, last] = rows;"],
+  ['test("looks up a name", () => {});'],
+];
+
+test("stable verbs lint redirects raw reads and guards the part kits", async ({
+  signal,
+}) => {
+  const fixture = mkdtempSync(join(tmpdir(), "playwright-lint-"));
+  try {
+    const app = join(fixture, "apps/web");
+    for (const file of CONFIG_FILES) {
+      cpSync(join(ROOT, file), join(fixture, file), { recursive: true });
+    }
+    const boxMethod = "boundingBox";
+    const actions: readonly (readonly [string, string?])[] = [
+      ['import type { Page } from "@playwright/test";'],
+      ["control.boundingBox();", "boxOf"],
+      ["page?.boundingBox();", "boxOf"],
+      ["control.boundingBox?.();", "boxOf"],
+      [`page["${boxMethod}"]();`, "boxOf"],
+      ["const measure = control.boundingBox;", "boxOf"],
+      ["const { boundingBox: getBox } = control;", "boxOf"],
+      ["const { boundingBox } = control;", "boxOf"],
+      ["const { click: activate } = control;", "click"],
+      ["control.isVisible();", "toBeVisible"],
+      ["control.isHidden();", "toBeHidden"],
+      [waitFor("waitForTimeout", "100"), "web-first assertion"],
+      [waitFor("waitForLoadState"), "web-first assertion"],
+      [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
+      [waitFor("waitForFunction", "() => true"), "waitForCondition"],
+      ['page.emulateMedia({ reducedMotion: "reduce" });', "reduceMotion"],
+      ["page.emulateMedia(options);", "reduceMotion"],
+      ["page.emulateMedia({ ...options });", "reduceMotion"],
+      ["const media = page.emulateMedia;", "reduceMotion"],
+      ["const { emulateMedia } = page;", "reduceMotion"],
+      ["page.reload();", "revisit"],
+      ["const browserTab = page;"],
+      ["browserTab.reload();", "revisit"],
+      ["function refresh(tab: Page) { return tab.reload(); }", "revisit"],
+      ["service.reload();"],
+      ['page.keyboard.press("Tab");', "tabForward"],
+      ['page.keyboard.press("Tab", { delay: 2 });', "tabForward"],
+      ["const keyboard = page.keyboard;"],
+      ['keyboard.press("Tab");', "tabForward"],
+      ['keyboard?.press("Tab");', "tabForward"],
+      ['keyboard.press("Escape");', "press"],
+      ['control.press("Tab");', "press"],
+      ["control.click();", "click"],
+      ['page.keyboard.press("Escape");', "press"],
+      ['page.emulateMedia({ colorScheme: "dark" });'],
+      ['page.emulateMedia({ label: "reducedMotion" });'],
+      ["page.emulateMedia({ colorScheme });"],
+      ["await click(control);"],
+      ["await expect(control).toBeVisible();"],
+    ];
+    const samples: Record<string, readonly (readonly [string, string?])[]> = {
+      "test/acceptance/date-lists.spec.ts": LOCATOR_EXAMPLES,
+      "test/component-integration/components/coming-up.browser.test.tsx":
+        LOCATOR_EXAMPLES,
+      "test/support/parts/sample/selectors.ts": [
+        [`root.${QUERY}("main");`],
+        ['page.locator("main");'],
+      ],
+      "test/system/stable-reads.ts": actions,
+      "test/component-integration/stable-reads.browser.test.tsx":
+        VITEST_EXAMPLES,
+      "test/support/parts/sample/browser.ts": partExamples("browser"),
+      "test/support/parts/sample/playwright.ts": partExamples("playwright"),
+      "test/support/ordinary.mts": [
+        [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
+        ["const { waitForLoadState } = page;", "web-first assertion"],
+        ["service.reload();"],
+        ["const { keyboard: keys } = page;"],
+        ['keys.press("Tab");', "tabForward"],
+      ],
+      "test/support/stable/driver.ts": [
+        [waitFor("waitForSelector", '"h1"')],
+        ["control.boundingBox();"],
+      ],
+    };
+    for (const [file, examples] of Object.entries(samples)) {
+      mkdirSync(join(app, dirname(file)), { recursive: true });
+      writeFileSync(
+        join(app, file),
+        examples.map(([source]) => source).join("\n"),
+      );
+    }
+    const result = await subprocess.run(
+      join(ROOT, "node_modules/.bin/biome"),
+      [
+        "lint",
+        "--only=plugin",
+        "--reporter=json",
+        "--max-diagnostics=none",
+        ...Object.keys(samples),
+      ],
+      { cwd: app, allowFailure: true, signal },
+    );
+    expect(result.status, result.stderr).toBe(1);
+    const { diagnostics } = REPORT.parse(JSON.parse(result.stdout));
+    const expected = Object.entries(samples).flatMap(([file, examples]) =>
+      examples.flatMap(([, verb], index) => {
+        if (verb === undefined) {
+          return [];
+        }
+        return [{ file, line: index + 1, verb }];
+      }),
+    );
+    expect(diagnostics).toHaveLength(expected.length);
+    for (const { file, line, verb } of expected) {
+      const diagnostic = diagnostics.find(
+        ({ location }) =>
+          location.path.endsWith(file) && location.start.line === line,
+      );
+      expect(diagnostic?.message, `${file}:${line}`).toContain(verb);
+    }
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
+});

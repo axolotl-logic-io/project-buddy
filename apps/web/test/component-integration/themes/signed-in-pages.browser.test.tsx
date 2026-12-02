@@ -2,17 +2,22 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
+import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { Markdown } from "@/components/markdown.tsx";
 import type { getQuest, listQuests } from "@/quests/store.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
-import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+import { questPanel } from "../../support/parts/quest-panel/browser.ts";
+import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  setViewport,
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 import { siteHeaderAt } from "../app/site-header-test-kit.tsx";
 import { inWorkspace } from "../app/workspace-test-kit.tsx";
 import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
 import { loadCodeHighlighting } from "../components/code-highlighting-test-kit.ts";
-import { LAPTOP_VIEWPORT } from "../viewports-test-kit.ts";
 import { fontSize } from "./signed-in-pages-test-kit.ts";
 import { installThemeFonts, loadFonts } from "./theme-fonts-test-kit.ts";
 import { applyTheme } from "./theme-test-kit.ts";
@@ -55,7 +60,7 @@ async function renderQuest(name: string): Promise<void> {
   stores.quests.getQuest.mockResolvedValue({ ...FOX_QUEST, name });
   stores.quests.listQuests.mockResolvedValue([{ ...FOX_QUEST, name }]);
   const params = Promise.resolve({ questId: FOX_QUEST.id });
-  const content = await QuestPage({
+  const content = await QuestContent({
     params,
     searchParams: Promise.resolve({}),
   });
@@ -90,15 +95,13 @@ async function sectionsAlongsideLongName(): Promise<boolean> {
   await loadFonts();
   // The quest opens on its latest message; the frame is at the page's top.
   window.scrollTo(0, 0);
-  const heading = page.getByRole("heading", { level: 1, name: LONG_NAME });
-  const link = page
-    .getByRole("complementary", { name: QUEST_OVERVIEW_COPY.panel.label })
-    .getByRole("heading", { level: 2 });
+  const heading = page.getByRole(...named("heading", LONG_NAME, { level: 1 }));
+  const link = questPanel.sidebar().getByRole("heading", { level: 2 });
   const header = page.getByRole("banner");
-  const sectionBounds = link.element().getBoundingClientRect();
+  const sectionBounds = boxOfNow(link);
   return (
-    sectionBounds.top >= header.element().getBoundingClientRect().top &&
-    sectionBounds.top <= heading.element().getBoundingClientRect().bottom
+    sectionBounds.top >= boxOfNow(header).top &&
+    sectionBounds.top <= boxOfNow(heading).bottom
   );
 }
 
@@ -106,8 +109,8 @@ async function sectionsAlongsideLongName(): Promise<boolean> {
 // heading.
 async function headingSizes(): Promise<{ page: number; reply: number }> {
   await renderMarkdownReply();
-  const replyHeading = page.getByRole("heading", { name: "Print a sample" });
-  await vi.waitFor(() => replyHeading.element());
+  const replyHeading = page.getByRole(...named("heading", "Print a sample"));
+  await replyHeading.findElement();
   await loadFonts();
   return {
     page: fontSize(page.getByRole("heading", { level: 1 }).element()),
@@ -124,12 +127,7 @@ beforeEach(async () => {
   document.documentElement.classList.add("h-full");
   document.body.classList.add("flex", "min-h-full", "flex-col");
   signInAs(SIGNED_IN_USER);
-  await page.viewport(LAPTOP_VIEWPORT.width, LAPTOP_VIEWPORT.height);
-  await vi.waitFor(() => {
-    if (window.innerWidth !== LAPTOP_VIEWPORT.width) {
-      throw new Error(`The page is ${window.innerWidth}px wide`);
-    }
-  });
+  await setViewport(LAPTOP_VIEWPORT);
 });
 
 // One set of tests per theme, under the use case's slug.

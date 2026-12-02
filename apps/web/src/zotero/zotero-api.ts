@@ -4,8 +4,10 @@
 // their notes, change an item's tags, and write notes. This module alone knows Zotero's URLs, headers,
 // signatures and JSON. A failure is a ZoteroProblem that names what it
 // means for the caller; the key and tokens never appear in one.
+
 import { z } from "zod";
 import { hmacSha1 } from "@/auth/hmac.ts";
+import { type Clock, systemNow } from "@/clock.ts";
 import { readZoteroClientIfSet, readZoteroOrigins } from "@/env.ts";
 import { logZoteroFailure } from "@/errors/error-log.ts";
 import { entryFromBib } from "./works-cited.ts";
@@ -225,7 +227,7 @@ async function signedHeader(
   url: string,
   params: readonly (readonly [string, string])[],
   tokenSecret: string,
-  operation: string,
+  { operation, now }: { readonly operation: string; readonly now: Date },
 ): Promise<string> {
   const { key, secret } = client(operation);
   const all: (readonly [string, string])[] = [
@@ -233,7 +235,7 @@ async function signedHeader(
     ["oauth_consumer_key", key],
     ["oauth_nonce", nonce()],
     ["oauth_signature_method", "HMAC-SHA1"],
-    ["oauth_timestamp", String(Math.floor(Date.now() / MS_PER_SECOND))],
+    ["oauth_timestamp", String(Math.floor(now.getTime() / MS_PER_SECOND))],
     ["oauth_version", "1.0"],
   ];
   const normalized = all
@@ -296,16 +298,16 @@ async function send(
 }
 
 async function tokenRequest(
-  operation: string,
-  path: string,
+  { operation, path }: { readonly operation: string; readonly path: string },
   params: readonly (readonly [string, string])[],
   tokenSecret: string,
+  clock: Clock,
 ): Promise<URLSearchParams> {
   const url = `${readZoteroOrigins().oauth}${path}`;
   const headers = new Headers();
   headers.set(
     "Authorization",
-    await signedHeader(url, params, tokenSecret, operation),
+    await signedHeader(url, params, tokenSecret, { operation, now: clock() }),
   );
   const response = await send(operation, url, { method: "POST", headers });
   return new URLSearchParams(await response.text());
@@ -329,13 +331,16 @@ function tokensOf(
 // Zotero page where the user approves access to their personal library,
 // with permission to change it when write is true. Zotero sends the user
 // back to callback.
-async function startAuthorization({
-  callback,
-  write,
-}: {
-  readonly callback: string;
-  readonly write: boolean;
-}): Promise<{
+async function startAuthorization(
+  {
+    callback,
+    write,
+  }: {
+    readonly callback: string;
+    readonly write: boolean;
+  },
+  clock: Clock = systemNow,
+): Promise<{
   readonly token: string;
   readonly secret: string;
   readonly authorizeUrl: string;
@@ -344,10 +349,10 @@ async function startAuthorization({
   const tokens = tokensOf(
     operation,
     await tokenRequest(
-      operation,
-      "/oauth/request",
+      { operation, path: "/oauth/request" },
       [["oauth_callback", callback]],
       "",
+      clock,
     ),
   );
   const authorize = new URL(`${readZoteroOrigins().oauth}/oauth/authorize`);
@@ -365,15 +370,18 @@ async function startAuthorization({
 }
 
 // The API key Zotero issues once the user approved the temporary token.
-async function finishAuthorization({
-  token,
-  secret,
-  verifier,
-}: {
-  readonly token: string;
-  readonly secret: string;
-  readonly verifier: string | undefined;
-}): Promise<string> {
+async function finishAuthorization(
+  {
+    token,
+    secret,
+    verifier,
+  }: {
+    readonly token: string;
+    readonly secret: string;
+    readonly verifier: string | undefined;
+  },
+  clock: Clock = systemNow,
+): Promise<string> {
   const operation = "finishAuthorization";
   const params: (readonly [string, string])[] = [["oauth_token", token]];
   if (verifier !== undefined) {
@@ -381,7 +389,12 @@ async function finishAuthorization({
   }
   const tokens = tokensOf(
     operation,
-    await tokenRequest(operation, "/oauth/access", params, secret),
+    await tokenRequest(
+      { operation, path: "/oauth/access" },
+      params,
+      secret,
+      clock,
+    ),
   );
   // Zotero's key is the token secret.
   return tokens.oauthTokenSecret;

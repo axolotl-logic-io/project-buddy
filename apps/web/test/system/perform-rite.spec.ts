@@ -6,7 +6,8 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { waitForHydrated } from "./page-helpers.ts";
+import { named } from "../support/stable/named.ts";
+import { boxOf, check, click } from "../support/stable/playwright.ts";
 
 const RITE = "Garden rite";
 const RITE_CHOICE = new RegExp(`^${RITE}`, "u");
@@ -20,18 +21,12 @@ const VIEWPORTS = {
 
 // Where a box ends, below the page's top.
 async function endOf(box: Locator): Promise<number> {
-  const bounds = await box.boundingBox();
-  if (bounds === null) {
-    throw new Error("The box isn't on the page");
-  }
+  const bounds = await boxOf(box);
   return bounds.y + bounds.height;
 }
 
 async function topOf(box: Locator): Promise<number> {
-  const bounds = await box.boundingBox();
-  if (bounds === null) {
-    throw new Error("The box isn't on the page");
-  }
+  const bounds = await boxOf(box);
   return bounds.y;
 }
 
@@ -45,35 +40,32 @@ test.describe("use_case_perform_rite", () => {
       await testData.task(quest, "Order seeds");
       await testData.rite(RITE);
       await logIn(page, account, `/quests/${quest.id}`);
-      const candle = page.getByRole("button", {
-        name: QUEST_OVERVIEW_COPY.performRiteOn("Tasks"),
-      });
-      await waitForHydrated(candle);
-      await candle.click();
-      const dialog = page.getByRole("dialog", {
-        name: QUEST_OVERVIEW_COPY.performRite,
-      });
-      await dialog.getByRole("radio", { name: RITE_CHOICE }).check();
+      const candle = page.getByRole(
+        ...named("button", QUEST_OVERVIEW_COPY.performRiteOn("Tasks")),
+      );
+      await click(candle);
+      const dialog = page.getByRole(
+        ...named("dialog", QUEST_OVERVIEW_COPY.performRite),
+      );
+      await check(dialog.getByRole(...named("radio", RITE_CHOICE)));
 
-      await dialog
-        .getByRole("button", { name: PERFORMANCE_COPY.start, exact: true })
-        .click();
+      await click(dialog.getByRole(...named("button", PERFORMANCE_COPY.start)));
 
-      const performance = page.getByRole("region", { name: RITE, exact: true });
+      const performance = page.getByRole(...named("region", RITE));
       await expect(
-        performance.getByRole("heading", { name: RITE, exact: true }),
+        performance.getByRole(...named("heading", RITE)),
       ).toBeFocused();
       await expect(
-        page.getByRole("textbox", { name: PERFORMANCE_COPY.message }),
+        page.getByRole(...named("textbox", PERFORMANCE_COPY.message)),
       ).toBeInViewport();
-      const sections = page.getByRole("region", { name: TASKS_SECTION });
+      const sections = page.getByRole(...named("region", TASKS_SECTION));
       expect(await endOf(sections)).toBeLessThanOrEqual(
         await topOf(performance),
       );
       await expect(
-        page.getByRole("button", {
-          name: QUEST_OVERVIEW_COPY.performRiteOn("Tasks"),
-        }),
+        page.getByRole(
+          ...named("button", QUEST_OVERVIEW_COPY.performRiteOn("Tasks")),
+        ),
       ).toHaveCount(0);
     });
   }

@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
+import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
@@ -21,9 +21,14 @@ import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest } from "@/quests/store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
+import { newListKindName } from "../../../../../support/parts/new-list/names.ts";
+import {
+  LAPTOP_VIEWPORT,
+  setViewport,
+} from "../../../../../support/stable/browser.ts";
+import { named } from "../../../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -33,10 +38,6 @@ import {
   PHRASES,
   TASKS,
 } from "../../../../quests/quest-overview-fixtures.ts";
-import {
-  LAPTOP_VIEWPORT,
-  setViewport,
-} from "../../../../viewports-test-kit.ts";
 import { inWorkspace } from "../../../workspace-test-kit.tsx";
 import { FOX_QUEST } from "../../page-fixtures.ts";
 
@@ -79,22 +80,22 @@ const DATES = [
 ];
 
 const AddBox: typeof QUEST_OVERVIEW_COPY.addBox = QUEST_OVERVIEW_COPY.addBox;
-const addBox = page.getByRole("form", { name: AddBox.label });
-const section = page.getByRole("region", {
-  name: new RegExp(`^${DEADLINES.name} `, "u"),
-});
-const dialog = page.getByRole("dialog", {
-  name: DATES_COPY.dialog.addTitle(DEADLINES.name),
-});
+const addBox = page.getByRole(...named("form", AddBox.label));
+const section = page.getByRole(
+  ...named("region", new RegExp(`^${DEADLINES.name} `, "u")),
+);
+const dialog = page.getByRole(
+  ...named("dialog", DATES_COPY.dialog.addTitle(DEADLINES.name)),
+);
 
 function dayButton(day: string): ReturnType<typeof page.getByRole> {
-  return dialog.getByRole("button", { name: dayWords(day, TODAY).name });
+  return dialog.getByRole(...named("button", dayWords(day, TODAY).name));
 }
 
 async function openThesis(): Promise<void> {
   vi.mocked(getQuest).mockResolvedValue(FOX_QUEST);
   const params = Promise.resolve({ questId: FOX_QUEST.id });
-  const content = await QuestPage({
+  const content = await QuestContent({
     params,
     searchParams: Promise.resolve({ section: undefined }),
   });
@@ -138,12 +139,15 @@ describe("use_case_date_lists: on the quest's overview", () => {
       .not.toBeInTheDocument();
     await expect
       .element(
-        section.getByRole("button", {
-          name: DATES_COPY.changeDay(
-            "Conference abstract due",
-            dayWords("2026-12-03", TODAY).name,
+        section.getByRole(
+          ...named(
+            "button",
+            DATES_COPY.changeDay(
+              "Conference abstract due",
+              dayWords("2026-12-03", TODAY).name,
+            ),
           ),
-        }),
+        ),
       )
       .toBeVisible();
   });
@@ -152,20 +156,20 @@ describe("use_case_date_lists: on the quest's overview", () => {
     tags: ["product-outcome"],
   }, async () => {
     await openThesis();
-    await addBox.getByRole("radio", { name: DEADLINES.name }).click();
-    const field = addBox.getByRole("searchbox", {
-      name: LIST_PAGE_COPY.searchIn("date", DEADLINES.name),
-    });
+    await addBox.getByRole(...named("radio", DEADLINES.name)).click();
+    const field = addBox.getByRole(
+      ...named("searchbox", LIST_PAGE_COPY.searchIn("date", DEADLINES.name)),
+    );
     await field.fill("Abstract due");
     await userEvent.keyboard("{Enter}");
     await expect.element(dialog).toBeVisible();
     await expect
-      .element(dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }))
+      .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
       .toHaveValue("Abstract due");
     await expect.element(dayButton(TODAY)).toHaveFocus();
     await dayButton("2026-12-03").click();
     const add = holdAction(vi.mocked(changeListItemAction));
-    await dialog.getByRole("button", { name: DATES_COPY.dialog.add }).click();
+    await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
     expect(await add.called).toEqual([
       {
         questId: FOX_QUEST.id,
@@ -183,10 +187,10 @@ describe("use_case_date_lists: on the quest's overview", () => {
     tags: ["feedback-recovery"],
   }, async () => {
     await openThesis();
-    await addBox.getByRole("radio", { name: DEADLINES.name }).click();
-    const field = addBox.getByRole("searchbox", {
-      name: LIST_PAGE_COPY.searchIn("date", DEADLINES.name),
-    });
+    await addBox.getByRole(...named("radio", DEADLINES.name)).click();
+    const field = addBox.getByRole(
+      ...named("searchbox", LIST_PAGE_COPY.searchIn("date", DEADLINES.name)),
+    );
     await field.fill("Abstract due");
     await userEvent.keyboard("{Enter}");
     await expect.element(dialog).toBeVisible();
@@ -201,13 +205,13 @@ describe("use_case_date_lists: on the quest's overview", () => {
   }, async () => {
     await openThesis();
     await section
-      .getByRole("button", {
-        name: QUEST_OVERVIEW_COPY.addTo("date", DEADLINES.name),
-      })
+      .getByRole(
+        ...named("button", QUEST_OVERVIEW_COPY.addTo("date", DEADLINES.name)),
+      )
       .click();
     await expect.element(dialog).toBeVisible();
     await expect
-      .element(dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }))
+      .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
       .toHaveValue("");
   });
 });
@@ -217,14 +221,12 @@ describe("use_case_set_up_list: New list", () => {
     tags: ["discoverability"],
   }, async () => {
     await openThesis();
-    await addBox.getByRole("button", { name: AddBox.newList }).click();
+    await addBox.getByRole(...named("button", AddBox.newList)).click();
     await expect
       .element(
         page
-          .getByRole("dialog", { name: QUEST_OVERVIEW_COPY.newList.title })
-          .getByRole("radio", {
-            name: new RegExp(`^${LISTS_COPY.types.date} `, "u"),
-          }),
+          .getByRole(...named("dialog", QUEST_OVERVIEW_COPY.newList.title))
+          .getByRole(...named("radio", newListKindName("date"))),
       )
       .toBeVisible();
   });

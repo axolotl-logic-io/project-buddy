@@ -30,10 +30,13 @@ import type {
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import {
+  boxOfNow,
   LAPTOP_VIEWPORT,
   NARROWEST_VIEWPORT,
+  settled,
   setViewport,
-} from "../viewports-test-kit.ts";
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
 const QUEST_ID = questIdFixture();
@@ -124,7 +127,7 @@ async function renderPage(zotero: ZoteroList, owner: boolean): Promise<void> {
 }
 
 function checkmark(of: ZoteroReference): ReturnType<typeof page.getByRole> {
-  return page.getByRole("checkbox", { name: COPY.check(plainText(of.entry)) });
+  return page.getByRole(...named("checkbox", COPY.check(plainText(of.entry))));
 }
 
 afterEach(() => {
@@ -140,16 +143,16 @@ describe("Zotero Collection list page", () => {
     tags: ["discoverability"],
   }, async () => {
     await renderPage(zoteroList(), true);
-    const references = page.getByRole("list", { name: "Reading" });
+    const references = page.getByRole(...named("list", "Reading"));
     await expect.element(references.getByRole("listitem")).toHaveLength(2);
     await expect
       .element(references.getByText("Emma", { exact: true }))
       .toHaveProperty("tagName", "I");
     await expect
       .element(
-        page.getByRole("link", {
-          name: COPY.openInZoteroFor(plainText(AUSTEN.entry)),
-        }),
+        page.getByRole(
+          ...named("link", COPY.openInZoteroFor(plainText(AUSTEN.entry))),
+        ),
       )
       .toHaveAttribute("href", AUSTEN.href);
     await expect.element(page.getByText(COPY.count(2))).toBeVisible();
@@ -173,7 +176,7 @@ describe("Zotero Collection list page", () => {
       .toBeVisible();
     await expect.element(page.getByText(COPY.waiting)).toBeVisible();
 
-    await userEvent.click(page.getByRole("button", { name: COPY.sync }));
+    await userEvent.click(page.getByRole(...named("button", COPY.sync)));
     expect(syncZoteroListAction).toHaveBeenCalledWith(QUEST_ID, LIST);
     await expect
       .element(page.getByText(ZOTERO_COPY.problems["zotero-unavailable"]))
@@ -186,10 +189,10 @@ describe("Zotero Collection list page", () => {
     vi.mocked(markZoteroReferenceAction).mockResolvedValue({ ok: true });
     await renderPage(zoteroList(), false);
     await expect
-      .element(page.getByRole("button", { name: COPY.sync }))
+      .element(page.getByRole(...named("button", COPY.sync)))
       .not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("button", { name: "List settings" }))
+      .element(page.getByRole(...named("button", ZOTERO_COPY.settings.title)))
       .not.toBeInTheDocument();
     await expect.element(checkmark(AUSTEN)).toBeChecked();
     await expect.element(checkmark(BALDWIN)).toBeChecked();
@@ -232,7 +235,7 @@ describe("Zotero Collection list page", () => {
     await expect.element(checkmark(AUSTEN)).toBeDisabled();
     await expect.element(checkmark(BALDWIN)).toBeChecked();
     await expect
-      .element(page.getByRole("button", { name: ZOTERO_COPY.setup.connect }))
+      .element(page.getByRole(...named("button", ZOTERO_COPY.setup.connect)))
       .toBeVisible();
     await expect.element(page.getByRole("searchbox")).toBeEnabled();
   });
@@ -327,10 +330,10 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
       .toHaveLength(2);
     // A note with formatting is edited in Zotero.
     await expect
-      .element(page.getByRole("button", { name: Notes.editFor("ii") }))
+      .element(page.getByRole(...named("button", Notes.editFor("ii"))))
       .toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: Notes.editFor("iii") }))
+      .element(page.getByRole(...named("button", Notes.editFor("iii"))))
       .not.toBeInTheDocument();
   });
 
@@ -339,14 +342,14 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
   }, async () => {
     vi.mocked(saveZoteroNoteAction).mockResolvedValue({ ok: true });
     await renderPage(zoteroList({ references: NOTED }), false);
-    await page.getByRole("button", { name: Notes.addFor(austen) }).click();
-    const field = page.getByRole("textbox", { name: Notes.field(austen) });
+    await page.getByRole(...named("button", Notes.addFor(austen))).click();
+    const field = page.getByRole(...named("textbox", Notes.field(austen)));
     await expect.element(field).toHaveFocus();
     await expect
-      .element(page.getByRole("button", { name: Notes.save }))
+      .element(page.getByRole(...named("button", Notes.save)))
       .toBeDisabled();
     await field.fill("Quote the introduction.");
-    await page.getByRole("button", { name: Notes.save }).click();
+    await page.getByRole(...named("button", Notes.save)).click();
     expect(saveZoteroNoteAction).toHaveBeenCalledWith(
       {
         questId: QUEST_ID,
@@ -367,11 +370,11 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
       message: Notes.problem,
     });
     await renderPage(zoteroList({ references: NOTED }), false);
-    await page.getByRole("button", { name: Notes.editFor("ii") }).click();
-    const field = page.getByRole("textbox", { name: Notes.field(baldwin) });
+    await page.getByRole(...named("button", Notes.editFor("ii"))).click();
+    const field = page.getByRole(...named("textbox", Notes.field(baldwin)));
     await expect.element(field).toHaveValue("Pair with Beloved.");
     await field.fill("Pair with Beloved, chapter 3.");
-    await page.getByRole("button", { name: Notes.save }).click();
+    await page.getByRole(...named("button", Notes.save)).click();
     expect(saveZoteroNoteAction).toHaveBeenCalledWith(
       expect.objectContaining({ noteId: NOTED[1]?.notes[0]?.id }),
       "Pair with Beloved, chapter 3.",
@@ -380,7 +383,7 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
       .element(page.getByRole("alert").filter({ hasText: Notes.problem }))
       .toBeVisible();
     await expect.element(field).toBeVisible();
-    await page.getByRole("button", { name: Notes.cancel }).click();
+    await page.getByRole(...named("button", Notes.cancel)).click();
     await expect.element(field).not.toBeInTheDocument();
   });
 
@@ -397,10 +400,10 @@ describe("use_case_note_zotero_reference: notes beside references", () => {
     );
     await expect.element(page.getByText("Box Hill scene.")).toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: Notes.addFor(austen) }))
+      .element(page.getByRole(...named("button", Notes.addFor(austen))))
       .not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("button", { name: Notes.editFor("i") }))
+      .element(page.getByRole(...named("button", Notes.editFor("i"))))
       .not.toBeInTheDocument();
   });
 });
@@ -413,8 +416,8 @@ describe("use_case_reorder_zotero_references: the list's own order", () => {
     "Alice's Adventures in Wonderland",
   );
   const worksCited = [austen, bronte, carroll];
-  const references = page.getByRole("list", { name: "Reading" });
-  const handles = references.getByRole("button", { name: REORDER_HANDLE });
+  const references = page.getByRole(...named("list", "Reading"));
+  const handles = references.getByRole(...named("button", REORDER_HANDLE));
 
   function shown(order: readonly ZoteroReference[]): JSX.Element {
     return (
@@ -429,9 +432,9 @@ describe("use_case_reorder_zotero_references: the list's own order", () => {
   }
 
   function handleOf(of: ZoteroReference): ReturnType<typeof page.getByRole> {
-    return page.getByRole("button", {
-      name: REORDER_COPY.reorder(plainText(of.entry)),
-    });
+    return page.getByRole(
+      ...named("button", REORDER_COPY.reorder(plainText(of.entry))),
+    );
   }
 
   test("dragging a handle above another reference moves it there", {
@@ -514,8 +517,8 @@ describe("use_case_bury_zotero_reference", () => {
     "Carroll, Lewis",
     "Alice's Adventures in Wonderland",
   );
-  const references = page.getByRole("list", { name: "Reading" });
-  const buried = page.getByRole("list", { name: COPY.buried });
+  const references = page.getByRole(...named("list", "Reading"));
+  const buried = page.getByRole(...named("list", COPY.buried));
 
   function shown(order: readonly ZoteroReference[]): JSX.Element {
     return (
@@ -530,9 +533,9 @@ describe("use_case_bury_zotero_reference", () => {
   }
 
   function actionsOf(of: ZoteroReference): ReturnType<typeof page.getByRole> {
-    return page.getByRole("button", {
-      name: COPY.actions(plainText(of.entry)),
-    });
+    return page.getByRole(
+      ...named("button", COPY.actions(plainText(of.entry))),
+    );
   }
 
   test("burying a reference moves it under Buried, keeping focus on its actions", {
@@ -541,13 +544,16 @@ describe("use_case_bury_zotero_reference", () => {
     const bury = holdAction(vi.mocked(buryZoteroReferenceAction));
     const view = await render(shown([austen, bronte, carroll]));
     await userEvent.click(actionsOf(bronte));
-    await userEvent.click(page.getByRole("menuitem", { name: COPY.bury }));
+    await userEvent.click(page.getByRole(...named("menuitem", COPY.bury)));
 
     expect(await bury.called).toEqual([QUEST_ID, LIST, bronte.id, true]);
+    await expect
+      .element(page.getByText("2 references", { exact: true }))
+      .toBeVisible();
     await expect.element(references).toMatchTextContent(AUSTEN_THEN_CARROLL);
     await expect.element(references).not.toMatchTextContent(BRONTE);
     await expect
-      .element(page.getByRole("heading", { name: `${COPY.buried} 1` }))
+      .element(page.getByRole(...named("heading", `${COPY.buried} 1`)))
       .toBeVisible();
     await expect.element(buried).toMatchTextContent(BRONTE);
     await expect.element(actionsOf(bronte)).toHaveFocus();
@@ -565,13 +571,16 @@ describe("use_case_bury_zotero_reference", () => {
       shown([austen, { ...bronte, buried: true }, carroll]),
     );
     await expect
-      .element(buried.getByRole("button", { name: REORDER_HANDLE }))
+      .element(buried.getByRole(...named("button", REORDER_HANDLE)))
       .not.toBeInTheDocument();
 
     await userEvent.click(actionsOf(bronte));
-    await userEvent.click(page.getByRole("menuitem", { name: COPY.unbury }));
+    await userEvent.click(page.getByRole(...named("menuitem", COPY.unbury)));
 
     expect(await bury.called).toEqual([QUEST_ID, LIST, bronte.id, false]);
+    await expect
+      .element(page.getByText("3 references", { exact: true }))
+      .toBeVisible();
     await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
     await expect.element(buried).not.toBeInTheDocument();
     await view.rerender(shown([austen, bronte, carroll]));
@@ -586,19 +595,25 @@ describe("use_case_bury_zotero_reference", () => {
     const bury = holdAction(vi.mocked(buryZoteroReferenceAction));
     await render(shown([austen, bronte, carroll]));
     await userEvent.click(actionsOf(austen));
-    await userEvent.click(page.getByRole("menuitem", { name: COPY.bury }));
+    await userEvent.click(page.getByRole(...named("menuitem", COPY.bury)));
 
     await bury.called;
     await expect.element(buried).toMatchTextContent(AUSTEN_TEXT);
+    await expect
+      .element(page.getByText("2 references", { exact: true }))
+      .toBeVisible();
     bury.answer({ ok: false, message: COPY.referenceGone });
     await expect
       .element(page.getByRole("alert"))
       .toHaveTextContent(COPY.referenceGone);
     await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
     await expect.element(buried).not.toBeInTheDocument();
+    await expect
+      .element(page.getByText("3 references", { exact: true }))
+      .toBeVisible();
   });
 
-  test("the search narrows Buried too", {
+  test("search and filters narrow Buried without changing the list count", {
     tags: ["product-outcome"],
   }, async () => {
     await render(
@@ -613,6 +628,23 @@ describe("use_case_bury_zotero_reference", () => {
     await userEvent.fill(page.getByRole("searchbox"), "Alice");
     await expect.element(buried.getByRole("listitem")).toHaveLength(1);
     await expect.element(references).not.toBeInTheDocument();
+    await expect
+      .element(page.getByText("1 reference", { exact: true }))
+      .toBeVisible();
+
+    const { filters } = ZOTERO_COPY;
+    await userEvent.fill(page.getByRole("searchbox"), "");
+    await page.getByRole(...named("button", filters.open)).click();
+    await page
+      .getByRole(...named("menuitemcheckbox", filters.withNotes))
+      .click();
+    await userEvent.keyboard("{Escape}");
+    await expect
+      .element(page.getByText("3 of 3 references hidden by filters."))
+      .toBeVisible();
+    await expect
+      .element(page.getByText("1 reference", { exact: true }))
+      .toBeVisible();
   });
 });
 
@@ -631,8 +663,8 @@ describe("use_case_filter_zotero_references", () => {
     dickens,
   ];
   const total = filtered.length;
-  const references = page.getByRole("list", { name: "Reading" });
-  const filterButton = page.getByRole("button", { name: Filters.open });
+  const references = page.getByRole(...named("list", "Reading"));
+  const filterButton = page.getByRole(...named("button", Filters.open));
   // Each reference in view has one checkmark; its notes are list items too.
   const inView = references.getByRole("checkbox");
 
@@ -646,9 +678,9 @@ describe("use_case_filter_zotero_references", () => {
     await renderPage(zoteroList({ references: filtered }), false);
     filterButton.element().focus();
     await userEvent.keyboard("{Enter}");
-    const hideChecked = page.getByRole("menuitemcheckbox", {
-      name: Filters.hideChecked,
-    });
+    const hideChecked = page.getByRole(
+      ...named("menuitemcheckbox", Filters.hideChecked),
+    );
     await expect.element(hideChecked).toHaveFocus();
 
     await userEvent.keyboard(" ");
@@ -659,7 +691,7 @@ describe("use_case_filter_zotero_references", () => {
     await userEvent.keyboard("{Escape}");
     await expect.element(hideChecked).not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("button", { name: Filters.openWith(1) }))
+      .element(page.getByRole(...named("button", Filters.openWith(1))))
       .toHaveFocus();
     await expect
       .element(page.getByText(Filters.hidden(total - 2, total)))
@@ -673,17 +705,17 @@ describe("use_case_filter_zotero_references", () => {
     await renderPage(zoteroList({ references: filtered }), false);
     await filterButton.click();
     await page
-      .getByRole("menuitemcheckbox", { name: Filters.withNotes })
+      .getByRole(...named("menuitemcheckbox", Filters.withNotes))
       .click();
     await userEvent.keyboard("{Escape}");
     await expect.element(inView).toHaveLength(2);
     await expect
-      .element(references.getByRole("button", { name: REORDER_HANDLE }))
+      .element(references.getByRole(...named("button", REORDER_HANDLE)))
       .not.toBeInTheDocument();
 
-    await page.getByRole("button", { name: Filters.openWith(1) }).click();
+    await page.getByRole(...named("button", Filters.openWith(1))).click();
     await page
-      .getByRole("menuitemcheckbox", { name: Filters.hideChecked })
+      .getByRole(...named("menuitemcheckbox", Filters.hideChecked))
       .click();
     await userEvent.keyboard("{Escape}");
     await expect.element(inView).toHaveLength(1);
@@ -697,7 +729,7 @@ describe("use_case_filter_zotero_references", () => {
       .toBeVisible();
     mark.answer({ ok: true });
 
-    await page.getByRole("button", { name: Filters.clear }).click();
+    await page.getByRole(...named("button", Filters.clear)).click();
     await expect.element(inView).toHaveLength(total);
     await expect.element(filterButton).toBeVisible();
   });
@@ -709,7 +741,7 @@ describe("use_case_filter_zotero_references", () => {
     await renderPage(zoteroList({ references: filtered }), false);
     await filterButton.click();
     await page
-      .getByRole("menuitemcheckbox", { name: Filters.uncheckedOrNotes })
+      .getByRole(...named("menuitemcheckbox", Filters.uncheckedOrNotes))
       .click();
     await userEvent.keyboard("{Escape}");
     await expect.element(references).toMatchTextContent(UNCHECKED_OR_NOTED);
@@ -766,17 +798,14 @@ describe("use_case_filter_zotero_references", () => {
     await renderPage(zoteroList({ references: filtered }), true);
     await filterButton.click();
     await page
-      .getByRole("menuitemcheckbox", { name: Filters.hideChecked })
+      .getByRole(...named("menuitemcheckbox", Filters.hideChecked))
       .click();
     await userEvent.keyboard("{Escape}");
-    const search = page
-      .getByRole("searchbox")
-      .element()
-      .getBoundingClientRect();
-    const filter = page
-      .getByRole("button", { name: Filters.openWith(1) })
-      .element()
-      .getBoundingClientRect();
+    await settled();
+    const search = boxOfNow(page.getByRole("searchbox"));
+    const filter = boxOfNow(
+      page.getByRole(...named("button", Filters.openWith(1))),
+    );
     expect(filter.top).toBeLessThan(search.bottom);
     expect(search.top).toBeLessThan(filter.bottom);
     expect(filter.right).toBeLessThanOrEqual(NARROWEST_VIEWPORT.width);

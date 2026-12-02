@@ -5,7 +5,13 @@ import { AppearanceChoices } from "@/components/appearance-choices.tsx";
 import { DEFAULT_THEME_ATTRIBUTES } from "@/themes/theme-choice.ts";
 import { THEME_MODES } from "@/themes/themes.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
-import { NARROWEST_VIEWPORT, setViewport } from "../viewports-test-kit.ts";
+import {
+  boxOf,
+  boxOfNow,
+  NARROWEST_VIEWPORT,
+  setViewport,
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 
 const TARGET_SIZE = 44;
 
@@ -28,22 +34,20 @@ test.each(THEME_MODES)(
   async (mode) => {
     await render(<AppearanceChoices settings={true} />);
     const name = THEME_COPY.modes[mode];
-    const radio = page.getByRole("radio", { name, exact: true });
+    const radio = page.getByRole(...named("radio", name));
     await commands.tap(
-      page.getByRole("radio", {
-        name: THEME_COPY.modes["soot-brass"],
-        exact: true,
-      }).selector,
+      page.getByRole(...named("radio", THEME_COPY.modes["soot-brass"]))
+        .selector,
     );
     await commands.tap(radio.selector);
     await expect.element(radio).toBeChecked();
     await expect.element(radio).toHaveFocus();
-    const tooltip = page.getByRole("tooltip", { name });
+    const tooltip = page.getByRole(...named("tooltip", name));
     await expect.element(tooltip).toBeVisible();
-    const bounds = tooltip.element().getBoundingClientRect();
+    const bounds = await boxOf(tooltip);
     expect(bounds.left).toBeGreaterThanOrEqual(0);
     expect(bounds.right).toBeLessThanOrEqual(NARROWEST_VIEWPORT.width);
-    const target = radio.element().getBoundingClientRect();
+    const target = boxOfNow(radio);
     expect(target.width).toBeGreaterThanOrEqual(TARGET_SIZE);
     expect(target.height).toBeGreaterThanOrEqual(TARGET_SIZE);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(

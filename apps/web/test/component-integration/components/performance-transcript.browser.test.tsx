@@ -19,6 +19,15 @@ import { render } from "vitest-browser-react";
 import { PERFORMANCE_ID } from "@/ids.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
+import { codeColors } from "../../support/parts/highlighting/browser.ts";
+import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  settled,
+  setViewport,
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import {
   MARKDOWN_REPLY,
   PERFORMANCE,
@@ -27,11 +36,6 @@ import {
 } from "../performances/performance-test-kit.tsx";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import { measureTargets, smallTargets } from "../touch-targets-test-kit.ts";
-import {
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  setViewport,
-} from "../viewports-test-kit.ts";
 import { loadCodeHighlighting } from "./code-highlighting-test-kit.ts";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
@@ -57,20 +61,11 @@ const ENTRY = sentMessage(TYPED, MARKDOWN_REPLY, AUTHOR);
 
 // The saved message and its reply.
 const entry = page.getByRole("listitem").filter({
-  has: page.getByRole("heading", { level: 4, name: "Beveling an edge" }),
+  has: page.getByRole(...named("heading", "Beveling an edge", { level: 4 })),
 });
 
 function codeColorCount(): number {
-  return new Set(
-    Array.from(
-      entry.element().querySelectorAll("code span"),
-      (span) => getComputedStyle(span).color,
-    ),
-  ).size;
-}
-
-function box(locator: { element: () => Element }): DOMRect {
-  return locator.element().getBoundingClientRect();
+  return codeColors(entry.element());
 }
 
 // The entry's text other than the message: its author and the reply.
@@ -92,7 +87,7 @@ async function openPerformance(
     }),
   );
   // The test's checks follow once the saved reply shows.
-  await vi.waitFor(() => entry.element());
+  await entry.findElement();
   return screen;
 }
 
@@ -137,15 +132,18 @@ describe("use_case_read_formatted_reply", () => {
           .getByText("Ctrl+B"),
       )
       .toHaveStyle({ fontWeight: BOLD });
-    expect(entry.element().querySelectorAll("ol > li")).toHaveLength(2);
-    expect(entry.element().querySelectorAll("ul > li")).toHaveLength(2);
+    const lists = entry.getByRole("list").elements();
+    expect(lists.map((list) => [list.tagName, list.children.length])).toEqual([
+      ["OL", 2],
+      ["UL", 2],
+    ]);
     await expect
-      .element(entry.getByRole("cell", { name: "Bevel" }))
+      .element(entry.getByRole(...named("cell", "Bevel")))
       .toBeVisible();
     await expect.poll(codeColorCount, CODE_COLORED).toBeGreaterThan(1);
-    expect(entry.element().querySelector("code")?.textContent).toContain(
-      "import bpy",
-    );
+    await expect
+      .element(entry.getByRole("code").filter({ hasText: "import bpy" }))
+      .toMatchTextContent("import bpy");
     // The reply shows no raw marks; the message shows them as typed.
     expect(replyText()).not.toMatch(RAW_MARKDOWN);
     await expect.element(entry.getByText(TYPED, { exact: true })).toBeVisible();
@@ -160,19 +158,21 @@ describe("use_case_read_formatted_reply", () => {
       await expect.poll(codeColorCount, CODE_COLORED).toBeGreaterThan(1);
       const name = entry.getByText(AUTHOR, { exact: true });
       const typed = entry.getByText(TYPED, { exact: true });
-      expect(box(name).bottom).toBeLessThanOrEqual(box(typed).top);
-      expect(box(typed).bottom).toBeLessThanOrEqual(
-        box(entry.getByRole("heading", { level: 4 })).top,
+      await settled();
+      expect(boxOfNow(name).bottom).toBeLessThanOrEqual(boxOfNow(typed).top);
+      expect(boxOfNow(typed).bottom).toBeLessThanOrEqual(
+        boxOfNow(entry.getByRole("heading", { level: 4 })).top,
       );
       // The reply has no head: no picture and no name over it.
       expect(entry.getByRole("img").elements()).toEqual([]);
       // The reply's text starts where the message's does.
       expect(
-        box(entry.getByRole("paragraph").filter({ hasText: "hard edge" })).left,
-      ).toBe(box(typed).left);
+        boxOfNow(entry.getByRole("paragraph").filter({ hasText: "hard edge" }))
+          .left,
+      ).toBe(boxOfNow(typed).left);
       // With a draft, every composer button can be used.
       await page
-        .getByRole("textbox", { name: PERFORMANCE_COPY.message })
+        .getByRole(...named("textbox", PERFORMANCE_COPY.message))
         .fill("And the next edge?");
       expect(smallTargets(await measureTargets())).toEqual([]);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
@@ -185,9 +185,9 @@ describe("use_case_read_formatted_reply", () => {
     tags: ["product-outcome"],
   }, async () => {
     const first = await openPerformance();
-    const composer = page.getByRole("textbox", {
-      name: PERFORMANCE_COPY.message,
-    });
+    const composer = page.getByRole(
+      ...named("textbox", PERFORMANCE_COPY.message),
+    );
     await composer.fill("Half a thought");
 
     // Reopened, the draft is back, and the reply looks the same.

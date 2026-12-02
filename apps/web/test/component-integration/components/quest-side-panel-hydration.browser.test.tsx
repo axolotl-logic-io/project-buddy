@@ -9,6 +9,10 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
+import {
+  controlInSlot,
+  questPanel,
+} from "../../support/parts/quest-panel/browser.ts";
 import { QuestPage } from "./quest-side-panel-hydration-test-kit.tsx";
 
 vi.mock("next/navigation", () => import("./router-test-kit.ts"));
@@ -26,14 +30,6 @@ const HEADER_HEIGHT = "--page-header-height";
 // rendered it.
 function headerMeasured(): boolean {
   return document.documentElement.style.getPropertyValue(HEADER_HEIGHT) !== "";
-}
-
-// Whether the quest panel's control is in the slot that carries it into
-// the header (quest-side-panel.tsx), wherever the slot is.
-function controlInSlot(): boolean {
-  return (
-    document.querySelector(".header-panel-slot .quest-sidebar-expand") !== null
-  );
 }
 
 let root: Root | undefined;
@@ -85,12 +81,7 @@ describe("use_case_open_quest", () => {
     );
     expect(recoverableErrors, "hydration errors").toStrictEqual([]);
     await expect
-      .element(
-        banner.getByRole("button", {
-          name: QUEST_PANEL_LABELS.expand,
-          includeHidden: true,
-        }),
-      )
+      .element(questPanel.trigger(QUEST_PANEL_LABELS.expand, banner))
       .toBeInTheDocument();
   });
 });

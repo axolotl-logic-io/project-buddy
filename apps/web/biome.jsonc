@@ -7,6 +7,42 @@
   // Biome 2.5 matches plugin globs against the full file path.
   "plugins": [
     {
+      "path": "./lint/unique-test-locators.grit",
+      "includes": [
+        "**/apps/web/test/**/*.spec.{ts,tsx}",
+        "**/apps/web/test/**/*.browser.test.{ts,tsx}",
+        "**/apps/web/test/audit/*.ts"
+      ]
+    },
+    {
+      "path": "./lint/role-test-locators.grit",
+      "includes": [
+        "**/apps/web/test/**/*.spec.{ts,tsx}",
+        "**/apps/web/test/**/*.browser.test.{ts,tsx}",
+        "**/apps/web/test/audit/*.ts"
+      ]
+    },
+    {
+      "path": "./lint/stable-playwright.grit",
+      "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
+    },
+    {
+      "path": "./lint/stable-browser.grit",
+      "includes": [
+        "**/apps/web/test/**/*.browser.test.tsx",
+        "**/apps/web/test/component-integration/app/phone-pages-test-kit.tsx",
+        "**/apps/web/test/component-integration/touch-targets-test-kit.ts",
+        "**/apps/web/test/support/parts/**/browser.ts",
+        "**/apps/web/test/support/timer/timer-test-kit.tsx",
+        "**/apps/web/test/support/progress-arc-test-kit.ts",
+        "!**/apps/web/test/component-integration/stable/in-page.browser.test.tsx"
+      ]
+    },
+    {
+      "path": "./lint/stable-parts.grit",
+      "includes": ["**/apps/web/test/support/parts/**"]
+    },
+    {
       "path": "./lint/server-route.grit",
       "includes": [
         "**/apps/web/src/app/**/page.tsx",
@@ -16,6 +52,10 @@
     {
       "path": "./lint/route-loading.grit",
       "includes": ["**/apps/web/src/app/**/page.tsx"]
+    },
+    {
+      "path": "./lint/streamed-not-found.grit",
+      "includes": ["**/apps/web/src/**/*.{js,jsx,ts,tsx}"]
     },
     {
       "path": "./lint/css-constructs.grit",
@@ -37,6 +77,16 @@
     "includes": ["**", "!AGENTS.md", "!drizzle/meta", "!design"]
   },
   "overrides": [
+    // The subprocess runner owns process creation, output and cleanup.
+    {
+      "includes": ["test/support/subprocess-test-kit.mts"],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" },
+          "style": { "noRestrictedImports": "off" }
+        }
+      }
+    },
     // Subprocess fixtures use the platform's environment variable names.
     {
       "includes": [
@@ -212,6 +262,31 @@
         }
       }
     },
+    // Read the job summary that the quarantine report writes to a scratch
+    // file, and mock the quarantine list by its export's name.
+    {
+      "includes": [
+        "test/component-integration/scripts/test-env/quarantine-report.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" },
+          "style": {
+            "useNamingConvention": {
+              "level": "error",
+              "options": {
+                "conventions": [
+                  {
+                    "selector": { "kind": "objectLiteralProperty" },
+                    "match": "QUARANTINED_TESTS|(.+)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     // Exercise Playwright's real file cleanup with the subprocess environment.
     {
       "includes": [
@@ -254,7 +329,7 @@
     },
     // Swap measurements use rendered text and exclude hidden DOM content.
     {
-      "includes": ["test/audit/observations.ts"],
+      "includes": ["test/support/parts/page-change/playwright.ts"],
       "linter": {
         "rules": {
           "nursery": { "useDomNodeTextContent": "off" }
@@ -426,6 +501,7 @@
     {
       "includes": [
         "scripts/dependencies/patch-next-cache.mts",
+        "scripts/stress/vitest-reporter.ts",
         "scripts/test-env/*-failures.ts",
         "scripts/test-env/playwright-durations.ts",
         "scripts/test-env/playwright-server-output.ts",
@@ -439,14 +515,19 @@
     },
 
     // These tests run shell and Node commands in child processes or use
-    // temporary repositories and test artifacts.
+    // temporary repositories, migration folders and test artifacts.
     {
       "includes": [
         "test/component-integration/ci-config.test.ts",
         "test/component-integration/ci-migration-upgrade.test.ts",
+        "test/component-integration/stable-playwright-lint.test.ts",
+        "test/component-integration/drizzle/*.test.ts",
+        "test/component-integration/lint/route-loading.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",
+        "test/component-integration/scripts/stress/results.test.ts",
         "test/component-integration/scripts/test-env/start-system-server.test.ts",
+        "test/component-integration/scripts/test-env/test-clock.test.ts",
         "test/component-integration/scripts/test-env/use-case-evidence.test.ts"
       ],
       "linter": {

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
-import QuestPage from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/page.tsx";
+import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { readLists } from "@/lists/list-store.ts";
 import {
   listPerformances,
@@ -20,6 +20,16 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  PHONE_VIEWPORT,
+  settled,
+  setViewport,
+  waitForCondition,
+} from "../../../../../support/stable/browser.ts";
+import { named } from "../../../../../support/stable/named.ts";
+import {
   SIGNED_IN_USER,
   signInAs,
 } from "../../../../auth/current-user-test-kit.ts";
@@ -29,12 +39,6 @@ import {
   sentMessage,
 } from "../../../../performances/performance-test-kit.tsx";
 import { applyTheme } from "../../../../themes/theme-test-kit.ts";
-import {
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  PHONE_VIEWPORT,
-  setViewport,
-} from "../../../../viewports-test-kit.ts";
 import { inSiteFrame } from "../../../site-frame-test-kit.tsx";
 import { siteHeaderAt } from "../../../site-header-test-kit.tsx";
 import { inWorkspace } from "../../../workspace-test-kit.tsx";
@@ -80,7 +84,7 @@ const ENTRIES = Array.from({ length: EXCHANGES }, () =>
 // The quest page with its page header, as the root layout renders them.
 async function questPage(): Promise<React.JSX.Element> {
   const params = Promise.resolve({ questId: FOX_QUEST.id });
-  const content = await QuestPage({
+  const content = await QuestContent({
     params,
     searchParams: Promise.resolve({}),
   });
@@ -92,23 +96,28 @@ async function questPage(): Promise<React.JSX.Element> {
 
 // Scrolls the page to its end, again until it stays there, since a reply's
 // code blocks may still grow once laid out.
+const SCROLL_DEADLINE_MS = 1000;
+
 async function scrollToBottom(): Promise<void> {
-  await vi.waitFor((): void => {
-    const { scrollHeight } = document.documentElement;
-    window.scrollTo(0, scrollHeight);
-    if (
-      window.scrollY === 0 ||
-      window.scrollY + window.innerHeight < scrollHeight - 1
-    ) {
-      throw new Error("The page is not scrolled to its end");
-    }
-  });
+  await settled();
+  await waitForCondition(
+    "The end of the performance",
+    () => {
+      const { scrollHeight } = document.documentElement;
+      window.scrollTo(0, scrollHeight);
+      return (
+        window.scrollY > 0 &&
+        window.scrollY + window.innerHeight >= scrollHeight - 1
+      );
+    },
+    SCROLL_DEADLINE_MS,
+  );
 }
 
 // Whether nothing is drawn over the centre of element, so a tap there
 // reaches it.
 function topmostAtCentre(element: Element): boolean {
-  const box = element.getBoundingClientRect();
+  const box = boxOfNow(element);
   const topmost = document.elementFromPoint(
     box.left + box.width / 2,
     box.top + box.height / 2,
@@ -146,43 +155,42 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
         await setViewport(viewport);
         await render(await questPage());
         const transcript = page
-          .getByRole("region", { name: PERFORMANCE.rite.name })
+          .getByRole(...named("region", PERFORMANCE.rite.name))
           .getByRole("list")
-          .first();
+          .filter({ hasText: REPLY_END });
         await expect
           .poll(() => transcript.element().textContent)
           .toContain(REPLY_END);
 
         await scrollToBottom();
-        const trails = page.getByRole("navigation", {
-          name: SITE_COPY.breadcrumbs,
-        });
+        const trails = page.getByRole(
+          ...named("navigation", SITE_COPY.breadcrumbs),
+        );
         expect(trails.elements()).toHaveLength(1);
         await expect.element(trails).toBeInViewport({ ratio: 1 });
-        const band = trails.element().closest("header");
-        expect(band).not.toBeNull();
+        const band = page.getByRole("banner").filter({ has: trails });
         // The quest's name is the page's one heading, in the same band.
         const heading = page.getByRole("heading", { level: 1 });
         expect(heading.elements()).toHaveLength(1);
         await expect.element(heading).toHaveTextContent(name);
         await expect.element(heading).toBeInViewport({ ratio: 1 });
-        expect(heading.element().closest("header")).toBe(band);
-        const bandBox = band?.getBoundingClientRect();
+        await expect
+          .element(band.getByRole("heading", { level: 1 }))
+          .toHaveTextContent(name);
+        const bandBox = boxOfNow(band);
         expect(
-          (bandBox?.bottom ?? Number.POSITIVE_INFINITY) -
-            Math.max(0, bandBox?.top ?? 0),
+          bandBox.bottom - Math.max(0, bandBox?.top ?? 0),
           "the trail band stays within its budget",
         ).toBeLessThanOrEqual(bandBudget);
 
         // The way back to the quests and the composer: each wholly on
         // screen, and in reach.
-        const backLink = trails.getByRole("link", {
-          name: QUESTS_COPY.heading,
-          exact: true,
-        });
+        const backLink = trails.getByRole(
+          ...named("link", QUESTS_COPY.heading),
+        );
         const targets = [
           backLink,
-          page.getByRole("textbox", { name: PERFORMANCE_COPY.message }),
+          page.getByRole(...named("textbox", PERFORMANCE_COPY.message)),
         ];
         await Promise.all(
           targets.map((target) =>
@@ -202,8 +210,8 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
           throw new Error("The transcript is empty");
         }
         first.scrollIntoView({ block: "start" });
-        expect(first.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-          band?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY,
+        expect(boxOfNow(first).top).toBeGreaterThanOrEqual(
+          boxOfNow(band).bottom,
         );
 
         await expect.element(backLink).toHaveAttribute("href", "/quests");

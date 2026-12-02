@@ -2,6 +2,40 @@
 
 Use this guide to plan and audit browser and system tests for the site. The [test levels](project-practices.md#tests) describe how much of the system a test runs. The categories below describe the behavior it protects. Use the smallest [site test lane](project-practices.md#site-tests) that can exercise the risk.
 
+## Local test runs
+
+`mise run test`, the individual test tasks, and the audit tasks share one
+lock across this user's Project Buddy checkouts on the machine. The lock
+covers runs filtered to a file, too. A second run waits and prints the task,
+process ID, checkout, and start time in UTC of the run holding the lock.
+The operating system releases the lock when the processes holding it exit,
+even after a forced stop. The lanes started by a full run share its lock.
+GitHub Actions runs without the local lock.
+
+While a local task holds the lock on macOS, `caffeinate` prevents idle system
+sleep for the life of that task's process. Other operating systems need no
+extra command.
+
+### Test server addresses
+
+Bind test HTTP servers to loopback on port zero so the operating system
+chooses a free port. Give each run's clients a request header or URL prefix
+unique to the run. Reject requests without it before they reach application
+routes, fake service state, or test measurements. The Playwright site and
+Vitest browser server use a header. The site also accepts Chromium's unmarked
+manifest GET when its referrer and fetch metadata identify the same test
+origin. The audit can issue this request with a fetch destination of
+`empty` and mode `cors`. The Zotero and Vercel fakes and the Next cache
+regression fixture use private URL paths. Playwright gets its servers'
+addresses from their startup output after they bind.
+
+The Compose PostgreSQL test server keeps its shared port so checkout tasks can
+find it. PostgreSQL uses its own wire protocol. The database collision test
+deliberately occupies a known port with a bare TCP socket. The `next dev`
+startup test uses a random port and exercises Next's own CLI and exact public
+and page URLs. The audit browser's DevTools listener also uses a random port.
+Chromium owns that listener and Puppeteer uses its DevTools protocol.
+
 ## Product test categories
 
 Give each test one primary category. Choose it by asking which regression would justify keeping the test. Setup steps and supporting assertions can cross categories.
@@ -39,6 +73,32 @@ Exercise the real behavior that owns the contract. Supply controlled inputs, clo
 
 For the server email cases, let the real email code deliver to the test outbox. Read the delivered message or check that the outbox received none for the request. Cause a failure at the transport boundary when the test covers recovery.
 
+## Stable reads
+
+Use the verbs in `apps/web/test/support/stable/playwright.ts` to open a page and interact with controls. The verbs wait for hydration where the action needs handlers. After an action, they wait for the layout, fonts and finite animations that are still progressing to settle. Use a web-first assertion on the outcome to wait for server replies or client navigation. Pass `destinationUrl` to `open` when the requested route may stream a redirect, so it waits for the destination before checking hydration and layout.
+
+Use `boxOf` and `scrollOf` when the test measures a finished layout. Use `boxOfNow` only when the test measures motion. Before reading a finished page through another API, such as an axe scan, use `settled`. Supply the expected title when a navigation changes it, and a destination locator for routes that share a title. This lets the scan wait for the destination even while Next.js replaces its metadata. A scan without an expected title can report a missing document title.
+
+When a test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`. In that state, `open` waits for the complete document when the site refreshes a streamed page without JavaScript. Pass `waitUntil: "commit"` to inspect the first document before it finishes loading.
+
+For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from `apps/web/test/support/stable/playwright.ts` in Playwright, or from `apps/web/test/support/stable/browser.ts` in Vitest browser tests. In Playwright, the predicate runs in Node and can use `page.evaluate` to observe the page. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared. For a rendering update alone, use `nextRenderingUpdate`.
+
+In Vitest browser tests, use `expect.element` to wait for an observable state, `setViewport` to resize the page and `tabForward` for keyboard focus. Use `boxOf` for a finished layout and `boxOfNow` when measuring motion or taking several readings after one call to `settled`.
+
+Use the kits under `apps/web/test/support/parts/` to work with the site panel, quest panel, Quick Add and Timer preferences. The kits own the controls' locators and use the runner's stable verbs. Playwright reports each kit action as a named test step.
+
+Use `scope.getByRole(...named(role, name))` to match the whole accessible name. Pass `containing(text)` as the name when the stable part of a name is all the test knows. Use the copy constant when the name or text comes from the site. Scope a locator to a landmark or part when more than one element has the same role and name. In Playwright, use `toHaveText([...])` when the order of a collection is the outcome.
+
+Keep CSS selectors in the part kit and comment on the product gap each one covers. Add an accessible name in the product when it helps users find the same element.
+
+## Test clocks
+
+Pass an explicit instant to date calculations and stores that already accept a `Date`. When a workflow reads the time at more than one point, pass a `Clock` from `src/clock.ts` so the test controls those reads. A fixed calendar date is suitable for formatting, leap-day and time-zone cases when the test controls the clock that reads it.
+
+When the site reads rows against PostgreSQL time, seed them with [`testDatabaseTime`](../apps/web/test/support/test-database/clock-test-kit.ts). It samples the active test database's `now()` and can offset it by a number of days. For related rows, sample once and derive their dates and expected output from that instant. Use the appropriate quest owner's time zone to derive a quest day. If a product read already exposes the quest's today, you can use that value directly.
+
+A repository guard checks date inputs to live entry points, Playwright fills and navigations, and timestamps on fixture writes. It follows local variables and object properties. When introducing a date input to a live entry point, add it to the guard's boundary list. Run the guard with `mise run //apps/web:test:repository -- test-clock`. [Clock guard](../apps/web/test/component-integration/scripts/test-env/test-clock.test.ts)
+
 ## Audit checklist
 
 1. Identify the use case or regression and the observable outcome. Assign the primary category to each product test, including parameterized cases.
@@ -55,3 +115,63 @@ Record each finding with the test or use case, its category, the regression, the
 Use runner tag metadata on each product test or on a suite whose cases share the same category. Preserve use-case titles so the existing use-case check can still find them. Vitest uses `tags: ["keyboard-focus"]` and Playwright uses `tag: "@keyboard-focus"`. See the [Vitest tag guide](https://main.vitest.dev/guide/test-tags) and [Playwright annotation guide](https://playwright.dev/docs/test-annotations#tag-tests).
 
 During review, check that each product test has one category and that the tag matches what the test proves. Use the suite tag only when every case in the suite shares that category.
+
+## Quarantined tests
+
+A quarantined test is a flaky test that CI skips on pull requests into `integration` while its flake is fixed. Quarantine keeps a known flake from failing every pull request into `integration`. A flake is still a failure. Keep its issue open until the cause is fixed.
+
+Each runner marks a quarantined test with a tag in the test's options. The list in `apps/web/test/quarantine.mts` names each quarantined test with its issue and the day it was quarantined.
+
+| Run | Quarantined tests |
+| --- | --- |
+| Pull requests into `integration` | The test jobs skip them. The advisory `test-quarantined` jobs run each lane on its own runner and write the results to the job summaries. |
+| Pull requests into `main`, which are releases | Every test runs. A quarantined test that fails blocks the release, and the release pull request lists the quarantined tests among its release checks. |
+| Pushes to `integration` and other CI runs | Every test runs. |
+| Local `mise run test` and the lane tasks | Every test runs, unless you set `PB_QUARANTINE`. |
+
+Each test job's log and job summary say whether it skipped the quarantined tests, and which ones.
+
+### When to quarantine a test
+
+Quarantine a test only when all of these are true:
+
+- The test fails intermittently on code that is correct, and passes on other runs of the same commit.
+- An open issue describes the flake, with the failing run.
+- Fixing the flake now would hold up other work.
+
+Never quarantine a test that fails because the code is wrong, or one that fails every time. Fix the code or the test instead.
+
+### Quarantine a test
+
+1. Open an issue about the flake, or find the open one, and link the failing run.
+2. Tag the test, or the group around it:
+   - In a Vitest file, add `"quarantined"` to the test's `tags` option, such as `test("keeps its place", { tags: ["quarantined"] }, () => {})`.
+   - In a Playwright spec, add `"@quarantined"` to the test's `tag` option, such as `test("signs out", { tag: "@quarantined" }, async () => {})`.
+
+   A tagged group quarantines every test in it, and a tagged `test.each` quarantines every case.
+3. Add an entry to `apps/web/test/quarantine.mts` with the test file, the test's titles, the issue number, and today's date as YYYY-MM-DD.
+4. Open the pull request into `integration`.
+
+The quarantine check in `test:repository` fails when a tagged test has no entry, when an entry has no tagged test, or when the tag sits anywhere but a test's options. Give the tagged test and each group around it a literal title, so the entry can name it. In CI, the `test` job also checks that each entry refers to an open issue.
+
+When CI skips every primary test for a use case as quarantined, the use-case evidence check accepts that use case on a pull request into `integration`. All other use cases need a passing primary test.
+
+### Take a test out of quarantine
+
+To take a test out of quarantine, fix the flake's cause in a pull request that removes the test's tag and its entry in `apps/web/test/quarantine.mts`. Then close the issue. Don't close the issue while the test is still quarantined: the `test` job then fails until the entry goes.
+
+### Run the quarantined tests yourself
+
+To skip the quarantined tests in a local run, as CI does on pull requests into `integration`, set `PB_QUARANTINE=skip`:
+
+```sh
+PB_QUARANTINE=skip mise run test
+```
+
+To run only the quarantined tests in a lane, such as when checking a fix, set `PB_QUARANTINE=only`:
+
+```sh
+PB_QUARANTINE=only mise run //apps/web:test:system
+```
+
+`PB_QUARANTINE` takes `run`, `skip`, `only` or `ci`. CI sets `ci`, which chooses `skip` for pull requests into `integration` and `run` for every other event. Changing the base branch starts a new CI run. The `test` job checks the recorded mode against the current base branch.

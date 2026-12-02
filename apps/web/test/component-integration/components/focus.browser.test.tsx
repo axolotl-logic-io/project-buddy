@@ -12,11 +12,10 @@ import type { JSX } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-
 import { QuestFinder } from "@/components/quest-finder.tsx";
 import { THEME_IDS, type ThemeId } from "@/themes/themes.ts";
-
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { named } from "../../support/stable/named.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import { focusLook, showsGlow } from "./focus-look-test-kit.ts";
 
@@ -48,22 +47,11 @@ const BEFORE_BUTTON: JSX.Element = (
 
 // Focuses the button before the element under test from the keyboard.
 async function focusBefore(): Promise<void> {
-  page.getByRole("button", { name: BEFORE_LABEL }).element().focus();
+  page
+    .getByRole(...named("button", BEFORE_LABEL))
+    .element()
+    .focus();
   await userEvent.keyboard("{Shift}");
-}
-
-// Waits for locator to have the keyboard's focus, and returns its element.
-async function focused(locator: Locator): Promise<HTMLElement> {
-  const node = locator.element();
-  if (!(node instanceof HTMLElement)) {
-    throw new TypeError("The element is not an HTML element");
-  }
-  await vi.waitFor(() => {
-    if (document.activeElement !== node) {
-      throw new Error("The element does not have focus");
-    }
-  });
-  return node;
 }
 
 // How a focused element draws its focus, as the tests below compare it with
@@ -97,9 +85,7 @@ function expectedFocus(expected: FocusShadows): DrawnFocus {
 // its focus, and how far its overlay is from the card's size. WebKit's Tab
 // skips links unless the user turns that on, so the link is focused once
 // the keyboard has been used rather than tabbed to.
-async function linkCardFocus(): Promise<
-  DrawnFocus & { readonly overlayOff: number }
-> {
+async function renderLinkCard(): Promise<Locator> {
   await render(
     <>
       {BEFORE_BUTTON}
@@ -130,11 +116,22 @@ async function linkCardFocus(): Promise<
     </>,
   );
   await focusBefore();
-  const link = page.getByRole("link", { name: QUEST_NAME });
+  const link = page.getByRole(...named("link", QUEST_NAME));
   link.element().focus();
-  const node = await focused(link);
+  return link;
+}
+
+function drawnLinkCardFocus(
+  node: Element,
+): DrawnFocus & { readonly overlayOff: number } {
+  if (!(node instanceof HTMLElement)) {
+    throw new TypeError("The element is not an HTML element");
+  }
   const after = getComputedStyle(node, "::after");
-  const card = node.closest("li");
+  const card = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole(...named("link", QUEST_NAME)) })
+    .query();
   return {
     ...drawnFocus(node),
     overlayOff: Math.max(
@@ -154,7 +151,9 @@ describe("use_case_choose_theme", () => {
       test("a focused link card draws no filter, so its overlay covers the card", {
         tags: ["visual-pointer"],
       }, async () => {
-        const focus = await linkCardFocus();
+        const link = await renderLinkCard();
+        await expect.element(link).toHaveFocus();
+        const focus = drawnLinkCardFocus(link.element());
         expect(focus.overlayOff).toBeLessThanOrEqual(OVERLAY_TOLERANCE);
         expect({ ...focus, overlayOff: 0 }).toEqual({
           ...expectedFocus(FOCUS_SHADOWS[id]),

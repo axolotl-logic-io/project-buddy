@@ -1,4 +1,5 @@
 import { entryHolds } from "./works-cited.ts";
+import type { ZoteroReferenceId } from "./zotero.ts";
 import type { ZoteroReference } from "./zotero-list-store.ts";
 
 // What one person's view of a Zotero Collection list leaves out. The
@@ -73,5 +74,101 @@ function referencesInView(
   return { searched, inView };
 }
 
-export type { ReferenceFilters };
-export { filtersOn, NO_FILTERS, referencesInView, shownCheck };
+// The list and its Buried section, each in saved order.
+function splitReferences(references: readonly ZoteroReference[]): {
+  readonly open: readonly ZoteroReference[];
+  readonly buried: readonly ZoteroReference[];
+} {
+  const open: ZoteroReference[] = [];
+  const buried: ZoteroReference[] = [];
+  for (const reference of references) {
+    if (reference.buried) {
+      buried.push(reference);
+    } else {
+      open.push(reference);
+    }
+  }
+  return { open, buried };
+}
+
+interface Mark {
+  readonly id: ZoteroReferenceId;
+  readonly checked: boolean;
+}
+
+interface Burial {
+  readonly id: ZoteroReferenceId;
+  readonly buried: boolean;
+}
+
+// A reference moved to just before another, or to the end, by their ids.
+interface Move {
+  readonly id: string;
+  readonly before: string | undefined;
+}
+
+type ReferenceChange =
+  | ({ readonly kind: "mark" } & Mark)
+  | ({ readonly kind: "move" } & Move)
+  | ({ readonly kind: "bury" } & Burial);
+
+function withMove(
+  references: readonly ZoteroReference[],
+  { id, before }: Move,
+): readonly ZoteroReference[] {
+  const moved = references.find((reference) => reference.id === id);
+  if (moved === undefined) {
+    return references;
+  }
+  const rest = references.filter((reference) => reference.id !== id);
+  let at = rest.findIndex((reference) => reference.id === before);
+  if (at < 0) {
+    at = rest.length;
+  }
+  return [...rest.slice(0, at), moved, ...rest.slice(at)];
+}
+
+// The references as the page shows them while a change saves.
+function withReferenceChange(
+  references: readonly ZoteroReference[],
+  change: ReferenceChange,
+): readonly ZoteroReference[] {
+  if (change.kind === "move") {
+    return withMove(references, change);
+  }
+  if (change.kind === "bury") {
+    return references.map((reference) => {
+      if (reference.id !== change.id) {
+        return reference;
+      }
+      return { ...reference, buried: change.buried };
+    });
+  }
+  return withMark(references, change);
+}
+
+function withMark(
+  references: readonly ZoteroReference[],
+  mark: Mark,
+): readonly ZoteroReference[] {
+  return references.map((reference) => {
+    if (reference.id !== mark.id) {
+      return reference;
+    }
+    let pending: boolean | undefined = mark.checked;
+    if (mark.checked === reference.checked) {
+      pending = undefined;
+    }
+    return { ...reference, pending };
+  });
+}
+
+export type { Burial, Mark, ReferenceChange, ReferenceFilters };
+export {
+  filtersOn,
+  NO_FILTERS,
+  referencesInView,
+  shownCheck,
+  splitReferences,
+  withReferenceChange,
+};

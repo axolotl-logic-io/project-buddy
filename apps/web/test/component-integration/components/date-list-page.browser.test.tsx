@@ -21,12 +21,14 @@ import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
-import { applyTheme } from "../themes/theme-test-kit.ts";
+import { dateMark } from "../../support/parts/date-list/browser.ts";
 import {
   NARROWEST_VIEWPORT,
   PHONE_VIEWPORT,
   setViewport,
-} from "../viewports-test-kit.ts";
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
+import { applyTheme } from "../themes/theme-test-kit.ts";
 
 const QUEST_ID = questIdFixture();
 const TODAY = "2026-11-30";
@@ -45,9 +47,9 @@ const COMING_TEXTS = [
   "Grant deadline",
   "Thesis defense",
 ];
-const COMING: number = COMING_TEXTS.length;
 // The least font weight that reads as bold.
 const BOLD = 600;
+const PAST_AFTER_ADD = 3;
 
 function date(text: string, day: string): ListItem {
   return {
@@ -90,31 +92,24 @@ function deadlines(contents: readonly ListItem[] = DATES): JSX.Element {
   );
 }
 
-const searchBox = page.getByRole("searchbox", {
-  name: LIST_PAGE_COPY.searchIn("date", DEADLINES.name),
-});
-const addButton = page.getByRole("button", {
-  name: LIST_PAGE_COPY.add,
-  exact: true,
-});
-const dialog = page.getByRole("dialog", {
-  name: DATES_COPY.dialog.addTitle(DEADLINES.name),
-});
+const searchBox = page.getByRole(
+  ...named("searchbox", LIST_PAGE_COPY.searchIn("date", DEADLINES.name)),
+);
+const addButton = page.getByRole(...named("button", LIST_PAGE_COPY.add));
+const dialog = page.getByRole(
+  ...named("dialog", DATES_COPY.dialog.addTitle(DEADLINES.name)),
+);
 
 function row(text: string): ReturnType<typeof page.getByRole> {
   return page.getByRole("listitem").filter({ hasText: text });
 }
 
 function dayButton(day: string): ReturnType<typeof page.getByRole> {
-  return dialog.getByRole("button", { name: dayWords(day, TODAY).name });
+  return dialog.getByRole(...named("button", dayWords(day, TODAY).name));
 }
 
-function pastFold(): HTMLDetailsElement {
-  const fold = document.querySelector("details.date-past");
-  if (!(fold instanceof HTMLDetailsElement)) {
-    throw new Error("The Past fold is missing");
-  }
-  return fold;
+function pastFold(count: number): ReturnType<typeof page.getByRole> {
+  return page.getByRole(...named("group", DATES_COPY.pastCount(count)));
 }
 
 // How far the page has scrolled, and how wide its content is.
@@ -139,31 +134,30 @@ describe("use_case_date_lists: the list", () => {
     tags: ["product-outcome"],
   }, async () => {
     await render(deadlines());
-    const fold = page.getByText(DATES_COPY.pastCount(2));
+    const fold = pastFold(2);
     await expect.element(fold).toBeVisible();
-    expect(pastFold().open).toBe(false);
+    await expect.element(fold).not.toHaveAttribute("open");
     const coming = page
-      .getByRole("list", { name: DEADLINES.name })
-      .getByRole("listitem")
-      .elements()
-      .map((each) => each.textContent ?? "");
-    expect(coming).toHaveLength(COMING);
+      .getByRole(...named("list", DEADLINES.name))
+      .getByRole("listitem");
+    await expect
+      .poll(() => coming.elements().map((each) => each.textContent))
+      .toEqual(COMING_TEXTS.map((text) => expect.stringContaining(text)));
     expect(
-      coming.map((text) => COMING_TEXTS.find((each) => text.includes(each))),
-    ).toEqual(COMING_TEXTS);
-    expect(
-      page.getByRole("button", { name: REORDER_HANDLE }).elements(),
+      page.getByRole(...named("button", REORDER_HANDLE)).elements(),
     ).toEqual([]);
 
-    await fold.click();
-    expect(pastFold().open).toBe(true);
+    await fold.getByText(DATES_COPY.pastCount(2), { exact: true }).click();
+    await expect.element(fold).toHaveAttribute("open");
     const past = page
-      .getByRole("list", { name: DATES_COPY.past })
-      .getByRole("listitem")
-      .elements()
-      .map((each) => each.textContent ?? "");
-    expect(past[0]).toContain("Committee meeting");
-    expect(past[1]).toContain("Chapter 2 draft due");
+      .getByRole(...named("list", DATES_COPY.past))
+      .getByRole("listitem");
+    await expect
+      .poll(() => past.elements().map((each) => each.textContent))
+      .toEqual([
+        expect.stringContaining("Committee meeting"),
+        expect.stringContaining("Chapter 2 draft due"),
+      ]);
     await expect.element(row("Committee meeting")).toBeVisible();
   });
 
@@ -172,39 +166,43 @@ describe("use_case_date_lists: the list", () => {
   }, async () => {
     await render(deadlines());
     await expect.element(row("Conference abstract due")).toBeVisible();
-    const leaf = row("Conference abstract due")
-      .element()
-      .querySelector(".date-leaf");
-    expect([
-      leaf?.querySelector(".date-leaf-month")?.textContent,
-      leaf?.querySelector(".date-leaf-day")?.textContent,
-    ]).toEqual(["Dec", "3"]);
+    const leaf = row("Conference abstract due").getByRole(
+      ...named(
+        "button",
+        DATES_COPY.changeDay(
+          "Conference abstract due",
+          "Thursday 3 December 2026",
+        ),
+      ),
+    );
+    await expect.element(leaf).toHaveTextContent("Dec3");
     await expect
       .element(row("Conference abstract due"))
       .toMatchTextContent("Thursday · in 3 days");
     await expect
       .element(row("Grant deadline"))
       .toMatchTextContent("2027 · in 7 weeks");
-    await expect.element(row("Advisor check-in")).toMatchTextContent("Today");
-    const today = row("Advisor check-in").element();
-    const mark = today.querySelector(".date-mark");
-    expect(mark?.getAttribute("data-today")).toBe("true");
-    const text = today.querySelector(".editable-text");
-    if (text === null) {
-      throw new Error("The date's text is missing");
-    }
+    await expect
+      .element(row("Advisor check-in"))
+      .toMatchTextContent(DATES_COPY.countdown({ kind: "today" }));
+    const today = row("Advisor check-in");
+    expect(dateMark(today).getAttribute("data-today")).toBe("true");
+    const text = today.getByText("Advisor check-in", { exact: true }).element();
     expect(Number(getComputedStyle(text).fontWeight)).toBeGreaterThanOrEqual(
       BOLD,
     );
     // Its leaf opens Change date.
     await expect
       .element(
-        page.getByRole("button", {
-          name: DATES_COPY.changeDay(
-            "Advisor check-in",
-            dayWords(TODAY, TODAY).name,
+        page.getByRole(
+          ...named(
+            "button",
+            DATES_COPY.changeDay(
+              "Advisor check-in",
+              dayWords(TODAY, TODAY).name,
+            ),
           ),
-        }),
+        ),
       )
       .toBeVisible();
   });
@@ -216,7 +214,7 @@ describe("use_case_date_lists: the list", () => {
     await searchBox.fill("draft");
     await expect.element(page.getByText(DATES_COPY.pastCount(1))).toBeVisible();
     await expect
-      .element(page.getByRole("list", { name: DEADLINES.name }))
+      .element(page.getByRole(...named("list", DEADLINES.name)))
       .not.toBeInTheDocument();
     await searchBox.fill("deadline");
     await expect
@@ -236,7 +234,7 @@ describe("use_case_date_lists: the Add a date dialog", () => {
     await userEvent.keyboard("{Enter}");
     await expect.element(dialog).toBeVisible();
     await expect
-      .element(dialog.getByRole("textbox", { name: DATES_COPY.dialog.text }))
+      .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
       .toHaveValue("Abstract due");
     await expect.element(dayButton(TODAY)).toHaveFocus();
     await expect
@@ -264,13 +262,13 @@ describe("use_case_date_lists: the Add a date dialog", () => {
     await userEvent.keyboard("{PageDown}");
     await expect.element(dayButton("2027-01-03")).toHaveFocus();
     await expect
-      .element(dialog.getByRole("heading", { name: "January 2027" }))
+      .element(dialog.getByRole(...named("heading", "January 2027")))
       .toBeVisible();
     await userEvent.keyboard("{PageUp}");
     await expect.element(dayButton("2026-12-03")).toHaveFocus();
 
     const add = holdAction(vi.mocked(changeListItemAction));
-    await dialog.getByRole("button", { name: DATES_COPY.dialog.add }).click();
+    await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
     const [request] = await add.called;
     expect(request).toEqual({
       questId: QUEST_ID,
@@ -287,7 +285,7 @@ describe("use_case_date_lists: the Add a date dialog", () => {
         DATES_COPY.added("Abstract due", "Thursday 3 December"),
       );
     await expect
-      .element(page.getByRole("button", { name: LISTS_COPY.undo }))
+      .element(page.getByRole(...named("button", LISTS_COPY.undo)))
       .toBeVisible();
     expect(pageShape()).toEqual(before);
   });
@@ -303,7 +301,7 @@ describe("use_case_date_lists: the Add a date dialog", () => {
       kind: "saved",
       undoVersion: DEADLINES.version + 1,
     });
-    await dialog.getByRole("button", { name: DATES_COPY.dialog.add }).click();
+    await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
     await expect.element(dialog).not.toBeInTheDocument();
     await screen.rerender(
       deadlines([
@@ -312,14 +310,11 @@ describe("use_case_date_lists: the Add a date dialog", () => {
         ...DATES.slice(1),
       ]),
     );
-    expect(pastFold().open).toBe(true);
+    await expect.element(pastFold(PAST_AFTER_ADD)).toHaveAttribute("open");
     await expect.element(row("Lab meeting")).toBeVisible();
-    expect(
-      row("Lab meeting")
-        .element()
-        .querySelector(".date-mark")
-        ?.getAttribute("data-fresh"),
-    ).toBe("true");
+    expect(dateMark(row("Lab meeting")).getAttribute("data-fresh")).toBe(
+      "true",
+    );
   });
 
   test("the same text on the same day is refused, and the dialog stays open with the reason", {
@@ -329,13 +324,13 @@ describe("use_case_date_lists: the Add a date dialog", () => {
     await searchBox.fill("Grant deadline");
     await addButton.click();
     await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.nextMonth })
+      .getByRole(...named("button", DATES_COPY.dialog.nextMonth))
       .click();
     await dialog
-      .getByRole("button", { name: DATES_COPY.dialog.nextMonth })
+      .getByRole(...named("button", DATES_COPY.dialog.nextMonth))
       .click();
     await dayButton("2027-01-15").click();
-    await dialog.getByRole("button", { name: DATES_COPY.dialog.add }).click();
+    await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
     await expect.element(dialog.getByRole("alert")).toBeVisible();
     await expect.element(dialog).toBeVisible();
     expect(changeListItemAction).not.toHaveBeenCalled();
@@ -346,12 +341,12 @@ describe("use_case_date_lists: the Add a date dialog", () => {
     [
       "Cancel",
       (): Promise<void> =>
-        dialog.getByRole("button", { name: DATES_COPY.dialog.cancel }).click(),
+        dialog.getByRole(...named("button", DATES_COPY.dialog.cancel)).click(),
     ],
     [
       "the close button",
       (): Promise<void> =>
-        dialog.getByRole("button", { name: DATES_COPY.dialog.close }).click(),
+        dialog.getByRole(...named("button", DATES_COPY.dialog.close)).click(),
     ],
   ] as const)("%s adds nothing and keeps the box's text", async (_, close) => {
     await render(deadlines());
@@ -370,22 +365,25 @@ describe("use_case_date_lists: the Add a date dialog", () => {
   }, async () => {
     await render(deadlines());
     await page
-      .getByRole("button", {
-        name: DATES_COPY.changeDay(
-          "Conference abstract due",
-          dayWords("2026-12-03", TODAY).name,
+      .getByRole(
+        ...named(
+          "button",
+          DATES_COPY.changeDay(
+            "Conference abstract due",
+            dayWords("2026-12-03", TODAY).name,
+          ),
         ),
-      })
+      )
       .click();
-    const change = page.getByRole("dialog", {
-      name: DATES_COPY.dialog.changeTitle,
-    });
+    const change = page.getByRole(
+      ...named("dialog", DATES_COPY.dialog.changeTitle),
+    );
     await expect.element(change).toBeVisible();
     await expect
       .element(
-        change.getByRole("button", {
-          name: dayWords("2026-12-03", TODAY).name,
-        }),
+        change.getByRole(
+          ...named("button", dayWords("2026-12-03", TODAY).name),
+        ),
       )
       .toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
@@ -394,7 +392,7 @@ describe("use_case_date_lists: the Add a date dialog", () => {
       kind: "saved",
       undoVersion: DEADLINES.version + 1,
     });
-    await change.getByRole("button", { name: DATES_COPY.dialog.save }).click();
+    await change.getByRole(...named("button", DATES_COPY.dialog.save)).click();
     await expect.element(change).not.toBeInTheDocument();
     expect(changeListItemAction).toHaveBeenCalledWith({
       questId: QUEST_ID,

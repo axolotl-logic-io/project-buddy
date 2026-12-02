@@ -26,25 +26,34 @@ import {
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import {
-  ALL_FONTS_LOADED,
-  fontsLoaded,
-  installThemeFonts,
-  loadFonts,
-} from "../themes/theme-fonts-test-kit.ts";
-import {
-  LAPTOP_VIEWPORT,
-  NARROWEST_VIEWPORT,
-  PHONE_VIEWPORT,
-  setViewport as resize,
-} from "../viewports-test-kit.ts";
-import type { MaterialPixels } from "./appearance-material-test-kit.mts";
+  isDecorativeSwatch,
+  swatchLabel,
+  swatchMaterial,
+} from "../../support/parts/appearance/browser.ts";
 import {
   appliedChoice,
   choice,
   choose,
   closePanel,
   openPanel,
-} from "./site-panel-test-kit.ts";
+} from "../../support/parts/site-panel/browser.ts";
+import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  PHONE_VIEWPORT,
+  setViewport as resize,
+  settled,
+  waitForCondition,
+} from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
+import {
+  ALL_FONTS_LOADED,
+  fontsLoaded,
+  installThemeFonts,
+  loadFonts,
+} from "../themes/theme-fonts-test-kit.ts";
+import type { MaterialPixels } from "./appearance-material-test-kit.mts";
 
 // Vitest's own viewport for browser tests, restored after each test.
 const MODE_COUNT = 3;
@@ -61,10 +70,9 @@ const PALETTE_TOKENS = ["background", "surface", "foreground", "primary"];
 
 const VITEST_VIEWPORT = { width: 414, height: 896 } as const;
 
-const siteTitle = page.getByRole("heading", {
-  level: 1,
-  name: SITE_COPY.name,
-});
+const siteTitle = page.getByRole(
+  ...named("heading", SITE_COPY.name, { level: 1 }),
+);
 
 // The sign-in page's frame, under the header's site panel, as a signed-out
 // visitor first meets them.
@@ -116,12 +124,9 @@ function pageTexture(): string {
 // The swatch's texture: the element inside its label that shows a
 // background image. Ornament drawn over or around it may sit beside it.
 function material(name: string): HTMLElement {
-  const label = choice(THEME_COPY.modeLabel, name).element().closest("label");
-  if (label === null) {
-    throw new Error(`The ${name} swatch has no label`);
-  }
-  const shown = [label, ...label.querySelectorAll<HTMLElement>("*")].find(
-    (element) => PAINT_URL.test(getComputedStyle(element).backgroundImage),
+  const shown = swatchMaterial(
+    choice(THEME_COPY.modeLabel, name).element(),
+    PAINT_URL,
   );
   if (shown === undefined) {
     throw new Error(`The ${name} swatch shows no texture image`);
@@ -204,6 +209,56 @@ function materialChange(
   };
 }
 
+// How long a fresh swatch's ornaments take to paint in WebKit. Each layer's
+// mask image loads on its own after the swatch first paints, and nothing
+// signals when it's drawn. Under parallel load in Linux WebKit they showed
+// within 500 ms of the first capture. This allows 10 times that, under the
+// browser test timeout.
+const ORNAMENT_PAINT_TIMEOUT_MS = 5000;
+type OrnamentLayer = "::before" | "::after";
+
+// A style that hides the given ornament layers on every swatch.
+function hiddenLayers(layers: readonly OrnamentLayer[]): string {
+  return layers
+    .map((layer) => `.theme-swatch${layer} { visibility: hidden; }`)
+    .join("\n");
+}
+
+// Waits until every swatch draws both ornament layers. A layer counts as
+// drawn once showing it alone changes each swatch from its bare texture.
+async function ornamentsPainted(selectors: readonly string[]): Promise<void> {
+  const hide = document.createElement("style");
+  document.head.append(hide);
+  try {
+    hide.textContent = hiddenLayers(["::before", "::after"]);
+    const bare = await commands.materialPixels(selectors);
+    // Whether every swatch, with `hidden` hidden, still differs from its
+    // bare texture: whether it draws its other ornament layer.
+    async function drawsWithout(hidden: OrnamentLayer): Promise<boolean> {
+      hide.textContent = hiddenLayers([hidden]);
+      const drawn = await commands.materialPixels(selectors);
+      return drawn.every((pixels, index) => {
+        const plain = bare[index];
+        return (
+          plain !== undefined &&
+          materialChange(plain, pixels).largest > MATERIAL_CHANNEL_TOLERANCE
+        );
+      });
+    }
+    await waitForCondition(
+      "Both ornament layers on every swatch",
+      async () => {
+        const before = await drawsWithout("::after");
+        const after = await drawsWithout("::before");
+        return before && after;
+      },
+      ORNAMENT_PAINT_TIMEOUT_MS,
+    );
+  } finally {
+    hide.remove();
+  }
+}
+
 // Where name's material changed, for a failure message.
 function changeMessage(name: string, change: MaterialChange): string {
   return `${name}'s material changed by ${change.largest} at ${change.at}; ${change.changedPixels} pixels changed, in ${change.changedBox}`;
@@ -213,7 +268,7 @@ function changeMessage(name: string, change: MaterialChange): string {
 // to the nearest line.
 function lineCount(element: Element): number {
   return Math.round(
-    element.getBoundingClientRect().height /
+    boxOfNow(element).height /
       Number.parseFloat(getComputedStyle(element).lineHeight),
   );
 }
@@ -258,7 +313,7 @@ describe("use_case_choose_theme", () => {
     await Promise.all(
       ["Light", "Dark", "System"].map((name) =>
         expect
-          .element(page.getByRole("radio", { name, exact: true }))
+          .element(page.getByRole(...named("radio", name)))
           .not.toBeInTheDocument(),
       ),
     );
@@ -270,19 +325,16 @@ describe("use_case_choose_theme", () => {
     async (mode) => {
       await openPanel();
       const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
-      const label = radio.element().closest("label");
-      if (label === null) {
-        throw new Error("The swatch has no label");
-      }
+      const label = swatchLabel(radio.element());
       // The texture carries no caption, and whatever the swatch draws besides
       // its radio and tooltip, such as ornament, is hidden from assistive
       // technology, so the radio's name is all it announces.
       const texture = material(THEME_COPY.modes[mode]);
       expect(texture.textContent?.trim()).toBe("");
-      expect(texture.closest('[aria-hidden="true"]')).not.toBeNull();
-      const tooltip = page.getByRole("tooltip", {
-        name: THEME_COPY.modes[mode],
-      });
+      expect(isDecorativeSwatch(texture)).toBe(true);
+      const tooltip = page.getByRole(
+        ...named("tooltip", THEME_COPY.modes[mode]),
+      );
       await expect.element(tooltip).not.toBeInTheDocument();
       await radio.hover();
       await expect.element(tooltip).toBeVisible();
@@ -305,7 +357,7 @@ describe("use_case_choose_theme", () => {
     await openPanel();
     await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
     const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
-    const tooltip = page.getByRole("tooltip", { name: THEME_COPY.modes.dark });
+    const tooltip = page.getByRole(...named("tooltip", THEME_COPY.modes.dark));
     await expect.element(tooltip).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await expect.element(tooltip).not.toBeInTheDocument();
@@ -315,7 +367,7 @@ describe("use_case_choose_theme", () => {
     await userEvent.keyboard("{ArrowLeft}");
     await expect
       .element(
-        page.getByRole("tooltip", { name: THEME_COPY.modes["soot-brass"] }),
+        page.getByRole(...named("tooltip", THEME_COPY.modes["soot-brass"])),
       )
       .toBeVisible();
   });
@@ -326,25 +378,22 @@ describe("use_case_choose_theme", () => {
     async (viewport) => {
       await resize(viewport);
       await render(<AppearanceChoices settings={true} />);
-      const group = page.getByRole("group", { name: THEME_COPY.modeLabel });
-      const first = group.getByRole("radio", { name: THEME_COPY.modes.light });
-      const last = group.getByRole("radio", { name: THEME_COPY.modes.dark });
-      const rowWidth =
-        last.element().getBoundingClientRect().right -
-        first.element().getBoundingClientRect().left;
+      const group = page.getByRole(...named("group", THEME_COPY.modeLabel));
+      const first = group.getByRole(...named("radio", THEME_COPY.modes.light));
+      const last = group.getByRole(...named("radio", THEME_COPY.modes.dark));
+      await settled();
+      const rowWidth = boxOfNow(last).right - boxOfNow(first).left;
       expect(rowWidth).toBeLessThanOrEqual(COMPACT_ROW_MAX_WIDTH);
       await first.hover();
-      const tooltip = page.getByRole("tooltip", {
-        name: THEME_COPY.modes.light,
-      });
+      const tooltip = page.getByRole(
+        ...named("tooltip", THEME_COPY.modes.light),
+      );
+      await settled();
       await expect.element(tooltip).toBeVisible();
-      const legend = group.element().querySelector("legend");
-      if (legend === null) {
-        throw new Error("The theme choices have no legend");
-      }
-      expect(
-        tooltip.element().getBoundingClientRect().top,
-      ).toBeGreaterThanOrEqual(legend.getBoundingClientRect().bottom);
+      const legend = group.getByText(THEME_COPY.modeLabel, { exact: true });
+      expect(boxOfNow(tooltip).top).toBeGreaterThanOrEqual(
+        boxOfNow(legend).bottom,
+      );
     },
   );
 
@@ -355,17 +404,16 @@ describe("use_case_choose_theme", () => {
       await render(<AppearanceChoices settings={true} />);
       const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
       await radio.click();
-      await page
-        .getByRole("heading", { name: SITE_COPY.name, exact: true })
-        .hover();
+      await page.getByRole(...named("heading", SITE_COPY.name)).hover();
       await userEvent.keyboard("{Escape}");
       const texture = material(THEME_COPY.modes[mode]);
       await decodePaint(getComputedStyle(texture).backgroundImage);
       const { selector } = page.elementLocator(texture);
+      await ornamentsPainted([selector]);
       const [uncovered] = await commands.materialPixels([selector]);
       await radio.hover();
       await expect
-        .element(page.getByRole("tooltip", { name: THEME_COPY.modes[mode] }))
+        .element(page.getByRole(...named("tooltip", THEME_COPY.modes[mode])))
         .toBeVisible();
       const [covered] = await commands.materialPixels([selector]);
       if (uncovered === undefined || covered === undefined) {
@@ -397,19 +445,14 @@ describe("use_case_choose_theme", () => {
         material(THEME_COPY.modes[swatchMode]),
       );
       await Promise.all(
-        materials.flatMap((texture) =>
-          [
-            getComputedStyle(texture).backgroundImage,
-            getComputedStyle(texture, "::before").maskImage,
-            getComputedStyle(texture, "::after").maskImage,
-          ]
-            .filter((paint) => PAINT_URL.test(paint))
-            .map(decodePaint),
+        materials.map((texture) =>
+          decodePaint(getComputedStyle(texture).backgroundImage),
         ),
       );
       const selectors = materials.map(
         (texture) => page.elementLocator(texture).selector,
       );
+      await ornamentsPainted(selectors);
       const before = await commands.materialPixels(selectors);
       await choose(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
       await userEvent.keyboard("{Escape}");
@@ -484,10 +527,7 @@ describe("use_case_choose_theme", () => {
       .element(choice(THEME_COPY.modeLabel, THEME_COPY.modes["soot-brass"]))
       .toBeChecked();
     expect(appliedChoice().mode).toBe("soot-brass");
-    const label = document.activeElement?.closest("label");
-    if (label === null || label === undefined) {
-      throw new Error("The focused swatch has no label");
-    }
+    const label = swatchLabel(document.activeElement);
     await expect
       .poll(() => getComputedStyle(label).outlineStyle)
       .toBe("dashed");
@@ -506,7 +546,7 @@ describe("use_case_choose_theme", () => {
           THEME_COPY.modeLabel,
           THEME_COPY.modes[mode],
         ).element();
-        const { width: targetWidth, height } = radio.getBoundingClientRect();
+        const { width: targetWidth, height } = boxOfNow(radio);
         expect(targetWidth).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
         expect(height).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
       }

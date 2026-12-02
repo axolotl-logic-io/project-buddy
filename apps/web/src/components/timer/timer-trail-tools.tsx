@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type JSX, useCallback, useEffect, useState } from "react";
+import { PanelLink } from "@/components/site-panel.tsx";
 import { SoundChoices } from "@/components/sound-choices.tsx";
 import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { useTimerPresence } from "@/components/timer/use-timer-presence.ts";
@@ -11,6 +12,7 @@ import type { TimerPresence } from "@/timer/presence.ts";
 import {
   TIMER_ONLY_PARAM,
   TIMER_ONLY_VALUE,
+  TIMER_PATH,
   type TimerSchedule,
   timerPath,
 } from "@/timer/schedule.ts";
@@ -125,6 +127,7 @@ function TimerTrailTools({
     <div className="timer-trail-tools">
       {others}
       <TimerPreferences>
+        <PanelLink href={TIMER_PATH}>{TIMER_COPY.backToControls}</PanelLink>
         <CopyLink />
         <TimerOnlyLink schedule={schedule} />
         <SoundChoices kinds={TIMER_SOUNDS} />

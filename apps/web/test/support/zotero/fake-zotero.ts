@@ -15,6 +15,10 @@ import {
   type ServerResponse,
 } from "node:http";
 import { z } from "zod";
+import {
+  listenForTests,
+  testRequestPath,
+} from "../../../scripts/test-env/test-http.mts";
 import { FAKE_CLIENT } from "./fake-zotero-client.ts";
 import {
   control,
@@ -30,6 +34,8 @@ import {
   userOf,
   wake,
 } from "./fake-zotero-state.ts";
+
+const ZOTERO_CONSENT = { allow: "Accept", deny: "Deny" } as const;
 
 const OK = 200;
 const NO_CONTENT = 204;
@@ -252,11 +258,11 @@ function approvalPage(token: string, write: boolean): string {
 <body>
 <h1>Fake Zotero</h1>
 <p>Project Buddy asks to ${asks}.</p>
-<form method="post" action="/oauth/authorize">
+<form method="post">
 <input type="hidden" name="oauth_token" value="${token}">
 <label>Username <input name="username"></label>
-<button type="submit" name="decision" value="accept">Accept</button>
-<button type="submit" name="decision" value="deny">Deny</button>
+<button type="submit" name="decision" value="accept">${ZOTERO_CONSENT.allow}</button>
+<button type="submit" name="decision" value="deny">${ZOTERO_CONSENT.deny}</button>
 </form>
 </body></html>`;
 }
@@ -692,26 +698,28 @@ async function startFakeZotero(): Promise<{
   readonly server: Server;
 }> {
   const state = fakeState();
+  const { prefix, route } = testRequestPath();
   let origin = "";
   const server = createServer((request, response) => {
-    const url = new URL(request.url ?? "/", origin);
-    answer({ state, origin, request, response, url }).catch(
-      (error: unknown) => {
-        if (!response.headersSent) {
-          sendText(response, SERVER_ERROR, String(error));
-        }
-      },
-    );
+    const url = route(request, origin);
+    if (url === undefined) {
+      response.writeHead(NOT_FOUND).end();
+      return;
+    }
+    answer({
+      state,
+      origin: `${origin}${prefix}`,
+      request,
+      response,
+      url,
+    }).catch((error: unknown) => {
+      if (!response.headersSent) {
+        sendText(response, SERVER_ERROR, String(error));
+      }
+    });
   });
-  await new Promise<void>((resolve) => {
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const address = server.address();
-  if (address === null || typeof address === "string") {
-    throw new Error("The fake Zotero server has no port");
-  }
-  origin = `http://127.0.0.1:${address.port}`;
-  return { origin, server };
+  origin = await listenForTests(server);
+  return { origin: `${origin}${prefix}`, server };
 }
 
-export { startFakeZotero };
+export { startFakeZotero, ZOTERO_CONSENT };
