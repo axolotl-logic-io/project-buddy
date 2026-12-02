@@ -20,8 +20,16 @@ import {
   signOut,
 } from "../test-database/session-test-kit.ts";
 
-vi.mock("next/font/local", () => ({
-  default: (): { variable: string } => ({ variable: "" }),
+vi.mock(import("next/font/local"), () => ({
+  default: (): {
+    className: string;
+    style: { fontFamily: string };
+    variable: string;
+  } => ({
+    className: "",
+    style: { fontFamily: "sans-serif" },
+    variable: "",
+  }),
 }));
 
 const SITE = "http://localhost";

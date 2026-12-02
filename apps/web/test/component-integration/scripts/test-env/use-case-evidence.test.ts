@@ -18,7 +18,7 @@ import {
 
 // In this process, use_case_reply_order's test is quarantined. The
 // verifier's process reads the real quarantine.
-vi.mock("../../../../scripts/test-env/quarantine-scan.ts", () => ({
+vi.mock(import("../../../../scripts/test-env/quarantine-scan.ts"), () => ({
   quarantinedUseCases: (): Set<string> => new Set(["use_case_reply_order"]),
 }));
 

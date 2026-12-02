@@ -17,7 +17,7 @@ import { getDb } from "@/db/client.ts";
 import { rateLimits } from "@/db/tables/rate-limits.ts";
 import { readSessionSecret } from "@/env.ts";
 
-vi.mock("next/headers", async () => {
+vi.mock(import("next/headers"), async () => {
   const { sessionCookies } = await import(
     "../test-database/session-test-kit.ts"
   );
