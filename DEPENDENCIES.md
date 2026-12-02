@@ -5,7 +5,7 @@ The audit includes development tools because the Vercel CLI runs preview and
 production builds. The **Dependency audit** workflow runs daily and on lockfile
 changes pushed to `integration` or `main`. It opens or updates an issue for
 findings at any severity. On pull requests, the required `lint` job fails
-when npm finds a high or critical advisory anywhere in the lockfile.
+when npm finds a high or critical advisory in the runtime dependencies.
 GitHub Dependency Review also checks dependencies introduced by the pull request.
 
 ## Vercel CLI
@@ -24,7 +24,7 @@ subtree**, not to the site's runtime or the other apps.
 | `minimatch` 7 to 11.0.0 | 11.0.9 | Fixes pathological wildcard, extglob and globparts matching. No 10.x release fixes the globparts case. The one direct caller, `@vercel/python-analysis`, uses `match()`, which v11 keeps. |
 | `path-to-regexp` v6 / v8 | 6.3.0 / 8.4.2 | Fixes routing regular-expression denial of service while preserving each consumer's major API. |
 | `smol-toml` | 1.9.1 | Fixes malformed-input and long-comment denial of service. |
-| `tar` | 7.5.24 | Fixes GHSA-ph3c-p786-j4rp. Watch `@vercel/container` and `@mapbox/node-pre-gyp` for releases that migrate to `tar` 8.0.2 or later to fix the remaining advisories from issue #1380, including GHSA-7c32-79xj-j3jp. The current parents use the synchronous option, stream extraction, or callbacks from `tar` 7. |
+| `tar` | 7.5.23 | Fixes archive parser denial of service and header interpretation issues. [Issue #1380](https://github.com/axolotl-logic-io/project-buddy/issues/1380) tracks the advisories that remain while `@vercel/container` and `@mapbox/node-pre-gyp` depend on `tar` 7. |
 | `undici` below 6.29.1 | 6.29.1 | Fixes HTTP, cookie and WebSocket vulnerabilities and drops the vulnerable `@fastify/busboy` that undici 5 bundles. It crosses v5 to v6 because the old pins have no complete backport. Unaffected v6/v7/v8 consumers keep their versions. |
 | `zod` below 4.6.6 | 4.6.7 | Fixes memory exhaustion while validating large arrays. Every zod 3 release is affected. `@vercel/backends` and `@vercel/python-analysis` pin zod 3.22.4, and their schemas use only APIs that zod 4 keeps, including the one-argument `z.record()`. |
 

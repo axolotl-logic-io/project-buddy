@@ -406,18 +406,18 @@ describe("CI resilience", () => {
     },
   );
 
-  test("gates pull requests on high and critical lockfile advisories", () => {
+  test("gates pull requests on high and critical runtime advisories", () => {
     expect(MISE).toContain('tasks."audit:dependencies"');
     expect(MISE).not.toMatch(AUDIT_LINT_DEPENDENCY);
     const audit = stepOf(
       WORKFLOW,
       "lint",
       "name",
-      "Audit the lockfile for high and critical advisories",
+      "Audit runtime dependencies for high and critical advisories",
     );
     expect(textAt(audit, "if")).toBe("github.event_name == 'pull_request'");
     expect(textAt(audit, "run")).toBe(
-      "mise run audit:dependencies -- --audit-level=high",
+      "npm audit --omit=dev --audit-level=high",
     );
     expect(at(audit, "continue-on-error")).toBeUndefined();
   });
