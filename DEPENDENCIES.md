@@ -24,17 +24,14 @@ subtree**, not to the site's runtime or the other apps.
 | `minimatch` 7 to 11.0.0 | 11.0.9 | Fixes pathological wildcard, extglob and globparts matching. No 10.x release fixes the globparts case. The one direct caller, `@vercel/python-analysis`, uses `match()`, which v11 keeps. |
 | `path-to-regexp` v6 / v8 | 6.3.0 / 8.4.2 | Fixes routing regular-expression denial of service while preserving each consumer's major API. |
 | `smol-toml` | 1.9.1 | Fixes malformed-input and long-comment denial of service. |
+| `tar` | 7.5.24 | Fixes GHSA-ph3c-p786-j4rp. Watch `@vercel/container` and `@mapbox/node-pre-gyp` for releases that migrate to `tar` 8.0.2 or later to fix the remaining advisories from issue #1380, including GHSA-7c32-79xj-j3jp. The current parents use the synchronous option, stream extraction, or callbacks from `tar` 7. |
 | `undici` below 6.29.1 | 6.29.1 | Fixes HTTP, cookie and WebSocket vulnerabilities and drops the vulnerable `@fastify/busboy` that undici 5 bundles. It crosses v5 to v6 because the old pins have no complete backport. Unaffected v6/v7/v8 consumers keep their versions. |
 | `zod` below 4.6.6 | 4.6.7 | Fixes memory exhaustion while validating large arrays. Every zod 3 release is affected. `@vercel/backends` and `@vercel/python-analysis` pin zod 3.22.4, and their schemas use only APIs that zod 4 keeps, including the one-argument `z.record()`. |
 
-The following overrides address the `tar` advisories from issue #1380,
-including GHSA-7c32-79xj-j3jp, which requires `tar` 8.0.2 or later.
-
-| Dependency | Replacement | Parent to watch |
-| --- | --- | --- |
-| `@vercel/fun` | 1.4.1 | Remove the override when Vercel's `@vercel/cli-support` pins a release that replaces `tar` with `modern-tar` or uses a patched `tar`. |
-| `tar` under `@vercel/container` | 8.0.5 | Remove the override when `@vercel/container` ships a patched archive library and Vercel's CLI adopts that release. |
-| `tar` under `@mapbox/node-pre-gyp` | 8.0.5 | Remove the override when `@mapbox/node-pre-gyp` accepts a patched `tar` and `@vercel/nft` resolves that release. |
+The `@vercel/fun` 1.4.1 override addresses the `tar` advisories from issue #1380
+on that dependency path, including GHSA-7c32-79xj-j3jp, by using `modern-tar`.
+Remove it when Vercel's `@vercel/cli-support` pins a release with a fixed
+archive dependency.
 
 The compatibility-sensitive replacements are `undici`, `zod`, `minimatch` and
 `@vercel/nft`. When changing them, resolve the dependencies from Vercel's own

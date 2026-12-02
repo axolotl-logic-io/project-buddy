@@ -406,10 +406,23 @@ describe("CI resilience", () => {
     },
   );
 
-  test("audits the lockfile on trusted pushes and on a schedule outside PR checks", () => {
+  test("gates pull requests on high and critical lockfile advisories", () => {
     expect(MISE).toContain('tasks."audit:dependencies"');
     expect(MISE).not.toMatch(AUDIT_LINT_DEPENDENCY);
-    expect(ciWorkflow).not.toContain("npm audit");
+    const audit = stepOf(
+      WORKFLOW,
+      "lint",
+      "name",
+      "Audit the lockfile for high and critical advisories",
+    );
+    expect(textAt(audit, "if")).toBe("github.event_name == 'pull_request'");
+    expect(textAt(audit, "run")).toBe(
+      "mise run audit:dependencies -- --audit-level=high",
+    );
+    expect(at(audit, "continue-on-error")).toBeUndefined();
+  });
+
+  test("reports lockfile advisories on trusted pushes and on a schedule", () => {
     expect(at(AUDIT, "on", "pull_request")).toBeUndefined();
     expect(at(AUDIT, "on", "pull_request_target")).toBeUndefined();
     expect(at(AUDIT, "on", "push", "paths")).toEqual(["package-lock.json"]);
