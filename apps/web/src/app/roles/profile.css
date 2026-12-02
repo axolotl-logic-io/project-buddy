@@ -177,9 +177,8 @@
     @apply text-muted;
   }
 
-  .bestiary-card a {
-    @apply inline-grid max-w-full items-center;
-    min-block-size: var(--target-size);
-    min-inline-size: var(--target-size);
+  .bestiary-card .text-link {
+    /* Padding on an inline link extends its target without growing the line. */
+    padding-block: 4px;
   }
 }

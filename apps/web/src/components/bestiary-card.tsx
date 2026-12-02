@@ -48,7 +48,7 @@ function MonsterRow({
     <li className="fight-roster-row bestiary-row" data-locked={locked}>
       <MonsterDetails monster={monster} />
       <div className="bestiary-result">
-        <p className="font-semibold">
+        <p className="font-heading font-semibold">
           {PROFILE_COPY.slain(slayings?.count ?? 0)}
         </p>
         {slayings !== undefined && <LatestSlaying slayings={slayings} />}
