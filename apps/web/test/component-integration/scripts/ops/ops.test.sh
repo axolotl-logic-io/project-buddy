@@ -3,16 +3,14 @@
 # arguments and writes a fake environment file. No network or real login.
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../output-test-kit.sh
+source "$here/../output-test-kit.sh"
 scripts="$(cd -- "$here/../../../../../../scripts/ops" && pwd)"
 # Reproduce a path containing the old short fake secret. Paths are public
 # output; fake secret values must be distinct from a random directory suffix.
 work="$(mktemp -d "${TMPDIR:-/tmp}/pb-ops.hush.XXXXXX")"
 work="$(cd -- "$work" && pwd -P)"
 trap 'rm -rf -- "$work"' EXIT
-
-die() { echo "FAIL: $*" >&2; exit 1; }
-contains() { grep -Fq -- "$2" "$1" || die "$1 must contain $2"; }
-not_contains() { if grep -Fq -- "$2" "$1"; then die "$1 must not contain $2"; fi; }
 
 # A disposable checkout: repo/scripts/ops and repo/apps/web, with a fake vercel
 # on PATH. The scripts run vercel from apps/web, as they do in a real checkout.
