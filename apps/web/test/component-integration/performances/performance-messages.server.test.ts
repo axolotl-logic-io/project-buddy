@@ -36,7 +36,7 @@ import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts"
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { lapsed, signIn } from "../test-database/session-test-kit.ts";
 
-vi.mock("@/rites/rite.ts", { spy: true });
+vi.mock(import("@/rites/rite.ts"), { spy: true });
 
 const DAYS_UNTIL_BOOKING = 3;
 

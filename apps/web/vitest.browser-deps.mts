@@ -17,6 +17,7 @@ const PREBUNDLED_DEPS: string[] = [
   "drizzle-orm/pg-core",
   "lucide-react",
   "next/cache",
+  "next/dist/client/components/readonly-url-search-params.js",
   "next/dist/compiled/react",
   "next/dist/compiled/react-dom/client",
   "next/dist/compiled/react-dom/server.browser",

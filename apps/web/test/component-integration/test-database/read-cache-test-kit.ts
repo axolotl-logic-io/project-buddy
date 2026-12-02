@@ -49,7 +49,7 @@ function cacheLife(profile: CacheLifeProfile): void {
   readCacheRecords().lifetimes.push(profile);
 }
 
-function revalidateTag(tag: string): void {
+function revalidateTag(tag: string): undefined {
   readCacheRecords().expired.push(tag);
 }
 

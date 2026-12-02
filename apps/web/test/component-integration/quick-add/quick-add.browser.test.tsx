@@ -62,11 +62,10 @@ const JOINED_QUEST: QuickAddQuest = {
   today: TODAY,
 };
 
-vi.mock("next/navigation", () => ({
-  usePathname: vi.fn<() => string>(() => "/"),
-  useRouter: (): { refresh: () => void } => ({ refresh: vi.fn() }),
-  useSearchParams: (): URLSearchParams => new URLSearchParams(),
-}));
+vi.mock(
+  import("next/navigation"),
+  () => import("../components/router-test-kit.ts"),
+);
 
 type QuickAddInputs = ComponentProps<typeof QuickAdd>;
 type QuickAddResult = Awaited<ReturnType<QuickAddInputs["saveAction"]>>;

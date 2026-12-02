@@ -23,14 +23,14 @@ import {
 import { readExperience } from "../../experience/experience-store-test-kit.ts";
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../auth/current-user-test-kit.ts"),
 );
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../../experience/experience-store-test-kit.ts"),
 );
-vi.mock("next/navigation", () => import("../router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("../router-test-kit.ts"));
 
 const BEFORE = experienceOf({
   adding: 2,
