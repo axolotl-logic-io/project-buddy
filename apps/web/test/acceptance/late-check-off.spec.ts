@@ -154,7 +154,7 @@ function damageLine(page: Page): Locator {
 }
 
 test.describe("use_case_health", () => {
-  test("The Activity Log places a late hit before midnight", {
+  test("the Activity Log places a late hit before midnight", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
     const setup = await morning(account, testData);
@@ -194,7 +194,7 @@ test.describe("use_case_health", () => {
     ).not.toBeAttached();
   });
 
-  test("Unchecking the late check-off brings the damage back", {
+  test("unchecking the late check-off brings the damage back", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
     const setup = await morning(account, testData);
@@ -236,7 +236,7 @@ test.describe("use_case_health", () => {
     ).not.toBeAttached();
   });
 
-  test("A member's late check-off undoes the damage for everyone", {
+  test("a member's late check-off undoes the damage for everyone", {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, testData }) => {
     const setup = await morning(account, testData);

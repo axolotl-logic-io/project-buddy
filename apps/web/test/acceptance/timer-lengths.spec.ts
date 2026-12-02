@@ -51,7 +51,7 @@ async function expectOffered(
     await options.evaluateAll((elements) =>
       elements.map((option) => option.getAttribute("value")),
     ),
-  ).toEqual(minutes);
+  ).toStrictEqual(minutes);
 }
 
 // Holds the page's clock still at nowMs.
@@ -70,7 +70,7 @@ function countdown(page: Page): Locator {
 }
 
 test.describe("use_case_timer_start", () => {
-  test("Break for offers 3 and 5 minutes", {
+  test("the Break for menu offers 3 and 5 minutes", {
     tag: "@product-outcome",
   }, async ({ page }) => {
     await openPage(page, "/timer");
@@ -82,7 +82,7 @@ test.describe("use_case_timer_start", () => {
     await expectOffered(work, WORK_MENU);
   });
 
-  test("A 5-minute break follows work", {
+  test("a 5-minute break follows work", {
     tag: "@product-outcome",
   }, async ({ page }) => {
     const startMs = Date.now();
@@ -104,7 +104,7 @@ test.describe("use_case_timer_start", () => {
     await expect(countdown(page)).toHaveText("25:00");
   });
 
-  test("The default stays the same", {
+  test("the default stays the same", {
     tag: "@product-outcome",
   }, async ({ page }) => {
     await openPage(page, "/timer");
@@ -117,7 +117,7 @@ test.describe("use_case_timer_start", () => {
 });
 
 test.describe("use_case_timer_quest_panel", () => {
-  test("The quest panel offers the same breaks", {
+  test("the quest panel offers the same breaks", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
     await page.setViewportSize({ width: 320, height: 720 });
@@ -134,7 +134,7 @@ test.describe("use_case_timer_quest_panel", () => {
 });
 
 test.describe("use_case_timer_join_link", () => {
-  test("A link with fine-tuned lengths opens", {
+  test("a link with fine-tuned lengths opens", {
     tag: "@product-outcome",
   }, async ({ page }) => {
     const startMs = Date.now();
@@ -152,7 +152,7 @@ test.describe("use_case_timer_join_link", () => {
     await expect(countdown(page)).toHaveText("07:00");
   });
 
-  test("Leading zeros are allowed", {
+  test("leading zeros are allowed", {
     tag: "@product-outcome",
   }, async ({ page }) => {
     const startMs = Date.now();
@@ -173,7 +173,7 @@ test.describe("use_case_timer_join_link", () => {
     ["2.5", "10"],
     ["ten", "10"],
   ] as const) {
-    test(`Links that don't name a timer are refused: work ${work}, break ${rest}`, {
+    test(`refuses a timer link with work ${work}, break ${rest}`, {
       tag: "@feedback-recovery",
     }, async ({ page }) => {
       await openPage(page, `/timer/${work}/${rest}/0`);
@@ -190,7 +190,7 @@ test.describe("use_case_timer_join_link", () => {
 });
 
 test.describe("use_case_timer_return_to_setup", () => {
-  test("Setup keeps a fine-tuned length", {
+  test("setup keeps a fine-tuned length", {
     tag: "@product-outcome",
   }, async ({ page }) => {
     const startMs = Date.now();

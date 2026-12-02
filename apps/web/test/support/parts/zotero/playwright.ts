@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { named } from "../../stable/named.ts";
 import { click } from "../../stable/playwright.ts";
@@ -30,9 +30,4 @@ async function syncZoteroList(page: Page): Promise<void> {
   });
 }
 
-function worksCitedTitle(references: Locator): Locator {
-  // The bibliography keeps source italics, which have no distinctive role.
-  return references.locator("i");
-}
-
-export { syncZoteroList, worksCitedTitle };
+export { syncZoteroList };

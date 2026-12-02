@@ -43,38 +43,40 @@ test.describe("use_case_open_missing_page", () => {
   });
 });
 
-test("use_case_session_expired", { tag: "@feedback-recovery" }, async ({
-  account,
-  context,
-  page,
-}) => {
-  await logIn(page, account);
-  const signedInAt = new Date(
-    Date.now() - DAYS_SINCE_LAST_SIGN_IN * MS_PER_DAY,
-  );
-  await addSession(page, account, signedInAt);
+test.describe("recovery from an expired session", () => {
+  test("use_case_session_expired", { tag: "@feedback-recovery" }, async ({
+    account,
+    context,
+    page,
+  }) => {
+    await logIn(page, account);
+    const signedInAt = new Date(
+      Date.now() - DAYS_SINCE_LAST_SIGN_IN * MS_PER_DAY,
+    );
+    await addSession(page, account, signedInAt);
 
-  await test.step("every page shows the sign-in page", async () => {
-    const quests = page
-      .getByRole("main")
-      .getByRole(...named("link", QUESTS_COPY.headerLink));
-    await click(quests);
-    await expect(page).toHaveURL("/login");
-    await expect(
-      page.getByRole(...named("region", SITE_COPY.breadcrumbs)),
-    ).not.toHaveAttribute("aria-busy");
+    await test.step("every page shows the sign-in page", async () => {
+      const quests = page
+        .getByRole("main")
+        .getByRole(...named("link", QUESTS_COPY.headerLink));
+      await click(quests);
+      await expect(page).toHaveURL("/login");
+      await expect(
+        page.getByRole(...named("region", SITE_COPY.breadcrumbs)),
+      ).not.toHaveAttribute("aria-busy");
 
-    await open(page, `/missing/${crypto.randomUUID()}`, {
-      destinationUrl: "/login",
+      await open(page, `/missing/${crypto.randomUUID()}`, {
+        destinationUrl: "/login",
+      });
+      await expect(page).toHaveURL("/login");
     });
-    await expect(page).toHaveURL("/login");
-  });
 
-  await test.step("signing in again lasts another 30 days", async () => {
-    await signInByLink(page, account.email);
+    await test.step("signing in again lasts another 30 days", async () => {
+      await signInByLink(page, account.email);
 
-    await expectSignedInFor30Days(context);
-    await open(page, "/quests");
-    await expect(page).toHaveURL("/quests");
+      await expectSignedInFor30Days(context);
+      await open(page, "/quests");
+      await expect(page).toHaveURL("/quests");
+    });
   });
 });

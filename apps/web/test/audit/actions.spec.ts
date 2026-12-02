@@ -118,59 +118,66 @@ async function measure(
   }
 }
 
-for (const action of ACTION.options.filter(
-  (name) => run.action === undefined || name === run.action,
-)) {
-  for (const profile of PROFILE.options.filter(
-    (name) => run.profile === undefined || name === run.profile,
+test.describe("action performance audits", () => {
+  for (const action of ACTION.options.filter(
+    (name) => run.action === undefined || name === run.action,
   )) {
-    for (let number = 1; number <= run.samples; number += 1) {
-      const index = number;
-      test(`${action} / ${profile} / sample ${index}`, async ({
-        testData,
-        clientAddress,
-        baseURL: baseUrl,
-      }, testInfo) => {
-        const { [action]: scenario } = ACTIONS;
-        const result: Case = { name: action, numbers: {}, failures: [] };
-        const sample: Sample = {
-          page: scenario.page,
-          profile,
-          sample: index,
-          cases: [result],
-          failures: [],
-        };
-        try {
-          requireTestCondition(
-            baseUrl !== undefined,
-            "The audit needs the system server address",
-          );
-          const path = await seedAction(action, testData, testData.account.id);
-          await withAuditBrowser(
-            profile,
-            baseUrl,
-            clientAddress,
-            async (browser) => {
-              const { page, version, problems } = browser;
-              sample.browser = version;
-              try {
-                await logIn(page, testData.account);
-                if (path !== "/") {
-                  await open(page, path);
-                }
-                await expect(page).toHaveURL(new URL(path, baseUrl).href);
-                await measure(browser, sample, result, action);
-              } finally {
-                sample.failures.push(...problems);
-              }
-            },
-          );
-        } catch (problem) {
-          result.failures.push(String(problem));
-        }
-        const failures = await reportSample(sample, testInfo);
-        expect(failures, "audit run checks").toStrictEqual([]);
-      });
+    for (const profile of PROFILE.options.filter(
+      (name) => run.profile === undefined || name === run.profile,
+    )) {
+      for (let number = 1; number <= run.samples; number += 1) {
+        const index = number;
+
+        test(
+          `${action} / ${profile} / sample ${index}`,
+          { tag: "@performance-audit" },
+          async ({ testData, clientAddress, baseURL: baseUrl }, testInfo) => {
+            const { [action]: scenario } = ACTIONS;
+            const result: Case = { name: action, numbers: {}, failures: [] };
+            const sample: Sample = {
+              page: scenario.page,
+              profile,
+              sample: index,
+              cases: [result],
+              failures: [],
+            };
+            try {
+              requireTestCondition(
+                baseUrl !== undefined,
+                "The audit needs the system server address",
+              );
+              const path = await seedAction(
+                action,
+                testData,
+                testData.account.id,
+              );
+              await withAuditBrowser(
+                profile,
+                baseUrl,
+                clientAddress,
+                async (browser) => {
+                  const { page, version, problems } = browser;
+                  sample.browser = version;
+                  try {
+                    await logIn(page, testData.account);
+                    if (path !== "/") {
+                      await open(page, path);
+                    }
+                    await expect(page).toHaveURL(new URL(path, baseUrl).href);
+                    await measure(browser, sample, result, action);
+                  } finally {
+                    sample.failures.push(...problems);
+                  }
+                },
+              );
+            } catch (problem) {
+              result.failures.push(String(problem));
+            }
+            const failures = await reportSample(sample, testInfo);
+            expect(failures, "audit run checks").toStrictEqual([]);
+          },
+        );
+      }
     }
   }
-}
+});

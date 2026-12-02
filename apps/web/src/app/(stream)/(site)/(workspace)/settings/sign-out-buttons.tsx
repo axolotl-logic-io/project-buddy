@@ -37,7 +37,9 @@ export function SignOutButtons(): JSX.Element {
           onConfirm={signOutEverywhere}
           title={ACCOUNT_COPY.signOutEverywhereTitle}
           trigger={
-            <Button variant="danger">{ACCOUNT_COPY.signOutEverywhere}</Button>
+            <Button className="sign-out-confirmation-trigger" variant="danger">
+              {ACCOUNT_COPY.signOutEverywhere}
+            </Button>
           }
         />
       </form>
