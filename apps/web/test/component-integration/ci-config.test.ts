@@ -2,7 +2,7 @@
 // the runner, so it holds no secret and can write nothing.
 import { describe, expect, test } from "vitest";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
+import { REPOSITORY_TEST_BUDGET } from "../support/test-timeouts.mts";
 import {
   at,
   isMapping,
@@ -12,7 +12,7 @@ import {
   textAt,
 } from "./release-config-test-kit.ts";
 
-const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
+const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const WORKFLOWS = import.meta.glob<string>(
   [

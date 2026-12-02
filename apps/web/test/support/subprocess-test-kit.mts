@@ -87,9 +87,16 @@ interface Subprocesses {
   ) => RunningSubprocess;
 }
 
+interface SubprocessBudget {
+  readonly name: string;
+  readonly timeout: number;
+}
+
 // Bind the subprocess deadline to the owning test or lane. Successful waits
 // always end on process output or exit.
-function subprocesses(timeout: number): Subprocesses {
+function subprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
+  const budget = `"${name}" budget (${timeout} ms)`;
+
   function launch(
     file: string,
     args: readonly string[],
@@ -126,12 +133,12 @@ function subprocesses(timeout: number): Subprocesses {
     }
 
     function abort(): void {
-      failure = "test was cancelled or reached its deadline";
+      failure ??= `subprocess cancelled under the ${budget}`;
       stop();
     }
 
     const deadline = setTimeout(() => {
-      failure = `subprocess reached its ${timeout} ms deadline`;
+      failure ??= `subprocess reached the ${budget} deadline`;
       stop();
     }, timeout);
     signal?.addEventListener("abort", abort, { once: true });
@@ -214,4 +221,9 @@ function subprocesses(timeout: number): Subprocesses {
   };
 }
 
-export { type SubprocessOptions, type SubprocessResult, subprocesses };
+export {
+  type SubprocessBudget,
+  type SubprocessOptions,
+  type SubprocessResult,
+  subprocesses,
+};

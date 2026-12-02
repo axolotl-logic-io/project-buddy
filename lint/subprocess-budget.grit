@@ -1,0 +1,32 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern kitCall() { JsCallExpression(callee=`subprocesses`) }
+
+pattern kitBinding($receiver) { `const $receiver = subprocesses($...)` }
+
+pattern deadlineArgument() {
+  or {
+    JsNumberLiteralExpression(),
+    JsObjectExpression(members=some JsPropertyObjectMember(name=r"^['\x22]?(?:timeout|deadline)(?:Ms)?['\x22]?$"))
+  }
+}
+
+or {
+  JsCallExpression(callee=`subprocesses`, arguments=JsCallArguments(args=[
+    $budget
+  ])) as $call where { $budget <: not JsIdentifierExpression() },
+  JsCallExpression(callee=JsStaticMemberExpression(object=$receiver, member=or {
+    `run`,
+    `start`
+  }), arguments=JsCallArguments(args=[
+    $file, $args, ..., deadlineArgument(), ...
+  ])) as $call where {
+    or {
+      $receiver <: kitCall(),
+      $call <: within JsModule(items=contains kitBinding(receiver=$receiver))
+    }
+  }
+} where {
+  register_diagnostic(span=$call, message="Pass the owning test task or a named test budget to subprocesses. The subprocess kit sets the deadline.")
+}

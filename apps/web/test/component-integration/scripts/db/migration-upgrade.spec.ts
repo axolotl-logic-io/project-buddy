@@ -52,7 +52,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
     );
     expect(rows).toHaveLength(2);
 
-    await subprocesses(task.timeout).run(
+    await subprocesses(task).run(
       process.execPath,
       [
         "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",

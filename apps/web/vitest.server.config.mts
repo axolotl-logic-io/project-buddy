@@ -4,7 +4,7 @@ import {
   vitestTagsFilter,
 } from "./scripts/test-env/quarantine.mts";
 import { suiteEnvironment } from "./scripts/test-env/suite-environment.ts";
-import { SERVER_TEST_TIMEOUT_MS } from "./test/support/test-timeouts.mts";
+import { SERVER_TEST_BUDGET } from "./test/support/test-timeouts.mts";
 import { MOCK_ISOLATION } from "./vitest.mock-isolation.mts";
 
 // The server tests (test/**/*.server.test.ts): Vitest in Node against this
@@ -37,7 +37,7 @@ export default defineConfig({
       "./test/support/zotero/fake-zotero-global-setup.ts",
     ],
     maxWorkers: SERVER_TEST_FILES_AT_ONCE,
-    testTimeout: SERVER_TEST_TIMEOUT_MS,
-    hookTimeout: SERVER_TEST_TIMEOUT_MS,
+    testTimeout: SERVER_TEST_BUDGET.timeout,
+    hookTimeout: SERVER_TEST_BUDGET.timeout,
   },
 });

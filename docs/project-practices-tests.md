@@ -45,6 +45,15 @@ dependencies or Git metadata, pass `{ inCheckout: true }` to use the
 ignored `.test-scratch/` directory at the repository root. It sits above
 the site's test discovery and source globs.
 
+### Subprocess deadlines
+
+Pass the Vitest `task` to `subprocesses` in
+`test/support/subprocess-test-kit.mts`. A helper shared across tests can use
+the named budget that also configures their suite or lane. The kit applies
+the full budget to each subprocess and names the budget when the deadline
+expires. Pass the test's `signal` to stop the process if Vitest cancels the
+test or reaches its own deadline.
+
 ### Test server addresses
 
 Bind test HTTP and HTTPS servers to loopback on port zero so the operating system
