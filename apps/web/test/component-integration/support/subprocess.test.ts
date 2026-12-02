@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { subprocesses } from "../../support/subprocess-test-kit.mts";
 
 const COMMAND_FAILURE =
@@ -10,7 +10,7 @@ test("reports both output streams and the exit code of a failed command", async 
   task,
   signal,
 }) => {
-  const command = subprocesses(task.timeout).run(
+  const command = subprocesses(task).run(
     "sh",
     ["-c", "printf 'setup output\\n'; printf 'setup error\\n' >&2; exit 23"],
     { signal },
@@ -28,7 +28,7 @@ test("kills a cancelled process and reports the signal and its last output", asy
   task,
 }) => {
   const controller = new AbortController();
-  const child = subprocesses(task.timeout).start(
+  const child = subprocesses(task).start(
     "sh",
     ["-c", "printf 'waiting\\n' >&2; printf 'ready\\n'; read -r input"],
     { signal: controller.signal },
@@ -47,5 +47,34 @@ test("kills a cancelled process and reports the signal and its last output", asy
     });
   } finally {
     await child.close();
+  }
+});
+
+test("gives a subprocess the full test budget and reports it on expiry", async ({
+  task,
+  signal,
+}) => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const child = subprocesses(task).start(
+      "sh",
+      ["-c", "printf 'ready\\n'; read -r input"],
+      { signal },
+    );
+    try {
+      const ready = Promise.withResolvers<void>();
+      child.stdout.once("data", (): void => ready.resolve());
+      vi.advanceTimersByTime(task.timeout - 1);
+      await child.whileRunning(ready.promise, "the child to be ready");
+
+      vi.advanceTimersByTime(1);
+      await expect(child.finished).rejects.toThrow(
+        `subprocess reached the "${task.name}" budget (${task.timeout} ms) deadline`,
+      );
+    } finally {
+      await child.close();
+    }
+  } finally {
+    vi.useRealTimers();
   }
 });
