@@ -133,7 +133,7 @@ Each entry gives where the script is defined, as path:line, and the newest
 thread that ran it.
 
 Arguments:
-  N             How many of the newest threads to read; ${DEFAULT_THREADS} by default
+  N             How many of the newest threads to read; ${DEFAULT_THREADS.toString(10)} by default
 
 Options:
   --json        Print the report as JSON
@@ -344,7 +344,7 @@ function locate(
   if (index === -1) {
     return relative;
   }
-  return `${relative}:${index + 1}`;
+  return `${relative}:${(index + 1).toString(10)}`;
 }
 
 // ---- Shell parsing --------------------------------------------------------
@@ -1409,13 +1409,13 @@ function printText(report: Report, inventory: Inventory): void {
     (item: Item): boolean => usageOf(report, item).anyThreads.size === 0,
   );
   const lines: string[] = [
-    `${inventory.repoName}: last ${report.threads.length} threads, ${dates.at(-1) ?? "-"} to ${dates[0] ?? "-"}, ${report.commands} shell commands`,
+    `${inventory.repoName}: last ${report.threads.length.toString(10)} threads, ${dates.at(-1) ?? "-"} to ${dates[0] ?? "-"}, ${report.commands.toString(10)} shell commands`,
     "Paths are relative to the repository root. Rerun with --trace NAME to see the commands behind an entry.",
     "",
-    `Run (${used.length}): "direct" and "any" count threads that ran it directly or at all`,
+    `Run (${used.length.toString(10)}): "direct" and "any" count threads that ran it directly or at all`,
     table(runRows(report, used)),
     "",
-    `Not run (${unused.length})`,
+    `Not run (${unused.length.toString(10)})`,
     table([
       ["kind", "script", "defined at"],
       ...unused.map((item: Item): string[] => [
@@ -1432,7 +1432,7 @@ function printText(report: Report, inventory: Inventory): void {
     );
     lines.push(
       "",
-      `Run but not defined now (${unknown.length})`,
+      `Run but not defined now (${unknown.length.toString(10)})`,
       table([
         ["command", "threads", "newest run"],
         ...unknown.map(([name, seen]: [string, Set<string>]): string[] => [

@@ -325,7 +325,7 @@ describe("member management inside a drawer", () => {
     PHONE_VIEWPORT,
     TABLET_VIEWPORT,
   ]) {
-    test(`at ${viewport.width} px, Remove asks above the drawer, keeps focus in its question, and Cancel and Remove work by touch and keyboard`, {
+    test(`at ${viewport.width.toString(10)} px, Remove asks above the drawer, keeps focus in its question, and Cancel and Remove work by touch and keyboard`, {
       tags: ["keyboard-focus"],
     }, async () => {
       remove.mockResolvedValue({
@@ -487,7 +487,7 @@ describe("Members rows", () => {
     TABLET_VIEWPORT,
     LAPTOP_VIEWPORT,
   ]) {
-    test(`keep each name beside its seal, with the control at the row's end, at ${viewport.width} px`, {
+    test(`keep each name beside its seal, with the control at the row's end, at ${viewport.width.toString(10)} px`, {
       tags: ["visual-pointer"],
     }, async () => {
       await setViewport(viewport);
@@ -606,7 +606,7 @@ describe("invitations on Quests", () => {
 describe("members and invitations on phones", () => {
   for (const viewport of [NARROWEST_VIEWPORT, PHONE_VIEWPORT]) {
     for (const mode of THEME_MODES) {
-      test(`fit ${viewport.width} px in ${mode}`, {
+      test(`fit ${viewport.width.toString(10)} px in ${mode}`, {
         tags: ["visual-pointer"],
       }, async () => {
         applyTheme("parchment", mode);
@@ -637,7 +637,7 @@ describe("members and invitations on phones", () => {
   }
 
   for (const viewport of [NARROWEST_VIEWPORT, SMALL_PHONE_VIEWPORT]) {
-    test(`at ${viewport.width} px an invitation puts Accept and Decline beneath an unbroken name`, {
+    test(`at ${viewport.width.toString(10)} px an invitation puts Accept and Decline beneath an unbroken name`, {
       tags: ["visual-pointer"],
     }, async () => {
       await setViewport(viewport);

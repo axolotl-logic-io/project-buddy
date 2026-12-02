@@ -437,7 +437,9 @@ esac
       );
 
       expect(result.status).toBe(1);
-      expect(result.stdout).toContain(`Largest safe concurrency: ${maximum}.`);
+      expect(result.stdout).toContain(
+        `Largest safe concurrency: ${maximum.toString(10)}.`,
+      );
       expect(calls()).toStrictEqual([expect.stringMatching(INFO_CALL)]);
     },
   );

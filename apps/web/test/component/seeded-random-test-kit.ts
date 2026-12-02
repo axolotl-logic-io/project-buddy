@@ -25,7 +25,7 @@ function seededRandom(
 ): () => number {
   onTestFailed(({ task }) => {
     for (const error of task.result?.errors ?? []) {
-      error.message = `${error.message}\nRandom seed ${seed}: seededRandom(${seed}) draws the same numbers.`;
+      error.message = `${error.message}\nRandom seed ${seed.toString(10)}: seededRandom(${seed.toString(10)}) draws the same numbers.`;
     }
   });
   return minimalStandard(seed);

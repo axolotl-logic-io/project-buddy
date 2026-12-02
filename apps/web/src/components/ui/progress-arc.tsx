@@ -42,7 +42,7 @@ function ProgressArc({
         pathLength={ARC_LENGTH}
         strokeDasharray={ARC_LENGTH}
         strokeDashoffset={ARC_LENGTH * (1 - fraction)}
-        transform={`rotate(-90 ${centre} ${centre})`}
+        transform={`rotate(-90 ${centre.toString(10)} ${centre.toString(10)})`}
       />
     </>
   );

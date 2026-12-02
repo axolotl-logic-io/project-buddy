@@ -82,10 +82,10 @@ function runnerMemory(
   if (concurrency > safe) {
     const selection = [lane, browser].filter(Boolean).join("/");
     throw new Error(
-      `--concurrency ${concurrency} for ${selection} needs an estimated ${peakMiB * concurrency} MiB (${peakMiB} MiB per copy). The runner's memory limit is ${Math.floor(budgetMiB)} MiB. Largest safe concurrency: ${safe}.`,
+      `--concurrency ${concurrency.toString(10)} for ${selection} needs an estimated ${(peakMiB * concurrency).toString(10)} MiB (${peakMiB.toString(10)} MiB per copy). The runner's memory limit is ${(Math.floor(budgetMiB)).toString(10)} MiB. Largest safe concurrency: ${safe.toString(10)}.`,
     );
   }
-  return requested ?? `${defaultMiB}m`;
+  return requested ?? `${defaultMiB.toString(10)}m`;
 }
 
 export { BYTES_PER_MIB, LANES, MIB_PER_GIB, runnerMemory };

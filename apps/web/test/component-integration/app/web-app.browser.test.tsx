@@ -97,7 +97,10 @@ describe("use_case_install_app", () => {
     const sizes = await Promise.all(
       icons.map(async ({ src, sizes: declared = "" }) => {
         const { width, height } = await loadedSize(src);
-        return { declared, loaded: `${width}x${height}` };
+        return {
+          declared,
+          loaded: `${width.toString(10)}x${height.toString(10)}`,
+        };
       }),
     );
 

@@ -66,7 +66,9 @@ describe("use_case_timer_start", () => {
     await breakSelect().selectOptions("15");
     await page.getByRole(...named("button", TIMER_COPY.start)).click();
 
-    expect(timerRouter.push).toHaveBeenCalledWith(`/timer/25/15/${T}`);
+    expect(timerRouter.push).toHaveBeenCalledWith(
+      `/timer/25/15/${T.toString(10)}`,
+    );
   });
 
   test("a new timer shows work with its whole length left and an empty ring", {

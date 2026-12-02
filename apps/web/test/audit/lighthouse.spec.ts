@@ -38,7 +38,7 @@ async function goto(page: Page, url: string): Promise<void> {
     response.request().redirectedFrom() !== null
   ) {
     throw new Error(
-      `address check: expected ${url}, browser ended at ${page.url()} (status ${response?.status() ?? "unknown"})`,
+      `address check: expected ${url}, browser ended at ${page.url()} (status ${response?.status().toString(10) ?? "unknown"})`,
     );
   }
 }
@@ -260,7 +260,7 @@ test.describe("page audits with Lighthouse", () => {
         const number = index;
 
         test(
-          `${pageName} / ${profile} / sample ${number}`,
+          `${pageName} / ${profile} / sample ${number.toString(10)}`,
           { tag: "@performance-audit" },
           async ({ testData, clientAddress, baseURL }, testInfo) => {
             const sample: Sample = {

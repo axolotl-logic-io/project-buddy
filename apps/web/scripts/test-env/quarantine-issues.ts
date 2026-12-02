@@ -29,11 +29,11 @@ async function issueProblems(
     const state = states[index];
     if (state === "closed") {
       problems.push(
-        `${file} > ${test}: issue #${issue} is closed. If its flake is fixed, remove the test's quarantine tag and its entry in test/quarantine.mts; if not, reopen the issue.`,
+        `${file} > ${test}: issue #${issue.toString(10)} is closed. If its flake is fixed, remove the test's quarantine tag and its entry in test/quarantine.mts; if not, reopen the issue.`,
       );
     } else if (state === "missing") {
       problems.push(
-        `${file} > ${test}: issue #${issue} doesn't exist. Give the open issue about its flake.`,
+        `${file} > ${test}: issue #${issue.toString(10)} doesn't exist. Give the open issue about its flake.`,
       );
     }
   }
@@ -54,22 +54,27 @@ async function gitHubIssueState(
       "Set GITHUB_REPOSITORY and a GITHUB_TOKEN that can read its issues",
     );
   }
-  const response = await request(`${api}/repos/${repository}/issues/${issue}`, {
-    headers: {
-      accept: "application/vnd.github+json",
-      authorization: `Bearer ${token}`,
+  const response = await request(
+    `${api}/repos/${repository}/issues/${issue.toString(10)}`,
+    {
+      headers: {
+        accept: "application/vnd.github+json",
+        authorization: `Bearer ${token}`,
+      },
     },
-  });
+  );
   if (response.status === NOT_FOUND) {
     return "missing";
   }
   if (!response.ok) {
-    throw new Error(`GitHub answered ${response.status} for issue #${issue}`);
+    throw new Error(
+      `GitHub answered ${response.status.toString(10)} for issue #${issue.toString(10)}`,
+    );
   }
   const issueData = ISSUE.parse(await response.json());
   if ("pull_request" in issueData) {
     throw new Error(
-      `GitHub #${issue} is a pull request. Give the open issue about its flake.`,
+      `GitHub #${issue.toString(10)} is a pull request. Give the open issue about its flake.`,
     );
   }
   return issueData.state;
@@ -86,7 +91,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const issues = QUARANTINED_TESTS.map(({ issue }) => `#${issue}`);
+  const issues = QUARANTINED_TESTS.map(({ issue }) => `#${issue.toString(10)}`);
   process.stdout.write(
     `Every quarantined test's issue is open: ${[...new Set(issues)].join(", ")}.\n`,
   );

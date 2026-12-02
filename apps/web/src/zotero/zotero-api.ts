@@ -289,7 +289,7 @@ async function send(
     kind = "changed";
   }
   const failure = new ZoteroProblem(kind, {
-    operation: `${operation}, HTTP ${status}`,
+    operation: `${operation}, HTTP ${status.toString(10)}`,
   });
   if (kind === "unavailable") {
     logZoteroFailure(kind, operation, failure);

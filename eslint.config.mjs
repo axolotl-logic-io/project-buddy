@@ -232,6 +232,9 @@ export default defineConfig(
       "@typescript-eslint/no-non-null-asserted-optional-chain": "off", // noNonNullAssertedOptionalChain
       "@typescript-eslint/no-non-null-assertion": "off", // noNonNullAssertion
       "@typescript-eslint/no-require-imports": "off", // noCommonJs
+      // Biome requires explicit boolean checks where it cannot infer the type,
+      // including React guards (useStrictBooleanExpressions, noLeakedRender).
+      "@typescript-eslint/no-unnecessary-boolean-literal-compare": "off",
       "@typescript-eslint/no-unnecessary-type-constraint": "off", // noUselessTypeConstraint
       "@typescript-eslint/no-unnecessary-type-conversion": "off", // noUselessTypeConversion
       "@typescript-eslint/no-unsafe-declaration-merging": "off", // noUnsafeDeclarationMerging
@@ -320,9 +323,6 @@ export default defineConfig(
     name: "project-buddy/pending-plugin-fixes",
     // Enable each rule when its plugin follow-up clears the measured baseline.
     rules: {
-      "@typescript-eslint/no-unnecessary-boolean-literal-compare": "off",
-      "@typescript-eslint/restrict-template-expressions": "off",
-
       "n/hashbang": "off",
       "n/no-extraneous-import": "off",
       "n/no-process-env": "off",

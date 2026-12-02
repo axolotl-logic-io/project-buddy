@@ -71,7 +71,7 @@ async function refusal(
   const name = body.data?.name ?? "unreadable";
   const said = (body.data?.message ?? "").replaceAll(message.to, "<to>");
   return new EmailFailure(
-    `Resend answered ${response.status} ${name}: ${said}`,
+    `Resend answered ${response.status.toString(10)} ${name}: ${said}`,
     {
       problem: resendProblem(response.status, name),
     },
@@ -117,7 +117,7 @@ export async function sendWithResend(
   }
   if (!SENT.safeParse(await response.json().catch(() => null)).success) {
     throw new EmailFailure(
-      `Resend answered ${response.status} without the email's id`,
+      `Resend answered ${response.status.toString(10)} without the email's id`,
       { problem: "our-bug" },
     );
   }

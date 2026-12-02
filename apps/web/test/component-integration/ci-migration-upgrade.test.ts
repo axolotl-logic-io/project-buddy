@@ -243,7 +243,7 @@ async function runJob(workspace: string, baseSha: string): Promise<JobRun> {
     }
     const script = textAt(step, "run");
     if (script !== "") {
-      const output = join(temp, `output-${index}`);
+      const output = join(temp, `output-${index.toString(10)}`);
       writeFileSync(output, "");
       const { status, stdout, stderr } = await run(
         workspace,

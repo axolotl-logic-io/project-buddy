@@ -176,7 +176,10 @@ function usePerformanceScroll(): RefObject<HTMLDivElement | null> {
         return;
       }
       lastInset = inset;
-      element?.style.setProperty("--performance-keyboard-inset", `${inset}px`);
+      element?.style.setProperty(
+        "--performance-keyboard-inset",
+        `${inset.toString(10)}px`,
+      );
       cancelAnimationFrame(resizeFrame);
       resizeNavigation = navigation;
       // Restore after the browser applies its own focus/scroll anchoring for

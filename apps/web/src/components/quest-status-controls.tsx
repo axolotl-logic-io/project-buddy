@@ -57,7 +57,7 @@ function QuestStatusFeedback({
         </Notice>
         {state.change !== undefined && (
           <UndoStatusChange
-            key={`${state.change.questId}-${state.change.revision}`}
+            key={`${state.change.questId}-${state.change.revision.toString(10)}`}
             change={state.change}
           />
         )}

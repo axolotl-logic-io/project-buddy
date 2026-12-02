@@ -283,7 +283,7 @@ describe("Feature: Visual work and break timer", () => {
     tags: ["product-outcome"],
   }, async () => {
     const shared = { workMinutes: 25, breakMinutes: 15, startMs: T } as const;
-    const sharedLink = `/timer/25/15/${T}`;
+    const sharedLink = `/timer/25/15/${T.toString(10)}`;
     const shown = await renderTimer(shared);
     await shown.unmount();
 
@@ -296,7 +296,7 @@ describe("Feature: Visual work and break timer", () => {
     await breakSelect().selectOptions("10");
     await page.getByRole(...named("button", TIMER_COPY.start)).click();
 
-    expect(timerRouter.push).toHaveBeenCalledWith(`/timer/30/10/${T}`);
+    expect(timerRouter.push).toHaveBeenCalledWith(`/timer/30/10/${T.toString(10)}`);
 
     const [, , work, rest, start] = sharedLink.split("/");
 
@@ -413,7 +413,7 @@ describe("Feature: Visual work and break timer", () => {
 
       await userEvent.keyboard("{Enter}");
 
-      expect(timerRouter.push).toHaveBeenCalledWith(`/timer/50/10/${T}`);
+      expect(timerRouter.push).toHaveBeenCalledWith(`/timer/50/10/${T.toString(10)}`);
       expect(animationsOf()).toStrictEqual([]);
     },
   );

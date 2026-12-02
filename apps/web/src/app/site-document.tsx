@@ -15,7 +15,7 @@ import "./globals.css";
 // A link added later can't hold a frame.
 const HOLD_ID = "first-frame-hold";
 const FIRST_FRAME_HOLD_MS = 200;
-const RELEASE_HOLD = `(function(){var h=document.getElementById("${HOLD_ID}");function go(){if(h)h.remove()}setTimeout(go,${FIRST_FRAME_HOLD_MS});document.addEventListener("readystatechange",go)})()`;
+const RELEASE_HOLD = `(function(){var h=document.getElementById("${HOLD_ID}");function go(){if(h)h.remove()}setTimeout(go,${FIRST_FRAME_HOLD_MS.toString(10)});document.addEventListener("readystatechange",go)})()`;
 
 // The document every root layout renders, in the appearance its HTML
 // starts with. The saved appearance replaces it before the first paint,

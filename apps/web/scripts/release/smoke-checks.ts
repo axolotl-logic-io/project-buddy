@@ -48,7 +48,7 @@ function statusProblem(
   if (response.status === expected) {
     return;
   }
-  return `answered ${response.status}, expected ${expected}`;
+  return `answered ${response.status.toString(10)}, expected ${expected.toString(10)}`;
 }
 
 function checkLogin(response: Response): Promise<string | undefined> {

@@ -26,7 +26,9 @@ async function appliedMigrations(
   });
   try {
     await client.connect();
-    await client.query(`SET statement_timeout = ${DATABASE_TIMEOUT_MS}`);
+    await client.query(
+      `SET statement_timeout = ${DATABASE_TIMEOUT_MS.toString(10)}`,
+    );
     const { rows } = await client.query(
       "SELECT hash, created_at::text AS timestamp FROM drizzle.__drizzle_migrations ORDER BY created_at, id",
     );

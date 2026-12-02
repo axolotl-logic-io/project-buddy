@@ -1,8 +1,10 @@
+import { formatCount } from "./count.ts";
+
 function plural(count: number, one: string, many: string): string {
   if (count === 1) {
     return `1 ${one}`;
   }
-  return `${count} ${many}`;
+  return `${formatCount(count)} ${many}`;
 }
 
 // Zotero setup in the New list dialog, the Zotero Collection list page,
@@ -137,7 +139,7 @@ const ZOTERO_COPY = {
         parts.push("1 change made during the sync waits for the next one.");
       } else if (waiting > 1) {
         parts.push(
-          `${waiting} changes made during the sync wait for the next one.`,
+          `${formatCount(waiting)} changes made during the sync wait for the next one.`,
         );
       }
       return parts.join(" ");
@@ -192,7 +194,8 @@ const ZOTERO_COPY = {
     unbury: "Unbury",
     buried: "Buried",
     count: (count: number): string => plural(count, "reference", "references"),
-    more: (count: number, list: string): string => `${count} more in ${list}`,
+    more: (count: number, list: string): string =>
+      `${formatCount(count)} more in ${list}`,
   },
   // The Filter menu beside the search on a Zotero Collection list's page,
   // and what it hides.
@@ -203,7 +206,7 @@ const ZOTERO_COPY = {
       if (on === 0) {
         return "Filter";
       }
-      return `Filter, ${on} on`;
+      return `Filter, ${formatCount(on)} on`;
     },
     label: "Filter references",
     hideChecked: "Hide checked",
@@ -211,7 +214,7 @@ const ZOTERO_COPY = {
     uncheckedOrNotes: "Unchecked or with notes",
     clear: "Clear filters",
     hidden: (hidden: number, of: number): string =>
-      `${hidden} of ${plural(of, "reference", "references")} hidden by filters.`,
+      `${formatCount(hidden)} of ${plural(of, "reference", "references")} hidden by filters.`,
     noMatch: "No references match these filters.",
   },
   // Notes on references: Zotero child notes, shown beside their entries.

@@ -12,10 +12,13 @@ function appendBox(): HTMLElement {
 
 async function boxAfterGrowth(box: HTMLElement): Promise<number> {
   const growth = nextRenderingUpdate().then(() =>
-    box.animate([{ width: "40px" }, { width: `${GROWN_WIDTH_PX}px` }], {
+    box.animate(
+      [{ width: "40px" }, { width: `${GROWN_WIDTH_PX.toString(10)}px` }],
+      {
       duration: 100,
       fill: "forwards",
-    }),
+      },
+    ),
   );
   try {
     const { width } = await boxOf(box);

@@ -134,7 +134,7 @@ describe("a timer link", () => {
       parseTimerSchedule({ work: "50", break: "10", start: "0" }),
     ).toStrictEqual({ workMinutes: 50, breakMinutes: 10, startMs: 0 });
     expect(timerPath({ workMinutes: 25, breakMinutes: 15, startMs: T })).toBe(
-      `/timer/25/15/${T}`,
+      `/timer/25/15/${T.toString(10)}`,
     );
   });
 
@@ -183,7 +183,7 @@ describe("a timer link", () => {
     { work: "00", break: "10", start: "0" },
     { work: "2.5", break: "10", start: "0" },
     { work: "ten", break: "10", start: "0" },
-    { work: `${LONGEST_MINUTES + 1}`, break: "10", start: "0" },
+    { work: (LONGEST_MINUTES + 1).toString(10), break: "10", start: "0" },
     { work: "50", break: "999999999999999", start: "0" },
     { work: "50", break: "2147483648", start: "0" },
     { work: "50.0", break: "10", start: "0" },

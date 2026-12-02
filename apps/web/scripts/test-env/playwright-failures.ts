@@ -75,7 +75,7 @@ function* collectCaseEvidence(suite: Suite): Generator<UseCaseEvidence> {
     if (laneOf(path) === "system") {
       yield {
         titles: titlesOf(testCase),
-        at: `${path}:${line}`,
+        at: `${path}:${line.toString(10)}`,
         skippedAsQuarantined:
           testCase.outcome() === "skipped" &&
           testCase.tags.includes(PLAYWRIGHT_QUARANTINE_TAG),
@@ -105,7 +105,7 @@ class PlaywrightFailures implements Reporter {
     for (const test of failed) {
       const project = test.parent.project()?.name ?? "";
       const file = relative(process.cwd(), test.location.file);
-      const filter = `${literalPattern(file)}:${test.location.line}`;
+      const filter = `${literalPattern(file)}:${test.location.line.toString(10)}`;
       const files = byProject.get(project) ?? new Set<string>();
       files.add(filter);
       byProject.set(project, files);

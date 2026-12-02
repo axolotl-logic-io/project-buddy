@@ -9,7 +9,7 @@ function pngIcon(
 ): NonNullable<MetadataRoute.Manifest["icons"]>[number] {
   return {
     src: icon.src,
-    sizes: `${icon.size}x${icon.size}`,
+    sizes: `${icon.size.toString(10)}x${icon.size.toString(10)}`,
     type: "image/png",
     purpose,
   };

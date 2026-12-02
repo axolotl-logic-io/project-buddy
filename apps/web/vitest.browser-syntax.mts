@@ -75,7 +75,7 @@ function failureReport(
 ): string {
   const { line, column } = positionAt(code, failure.offset);
   return [
-    `The browser was served a module that does not parse: ${file}:${line}:${column}`,
+    `The browser was served a module that does not parse: ${file}:${line.toString(10)}:${column.toString(10)}`,
     failure.message,
     codeFrame(code, line),
   ].join("\n");

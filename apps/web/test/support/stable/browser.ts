@@ -102,7 +102,9 @@ async function setViewport({ width, height }: ViewportSize): Promise<void> {
     window.addEventListener("resize", onResize);
     const timer = setTimeout(() => {
       resized.reject(
-        new Error(`Viewport never reached ${width} × ${height} CSS px`),
+        new Error(
+          `Viewport never reached ${width.toString(10)} × ${height.toString(10)} CSS px`,
+        ),
       );
     }, VIEWPORT_DEADLINE_MS);
     try {
@@ -147,7 +149,7 @@ async function checked(target: Locator): Promise<void> {
 async function gone(target: Locator): Promise<void> {
   await settled();
   if (target.query() !== null) {
-    throw new Error(`${target} is still present`);
+    throw new Error(`${target.toString()} is still present`);
   }
 }
 

@@ -34,7 +34,7 @@ function ReplyList({ rite }: { readonly rite: Rite }): JSX.Element {
     const copy = (copies.get(reply) ?? 0) + 1;
     copies.set(reply, copy);
     return (
-      <li key={`${copy}:${reply}`}>
+      <li key={`${copy.toString(10)}:${reply}`}>
         <RiteText text={reply} />
       </li>
     );

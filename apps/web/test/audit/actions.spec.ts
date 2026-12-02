@@ -129,7 +129,7 @@ test.describe("action performance audits", () => {
         const index = number;
 
         test(
-          `${action} / ${profile} / sample ${index}`,
+          `${action} / ${profile} / sample ${index.toString(10)}`,
           { tag: "@performance-audit" },
           async ({ testData, clientAddress, baseURL: baseUrl }, testInfo) => {
             const { [action]: scenario } = ACTIONS;

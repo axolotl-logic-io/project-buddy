@@ -142,9 +142,9 @@ function patchCommand(
   // The API's snake_case names, written out as JSON.
   const checks = names.map(
     (context) =>
-      `{"context":${JSON.stringify(context)},"app_id":${GITHUB_ACTIONS}}`,
+      `{"context":${JSON.stringify(context)},"app_id":${GITHUB_ACTIONS.toString(10)}}`,
   );
-  const body = `{"strict":${strict},"checks":[${checks.join(",")}]}`;
+  const body = `{"strict":${JSON.stringify(strict)},"checks":[${checks.join(",")}]}`;
   return `  gh api --method PATCH ${REPOSITORY}/branches/${branch}/protection/required_status_checks --input - <<< '${body}'`;
 }
 
@@ -196,7 +196,7 @@ function requiredCheckProblems(
       }
       if (unknown.length > 0) {
         for (const { context, appId } of unknown) {
-          const check = `\`${context}\` (app ${appId})`;
+          const check = `\`${context}\` (app ${appId.toString(10)})`;
           if (appId === GITHUB_ACTIONS && auditChecks.includes(context)) {
             parts.push(
               `  requires ${check}, which runs in the standalone dependency audit.`,

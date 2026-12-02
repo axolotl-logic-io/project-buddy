@@ -156,7 +156,7 @@ describe("use_case_read_formatted_reply", () => {
   });
 
   for (const viewport of [LAPTOP_VIEWPORT, NARROWEST_VIEWPORT]) {
-    test(`at ${viewport.width} px, names come before messages, the reply follows with no head, and the composer's targets are usable`, {
+    test(`at ${viewport.width.toString(10)} px, names come before messages, the reply follows with no head, and the composer's targets are usable`, {
       tags: ["visual-pointer"],
     }, async () => {
       await setViewport(viewport);

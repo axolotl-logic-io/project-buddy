@@ -43,10 +43,13 @@ function applySuiteEnvironment(suite: Suite, runId: string): void {
 // runner's directory, while a new runner always claims a new directory.
 function playwrightRunId(): string {
   const { BUDDY_PLAYWRIGHT_RUN_ID: inherited } = process.env;
-  if (process.send !== undefined && inherited?.startsWith(`${process.ppid}-`)) {
+  if (
+    process.send !== undefined &&
+    inherited?.startsWith(`${process.ppid.toString(10)}-`)
+  ) {
     return inherited;
   }
-  const id = `${process.pid}-${crypto.randomUUID()}`;
+  const id = `${process.pid.toString(10)}-${crypto.randomUUID()}`;
   Object.assign(process.env, { BUDDY_PLAYWRIGHT_RUN_ID: id });
   return id;
 }

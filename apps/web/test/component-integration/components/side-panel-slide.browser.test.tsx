@@ -151,7 +151,7 @@ function rowsOf(dialog: HTMLDialogElement): readonly string[] {
     if (!(row instanceof HTMLElement)) {
       return row.tagName;
     }
-    return `${row.offsetLeft},${row.offsetTop} ${row.offsetWidth}x${row.offsetHeight}`;
+    return `${row.offsetLeft.toString(10)},${row.offsetTop.toString(10)} ${row.offsetWidth.toString(10)}x${row.offsetHeight.toString(10)}`;
   });
 }
 
@@ -188,7 +188,7 @@ describe("use_case_use_on_phone: side panels slide", () => {
   });
 
   for (const viewport of [LAPTOP_VIEWPORT, PHONE_VIEWPORT]) {
-    test(`the site panel slides in when the user opens it and out when they close it at ${viewport.width} px`, {
+    test(`the site panel slides in when the user opens it and out when they close it at ${viewport.width.toString(10)} px`, {
       tags: ["visual-pointer"],
     }, async () => {
       await setViewport(viewport);
@@ -309,7 +309,7 @@ describe("use_case_use_on_phone: side panels with reduced motion", () => {
   });
 
   for (const viewport of [LAPTOP_VIEWPORT, PHONE_VIEWPORT]) {
-    test(`the site panel opens and closes at once at ${viewport.width} px`, {
+    test(`the site panel opens and closes at once at ${viewport.width.toString(10)} px`, {
       tags: ["visual-pointer"],
     }, async () => {
       await setViewport(viewport);

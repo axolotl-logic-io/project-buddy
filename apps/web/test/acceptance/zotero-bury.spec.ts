@@ -71,7 +71,7 @@ async function idBy(
     author.test(plainText(entry)),
   );
   if (reference === undefined) {
-    throw new Error(`No reference by ${author}`);
+    throw new Error(`No reference by ${author.toString()}`);
   }
   return reference.id;
 }
@@ -101,7 +101,7 @@ async function choose(
 
 async function sources(owner: User, buriedCount = 0): Promise<ZoteroQuest> {
   const items = Array.from({ length: SOURCE_COUNT }, (_, index) => ({
-    bib: bookBib("Austen, Jane", `Volume ${index + 1}`),
+    bib: bookBib("Austen, Jane", `Volume ${(index + 1).toString(10)}`),
   }));
   const quest = await zoteroQuest(owner, { collection: SOURCES, items });
   const { references } = await zoteroListOf(owner, quest);
@@ -121,7 +121,7 @@ async function chooseVolume(
   volume: number,
   action: string,
 ): Promise<void> {
-  const entry = `Austen, Jane. Volume ${volume}. Example Press, 2020.`;
+  const entry = `Austen, Jane. Volume ${volume.toString(10)}. Example Press, 2020.`;
   const references = page.getByRole(...named("list", list));
   await click(references.getByRole(...named("button", COPY.actions(entry))));
   await click(page.getByRole(...named("menuitem", action)));

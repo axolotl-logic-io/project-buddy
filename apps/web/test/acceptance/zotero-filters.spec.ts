@@ -76,7 +76,7 @@ async function idBy(
     author.test(plainText(entry)),
   );
   if (reference === undefined) {
-    throw new Error(`No reference by ${author}`);
+    throw new Error(`No reference by ${author.toString()}`);
   }
   return reference.id;
 }

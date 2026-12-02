@@ -44,7 +44,7 @@ function reportModule(module: TestModule): void {
     printRerun(command, [
       ...args,
       "--sequence.shuffle",
-      `--sequence.seed=${seed}`,
+      `--sequence.seed=${seed.toString(10)}`,
     ]);
     return;
   }

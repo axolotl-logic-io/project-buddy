@@ -131,7 +131,7 @@ test("test lookups and assertions reference product copy by name", () => {
               literal.getStart(ast),
             );
             diagnostics.push(
-              `${file}:${line + 1}: replace ${JSON.stringify(literal.text)} with ${matches.join(" or ")}`,
+              `${file}:${(line + 1).toString(10)}: replace ${JSON.stringify(literal.text)} with ${matches.join(" or ")}`,
             );
           }
         }

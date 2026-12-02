@@ -39,7 +39,7 @@ function quarantineLines(tests: readonly QuarantinedTest[]): string[] {
     "- Quarantined tests: CI skips these on pull requests into integration. This release runs them with the rest of the suite:",
     ...tests.map(
       ({ file, test, issue, since }) =>
-        `  - \`${file}\` > ${test}: #${issue}, quarantined since ${since}.`,
+        `  - \`${file}\` > ${test}: #${issue.toString(10)}, quarantined since ${since}.`,
     ),
   ];
 }

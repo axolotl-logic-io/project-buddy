@@ -33,7 +33,7 @@ class SubprocessFailure extends Error {
   ) {
     const { status, signal, stdout, stderr } = result;
     super(
-      `${file}: ${reason} (killed=${killed}, signal=${signal}, exit code=${status})\n` +
+      `${file}: ${reason} (killed=${JSON.stringify(killed)}, signal=${signal ?? "null"}, exit code=${status?.toString(10) ?? "null"})\n` +
         `stdout (last lines):\n${outputTail(stdout)}\nstderr (last lines):\n${outputTail(stderr)}`,
     );
     this.code = status;
@@ -102,7 +102,7 @@ interface SubprocessBudget {
 // Bind the subprocess deadline to the owning test or lane. Successful waits
 // always end on process output or exit.
 function subprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
-  const budget = `"${name}" budget (${timeout} ms)`;
+  const budget = `"${name}" budget (${timeout.toString(10)} ms)`;
 
   function launch(
     file: string,

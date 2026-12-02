@@ -36,7 +36,7 @@ function writeQuarantinedFiles(): void {
   const { mode, reason } = quarantineChoice();
   if (mode !== "skip" || QUARANTINED_TESTS.length === 0) {
     process.stdout.write(
-      `Nothing to run: the test jobs skip no quarantined test (${reason}; ${QUARANTINED_TESTS.length} quarantined).\n`,
+      `Nothing to run: the test jobs skip no quarantined test (${reason}; ${QUARANTINED_TESTS.length.toString(10)} quarantined).\n`,
     );
     return;
   }
