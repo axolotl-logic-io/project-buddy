@@ -11,6 +11,7 @@ import {
   buryZoteroReference,
   moveZoteroReference,
 } from "@/zotero/zotero-list-store.ts";
+import { syncZoteroList } from "../support/parts/zotero/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
@@ -202,16 +203,12 @@ test.describe("use_case_bury_zotero_reference", () => {
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
     await buried(quest, DICKENS);
-    // A new work, whose arrival shows the sync has finished.
     await addZoteroItem(fakeZoteroOrigin(), quest.account.zoteroUserId, {
       collections: [quest.collectionKey],
       bib: bookBib("Defoe, Daniel", "Robinson Crusoe"),
     });
     await logIn(page, account, listPath(quest));
-    const sync = page.getByRole(...named("button", COPY.sync));
-    await expect(sync).toBeEnabled();
-
-    await click(sync);
+    await syncZoteroList(page);
 
     await expect(entriesOn(page)).toHaveText([AUSTEN, BRONTE, CARROLL, DEFOE]);
     await expect(buriedOn(page)).toHaveText([DICKENS]);
