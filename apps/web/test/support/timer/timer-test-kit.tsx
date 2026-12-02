@@ -26,16 +26,32 @@ const MS_PER_MINUTE = 60_000;
 // 15 November 2026, 09:00 UTC: when the tests' timers start.
 const T: number = Date.parse("2026-11-15T09:00:00Z");
 
-// The time the rendered timer reads, which the test moves.
-const clock: { now: number } = { now: T };
-
-function readClock(): number {
-  return clock.now;
+interface TestClock {
+  readonly read: () => number;
+  readonly returnToTabAt: (nowMs: number) => void;
 }
 
-// The setup, reading the test's clock.
-async function renderSetup(): Promise<void> {
-  await render(<TimerSetup clock={readClock} />);
+// Each render owns the time it reads, including when the tab returns from
+// the background or a sleeping device.
+function createTimerClock(initialMs: number): TestClock {
+  let nowMs = initialMs;
+  return {
+    read: (): number => nowMs,
+    returnToTabAt: (nextMs: number): void => {
+      nowMs = nextMs;
+      document.dispatchEvent(new Event("visibilitychange"));
+    },
+  };
+}
+
+async function renderSetup(): Promise<Pick<TestClock, "returnToTabAt">> {
+  const { read, returnToTabAt } = createTimerClock(T);
+  await render(<TimerSetup clock={read} />);
+  return { returnToTabAt };
+}
+
+interface RunningTimer extends Pick<TestClock, "returnToTabAt"> {
+  readonly unmount: () => Promise<void>;
 }
 
 // The schedule running, with the clock at nowMs, and the trail band's
@@ -44,8 +60,8 @@ async function renderTimer(
   schedule: TimerSchedule,
   nowMs: number = schedule.startMs,
   { signedIn = true }: { readonly signedIn?: boolean } = {},
-): Promise<{ unmount: () => Promise<void> }> {
-  clock.now = nowMs;
+): Promise<RunningTimer> {
+  const { read, returnToTabAt } = createTimerClock(nowMs);
   const screen = await render(
     <>
       <PageHeader
@@ -65,17 +81,13 @@ async function renderTimer(
           />
         }
       />
-      <TimerDisplay clock={readClock} schedule={schedule} />
+      <TimerDisplay clock={read} schedule={schedule} />
     </>,
   );
-  return { unmount: (): Promise<void> => Promise.resolve(screen.unmount()) };
-}
-
-// Sets the clock to nowMs and brings the tab back into view, as when a
-// background tab or a sleeping device returns.
-function returnToTabAt(nowMs: number): void {
-  clock.now = nowMs;
-  document.dispatchEvent(new Event("visibilitychange"));
+  return {
+    returnToTabAt,
+    unmount: (): Promise<void> => Promise.resolve(screen.unmount()),
+  };
 }
 
 // The time minutes after the start of schedule.
@@ -230,7 +242,6 @@ export {
   progressShown,
   renderSetup,
   renderTimer,
-  returnToTabAt,
   sand,
   sandHeight,
   T,
