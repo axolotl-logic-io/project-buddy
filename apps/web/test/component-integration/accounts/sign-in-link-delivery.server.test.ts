@@ -51,14 +51,11 @@ test("after-response work skips the link when the account disappears after looku
   try {
     await requestAndFinish(user.email);
 
-    expect(
-      await getDb()
-        .select()
-        .from(signInLinks)
-        .where(eq(signInLinks.userId, user.id)),
-    ).toEqual([]);
+    await expect(
+      getDb().select().from(signInLinks).where(eq(signInLinks.userId, user.id)),
+    ).resolves.toStrictEqual([]);
     expect(errorLog).not.toHaveBeenCalled();
-    expect(await outboxEntriesTo(user.email)).toMatchObject([
+    await expect(outboxEntriesTo(user.email)).resolves.toMatchObject([
       { kind: "withheld" },
     ]);
   } finally {
@@ -79,8 +76,8 @@ test("after-response work reports an unexpected storage failure without sending 
   try {
     await requestAndFinish(user.email);
 
-    expect(await emailsTo(user.email)).toEqual([]);
-    expect(errorLog.mock.calls.map(([message]) => message)).toEqual([
+    await expect(emailsTo(user.email)).resolves.toStrictEqual([]);
+    expect(errorLog.mock.calls.map(([message]) => message)).toStrictEqual([
       "[app-error] database-unreachable in createSignInLink",
       "[email-error] retryable in send sign-in link",
     ]);

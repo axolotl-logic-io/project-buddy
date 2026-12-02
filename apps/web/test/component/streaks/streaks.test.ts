@@ -62,6 +62,7 @@ function daysBefore(count: number): string[] {
 describe("localDate", () => {
   test("gives the date in the time zone, not in UTC", () => {
     const moment = new Date("2026-11-20T03:30:00Z");
+
     expect(localDate(moment, "UTC")).toBe("2026-11-20");
     expect(localDate(moment, "America/Los_Angeles")).toBe("2026-11-19");
     expect(localDate(moment, "Pacific/Auckland")).toBe("2026-11-20");
@@ -76,9 +77,10 @@ describe("streakChains", () => {
     const checkOffs = history({
       [STRETCH]: ["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19"],
     });
+
     expect(
       streakChains(checkOffs, [tracked(STRETCH, false)]).get(STRETCH),
-    ).toEqual({
+    ).toStrictEqual({
       cadence: "daily",
       streak: 4,
       doneNow: false,
@@ -87,7 +89,7 @@ describe("streakChains", () => {
     });
     expect(
       streakChains(checkOffs, [tracked(STRETCH, true)]).get(STRETCH),
-    ).toEqual({
+    ).toStrictEqual({
       cadence: "daily",
       streak: 5,
       doneNow: true,
@@ -98,6 +100,7 @@ describe("streakChains", () => {
 
   test("a day missed yesterday ends the streak", () => {
     const checkOffs = history({ [STRETCH]: daysBefore(2).slice(0, 1) });
+
     expect(
       streakChains(checkOffs, [tracked(STRETCH, false)]).get(STRETCH),
     ).toMatchObject({ streak: 0 });
@@ -108,6 +111,7 @@ describe("streakChains", () => {
       history({ [STRETCH]: daysBefore(2), [SKETCH]: daysBefore(1) }),
       [tracked(STRETCH, true), tracked(SKETCH, false)],
     );
+
     expect(chains.get(STRETCH)).toMatchObject({ streak: 3 });
     expect(chains.get(SKETCH)).toMatchObject({ streak: 1 });
   });
@@ -117,7 +121,8 @@ describe("streakChains", () => {
       history({ [STRETCH]: daysBefore(LONG_STREAK) }),
       [tracked(STRETCH, true)],
     ).get(STRETCH);
-    expect(chain).toEqual({
+
+    expect(chain).toStrictEqual({
       cadence: "daily",
       streak: LONG_STREAK + 1,
       doneNow: true,
@@ -132,11 +137,12 @@ describe("streakChains", () => {
     const checkOffs = history({
       [STRETCH]: ["2026-10-25", "2026-11-04", "2026-11-13"],
     });
+
     expect(
       streakChains(checkOffs, [tracked(STRETCH, false, ADDED, "weekly")]).get(
         STRETCH,
       ),
-    ).toEqual({
+    ).toStrictEqual({
       cadence: "weekly",
       streak: 2,
       doneNow: false,
@@ -154,6 +160,7 @@ describe("streakChains", () => {
     const checkOffs = history({
       [STRETCH]: ["2026-07-30", "2026-09-02", "2026-10-31"],
     });
+
     expect(
       streakChains(checkOffs, [tracked(STRETCH, true, ADDED, "monthly")]).get(
         STRETCH,
@@ -174,6 +181,7 @@ describe("periods", () => {
   test("periods step across months and years", () => {
     const threeBack = -3;
     const twoOn = 2;
+
     expect(addPeriods(TODAY, "daily", -WEEK)).toBe("2026-11-13");
     expect(addPeriods(TODAY, "weekly", threeBack)).toBe("2026-10-26");
     expect(addPeriods("2026-01-31", "monthly", -1)).toBe("2025-12-01");
@@ -183,19 +191,18 @@ describe("periods", () => {
 
 describe("Home's table", () => {
   test("several quests share the dates up to the newest of their todays", () => {
-    expect(sharedDates([], WEEK)).toEqual([]);
-    expect(sharedDates(["2026-11-19", TODAY], WEEK)).toEqual([
+    expect(sharedDates([], WEEK)).toStrictEqual([]);
+    expect(sharedDates(["2026-11-19", TODAY], WEEK)).toStrictEqual([
       ...daysBefore(WEEK - 1),
       TODAY,
     ]);
   });
 
   test("weeks and months are shared up to the newest of the todays", () => {
-    expect(sharedPeriods(["2026-11-22", "2026-11-23"], "weekly", 2)).toEqual([
-      "2026-11-16",
-      "2026-11-23",
-    ]);
-    expect(sharedPeriods([TODAY], "monthly", 2)).toEqual([
+    expect(
+      sharedPeriods(["2026-11-22", "2026-11-23"], "weekly", 2),
+    ).toStrictEqual(["2026-11-16", "2026-11-23"]);
+    expect(sharedPeriods([TODAY], "monthly", 2)).toStrictEqual([
       "2026-10-01",
       "2026-11-01",
     ]);
@@ -211,7 +218,8 @@ describe("Home's table", () => {
       ],
       [d1, d2, d3, TODAY],
     );
-    expect(rows).toEqual([
+
+    expect(rows).toStrictEqual([
       {
         number: STRETCH,
         text: "Task 1",
@@ -231,7 +239,8 @@ describe("Home's table", () => {
       [tracked(STRETCH, false, new Date(`${TODAY}T03:00:00Z`))],
       ["2026-11-18", "2026-11-19", TODAY],
     );
-    expect(rows[0]?.marks).toEqual(["untracked", "missed", "pending"]);
+
+    expect(rows[0]?.marks).toStrictEqual(["untracked", "missed", "pending"]);
   });
 
   test("a date after a quest's today is untracked", () => {
@@ -240,7 +249,8 @@ describe("Home's table", () => {
       [tracked(STRETCH, false)],
       [TODAY, "2026-11-21"],
     );
-    expect(rows[0]?.marks).toEqual(["pending", "untracked"]);
+
+    expect(rows[0]?.marks).toStrictEqual(["pending", "untracked"]);
   });
 
   test("a mark today changes the task's own check", () => {
@@ -251,8 +261,9 @@ describe("Home's table", () => {
       date: TODAY,
       done: true,
     });
+
     expect(after.history).toBe(before);
-    expect(after.tasks).toEqual([tracked(STRETCH, true)]);
+    expect(after.tasks).toStrictEqual([tracked(STRETCH, true)]);
   });
 
   test("a mark on an earlier date adds or takes back that day", () => {
@@ -263,8 +274,9 @@ describe("Home's table", () => {
       date: d1,
       done: true,
     });
+
     expect(marked.tasks).toBe(tasks);
-    expect(marked.history.checkOffs).toEqual([
+    expect(marked.history.checkOffs).toStrictEqual([
       { number: STRETCH, dates: [d1, d2] },
     ]);
     expect(
@@ -273,7 +285,7 @@ describe("Home's table", () => {
         date: d2,
         done: false,
       }).history.checkOffs,
-    ).toEqual([{ number: STRETCH, dates: [d1] }]);
+    ).toStrictEqual([{ number: STRETCH, dates: [d1] }]);
   });
 
   test("a mark in the current week changes a weekly task's own check", () => {
@@ -284,6 +296,7 @@ describe("Home's table", () => {
       date: "2026-11-16",
       done: true,
     });
+
     expect(after.history).toBe(before);
     expect(after.tasks[0]?.done).toBe(true);
   });
@@ -291,20 +304,21 @@ describe("Home's table", () => {
   test("a mark in an earlier month adds that month, or takes back every check-off in it", () => {
     const tasks = [tracked(STRETCH, false, ADDED, "monthly")];
     const before = history({ [STRETCH]: ["2026-10-03", "2026-10-20"] });
+
     expect(
       withMark(before, tasks, {
         number: STRETCH,
         date: "2026-10-01",
         done: false,
       }).history.checkOffs,
-    ).toEqual([{ number: STRETCH, dates: [] }]);
+    ).toStrictEqual([{ number: STRETCH, dates: [] }]);
     expect(
       withMark(before, tasks, {
         number: STRETCH,
         date: "2026-09-01",
         done: true,
       }).history.checkOffs,
-    ).toEqual([
+    ).toStrictEqual([
       { number: STRETCH, dates: ["2026-09-01", "2026-10-03", "2026-10-20"] },
     ]);
   });

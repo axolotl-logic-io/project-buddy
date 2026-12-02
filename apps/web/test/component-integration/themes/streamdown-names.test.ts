@@ -129,7 +129,8 @@ describe("Streamdown's names", () => {
   test("description prose is distinct from class strings in the same file", () => {
     const source =
       'const art = { description: "A rounded head on parchment.", className: "rounded" };';
-    expect(streamdownClassesIn(classText("visual.ts", source))).toEqual([
+
+    expect(streamdownClassesIn(classText("visual.ts", source))).toStrictEqual([
       "rounded",
     ]);
   });
@@ -152,6 +153,6 @@ describe("Streamdown's names", () => {
       "/src/app/roles/actions-and-fields.css",
     );
     expect(Object.keys(SOURCES)).toContain("/src/components/ui/button.tsx");
-    expect(written).toEqual([]);
+    expect(written).toStrictEqual([]);
   });
 });

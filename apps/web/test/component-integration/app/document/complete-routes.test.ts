@@ -117,6 +117,7 @@ describe("the complete pages", () => {
     const complete = routeFiles(COMPLETE).filter(
       (file) => file !== COMPLETE_ROOT_LAYOUT,
     );
+
     expect(complete).toStrictEqual(streamedRouteFiles());
   });
 
@@ -141,6 +142,7 @@ describe("the complete pages", () => {
         `@/app/${STREAMED}/${componentFile}`,
         importPattern,
       );
+
       expect(component).toBeDefined();
       expect(complete).toContain(`return <${component} `);
       expect(exportedNames(complete)).toStrictEqual(exportedNames(streamed));
@@ -160,6 +162,7 @@ describe("the complete pages", () => {
       QUEST_CONTENT_FROM_PAGE,
       NAMED_IMPORT,
     );
+
     expect(component).toBeDefined();
     expect(streamed).toContain(`<${component} `);
   });

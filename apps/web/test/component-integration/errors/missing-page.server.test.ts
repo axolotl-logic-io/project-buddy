@@ -16,5 +16,5 @@ test("use_case_open_missing_page", async () => {
 
   await expectQuestNotFound(crypto.randomUUID());
 
-  expect(await listQuests(user.id)).toEqual([quest]);
+  await expect(listQuests(user.id)).resolves.toStrictEqual([quest]);
 });

@@ -28,7 +28,7 @@ test("keeps timer sharing separate from quest access", async () => {
     `/timer/${schedule.workMinutes}/${schedule.breakMinutes}/${schedule.startMs}`,
   );
   expect(link).not.toContain(quest.id);
-  expect(presence).toEqual({ kind: "count", others: 1 });
+  expect(presence).toStrictEqual({ kind: "count", others: 1 });
   expect(JSON.stringify(presence)).not.toContain(owner.email);
-  expect(await getQuest(guest.id, quest.id)).toBeUndefined();
+  await expect(getQuest(guest.id, quest.id)).resolves.toBeUndefined();
 });

@@ -432,9 +432,10 @@ esac
         args("refused", "normal", ...flags),
         { allowFailure: true },
       );
+
       expect(result.status).toBe(1);
       expect(result.stdout).toContain(`Largest safe concurrency: ${maximum}.`);
-      expect(calls()).toEqual([expect.stringMatching(INFO_CALL)]);
+      expect(calls()).toStrictEqual([expect.stringMatching(INFO_CALL)]);
     },
   );
 
@@ -450,11 +451,14 @@ esac
       const result = await subprocess.run("sh", args(outcome, outcome), {
         allowFailure: true,
       });
+
       expect(result.status).toBe(1);
+
       const session = readFileSync(join(folder, "session"), "utf8").trim();
       const summary = JSON.parse(
         readFileSync(join(session, "summary.json"), "utf8"),
       );
+
       expect(summary).toMatchObject({
         runs: [
           {
@@ -493,12 +497,14 @@ esac
           args("refused", "normal", "--no-wait"),
           { allowFailure: true },
         );
+
         expect(refused).toMatchObject({
           status: 1,
           stdout: expect.stringContaining(
             "Another stress session holds the Docker lock",
           ),
         });
+
         const second = subprocess.start("sh", args("second", "normal"));
         try {
           await second.whileRunning(
@@ -508,17 +514,22 @@ esac
             ),
             "the lock wait",
           );
-          expect(calls()).toEqual(firstCalls);
+
+          expect(calls()).toStrictEqual(firstCalls);
+
           first.stop(signal);
           await first.finished;
+
           await expect(second.finished).resolves.toMatchObject({
             status: 0,
             stdout: expect.stringContaining("Complete"),
           });
+
           const allCalls = calls();
           const secondStart = allCalls.findIndex((call) =>
             SECOND_START.test(call),
           );
+
           expect(secondStart).toBeGreaterThanOrEqual(firstCalls.length);
           expect(
             allCalls

@@ -21,10 +21,15 @@ function tokenOf(link: URL): string {
 test("a new address gets an invited account, which its link signs in to finish sign-up", async () => {
   const address = testAddress();
   const link = await createSignInLink(readDatabaseUrl(), ORIGIN, address);
+
   expect(link.origin).toBe(ORIGIN);
+
   const account = await findUserByEmail(address);
+
   expect(account?.accountState).toBe("invited");
-  expect(await readSignInLinkUser(tokenOf(link), new Date())).toEqual({
+  await expect(
+    readSignInLinkUser(tokenOf(link), new Date()),
+  ).resolves.toStrictEqual({
     id: account?.id,
     sessionEpoch: 0,
     needsName: true,
@@ -34,7 +39,10 @@ test("a new address gets an invited account, which its link signs in to finish s
 test("an existing account keeps its state, and its link signs it in", async () => {
   const user = await testUser();
   const link = await createSignInLink(readDatabaseUrl(), ORIGIN, user.email);
-  expect(await readSignInLinkUser(tokenOf(link), new Date())).toEqual({
+
+  await expect(
+    readSignInLinkUser(tokenOf(link), new Date()),
+  ).resolves.toStrictEqual({
     id: user.id,
     sessionEpoch: user.sessionEpoch,
     needsName: false,

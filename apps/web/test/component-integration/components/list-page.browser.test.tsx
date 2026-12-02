@@ -109,6 +109,7 @@ describe("use_case_quest_lists", () => {
     tags: ["navigation-context"],
   }, async () => {
     await renderPage();
+
     await expect
       .element(page.getByRole(...named("link", LIST_PAGE_COPY.back(QUEST))))
       .toHaveAttribute("href", `/quests/${QUEST_ID}`);
@@ -118,7 +119,9 @@ describe("use_case_quest_lists", () => {
     await expect
       .element(page.getByRole(...named("heading", `${LISTS_COPY.done} 1`)))
       .toBeVisible();
+
     const done = page.getByRole(...named("list", LISTS_COPY.done));
+
     await expect.element(done.getByText(INK)).toBeVisible();
   });
 
@@ -128,14 +131,17 @@ describe("use_case_quest_lists", () => {
     await renderPage();
     const gear = page.getByRole(...named("button", LISTS_COPY.settings));
     const settings = page.getByRole(...named("form", LISTS_COPY.settings));
+
     await expect.element(gear).toHaveAttribute("aria-expanded", "false");
     await expect.element(settings).not.toBeInTheDocument();
 
     await gear.click();
+
     await expect.element(gear).toHaveAttribute("aria-expanded", "true");
     await expect.element(settings).toBeVisible();
 
     await gear.click();
+
     await expect.element(settings).not.toBeInTheDocument();
   });
 
@@ -143,6 +149,7 @@ describe("use_case_quest_lists", () => {
     tags: ["product-outcome"],
   }, async () => {
     await renderPage();
+
     await expect
       .element(
         page.getByRole(...named("button", REORDER_COPY.reorder(PASSPORT))),
@@ -150,6 +157,7 @@ describe("use_case_quest_lists", () => {
       .toBeVisible();
 
     await searchBox().fill("passport");
+
     await expect.element(row(PASSPORT)).toBeVisible();
     await expect.element(row(DENTIST)).not.toBeInTheDocument();
     await expect
@@ -165,6 +173,7 @@ describe("use_case_quest_lists", () => {
       .toBeVisible();
 
     await searchBox().fill("zebra");
+
     await expect
       .element(page.getByText(LIST_PAGE_COPY.noMatch("task", "zebra")))
       .toBeVisible();
@@ -182,22 +191,27 @@ describe("use_case_quest_lists", () => {
     row(PASSPORT).getByRole("checkbox").element().focus();
     await tabForward();
     await tabForward();
+
     await expect.element(handle).toHaveFocus();
+
     await userEvent.keyboard("{ArrowDown}");
 
     const ordered = [DENTIST, PASSPORT, INK].flatMap((text) =>
       ITEMS.filter((item) => item.text === text),
     );
     const announcement = page.getByText(REORDER_COPY.reordered);
-    expect(await place.called).toEqual([
+
+    await expect(place.called).resolves.toStrictEqual([
       {
         questId: QUEST_ID,
         listId: TASKS.id,
         change: { kind: "place", id: rowId(PASSPORT), before: undefined },
       },
     ]);
+
     await view.rerender(shownList(ordered));
     place.answer({ kind: "saved" });
+
     await expect.element(announcement).toBeInTheDocument();
     await expect
       .poll(() =>
@@ -206,7 +220,7 @@ describe("use_case_quest_lists", () => {
           .elements()
           .map((item) => item.textContent),
       )
-      .toEqual([
+      .toStrictEqual([
         expect.stringContaining(DENTIST),
         expect.stringContaining(PASSPORT),
       ]);
@@ -226,15 +240,17 @@ describe("use_case_quest_lists", () => {
     await searchBox().fill("Call the bank");
     await userEvent.keyboard("{Enter}");
 
-    expect(await add.called).toEqual([
+    await expect(add.called).resolves.toStrictEqual([
       {
         questId: QUEST_ID,
         listId: TASKS.id,
         change: { kind: "add", text: "Call the bank" },
       },
     ]);
-    expect(changeListItemAction).toHaveBeenCalledOnce();
+    expect(changeListItemAction).toHaveBeenCalledTimes(1);
+
     add.answer({ kind: "saved", undoVersion: TASKS.version + 1 });
+
     await expect.element(searchBox()).toHaveValue("");
     await expect
       .element(
@@ -248,15 +264,19 @@ describe("use_case_quest_lists", () => {
   }, async () => {
     await renderPage();
     await searchBox().fill(PASSPORT.toUpperCase());
+
     await expect
       .element(page.getByText(LIST_PAGE_COPY.already(PASSPORT, false)))
       .toBeVisible();
+
     await userEvent.keyboard("{Enter}");
 
     await searchBox().fill(INK);
+
     await expect
       .element(page.getByText(LIST_PAGE_COPY.already(INK, true)))
       .toBeVisible();
+
     await userEvent.keyboard("{Enter}");
 
     expect(changeListItemAction).not.toHaveBeenCalled();
@@ -267,7 +287,9 @@ describe("use_case_quest_lists", () => {
   }, async () => {
     await renderPage();
     await searchBox().fill("passport");
+
     await expect.element(row(DENTIST)).not.toBeInTheDocument();
+
     await userEvent.keyboard("{Escape}");
 
     await expect.element(searchBox()).toHaveValue("");

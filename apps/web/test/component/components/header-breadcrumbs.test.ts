@@ -49,7 +49,9 @@ const RUNNING_TRAIL = [
 
 describe("header breadcrumbs", () => {
   test("Home is the root", async () => {
-    expect(await headerBreadcrumbs(MEMBER, [])).toEqual([{ label: "Home" }]);
+    await expect(headerBreadcrumbs(MEMBER, [])).resolves.toStrictEqual([
+      { label: "Home" },
+    ]);
   });
 
   test.each([
@@ -57,7 +59,7 @@ describe("header breadcrumbs", () => {
     { section: "grimoire", label: "Grimoire" },
     { section: "timer", label: "Timer" },
   ])("$label sits under Home", async ({ section, label }) => {
-    expect(await headerBreadcrumbs(MEMBER, [section])).toEqual([
+    await expect(headerBreadcrumbs(MEMBER, [section])).resolves.toStrictEqual([
       HOME,
       { label },
     ]);
@@ -67,28 +69,35 @@ describe("header breadcrumbs", () => {
     { section: "profile", label: "Profile" },
     { section: "settings", label: "Settings" },
   ])("$label is a top-level destination", async ({ section, label }) => {
-    expect(await headerBreadcrumbs(MEMBER, [section])).toEqual([{ label }]);
+    await expect(headerBreadcrumbs(MEMBER, [section])).resolves.toStrictEqual([
+      { label },
+    ]);
   });
 
   test("a timer link sits under Home and Timer, named by its durations, and carries its running schedule", async () => {
-    expect(await headerBreadcrumbs(MEMBER, RUNNING)).toEqual([
+    await expect(headerBreadcrumbs(MEMBER, RUNNING)).resolves.toStrictEqual([
       HOME,
       ...RUNNING_TRAIL,
     ]);
-    expect(await headerBreadcrumbs(MEMBER, ["timer", "25", "0", "0"])).toEqual([
+    await expect(
+      headerBreadcrumbs(MEMBER, ["timer", "25", "0", "0"]),
+    ).resolves.toStrictEqual([
       HOME,
       { label: "Timer", href: "/timer" },
       { label: "Unknown timer" },
     ]);
-    expect(await headerBreadcrumbs(MEMBER, ["timer", "25"])).toEqual([]);
+    await expect(
+      headerBreadcrumbs(MEMBER, ["timer", "25"]),
+    ).resolves.toStrictEqual([]);
   });
 
   test("a timer link whose start is still ahead carries no schedule", async () => {
     const now = new Date("2026-03-10T12:00:00Z");
     const later = String(now.getTime() + DAY_MS);
-    expect(
-      await headerBreadcrumbs(MEMBER, ["timer", "25", "15", later], () => now),
-    ).toEqual([
+
+    await expect(
+      headerBreadcrumbs(MEMBER, ["timer", "25", "15", later], () => now),
+    ).resolves.toStrictEqual([
       HOME,
       { label: "Timer", href: "/timer" },
       { label: "Work 25 · Break 15" },
@@ -96,19 +105,25 @@ describe("header breadcrumbs", () => {
   });
 
   test("a signed-out visitor gets the Timer's trails and no other", async () => {
-    expect(await publicBreadcrumbs(["timer"])).toEqual([{ label: "Timer" }]);
-    expect(await publicBreadcrumbs(RUNNING)).toEqual(RUNNING_TRAIL);
-    expect(await publicBreadcrumbs(["timer", "x", "y", "z"])).toEqual([
+    await expect(publicBreadcrumbs(["timer"])).resolves.toStrictEqual([
+      { label: "Timer" },
+    ]);
+    await expect(publicBreadcrumbs(RUNNING)).resolves.toStrictEqual(
+      RUNNING_TRAIL,
+    );
+    await expect(
+      publicBreadcrumbs(["timer", "x", "y", "z"]),
+    ).resolves.toStrictEqual([
       { label: "Timer", href: "/timer" },
       { label: "Unknown timer" },
     ]);
-    expect(
-      await Promise.all(
+    await expect(
+      Promise.all(
         [["quests"], ["quests", "x"], [], ["grimoire"], ["settings"]].map(
           (path) => publicBreadcrumbs(path),
         ),
       ),
-    ).toEqual([[], [], [], [], []]);
+    ).resolves.toStrictEqual([[], [], [], [], []]);
     expect(stores.getQuest).not.toHaveBeenCalled();
     expect(stores.readRite).not.toHaveBeenCalled();
   });
@@ -121,7 +136,10 @@ describe("header breadcrumbs", () => {
         name: "Mornings",
         status,
       });
-      expect(await headerBreadcrumbs(MEMBER, ["quests", "mornings"])).toEqual([
+
+      await expect(
+        headerBreadcrumbs(MEMBER, ["quests", "mornings"]),
+      ).resolves.toStrictEqual([
         HOME,
         QUESTS,
         { label: "Mornings", quest: { id: "mornings", name: "Mornings" } },
@@ -132,11 +150,18 @@ describe("header breadcrumbs", () => {
 
   test("a rite leads to Home and the Grimoire, and a new rite is named New rite", async () => {
     stores.readRite.mockResolvedValue({ id: "brainstorm", name: "Brainstorm" });
-    expect(await headerBreadcrumbs(MEMBER, ["grimoire", "brainstorm"])).toEqual(
-      [HOME, { label: "Grimoire", href: "/grimoire" }, { label: "Brainstorm" }],
-    );
+
+    await expect(
+      headerBreadcrumbs(MEMBER, ["grimoire", "brainstorm"]),
+    ).resolves.toStrictEqual([
+      HOME,
+      { label: "Grimoire", href: "/grimoire" },
+      { label: "Brainstorm" },
+    ]);
     expect(stores.readRite).toHaveBeenCalledWith(USER, "brainstorm", true);
-    expect(await headerBreadcrumbs(MEMBER, ["grimoire", "new"])).toEqual([
+    await expect(
+      headerBreadcrumbs(MEMBER, ["grimoire", "new"]),
+    ).resolves.toStrictEqual([
       HOME,
       { label: "Grimoire", href: "/grimoire" },
       { label: "New rite" },
@@ -151,10 +176,13 @@ describe("header breadcrumbs", () => {
         headerBreadcrumbs(MEMBER, [section, "foreign"]),
       ),
     );
-    expect(trails).toEqual(trails.map(() => []));
+
+    expect(trails).toStrictEqual(trails.map(() => []));
     expect(stores.getQuest).toHaveBeenCalledWith(USER, "foreign");
     expect(stores.readRite).toHaveBeenCalledWith(USER, "foreign", true);
-    expect(await headerBreadcrumbs(MEMBER, ["missing"])).toEqual([]);
+    await expect(headerBreadcrumbs(MEMBER, ["missing"])).resolves.toStrictEqual(
+      [],
+    );
   });
 
   test("quest subpages and deeper paths have no trail", async () => {
@@ -163,12 +191,13 @@ describe("header breadcrumbs", () => {
       name: "Fox",
       status: "active",
     });
-    expect(
-      await headerBreadcrumbs(MEMBER, ["quests", "quest", "memory"]),
-    ).toEqual([]);
-    expect(
-      await headerBreadcrumbs(MEMBER, ["grimoire", "brainstorm", "edit"]),
-    ).toEqual([]);
+
+    await expect(
+      headerBreadcrumbs(MEMBER, ["quests", "quest", "memory"]),
+    ).resolves.toStrictEqual([]);
+    await expect(
+      headerBreadcrumbs(MEMBER, ["grimoire", "brainstorm", "edit"]),
+    ).resolves.toStrictEqual([]);
     expect(stores.getQuest).not.toHaveBeenCalled();
   });
 });
