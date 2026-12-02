@@ -3,6 +3,7 @@
 // The web server script empties and migrates the database while it builds the
 // site. Pass a file to
 // mise run //apps/web:test:system to run only that file.
+import { availableParallelism } from "node:os";
 import {
   defineConfig,
   devices,
@@ -25,6 +26,7 @@ import {
 } from "./src/env.ts";
 import { SYSTEM_TEST_TIMEOUT_MS } from "./test/support/test-timeouts.mts";
 
+const CPUS_PER_WORKER = 2;
 const SERVER_START_TIMEOUT_MS = 180_000;
 const WEBKIT_TESTS = /@webkit/u;
 // Playwright clears test output before starting web servers and replaces
@@ -35,7 +37,6 @@ const runDirectory = `playwright-runs/${runId}`;
 interface RunSettings {
   forbidOnly: boolean;
   reporter: ReporterDescription[];
-  workers: string;
 }
 
 const CI_RUN: RunSettings = {
@@ -49,15 +50,11 @@ const CI_RUN: RunSettings = {
     ["json", { outputFile: `${runDirectory}/timings.json` }],
     ["./scripts/test-env/playwright-server-output.ts"],
   ],
-  // Playwright's default, half the cores: more is unmeasured on CI's runners.
-  workers: "50%",
 };
 
 const LOCAL_RUN: RunSettings = {
   forbidOnly: false,
   reporter: [["list"]],
-  // Playwright's default, half the cores. `-- --workers N` overrides it.
-  workers: "50%",
 };
 
 function runSettings(): RunSettings {
@@ -148,7 +145,9 @@ export default defineConfig({
     // One TIME line: the web servers' start, then the tests' run.
     ["./scripts/test-env/playwright-durations.ts", { slowest: 0 }],
   ],
-  workers: run.workers,
+  // Playwright resolves percentages against all OS CPUs. Size the pool
+  // against the CPUs this process can use, including a stress runner's CPU set.
+  workers: Math.max(1, Math.floor(availableParallelism() / CPUS_PER_WORKER)),
   timeout: SYSTEM_TEST_TIMEOUT_MS,
   // A web-first assertion can use the rest of the test's budget.
   expect: { timeout: SYSTEM_TEST_TIMEOUT_MS },
