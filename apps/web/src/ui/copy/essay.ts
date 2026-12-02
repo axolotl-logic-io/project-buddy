@@ -49,6 +49,36 @@ const ESSAY_COPY = Object.freeze({
     all: "All paragraphs",
   },
   cite: "Cite",
+  citationPicker: "Find a citation",
+  citationSearch: "Search author or title",
+  citation: "Citation",
+  citationName: (text: string): string => `Citation: ${text}`,
+  missingCitationName: (name: string): string => `${name}, no longer in Zotero`,
+  citationText: "Citation text",
+  citationPreview: (text: string): string => `(${text})`,
+  defaultCitationText: (text: string): string =>
+    `Default: ${text} · Clear to use the default`,
+  citationLength: "Use one line of up to 80 characters.",
+  citationDone: "Done",
+  openInZotero: "Open in Zotero",
+  noLongerInZotero: "no longer in Zotero",
+  replaceCitation: "Find a replacement",
+  noCitationCollections:
+    "Citations come from Zotero Collection lists. On your quest, choose New list, then Zotero Collection to import one.",
+  noMatchingReferences: "No references match your search.",
+  noReferences: "There are no references in these Zotero Collection lists.",
+  citationNeedsSync:
+    "Sync the Zotero Collection list for default citation text.",
+  referenceUnavailable:
+    "A reference changed while you were writing. Remove its citation, then save again.",
+  buriedMatches: (count: number): string => {
+    if (count === 1) {
+      return "1 buried reference matches";
+    }
+    return `${count} buried references match`;
+  },
+  showBuried: "Show",
+  hideBuried: "Hide",
   join: "Join with previous paragraph",
   paragraphSaved: "Paragraph saved.",
   paragraphLength: "Each paragraph can hold up to 10,000 characters.",

@@ -15,6 +15,7 @@ import {
   check,
   click,
   fill,
+  fillEditable,
   open,
   revisit,
 } from "../support/stable/playwright.ts";
@@ -171,29 +172,29 @@ test("use_case_write_paragraph", {
   );
   const join = page.getByRole(...named("button", ESSAY_COPY.join));
   await expect(page.getByRole(...named("heading", "Downstream"))).toBeVisible();
-  await fill(field, "Flood marks remained.\n\nThe river turned.");
+  await fillEditable(field, "Flood marks remained.\n\nThe river turned.");
   await click(save);
-  await expect(field).toHaveValue("Flood marks remained.");
+  await expect(field).toHaveText("Flood marks remained.");
   await expect(page.getByText("¶ 3 / 4")).toBeVisible();
   await click(next);
-  await expect(field).toHaveValue("The river turned.");
+  await expect(field).toHaveText("The river turned.");
   await expect(next).toBeDisabled();
 
-  await fill(field, "The river turned west.");
+  await fillEditable(field, "The river turned west.");
   await click(join);
-  await expect(field).toHaveValue(
+  await expect(field).toHaveText(
     "Flood marks remained. The river turned west.",
   );
   await expect(join).toHaveCount(1);
   await click(previous);
-  await expect(field).toHaveValue("The levees held.");
+  await expect(field).toHaveText("The levees held.");
   await expect(join).toHaveCount(0);
   await click(previous);
-  await expect(field).toHaveValue("Upstream, the rain fell.");
+  await expect(field).toHaveText("Upstream, the rain fell.");
   await expect(previous).toBeDisabled();
   await click(next);
-  await expect(field).toHaveValue("The levees held.");
-  await fill(field, "The old levees held.");
+  await expect(field).toHaveText("The levees held.");
+  await fillEditable(field, "The old levees held.");
   await click(page.getByRole(...named("button", ESSAY_COPY.context)));
   const context = page.getByRole(...named("dialog", ESSAY_COPY.contextTitle));
   await click(
@@ -203,36 +204,36 @@ test("use_case_write_paragraph", {
     ...named("button", containing("Flood marks remained")),
   );
   await click(neighbor);
-  await expect(field).toHaveValue(
+  await expect(field).toHaveText(
     "Flood marks remained. The river turned west.",
   );
   await click(previous);
-  await expect(field).toHaveValue("The old levees held.");
+  await expect(field).toHaveText("The old levees held.");
 
-  await fill(field, "The levees held overnight.");
+  await fillEditable(field, "The levees held overnight.");
   await click(outline);
   const leave = page.getByRole(...named("dialog", ESSAY_COPY.unsaved));
   await expect(leave).toBeVisible();
   await click(leave.getByRole(...named("button", ESSAY_COPY.keepWriting)));
-  await expect(field).toHaveValue("The levees held overnight.");
+  await expect(field).toHaveText("The levees held overnight.");
   await click(outline);
   await click(leave.getByRole(...named("button", ESSAY_COPY.saveAndLeave)));
   await expect(page.getByText(writtenSummary)).toBeVisible();
   await click(page.getByRole(...named("link", ESSAY_COPY.write)));
-  await expect(field).toHaveValue("The levees held overnight.");
+  await expect(field).toHaveText("The levees held overnight.");
 
-  await fill(field, "A draft I will discard.");
+  await fillEditable(field, "A draft I will discard.");
   await revisit(page, "back");
   await expect(leave).toBeVisible();
   await click(leave.getByRole(...named("button", ESSAY_COPY.discard)));
   await expect(page.getByText(writtenSummary)).toBeVisible();
 
   await click(page.getByRole(...named("link", "The levees held overnight.")));
-  await fill(field, "");
+  await fillEditable(field, "");
   await click(save);
   await expect(page.getByText("11 words · 2 paragraphs")).toBeVisible();
   await click(page.getByRole(...named("link", ESSAY_COPY.write)));
-  await expect(field).toHaveValue(
+  await expect(field).toHaveText(
     "Flood marks remained. The river turned west.",
   );
   await click(outline);

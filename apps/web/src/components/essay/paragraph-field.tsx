@@ -1,83 +1,191 @@
 "use client";
 
-import { type ChangeEvent, type JSX, type RefObject, useCallback } from "react";
-import { citationParts, type ParagraphView } from "@/essays/paragraph.ts";
+import {
+  type ClipboardEvent,
+  type JSX,
+  type RefObject,
+  type SyntheticEvent,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+} from "react";
+import { type Citation, citationMarker } from "@/essays/citation.ts";
+import { citationParts } from "@/essays/paragraph.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 
-// Preserve markers in the unchanged text on either side of a native edit.
-// When an edit touches a citation itself, the remaining characters are prose.
-function reconcile(
-  parts: ReturnType<typeof citationParts>,
-  previous: string,
-  current: string,
-  caret: number,
-): string {
-  let tail = 0;
-  while (
-    tail < current.length - caret &&
-    tail < previous.length &&
-    current.at(-tail - 1) === previous.at(-tail - 1)
-  ) {
-    tail += 1;
-  }
-  let head = 0;
-  while (
-    head < caret &&
-    head < previous.length - tail &&
-    current.at(head) === previous.at(head)
-  ) {
-    head += 1;
-  }
+import {
+  paragraphCaret,
+  plainProse,
+  readProse,
+  setCaret,
+} from "./paragraph-dom.ts";
 
-  let offset = 0;
-  let result = "";
-  let copied = 0;
-  for (const { text, marker } of parts) {
-    const end = offset + text.length;
-    if (marker !== undefined && end <= head) {
-      result += current.slice(copied, offset) + marker;
-      copied = end;
-    } else if (marker !== undefined && offset >= previous.length - tail) {
-      const start = current.length - (previous.length - offset);
-      result += current.slice(copied, start) + marker;
-      copied = start + text.length;
+function paintChips(
+  field: HTMLElement,
+  {
+    busy,
+    selectedMarker,
+  }: { readonly busy: boolean; readonly selectedMarker: string | undefined },
+  citations: ReadonlyMap<string, Citation>,
+): void {
+  for (const chip of field.querySelectorAll<HTMLButtonElement>(
+    "[data-marker]",
+  )) {
+    const { marker } = chip.dataset;
+    const citation = citations.get(marker ?? "");
+    const text = citation?.text ?? "…";
+    const missing = citation === undefined || citation.referenceId === null;
+    let label = COPY.citationName(text);
+    let shown = `[${text}]`;
+    if (missing) {
+      label = COPY.missingCitationName(label);
+      shown = `${shown} · ${COPY.noLongerInZotero}`;
     }
-    offset = end;
+    chip.setAttribute("aria-label", label);
+    chip.setAttribute("data-missing", String(missing));
+    chip.setAttribute("data-selected", String(marker === selectedMarker));
+    chip.disabled = citation === undefined || busy;
+    if (chip.textContent !== shown) {
+      chip.textContent = shown;
+    }
   }
-  return result + current.slice(copied);
 }
 
 function ParagraphField({
-  saved,
   draft,
+  citations,
+  selectedMarker,
   busy,
   fieldRef,
+  onCaret,
   onText,
+  onCitation,
 }: {
-  readonly saved: ParagraphView | undefined;
   readonly draft: string;
+  readonly citations: readonly Citation[];
+  readonly selectedMarker: string | undefined;
   readonly busy: boolean;
-  readonly fieldRef: RefObject<HTMLTextAreaElement | null>;
+  readonly fieldRef: RefObject<HTMLDivElement | null>;
+  readonly onCaret: (offset: number) => void;
   readonly onText: (text: string) => void;
+  readonly onCitation: (marker: string, chip: HTMLButtonElement) => void;
 }): JSX.Element {
-  const parts = citationParts(draft, saved?.citations ?? []);
-  const value = parts.map(({ text }) => text).join("");
-  const onChange = useCallback(
-    (event: ChangeEvent<HTMLTextAreaElement>): void => {
-      const { value: next, selectionStart } = event.currentTarget;
-      onText(reconcile(parts, value, next, selectionStart));
+  const composingRef = useRef<boolean>(false);
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    if (field === null || composingRef.current) {
+      return;
+    }
+    if (readProse(field) !== draft) {
+      const focus = document.activeElement === field;
+      const offset = paragraphCaret(field);
+      const content = document.createDocumentFragment();
+      for (const { text, marker } of citationParts(draft, citations)) {
+        if (marker === undefined) {
+          content.append(text);
+        } else {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.contentEditable = "false";
+          chip.className = "paragraph-citation";
+          chip.setAttribute("data-marker", marker);
+          content.append(chip);
+        }
+      }
+      if (draft.endsWith("\n")) {
+        content.append(document.createElement("br"));
+      }
+      field.replaceChildren(content);
+      if (focus) {
+        setCaret(field, offset);
+      }
+    }
+    paintChips(
+      field,
+      { busy, selectedMarker },
+      new Map(
+        citations.map((citation) => [citationMarker(citation.id), citation]),
+      ),
+    );
+  }, [busy, citations, draft, fieldRef, selectedMarker]);
+
+  const input = useCallback(
+    (event: SyntheticEvent<HTMLDivElement>): void => {
+      if (composingRef.current === false) {
+        onText(readProse(event.currentTarget));
+      }
     },
-    [onText, parts, value],
+    [onText],
   );
+  const startComposition = useCallback((): void => {
+    composingRef.current = true;
+  }, []);
+  const endComposition = useCallback(
+    (event: SyntheticEvent<HTMLDivElement>): void => {
+      composingRef.current = false;
+      input(event);
+    },
+    [input],
+  );
+  const paste = useCallback(
+    (event: ClipboardEvent<HTMLDivElement>): void => {
+      event.preventDefault();
+      if (!busy) {
+        // The browser applies the text at the current selection and keeps its
+        // native undo history. Strip marker delimiters from external text.
+        document.execCommand(
+          "insertText",
+          false,
+          plainProse(event.clipboardData.getData("text/plain")),
+        );
+      }
+    },
+    [busy],
+  );
+  const rememberCaret = useCallback(
+    (event: SyntheticEvent<HTMLDivElement>): void => {
+      onCaret(paragraphCaret(event.currentTarget));
+    },
+    [onCaret],
+  );
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    if (field === null) {
+      return;
+    }
+    function activate(event: MouseEvent): void {
+      if (event.target instanceof Element) {
+        const chip = event.target.closest("button");
+        const { marker } = chip?.dataset ?? {};
+        if (
+          chip instanceof HTMLButtonElement &&
+          marker !== undefined &&
+          !busy
+        ) {
+          onCitation(marker, chip);
+        }
+      }
+    }
+    field.addEventListener("click", activate);
+    return (): void => field.removeEventListener("click", activate);
+  }, [busy, fieldRef, onCitation]);
 
   return (
-    <textarea
+    // biome-ignore lint/a11y/useSemanticElements: The multiline editing host contains interactive inline citations.
+    <div
       ref={fieldRef}
       className="paragraph-field"
+      tabIndex={0}
+      role="textbox"
       aria-label={COPY.paragraphText}
-      readOnly={busy}
-      value={value}
-      onChange={onChange}
+      aria-multiline="true"
+      aria-readonly={busy}
+      contentEditable={!busy}
+      onInput={input}
+      onCompositionStart={startComposition}
+      onCompositionEnd={endComposition}
+      onPaste={paste}
+      onBlur={rememberCaret}
     />
   );
 }

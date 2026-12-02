@@ -1,5 +1,11 @@
 import type { Route } from "next";
 import { z } from "zod";
+import {
+  CITATION_CHANGE,
+  type Citation,
+  type CitationCollection,
+  type CitationText,
+} from "./citation.ts";
 import type { EssayAddress } from "./essay-store.ts";
 import {
   CITATION_MARKER,
@@ -39,21 +45,20 @@ const PARAGRAPH_WRITE = z.intersection(
     }),
     z.object({ id: z.undefined().optional(), after: NODE_ID.optional() }),
   ]),
-  z.object({ text: z.string(), join: z.boolean().optional() }),
+  z.object({
+    text: z.string(),
+    join: z.boolean().optional(),
+    citations: CITATION_CHANGE.array().optional(),
+  }),
 );
 type ParagraphWrite = z.infer<typeof PARAGRAPH_WRITE>;
-
-interface CitationText {
-  readonly id: string;
-  readonly text: string;
-}
 
 interface ParagraphView {
   readonly id: NodeId;
   readonly section: string | null;
   readonly text: string;
   readonly version: number;
-  readonly citations: readonly CitationText[];
+  readonly citations: readonly Citation[];
 }
 
 interface ParagraphEditorView {
@@ -62,6 +67,7 @@ interface ParagraphEditorView {
   readonly current: ParagraphView | undefined;
   readonly section: string | null;
   readonly canJoin: boolean;
+  readonly collections: readonly CitationCollection[];
 }
 
 interface ParagraphConflict {
@@ -80,7 +86,7 @@ type ParagraphResult =
       readonly next: NodeId | undefined;
     }
   | ParagraphConflict
-  | { readonly kind: "unavailable" | "invalid" };
+  | { readonly kind: "unavailable" | "invalid" | "reference-unavailable" };
 
 const LINE_END = /\r\n?/gu;
 const BLANK_LINE = /\n[^\S\n]*\n\s*/u;
@@ -114,7 +120,10 @@ function citationParts(
   return parts;
 }
 
-function paragraphText(paragraph: ParagraphView): string {
+function paragraphText(paragraph: {
+  readonly text: string;
+  readonly citations: readonly CitationText[];
+}): string {
   return citationParts(paragraph.text, paragraph.citations)
     .map(({ text }) => text)
     .join("");
@@ -138,7 +147,6 @@ function paragraphPath(
 }
 
 export type {
-  CitationText,
   ParagraphConflict,
   ParagraphEditorView,
   ParagraphResult,

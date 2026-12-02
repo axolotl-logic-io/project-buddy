@@ -167,7 +167,7 @@
   .paragraph-field {
     min-block-size: 12rem;
     max-block-size: 24rem;
-    @apply w-full min-w-0 resize-y rounded-control border border-primary bg-field p-3 font-heading text-base leading-relaxed whitespace-pre-wrap wrap-anywhere;
+    @apply w-full min-w-0 resize-y overflow-y-auto rounded-control border border-primary bg-field p-3 font-heading text-base leading-relaxed whitespace-pre-wrap wrap-anywhere;
   }
 
   @supports (field-sizing: content) {
@@ -259,5 +259,65 @@
     .paragraph-drafts[data-conflict="true"] {
       @apply grid-cols-2;
     }
+  }
+}
+
+@layer components {
+  .paragraph-citation {
+    min-block-size: max(24px, calc(var(--target-size) * 0.65));
+    max-inline-size: 100%;
+    @apply inline-block cursor-pointer rounded-control bg-primary/15 px-1.5 font-semibold text-foreground align-baseline wrap-anywhere;
+  }
+
+  .paragraph-citation[data-missing="true"],
+  .citation-missing {
+    @apply bg-field/70 text-muted;
+  }
+
+  .paragraph-citation:focus-visible,
+  .paragraph-citation[data-selected="true"] {
+    @apply outline-2 outline-offset-1 outline-primary;
+  }
+
+  .citation-sheet {
+    @apply gap-3;
+  }
+
+  .citation-group-name {
+    @apply mt-2 mb-1 font-semibold text-sm text-muted;
+  }
+
+  .citation-groups > section {
+    @apply grid;
+  }
+
+  .citation-choice.button-quiet {
+    @apply flex w-full flex-col items-start gap-1 rounded-none border-0 border-line/55 border-b px-2 py-2.5 text-start font-normal no-underline wrap-anywhere;
+  }
+
+  .citation-choice.button-quiet:focus-visible,
+  .citation-choice.button-quiet:hover {
+    @apply bg-primary/15;
+  }
+
+  .citation-default {
+    @apply text-sm font-semibold text-muted;
+  }
+
+  .citation-details {
+    @apply grid min-w-0 gap-3 wrap-anywhere;
+  }
+
+  .citation-details .zotero-entry {
+    @apply p-0 indent-0;
+  }
+
+  .citation-buried,
+  .citation-actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .citation-done {
+    @apply ms-auto;
   }
 }

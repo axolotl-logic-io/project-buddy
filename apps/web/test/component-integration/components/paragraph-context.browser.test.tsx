@@ -26,7 +26,17 @@ const before: ParagraphView = {
   ...first,
   id: NODE_ID.parse(crypto.randomUUID()),
   text: `The levees held. \uFFFC${CITATION}\uFFFC`,
-  citations: [{ id: CITATION, text: "Barry 112" }],
+  citations: [
+    {
+      id: CITATION,
+      text: "Barry 112",
+      defaultText: "Barry",
+      ownText: "Barry 112",
+      entry: [],
+      href: null,
+      referenceId: null,
+    },
+  ],
 };
 const current: ParagraphView = {
   ...first,
@@ -53,6 +63,7 @@ function editor(essayId = ESSAY): JSX.Element {
         index: 2,
         section: current.section,
         canJoin: false,
+        collections: [],
       }}
     />
   );
@@ -95,7 +106,7 @@ test("use_case_see_paragraph_context", {
   await expect
     .element(page.getByText("After · Aftermath", { exact: true }))
     .toBeVisible();
-  await expect.element(field).toHaveValue(current.text);
+  await expect.element(field).toHaveTextContent(current.text);
   expect(earlier.element().compareDocumentPosition(field.element())).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );

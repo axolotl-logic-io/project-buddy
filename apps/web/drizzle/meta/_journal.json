@@ -736,6 +736,13 @@
       "when": 1796234642003,
       "tag": "0104_essay",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796238194974,
+      "tag": "0105_zotero_citation_text",
+      "breakpoints": true
     }
   ]
 }

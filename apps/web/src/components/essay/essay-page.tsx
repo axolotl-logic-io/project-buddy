@@ -120,6 +120,7 @@ function pointerDrop(
 
 function EssayNode({
   row,
+  preview,
   address,
   folded,
   marked,
@@ -134,6 +135,7 @@ function EssayNode({
   remove,
 }: {
   readonly row: OutlineRow;
+  readonly preview: string | undefined;
   readonly address: EssayAddress;
   readonly folded: boolean;
   readonly marked: boolean;
@@ -148,7 +150,7 @@ function EssayNode({
   readonly remove: (id: NodeId) => void;
 }): JSX.Element {
   const { node, depth, count } = row;
-  const label = nodeLabel(node);
+  const label = preview ?? nodeLabel(node);
   const fold = useCallback((): void => toggle(node.id), [node.id, toggle]);
   const moveUp = useCallback((): void => {
     if (up !== undefined) {
@@ -547,6 +549,7 @@ function EssayPage({
               <EssayNode
                 key={row.node.id}
                 row={row}
+                preview={outline.previews?.[row.node.id]}
                 address={address}
                 busy={busy}
                 folded={folded.has(row.node.id)}

@@ -61,7 +61,11 @@ function nodeLabel(node: OutlineNode): string {
   if (node.kind === "section") {
     return node.name;
   }
-  const words = prose(node.content).trim().split(SPACE);
+  return prosePreview(prose(node.content));
+}
+
+function prosePreview(text: string): string {
+  const words = text.trim().split(SPACE);
   const start = words.slice(0, PREVIEW_WORDS).join(" ");
   if (words.length > PREVIEW_WORDS) {
     return `${start}…`;
@@ -127,5 +131,6 @@ export {
   outlineSummary,
   PARAGRAPH_MAX,
   PARAGRAPH_TEXT,
+  prosePreview,
   wordCount,
 };

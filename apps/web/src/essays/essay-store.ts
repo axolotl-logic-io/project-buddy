@@ -15,6 +15,13 @@ import { withAppErrors } from "@/errors/to-app-error.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
 import { keepQuestRead } from "@/quests/quest-reads.ts";
+import { type CitationChange, citationMarker } from "./citation.ts";
+import {
+  citationCollections,
+  lockCitationSources,
+  type StoredCitation,
+  toCitation,
+} from "./citation-store.ts";
 import {
   CITATION_MARKER,
   CONTENT,
@@ -26,15 +33,16 @@ import {
   outlineBranch,
   outlineChildren,
   PARAGRAPH_TEXT,
+  prosePreview,
   wordCount,
 } from "./outline.ts";
 import {
-  type CitationText,
   type ParagraphEditorView,
   type ParagraphResult,
   type ParagraphTarget,
   type ParagraphView,
   type ParagraphWrite,
+  paragraphText,
   splitParagraphs,
 } from "./paragraph.ts";
 
@@ -46,6 +54,7 @@ interface EssayAddress {
 interface EssayOutline {
   readonly nodes: readonly OutlineNode[];
   readonly lastEdited: NodeId | undefined;
+  readonly previews?: Readonly<Record<string, string>>;
 }
 
 type OutlineResult =
@@ -71,10 +80,6 @@ type Row = typeof outlineNodes.$inferSelect;
 type StoredNode = OutlineNode &
   Pick<Row, "position" | "removal" | "version" | "savedBy" | "updatedAt">;
 type StoredParagraph = Extract<StoredNode, { kind: "paragraph" }>;
-type StoredCitation = Pick<
-  typeof essayCitations.$inferSelect,
-  "id" | "nodeId" | "defaultText" | "ownText"
->;
 
 function toNode(row: Row): StoredNode {
   return {
@@ -101,9 +106,10 @@ async function readEssayOutline(
     const scope = essayScope(user, { questId, essayId });
     const [rows, edits] = await Promise.all([
       db
-        .select({ node: outlineNodes })
+        .select({ node: outlineNodes, citation: essayCitations })
         .from(outlineNodes)
         .innerJoin(lists, eq(lists.id, outlineNodes.essayId))
+        .leftJoin(essayCitations, eq(essayCitations.nodeId, outlineNodes.id))
         .where(and(scope, isNull(outlineNodes.removal)))
         .orderBy(outlineNodes.position),
       db
@@ -122,9 +128,43 @@ async function readEssayOutline(
         )
         .orderBy(essayWordChanges.nodeId, desc(essayWordChanges.id)),
     ]);
+    const rowsByNode = Map.groupBy(rows, ({ node }) => node.id);
     const nodes = outlineBranch(
-      outlineChildren(rows.map(({ node }) => toNode(node))),
+      outlineChildren(
+        [...rowsByNode.values()].flatMap(([first]) => {
+          if (first !== undefined) {
+            return [toNode(first.node)];
+          }
+          return [];
+        }),
+      ),
       null,
+    );
+    const previews = Object.fromEntries(
+      nodes.flatMap((node) => {
+        if (node.kind !== "paragraph" || !node.content.match(CITATION_MARKER)) {
+          return [];
+        }
+        const citations = (rowsByNode.get(node.id) ?? []).flatMap(
+          ({ citation }) => {
+            if (citation !== null) {
+              return [
+                {
+                  id: citation.id,
+                  text: citation.ownText ?? citation.defaultText,
+                },
+              ];
+            }
+            return [];
+          },
+        );
+        return [
+          [
+            node.id,
+            paragraphText({ text: prosePreview(node.content), citations }),
+          ],
+        ];
+      }),
     );
     const active = new Set<string>(nodes.map(({ id }) => id));
     const last = edits
@@ -135,6 +175,7 @@ async function readEssayOutline(
         ({ position, removal, version, savedBy, updatedAt, ...node }) => node,
       ),
       lastEdited: NODE_ID.safeParse(last?.nodeId).data,
+      previews,
     };
   });
 }
@@ -413,18 +454,14 @@ function paragraphView(
   section: string | null,
   citations: readonly StoredCitation[],
 ): ParagraphView {
-  const labels: CitationText[] = citations.map(
-    ({ id, ownText, defaultText }) => ({
-      id,
-      text: ownText ?? defaultText,
-    }),
-  );
   return {
     id: node.id,
     section,
     text: node.content,
     version: node.version,
-    citations: labels,
+    citations: citations
+      .filter(({ id }) => node.content.includes(citationMarker(id)))
+      .map(toCitation),
   };
 }
 
@@ -467,12 +504,7 @@ async function readParagraphEditor(
     const rows = await getDb()
       .select({
         node: outlineNodes,
-        citation: {
-          id: essayCitations.id,
-          nodeId: essayCitations.nodeId,
-          defaultText: essayCitations.defaultText,
-          ownText: essayCitations.ownText,
-        },
+        citation: essayCitations,
       })
       .from(lists)
       .leftJoin(
@@ -509,6 +541,7 @@ async function readParagraphEditor(
         ),
       ];
     });
+    const collections = await citationCollections(user, address.questId);
     if ("id" in target) {
       const node = byId.get(target.id);
       const index = paragraphs.findIndex(({ id }) => id === target.id);
@@ -518,6 +551,7 @@ async function readParagraphEditor(
       }
       return {
         paragraphs,
+        collections,
         index,
         current,
         section: current.section,
@@ -530,6 +564,7 @@ async function readParagraphEditor(
     }
     return {
       paragraphs,
+      collections,
       current: undefined,
       canJoin: false,
       index: visible
@@ -561,12 +596,7 @@ async function paragraphCitations(
     return [];
   }
   return await tx
-    .select({
-      id: essayCitations.id,
-      nodeId: essayCitations.nodeId,
-      defaultText: essayCitations.defaultText,
-      ownText: essayCitations.ownText,
-    })
+    .select()
     .from(essayCitations)
     .where(inArray(essayCitations.nodeId, ids));
 }
@@ -682,18 +712,20 @@ async function arrangeCitations(
   { tx, address: { essayId } }: OutlineWrite,
   paragraphs: readonly StoredParagraph[],
   sources: ReadonlySet<string>,
+  {
+    ids,
+    changes,
+    references,
+  }: {
+    readonly ids: readonly string[];
+    readonly changes: ReadonlyMap<string, CitationChange>;
+    readonly references: Awaited<ReturnType<typeof lockCitationSources>>;
+  },
 ): Promise<{
   readonly paragraphs: StoredParagraph[];
   readonly citations: StoredCitation[];
 }> {
-  const ids = new Set(
-    paragraphs.flatMap(({ content }) =>
-      Array.from(content.matchAll(CITATION_MARKER), ([marker]) =>
-        marker.slice(1, -1).toLowerCase(),
-      ),
-    ),
-  );
-  if (ids.size === 0) {
+  if (ids.length === 0) {
     return { paragraphs: [...paragraphs], citations: [] };
   }
   const snapshots = await tx
@@ -701,16 +733,13 @@ async function arrangeCitations(
     .from(essayCitations)
     .innerJoin(outlineNodes, eq(outlineNodes.id, essayCitations.nodeId))
     .where(
-      and(
-        eq(outlineNodes.essayId, essayId),
-        inArray(essayCitations.id, [...ids]),
-      ),
+      and(eq(outlineNodes.essayId, essayId), inArray(essayCitations.id, ids)),
     );
   const byId = new Map(
     snapshots.map(({ citation }) => [citation.id, citation]),
   );
   const used = new Set<string>();
-  const moved = new Map<string, NodeId>();
+  const revised: StoredCitation[] = [];
   const copies: (typeof essayCitations.$inferSelect)[] = [];
   const citations: StoredCitation[] = [];
 
@@ -718,25 +747,51 @@ async function arrangeCitations(
     const content = node.content.replace(
       CITATION_MARKER,
       (marker: string): string => {
-        const citation = byId.get(marker.slice(1, -1).toLowerCase());
+        const key = marker.slice(1, -1).toLowerCase();
+        const change = changes.get(key);
+        const reference = references.get(change?.referenceId ?? "");
+        if (reference !== undefined && reference.defaultCitationText !== null) {
+          const id = crypto.randomUUID();
+          const copy = {
+            id,
+            nodeId: node.id,
+            referenceId: reference.id,
+            referenceHref: reference.href,
+            worksCited: reference.entry,
+            defaultText: reference.defaultCitationText,
+            ownText: change?.ownText ?? null,
+          };
+          copies.push(copy);
+          citations.push(copy);
+          return citationMarker(id);
+        }
+        const citation = byId.get(key);
         if (citation === undefined) {
           return marker;
         }
+        let { ownText } = citation;
+        if (change !== undefined) {
+          ({ ownText } = change);
+        }
         if (sources.has(citation.nodeId) && !used.has(citation.id)) {
           used.add(citation.id);
-          if (citation.nodeId !== node.id) {
-            moved.set(citation.id, node.id);
+          const next = { ...citation, nodeId: node.id, ownText };
+          if (
+            citation.nodeId !== next.nodeId ||
+            citation.ownText !== next.ownText
+          ) {
+            revised.push(next);
           }
-          citations.push({ ...citation, nodeId: node.id });
+          citations.push(next);
           return marker;
         }
         // A stale draft can still carry a citation split into another paragraph
         // by the winning save. Keep that paragraph's citation in place.
         const id = crypto.randomUUID();
-        const copy = { ...citation, id, nodeId: node.id };
+        const copy = { ...citation, id, nodeId: node.id, ownText };
         copies.push(copy);
         citations.push(copy);
-        return `\uFFFC${id}\uFFFC`;
+        return citationMarker(id);
       },
     );
     if (content === node.content) {
@@ -746,10 +801,10 @@ async function arrangeCitations(
   });
 
   await Promise.all([
-    ...Array.from(moved, ([id, nodeId]) =>
+    ...revised.map(({ id, nodeId, ownText }) =>
       tx
         .update(essayCitations)
-        .set({ nodeId })
+        .set({ nodeId, ownText })
         .where(eq(essayCitations.id, id)),
     ),
     ...updated
@@ -848,6 +903,34 @@ async function saveWithin(
     removed = existing;
   }
 
+  const markerIds = new Set(
+    [text ?? "", ...rest].flatMap((part) =>
+      Array.from(part.matchAll(CITATION_MARKER), ([marker]) =>
+        marker.slice(1, -1).toLowerCase(),
+      ),
+    ),
+  );
+  const citationIds = [...markerIds];
+  const citationChanges = new Map(
+    (change.citations ?? [])
+      .filter(({ id }) => markerIds.has(id))
+      .map((citation) => [citation.id, citation]),
+  );
+  const referenceIds = [...citationChanges.values()].flatMap(
+    ({ referenceId }) => referenceId ?? [],
+  );
+  const references = await lockCitationSources(tx, address, {
+    citationIds,
+    referenceIds,
+  });
+  if (
+    referenceIds.some(
+      (id) => (references.get(id)?.defaultCitationText ?? null) === null,
+    )
+  ) {
+    return { kind: "reference-unavailable" };
+  }
+
   const changes: WordChange[] = [];
   if (removed !== undefined && removed.removal === null) {
     await tx
@@ -917,6 +1000,7 @@ async function saveWithin(
     write,
     [primary, ...inserted.filter(({ id }) => id !== primary.id)],
     sources,
+    { ids: citationIds, changes: citationChanges, references },
   );
   const current = saved.paragraphs.at(0) ?? primary;
   let wordsBefore = 0;

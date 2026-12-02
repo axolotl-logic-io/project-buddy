@@ -138,7 +138,7 @@ test("splitting and joining move citation rows with their markers and keep the n
     .values({
       id: citation,
       nodeId: id,
-      worksCited: { title: "Floods" },
+      worksCited: [{ text: "Floods", italic: true }],
       defaultText: "Lee",
     });
 
@@ -155,7 +155,9 @@ test("splitting and joining move citation rows with their markers and keep the n
   expect(lastEdited.lastEdited).toBe(id);
   expect(outlineSummary(lastEdited.nodes).words).toBe(SPLIT_WORDS);
   const view = await readParagraphEditor(owner.id, address, { id: split.next });
-  expect(view?.current?.citations).toEqual([{ id: citation, text: "Lee" }]);
+  expect(view?.current?.citations).toMatchObject([
+    { id: citation, text: "Lee" },
+  ]);
   expect(view?.current?.text).toBe(`Roads were flooded. ${marker}`);
   if (view?.current === undefined) {
     throw new Error("Split paragraph could not be opened");
@@ -185,7 +187,7 @@ test("splitting and joining move citation rows with their markers and keep the n
   expect(
     (await readParagraphEditor(owner.id, address, { id: view.current.id }))
       ?.current?.citations,
-  ).toEqual([{ id: citation, text: "Lee" }]);
+  ).toMatchObject([{ id: citation, text: "Lee" }]);
   const joined = await saveParagraph(owner.id, address, {
     id: view.current.id,
     version: view.current.version,

@@ -114,6 +114,7 @@ const zoteroReferences = pgTable(
     position: integer("position").notNull(),
     entry: jsonb("entry").notNull(),
     searchText: text("search_text").notNull(),
+    defaultCitationText: text("default_citation_text"),
     href: text("href"),
     checked: boolean("checked"),
     pending: boolean("pending"),

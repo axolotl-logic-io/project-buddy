@@ -400,6 +400,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
           index: 0,
           section: current.section,
           canJoin: false,
+          collections: [],
         });
       },
       PARAGRAPH,

@@ -10,7 +10,7 @@ import { hmacSha1 } from "@/auth/hmac.ts";
 import { type Clock, systemNow } from "@/clock.ts";
 import { readZoteroClientIfSet, readZoteroOrigins } from "@/env.ts";
 import { logZoteroFailure } from "@/errors/error-log.ts";
-import { entryFromBib } from "./works-cited.ts";
+import { entryFromBib, plainText } from "./works-cited.ts";
 import type { WorksCitedEntry } from "./zotero.ts";
 
 // How long one Zotero request may take before it counts as Zotero not
@@ -95,6 +95,7 @@ interface ZoteroItem {
   readonly key: string;
   readonly version: number;
   readonly entry: WorksCitedEntry;
+  readonly defaultCitationText: string | null;
   // The item's page on zotero.org, if Zotero gave one.
   readonly href: string | undefined;
   readonly tags: readonly ZoteroTag[];
@@ -165,6 +166,7 @@ const ITEM_RESPONSE = z.object({
     })
     .optional(),
   bib: z.string().optional(),
+  citation: z.string().optional(),
   data: z.object({
     itemType: z.string(),
     tags: z
@@ -540,6 +542,14 @@ async function readCollectionName(
   return parsed(operation, COLLECTION_RESPONSE, body).data.name;
 }
 
+function citationFromZotero(html: string | undefined): string | null {
+  let text = plainText(entryFromBib(html ?? ""));
+  if (text.startsWith("(") && text.endsWith(")")) {
+    text = text.slice(1, -1).trim();
+  }
+  return text || null;
+}
+
 function toItem(operation: string, object: unknown): ZoteroItem | undefined {
   const item = parsed(operation, ITEM_RESPONSE, object);
   if (NOT_WORKS.has(item.data.itemType)) {
@@ -549,6 +559,7 @@ function toItem(operation: string, object: unknown): ZoteroItem | undefined {
     key: item.key,
     version: item.version,
     entry: entryFromBib(item.bib ?? ""),
+    defaultCitationText: citationFromZotero(item.citation),
     href: HTTP_LINK.safeParse(item.links?.alternate?.href).data,
     tags: item.data.tags,
     collections: item.data.collections,
@@ -557,7 +568,7 @@ function toItem(operation: string, object: unknown): ZoteroItem | undefined {
 
 const ITEM_QUERY: Readonly<Record<string, string>> = {
   format: "json",
-  include: "bib,data",
+  include: "bib,citation,data",
   style: STYLE,
 };
 

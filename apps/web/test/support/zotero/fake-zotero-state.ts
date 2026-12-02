@@ -19,6 +19,7 @@ interface FakeItem {
   version: number;
   itemType: string;
   bib: string;
+  citation: string;
   // A field a tag write must leave alone.
   title: string;
   tags: FakeTag[];
@@ -129,6 +130,7 @@ function noteItem(key: string, parentItem: string, note: string): FakeItem {
     version: 1,
     itemType: "note",
     bib: "",
+    citation: "",
     title: "",
     tags: [],
     collections: [],
@@ -199,6 +201,7 @@ const CONTROLS: Readonly<
         userId: z.string(),
         collections: z.array(z.string()),
         bib: z.string(),
+        citation: z.string().optional(),
         title: z.string().default("A work"),
         itemType: z.string().default("book"),
         tags: z.array(TAG).default([]),
@@ -210,6 +213,7 @@ const CONTROLS: Readonly<
       version: 1,
       itemType: seed.itemType,
       bib: seed.bib,
+      citation: seed.citation ?? "(Untitled)",
       title: seed.title,
       tags: seed.tags,
       collections: seed.collections,
@@ -268,12 +272,14 @@ const CONTROLS: Readonly<
         userId: z.string(),
         itemKey: z.string(),
         bib: z.string().optional(),
+        citation: z.string().optional(),
         tags: z.array(TAG).optional(),
         collections: z.array(z.string()).optional(),
       })
       .parse(body);
     const item = itemOf(userOf(state, edit.userId), edit.itemKey);
     item.bib = edit.bib ?? item.bib;
+    item.citation = edit.citation ?? item.citation;
     item.tags = edit.tags ?? item.tags;
     item.collections = edit.collections ?? item.collections;
     item.version += 1;

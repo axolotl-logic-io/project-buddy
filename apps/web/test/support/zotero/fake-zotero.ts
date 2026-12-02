@@ -174,7 +174,16 @@ function sendForm(
     );
 }
 
-function itemJson(origin: string, user: FakeUser, item: FakeItem): unknown {
+function itemJson(
+  origin: string,
+  user: FakeUser,
+  item: FakeItem,
+  include: readonly string[],
+): unknown {
+  let citation: string | undefined;
+  if (include.includes("citation")) {
+    citation = `<span class="csl-citation">${item.citation}</span>`;
+  }
   return {
     key: item.key,
     version: item.version,
@@ -186,6 +195,7 @@ function itemJson(origin: string, user: FakeUser, item: FakeItem): unknown {
       },
     },
     bib: `<div class="csl-bib-body"><div class="csl-entry">${item.bib}</div></div>`,
+    citation,
     data: dataOf(item),
   };
 }
@@ -561,7 +571,7 @@ async function library(
   access: { readonly user: FakeUser; readonly key: FakeKey },
   parts: readonly string[],
 ): Promise<void> {
-  const { state, origin, request, response } = exchange;
+  const { state, origin, request, response, url } = exchange;
   const { user } = access;
   const [kind = "", objectKey = "", sub = "", top = ""] = parts;
   if (kind === "collections" && parts.length === 1) {
@@ -588,11 +598,14 @@ async function library(
     sendJson(response, collectionJson(user, collection));
     return;
   }
+  const include = url.searchParams.get("include")?.split(",") ?? [];
   if (kind === "collections" && sub === "items" && top === "top") {
     await heldItems(state, user);
     sendPage(
       exchange,
-      topItems(user, objectKey).map((each) => itemJson(origin, user, each)),
+      topItems(user, objectKey).map((each) =>
+        itemJson(origin, user, each, include),
+      ),
     );
     return;
   }
@@ -600,7 +613,7 @@ async function library(
     sendPage(
       exchange,
       collectionItems(exchange, user, objectKey).map((each) =>
-        itemJson(origin, user, each),
+        itemJson(origin, user, each, include),
       ),
     );
     return;
@@ -618,7 +631,7 @@ async function library(
     await patchItem(exchange, access, item);
     return;
   }
-  sendJson(response, itemJson(origin, user, item));
+  sendJson(response, itemJson(origin, user, item, include));
 }
 
 const USER_PATH = /^\/users\/(?<userId>\d+)(?<rest>\/.*)$/u;

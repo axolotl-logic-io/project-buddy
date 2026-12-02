@@ -8,6 +8,12 @@ import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
+import {
+  type Citation,
+  type CitationChange,
+  type CitationReference,
+  citationMarker,
+} from "@/essays/citation.ts";
 import { saveParagraphAction } from "@/essays/essay-actions.ts";
 import type { EssayAddress } from "@/essays/essay-store.ts";
 import type { NodeId } from "@/essays/outline.ts";
@@ -22,18 +28,33 @@ import {
   paragraphText,
 } from "@/essays/paragraph.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
+import {
+  CitationDetails,
+  CitationPicker,
+  CitationSheet,
+} from "./citation-sheet.tsx";
 import { ContextParagraph, ContextSheet } from "./paragraph-context.tsx";
 import {
   type ContextMode,
   readContext,
   rememberContext,
 } from "./paragraph-context-state.ts";
+import { focusParagraph, paragraphCaret } from "./paragraph-dom.ts";
 import { ParagraphField } from "./paragraph-field.tsx";
 import {
   type LeaveTarget,
   useDraftNavigation,
   useParagraphViewport,
 } from "./paragraph-navigation.ts";
+
+type CitationSheetMode =
+  | { readonly kind: "picker"; readonly marker?: string }
+  | { readonly kind: "details"; readonly marker: string };
+
+interface CitationDraft {
+  readonly citation: Citation;
+  readonly change: CitationChange;
+}
 
 type Destination = LeaveTarget | { readonly kind: "previous" | "next" };
 
@@ -95,6 +116,12 @@ function ParagraphEditor({
   const back = essayPath(address);
   const [saved, setSaved] = useState(view.current);
   const [draft, setDraft] = useState(view.current?.text ?? "");
+  const [citationDrafts, setCitationDrafts] = useState<
+    ReadonlyMap<string, CitationDraft>
+  >(new Map());
+  const [citationSheet, setCitationSheet] = useState<
+    CitationSheetMode | undefined
+  >(undefined);
   const [context, setContext] = useState<ContextMode | undefined>(undefined);
   const [sheet, setSheet] = useState(false);
   const [conflict, setConflict] = useState<ParagraphConflict | undefined>(
@@ -104,12 +131,28 @@ function ParagraphEditor({
   const [problem, setProblem] = useState("");
   const [status, setStatus] = useState("");
   const [busy, startSave] = useTransition();
-  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const caretRef = useRef<number | null>(null);
+  const citationReturnRef = useRef<HTMLElement | null>(null);
+  const focusAtRef = useRef<number | null>(null);
   const clickedRef = useRef<HTMLElement | null>(null);
   const bypassRef = useRef(false);
   const intentRef = useRef<SaveIntent>({});
   const hydrated = useHydrated();
-  const dirty = draft !== (saved?.text ?? "");
+  const citationChanges = [...citationDrafts]
+    .filter(([marker]) => draft.includes(marker))
+    .map(([, { change }]) => change);
+  const citations = new Map<string, Citation>([
+    ...(saved?.citations ?? []).map((citation): [string, Citation] => [
+      citationMarker(citation.id),
+      citation,
+    ]),
+    ...Array.from(
+      citationDrafts,
+      ([marker, { citation }]): [string, Citation] => [marker, citation],
+    ),
+  ]);
+  const dirty = draft !== (saved?.text ?? "") || citationChanges.length > 0;
   useParagraphViewport();
 
   const askToLeave = useCallback((destination: LeaveTarget): void => {
@@ -167,7 +210,11 @@ function ParagraphEditor({
       startSave(async () => {
         let result: Awaited<ReturnType<typeof saveParagraphAction>>;
         try {
-          const prose = { text: draft, join: request.join };
+          const prose = {
+            text: draft,
+            join: request.join,
+            citations: citationChanges,
+          };
           let change: ParagraphWrite;
           if ("id" in target) {
             if (version === undefined) {
@@ -191,6 +238,8 @@ function ParagraphEditor({
           let message: string = COPY.unavailable;
           if (result.kind === "invalid") {
             message = COPY.paragraphLength;
+          } else if (result.kind === "reference-unavailable") {
+            message = COPY.referenceUnavailable;
           }
           setProblem(message);
           return;
@@ -198,6 +247,7 @@ function ParagraphEditor({
 
         setConflict(undefined);
         setSaved(result.current);
+        setCitationDrafts(new Map());
         setDraft(result.current?.text ?? "");
         setStatus(COPY.paragraphSaved);
         const { destination } = request;
@@ -228,7 +278,18 @@ function ParagraphEditor({
         }
       });
     },
-    [address, back, busy, draft, go, open, router, saved, target],
+    [
+      address,
+      back,
+      busy,
+      citationChanges,
+      draft,
+      go,
+      open,
+      router,
+      saved,
+      target,
+    ],
   );
 
   const move = useCallback(
@@ -273,6 +334,7 @@ function ParagraphEditor({
       return;
     }
     setSaved(conflict.latest);
+    setCitationDrafts(new Map());
     setDraft(conflict.latest.text);
     setConflict(undefined);
     setProblem("");
@@ -284,6 +346,126 @@ function ParagraphEditor({
     bypassRef.current = false;
     setDraft(text);
   }, []);
+  const rememberCaret = useCallback((offset: number): void => {
+    caretRef.current = offset;
+  }, []);
+  const openPicker = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>): void => {
+      const field = fieldRef.current;
+      if (field !== null && document.activeElement === field) {
+        caretRef.current = paragraphCaret(field);
+      }
+      citationReturnRef.current = event.currentTarget;
+      setCitationSheet({ kind: "picker" });
+    },
+    [],
+  );
+  const openCitation = useCallback(
+    (marker: string, chip: HTMLButtonElement): void => {
+      citationReturnRef.current = chip;
+      setCitationSheet({ kind: "details", marker });
+    },
+    [],
+  );
+  const closeCitation = useCallback((shown: boolean): void => {
+    if (!shown) {
+      setCitationSheet(undefined);
+    }
+  }, []);
+  const restoreCitationFocus = useCallback((event: Event): void => {
+    event.preventDefault();
+    const field = fieldRef.current;
+    const offset = focusAtRef.current;
+    focusAtRef.current = null;
+    if (field !== null && offset !== null) {
+      focusParagraph(field, offset);
+    } else {
+      citationReturnRef.current?.focus();
+    }
+  }, []);
+  const selectReference = useCallback(
+    (reference: CitationReference): void => {
+      if (reference.defaultText === null || citationSheet?.kind !== "picker") {
+        return;
+      }
+      const id = crypto.randomUUID();
+      const marker = citationMarker(id);
+      const old = citationSheet.marker;
+      let start = Math.min(caretRef.current ?? draft.length, draft.length);
+      let end = start;
+      if (old !== undefined) {
+        start = draft.indexOf(old);
+        if (start < 0) {
+          return;
+        }
+        end = start + old.length;
+      }
+      const citation: Citation = {
+        id,
+        referenceId: reference.id,
+        entry: reference.entry,
+        href: reference.href,
+        defaultText: reference.defaultText,
+        text: reference.defaultText,
+        ownText: null,
+      };
+      setCitationDrafts((pendingCitations) =>
+        new Map(pendingCitations).set(marker, {
+          citation,
+          change: { id, referenceId: reference.id, ownText: null },
+        }),
+      );
+      focusAtRef.current = start + marker.length;
+      edit(draft.slice(0, start) + marker + draft.slice(end));
+      setCitationSheet(undefined);
+    },
+    [citationSheet, draft, edit],
+  );
+  const activeMarker = citationSheet?.marker;
+  const activeCitation = citations.get(activeMarker ?? "");
+  const editCitation = useCallback(
+    (ownText: string | null): void => {
+      if (activeMarker === undefined) {
+        return;
+      }
+      const original = saved?.citations.find(
+        ({ id }) => citationMarker(id) === activeMarker,
+      );
+      setCitationDrafts((pendingCitations) => {
+        const pending = pendingCitations.get(activeMarker);
+        const currentCitation = pending?.citation ?? original;
+        const updated = new Map(pendingCitations);
+        if (original?.ownText === ownText) {
+          updated.delete(activeMarker);
+        } else if (currentCitation !== undefined) {
+          const citation = {
+            ...currentCitation,
+            ownText,
+            text: ownText ?? currentCitation.defaultText,
+          };
+          updated.set(activeMarker, {
+            citation,
+            change: { ...pending?.change, id: citation.id, ownText },
+          });
+        }
+        return updated;
+      });
+      setCitationSheet(undefined);
+    },
+    [activeMarker, saved],
+  );
+  const removeCitation = useCallback((): void => {
+    if (activeMarker !== undefined) {
+      focusAtRef.current = draft.indexOf(activeMarker);
+      edit(draft.replace(activeMarker, ""));
+      setCitationSheet(undefined);
+    }
+  }, [activeMarker, draft, edit]);
+  const replaceCitation = useCallback((): void => {
+    if (activeMarker !== undefined) {
+      setCitationSheet({ kind: "picker", marker: activeMarker });
+    }
+  }, [activeMarker]);
   const saveHere = useCallback((): void => save(), [save]);
   const join = useCallback((): void => save({ join: true }), [save]);
   const overwrite = useCallback((): void => {
@@ -376,10 +558,13 @@ function ParagraphEditor({
       <div className="paragraph-drafts" data-conflict={conflict !== undefined}>
         <ParagraphField
           fieldRef={fieldRef}
-          saved={saved}
+          onCaret={rememberCaret}
+          citations={[...citations.values()]}
+          selectedMarker={activeMarker}
           draft={draft}
-          busy={busy}
+          busy={busy || !hydrated}
           onText={edit}
+          onCitation={openCitation}
         />
         {conflict !== undefined && (
           <ConflictPanel
@@ -423,7 +608,7 @@ function ParagraphEditor({
           mode={mode}
           select={selectContext}
         />
-        <Button disabled={true}>
+        <Button disabled={busy} onClick={openPicker}>
           <Icon name="sparkle" />
           {COPY.cite}
         </Button>
@@ -445,6 +630,28 @@ function ParagraphEditor({
         >
           {COPY.join}
         </Button>
+      )}
+      {citationSheet !== undefined && (
+        <CitationSheet
+          picker={citationSheet.kind === "picker"}
+          close={closeCitation}
+          restoreFocus={restoreCitationFocus}
+        >
+          {citationSheet.kind === "picker" && (
+            <CitationPicker
+              collections={view.collections}
+              choose={selectReference}
+            />
+          )}
+          {citationSheet.kind === "details" && activeCitation !== undefined && (
+            <CitationDetails
+              citation={activeCitation}
+              done={editCitation}
+              remove={removeCitation}
+              replace={replaceCitation}
+            />
+          )}
+        </CitationSheet>
       )}
       {leaving !== undefined && (
         <FormDialog

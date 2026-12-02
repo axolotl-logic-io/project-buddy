@@ -5,12 +5,14 @@
 import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import { GET as zoteroCallback } from "@/app/api/zotero/callback/route.ts";
+import { citationMarker } from "@/essays/citation.ts";
+import { readParagraphEditor, saveParagraph } from "@/essays/essay-store.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { newPerformanceId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
-import { readLists } from "@/lists/list-store.ts";
+import { readLists, saveList } from "@/lists/list-store.ts";
 import { listQuickAddQuests } from "@/lists/quick-add-actions.ts";
 import { startPerformance } from "@/performances/performance-store.ts";
 import { plainText } from "@/zotero/works-cited.ts";
@@ -97,6 +99,37 @@ function referenceBy(
   return reference;
 }
 
+async function citedParagraph(
+  { owner, questId }: ZoteroQuest,
+  references: readonly {
+    readonly id: ZoteroReferenceId;
+    readonly ownText: string | null;
+  }[],
+): Promise<() => ReturnType<typeof readParagraphEditor>> {
+  const essay = await saveList(owner.id, questId, {
+    type: "essay",
+    name: "Floods and memory",
+  });
+  if (essay === undefined || essay === "invalid-text") {
+    throw new Error("Essay was not created");
+  }
+  const address = { questId, essayId: essay.id };
+  const citations = references.map(({ id, ownText }) => ({
+    id: crypto.randomUUID(),
+    referenceId: id,
+    ownText,
+  }));
+  const result = await saveParagraph(owner.id, address, {
+    text: `Water rose. ${citations.map(({ id }) => citationMarker(id)).join(" ")}`,
+    citations,
+  });
+  if (result.kind !== "saved" || result.current === undefined) {
+    throw new Error("Paragraph was not saved");
+  }
+  const { id: paragraphId } = result.current;
+  return () => readParagraphEditor(owner.id, address, { id: paragraphId });
+}
+
 function mark(
   user: User,
   quest: ZoteroQuest,
@@ -129,7 +162,7 @@ async function tagsOf(quest: ZoteroQuest, itemKey: string): Promise<string[]> {
 
 const THREE_BOOKS = [
   { bib: bookBib("Zola, Émile", "Germinal") },
-  { bib: bookBib("Austen, Jane", "Emma") },
+  { bib: bookBib("Austen, Jane", "Emma"), citation: "(Austen)" },
   { bib: bookBib("Morrison, Toni", "Beloved") },
 ];
 
@@ -460,6 +493,21 @@ describe("use_case_sync_zotero_collection_list", () => {
     const before = await zoteroListOf(owner, quest);
     expect(before.syncedAt).toEqual(importedAt);
     const emma = referenceBy(before, "Austen");
+    const beloved = referenceBy(before, "Morrison");
+    const readEssay = await citedParagraph(quest, [
+      { id: emma.id, ownText: null },
+      { id: emma.id, ownText: "Austen 112" },
+      { id: beloved.id, ownText: "Morrison 12" },
+    ]);
+    expect((await readEssay())?.current?.citations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ text: "Austen", referenceId: emma.id }),
+        expect.objectContaining({
+          text: "Morrison 12",
+          referenceId: beloved.id,
+        }),
+      ]),
+    );
 
     await addZoteroItem(origin, zoteroUserId, {
       collections: [quest.collectionKey],
@@ -472,6 +520,7 @@ describe("use_case_sync_zotero_collection_list", () => {
     });
     await editZoteroItem(origin, zoteroUserId, austen ?? "", {
       bib: bookBib("Austen, Jane", "Emma: A Novel"),
+      citation: "(<i>Emma</i> &amp; Austen (ed.))",
     });
     await editZoteroItem(origin, zoteroUserId, morrison ?? "", {
       collections: [],
@@ -482,7 +531,37 @@ describe("use_case_sync_zotero_collection_list", () => {
       quest.collectionKey,
       "Reading list",
     );
-    expect(await sync(quest, () => syncedAt)).toBe("synced");
+    expect(
+      await writeExpiresRead(readEssay, async () => {
+        expect(await sync(quest, () => syncedAt)).toBe("synced");
+      }),
+    ).toBe(true);
+    const essay = await readEssay();
+    const refreshed = "Emma & Austen (ed.)";
+    expect(
+      essay?.collections.flatMap(({ references }) => references),
+    ).toContainEqual(
+      expect.objectContaining({ id: emma.id, defaultText: refreshed }),
+    );
+    expect(essay?.current?.citations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: refreshed,
+          defaultText: refreshed,
+          referenceId: emma.id,
+        }),
+        expect.objectContaining({
+          text: "Austen 112",
+          defaultText: refreshed,
+          referenceId: emma.id,
+        }),
+        expect.objectContaining({
+          text: "Morrison 12",
+          entry: beloved.entry,
+          referenceId: null,
+        }),
+      ]),
+    );
 
     const after = await zoteroListOf(owner, quest);
     expect(entriesOf(after)).toEqual([
@@ -956,6 +1035,9 @@ describe("use_case_recover_zotero_collection_list", () => {
     });
     const origin = fakeZoteroOrigin();
     const emma = referenceBy(await zoteroListOf(owner, quest), "Austen");
+    const readEssay = await citedParagraph(quest, [
+      { id: emma.id, ownText: "Austen 7" },
+    ]);
     await mark(owner, quest, emma.id, true);
     await addMember(owner, quest.questId, member);
 
@@ -993,9 +1075,18 @@ describe("use_case_recover_zotero_collection_list", () => {
     ]);
 
     // Removing the list drops its pending change and leaves Zotero alone.
-    expect(await removeZoteroList(owner.id, quest.questId, quest.listId)).toBe(
-      true,
-    );
+    expect(
+      await writeExpiresRead(readEssay, async () => {
+        expect(
+          await removeZoteroList(owner.id, quest.questId, quest.listId),
+        ).toBe(true);
+      }),
+    ).toBe(true);
+    const essay = await readEssay();
+    expect(essay?.collections).toEqual([]);
+    expect(essay?.current?.citations).toMatchObject([
+      { referenceId: null, text: "Austen 7", entry: emma.entry },
+    ]);
     expect(
       (await readLists(owner.id, quest.questId)).map(({ id }) => id),
     ).not.toContain(quest.listId);
