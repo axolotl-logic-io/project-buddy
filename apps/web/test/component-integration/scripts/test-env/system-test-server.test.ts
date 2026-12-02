@@ -6,7 +6,7 @@ import { startSystemTestServer } from "../../../../scripts/test-env/system-test-
 import { testRequestHeaders } from "../../../../scripts/test-env/test-http.mts";
 import { HTTP_STATUS } from "../../../../src/http-status.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
 
 const PUBLIC_FILE = "/icons/favicon.svg";
 const MANIFEST = "/manifest.webmanifest";
@@ -48,7 +48,7 @@ function requestStatus(
         ca,
         headers: { "sec-fetch-mode": options.mode ?? "cors", ...headers },
         method: options.method,
-        signal: AbortSignal.timeout(REPOSITORY_TEST_TIMEOUT_MS),
+        signal: AbortSignal.timeout(REPOSITORY_TEST_BUDGET.timeout),
       },
       (response) => {
         response.resume();

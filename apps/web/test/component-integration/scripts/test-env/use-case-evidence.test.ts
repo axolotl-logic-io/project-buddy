@@ -9,7 +9,7 @@ import {
 import { checkUseCaseEvidence } from "../../../../scripts/test-env/use-case-evidence.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
 import {
   parseWorkflow,
   stepOf,
@@ -30,7 +30,7 @@ const WORKFLOW = parseWorkflow(
   WORKFLOWS["../../../../../../.github/workflows/ci.yml"] ?? "",
 );
 
-const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
+const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 let root: string;
 

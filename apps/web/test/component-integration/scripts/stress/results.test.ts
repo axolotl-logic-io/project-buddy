@@ -329,9 +329,9 @@ const FIRST_CLEANUP = /^rm .*first$/u;
 const SECOND_START = /^run .*?-second /u;
 
 describe("stress launcher", () => {
-  const TestTimeoutMs = 15_000;
+  const TestBudget = { name: "stress launcher", timeout: 15_000 };
   const Executable = 0o755;
-  const subprocess = subprocesses(TestTimeoutMs);
+  const subprocess = subprocesses(TestBudget);
   const Launch = [
     "-c",
     `export STRESS_FIXTURE="$1" PB_STRESS_LOCK_DIR="$1" PATH="$1:$PATH" STRESS_CASE="$2"
@@ -424,7 +424,7 @@ esac
   ])(
     "refuses WebKit over the runner's memory limit and reports a maximum of $maximum",
     {
-      timeout: TestTimeoutMs,
+      timeout: TestBudget.timeout,
     },
     async ({ flags, maximum }): Promise<void> => {
       const result = await subprocess.run(
@@ -444,7 +444,7 @@ esac
   ])(
     "reports incomplete results and fails the session for $outcome",
     {
-      timeout: TestTimeoutMs,
+      timeout: TestBudget.timeout,
     },
     async ({ outcome, exit }): Promise<void> => {
       const result = await subprocess.run("sh", args(outcome, outcome), {
@@ -479,7 +479,7 @@ esac
     { signal: "SIGKILL", removesRunner: false },
   ] satisfies { signal: NodeJS.Signals; removesRunner: boolean }[])(
     "waits for the active session and acquires its lock after $signal",
-    { timeout: TestTimeoutMs },
+    { timeout: TestBudget.timeout },
     async ({ signal, removesRunner }): Promise<void> => {
       const first = subprocess.start("sh", args("first", "hold"));
       try {

@@ -9,9 +9,9 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { subprocesses } from "../../../web/test/support/subprocess-test-kit.mts";
-import { TEST_TIMEOUT_MS } from "../../test-timeout.ts";
+import { TEST_BUDGET } from "../../test-timeout.ts";
 
-const subprocess = subprocesses(TEST_TIMEOUT_MS);
+const subprocess = subprocesses(TEST_BUDGET);
 
 interface RunOptions {
   fileName?: string;

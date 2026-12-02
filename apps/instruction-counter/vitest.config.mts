@@ -1,4 +1,4 @@
 import { defineConfig } from "vitest/config";
-import { TEST_TIMEOUT_MS } from "./test-timeout.ts";
+import { TEST_BUDGET } from "./test-timeout.ts";
 
-export default defineConfig({ test: { testTimeout: TEST_TIMEOUT_MS } });
+export default defineConfig({ test: { testTimeout: TEST_BUDGET.timeout } });

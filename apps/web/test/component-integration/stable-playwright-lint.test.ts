@@ -7,12 +7,7 @@ import {
   scratchDirectory,
 } from "../support/scratch-directory.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
 
-const FIXTURE_AND_ASSERTION_BUDGET_MS = 2000;
-const subprocess = subprocesses(
-  REPOSITORY_TEST_TIMEOUT_MS - FIXTURE_AND_ASSERTION_BUDGET_MS,
-);
 const ROOT = resolve(import.meta.dirname, "../../../..");
 const CONFIG_FILES: readonly string[] = [
   ".gitignore",
@@ -100,6 +95,7 @@ const LOCATOR_EXAMPLES: readonly (readonly [string, string?])[] = [
 
 test("stable verbs lint redirects raw reads and guards the part kits", async ({
   signal,
+  task,
 }) => {
   const fixture = scratchDirectory("playwright-lint");
   try {
@@ -199,7 +195,7 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
         examples.map(([source]) => source).join("\n"),
       );
     }
-    const result = await subprocess.run(
+    const result = await subprocesses(task).run(
       join(ROOT, "node_modules/.bin/biome"),
       [
         "lint",
