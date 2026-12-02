@@ -181,7 +181,7 @@ test("an out-of-memory kill invalidates overlapping results even when the copy e
     },
   });
 
-  expect(await readRun(folder, info("r001-c2"), 0)).toStrictEqual({
+  await expect(readRun(folder, info("r001-c2"), 0)).resolves.toStrictEqual({
     exit: 1,
     runnerFailure: true,
     resultsComplete: false,
@@ -205,7 +205,7 @@ test("a killed step invalidates the run even when the wrapper reports exit 1", a
     },
   });
 
-  expect(await readRun(folder, info("r001-c1"), 1)).toMatchObject({
+  await expect(readRun(folder, info("r001-c1"), 1)).resolves.toMatchObject({
     exit: 1,
     runnerFailure: true,
     resultsComplete: false,

@@ -118,9 +118,9 @@ describe("pruning", () => {
 
   test("keeps a branch database when Git cannot open its repository", async () => {
     // The owner’s path still exists, but Git cannot use it as a Git directory.
-    expect(
-      await isGone({ repository, worktree: repository, branch: "kept" }),
-    ).toBe(false);
+    await expect(
+      isGone({ repository, worktree: repository, branch: "kept" }),
+    ).resolves.toBe(false);
   });
 
   test("drops the databases of a deleted branch, worktree or repository only", async () => {
@@ -129,15 +129,15 @@ describe("pruning", () => {
       worktree: repository,
     };
 
-    expect(await isGone({ ...base, branch: "kept" })).toBe(false);
-    expect(await isGone({ ...base, branch: "deleted" })).toBe(true);
-    expect(await isGone({ ...base, branch: null })).toBe(false);
-    expect(
-      await isGone({ ...base, branch: null, worktree: "/gone/tree" }),
-    ).toBe(true);
-    expect(
-      await isGone({ ...base, repository: "/gone/.git", branch: "kept" }),
-    ).toBe(true);
-    expect(await isGone(undefined)).toBe(false);
+    await expect(isGone({ ...base, branch: "kept" })).resolves.toBe(false);
+    await expect(isGone({ ...base, branch: "deleted" })).resolves.toBe(true);
+    await expect(isGone({ ...base, branch: null })).resolves.toBe(false);
+    await expect(
+      isGone({ ...base, branch: null, worktree: "/gone/tree" }),
+    ).resolves.toBe(true);
+    await expect(
+      isGone({ ...base, repository: "/gone/.git", branch: "kept" }),
+    ).resolves.toBe(true);
+    await expect(isGone(undefined)).resolves.toBe(false);
   });
 });
