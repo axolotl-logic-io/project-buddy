@@ -21,9 +21,9 @@ import {
   type SubprocessResult,
   subprocesses,
 } from "../../../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
 
-const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
+const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const SECRET_MODE = 0o600;
 const FILE_MODE_RANGE = 0o1000;
