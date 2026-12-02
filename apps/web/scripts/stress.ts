@@ -76,6 +76,7 @@ Runs LANE (${LANES.join(", ")}) in a container like CI's runners.
   --commit REV           the commit to test (HEAD)
   --repeat N             rounds to run (1)
   --concurrency N        copies of the lane each round runs at once (1)
+  --cpu-load-workers N   busy CPU workers per copy during the lane (0)
   --cpus N               the runner's CPUs (${RUNNER_CPUS})
   --cpuset LIST          which of Docker's CPUs, such as 4-7 (0 to N-1)
   --memory SIZE          the runner's memory, such as 6g (Docker's, less 1 GiB)
@@ -99,6 +100,7 @@ const OPTIONS = z
     commit: z.string().default("HEAD"),
     repeat: z.coerce.number().int().positive().default(1),
     concurrency: z.coerce.number().int().positive().default(1),
+    cpuLoadWorkers: z.coerce.number().int().nonnegative().default(0),
     cpus: z.coerce.number().int().positive().default(RUNNER_CPUS),
     cpuset: z.string().optional(),
     memory: z.string().optional(),
@@ -416,6 +418,7 @@ function runEnvironment(session: Session, seed: number | null): string[] {
   const { options } = session;
   const variables: [string, string | undefined][] = [
     ["STRESS_LANE", options.lane],
+    ["STRESS_CPU_LOAD_WORKERS", String(options.cpuLoadWorkers)],
     ["STRESS_SEED", seed?.toString()],
     ["STRESS_FILES", options.file.join(" ") || undefined],
     ["STRESS_TEST_NAME", options.testName],
@@ -568,7 +571,7 @@ function settingLines(session: Session, runs: readonly RunRecord[]): string[] {
     `- Lane: ${options.lane}`,
     `- Commit: ${session.commit}`,
     `- Runner: ${options.baseImage} with a runner's tools; CPUs ${session.cpuset}; ${session.memory} of memory`,
-    `- Load: ${options.concurrency} copies at once`,
+    `- Load: ${options.concurrency} copies at once, ${options.cpuLoadWorkers} busy CPU workers per copy`,
     `- Rounds: ${options.repeat}; runs: ${runs.length}; failed runs: ${runs.filter((run) => run.exit !== 0).length}`,
     `- Order: ${order}`,
     `- Filters: ${filters.join(", ") || "none"}`,
@@ -667,6 +670,7 @@ function parseOptions(): Options | undefined {
       commit: { type: "string" },
       repeat: { type: "string" },
       concurrency: { type: "string" },
+      "cpu-load-workers": { type: "string" },
       cpus: { type: "string" },
       cpuset: { type: "string" },
       memory: { type: "string" },
@@ -691,6 +695,7 @@ function parseOptions(): Options | undefined {
   }
   const parsed = OPTIONS.safeParse({
     ...values,
+    cpuLoadWorkers: values["cpu-load-workers"],
     testName: values["test-name"],
     migrationBase: values["migration-base"],
     runTimeout: values["run-timeout"],
