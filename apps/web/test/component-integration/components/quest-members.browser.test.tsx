@@ -172,9 +172,18 @@ describe("a quest's Members tab", () => {
     await settled();
     expect(boxOfNow(email).bottom).toBeLessThan(boxOfNow(list).top);
     const [owner, member, invited] = list.getByRole("listitem").elements();
-    expect(owner?.textContent).toContain("Morgan (you)");
-    expect(member?.textContent).toContain("Rae");
-    expect(invited?.textContent).toContain(INVITEE.displayName);
+    expect(owner).toHaveProperty(
+      "textContent",
+      expect.stringContaining("Morgan (you)"),
+    );
+    expect(member).toHaveProperty(
+      "textContent",
+      expect.stringContaining("Rae"),
+    );
+    expect(invited).toHaveProperty(
+      "textContent",
+      expect.stringContaining(INVITEE.displayName),
+    );
     await email.fill("ash@example.test");
     await userEvent.keyboard("{Enter}");
     await expect

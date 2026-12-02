@@ -83,6 +83,19 @@
       ]
     },
     {
+      "path": "./lint/browser-dom-assertions.grit",
+      "includes": [
+        "**/apps/web/**/*.browser.test.{ts,tsx}",
+        "**/apps/web/test/**/browser.{ts,tsx}",
+        "**/apps/web/test/support/{browser,timer}/**/*.{ts,tsx}",
+        "**/apps/web/test/support/*-test-kit.{ts,tsx}"
+      ]
+    },
+    {
+      "path": "./lint/react-context-aliases.grit",
+      "includes": ["**/apps/web/**/*.{ts,tsx,mts}"]
+    },
+    {
       "path": "./lint/stable-browser.grit",
       "includes": [
         "**/apps/web/test/**/*.browser.test.tsx",

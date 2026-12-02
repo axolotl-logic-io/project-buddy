@@ -331,7 +331,7 @@ describe("use_case_choose_theme", () => {
       // its radio and tooltip, such as ornament, is hidden from assistive
       // technology, so the radio's name is all it announces.
       const texture = material(THEME_COPY.modes[mode]);
-      expect(texture.textContent?.trim()).toBe("");
+      expect(texture).toHaveTextContent("");
       expect(isDecorativeSwatch(texture)).toBe(true);
       const tooltip = page.getByRole(
         ...named("tooltip", THEME_COPY.modes[mode]),
@@ -348,7 +348,7 @@ describe("use_case_choose_theme", () => {
       await expect.element(tooltip).toBeVisible();
       await page.getByText(THEME_COPY.modeLabel, { exact: true }).hover();
       await expect.element(tooltip).not.toBeInTheDocument();
-      expect(label.textContent?.trim()).toBe(THEME_COPY.modes[mode]);
+      expect(label).toHaveTextContent(THEME_COPY.modes[mode]);
     },
   );
 
