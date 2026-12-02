@@ -406,10 +406,41 @@ describe("CI resilience", () => {
     },
   );
 
-  test("audits the lockfile on trusted pushes and on a schedule outside PR checks", () => {
+  test("reviews newly introduced dependencies at all severities", () => {
+    const review = stepOf(
+      WORKFLOW,
+      "lint",
+      "name",
+      "Review dependency changes",
+    );
+    expect(textAt(review, "if")).toBe("github.event_name == 'pull_request'");
+    expect(textAt(review, "uses")).toContain(
+      "actions/dependency-review-action@",
+    );
+    expect(textAt(review, "with", "fail-on-severity")).toBe("low");
+    expect(textAt(review, "with", "fail-on-scopes")).toBe(
+      "runtime, development, unknown",
+    );
+    expect(at(review, "with", "allow-ghsas")).toBeUndefined();
+  });
+
+  test("gates pull requests on high and critical runtime advisories", () => {
+    const audit = stepOf(
+      WORKFLOW,
+      "lint",
+      "name",
+      "Audit runtime dependencies for high and critical advisories",
+    );
+    expect(textAt(audit, "if")).toBe("github.event_name == 'pull_request'");
+    expect(textAt(audit, "run")).toBe(
+      "npm audit --omit=dev --audit-level=high",
+    );
+    expect(at(audit, "continue-on-error")).toBeUndefined();
+  });
+
+  test("reports lockfile advisories on trusted pushes and on a schedule", () => {
     expect(MISE).toContain('tasks."audit:dependencies"');
     expect(MISE).not.toMatch(AUDIT_LINT_DEPENDENCY);
-    expect(ciWorkflow).not.toContain("npm audit");
     expect(at(AUDIT, "on", "pull_request")).toBeUndefined();
     expect(at(AUDIT, "on", "pull_request_target")).toBeUndefined();
     expect(at(AUDIT, "on", "push", "paths")).toEqual(["package-lock.json"]);
