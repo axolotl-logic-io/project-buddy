@@ -854,7 +854,12 @@ function activityOf(
       }
     }
   }
-  const slayings = entries.filter((entry) => entry.kind === "slaying");
+  const slayings = entries.flatMap((entry) => {
+    if (entry.kind === "slaying") {
+      return [entry];
+    }
+    return [];
+  });
   const experienceNow = experienceOf(
     { ...facts.counts, slaying: slayings.length },
     slayings.reduce((sum, entry) => sum + entry.experience, 0),
