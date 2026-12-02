@@ -50,6 +50,15 @@ interface TestRate {
   readonly failedRuns: readonly string[];
 }
 
+interface RunResult {
+  readonly exit: number;
+  readonly runnerFailure: boolean;
+  readonly resultsComplete: boolean;
+  readonly lines: ResultLine[];
+}
+
+const KILLED_EXIT = 137;
+const TIMEOUT_EXIT = 124;
 const LOG_TAIL_LINES = 60;
 const TIMED_OUT = /(?:Test|Hook) timed out in \d+ms/u;
 const RUN_FAILURE = "(run)";
@@ -137,21 +146,30 @@ function readJson(file: string): unknown {
   if (!existsSync(file)) {
     return undefined;
   }
+  return parseJson(readFileSync(file, "utf8"));
+}
+
+function parseJson(text: string): unknown {
   try {
-    return JSON.parse(readFileSync(file, "utf8"));
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
 }
 
-function readJsonLines(file: string): unknown[] {
+function readSteps(file: string): z.infer<typeof STEP>[] {
   if (!existsSync(file)) {
     return [];
   }
   return readFileSync(file, "utf8")
     .split("\n")
-    .filter((line) => line.trim() !== "")
-    .map((line) => JSON.parse(line));
+    .flatMap((line) => {
+      const parsed = STEP.safeParse(parseJson(line));
+      if (!parsed.success) {
+        return [];
+      }
+      return [parsed.data];
+    });
 }
 
 // Every file below folder, as paths from base.
@@ -337,16 +355,66 @@ function playwrightLines(report: unknown): Measured[] {
   return lines;
 }
 
-// A line for each failed step that no failed test explains, and for a run
-// stopped at its deadline or that left no exit status.
-function runLines(runDir: string, tests: readonly Measured[]): Measured[] {
-  const steps = readJsonLines(join(runDir, "steps.jsonl")).flatMap((line) => {
-    const parsed = STEP.safeParse(line);
-    if (!parsed.success) {
-      return [];
+// Incomplete reports stay on disk as evidence and do not enter the test rates.
+function runnerFailure(
+  runDir: string,
+  info: RunInfo,
+  exit: number,
+  failure: { readonly test: string; readonly error: string },
+): RunResult {
+  return {
+    exit: exit || 1,
+    runnerFailure: true,
+    resultsComplete: false,
+    lines: [
+      {
+        ...info,
+        ...failure,
+        project: "",
+        status: "failed",
+        durationMs: 0,
+        stack: logTail(runDir),
+        evidence: ["output.log"],
+      },
+    ],
+  };
+}
+
+function readRun(runDir: string, info: RunInfo, hostExit?: number): RunResult {
+  const steps = readSteps(join(runDir, "steps.jsonl"));
+  const exitFile = RUN_EXIT.safeParse(readJson(join(runDir, "exit.json")));
+  const recorded = exitFile.data;
+  let exit = hostExit ?? 0;
+  if (exit === 0) {
+    exit = recorded?.exit ?? 0;
+  }
+  const oomKills = recorded?.oom_kills ?? 0;
+  if (
+    exit === KILLED_EXIT ||
+    recorded?.exit === KILLED_EXIT ||
+    steps.some((step) => step.exit === KILLED_EXIT) ||
+    oomKills > 0
+  ) {
+    let error = "The run or one of its steps exited 137.";
+    if (oomKills > 0) {
+      error = `The runner recorded ${oomKills} out-of-memory kills during this run. The count includes all copies.`;
     }
-    return [parsed.data];
-  });
+    return runnerFailure(runDir, info, exit, {
+      test: `${RUN_FAILURE} out of memory or killed`,
+      error,
+    });
+  }
+  const timedOut = hostExit === TIMEOUT_EXIT || recorded?.timedOut === true;
+  if (!timedOut && recorded === undefined) {
+    return runnerFailure(runDir, info, exit, {
+      test: RUN_FAILURE,
+      error: "The run left no exit status.",
+    });
+  }
+  const tests = [
+    ...vitestLines(runDir, readJson(join(runDir, "vitest.json"))),
+    ...playwrightLines(readJson(join(runDir, "playwright.json"))),
+  ];
   const testFailed = tests.some((line) => line.status !== "passed");
   const lines: Measured[] = steps
     .filter(
@@ -362,52 +430,23 @@ function runLines(runDir: string, tests: readonly Measured[]): Measured[] {
       stack: logTail(runDir),
       evidence: ["output.log"],
     }));
-  const exit = RUN_EXIT.safeParse(readJson(join(runDir, "exit.json")));
-  if (!exit.success) {
-    lines.push({
-      test: RUN_FAILURE,
-      project: "",
-      status: "failed",
-      durationMs: 0,
-      error: "The run left no exit status",
-      stack: logTail(runDir),
-      evidence: ["output.log"],
-    });
-  } else if (exit.data.exit !== 0 && (exit.data.oom_kills ?? 0) > 0) {
-    lines.push({
-      test: `${RUN_FAILURE} out of memory`,
-      project: "",
-      status: "failed",
-      durationMs: exit.data.duration_ms,
-      error: `The runner recorded ${exit.data.oom_kills} out-of-memory kills during this run. The count includes all copies.`,
-      stack: logTail(runDir),
-      evidence: ["output.log"],
-    });
-  }
-  if (exit.success && exit.data.timedOut === true) {
+  if (timedOut) {
     lines.push({
       test: RUN_FAILURE,
       project: "",
       status: "timedOut",
-      durationMs: exit.data.duration_ms,
+      durationMs: recorded?.duration_ms ?? 0,
       error: "The run passed its deadline and was stopped",
       stack: logTail(runDir),
       evidence: ["output.log"],
     });
   }
-  return lines;
-}
-
-// What one lane run did to each test it ran.
-function runResults(runDir: string, info: RunInfo): ResultLine[] {
-  const tests = [
-    ...vitestLines(runDir, readJson(join(runDir, "vitest.json"))),
-    ...playwrightLines(readJson(join(runDir, "playwright.json"))),
-  ];
-  return [...tests, ...runLines(runDir, tests)].map((line) => ({
-    ...info,
-    ...line,
-  }));
+  return {
+    exit,
+    runnerFailure: false,
+    resultsComplete: !timedOut,
+    lines: [...tests, ...lines].map((line) => ({ ...info, ...line })),
+  };
 }
 
 // Each failing test's failure rate over the runs it ran in, worst first.
@@ -436,4 +475,4 @@ function failureRates(lines: readonly ResultLine[]): TestRate[] {
 }
 
 export type { Outcome, ResultLine, RunInfo, TestRate };
-export { failureRates, runResults };
+export { failureRates, KILLED_EXIT, readRun, TIMEOUT_EXIT };

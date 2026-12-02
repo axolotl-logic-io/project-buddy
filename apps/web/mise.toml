@@ -95,7 +95,7 @@ run = "perl ../../scripts/test-run.pl test:system playwright test"
 # (scripts/stress.ts). It needs Docker, and writes outside the checkout.
 [tasks.stress]
 description = "Run one CI lane repeatedly in CI-like containers under load and report each failing test's rate; --help for the options"
-run = "node scripts/stress.ts"
+run = "perl scripts/stress/lock.pl scripts/stress.ts"
 
 [tasks."browsers:install"]
 description = "Install Playwright's Chromium and WebKit"
