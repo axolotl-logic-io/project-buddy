@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import process from "node:process";
@@ -8,6 +8,10 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { HTTP_STATUS } from "@/http-status.ts";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 
 const EXPECTED_SOURCE_READS = 2;
@@ -41,9 +45,9 @@ test("an HTTP request after expiry sees the new value during an older cache fill
   timeout: 55_000,
 }, async ({ signal, task }) => {
   const subprocess = subprocesses(task.timeout);
-  const testOutput = join(web, "../..", "test-results");
-  await mkdir(testOutput, { recursive: true });
-  const project = await mkdtemp(join(testOutput, "next-cache-"));
+  const project = scratchDirectory("next-cache", {
+    inCheckout: true,
+  });
   const runPath = randomUUID();
   const route = join(project, "app", runPath);
   const selected = Promise.withResolvers<ServerResponse>();
@@ -68,11 +72,9 @@ test("an HTTP request after expiry sees the new value during an older cache fill
   });
   try {
     const patchDirectory = join(project, PATCH_DIRECTORY);
-    await Promise.all([
-      mkdir(route, { recursive: true }),
-      mkdir(join(project, "src")),
-      mkdir(patchDirectory, { recursive: true }),
-    ]);
+    ensureScratchDirectory(route);
+    ensureScratchDirectory(join(project, "src"));
+    ensureScratchDirectory(patchDirectory);
     await Promise.all([
       copyFile(
         new URL("./fixtures/cache-race-route.ts", import.meta.url),

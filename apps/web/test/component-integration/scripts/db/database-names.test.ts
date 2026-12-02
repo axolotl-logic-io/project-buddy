@@ -1,7 +1,6 @@
 // The local databases' names: one set per branch of a repository, and the
 // prune's rule for which owners are gone.
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
@@ -12,6 +11,7 @@ import {
   scratchDatabase,
 } from "../../../../scripts/db/database-names.ts";
 import { isGone } from "../../../../scripts/db/prune.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
 
@@ -92,7 +92,7 @@ describe("pruning", () => {
   }
 
   beforeAll(async () => {
-    repository = mkdtempSync(join(tmpdir(), "buddy-prune-"));
+    repository = scratchDirectory("buddy-prune");
     await git("init", "--quiet", "--initial-branch=kept");
     await git(
       "-c",

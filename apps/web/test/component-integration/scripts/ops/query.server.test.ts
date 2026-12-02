@@ -2,8 +2,7 @@
 // scripts/ops/query.ts, in its own Node process against a scratch database of
 // this test's own, named by a pulled-style env file in a temporary directory.
 
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -14,6 +13,7 @@ import {
   dropDatabase,
   resetDatabase,
 } from "../../../../scripts/db/local-databases.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 import { SERVER_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
 
@@ -66,7 +66,7 @@ beforeAll(async () => {
   } finally {
     await pool.end();
   }
-  opsDir = await mkdtemp(join(tmpdir(), "pb-ops-query-"));
+  opsDir = scratchDirectory("pb-ops-query");
   await writeFile(
     join(opsDir, "production.env"),
     `DATABASE_URL_UNPOOLED=${database.url}\n`,

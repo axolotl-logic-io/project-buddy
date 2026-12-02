@@ -1,13 +1,4 @@
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { copyFile, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -20,6 +11,10 @@ import {
   resetDatabase,
 } from "../../../../scripts/db/local-databases.ts";
 import { migrationState } from "../../../../scripts/db/migrations.ts";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../../../support/scratch-directory.mts";
 import {
   type SubprocessResult,
   subprocesses,
@@ -68,7 +63,7 @@ async function writeMigrations(
   folder: string,
   includePending: boolean,
 ): Promise<void> {
-  await mkdir(join(folder, "meta"), { recursive: true });
+  ensureScratchDirectory(join(folder, "meta"));
   const entries = [{ tag: "0000_notes", when: 1, breakpoints: true }];
   await writeFile(
     join(folder, "0000_notes.sql"),
@@ -93,21 +88,21 @@ test("a full retry after promotion keeps the gate closed until pending migration
 }) => {
   const subprocess = subprocesses(task.timeout);
   const migrate = await releaseStep("migrate");
-  const root = await mkdtemp(join(tmpdir(), "pb-release-"));
+  const root = scratchDirectory("pb-release");
   const database = scratchDatabase("release_retry");
   const pool = openPool(database.url);
   try {
     const bin = join(root, "bin");
     const web = join(root, "apps/web");
     const migrations = join(web, "drizzle");
-    await mkdir(bin);
+    ensureScratchDirectory(bin);
     await writeFile(join(bin, "curl"), LOCAL_CURL, { mode: 0o755 });
     await writeMigrations(migrations, false);
     await writeFile(
       join(web, "vercel.json"),
       '{"functions":{"src/app/**/*":{"maxDuration":0}}}',
     );
-    await mkdir(join(root, ".github"));
+    ensureScratchDirectory(join(root, ".github"));
     await symlink(join(ROOT, ".github/scripts"), join(root, ".github/scripts"));
     await symlink(join(ROOT, "apps/web/scripts"), join(web, "scripts"));
     await copyFile(join(ROOT, "apps/web/mise.toml"), join(web, "mise.toml"));

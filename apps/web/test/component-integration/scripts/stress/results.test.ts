@@ -1,7 +1,6 @@
 // The stress harness reads what each test did in a lane run from the run's
 // folder, and how often each failed across runs (scripts/stress/results.ts).
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import {
@@ -9,6 +8,10 @@ import {
   type RunInfo,
   runResults,
 } from "../../../../scripts/stress/results.ts";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../../../support/scratch-directory.mts";
 
 const BROWSER_FILE =
   "test/component-integration/components/theme.browser.test.tsx";
@@ -46,7 +49,7 @@ interface RunFiles {
 
 // A run's folder as container.sh leaves it.
 async function runFolder(files: RunFiles): Promise<string> {
-  const folder = await mkdtemp(join(tmpdir(), "pb-stress-run-"));
+  const folder = scratchDirectory("pb-stress-run");
   folders.push(folder);
   await writeFile(join(folder, "steps.jsonl"), [...files.steps, ""].join("\n"));
   await writeFile(join(folder, "exit.json"), files.exit);
@@ -62,7 +65,7 @@ async function runFolder(files: RunFiles): Promise<string> {
   }
   await Promise.all(
     (files.screenshots ?? []).map(async (screenshot) => {
-      await mkdir(join(folder, screenshot, ".."), { recursive: true });
+      ensureScratchDirectory(join(folder, screenshot, ".."));
       await writeFile(join(folder, screenshot), "");
     }),
   );

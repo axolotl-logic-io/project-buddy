@@ -2,16 +2,13 @@
 // upgrade test, in a PR merge checkout fetched the way the job fetches it,
 // with the event's base SHA left at the integration commit the PR was opened
 // on, and runs the upgrade script from that checkout with a stand-in vitest.
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../support/scratch-directory.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
 import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
 import {
@@ -96,7 +93,7 @@ async function commit(
   files: string[],
 ): Promise<string> {
   for (const file of files) {
-    mkdirSync(join(origin, file, ".."), { recursive: true });
+    ensureScratchDirectory(join(origin, file, ".."));
     writeFileSync(join(origin, file), `${message}\n`);
   }
   await git(origin, "add", "--all");
@@ -123,7 +120,7 @@ async function pullRequest(change: {
   mergedInto: string;
 }> {
   const origin = join(root, "origin");
-  mkdirSync(origin);
+  ensureScratchDirectory(origin);
   await git(origin, "init", "--quiet", "--initial-branch=integration");
   const opened = await commit(origin, "Start", [
     "apps/web/drizzle/0000_start.sql",
@@ -159,7 +156,7 @@ async function checkout(origin: string, ref: string): Promise<string> {
   const step = jobStep("uses", "actions/checkout@");
   const depth = textAt(step, "with", "fetch-depth");
   const workspace = join(root, "workspace");
-  mkdirSync(workspace);
+  ensureScratchDirectory(workspace);
   await git(workspace, "init", "--quiet");
   await git(
     workspace,
@@ -235,7 +232,7 @@ function outputsOf(file: string): Map<string, string> {
 // with bash -e, then reads the environment its upgrade test step gets.
 async function runJob(workspace: string, baseSha: string): Promise<JobRun> {
   const temp = join(root, "runner-temp");
-  mkdirSync(temp);
+  ensureScratchDirectory(temp);
   const outputs = new Map<string, Map<string, string>>();
   const log: string[] = [];
   const steps = stepsOf(WORKFLOW, JOB);
@@ -300,7 +297,7 @@ async function upgradeScriptMigrations(
   base: string,
 ): Promise<Outcome> {
   const bin = join(root, "bin");
-  mkdirSync(bin);
+  ensureScratchDirectory(bin);
   writeFileSync(
     join(bin, "vitest"),
     `#!/bin/bash
@@ -322,7 +319,7 @@ ls "$MIGRATION_BASE_FOLDER"
 }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "buddy-migration-upgrade-"));
+  root = scratchDirectory("buddy-migration-upgrade");
 });
 
 afterEach(() => {

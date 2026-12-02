@@ -6,7 +6,7 @@
 // (biome.jsonc).
 
 import { watch as watchFile } from "node:fs";
-import { appendFile, mkdir, readdir, readFile } from "node:fs/promises";
+import { appendFile, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setImmediate } from "node:timers/promises";
 import { z } from "zod";
@@ -192,7 +192,8 @@ async function emailsTo(
 // doesn't look at them: any event is a change.
 async function watchEntriesLog(directory: string): Promise<LogWatch> {
   const log = join(directory, ENTRIES_LOG);
-  await mkdir(directory, { recursive: true });
+  const { ensureScratchDirectory } = await import("../scratch-directory.mts");
+  ensureScratchDirectory(directory);
   await appendFile(log, "");
   let change = Promise.withResolvers<"change">();
   let failure: Error | undefined;

@@ -1,7 +1,7 @@
 // `next dev` on the site's routes answers its first request, with no file
 // changed after it starts. It runs on a copy of the site, so it never meets
 // the checkout's own development server or its lock.
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import process from "node:process";
 import { createInterface } from "node:readline";
@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { suiteEnvironment } from "../../../scripts/test-env/suite-environment.ts";
 import { HTTP_STATUS } from "../../../src/http-status.ts";
+import { scratchDirectory } from "../../support/scratch-directory.mts";
 import { subprocesses } from "../../support/subprocess-test-kit.mts";
 
 // Copy the fixture, start Next.js and serve the first request to each page.
@@ -38,9 +39,7 @@ async function withDevelopmentServer(
   timeout: number,
   exercise: (origin: string) => Promise<void>,
 ): Promise<void> {
-  const testOutput = join(web, "../..", "test-results");
-  await mkdir(testOutput, { recursive: true });
-  const project = await mkdtemp(join(testOutput, "next-dev-"));
+  const project = scratchDirectory("next-dev", { inCheckout: true });
   try {
     await Promise.all([
       ...SITE_FILES.map((file) =>
