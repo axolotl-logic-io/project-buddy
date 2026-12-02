@@ -12,6 +12,11 @@ The operating system releases the lock when the processes holding it exit,
 even after a forced stop. The lanes started by a full run share its lock.
 GitHub Actions runs without the local lock.
 
+In shell tests, match output by content. For a stage's report, use
+[block_contains_lines](../apps/web/test/component-integration/scripts/output-test-kit.sh)
+to check exact lines between the stage result and the next unindented line.
+The repository lane checks shell tests for grep context options.
+
 To replay a shuffled Vitest failure, copy the reporter's `RERUN` command.
 It keeps the seed and reruns the whole file so earlier tests run in the
 same order.

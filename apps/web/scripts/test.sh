@@ -3,17 +3,16 @@
 # site's test tasks, so its rerun command is its own task. The stages run in
 # three parallel lanes: the fast checks, the server tests, and the browser
 # install followed by the browser and system tests in order. Every stage
-# runs to completion; each one's output is kept together, and the failed
-# stages' output and rerun commands are printed after the lanes finish.
+# runs to completion. The stage reports, failed stages' output and rerun
+# commands are printed after the lanes finish.
 set -uo pipefail
 
 logs="$(mktemp -d)" || exit 1
 trap 'rm -rf -- "$logs"' EXIT
 started_all="$SECONDS"
 
-# Prints a stage's result and wall time in one write, so the lanes' lines
-# don't interleave, with the TIME lines its output has under it, such as
-# test:system's build and test times.
+# Writes the stage's result and wall time to its lane's report, followed by
+# any timing lines, such as the system stage's build and test times.
 report() {
   local result="$1" task="$2" started="$3" log="$4" times
   times="$(sed -n -e 's/^TIME: /  /p' -e 's/^.*\[WebServer\] TIME: /  /p' "$log")"
@@ -21,7 +20,7 @@ report() {
   printf '%s %s (%ss)%s\n' "$result" "$task" "$((SECONDS - started))" "$times"
 }
 
-# Runs a task, reporting its status at once. A failed stage keeps its output
+# Runs a task and records its status. A failed stage keeps its output
 # and the rerun commands its reporter printed, or else the task itself.
 stage() {
   local task="$1" started="$SECONDS" status
@@ -69,15 +68,17 @@ browsers() {
 }
 
 result=0
-fast &
+fast > "$logs/fast.report" &
 fast_pid=$!
-stage test:server &
+stage test:server > "$logs/server.report" &
 server_pid=$!
-browsers &
+browsers > "$logs/browsers.report" &
 browsers_pid=$!
 wait "$fast_pid" || result=1
 wait "$server_pid" || result=1
 wait "$browsers_pid" || result=1
+
+cat "$logs/fast.report" "$logs/server.report" "$logs/browsers.report"
 
 shopt -s nullglob
 failures=("$logs/"*.failure)
