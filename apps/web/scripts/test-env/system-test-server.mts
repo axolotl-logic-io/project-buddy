@@ -1,9 +1,5 @@
-import {
-  createServer,
-  type IncomingMessage,
-  type RequestListener,
-  type Server,
-} from "node:http";
+import type { IncomingMessage, RequestListener } from "node:http";
+import { createServer, type Server } from "node:https";
 import { HTTP_STATUS } from "../../src/http-status.ts";
 import { isTestRequest, listenForTests } from "./test-http.mts";
 
@@ -43,10 +39,11 @@ interface SystemTestServer {
 
 async function startSystemTestServer(
   token: string,
+  certificate: { readonly cert: Buffer; readonly key: Buffer },
   handle: RequestListener,
 ): Promise<SystemTestServer> {
   let origin = "";
-  const server = createServer((request, response) => {
+  const server = createServer(certificate, (request, response) => {
     if (
       !(isTestRequest(request, token) || isSameOriginManifest(request, origin))
     ) {
@@ -58,7 +55,7 @@ async function startSystemTestServer(
   server.on("upgrade", (_request, socket) => socket.destroy());
   const binding = await listenForTests(server);
   const { port } = new URL(binding);
-  origin = `http://${HOSTNAME}:${port}`;
+  origin = `https://${HOSTNAME}:${port}`;
   return { origin, server };
 }
 

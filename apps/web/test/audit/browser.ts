@@ -1,3 +1,4 @@
+import { createHash, X509Certificate } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +9,7 @@ import type {
   Page as LighthousePage,
 } from "puppeteer-core";
 import { z } from "zod";
+import { playwrightCertificatePath } from "../../scripts/test-env/suite-environment.ts";
 import { watchPageProblems } from "../support/page-problems.ts";
 import { testClientHeaders } from "../support/playwright/fixtures.ts";
 import type { Profile } from "./options.ts";
@@ -26,6 +28,14 @@ async function withAuditBrowser(
   clientAddress: string,
   audit: (browser: AuditBrowser) => Promise<void>,
 ): Promise<void> {
+  const certificate = new X509Certificate(
+    await readFile(playwrightCertificatePath()),
+  );
+  const publicKey = certificate.publicKey.export({
+    format: "der",
+    type: "spki",
+  });
+  const pin = createHash("sha256").update(publicKey).digest("base64");
   const directory = await mkdtemp(join(tmpdir(), "project-buddy-chromium-"));
   try {
     let device = devices["Desktop Chrome"];
@@ -36,7 +46,10 @@ async function withAuditBrowser(
       ...device,
       channel: "chromium",
       baseURL: baseUrl,
-      args: ["--remote-debugging-port=0"],
+      args: [
+        "--remote-debugging-port=0",
+        `--ignore-certificate-errors-spki-list=${pin}`,
+      ],
       extraHTTPHeaders: testClientHeaders(clientAddress),
     });
     let puppeteer: Browser | undefined;

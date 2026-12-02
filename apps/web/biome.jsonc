@@ -61,6 +61,10 @@
       "path": "./lint/css-constructs.grit",
       "includes": ["**/apps/web/src/**/*.css"]
     },
+    {
+      "path": "./lint/session-cookies.grit",
+      "includes": ["**", "!**/apps/web/test/support/playwright/log-in.ts"]
+    },
     // System and acceptance specs open another browser only through the
     // newDevice fixture.
     {
@@ -206,10 +210,13 @@
       }
     },
 
-    // Playwright names its `baseURL` option; the config defines no other
-    // name outside the convention.
+    // Playwright supplies the names of its browser and request options.
     {
-      "includes": ["playwright.config.ts", "test/audit/browser.ts"],
+      "includes": [
+        "playwright.config.ts",
+        "playwright.audit.config.ts",
+        "test/audit/browser.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -219,7 +226,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "baseURL|browserURL|extraHTTPHeaders|(.+)"
+                    "match": "baseURL|browserURL|extraHTTPHeaders|ignore(?:HTTPS)Errors|(.+)"
                   }
                 ]
               }
@@ -526,7 +533,9 @@
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",
         "test/component-integration/scripts/stress/results.test.ts",
+        "test/component-integration/scripts/test-env/browser-certificate-policy.test.ts",
         "test/component-integration/scripts/test-env/start-system-server.test.ts",
+        "test/component-integration/scripts/test-env/system-test-server.test.ts",
         "test/component-integration/scripts/test-env/test-clock.test.ts",
         "test/component-integration/scripts/test-env/use-case-evidence.test.ts"
       ],

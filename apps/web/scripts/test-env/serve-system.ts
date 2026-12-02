@@ -4,8 +4,10 @@ import type {
   ServerResponse,
 } from "node:http";
 import process from "node:process";
+import { setDefaultCACertificates } from "node:tls";
 import next from "next";
 import { HTTP_STATUS } from "../../src/http-status.ts";
+import { createSystemTestCertificate } from "./system-test-certificate.mts";
 import {
   type SystemTestServer,
   startSystemTestServer,
@@ -16,9 +18,13 @@ if (!token) {
   throw new Error("The system test server needs Playwright's run ID");
 }
 
+const certificate = createSystemTestCertificate(`playwright-runs/${token}`);
+// Next fetches this same site to resolve Server Action redirects.
+setDefaultCACertificates([certificate.cert]);
 let handle: RequestListener | undefined;
 const { origin, server }: SystemTestServer = await startSystemTestServer(
   token,
+  certificate,
   (request, response) => {
     if (handle === undefined) {
       response.writeHead(HTTP_STATUS.serviceUnavailable).end();
@@ -43,7 +49,9 @@ try {
       response.destroy();
     });
   };
-  process.stdout.write(`System test site BUDDY_SYSTEM_TEST_ORIGIN=${origin}\n`);
+  process.stdout.write(
+    `System test site BUDDY_SYSTEM_TEST_ORIGIN=${origin} NODE_EXTRA_CA_CERTS=${certificate.path}\n`,
+  );
 } catch (error) {
   await server[Symbol.asyncDispose]();
   throw error;

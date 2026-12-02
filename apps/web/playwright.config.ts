@@ -85,8 +85,10 @@ function webkitFilter(): ReturnType<typeof playwrightFilter> {
   return playwrightFilter(WEBKIT_TESTS);
 }
 
+// Playwright captures both values before launching its workers. Node reads
+// the extra CA file when each worker starts.
 const OWN_SERVER_LISTENING =
-  /BUDDY_SYSTEM_TEST_ORIGIN=(?<buddy_system_test_origin>http:\/\/localhost:\d+)\n/u;
+  /BUDDY_SYSTEM_TEST_ORIGIN=(?<buddy_system_test_origin>https:\/\/localhost:\d+) NODE_EXTRA_CA_CERTS=(?<node_extra_ca_certs>[^\n]+)\n/u;
 const FAKE_ZOTERO_LISTENING =
   /ZOTERO_API_ORIGIN=(?<zotero_api_origin>\S+) ZOTERO_OAUTH_ORIGIN=(?<zotero_oauth_origin>\S+)/u;
 // Start the same servers for system tests and audits. Only the site's
@@ -148,6 +150,7 @@ export default defineConfig({
   workers: run.workers,
   use: {
     baseURL: playwrightSiteOrigin(),
+    ignoreHTTPSErrors: true,
     extraHTTPHeaders: testRequestHeaders(runId),
     // Every run keeps a failing test's trace, in its run's results.
     trace: "retain-on-failure",

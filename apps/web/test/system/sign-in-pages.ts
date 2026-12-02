@@ -65,6 +65,7 @@ async function expectSignedInFor30Days(context: BrowserContext): Promise<void> {
   );
   const thirtyDaysOn =
     Date.now() / MS_PER_SECOND + SESSION_DAYS * SECONDS_PER_DAY;
+  expect(session?.secure).toBe(true);
   expect(session?.expires).toBeGreaterThan(thirtyDaysOn - EXPIRY_SLACK_SECONDS);
   expect(session?.expires).toBeLessThan(thirtyDaysOn + EXPIRY_SLACK_SECONDS);
 }
