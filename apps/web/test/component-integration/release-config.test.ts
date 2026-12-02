@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 import packageJson from "../../package.json" with { type: "json" };
 import vercelJson from "../../vercel.json" with { type: "json" };
+import { requireTestCondition } from "../support/test-condition.ts";
 import {
   at,
   isMapping,
@@ -125,9 +126,10 @@ describe("release failure reports", () => {
     { workflow: integration, job: "preview" },
   ])("every $job step finishes before the job limit", ({ workflow, job }) => {
     const deployment = at(workflow, "jobs", job);
-    if (!isMapping(deployment)) {
-      throw new Error(`The workflow has no ${job} job`);
-    }
+    requireTestCondition(
+      isMapping(deployment),
+      `The workflow has no ${job} job`,
+    );
     const jobLimit = minutes(deployment);
     expect(jobLimit).toBeGreaterThan(0);
     let sum = 0;

@@ -5,6 +5,26 @@ export const PROFILE_COPY = {
   title: pageTitle("Profile"),
   headerLink: "Profile",
   heading: "Profile",
+  bestiary: "Bestiary",
+  monstersSlain: (total: number): string => {
+    if (total === 1) {
+      return "1 monster slain";
+    }
+    return `${total} monsters slain`;
+  },
+  slain: (count: number): string => {
+    if (count === 0) {
+      return "Not yet slain";
+    }
+    if (count === 1) {
+      return "Slain once";
+    }
+    return `Slain ${count} times`;
+  },
+  latestSlaying: "Latest slaying · ",
+  slayingPlace: " · ",
+  startFightOn: "To start a fight, go to",
+  chooseFight: (choose: string): string => `and choose ${choose}.`,
   daysHeading: "Days signed in",
   daysExplanation: "Each day you visit while signed in counts once.",
   daysUnit: (total: number): "day total" | "days total" => {

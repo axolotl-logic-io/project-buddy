@@ -28,13 +28,9 @@ import {
 
 const COMPLETE_PAGE_REQUEST = /\/complete-page$/u;
 
-test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
-  account,
-  newAddress,
-  newDevice,
-  page,
-  testData,
-}) => {
+test("use_case_sign_in_by_link", {
+  tag: ["@product-outcome", "@webkit"],
+}, async ({ account, newAddress, newDevice, page, testData }) => {
   const quest = await testData.quest();
 
   await test.step("she asks for a link, and an email holds it", async () => {
@@ -79,33 +75,28 @@ test("use_case_sign_in_by_link", { tag: "@product-outcome" }, async ({
 });
 
 test.describe("use_case_sign_in_by_link", () => {
-  // The form without JavaScript runs in WebKit too.
-  for (const { name, javaScriptEnabled, tag } of [
+  for (const { name, javaScriptEnabled, options } of [
     {
       name: "with JavaScript",
       javaScriptEnabled: true,
-      tag: ["@product-outcome"],
+      options: {},
     },
     {
       name: "without JavaScript",
       javaScriptEnabled: false,
-      tag: ["@product-outcome", "@webkit"],
+      options: { state: "server" },
     },
-  ]) {
+  ] as const) {
     test.describe(`Sign-in ${name}`, () => {
       test.use({ javaScriptEnabled });
 
       test("the emailed sign-in link includes the requested page", {
-        tag,
+        tag: ["@product-outcome", "@webkit"],
       }, async ({ account, page }) => {
         const destination = "/quests";
         const query = new URLSearchParams({
           [SIGN_IN_DESTINATION_PARAMETER]: destination,
         });
-        const options: { state?: "server" } = {};
-        if (!javaScriptEnabled) {
-          options.state = "server";
-        }
         await open(page, `${SIGN_IN_PATH}?${query}`, options);
         const field = page.getByRole(
           ...named("textbox", LOGIN_COPY.emailLabel),
@@ -157,12 +148,9 @@ test.describe("use_case_sign_in_by_link", () => {
   });
 });
 
-test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
-  account,
-  context,
-  newDevice,
-  page,
-}) => {
+test("use_case_sign_in_link_reused", {
+  tag: ["@product-outcome", "@webkit"],
+}, async ({ account, context, newDevice, page }) => {
   const link = await newSignInLink(page, account.email);
   await continueSignIn(page, link);
 
@@ -195,10 +183,9 @@ test("use_case_sign_in_link_reused", { tag: "@product-outcome" }, async ({
   });
 });
 
-test("use_case_sign_in_link_expired", { tag: "@feedback-recovery" }, async ({
-  account,
-  page,
-}) => {
+test("use_case_sign_in_link_expired", {
+  tag: ["@feedback-recovery", "@webkit"],
+}, async ({ account, page }) => {
   const link = await newSignInLink(page, account.email);
 
   await test.step("a late link says it has expired, with a way to log in", async () => {

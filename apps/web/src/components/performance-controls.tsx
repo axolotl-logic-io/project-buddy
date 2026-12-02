@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { z } from "zod";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { DateDialog } from "@/components/date-dialog.tsx";
 import type { DateDraft } from "@/components/dated.ts";
 import {
@@ -264,6 +265,15 @@ function MessageComposer({
     }
   }, [request, send]);
 
+  const submitAction = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void =>
+      reportAsyncEventFailure(act(event)),
+    [act],
+  );
+  const retrySend = useCallback(
+    (): void => reportAsyncEventFailure(retry()),
+    [retry],
+  );
   return (
     <div
       className="performance-thread gap-3"
@@ -280,7 +290,7 @@ function MessageComposer({
           />
         </div>
       )}
-      <form className="performance-composer grid gap-2" onSubmit={act}>
+      <form className="performance-composer grid gap-2" onSubmit={submitAction}>
         <TextAreaField
           label={PERFORMANCE_COPY.message}
           name="text"
@@ -309,7 +319,7 @@ function MessageComposer({
             request !== undefined &&
             busy === false &&
             request.id !== sentId && (
-              <Button type="button" variant="quiet" onClick={retry}>
+              <Button type="button" variant="quiet" onClick={retrySend}>
                 {PERFORMANCE_COPY.retry}
               </Button>
             )}

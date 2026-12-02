@@ -131,7 +131,7 @@ function TodayCard({
           href={`/activity-log#${logDayId(addDays(today, -1))}`}
           kind="damage"
           tasks={damage.tasks}
-          text={HEALTH_COPY.damage(damage.amount)}
+          text={HEALTH_COPY.damage(damage.amount, damage.monsters)}
         />
         <TodayLine
           amount={healing.amount}

@@ -3,7 +3,10 @@ import { readZoteroOrigins } from "@/env.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { newListKindName } from "../support/parts/new-list/names.ts";
-import { worksCitedTitle } from "../support/parts/zotero/playwright.ts";
+import {
+  syncZoteroList,
+  worksCitedTitle,
+} from "../support/parts/zotero/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 // Connecting Zotero and importing a collection, through the built site and
@@ -14,6 +17,7 @@ import { logIn } from "../support/playwright/log-in.ts";
 // browser and the pages it lands on.
 import { named } from "../support/stable/named.ts";
 import { check, click, fill, open } from "../support/stable/playwright.ts";
+import { requireTestCondition } from "../support/test-condition.ts";
 import { ZOTERO_CONSENT } from "../support/zotero/fake-zotero.ts";
 import {
   addZoteroCollection,
@@ -44,9 +48,10 @@ test.describe("use_case_create_zotero_collection_list", () => {
   }, async ({ account, page, testData }) => {
     const origin = readZoteroOrigins().api;
     // Seeding goes to the fake alone, never to zotero.org.
-    if (!origin.startsWith(FAKE_ZOTERO_HOST)) {
-      throw new Error(`The fake Zotero didn't start; Zotero is at ${origin}`);
-    }
+    requireTestCondition(
+      origin.startsWith(FAKE_ZOTERO_HOST),
+      `The fake Zotero didn't start; Zotero is at ${origin}`,
+    );
     const username = `reader-${crypto.randomUUID()}`;
     const zoteroUserId = await addZoteroUser(origin, username);
     const reading = await addZoteroCollection(origin, zoteroUserId, "Reading");
@@ -155,7 +160,7 @@ test.describe("use_case_create_zotero_collection_list", () => {
       await expect(
         page.getByText(ZOTERO_COPY.list.pending({ marks: 0, notes: 1 })),
       ).toBeVisible();
-      await click(page.getByRole(...named("button", ZOTERO_COPY.list.sync)));
+      await syncZoteroList(page);
       await expect(
         page.getByText(ZOTERO_COPY.notes.inZotero, { exact: true }),
       ).toBeVisible();

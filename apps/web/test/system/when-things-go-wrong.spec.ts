@@ -3,13 +3,7 @@
 // "use_case_open_missing_page" in use-cases/performances.md: a missing
 // rite must render its notice without aborting the streamed response.
 
-import { type BrowserContext, expect, type Page } from "@playwright/test";
-import {
-  createSessionToken,
-  SESSION_COOKIE_NAME,
-  type SessionUser,
-} from "@/auth/session-token.ts";
-import { readSessionSecret } from "@/env.ts";
+import { expect } from "@playwright/test";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
@@ -49,34 +43,16 @@ test.describe("use_case_open_missing_page", () => {
   });
 });
 
-// Swaps the browser's session for one of account's that lapsed long ago,
-// as if she had signed in more than a month before.
-async function expireSession(
-  context: BrowserContext,
-  page: Page,
-  account: SessionUser,
-): Promise<void> {
-  const signedInAt = new Date(
-    Date.now() - DAYS_SINCE_LAST_SIGN_IN * MS_PER_DAY,
-  );
-  const value = await createSessionToken(
-    account,
-    readSessionSecret(),
-    signedInAt,
-  );
-  await context.clearCookies();
-  await context.addCookies([
-    { name: SESSION_COOKIE_NAME, value, url: new URL(page.url()).origin },
-  ]);
-}
-
 test("use_case_session_expired", { tag: "@feedback-recovery" }, async ({
   account,
   context,
   page,
 }) => {
   await logIn(page, account);
-  await expireSession(context, page, account);
+  const signedInAt = new Date(
+    Date.now() - DAYS_SINCE_LAST_SIGN_IN * MS_PER_DAY,
+  );
+  await addSession(page, account, signedInAt);
 
   await test.step("every page shows the sign-in page", async () => {
     const quests = page

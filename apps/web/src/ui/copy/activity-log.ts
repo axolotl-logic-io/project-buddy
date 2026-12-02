@@ -1,5 +1,5 @@
 import type { LogFilter } from "@/health/activity-log.ts";
-import { HEALING, MISS_DAMAGE } from "@/health/health.ts";
+import { HEALING } from "@/health/health.ts";
 import type { Cadence } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { pageTitle } from "@/ui/copy/site.ts";
@@ -10,8 +10,8 @@ export const ACTIVITY_LOG_COPY = {
   title: pageTitle("Activity Log"),
   heading: "Activity Log",
   intro:
-    "Every event and every missed task since your health began, a row each, with what it did to your health and experience.",
-  rules: `Missing a recurring task costs ${MISS_DAMAGE}, until someone checks it off for the day, week or month it missed. Checking off a task heals ${HEALING}. A late check-off counts in the day, week or month it was for.`,
+    "Every event and every attack since your health began, a row each, with what it did to your health and experience.",
+  rules: `During a fight, missing a recurring task costs the monster’s attack power. Checking off a recurring task hits the monster if it counts during the fight. A late check-off counts in its period and takes back that period’s damage. Checking off a one-off task heals ${HEALING}.`,
   filterLabel: "Show",
   filters: {
     everything: "Everything",
@@ -46,17 +46,33 @@ export const ACTIVITY_LOG_COPY = {
     }
     return `Added ${count} items to `;
   },
-  missed: "Missed ",
+  attacked: (monster: string, questFight = false): string => {
+    if (questFight) {
+      return `The quest’s ${monster} hit you for `;
+    }
+    return `${monster} hit you for `;
+  },
+  hit: (monster: string, quest?: string): string => {
+    if (quest !== undefined) {
+      return `hit the ${monster} in ${quest}`;
+    }
+    return `hit the ${monster}`;
+  },
+  fightStarted: "Started a fight with the ",
+  slain: "Slew the ",
+  defeated: " defeated you",
+  fled: "Fled from the ",
   // A missed task's note: what each cost.
-  missedEach: (cadence: Cadence, count: number): string => {
+  missedEach: (cadence: Cadence, count: number, attack: number): string => {
     const period = CADENCE_COPY.words(cadence).one;
     if (count === 1) {
       return `its ${period} ended undone`;
     }
-    return `${MISS_DAMAGE} each, their ${period} ended undone`;
+    return `${attack} each, their ${period} ended undone`;
   },
   atStake: " not done yet",
-  atStakeNote: `${MISS_DAMAGE} each at midnight unless checked off`,
+  atStakeNote: (attack: number): string =>
+    `${attack} each at midnight unless checked off`,
   reached: "Reached ",
   circle: (circle: number): string => `circle ${circle}`,
   // What a row names once it is gone.

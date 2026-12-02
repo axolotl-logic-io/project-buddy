@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { JSX } from "react";
 import { requireUser } from "@/auth/current-user.ts";
 import { ComingUp } from "@/components/coming-up.tsx";
+import { FightCard } from "@/components/fight-card.tsx";
 import { TodayCard, Vitals } from "@/components/health/vitals.tsx";
 import { HomePlaces } from "@/components/home-places.tsx";
 import { HomeTasks } from "@/components/home-tasks.tsx";
@@ -48,6 +49,18 @@ export default async function HomePage(): Promise<JSX.Element> {
           <HomePlaces />
           <section aria-label={HEALTH_COPY.heading} className="home-vitals">
             <Vitals experience={experience} health={activity.health} />
+            <FightCard
+              atStake={activity.atStake.filter(
+                ({ fightId }) => fightId === activity.fight?.id,
+              )}
+              circle={experience.circle}
+              fight={activity.fight}
+              health={activity.health}
+              questFights={activity.questFights.filter(
+                ({ participating }) => participating,
+              )}
+              recurringTasks={activity.recurringTasks}
+            />
             <TodayCard today={activity.today} totals={todayTotals(activity)} />
           </section>
           <StreakTable quests={quests} />

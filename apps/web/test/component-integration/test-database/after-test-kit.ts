@@ -8,11 +8,21 @@
 // What `after()` takes: a task to run, or a promise already running.
 type AfterTask<Result> = Promise<Result> | (() => Result | Promise<Result>);
 
-// The tasks started and not yet awaited by afterTasksDone, each settled
-// rather than rejected: a task that failed doesn't fail its test, as the app
-// logs its own failures, and isn't reported as an unhandled rejection.
-const pending: Promise<void>[] = [];
+// The tasks started in this test and not yet awaited by afterTasksDone.
+let pending: Promise<void>[] | undefined;
 
+function beginAfterTasks(): void {
+  pending = [];
+}
+
+function pendingTasks(): Promise<void>[] {
+  if (pending === undefined) {
+    throw new Error("After tasks are only available during a server test");
+  }
+  return pending;
+}
+
+// A task that fails is logged by the app. We only need it to settle.
 function ignoreOutcome(): void {
   // Only that the task has settled matters.
 }
@@ -27,12 +37,12 @@ function run<Result>(task: AfterTask<Result>): Promise<Result> {
 
 // Runs task now, and keeps it for afterTasksDone.
 function after<Result>(task: AfterTask<Result>): void {
-  pending.push(run(task).then(ignoreOutcome, ignoreOutcome));
+  pendingTasks().push(run(task).then(ignoreOutcome, ignoreOutcome));
 }
 
 // Settles once every task started so far, and any they start, has settled.
 async function afterTasksDone(): Promise<void> {
-  const started = pending.splice(0);
+  const started = pendingTasks().splice(0);
   if (started.length === 0) {
     return;
   }
@@ -40,4 +50,9 @@ async function afterTasksDone(): Promise<void> {
   await afterTasksDone();
 }
 
-export { after, afterTasksDone };
+async function endAfterTasks(): Promise<void> {
+  await afterTasksDone();
+  pending = undefined;
+}
+
+export { after, afterTasksDone, beginAfterTasks, endAfterTasks };

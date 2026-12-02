@@ -24,6 +24,7 @@ import {
 import type { Cadence } from "@/streaks/streaks.ts";
 import { searchTasks } from "@/tasks/task-search-store.ts";
 import { QUEST_FINDER_COPY } from "@/ui/copy/quests.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
@@ -97,9 +98,7 @@ describe("use_case_life", () => {
       { name: LIFE_NAME, life: true, status: "active" },
     ]);
     const [life] = quests;
-    if (life === undefined) {
-      throw new Error("No Life was made");
-    }
+    requireTestCondition(life !== undefined, "No Life was made");
     expect(
       (await readLists(user.id, life.id)).map(({ name, type }) => ({
         name,

@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import system, { testWebServers } from "./playwright.config.ts";
 import { auditRun } from "./test/audit/run-options.ts";
-import { AUDIT_RUN_TIMEOUT_MS } from "./test/support/test-timeouts.mts";
+import { AUDIT_RUN_BUDGET } from "./test/support/test-timeouts.mts";
 
 const { action, page, performance } = auditRun();
 const testMatch: string[] = [];
@@ -20,7 +20,7 @@ export default defineConfig({
   fullyParallel: false,
   retries: 0,
   timeout: 120_000,
-  globalTimeout: AUDIT_RUN_TIMEOUT_MS,
+  globalTimeout: AUDIT_RUN_BUDGET.timeout,
   expect: { timeout: 5000 },
   use: { ...system.use, trace: "off" },
   reporter: [["dot"], ["./test/audit/reporter.ts"]],

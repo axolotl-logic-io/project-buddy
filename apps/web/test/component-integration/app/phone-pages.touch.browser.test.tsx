@@ -50,11 +50,6 @@ vi.mock(
 );
 
 vi.mock(
-  "@/health/health-store.ts",
-  () => import("../health/health-store-test-kit.ts"),
-);
-
-vi.mock(
   "@/auth/current-user.ts",
   () => import("../auth/current-user-test-kit.ts"),
 );
@@ -226,10 +221,18 @@ describe("use_case_use_on_phone", () => {
     expect(matchMedia(COARSE_POINTER).matches).toBe(true);
   });
 
-  for (const viewport of [NARROWEST_VIEWPORT, PHONE_VIEWPORT]) {
+  const widths = [
+    { viewport: NARROWEST_VIEWPORT, wrappedTabs: true },
+    { viewport: PHONE_VIEWPORT, wrappedTabs: false },
+  ];
+  for (const { viewport, wrappedTabs } of widths) {
     describe(`at ${viewport.width} px`, () => {
       for (const theme of THEME_IDS) {
         for (const phonePage of PHONE_PAGES) {
+          let expectedWrappedRows: readonly string[] = [];
+          if (wrappedTabs) {
+            expectedWrappedRows = phonePage.wrappedTabRowsAt320 ?? [];
+          }
           test(`${phonePage.name} in ${theme}`, {
             tags: ["visual-pointer"],
           }, async () => {
@@ -247,10 +250,6 @@ describe("use_case_use_on_phone", () => {
               viewport.width,
             );
             expect(wideDialogs, "no sideways scroll in a dialog").toEqual([]);
-            let expectedWrappedRows: readonly string[] = [];
-            if (viewport.width === NARROWEST_VIEWPORT.width) {
-              expectedWrappedRows = phonePage.wrappedTabRowsAt320 ?? [];
-            }
             expect(
               wrappedTabRows,
               "tabs follow the approved row layout",

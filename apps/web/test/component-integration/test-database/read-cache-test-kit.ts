@@ -14,26 +14,50 @@ type CacheLifeProfile =
       readonly expire?: number;
     };
 
-const kept: string[] = [];
-const expired: string[] = [];
-const lifetimes: CacheLifeProfile[] = [];
+interface ReadCacheRecords {
+  readonly kept: string[];
+  readonly expired: string[];
+  readonly lifetimes: CacheLifeProfile[];
+}
+
+function createReadCacheRecords(): ReadCacheRecords {
+  return { kept: [], expired: [], lifetimes: [] };
+}
+
+let records: ReadCacheRecords | undefined;
+
+function beginReadCacheTest(): void {
+  records = createReadCacheRecords();
+}
+
+function endReadCacheTest(): void {
+  records = undefined;
+}
+
+function readCacheRecords(): ReadCacheRecords {
+  if (records === undefined) {
+    throw new Error("Cache records are only available during a server test");
+  }
+  return records;
+}
 
 function cacheTag(...tags: string[]): void {
-  kept.push(...tags);
+  readCacheRecords().kept.push(...tags);
 }
 
 function cacheLife(profile: CacheLifeProfile): void {
-  lifetimes.push(profile);
+  readCacheRecords().lifetimes.push(profile);
 }
 
 function revalidateTag(tag: string): void {
-  expired.push(tag);
+  readCacheRecords().expired.push(tag);
 }
 
 // The tags a read keeps, those of any read it makes included.
 async function tagsKeptBy(
   read: () => Promise<unknown>,
 ): Promise<ReadonlySet<string>> {
+  const { kept } = readCacheRecords();
   kept.length = 0;
   await read();
   return new Set(kept.splice(0));
@@ -43,6 +67,7 @@ async function tagsKeptBy(
 async function tagsExpiredBy(
   write: () => Promise<unknown>,
 ): Promise<ReadonlySet<string>> {
+  const { expired } = readCacheRecords();
   expired.length = 0;
   await write();
   return new Set(expired.splice(0));
@@ -63,6 +88,7 @@ async function writeExpiresRead(
 async function lifetimesOf(
   read: () => Promise<unknown>,
 ): Promise<readonly CacheLifeProfile[]> {
+  const { lifetimes } = readCacheRecords();
   lifetimes.length = 0;
   await read();
   return lifetimes.splice(0);
@@ -70,8 +96,10 @@ async function lifetimesOf(
 
 export type { CacheLifeProfile };
 export {
+  beginReadCacheTest,
   cacheLife,
   cacheTag,
+  endReadCacheTest,
   lifetimesOf,
   revalidateTag,
   tagsExpiredBy,

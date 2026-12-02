@@ -1,0 +1,128 @@
+@layer components {
+  .fight-card {
+    @apply relative min-w-0 rounded-box border border-line bg-surface p-3.5;
+  }
+
+  .fight-label {
+    @apply mb-0.5 font-body text-muted text-xs uppercase tracking-wider;
+  }
+
+  .fight-monster {
+    @apply font-heading font-semibold text-lg text-primary wrap-anywhere;
+  }
+
+  .fight-card:has(.fight-flee) > :is(.fight-label, .fight-monster) {
+    padding-inline-end: calc(var(--target-size) + 2rem);
+  }
+
+  .fight-flee {
+    @apply absolute end-3.5 top-3.5;
+  }
+
+  .fight-line {
+    @apply font-heading text-muted text-sm italic;
+  }
+
+  .fight-card .fight-line {
+    @apply mt-0.5 mb-2.5;
+  }
+
+  .fight-empty {
+    @apply mt-1 mb-2.5 text-sm;
+  }
+
+  .fight-meter {
+    @apply block h-2.5 w-full appearance-none overflow-hidden rounded-full;
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+  }
+
+  .fight-meter::-webkit-meter-bar {
+    @apply h-2.5 rounded-full border-0;
+    background: transparent;
+  }
+
+  .fight-meter::-webkit-meter-optimum-value {
+    @apply rounded-full;
+    background: var(--primary);
+  }
+
+  .fight-meter::-moz-meter-bar {
+    @apply rounded-full;
+    background: var(--primary);
+  }
+
+  .fight-meta {
+    @apply mt-1 mb-2.5 flex flex-wrap justify-between gap-x-2 text-muted text-sm;
+  }
+
+  .fight-stake {
+    @apply border-line border-t border-dashed pt-2 text-sm wrap-anywhere;
+  }
+
+  .fight-stake-damage {
+    @apply text-danger;
+  }
+
+  :is(.fight-card, .fight-roster) .button-secondary {
+    @apply bg-transparent text-primary text-sm;
+  }
+
+  .dialog-panel:has(> .fight-roster) {
+    @apply gap-1 p-3.5;
+  }
+
+  .dialog-panel:has(> .fight-roster) .section-heading {
+    @apply text-primary;
+  }
+
+  .fight-scope {
+    @apply mb-2.5 text-muted text-sm;
+  }
+
+  .fight-quest-list {
+    @apply mt-2.5 border-t border-line text-sm wrap-anywhere;
+  }
+
+  .fight-quest-list li {
+    @apply flex flex-wrap items-center justify-between gap-x-3;
+  }
+
+  .fight-quest-list a {
+    @apply inline-flex items-center;
+    min-block-size: var(--target-size);
+  }
+
+  .fight-roster-row {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 border-line/45 border-t py-2.5 text-foreground;
+  }
+
+  .fight-roster-row .fight-monster {
+    @apply text-base;
+  }
+
+  .fight-roster-row .fight-line {
+    @apply mt-0.5 mb-1.5;
+  }
+
+  .fight-roster-row[data-locked="true"] {
+    @apply text-muted;
+    background: color-mix(in oklab, var(--muted) 6%, var(--surface));
+  }
+
+  .fight-roster-row :is(.fight-line, .fight-stat),
+  .fight-roster-row[data-locked="true"] .fight-monster {
+    color: inherit;
+  }
+
+  .fight-stats {
+    @apply flex flex-wrap gap-x-3 gap-y-0.5;
+  }
+
+  .fight-stat {
+    @apply inline-flex items-center gap-1 text-muted text-xs;
+  }
+
+  .fight-stat svg {
+    @apply size-3.5 shrink-0;
+  }
+}

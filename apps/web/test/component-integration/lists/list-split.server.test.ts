@@ -14,6 +14,7 @@ import {
   addMember,
   addRemovedMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 
@@ -29,9 +30,7 @@ test("use_case_split_list_item", async () => {
   await addMember(owner, quest.id, member);
   await addRemovedMember(owner, quest.id, removed);
   const [list] = await readLists(owner.id, quest.id);
-  if (list === undefined) {
-    throw new Error("Missing list");
-  }
+  requireTestCondition(list !== undefined, "Missing list");
   const listId = list.id;
   // In turn, so the list items keep this order.
   await ["Mix", "Shop for flour and yeast", "Bake"].reduce(
@@ -45,9 +44,10 @@ test("use_case_split_list_item", async () => {
     Promise.resolve(),
   );
   const [mix, shop, bake] = await readListItemsNow(owner.id, quest.id, listId);
-  if (mix === undefined || shop === undefined || bake === undefined) {
-    throw new Error("Missing tasks");
-  }
+  requireTestCondition(
+    mix !== undefined && shop !== undefined && bake !== undefined,
+    "Missing tasks",
+  );
   await writeListContents(owner.id, quest.id, listId, {
     kind: "recurring",
     id: shop.id,
@@ -86,9 +86,7 @@ test("use_case_split_list_item", async () => {
   ]);
   expect((await readExperience(member.id)).counts.adding).toBe(2);
   const version = saved.list?.version;
-  if (version === undefined) {
-    throw new Error("Missing change version");
-  }
+  requireTestCondition(version !== undefined, "Missing change version");
 
   const undone = await writeListContents(owner.id, quest.id, listId, {
     kind: "undo",
@@ -105,18 +103,14 @@ test("use_case_split_list_item: Undo keeps a part changed since", async () => {
   const owner = await testUser();
   const quest = await testData(owner).quest();
   const [list] = await readLists(owner.id, quest.id);
-  if (list === undefined) {
-    throw new Error("Missing list");
-  }
+  requireTestCondition(list !== undefined, "Missing list");
   const listId = list.id;
   await writeListContents(owner.id, quest.id, listId, {
     kind: "add",
     text: "Wash and dry",
   });
   const [wash] = await readListItemsNow(owner.id, quest.id, listId);
-  if (wash === undefined) {
-    throw new Error("Missing task");
-  }
+  requireTestCondition(wash !== undefined, "Missing task");
   const saved = await writeListContents(owner.id, quest.id, listId, {
     kind: "split",
     id: wash.id,
@@ -124,9 +118,10 @@ test("use_case_split_list_item: Undo keeps a part changed since", async () => {
   });
   const dry = saved.list?.listItems[1];
   const version = saved.list?.version;
-  if (dry === undefined || version === undefined) {
-    throw new Error("Missing split");
-  }
+  requireTestCondition(
+    dry !== undefined && version !== undefined,
+    "Missing split",
+  );
   await writeListContents(owner.id, quest.id, listId, {
     kind: "check",
     id: dry.id,

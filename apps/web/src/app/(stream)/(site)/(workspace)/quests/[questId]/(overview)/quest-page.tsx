@@ -19,6 +19,7 @@ import {
 import { Notice } from "@/components/ui/form-message.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
+import { readActivityNow } from "@/health/health-store.ts";
 import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
@@ -165,13 +166,15 @@ async function QuestContent({
   if (quest === undefined) {
     return <QuestNotFound />;
   }
-  const [people, history, lists, performances, today] = await Promise.all([
-    listQuestPeople(user, quest.id),
-    readTaskHistoryNow(user, quest.id),
-    readLists(user, quest.id),
-    listPerformances(user, quest.id),
-    readQuestToday(user, quest.id),
-  ]);
+  const [people, history, lists, performances, today, activity] =
+    await Promise.all([
+      listQuestPeople(user, quest.id),
+      readTaskHistoryNow(user, quest.id),
+      readLists(user, quest.id),
+      listPerformances(user, quest.id),
+      readQuestToday(user, quest.id),
+      readActivityNow(user),
+    ]);
   const zoteroLists = await readZoteroLists(
     user,
     quest.id,
@@ -304,7 +307,11 @@ async function QuestContent({
       title={quest.name}
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={
-        <QuestPanel quest={quest} people={1 + (people?.members.length ?? 0)} />
+        <QuestPanel
+          activity={activity}
+          quest={quest}
+          people={1 + (people?.members.length ?? 0)}
+        />
       }
     >
       <PerformanceStarts stage={stage}>

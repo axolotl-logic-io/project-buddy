@@ -1,16 +1,12 @@
 // Issue #1296's scenarios, one test each, through the built site: a
 // check-off from Home's Streaks for an earlier period counts as made in
-// it. It undoes that period's damage for everyone it hit, heals and earns
+// it. It undoes that period's damage for everyone it hit, heals and hits the monster
 // at the end of the period, and unchecking it brings the damage back.
 //
 // The Background: the quest "Morning" has a daily task, Stretch, added
 // yesterday and missed. An older daily task, Floss, missed on each of the
-// ten days since the user's health began, wore them down to 80 before
-// Stretch's damage, so they stand at 78.
-//
-// Every check-off heals HEALING, 1 since #1321, where the issue was
-// written when an on-time check-off healed 3: so where the issue says 83
-// and "up by 5", these say 80 + HEALING and MISS_DAMAGE + HEALING.
+// ten days since the user's health began, wore them down to 70 before
+// Stretch's damage, so they stand at 67.
 //
 // The site's clock is real. The owner's time zone is the one where it is
 // about noon now, so no midnight passes during a test, and each day is
@@ -23,10 +19,8 @@ import { longWeekdayOf, periodName } from "@/components/calendar-days.ts";
 import { getDb } from "@/db/client.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
-import { users } from "@/db/tables/users.ts";
 import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
-import { HEALING, MISS_DAMAGE } from "@/health/health.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import type { Quest } from "@/quests/store.ts";
@@ -41,22 +35,26 @@ import {
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { INK_IMP } from "../support/fights-test-kit.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
 import { containing, named } from "../support/stable/named.ts";
 import { click, open } from "../support/stable/playwright.ts";
-import { testDatabaseTime } from "../support/test-database/clock-test-kit.ts";
+import {
+  noonZone,
+  testDatabaseTime,
+} from "../support/test-database/clock-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
+import { seedFight } from "../support/test-database/fight-test-kit.ts";
 
 const ACTIVITY_LOG_PATH = "/activity-log";
 // The Background's health before yesterday's damage.
-const WORN = 80;
+const WORN = 70;
 // The days since the user's health began, each of which Floss missed.
 const DAYS_OF_HEALTH = 10;
 // How long ago Floss was added, before the user's health began.
 const FLOSS_AGE = 20;
-const NOON = 12;
 const HOUR_MS = 3_600_000;
 
 interface Morning {
@@ -64,19 +62,6 @@ interface Morning {
   readonly stretchNumber: number;
   readonly today: LocalDate;
   readonly healthSince: Date;
-}
-
-// The fixed-offset zone where it is about noon now: Etc/GMT-N is N hours
-// ahead of UTC.
-function noonZone(now: Date): string {
-  const ahead = NOON - now.getUTCHours();
-  if (ahead > 0) {
-    return `Etc/GMT-${String(ahead)}`;
-  }
-  if (ahead < 0) {
-    return `Etc/GMT+${String(-ahead)}`;
-  }
-  return "Etc/GMT";
 }
 
 // The Background, for the owner: their quest "Morning" with the daily
@@ -119,7 +104,11 @@ async function morning(owner: User, testData: TestData): Promise<Morning> {
       ),
     })
     .where(eq(listItems.id, stretch.id));
-  await db.update(users).set({ healthSince }).where(eq(users.id, owner.id));
+  await db
+    .update(listItems)
+    .set({ recurringSince: healthSince })
+    .where(eq(listItems.questId, quest.id));
+  await seedFight(owner, INK_IMP.id, healthSince);
   return {
     quest,
     stretchNumber: stretch.taskNumber,
@@ -165,7 +154,7 @@ function damageLine(page: Page): Locator {
 }
 
 test.describe("use_case_health", () => {
-  test("Checking off yesterday undoes its damage and heals in full", {
+  test("The Activity Log places a late hit before midnight", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
     const setup = await morning(account, testData);
@@ -173,28 +162,28 @@ test.describe("use_case_health", () => {
     await logIn(page, account);
     await expect(healthBar(page)).toHaveAttribute(
       "value",
-      String(WORN - MISS_DAMAGE),
+      String(WORN - INK_IMP.attack),
     );
     await expect(experienceShown(page, experience)).toBeVisible();
     await expect(damageLine(page)).toContainText("Floss, Stretch");
 
     await click(stretchSquare(page, setup));
 
-    await expect(healthBar(page)).toHaveAttribute(
-      "value",
-      String(WORN + HEALING),
-    );
+    await expect(healthBar(page)).toHaveAttribute("value", String(WORN));
     await expect(
       experienceShown(page, experience + EVENT_KIND_WEIGHTS["checking-off"]),
     ).toBeVisible();
     await expect(damageLine(page)).toContainText(
-      `${HEALTH_COPY.damage(MISS_DAMAGE)}Floss`,
+      `${HEALTH_COPY.damage(INK_IMP.attack, [INK_IMP.name])}Floss`,
     );
     await expect(damageLine(page)).not.toContainText("Stretch");
 
     await open(page, ACTIVITY_LOG_PATH);
     const yesterday = logDay(page, addDays(setup.today, -1));
-    const midnight = logRow(yesterday, ACTIVITY_LOG_COPY.midnight);
+    const midnight = logRow(
+      yesterday,
+      ACTIVITY_LOG_COPY.attacked(INK_IMP.name),
+    );
     await expect(midnight).toContainText("Floss");
     await expect(midnight).not.toContainText("Stretch");
     await expect(logRow(yesterday, "Stretch")).toContainText(
@@ -225,26 +214,23 @@ test.describe("use_case_health", () => {
     expect(marked).toBe(true);
     const { experience } = await readExperience(account.id);
     await logIn(page, account);
-    await expect(healthBar(page)).toHaveAttribute(
-      "value",
-      String(WORN + HEALING),
-    );
+    await expect(healthBar(page)).toHaveAttribute("value", String(WORN));
     await expect(experienceShown(page, experience)).toBeVisible();
 
     await click(stretchSquare(page, setup));
 
     await expect(healthBar(page)).toHaveAttribute(
       "value",
-      String(WORN - MISS_DAMAGE),
+      String(WORN - INK_IMP.attack),
     );
     await expect(
       experienceShown(page, experience - EVENT_KIND_WEIGHTS["checking-off"]),
     ).toBeVisible();
     await open(page, ACTIVITY_LOG_PATH);
     const yesterday = logDay(page, addDays(setup.today, -1));
-    await expect(logRow(yesterday, ACTIVITY_LOG_COPY.midnight)).toContainText(
-      "Floss, Stretch",
-    );
+    await expect(
+      logRow(yesterday, ACTIVITY_LOG_COPY.attacked(INK_IMP.name)),
+    ).toContainText("Floss, Stretch");
     await expect(
       logRow(yesterday, ACTIVITY_LOG_COPY.checkedOff),
     ).not.toBeAttached();
@@ -258,10 +244,7 @@ test.describe("use_case_health", () => {
     // The member's health began with the owner's, and they had joined by
     // then, so the quest's missed tasks damaged them as much.
     const db = getDb();
-    await db
-      .update(users)
-      .set({ healthSince: setup.healthSince })
-      .where(eq(users.id, otherAccount.id));
+    await seedFight(otherAccount, INK_IMP.id, setup.healthSince);
     await db
       .update(questMembers)
       .set({ joinedAt: setup.healthSince })
@@ -272,15 +255,12 @@ test.describe("use_case_health", () => {
         ),
       );
     await logIn(page, otherAccount);
-    const before = WORN - MISS_DAMAGE;
+    const before = WORN - INK_IMP.attack;
     await expect(healthBar(page)).toHaveAttribute("value", String(before));
 
     await click(stretchSquare(page, setup));
 
-    await expect(healthBar(page)).toHaveAttribute(
-      "value",
-      String(before + MISS_DAMAGE + HEALING),
-    );
+    await expect(healthBar(page)).toHaveAttribute("value", String(WORN));
     await logIn(page, account, HOME_PATH);
     await expect(healthBar(page)).toHaveAttribute("value", String(WORN));
   });

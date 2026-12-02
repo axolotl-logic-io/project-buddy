@@ -4,25 +4,26 @@ import { once } from "node:events";
 import {
   cpSync,
   existsSync,
-  mkdirSync,
-  mkdtempSync,
   readFileSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
 import { afterEach, beforeEach, describe, expect, it as test } from "vitest";
+import {
+  ensureScratchDirectory,
+  scratchDirectory,
+} from "../../../support/scratch-directory.mts";
 import {
   type SubprocessOptions,
   type SubprocessResult,
   subprocesses,
 } from "../../../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
 
-const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
+const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const SECRET_MODE = 0o600;
 const FILE_MODE_RANGE = 0o1000;
@@ -71,11 +72,11 @@ function logged(folder: string): string {
 }
 
 beforeEach(async () => {
-  root = mkdtempSync(join(tmpdir(), "buddy-development-"));
+  root = scratchDirectory("buddy-development");
   web = join(root, "apps/web");
   bin = join(root, "bin");
-  mkdirSync(bin, { recursive: true });
-  mkdirSync(join(web, "scripts"), { recursive: true });
+  ensureScratchDirectory(bin);
+  ensureScratchDirectory(join(web, "scripts"));
   cpSync(resolve("scripts/development"), join(web, "scripts/development"), {
     recursive: true,
   });
@@ -190,7 +191,7 @@ describe("mise run setup", () => {
 
   test("stops the checkout's development server before reinstalling dependencies", async () => {
     const devOutput = join(web, ".next/dev");
-    mkdirSync(devOutput, { recursive: true });
+    ensureScratchDirectory(devOutput);
     const server = subprocess.start(
       process.execPath,
       [

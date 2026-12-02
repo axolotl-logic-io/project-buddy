@@ -1,0 +1,118 @@
+import type { Locator, Page } from "@playwright/test";
+import { eq } from "drizzle-orm";
+import { saveTimeZone, type User } from "@/accounts/users-store.ts";
+import { periodName } from "@/components/calendar-days.ts";
+import { getDb } from "@/db/client.ts";
+import { listItems } from "@/db/tables/lists.ts";
+import { type ListItem, writeListContents } from "@/lists/list-item-store.ts";
+import { readLists } from "@/lists/list-store.ts";
+import type { Quest } from "@/quests/store.ts";
+import {
+  addDays,
+  type Cadence,
+  type LocalDate,
+  localDate,
+  startOfDate,
+} from "@/streaks/streaks.ts";
+import { HOME_COPY } from "@/ui/copy/home.ts";
+import { named } from "../support/stable/named.ts";
+import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
+import {
+  noonZone,
+  testDatabaseTime,
+} from "../support/test-database/clock-test-kit.ts";
+import type { TestData } from "../support/test-database/data-test-kit.ts";
+
+const HOUR = 3_600_000;
+const WEEK = 7;
+const PAST_HIT_HOUR = 8;
+const RECURRING_CADENCE: Cadence = "daily";
+const STRETCH = "Stretch";
+const BANK = "Call the bank";
+
+interface Life {
+  readonly account: User;
+  readonly quest: Quest;
+  readonly stretch: ListItem;
+  readonly today: LocalDate;
+  readonly timeZone: string;
+}
+
+function daysAgo({ today, timeZone }: Life, days: number, hour = 0): Date {
+  return new Date(
+    startOfDate(addDays(today, -days), timeZone).getTime() + hour * HOUR,
+  );
+}
+
+async function life(
+  account: User,
+  data: TestData,
+  recurring = true,
+): Promise<Life> {
+  const now = await testDatabaseTime();
+  const timeZone = noonZone(now);
+  await saveTimeZone(account.id, timeZone);
+  const quest = await data.quest("Life");
+  const stretch = await data.task(quest, STRETCH);
+  await data.task(quest, BANK);
+  const tasks = (await readLists(account.id, quest.id)).at(0);
+  if (tasks === undefined) {
+    throw new Error("Life has no Tasks list");
+  }
+  if (recurring) {
+    await writeListContents(account.id, quest.id, tasks.id, {
+      kind: "recurring",
+      id: stretch.id,
+      cadence: "daily",
+    });
+  }
+  const setup = {
+    account,
+    quest,
+    stretch,
+    today: localDate(now, timeZone),
+    timeZone,
+  };
+  const added = daysAgo(setup, WEEK);
+  await getDb()
+    .update(listItems)
+    .set({ createdAt: added, recurringSince: added })
+    .where(eq(listItems.id, stretch.id));
+  return setup;
+}
+
+function taskIdentity(task: ListItem): {
+  readonly id: ListItem["id"];
+  readonly number: number;
+} {
+  if (task.taskNumber === null) {
+    throw new Error("The fixture has no task number");
+  }
+  return { id: task.id, number: task.taskNumber };
+}
+
+async function seedHits(
+  setup: Life,
+  hits: number,
+  includesToday = false,
+): Promise<void> {
+  const { account, quest, stretch, timeZone } = setup;
+  let firstDay = hits;
+  if (includesToday) {
+    firstDay -= 1;
+  }
+  const moments = Array.from({ length: hits }, (_, index) => ({
+    at: daysAgo(setup, firstDay - index, PAST_HIT_HOUR),
+    timeZone,
+    cadence: RECURRING_CADENCE,
+  }));
+  await checkOffAt(account, quest, taskIdentity(stretch), ...moments);
+}
+
+function stretchSquare(page: Page, setup: Life, days = 0): Locator {
+  const period = periodName("daily", addDays(setup.today, -days));
+  return page.getByRole(...named("button", HOME_COPY.square(STRETCH, period)));
+}
+
+export type { Life };
+export { BANK, daysAgo, life, STRETCH, seedHits, stretchSquare, taskIdentity };

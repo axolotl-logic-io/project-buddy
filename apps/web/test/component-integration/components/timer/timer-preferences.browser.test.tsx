@@ -28,7 +28,6 @@ import {
   phaseHeading,
   progressColor,
   renderTimer,
-  returnToTabAt,
   sand,
   sandHeight,
   T,
@@ -154,7 +153,7 @@ test("Timer sounds in Timer preferences silence the timer", {
 }, async () => {
   const played = listenForSounds();
   await setViewport({ width: DESKTOP_WIDTH, height: HEIGHT });
-  await renderTimer(SCHEDULE, T, { signedIn: false });
+  const { returnToTabAt } = await renderTimer(SCHEDULE, T, { signedIn: false });
   await timerPreferences.open();
   const timerSounds = timerPreferences
     .dialog()
@@ -242,7 +241,7 @@ test.each(THEME_MODES)(
     await setViewport({ width: PHONE_WIDTH, height: HEIGHT });
     const longSchedule = { ...SCHEDULE, workMinutes: TWO_HOURS } as const;
     applyTheme("parchment", mode);
-    await renderTimer(longSchedule);
+    const { returnToTabAt } = await renderTimer(longSchedule);
     await timerPreferences.open();
     // The illustration sits on the page's own texture and adds no second
     // paper surface.
@@ -306,7 +305,7 @@ test.each(["soot-brass", "dark"] as const)(
     await reduceMotion();
     applyTheme("parchment", mode);
     await setViewport({ width: PHONE_WIDTH, height: HEIGHT });
-    await renderTimer(SCHEDULE);
+    const { returnToTabAt } = await renderTimer(SCHEDULE);
     await settled();
     const dialBounds = boxOfNow(timerIllustration());
     const timeBounds = boxOfNow(countdown());
@@ -329,7 +328,7 @@ test("the hourglass drains, fills, and resets with the next period", {
   tags: ["visual-pointer"],
 }, async () => {
   await setViewport({ width: PHONE_WIDTH, height: HEIGHT });
-  await renderTimer(SCHEDULE);
+  const { returnToTabAt } = await renderTimer(SCHEDULE);
   const { top, bottom } = sand();
   await settled();
   expect(boxOfNow(countdown()).top).toBeGreaterThan(

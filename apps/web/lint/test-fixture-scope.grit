@@ -1,0 +1,18 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsCallExpression(callee=or {
+    `createTimerClock`,
+    `renderSetup`,
+    `renderTimer`,
+    `createTestSession`,
+    `createReadCacheRecords`,
+    `vi.spyOn`
+  }),
+  `vi.useFakeTimers($...)`
+} as $fixture where {
+  not $fixture <: within JsFunctionBody(),
+  not $fixture <: within JsArrowFunctionExpression(),
+  register_diagnostic(span=$fixture, message="Create mutable fakes inside a test or its per-test helper, such as renderTimer or renderSetup, so each test starts fresh.")
+}

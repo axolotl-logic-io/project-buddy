@@ -34,6 +34,7 @@ import CreditsPage from "@/app/(stream)/(site)/credits/page.tsx";
 import SignInLinkPage from "@/app/(stream)/(site)/login/link/page.tsx";
 import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
 import SignUpPage from "@/app/(stream)/(site)/signup/page.tsx";
+import { readActivityNow } from "@/health/health-store.ts";
 import { readComingUp } from "@/lists/date-store.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
@@ -48,6 +49,7 @@ import { listRites, readRite } from "@/rites/rite-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 import { readTaskQuests } from "@/tasks/task-store.ts";
 
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY, QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 
@@ -58,6 +60,7 @@ import {
   signInAs,
   signOut,
 } from "../auth/current-user-test-kit.ts";
+import { MABEL_ACTIVITY } from "../health/health-store-test-kit.ts";
 import { mockQuestOverview, TASKS } from "../quests/quest-overview-fixtures.ts";
 import { STREAK_QUEST } from "../streaks/streak-quest-fixtures.ts";
 import { inWorkspace } from "./workspace-test-kit.tsx";
@@ -146,7 +149,7 @@ const OWN_RITE: Rite = {
 // A workspace page, signed in, once the stores answer as setUp makes them.
 function workspacePage(
   setUp: () => void,
-  content: () => Promise<JSX.Element>,
+  content: () => JSX.Element | Promise<JSX.Element>,
 ): () => Promise<JSX.Element> {
   return async (): Promise<JSX.Element> => {
     signInAs(SIGNED_IN_USER);
@@ -207,7 +210,10 @@ const questsPage = workspacePage(
 );
 
 // A quest's page, as its owner sees it.
-function questPageFor(section = "overview"): () => Promise<JSX.Element> {
+function questPageFor(
+  section = "overview",
+  recurringTasks = 0,
+): () => Promise<JSX.Element> {
   return workspacePage(
     () => {
       vi.mocked(getQuest).mockResolvedValue({
@@ -216,6 +222,10 @@ function questPageFor(section = "overview"): () => Promise<JSX.Element> {
       });
       vi.mocked(listQuests).mockResolvedValue([FOX_QUEST]);
       vi.mocked(listQuestPeople).mockResolvedValue(QUEST_PEOPLE);
+      vi.mocked(readActivityNow).mockResolvedValue({
+        ...MABEL_ACTIVITY,
+        questRecurringTasks: new Map([[FOX_QUEST.id, recurringTasks]]),
+      });
       mockQuestOverview();
     },
     async () => (
@@ -268,6 +278,26 @@ const PHONE_PAGES: readonly PhonePage[] = [
       },
       () => HomePage(),
     ),
+  },
+  {
+    name: "Home, with the monster roster open",
+    path: [],
+    render: workspacePage(
+      () => {
+        vi.mocked(readActivityNow).mockResolvedValue({
+          ...MABEL_ACTIVITY,
+          fight: undefined,
+          atStake: [],
+        });
+      },
+      () => HomePage(),
+    ),
+    open: async (): Promise<void> => {
+      await page.getByRole(...named("button", FIGHTS_COPY.choose)).click();
+      await page
+        .getByRole(...named("dialog", FIGHTS_COPY.choose))
+        .findElement();
+    },
   },
   {
     name: "the Grimoire",
@@ -354,6 +384,18 @@ const PHONE_PAGES: readonly PhonePage[] = [
     },
   },
   {
+    name: "a quest with its monster roster open",
+    path: QUEST_PATH,
+    render: questPageFor("overview", 1),
+    open: async (): Promise<void> => {
+      await questPanel.open();
+      await page.getByRole(...named("button", FIGHTS_COPY.choose)).click();
+      await page
+        .getByRole(...named("dialog", FIGHTS_COPY.choose))
+        .findElement();
+    },
+  },
+  {
     name: "a quest's rite dialog",
     path: QUEST_PATH,
     render: questPage,
@@ -387,8 +429,8 @@ const PHONE_PAGES: readonly PhonePage[] = [
   {
     name: "the Timer's setup",
     path: ["timer"],
-    render: workspacePage(noData, async () =>
-      TimerLayout({ children: await TimerSetupPage() }),
+    render: workspacePage(noData, () =>
+      TimerLayout({ children: TimerSetupPage() }),
     ),
   },
   {

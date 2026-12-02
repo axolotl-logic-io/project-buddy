@@ -12,6 +12,7 @@ import {
 } from "@/performances/performance-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
@@ -40,17 +41,13 @@ test("use_case_experience", async () => {
   const quest = await testData(owner).quest();
   await addMember(owner, quest.id, member);
   const [list] = await readLists(member.id, quest.id);
-  if (list === undefined) {
-    throw new Error("Missing list");
-  }
+  requireTestCondition(list !== undefined, "Missing list");
   const added = await writeListContents(member.id, quest.id, list.id, {
     kind: "add",
     text: "Pack lunch",
   });
   const task = added.list?.listItems[0];
-  if (task === undefined) {
-    throw new Error("Missing task");
-  }
+  requireTestCondition(task !== undefined, "Missing task");
   await writeListContents(owner.id, quest.id, list.id, {
     kind: "check",
     id: task.id,
@@ -82,9 +79,7 @@ test("use_case_experience", async () => {
   expect((await readExperience(owner.id)).experience).toBe(0);
 
   const version = unchecked.list?.version;
-  if (version === undefined) {
-    throw new Error("Missing version to undo");
-  }
+  requireTestCondition(version !== undefined, "Missing version to undo");
   expect(
     await writeListContents(member.id, quest.id, list.id, {
       kind: "undo",
@@ -104,6 +99,7 @@ test("use_case_experience: a new user starts at Circle 1 · Initiate with no eve
   expect(await readExperience(user.id)).toEqual({
     counts: NO_EVENTS,
     experience: 0,
+    slayingExperience: 0,
     circle: 1,
     title: "Initiate",
     circleStart: 0,
@@ -118,9 +114,7 @@ test("use_case_experience: removing a list item keeps its event", async () => {
     text: "Sweep the studio",
   });
   const [listItem] = added.list?.listItems ?? [];
-  if (listItem === undefined) {
-    throw new Error("Missing list item");
-  }
+  requireTestCondition(listItem !== undefined, "Missing list item");
 
   expect(
     await writeListContents(owner.id, quest.id, tasks.id, {
@@ -149,9 +143,10 @@ test("use_case_experience: Quick Add and a message each earn Adding", async () =
     listId: ideas.id,
     riteId: "capture",
   });
-  if (performance === undefined) {
-    throw new Error("The performance did not start");
-  }
+  requireTestCondition(
+    performance !== undefined,
+    "The performance did not start",
+  );
   expect(
     await sendMessage(
       owner.id,

@@ -8,6 +8,7 @@ import { currentUser } from "@/auth/current-user.ts";
 import { getDb } from "@/db/client.ts";
 import { signInLinks } from "@/db/tables/users.ts";
 import { HOME_PATH } from "@/routes.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { expectRedirect } from "../test-database/navigation-test-kit.ts";
 
 import {
@@ -20,7 +21,11 @@ const CLIENT = "initial-admin-test";
 
 test("the initial admin must prove ownership by normal emailed-link confirmation before signing in", async () => {
   const admin = await findUserByEmail(ADMIN_EMAIL);
-  expect(admin?.role).toBe("admin");
+  requireTestCondition(
+    admin !== undefined,
+    "The initial admin was not created",
+  );
+  expect(admin.role).toBe("admin");
   expect(await currentUser()).toBeUndefined();
   try {
     const message = await emailSentTo(ADMIN_EMAIL, () =>
@@ -37,12 +42,10 @@ test("the initial admin must prove ownership by normal emailed-link confirmation
     const data = new FormData();
     data.set("token", token);
     await expectRedirect(() => continueSignInAction(data), HOME_PATH);
-    expect((await currentUser())?.id).toBe(admin?.id);
+    expect((await currentUser())?.id).toBe(admin.id);
     expect((await currentUser())?.role).toBe("admin");
   } finally {
-    if (admin !== undefined) {
-      await getDb().delete(signInLinks).where(eq(signInLinks.userId, admin.id));
-    }
+    await getDb().delete(signInLinks).where(eq(signInLinks.userId, admin.id));
     await endRateLimitWindowsFor({ address: ADMIN_EMAIL });
     await endRateLimitWindowsFor({ clientKey: CLIENT });
   }

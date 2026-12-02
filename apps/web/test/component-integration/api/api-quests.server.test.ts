@@ -12,6 +12,7 @@ import {
 } from "@/app/api/v1/quests/route.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { ensureLife } from "@/quests/store.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { signIn, signOut } from "../test-database/session-test-kit.ts";
 import { twoUsers } from "../test-database/two-users-test-kit.ts";
 import { callApi, dataOf, itemsOf } from "./api-test-kit.ts";
@@ -155,9 +156,7 @@ describe("use_case_api_quests", () => {
     const listed = await callApi(listQuests, { params: {} });
     const [life] = itemsOf(listed);
     const { id: questId } = life ?? {};
-    if (typeof questId !== "string") {
-      throw new Error("No Life was made");
-    }
+    requireTestCondition(typeof questId === "string", "No Life was made");
 
     const completed = await callApi(changeStatus, {
       params: { questId },

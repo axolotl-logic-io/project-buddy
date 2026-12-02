@@ -29,6 +29,7 @@ import {
 import { DEFAULT_THEME_CHOICE } from "@/themes/themes.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { boxOf, boxOfNow } from "../../support/stable/browser.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 
 import {
   installThemeFonts,
@@ -199,9 +200,10 @@ test("hydrating a time keeps about its reserved width, in the body face", {
   serverRenderThenHydrate(<LocalTime dateTime={INSTANT} detail="minute" />);
   await expect.element(page.getByText(zoneTimes().minute)).toBeVisible();
   const time = page.getByRole("time").query();
-  if (time === null || time === undefined) {
-    throw new Error("No time was rendered");
-  }
+  requireTestCondition(
+    time !== null && time !== undefined,
+    "No time was rendered",
+  );
   const look = getComputedStyle(time);
   expect(look.fontFamily).toBe(getComputedStyle(document.body).fontFamily);
   expect(look.fontVariantNumeric).toBe("tabular-nums");

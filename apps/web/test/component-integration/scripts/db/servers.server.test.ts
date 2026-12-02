@@ -3,9 +3,8 @@
 // own, so the shared development and test servers are never touched.
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
 import { afterEach, beforeEach, describe, expect, it as test } from "vitest";
@@ -14,10 +13,11 @@ import {
   serverProblem,
   startServer,
 } from "../../../../scripts/db/servers.ts";
+import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { SERVER_TEST_TIMEOUT_MS } from "../../../support/test-timeouts.mts";
+import { SERVER_TEST_BUDGET } from "../../../support/test-timeouts.mts";
 
-const subprocess = subprocesses(SERVER_TEST_TIMEOUT_MS);
+const subprocess = subprocesses(SERVER_TEST_BUDGET);
 
 const PINNED_IMAGE = /^\s+image: (?<image>\S+)$/mu;
 const PROJECT_KEY_BYTES = 4;
@@ -114,7 +114,7 @@ async function containerIds(project: string): Promise<string> {
 }
 
 beforeEach(async () => {
-  folder = mkdtempSync(join(tmpdir(), "buddy-servers-"));
+  folder = scratchDirectory("buddy-servers");
   projects = [];
   const port = await sparePort();
   server = throwawayServer(["sleep", "infinity"], port);
@@ -209,19 +209,12 @@ describe("a database server whose container has stopped", () => {
       ["sh", "-c", "echo 'FATAL: the data folder is locked'; exit 1"],
       server.port,
     );
-    let message = "";
-    try {
-      startServer(broken);
-    } catch (error) {
-      if (error instanceof Error) {
-        ({ message } = error);
-      }
-    }
-    expect(message).toContain("didn't start");
-    expect(message).toContain("Exited (1)");
-    expect(message).toContain("FATAL: the data folder is locked");
+    expect(() => startServer(broken)).toThrow(START_FAILURE);
   });
 });
+
+const START_FAILURE =
+  /^(?=[\s\S]*didn't start)(?=[\s\S]*Exited \(1\))(?=[\s\S]*FATAL: the data folder is locked)/u;
 
 describe("a running database server", () => {
   test("is left running as it is", async () => {

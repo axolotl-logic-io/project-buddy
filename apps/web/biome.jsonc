@@ -7,6 +7,22 @@
   // Biome 2.5 matches plugin globs against the full file path.
   "plugins": [
     {
+      "path": "./lint/no-conditional-in-test.grit",
+      "includes": ["**/apps/web/test/**", "**/apps/web/**/*.test.{ts,tsx}"]
+    },
+    {
+      "path": "./lint/test-fixture-scope.grit",
+      "includes": ["**/apps/web/test/**"]
+    },
+    {
+      "path": "./lint/test-scratch-directory.grit",
+      "includes": [
+        "**/apps/web/test/**",
+        "**/apps/web/**/*.{test,spec}.{js,jsx,ts,tsx,cjs,mjs,cts,mts}",
+        "!**/apps/web/test/support/scratch-directory.mts"
+      ]
+    },
+    {
       "path": "./lint/unique-test-locators.grit",
       "includes": [
         "**/apps/web/test/**/*.spec.{ts,tsx}",
@@ -25,6 +41,39 @@
     {
       "path": "./lint/stable-playwright.grit",
       "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
+    },
+    {
+      "path": "./lint/playwright-web-first.grit",
+      "includes": ["**/apps/web/test/{acceptance,system,support}/**"]
+    },
+    {
+      "path": "./lint/playwright-browser-references.grit",
+      "includes": ["**/apps/web/test/{acceptance,system,support}/**"]
+    },
+    {
+      "path": "./lint/playwright-worker-count.grit",
+      "includes": ["**/apps/web/playwright.config.ts"]
+    },
+    {
+      "path": "./lint/playwright-system-budget.grit",
+      "includes": ["**/apps/web/playwright.config.ts"]
+    },
+    {
+      "path": "./lint/playwright-test-deadline.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,system}/**",
+        "**/apps/web/test/component-integration/stable/*.spec.ts",
+        "**/apps/web/test/support/playwright/**",
+        "**/apps/web/test/support/parts/**/playwright.ts"
+      ]
+    },
+    {
+      "path": "./lint/system-test-deadline.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,system}/**",
+        "**/apps/web/test/support/playwright/**",
+        "**/apps/web/test/support/parts/**/playwright.ts"
+      ]
     },
     {
       "path": "./lint/stable-browser.grit",
@@ -61,6 +110,10 @@
       "path": "./lint/css-constructs.grit",
       "includes": ["**/apps/web/src/**/*.css"]
     },
+    {
+      "path": "./lint/session-cookies.grit",
+      "includes": ["**", "!**/apps/web/test/support/playwright/log-in.ts"]
+    },
     // System and acceptance specs open another browser only through the
     // newDevice fixture.
     {
@@ -68,6 +121,13 @@
       "includes": [
         "**/apps/web/test/system/**/*.ts",
         "**/apps/web/test/acceptance/**/*.ts"
+      ]
+    },
+    {
+      "path": "./lint/zotero-sync.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,system,support}/**/*.ts",
+        "!**/apps/web/test/support/parts/zotero/playwright.ts"
       ]
     }
   ],
@@ -77,6 +137,19 @@
     "includes": ["**", "!AGENTS.md", "!drizzle/meta", "!design"]
   },
   "overrides": [
+    // Playwright loads this configuration in Node.
+    {
+      "includes": ["playwright.config.ts"],
+      "linter": {
+        "rules": { "correctness": { "noNodejsModules": "off" } }
+      }
+    },
+    {
+      "includes": ["test/support/scratch-directory.mts"],
+      "linter": {
+        "rules": { "correctness": { "noNodejsModules": "off" } }
+      }
+    },
     // The subprocess runner owns process creation, output and cleanup.
     {
       "includes": ["test/support/subprocess-test-kit.mts"],
@@ -206,10 +279,13 @@
       }
     },
 
-    // Playwright names its `baseURL` option; the config defines no other
-    // name outside the convention.
+    // Playwright supplies the names of its browser and request options.
     {
-      "includes": ["playwright.config.ts", "test/audit/browser.ts"],
+      "includes": [
+        "playwright.config.ts",
+        "playwright.audit.config.ts",
+        "test/audit/browser.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -219,7 +295,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "baseURL|browserURL|extraHTTPHeaders|(.+)"
+                    "match": "baseURL|browserURL|extraHTTPHeaders|ignore(?:HTTPS)Errors|(.+)"
                   }
                 ]
               }
@@ -522,11 +598,14 @@
         "test/component-integration/ci-migration-upgrade.test.ts",
         "test/component-integration/stable-playwright-lint.test.ts",
         "test/component-integration/drizzle/*.test.ts",
+        "test/component-integration/lint/no-conditional-in-test.test.ts",
         "test/component-integration/lint/route-loading.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",
         "test/component-integration/scripts/stress/results.test.ts",
+        "test/component-integration/scripts/test-env/browser-certificate-policy.test.ts",
         "test/component-integration/scripts/test-env/start-system-server.test.ts",
+        "test/component-integration/scripts/test-env/system-test-server.test.ts",
         "test/component-integration/scripts/test-env/test-clock.test.ts",
         "test/component-integration/scripts/test-env/use-case-evidence.test.ts"
       ],

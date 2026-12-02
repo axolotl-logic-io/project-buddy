@@ -2,7 +2,8 @@
 // the runner, so it holds no secret and can write nothing.
 import { describe, expect, test } from "vitest";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_TIMEOUT_MS } from "../support/test-timeouts.mts";
+import { requireTestCondition } from "../support/test-condition.ts";
+import { REPOSITORY_TEST_BUDGET } from "../support/test-timeouts.mts";
 import {
   at,
   isMapping,
@@ -12,7 +13,7 @@ import {
   textAt,
 } from "./release-config-test-kit.ts";
 
-const subprocess = subprocesses(REPOSITORY_TEST_TIMEOUT_MS);
+const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const WORKFLOWS = import.meta.glob<string>(
   [
@@ -42,6 +43,9 @@ const BROWSER_SUITE =
 const COMBINED_TEST_TASK =
   /(?:test:e2e\b|^\s*mise\s+run\s+["']?(?:\/\/apps\/(?:web|\.\.\.):)?test(?:["']|\s|$))/mu;
 const QUARANTINE_LANES = ["repository", "browser", "server", "system"];
+const BROWSER_TEST_LANES: Readonly<Record<string, readonly string[]>> = {
+  "test-quarantined": QUARANTINE_LANES,
+};
 const MAX_BROWSER_INSTALL_MINUTES = 6;
 // Allow a 25-minute cold apt install and time for its cleanup.
 const MIN_PACKAGE_STEP_MINUTES = 26;
@@ -234,19 +238,14 @@ describe("the CI workflow's quarantine", () => {
 describe("CI resilience", () => {
   test("runs at most one browser or system suite on any runner", () => {
     const jobs = at(WORKFLOW, "jobs");
-    if (!isMapping(jobs)) {
-      throw new Error("CI has no jobs");
-    }
+    requireTestCondition(isMapping(jobs), "CI has no jobs");
     for (const job of Object.keys(jobs)) {
       const steps = stepsOf(WORKFLOW, job);
       for (const step of steps) {
         expect(textAt(step, "run"), job).not.toMatch(COMBINED_TEST_TASK);
       }
       // A matrix step's explicit lane condition applies to that runner only.
-      let lanes = [""];
-      if (job === "test-quarantined") {
-        lanes = QUARANTINE_LANES;
-      }
+      const { [job]: lanes = [""] } = BROWSER_TEST_LANES;
       for (const lane of lanes) {
         const suites = steps
           .filter((step) => {
@@ -268,9 +267,7 @@ describe("CI resilience", () => {
 
   test("gives every tool install a token while keeping CI permissions read-only", () => {
     const jobs = at(WORKFLOW, "jobs");
-    if (!isMapping(jobs)) {
-      throw new Error("CI has no jobs");
-    }
+    requireTestCondition(isMapping(jobs), "CI has no jobs");
     const workflowPermissions = at(WORKFLOW, "permissions");
     const jobPermissions = Object.keys(jobs).map((job) =>
       at(WORKFLOW, "jobs", job, "permissions"),
@@ -386,16 +383,20 @@ describe("CI resilience", () => {
     }
   });
 
-  test.each([...EVIDENCE_JOBS, "migration-upgrade", "test-quarantined"])(
-    "%s uploads JSON timings for completed test commands regardless of result",
-    (job) => {
+  test.each([
+    ...EVIDENCE_JOBS.filter((job) => job !== "test-fast").map((job) => ({
+      job,
+      count: 1,
+    })),
+    { job: "test-fast", count: 2 },
+    { job: "migration-upgrade", count: 1 },
+    { job: "test-quarantined", count: 1 },
+  ])(
+    "$job uploads JSON timings for completed test commands regardless of result",
+    ({ job, count }) => {
       const uploads = stepsOf(WORKFLOW, job).filter((step) =>
         textAt(step, "with", "name").startsWith("test-timings-"),
       );
-      let count = 1;
-      if (job === "test-fast") {
-        count = 2;
-      }
       expect(uploads).toHaveLength(count);
       for (const step of uploads) {
         expect(textAt(step, "if")).toContain("always()");
@@ -406,10 +407,41 @@ describe("CI resilience", () => {
     },
   );
 
-  test("audits the lockfile on trusted pushes and on a schedule outside PR checks", () => {
+  test("reviews newly introduced dependencies at all severities", () => {
+    const review = stepOf(
+      WORKFLOW,
+      "lint",
+      "name",
+      "Review dependency changes",
+    );
+    expect(textAt(review, "if")).toBe("github.event_name == 'pull_request'");
+    expect(textAt(review, "uses")).toContain(
+      "actions/dependency-review-action@",
+    );
+    expect(textAt(review, "with", "fail-on-severity")).toBe("low");
+    expect(textAt(review, "with", "fail-on-scopes")).toBe(
+      "runtime, development, unknown",
+    );
+    expect(at(review, "with", "allow-ghsas")).toBeUndefined();
+  });
+
+  test("gates pull requests on high and critical runtime advisories", () => {
+    const audit = stepOf(
+      WORKFLOW,
+      "lint",
+      "name",
+      "Audit runtime dependencies for high and critical advisories",
+    );
+    expect(textAt(audit, "if")).toBe("github.event_name == 'pull_request'");
+    expect(textAt(audit, "run")).toBe(
+      "npm audit --omit=dev --audit-level=high",
+    );
+    expect(at(audit, "continue-on-error")).toBeUndefined();
+  });
+
+  test("reports lockfile advisories on trusted pushes and on a schedule", () => {
     expect(MISE).toContain('tasks."audit:dependencies"');
     expect(MISE).not.toMatch(AUDIT_LINT_DEPENDENCY);
-    expect(ciWorkflow).not.toContain("npm audit");
     expect(at(AUDIT, "on", "pull_request")).toBeUndefined();
     expect(at(AUDIT, "on", "pull_request_target")).toBeUndefined();
     expect(at(AUDIT, "on", "push", "paths")).toEqual(["package-lock.json"]);

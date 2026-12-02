@@ -3,19 +3,22 @@
 // rows, filters and pages of the log.
 
 import { describe, expect, test } from "vitest";
-import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
+import { EVENT_KIND_WEIGHTS, NO_EVENTS } from "@/experience/experience.ts";
 import { DAYS_PER_PAGE, type LogRow, logPage } from "@/health/activity-log.ts";
 import {
   type ActivityFacts,
-  activityOf,
   HEALING,
   MAX_HEALTH,
-  MISS_DAMAGE,
   type QuestRef,
   type RecordedEvent,
   todayTotals,
   type WatchedTask,
 } from "@/health/health.ts";
+import {
+  fixtureActivity,
+  fixtureFight,
+  INK_IMP,
+} from "../../support/fights-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 
 const LIFE: QuestRef = {
@@ -32,8 +35,8 @@ const SINCE = new Date("2026-11-26T00:00:00Z");
 // More days of check-offs than a page of the log shows.
 const LONG_RUN = 10;
 // Issue #1296's Background: health before and after yesterday's damage.
-const WORN = 80;
-const WORN_AND_MISSED: number = WORN - MISS_DAMAGE;
+const WORN = 70;
+const WORN_AND_MISSED: number = WORN - INK_IMP.attack;
 const CHECK_OFF_EXPERIENCE: number = EVENT_KIND_WEIGHTS["checking-off"];
 
 function event(
@@ -44,6 +47,8 @@ function event(
   const at = new Date(recordedAt);
   return {
     event: kind,
+    id: recordedAt,
+    taskKey: rest.subject ?? "",
     gainedAt: at,
     recordedAt: at,
     timeZone: "UTC",
@@ -69,6 +74,7 @@ function checkOff(
 
 function daily(text: string, rest: Partial<WatchedTask> = {}): WatchedTask {
   return {
+    key: text,
     quest: LIFE,
     text,
     cadence: "daily",
@@ -91,13 +97,24 @@ function weekly(checkOffs: readonly Date[]): WatchedTask {
 }
 
 function facts(rest: Partial<ActivityFacts> = {}): ActivityFacts {
+  let fights: ActivityFacts["fights"] = [];
+  if ((rest.tasks?.length ?? 0) > 0) {
+    fights = [fixtureFight(rest.since ?? SINCE)];
+  }
   return {
     now: NOW,
     since: SINCE,
     timeZone: "UTC",
-    experience: 0,
+    counts: {
+      ...NO_EVENTS,
+      adding: (rest.events ?? []).reduce(
+        (sum, each) => sum + EVENT_KIND_WEIGHTS[each.event],
+        0,
+      ),
+    },
     events: [],
     tasks: [],
+    fights,
     ...rest,
   };
 }
@@ -111,9 +128,9 @@ function kinds(rows: readonly LogRow[]): readonly string[] {
   });
 }
 
-describe("activityOf", () => {
+describe("activity replay", () => {
   test("starts full, with today first even when nothing happened", () => {
-    const activity = activityOf(facts());
+    const activity = fixtureActivity(facts());
     expect(activity.health).toBe(MAX_HEALTH);
     expect(activity.today).toBe("2026-11-28");
     expect(activity.todayBegan).toEqual(new Date("2026-11-28T00:00:00Z"));
@@ -121,10 +138,10 @@ describe("activityOf", () => {
   });
 
   test("damages each missed period at the midnight that ends it, on the day before", () => {
-    const activity = activityOf(
+    const activity = fixtureActivity(
       facts({ tasks: [daily("Floss"), daily("Stretch")] }),
     );
-    expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * MISS_DAMAGE);
+    expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * INK_IMP.attack);
     expect(activity.days.map((day) => day.date)).toEqual([
       "2026-11-28",
       "2026-11-27",
@@ -134,14 +151,14 @@ describe("activityOf", () => {
     expect(missed).toMatchObject({
       kind: "missing",
       at: new Date("2026-11-28T00:00:00Z"),
-      health: -2 * MISS_DAMAGE,
+      health: -2 * INK_IMP.attack,
       tasks: ["Floss", "Stretch"],
       quest: LIFE,
     });
   });
 
   test("does no damage for a period checked off before it ended", () => {
-    const activity = activityOf(
+    const activity = fixtureActivity(
       facts({
         tasks: [
           daily("Floss", {
@@ -150,12 +167,12 @@ describe("activityOf", () => {
         ],
       }),
     );
-    expect(activity.health).toBe(MAX_HEALTH - MISS_DAMAGE);
+    expect(activity.health).toBe(MAX_HEALTH - INK_IMP.attack);
   });
 
   // The check-offs below are made today; each counts for an earlier day.
   test("does no damage for a period checked off after it ended, however long after", () => {
-    const activity = activityOf(
+    const activity = fixtureActivity(
       facts({
         tasks: [
           daily("Floss", {
@@ -183,17 +200,18 @@ describe("activityOf", () => {
     // did no damage.
     expect(missedTasks).toEqual(["Floss", "Stretch"]);
     expect(todayTotals(activity).damage).toEqual({
-      amount: MISS_DAMAGE,
+      amount: INK_IMP.attack,
       tasks: ["Floss"],
+      monsters: [INK_IMP.name],
     });
     // Health and each day's start and end read as if each check-off was
     // made on the day it was for. Floss's, on the 26th, came at full health,
     // so its healing was lost.
     const [today, yesterday, first] = activity.days;
-    expect(first?.end.health).toBe(MAX_HEALTH - MISS_DAMAGE);
-    expect(yesterday?.end.health).toBe(MAX_HEALTH - 2 * MISS_DAMAGE + HEALING);
+    expect(first?.end.health).toBe(MAX_HEALTH - INK_IMP.attack);
+    expect(yesterday?.end.health).toBe(MAX_HEALTH - 2 * INK_IMP.attack);
     expect(today?.entries).toEqual([]);
-    expect(activity.health).toBe(MAX_HEALTH - 2 * MISS_DAMAGE + HEALING);
+    expect(activity.health).toBe(MAX_HEALTH - 2 * INK_IMP.attack);
   });
 
   // The Background of issue #1296: a daily task, Stretch, added on the 27th
@@ -209,20 +227,18 @@ describe("activityOf", () => {
     });
     const background = {
       since: new Date("2026-11-18T00:00:00Z"),
-      experience: 0,
     };
     const lateStretch = checkOff(
       "Stretch",
       "2026-11-28T09:00:00Z",
       "2026-11-27T12:00:00Z",
     );
-    const missedYesterday = activityOf(
+    const missedYesterday = fixtureActivity(
       facts({ ...background, tasks: [worn, stretch] }),
     );
-    const checkedOff = activityOf(
+    const checkedOff = fixtureActivity(
       facts({
         ...background,
-        experience: CHECK_OFF_EXPERIENCE,
         tasks: [
           worn,
           { ...stretch, checkOffs: [new Date("2026-11-27T12:00:00Z")] },
@@ -231,9 +247,10 @@ describe("activityOf", () => {
       }),
     );
 
-    test("undoes its period's damage and heals as if made in it", () => {
+    test("undoes its period's damage and hits the monster", () => {
       expect(missedYesterday.health).toBe(WORN_AND_MISSED);
-      expect(checkedOff.health).toBe(WORN + HEALING);
+      expect(checkedOff.health).toBe(WORN);
+      expect(checkedOff.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints - 1);
     });
 
     test("sits at the end of the day it was for, before that midnight, and says the day it was made", () => {
@@ -244,7 +261,7 @@ describe("activityOf", () => {
           kind: "checking-off",
           task: "Stretch",
           at: new Date("2026-11-27T23:59:59.999Z"),
-          health: HEALING,
+          health: 0,
           experience: CHECK_OFF_EXPERIENCE,
           madeOn: "2026-11-28",
         }),
@@ -253,31 +270,17 @@ describe("activityOf", () => {
       expect(yesterday?.start.experience).toBe(0);
       expect(yesterday?.end.experience).toBe(CHECK_OFF_EXPERIENCE);
       expect(todayTotals(checkedOff)).toEqual({
-        damage: { amount: MISS_DAMAGE, tasks: ["Floss"] },
+        damage: {
+          amount: INK_IMP.attack,
+          tasks: ["Floss"],
+          monsters: [INK_IMP.name],
+        },
         healing: { amount: 0, tasks: [] },
       });
     });
 
-    test("heals nothing past full health at the end of its period", () => {
-      // Health is full until the 27th's midnight, when Floss first costs.
-      const full = activityOf(
-        facts({
-          tasks: [
-            daily("Floss", { createdAt: new Date("2026-11-27T08:00:00Z") }),
-            { ...stretch, checkOffs: [new Date("2026-11-27T12:00:00Z")] },
-          ],
-          events: [lateStretch],
-        }),
-      );
-      expect(full.days[1]?.entries[0]).toMatchObject({
-        task: "Stretch",
-        health: HEALING,
-      });
-      expect(full.health).toBe(MAX_HEALTH - MISS_DAMAGE);
-    });
-
     test("for a week sits at the end of that week, on its Sunday", () => {
-      const activity = activityOf(
+      const activity = fixtureActivity(
         facts({
           since: new Date("2026-11-09T00:00:00Z"),
           tasks: [weekly([new Date("2026-11-10T12:00:00Z")])],
@@ -304,7 +307,7 @@ describe("activityOf", () => {
     });
 
     test("for a period that ended before the user's health began stays on the day it was made", () => {
-      const activity = activityOf(
+      const activity = fixtureActivity(
         facts({
           events: [
             checkOff("Floss", "2026-11-27T09:00:00Z", "2026-11-24T12:00:00Z"),
@@ -321,66 +324,62 @@ describe("activityOf", () => {
   });
 
   test("does no damage for a weekly task checked off for its week after the week ended", () => {
-    const missedWeek = activityOf(
+    const missedWeek = fixtureActivity(
       facts({ since: new Date("2026-11-09T00:00:00Z"), tasks: [weekly([])] }),
     );
-    const caughtUp = activityOf(
+    const caughtUp = fixtureActivity(
       facts({
         since: new Date("2026-11-09T00:00:00Z"),
         tasks: [weekly([new Date("2026-11-10T12:00:00Z")])],
       }),
     );
-    expect(caughtUp.health - missedWeek.health).toBe(MISS_DAMAGE);
+    expect(caughtUp.health - missedWeek.health).toBe(INK_IMP.attack);
   });
 
   test("does no damage for periods that ended before the user watched the task", () => {
-    const activity = activityOf(
+    const activity = fixtureActivity(
       facts({
         tasks: [
           daily("Floss", { watchedFrom: new Date("2026-11-27T10:00:00Z") }),
         ],
       }),
     );
-    expect(activity.health).toBe(MAX_HEALTH - MISS_DAMAGE);
+    expect(activity.health).toBe(MAX_HEALTH - INK_IMP.attack);
   });
 
-  test("heals the same for a check-off in its own period as for an earlier one, never past full", () => {
-    const activity = activityOf(
+  test("one-off check-offs heal in order, never past full health", () => {
+    const activity = fixtureActivity(
       facts({
         tasks: [daily("Floss"), daily("Stretch")],
         events: [
-          checkOff("Brush teeth", "2026-11-28T07:42:00Z"),
-          checkOff("Journal", "2026-11-28T09:05:00Z", "2026-11-27T12:00:00Z"),
-          checkOff("Brush teeth", "2026-11-26T07:00:00Z"),
+          event("checking-off", "2026-11-28T07:42:00Z", {
+            subject: "Brush teeth",
+          }),
+          event("checking-off", "2026-11-26T07:00:00Z", {
+            subject: "Call the bank",
+          }),
         ],
       }),
     );
-    const [today, yesterday] = activity.days;
-    expect(today?.entries).toEqual([
-      expect.objectContaining({ health: HEALING, madeOn: undefined }),
-    ]);
-    expect(yesterday?.entries[0]).toMatchObject({
-      task: "Journal",
-      health: HEALING,
-      madeOn: "2026-11-28",
-    });
-    // The check-off at full health heals nothing.
-    expect(activity.health).toBe(
-      MAX_HEALTH - 2 * 2 * MISS_DAMAGE + 2 * HEALING,
-    );
+    expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * INK_IMP.attack + HEALING);
   });
 
   test("leaves out events from before the user's health began", () => {
-    const activity = activityOf(
+    const activity = fixtureActivity(
       facts({ events: [checkOff("Floss", "2026-11-25T08:00:00Z")] }),
     );
     expect(activity.days).toHaveLength(1);
   });
 
   test("starts each day where the one before ended and walks experience back from now", () => {
-    const activity = activityOf(
+    const activity = fixtureActivity(
       facts({
-        experience: 20,
+        counts: {
+          ...NO_EVENTS,
+          adding: 8,
+          "completing-quests": 1,
+          "checking-off": 1,
+        },
         tasks: [daily("Floss")],
         events: [
           event("completing-quests", "2026-11-27T11:48:00Z"),
@@ -396,7 +395,7 @@ describe("activityOf", () => {
   });
 
   test("puts at stake tonight each daily task not yet checked off, by quest", () => {
-    const activity = activityOf(
+    const activity = fixtureActivity(
       facts({
         tasks: [
           daily("Floss"),
@@ -407,28 +406,46 @@ describe("activityOf", () => {
       }),
     );
     expect(activity.atStake).toEqual([
-      { quest: LIFE, tasks: ["Floss"], health: -MISS_DAMAGE },
-      { quest: SPANISH, tasks: ["Repaso"], health: -MISS_DAMAGE },
+      {
+        quest: LIFE,
+        tasks: ["Floss"],
+        health: -INK_IMP.attack,
+        monster: INK_IMP,
+        fightId: fixtureFight(SINCE).id,
+      },
+      {
+        quest: SPANISH,
+        tasks: ["Repaso"],
+        health: -INK_IMP.attack,
+        monster: INK_IMP,
+        fightId: fixtureFight(SINCE).id,
+      },
     ]);
   });
 });
 
 describe("todayTotals", () => {
   test("gives last midnight's damage and today's healing, naming their tasks", () => {
-    const activity = activityOf(
+    const activity = fixtureActivity(
       facts({
         tasks: [daily("Floss"), daily("Stretch")],
         events: [
           checkOff("Brush teeth", "2026-11-27T07:30:00Z"),
-          checkOff("Brush teeth", "2026-11-28T07:42:00Z"),
-          checkOff("Journal", "2026-11-28T09:05:00Z"),
-          // Made today for the 26th, so it heals on the 26th.
+          event("checking-off", "2026-11-28T07:42:00Z", {
+            subject: "Brush teeth",
+          }),
+          event("checking-off", "2026-11-28T09:05:00Z", { subject: "Journal" }),
+          // A recurring check-off for the 26th gives no healing.
           checkOff("Read", "2026-11-28T09:10:00Z", "2026-11-26T12:00:00Z"),
         ],
       }),
     );
     expect(todayTotals(activity)).toEqual({
-      damage: { amount: 2 * MISS_DAMAGE, tasks: ["Floss", "Stretch"] },
+      damage: {
+        amount: 2 * INK_IMP.attack,
+        tasks: ["Floss", "Stretch"],
+        monsters: [INK_IMP.name],
+      },
       healing: {
         amount: 2 * HEALING,
         tasks: ["Brush teeth", "Journal"],
@@ -437,18 +454,23 @@ describe("todayTotals", () => {
   });
 
   test("gives nothing on a quiet day", () => {
-    expect(todayTotals(activityOf(facts()))).toEqual({
-      damage: { amount: 0, tasks: [] },
+    expect(todayTotals(fixtureActivity(facts()))).toEqual({
+      damage: { amount: 0, tasks: [], monsters: [] },
       healing: { amount: 0, tasks: [] },
     });
   });
 });
 
 describe("logPage", () => {
-  const activity = activityOf(
+  const activity = fixtureActivity(
     facts({
       // 58 experience is circle 5; the check-off this morning reaches 6.
-      experience: 78,
+      counts: {
+        ...NO_EVENTS,
+        adding: 60,
+        "completing-quests": 1,
+        "checking-off": 3,
+      },
       tasks: [daily("Floss")],
       events: [
         checkOff("Brush teeth", "2026-11-27T07:30:00Z"),
@@ -480,7 +502,7 @@ describe("logPage", () => {
     expect(days.map((day) => kinds(day.rows))).toEqual([
       ["checking-off", "circle", "checking-off"],
       ["checking-off", "completing-quests", "added", "added", "missing"],
-      ["missing"],
+      ["fight-started", "missing"],
     ]);
     const added = days[1]?.rows[2];
     expect(added).toEqual({
@@ -503,9 +525,9 @@ describe("logPage", () => {
   test("marks a circle a late check-off reached on the day it was for", () => {
     // 75 experience is circle 6; the check-off made today for the 27th
     // reaches it.
-    const late = activityOf(
+    const late = fixtureActivity(
       facts({
-        experience: 75,
+        counts: { ...NO_EVENTS, adding: 72, "checking-off": 1 },
         events: [
           checkOff("Journal", "2026-11-28T09:05:00Z", "2026-11-27T12:00:00Z"),
         ],
@@ -526,21 +548,21 @@ describe("logPage", () => {
   test("shows only what changed health under the health filter, without circles", () => {
     const { days } = logPage(activity, "health", undefined);
     expect(days.map((day) => kinds(day.rows))).toEqual([
-      ["checking-off", "checking-off"],
-      ["checking-off", "missing"],
+      [],
+      ["missing"],
       ["missing"],
     ]);
   });
 
   test("leaves out days without experience under the experience filter, but keeps today", () => {
-    const quiet = activityOf(facts({ tasks: [daily("Floss")] }));
+    const quiet = fixtureActivity(facts({ tasks: [daily("Floss")] }));
     const { days } = logPage(quiet, "experience", undefined);
     expect(days.map((day) => day.date)).toEqual(["2026-11-28"]);
     expect(days[0]?.rows).toEqual([]);
   });
 
   test("pages a week at a time, reading earlier days before a date", () => {
-    const long = activityOf(
+    const long = fixtureActivity(
       facts({
         since: new Date("2026-11-01T00:00:00Z"),
         events: Array.from({ length: LONG_RUN }, (_, index) =>

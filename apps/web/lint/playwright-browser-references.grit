@@ -1,0 +1,83 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern browserMethod() {
+  r"^['\x22]?(?:evaluate|evaluateAll|evaluateHandle|waitForFunction|addInitScript)['\x22]?$"
+}
+
+pattern binding($name) {
+  contains JsIdentifierBinding() as $id where { $id <: $name }
+}
+
+pattern valueImport($name) {
+  JsImport(import_clause=or {
+    JsImportDefaultClause(default_specifier=binding(name=$name)),
+    JsImportNamespaceClause(namespace_specifier=binding(name=$name)),
+    JsImportNamedClause(named_specifiers=contains valueSpecifier(name=$name)),
+    JsImportCombinedClause(default_specifier=binding(name=$name)),
+    JsImportCombinedClause(specifier=or {
+      JsNamespaceImportSpecifier(local_name=binding(name=$name)),
+      contains valueSpecifier(name=$name)
+    })
+  }) as $import where { $import <: not r"^import[[:space:]]+type[[:space:]]" }
+}
+
+pattern valueSpecifier($name) {
+  or {
+    JsNamedImportSpecifier(local_name=binding(name=$name)),
+    JsShorthandNamedImportSpecifier(local_name=binding(name=$name))
+  } as $specifier where { $specifier <: not r"^type[[:space:]]" }
+}
+
+pattern declaration($name) {
+  or {
+    JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(id=binding(name=$name)))),
+    JsFunctionDeclaration(id=binding(name=$name)),
+    JsClassDeclaration(id=binding(name=$name))
+  }
+}
+
+// Match declarations in an ancestor's own scope, never in a sibling block.
+pattern nodeScope($name) {
+  or {
+    JsModule(items=some or {
+      declaration(name=$name),
+      JsExport(export_clause=declaration(name=$name)),
+      valueImport(name=$name)
+    }),
+    JsBlockStatement(statements=some declaration(name=$name)),
+    JsFunctionBody(statements=some declaration(name=$name)),
+    JsArrowFunctionExpression(parameters=binding(name=$name)),
+    JsFunctionDeclaration(parameters=binding(name=$name)),
+    JsFunctionExpression(parameters=binding(name=$name)),
+    JsMethodObjectMember(parameters=binding(name=$name))
+  }
+}
+
+pattern capturedReference($callback) {
+  or {
+    JsIdentifierExpression(name=$name),
+    JsShorthandPropertyObjectMember(name=$name),
+    JsIdentifierAssignment() as $name
+  } as $reference where {
+    $callback <: within nodeScope(name=$name),
+    // Grit matches syntax. If the callback binds the name anywhere, leave
+    // resolution to review so local shadowing cannot trigger a diagnostic.
+    $callback <: not binding(name=$name),
+    register_diagnostic(span=$reference, message="The browser cannot read Node scope. Pass this value as the Playwright call's argument and receive it in the callback's parameters.")
+  }
+}
+
+JsCallExpression(callee=or {
+  JsStaticMemberExpression(member=browserMethod()),
+  JsComputedMemberExpression(member=browserMethod())
+}, arguments=JsCallArguments(args=[
+  or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression()
+  } as $callback where {
+    $callback <: contains capturedReference(callback=$callback)
+  },
+
+  ...
+]))

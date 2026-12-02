@@ -26,7 +26,6 @@ import {
   progressShown,
   renderSetup,
   renderTimer,
-  returnToTabAt,
   T,
 } from "../../../support/timer/timer-test-kit.tsx";
 
@@ -121,7 +120,7 @@ describe("Feature: Visual work and break timer", () => {
     test("Scenario: Repeat at exact boundaries", {
       tags: ["feedback-recovery"],
     }, async () => {
-      await renderTimer(FIFTY_TEN);
+      const { returnToTabAt } = await renderTimer(FIFTY_TEN);
 
       returnToTabAt(minutesAfter(FIFTY_TEN, WORK));
       await expect.element(phaseHeading("Break")).toBeVisible();
@@ -146,7 +145,7 @@ describe("Feature: Visual work and break timer", () => {
       tags: ["product-outcome"],
     }, async () => {
       const played = listenForSounds();
-      await renderTimer(FIFTY_TEN);
+      const { returnToTabAt } = await renderTimer(FIFTY_TEN);
       await expect.element(phaseHeading("Work")).toBeVisible();
       expect(played()).toEqual([]);
 
@@ -165,7 +164,7 @@ describe("Feature: Visual work and break timer", () => {
     test("Scenario: Return after missed periods", {
       tags: ["product-outcome"],
     }, async () => {
-      await renderTimer(FIFTY_TEN);
+      const { returnToTabAt } = await renderTimer(FIFTY_TEN);
       await expect.element(phaseHeading("Work")).toBeVisible();
 
       returnToTabAt(minutesAfter(FIFTY_TEN, RESUMED_AT));
@@ -180,7 +179,7 @@ describe("Feature: Visual work and break timer", () => {
       tags: ["product-outcome"],
     }, async () => {
       const played = listenForSounds();
-      await renderTimer(FIFTY_TEN);
+      const { returnToTabAt } = await renderTimer(FIFTY_TEN);
       await expect.element(phaseHeading("Work")).toBeVisible();
 
       returnToTabAt(minutesAfter(FIFTY_TEN, RESUMED_AT));
@@ -214,7 +213,7 @@ describe("Feature: Visual work and break timer", () => {
     test("Scenario: Join the global schedule", {
       tags: ["product-outcome"],
     }, async () => {
-      await renderSetup();
+      const { returnToTabAt } = await renderSetup();
       const join = page.getByRole(...named("button", TIMER_COPY.joinGlobal));
       await expect
         .element(join)
@@ -282,7 +281,7 @@ describe("Feature: Visual work and break timer", () => {
     vi.mocked(reportTimerPresenceAction).mockRejectedValueOnce(
       new Error("offline"),
     );
-    await renderTimer(FIFTY_TEN);
+    const { returnToTabAt } = await renderTimer(FIFTY_TEN);
     await expect
       .element(page.getByText(TIMER_COPY.othersUnavailable))
       .toBeVisible();

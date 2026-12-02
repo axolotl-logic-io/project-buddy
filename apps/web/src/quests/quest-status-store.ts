@@ -6,6 +6,7 @@ import { expireReads } from "@/db/read-cache.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import { recordEvents, takeBackEvents } from "@/experience/experience-store.ts";
+import { closeQuestFight } from "@/health/health-store.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import type { StatusChange } from "@/quests/quest-status.ts";
 
@@ -82,6 +83,9 @@ async function changeQuestStatus(
         return;
       }
       await saveStatus(tx, user, change);
+      if (change.toStatus !== "active") {
+        await closeQuestFight(tx, user, change.questId);
+      }
       return { ...change, revision: change.revision + 1 };
     }),
   );

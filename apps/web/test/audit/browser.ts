@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, devices, type Page } from "@playwright/test";
 import type {
@@ -8,8 +7,10 @@ import type {
   Page as LighthousePage,
 } from "puppeteer-core";
 import { z } from "zod";
+import { chromiumCertificateArgument } from "../../scripts/test-env/chromium-certificate.ts";
 import { watchPageProblems } from "../support/page-problems.ts";
 import { testClientHeaders } from "../support/playwright/fixtures.ts";
+import { scratchDirectory } from "../support/scratch-directory.mts";
 import type { Profile } from "./options.ts";
 
 interface AuditBrowser {
@@ -26,7 +27,7 @@ async function withAuditBrowser(
   clientAddress: string,
   audit: (browser: AuditBrowser) => Promise<void>,
 ): Promise<void> {
-  const directory = await mkdtemp(join(tmpdir(), "project-buddy-chromium-"));
+  const directory = scratchDirectory("project-buddy-chromium");
   try {
     let device = devices["Desktop Chrome"];
     if (profile === "phone") {
@@ -36,7 +37,7 @@ async function withAuditBrowser(
       ...device,
       channel: "chromium",
       baseURL: baseUrl,
-      args: ["--remote-debugging-port=0"],
+      args: ["--remote-debugging-port=0", await chromiumCertificateArgument()],
       extraHTTPHeaders: testClientHeaders(clientAddress),
     });
     let puppeteer: Browser | undefined;

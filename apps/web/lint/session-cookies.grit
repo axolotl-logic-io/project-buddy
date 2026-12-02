@@ -1,0 +1,9 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  `$_.addCookies`,
+  `$_["addCookies"]`
+} as $member where {
+  register_diagnostic(span=$member, message="Set session cookies through the log-in kit in test/support/playwright/log-in.ts.")
+}

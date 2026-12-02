@@ -9,6 +9,7 @@ import {
   resetDatabase,
 } from "../../../../scripts/db/local-databases.ts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
+import { requireTestCondition } from "../../../support/test-condition.ts";
 
 const DATABASE_SUFFIX_BYTES = 6;
 
@@ -17,9 +18,10 @@ test("Release upgrades existing accounts, quests and tasks", async ({
   signal,
 }) => {
   const { MIGRATION_BASE_FOLDER } = process.env;
-  if (!MIGRATION_BASE_FOLDER) {
-    throw new Error("Run the migration upgrade task with MIGRATION_BASE set.");
-  }
+  requireTestCondition(
+    MIGRATION_BASE_FOLDER !== undefined && MIGRATION_BASE_FOLDER !== "",
+    "Run the migration upgrade task with MIGRATION_BASE set.",
+  );
   const suffix = randomBytes(DATABASE_SUFFIX_BYTES).toString("hex");
   const database = scratchDatabase(`upg_${suffix}`);
   const pool = openPool(database.url);
@@ -30,8 +32,8 @@ test("Release upgrades existing accounts, quests and tasks", async ({
     // Use the base schema to seed records the previous site could save.
     const { rows } = await pool.query(
       `WITH account AS (
-        INSERT INTO users (email, name, time_zone, created_at)
-        VALUES ($1, 'Quest Owner', 'America/New_York', $2) RETURNING id
+        INSERT INTO users (email, name, time_zone, created_at, health_since)
+        VALUES ($1, 'Quest Owner', 'America/New_York', $2, $2) RETURNING id
       ), life AS (
         INSERT INTO quests (user_id, name, life, created_at)
         SELECT id, 'Life', true, $2 FROM account
@@ -52,7 +54,12 @@ test("Release upgrades existing accounts, quests and tasks", async ({
     );
     expect(rows).toHaveLength(2);
 
-    await subprocesses(task.timeout).run(
+    const {
+      rows: [base],
+    } = await pool.query(
+      "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS needs_health_reset, now() AS began",
+    );
+    await subprocesses(task).run(
       process.execPath,
       [
         "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
@@ -76,6 +83,21 @@ test("Release upgrades existing accounts, quests and tasks", async ({
       timeZone: "America/New_York",
       accountState: "signed_up",
     });
+    expect(
+      (
+        await pool.query(
+          `SELECT CASE WHEN $3 THEN health_since BETWEEN $2 AND now()
+                     ELSE health_since = $4 END AS expected
+         FROM users WHERE email = $1`,
+          [
+            email,
+            base?.began,
+            base?.needs_health_reset,
+            "2025-01-01T00:00:00Z",
+          ],
+        )
+      ).rows,
+    ).toEqual([{ expected: true }]);
     expect(
       (
         await pool.query(

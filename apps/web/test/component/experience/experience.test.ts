@@ -58,19 +58,22 @@ describe("circles", () => {
     }
   });
 
-  test("the next title is the first one a later circle takes, until the last", () => {
-    for (const [index, { first, last }] of TITLES.entries()) {
-      const next = TITLES[index + 1];
-      let expected: { circle: number; title: string } | undefined;
-      if (next !== undefined) {
-        expected = { circle: next.first, title: next.title };
-      }
-      expect([nextTitleOf(first), nextTitleOf(last)]).toEqual([
-        expected,
-        expected,
-      ]);
-    }
-  });
+  const laterTitles = TITLES.slice(1).map(({ first, title }) => ({
+    circle: first,
+    title,
+  }));
+  test.each(
+    TITLES.map(({ first, last }, index) => ({
+      first,
+      last,
+      next: laterTitles[index],
+    })),
+  )(
+    "finds the next title from circles $first through $last",
+    ({ first, last, next }) => {
+      expect([nextTitleOf(first), nextTitleOf(last)]).toEqual([next, next]);
+    },
+  );
 });
 
 test("events line up by the experience they earned, ties in their usual order", () => {
@@ -78,11 +81,13 @@ test("events line up by the experience they earned, ties in their usual order", 
     adding: 6,
     "checking-off": 2,
     "completing-quests": 1,
+    slaying: 0,
   });
   expect(standings).toEqual([
     { event: "completing-quests", counts: 1, experience: 9 },
     { event: "adding", counts: 6, experience: 6 },
     { event: "checking-off", counts: 2, experience: 6 },
+    { event: "slaying", counts: 0, experience: 0 },
   ]);
 });
 
@@ -91,6 +96,7 @@ test("events weigh into experience: a completed task three, a completed quest ni
     adding: 4,
     "checking-off": 1,
     "completing-quests": 1,
+    slaying: 0,
   });
   expect(experience).toMatchObject({
     experience: 16,

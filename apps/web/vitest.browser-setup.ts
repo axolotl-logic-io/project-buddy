@@ -29,6 +29,16 @@ vi.mock("@/quests/rename-quest-action.ts", () => ({
   renameQuestAction: vi.fn(unmocked("renameQuestAction")),
 }));
 
+// Home and quest panels read the same health and fight replay.
+vi.mock(
+  "@/health/health-store.ts",
+  () => import("./test/component-integration/health/health-store-test-kit.ts"),
+);
+
+vi.mock("@/fights/fight-actions.ts", () => ({
+  changeFightAction: vi.fn(unmocked("changeFightAction")),
+}));
+
 // A WebKit error's stack lists only its frames, without the "Name: message"
 // line Chromium's starts with, and reporters that print an error's stack
 // rather than its message, such as the JSON reporter, then show a failure as
