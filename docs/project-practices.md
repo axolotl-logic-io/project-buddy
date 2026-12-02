@@ -108,6 +108,7 @@ See [Project Buddy test practices](project-practices-tests.md) for local test ru
 - Production serves <https://buddy.axolotl-logic.io>. The release workflow's `PRODUCTION_HOST` and `scripts/ops/deploy.ts` name that domain.
 - Production needs exclusive access to its Neon database. Use separate database access for Preview and Development. Keep test data out of production. Keep Claude available during smoke tests.
 - Run `mise run deploy` to release. The workflow builds, shows the upgrade page, puts the new build live behind it, applies pending migrations, and verifies the applied migration history. The site reopens after the schema and smoke checks pass. A retry checks the database even when the candidate already owns the production domain.
+- If a new `integration` head supersedes a cancelled release pull request run, deploy reports the head change and waits for the new head's integration and release checks. Deploy follows up to three head changes. It stops on failure or cancellation at the same head.
 
 ### Production maintenance setup
 
