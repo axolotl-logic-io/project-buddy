@@ -6,8 +6,8 @@ import { Tabs } from "radix-ui";
 import {
   type ChangeEvent,
   type JSX,
+  use,
   useCallback,
-  useContext,
   useEffect,
   useId,
   useOptimistic,
@@ -548,7 +548,7 @@ function SearchResults({
 // Names, once, the quest the user just left, in the status line Quests
 // keeps for its feedback, which takes focus.
 function LeftQuestStatus(): null {
-  const publish = useContext(StatusFeedbackContext);
+  const publish = use(StatusFeedbackContext);
   useEffect(() => {
     const name = takeLeftQuest();
     if (name !== undefined) {

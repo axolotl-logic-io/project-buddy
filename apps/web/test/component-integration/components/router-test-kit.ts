@@ -7,7 +7,7 @@ import { vi } from "vitest";
 const refresh = vi.fn<() => void>();
 const replace = vi.fn<(href: string) => void>();
 
-function useRouter(): {
+function router(): {
   refresh: () => void;
   replace: (href: string) => void;
 } {
@@ -19,4 +19,4 @@ const useSearchParams = vi.fn<() => URLSearchParams>(
   () => new URLSearchParams(),
 );
 
-export { refresh, replace, usePathname, useRouter, useSearchParams };
+export { refresh, replace, router as useRouter, usePathname, useSearchParams };

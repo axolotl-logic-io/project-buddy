@@ -6,8 +6,8 @@ import {
   type JSX,
   type KeyboardEvent,
   type ReactNode,
+  use,
   useCallback,
-  useContext,
   useEffect,
   useEffectEvent,
   useId,
@@ -88,6 +88,7 @@ function createSaveQueue(): SaveQueue {
 }
 
 const SaveQueueContext = createContext<SaveQueue | undefined>(undefined);
+SaveQueueContext.displayName = "Save Queue";
 
 // Add and row editors in the same list share one ordered stream of saves.
 // Other list actions can temporarily block that stream.
@@ -103,11 +104,7 @@ function EditableListScope({
     queue.setBlocked(blocked);
   }, [blocked, queue]);
   useEffect(() => queue.cancelWaiting, [queue]);
-  return (
-    <SaveQueueContext.Provider value={queue}>
-      {children}
-    </SaveQueueContext.Provider>
-  );
+  return <SaveQueueContext value={queue}>{children}</SaveQueueContext>;
 }
 
 // A list of editable rows, which people may reorder when onMove is given
@@ -158,7 +155,7 @@ function TextEditor({
   const savingRef = useRef<Promise<boolean> | undefined>(undefined);
   const resubmittingRef = useRef<boolean>(false);
   const clickedAwayRef = useRef<boolean>(false);
-  const queue = useContext(SaveQueueContext);
+  const queue = use(SaveQueueContext);
   const saveRef = useRef(onSave);
   useLayoutEffect(() => {
     saveRef.current = onSave;

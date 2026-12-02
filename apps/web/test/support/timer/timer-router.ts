@@ -5,16 +5,21 @@ import { vi } from "vitest";
 
 const timerRouter = { push: vi.fn<(href: string) => void>() };
 
-function useRouter(): typeof timerRouter {
+function router(): typeof timerRouter {
   return timerRouter;
 }
 
-function usePathname(): string {
+function pathname(): string {
   return "/timer";
 }
 
-function useSearchParams(): URLSearchParams {
+function searchParams(): URLSearchParams {
   return new URLSearchParams();
 }
 
-export { timerRouter, usePathname, useRouter, useSearchParams };
+export {
+  pathname as usePathname,
+  router as useRouter,
+  searchParams as useSearchParams,
+  timerRouter,
+};

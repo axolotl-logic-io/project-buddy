@@ -67,7 +67,7 @@ function DateCalendar({
   const keysId = useId();
   const gridRef = useRef<HTMLTableElement>(null);
   const [focused, setFocused] = useState<LocalDate>(chosen);
-  const [month, setMonth] = useState<LocalDate>(monthStart(chosen));
+  const [month, setMonth] = useState<LocalDate>(() => monthStart(chosen));
   // Whether the focused day takes focus once it shows.
   const movedRef = useRef<boolean>(false);
   useEffect(() => {
