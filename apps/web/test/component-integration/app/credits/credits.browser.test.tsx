@@ -39,16 +39,24 @@ vi.mock("@/app/(stream)/(site)/login/actions.ts", () => ({
 // signed-in page.
 const PAGES: readonly {
   name: string;
-  signedIn: boolean;
+  setSession: () => void;
   content: () => JSX.Element | Promise<JSX.Element>;
 }[] = [
   {
     name: "the sign-in page",
-    signedIn: false,
+    setSession: signOut,
     content: LoginPage,
   },
-  { name: "the not-found page", signedIn: false, content: () => <NotFound /> },
-  { name: "the Credits page", signedIn: true, content: () => <CreditsPage /> },
+  {
+    name: "the not-found page",
+    setSession: signOut,
+    content: () => <NotFound />,
+  },
+  {
+    name: "the Credits page",
+    setSession: () => signInAs(SIGNED_IN_USER),
+    content: () => <CreditsPage />,
+  },
 ];
 
 // Stops a clicked link from leaving the test's page.
@@ -61,14 +69,11 @@ beforeEach(() => {
 });
 
 describe("use_case_see_icon_credit", () => {
-  for (const { name, signedIn, content } of PAGES) {
+  for (const { name, setSession, content } of PAGES) {
     test(`the site panel on ${name} links to Credits, and following it closes the panel`, {
       tags: ["navigation-context"],
     }, async () => {
-      signOut();
-      if (signedIn) {
-        signInAs(SIGNED_IN_USER);
-      }
+      setSession();
       await render(await inSiteFrame(await content()));
       expect(page.getByRole("contentinfo").query()).toBeNull();
       await openPanel();

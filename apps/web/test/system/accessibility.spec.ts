@@ -44,6 +44,7 @@ import {
   settled,
   whenHydrated,
 } from "../support/stable/playwright.ts";
+import { requireTestCondition } from "../support/test-condition.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
 
@@ -204,9 +205,7 @@ test.describe("use_case_accessible_pages", () => {
           await testData.task(quest, "Order seeds");
           const water = await testData.task(quest, "Water plants");
           const tasks = (await readLists(account.id, quest.id)).at(0);
-          if (tasks === undefined) {
-            throw new Error("Garden has no Tasks list");
-          }
+          requireTestCondition(tasks !== undefined, "Garden has no Tasks list");
           await writeListContents(account.id, quest.id, tasks.id, {
             kind: "recurring",
             cadence: "daily",

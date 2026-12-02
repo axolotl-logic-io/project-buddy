@@ -75,16 +75,18 @@ test("use_case_sign_in_by_link", {
 });
 
 test.describe("use_case_sign_in_by_link", () => {
-  for (const { name, javaScriptEnabled } of [
+  for (const { name, javaScriptEnabled, options } of [
     {
       name: "with JavaScript",
       javaScriptEnabled: true,
+      options: {},
     },
     {
       name: "without JavaScript",
       javaScriptEnabled: false,
+      options: { state: "server" },
     },
-  ]) {
+  ] as const) {
     test.describe(`Sign-in ${name}`, () => {
       test.use({ javaScriptEnabled });
 
@@ -95,10 +97,6 @@ test.describe("use_case_sign_in_by_link", () => {
         const query = new URLSearchParams({
           [SIGN_IN_DESTINATION_PARAMETER]: destination,
         });
-        const options: { state?: "server" } = {};
-        if (!javaScriptEnabled) {
-          options.state = "server";
-        }
         await open(page, `${SIGN_IN_PATH}?${query}`, options);
         const field = page.getByRole(
           ...named("textbox", LOGIN_COPY.emailLabel),

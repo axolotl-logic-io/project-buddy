@@ -39,7 +39,6 @@ import {
   type Quest,
   renameQuest,
 } from "@/quests/store.ts";
-
 import { HOME_PATH } from "@/routes.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { QUEST_INVITATION_EMAIL_COPY } from "@/ui/copy/quest-members.ts";
@@ -50,6 +49,7 @@ import {
   addMember,
   invite,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import {
   testAddress,
@@ -587,17 +587,19 @@ describe("how a quest is shared, wherever quests are listed", () => {
     const own = await testData(member).quest();
 
     const [list] = await readLists(member.id, first.id);
-    if (list === undefined) {
-      throw new Error("The member cannot see the quest's starting lists");
-    }
+    requireTestCondition(
+      list !== undefined,
+      "The member cannot see the quest's starting lists",
+    );
     const performance = await startPerformance(member.id, first.id, {
       id: newPerformanceId(),
       listId: list.id,
       riteId: "capture",
     });
-    if (performance === undefined) {
-      throw new Error("The member could not start a performance");
-    }
+    requireTestCondition(
+      performance !== undefined,
+      "The member could not start a performance",
+    );
     await sendMessage(
       member.id,
       first.id,

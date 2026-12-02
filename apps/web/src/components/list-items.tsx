@@ -4,10 +4,12 @@ import {
   type JSX,
   type KeyboardEvent,
   type MouseEvent,
+  type SubmitEvent,
   useCallback,
   useId,
   useState,
 } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
 import type { DatedRow, MoveToDate } from "@/components/dated.ts";
@@ -86,11 +88,15 @@ function ListChangeNotices({
   readonly changes: ListChanges;
   readonly other?: string | undefined;
 }): JSX.Element {
+  const undoChange = useCallback(
+    (): void => reportAsyncEventFailure(undo?.()),
+    [undo],
+  );
   return (
     <>
       <FormStatus>{status ?? other}</FormStatus>
       {undo !== undefined && (
-        <Button variant="quiet" onClick={undo} disabled={busy}>
+        <Button variant="quiet" onClick={undoChange} disabled={busy}>
           {LISTS_COPY.undo}
         </Button>
       )}
@@ -229,6 +235,14 @@ function ListItemRow({
       />
     );
   }
+  const makeOneOff = useCallback(
+    (): void => reportAsyncEventFailure(oneOff()),
+    [oneOff],
+  );
+  const removeItem = useCallback(
+    (): void => reportAsyncEventFailure(remove()),
+    [remove],
+  );
   return (
     <EditableListRow
       id={id}
@@ -263,7 +277,7 @@ function ListItemRow({
           <RepeatAction cadence={cadence} id={id} key={cadence} run={run} />
         ))}
       {list.type === "task" && item.recurring && (
-        <MenuAction icon="repeat" onSelect={oneOff}>
+        <MenuAction icon="repeat" onSelect={makeOneOff}>
           {LISTS_COPY.makeOneOff}
         </MenuAction>
       )}
@@ -279,7 +293,7 @@ function ListItemRow({
           moveToDate={moveToDate}
         />
       ))}
-      <MenuAction icon="trash" onSelect={remove}>
+      <MenuAction icon="trash" onSelect={removeItem}>
         {LISTS_COPY.removeListItem(list.type)}
       </MenuAction>
     </EditableListRow>
@@ -299,8 +313,12 @@ function RepeatAction({
   const repeat = useCallback(async (): Promise<void> => {
     await run({ kind: "recurring", id, cadence });
   }, [cadence, id, run]);
+  const setRepeat = useCallback(
+    (): void => reportAsyncEventFailure(repeat()),
+    [repeat],
+  );
   return (
-    <MenuAction icon="repeat" onSelect={repeat}>
+    <MenuAction icon="repeat" onSelect={setRepeat}>
       {CADENCE_COPY.repeat(cadence)}
     </MenuAction>
   );
@@ -329,10 +347,14 @@ function MoveAction({
     }
     await run({ kind: "move", id, destination: listId });
   }, [destination, id, item, listId, moveToDate, run]);
+  const moveItem = useCallback(
+    (): void => reportAsyncEventFailure(move()),
+    [move],
+  );
   return (
     <MenuAction
       icon="chevron-right"
-      onSelect={move}
+      onSelect={moveItem}
       label={LISTS_COPY.moveInto(destination.name)}
     >
       {destination.name}
@@ -517,9 +539,14 @@ function ListItems({
     layout = "cards";
   }
   const field = LIST_PAGE_COPY.searchIn(list.type, list.name);
+  const submitEntry = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void =>
+      reportAsyncEventFailure(submit(event)),
+    [submit],
+  );
   return (
     <EditableListScope blocked={busy}>
-      <form className="add-box" aria-label={field} onSubmit={submit}>
+      <form className="add-box" aria-label={field} onSubmit={submitEntry}>
         <div className="add-box-row">
           <Icon name="search" />
           <input

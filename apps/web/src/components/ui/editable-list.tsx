@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { ActionsMenu, MenuAction } from "@/components/ui/actions-menu.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import type {
@@ -287,6 +288,15 @@ function TextEditor({
     },
     [editor.multiline, onCancel, save],
   );
+  const editWithKey = useCallback(
+    (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): void =>
+      reportAsyncEventFailure(keyDown(event)),
+    [keyDown],
+  );
+  const submitEdit = useCallback(
+    (): void => reportAsyncEventFailure(submit()),
+    [submit],
+  );
   const dismissOnClick = useEffectEvent((): void => {
     clickedAwayRef.current = true;
     save(true).catch(() => setProblem(EDITABLE_LIST_COPY.saveFailed));
@@ -337,7 +347,7 @@ function TextEditor({
         className="input-field"
         value={text}
         onChange={change}
-        onKeyDown={keyDown}
+        onKeyDown={editWithKey}
         placeholder={editor.placeholder}
         aria-invalid={problem !== undefined}
         aria-describedby={describedBy}
@@ -346,7 +356,7 @@ function TextEditor({
       />
       <Button
         type="button"
-        onClick={submit}
+        onClick={submitEdit}
         variant="quiet"
         aria-label={editor.save}
         title={editor.save}
@@ -461,6 +471,14 @@ function EditableListRow({
     dismissEditing();
     queueMicrotask(() => editRef.current?.focus());
   }, [dismissEditing]);
+  const toggleItem = useCallback(
+    (): void => reportAsyncEventFailure(onToggle?.()),
+    [onToggle],
+  );
+  let toggle: (() => void) | undefined;
+  if (onToggle !== undefined) {
+    toggle = toggleItem;
+  }
   return (
     <ReorderableItem
       id={id}
@@ -472,7 +490,7 @@ function EditableListRow({
           checked={checked}
           disabled={disabled}
           label={toggleLabel}
-          onChange={onToggle}
+          onChange={toggle}
         />
       )}
       {editing === false && leading !== undefined && (

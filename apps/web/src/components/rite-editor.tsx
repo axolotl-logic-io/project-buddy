@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { z } from "zod";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import {
   keepLocalDraft,
   parseLocalDraft,
@@ -201,8 +202,17 @@ function RiteEditor({
   if (current.loop) {
     ending = "loop";
   }
+  const submitRite = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void =>
+      reportAsyncEventFailure(save(event)),
+    [save],
+  );
   return (
-    <form className="rite-editor" data-settling={settling} onSubmit={save}>
+    <form
+      className="rite-editor"
+      data-settling={settling}
+      onSubmit={submitRite}
+    >
       <TextField
         label={GRIMOIRE_COPY.name}
         name="name"

@@ -23,6 +23,7 @@ import {
   addMember,
   addRemovedMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 
@@ -142,9 +143,7 @@ describe("use_case_tally_lists", () => {
       id: words.id,
     });
     const version = removed.list?.version;
-    if (version === undefined) {
-      throw new Error("The tally was not removed");
-    }
+    requireTestCondition(version !== undefined, "The tally was not removed");
     expect((await readQuestTallies(owner.id, quest.id))?.tallies).toEqual([]);
     expect(
       await incrementTally(owner.id, quest.id, { id: words.id, amount: "1" }),
@@ -219,9 +218,10 @@ describe("use_case_home_tallies", () => {
       name: "Reading",
       type: "tally",
     });
-    if (list === undefined || list === "invalid-text") {
-      throw new Error("The tally list was not saved");
-    }
+    requireTestCondition(
+      list !== undefined && list !== "invalid-text",
+      "The tally list was not saved",
+    );
     await writeListContents(owner.id, second.id, list.id, {
       kind: "add",
       text: "Books read",

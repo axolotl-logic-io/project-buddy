@@ -209,19 +209,12 @@ describe("a database server whose container has stopped", () => {
       ["sh", "-c", "echo 'FATAL: the data folder is locked'; exit 1"],
       server.port,
     );
-    let message = "";
-    try {
-      startServer(broken);
-    } catch (error) {
-      if (error instanceof Error) {
-        ({ message } = error);
-      }
-    }
-    expect(message).toContain("didn't start");
-    expect(message).toContain("Exited (1)");
-    expect(message).toContain("FATAL: the data folder is locked");
+    expect(() => startServer(broken)).toThrow(START_FAILURE);
   });
 });
+
+const START_FAILURE =
+  /^(?=[\s\S]*didn't start)(?=[\s\S]*Exited \(1\))(?=[\s\S]*FATAL: the data folder is locked)/u;
 
 describe("a running database server", () => {
   test("is left running as it is", async () => {

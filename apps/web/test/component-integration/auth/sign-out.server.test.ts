@@ -6,6 +6,7 @@ import {
 import { currentUser } from "@/auth/current-user.ts";
 import { SESSION_COOKIE_NAME } from "@/auth/session-token.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { expectRedirect } from "../test-database/navigation-test-kit.ts";
 import {
@@ -23,9 +24,7 @@ test("sign out deletes this session while another session remains usable", async
   await expectRedirect(signOutAction, SIGN_IN_PATH);
   expect(cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
   expect(await currentUser()).toBeUndefined();
-  if (otherSession === undefined) {
-    throw new Error("Missing session");
-  }
+  requireTestCondition(otherSession !== undefined, "Missing session");
   cookies.set(otherSession);
   expect((await currentUser())?.id).toBe(user.id);
 });
@@ -39,9 +38,10 @@ test("sign out everywhere invalidates old sessions only for the acting user", as
   const oldSession = cookies.get(SESSION_COOKIE_NAME);
   await expectRedirect(signOutEverywhereAction, SIGN_IN_PATH);
   expect(cookies.get(SESSION_COOKIE_NAME)).toBeUndefined();
-  if (oldSession === undefined || otherSession === undefined) {
-    throw new Error("Missing sessions");
-  }
+  requireTestCondition(
+    oldSession !== undefined && otherSession !== undefined,
+    "Missing sessions",
+  );
   cookies.set(oldSession);
   expect(await currentUser()).toBeUndefined();
   cookies.set(otherSession);

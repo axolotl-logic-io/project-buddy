@@ -7,6 +7,7 @@ import { type List, readLists } from "@/lists/list-store.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest } from "@/quests/store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { formOf } from "../test-database/form-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
@@ -36,9 +37,7 @@ test("use_case_set_up_list", async () => {
   expect(await saveListAction({}, formOf(fields))).toEqual({ saved: true });
   const lists = await readLists(owner.id, questId);
   const added = lists.at(-1);
-  if (added === undefined) {
-    throw new Error("The new list was not listed");
-  }
+  requireTestCondition(added !== undefined, "The new list was not listed");
   expect(lists.map(({ name }) => name)).toEqual(["Tasks", "Ideas", "Plans"]);
   expect(added).toMatchObject({ type: "task" });
 
@@ -69,9 +68,10 @@ test("use_case_list_types", async () => {
     QUEST_NAME.parse("Garden"),
   );
   const [tasks, ideas] = await readLists(owner.id, questId);
-  if (tasks === undefined || ideas === undefined) {
-    throw new Error("The starting lists were not saved");
-  }
+  requireTestCondition(
+    tasks !== undefined && ideas !== undefined,
+    "The starting lists were not saved",
+  );
   await signIn(owner);
   function settings(list: List, type: string): Record<string, string> {
     return {
@@ -91,9 +91,7 @@ test("use_case_list_types", async () => {
     }),
   ).toMatchObject({ kind: "saved" });
   const [added] = await readListItemsNow(owner.id, questId, ideas.id);
-  if (added === undefined) {
-    throw new Error("The list item was not saved");
-  }
+  requireTestCondition(added !== undefined, "The list item was not saved");
   expect(added.taskNumber).toBeNull();
   const { id } = added;
 
@@ -182,9 +180,10 @@ test("use_case_quest_lists", async () => {
     QUEST_NAME.parse("Workshop"),
   );
   const [source, destination] = await readLists(owner.id, questId);
-  if (source === undefined || destination === undefined) {
-    throw new Error("The starting lists were not saved");
-  }
+  requireTestCondition(
+    source !== undefined && destination !== undefined,
+    "The starting lists were not saved",
+  );
   await signIn(owner);
 
   await changeListItemAction({
@@ -198,9 +197,10 @@ test("use_case_quest_lists", async () => {
     change: { kind: "add", text: "First" },
   });
   const [second, first] = await readListItemsNow(owner.id, questId, source.id);
-  if (second === undefined || first === undefined) {
-    throw new Error("The list items were not saved");
-  }
+  requireTestCondition(
+    second !== undefined && first !== undefined,
+    "The list items were not saved",
+  );
   expect(
     await changeListItemAction({
       questId,

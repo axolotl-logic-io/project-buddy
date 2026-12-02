@@ -17,6 +17,7 @@ import {
   addMember,
   addRemovedMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { formOf } from "../test-database/form-test-kit.ts";
@@ -188,17 +189,16 @@ test.each(["owner", "member"] as const)(
     await addMember(owner, quest.id, member);
     const users: Readonly<Record<typeof role, User>> = { owner, member };
     const [list] = await readLists(owner.id, quest.id);
-    if (list === undefined) {
-      throw new Error("Missing list");
-    }
+    requireTestCondition(list !== undefined, "Missing list");
     const performance = await startPerformance(owner.id, quest.id, {
       id: newPerformanceId(),
       listId: list.id,
       riteId: "capture",
     });
-    if (performance === undefined) {
-      throw new Error("The performance did not start");
-    }
+    requireTestCondition(
+      performance !== undefined,
+      "The performance did not start",
+    );
     await signIn(users[role]);
 
     expect(await askStatus(quest, "active", "completed", 0)).toMatchObject({

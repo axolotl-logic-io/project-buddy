@@ -38,6 +38,7 @@ import {
 } from "@/streaks/streaks.ts";
 import { CANDLE_MOTH, INK_IMP } from "../../support/fights-test-kit.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { checkOffAt } from "../../support/test-database/check-off-test-kit.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
@@ -396,9 +397,7 @@ describe("use_case_health", () => {
       ),
     ).toBe(true);
     const { fight } = await read();
-    if (fight === undefined) {
-      throw new Error("The fight did not start");
-    }
+    requireTestCondition(fight !== undefined, "The fight did not start");
     expect(
       await writeExpiresRead(read, () =>
         changeFight(owner.id, { kind: "flee", fight: fight.id }),
@@ -494,17 +493,14 @@ describe("use_case_health", () => {
 });
 
 describe("quest fight replay", () => {
-  test.each(["owner", "member"])(
+  test.each(["owner", "member"] as const)(
     "shared fight writes expire the %s's reads",
     async (reader) => {
       const setup = await morning();
       const { owner, quest, stretch } = setup;
       const member = await testUser();
       await addMember(owner, quest.id, member);
-      let viewer = owner;
-      if (reader === "member") {
-        viewer = member;
-      }
+      const { [reader]: viewer } = { owner, member };
       function read(): Promise<Activity> {
         return readActivityNow(viewer.id);
       }
@@ -518,9 +514,10 @@ describe("quest fight replay", () => {
         ),
       ).toBe(true);
       const [fight] = (await read()).questFights;
-      if (fight === undefined) {
-        throw new Error("The shared fight did not start");
-      }
+      requireTestCondition(
+        fight !== undefined,
+        "The shared fight did not start",
+      );
       expect(
         await writeExpiresRead(read, () => check(setup, stretch, true, member)),
       ).toBe(true);

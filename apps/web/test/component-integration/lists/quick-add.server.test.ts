@@ -11,6 +11,7 @@ import { createQuest } from "@/quests/store.ts";
 import { addDays } from "@/streaks/streaks.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
@@ -23,9 +24,10 @@ test("use_case_quick_add", async () => {
   await signIn(owner);
   const [quest] = await listQuickAddQuests();
   const [first, second] = quest?.lists ?? [];
-  if (quest === undefined || first === undefined || second === undefined) {
-    throw new Error("The starting lists were not offered");
-  }
+  requireTestCondition(
+    quest !== undefined && first !== undefined && second !== undefined,
+    "The starting lists were not offered",
+  );
   const questId = QUEST_ID.parse(quest.id);
   // The item takes the list's type: a plain item in Ideas, a task in Tasks.
   const ideas = { questId: quest.id, listId: second.id };
@@ -118,9 +120,10 @@ test("use_case_quick_add: empty or over-long text is refused with its reason", a
     name: "Notes",
     type: "quick-note",
   });
-  if (notes === undefined || notes === "invalid-text") {
-    throw new Error("The notes list was not saved");
-  }
+  requireTestCondition(
+    notes !== undefined && notes !== "invalid-text",
+    "The notes list was not saved",
+  );
   const listId = notes.id;
   const target = { questId: quest.id, listId };
 
@@ -170,18 +173,17 @@ test("use_case_quick_add: a date in a Dates list keeps the day chosen, or today"
     name: "Deadlines",
     type: "date",
   });
-  if (deadlines === undefined || deadlines === "invalid-text") {
-    throw new Error("The Dates list was not saved");
-  }
+  requireTestCondition(
+    deadlines !== undefined && deadlines !== "invalid-text",
+    "The Dates list was not saved",
+  );
   const [offered] = await listQuickAddQuests();
   expect(offered?.lists).toContainEqual({
     id: deadlines.id,
     name: "Deadlines",
     type: "date",
   });
-  if (offered === undefined) {
-    throw new Error("The quest was not offered");
-  }
+  requireTestCondition(offered !== undefined, "The quest was not offered");
   const { today } = offered;
   const deadline = addDays(today, DAYS_UNTIL_DEADLINE);
   const target = { questId: quest.id, listId: deadlines.id };

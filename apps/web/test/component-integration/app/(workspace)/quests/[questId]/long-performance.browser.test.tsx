@@ -29,6 +29,7 @@ import {
   waitForCondition,
 } from "../../../../../support/stable/browser.ts";
 import { named } from "../../../../../support/stable/named.ts";
+import { requireTestCondition } from "../../../../../support/test-condition.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -206,9 +207,7 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
 
         // Jumping to a message shows it below the trail band.
         const first = transcript.element().firstElementChild;
-        if (first === null) {
-          throw new Error("The transcript is empty");
-        }
+        requireTestCondition(first !== null, "The transcript is empty");
         first.scrollIntoView({ block: "start" });
         expect(boxOfNow(first).top).toBeGreaterThanOrEqual(
           boxOfNow(band).bottom,
