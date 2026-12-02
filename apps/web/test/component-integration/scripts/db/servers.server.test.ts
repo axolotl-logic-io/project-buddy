@@ -152,7 +152,9 @@ describe("a database server's port held by something else", () => {
     expect(problem).toContain(`Port ${server.port}`);
     expect(problem).toContain(`(PID ${process.pid})`);
     expect(problem).toContain(`kill ${process.pid}`);
-    expect(() => { startServer(server); }).toThrow(`(PID ${process.pid})`);
+    expect(() => {
+      startServer(server);
+    }).toThrow(`(PID ${process.pid})`);
     await expect(containerStates(server.project)).resolves.toBe("");
   });
 
