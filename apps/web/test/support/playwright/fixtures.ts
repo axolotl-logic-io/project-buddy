@@ -1,7 +1,7 @@
-// Playwright's `test`, extended for this app. Every system and acceptance
-// spec (test/system/, test/acceptance/) imports `test` from here and
-// `expect` from Playwright. Each test is named by its use case's
-// slug in use-cases/. A spec file groups the cases that exercise one part
+// Shared fixtures for system and acceptance tests. Suites can extend test
+// with their own fixtures, and import expect from Playwright. Name each
+// test or its group with the slug in use-cases/. A spec file groups the
+// cases that exercise one part
 // of the site and share its helpers, whichever area's file they
 // are in: when-things-go-wrong.spec.ts, for example, holds Access's
 // lapsed-session case. `logIn` in log-in.ts signs a page in as
@@ -43,7 +43,7 @@ import {
   test as base,
   expect,
   type LaunchOptions,
-  type TestInfo,
+  type WorkerInfo,
 } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
@@ -100,19 +100,23 @@ interface AutoFixtures {
 interface WorkerFixtures {
   // The run's test database, which DATABASE_URL names.
   readonly database: Database;
+  readonly nextClientAddress: () => string;
 }
 
 const HEXADECIMAL = 16;
 
-// Tests started in this worker process so far.
-let testsInWorker = 0;
-
-// A client address no other test in the run uses, from IPv6's documentation
-// range, which no real client has.
-function uniqueClientAddress(testInfo: TestInfo): string {
-  testsInWorker += 1;
-  const worker = testInfo.workerIndex.toString(HEXADECIMAL);
-  return `2001:db8:${worker}::${testsInWorker.toString(HEXADECIMAL)}`;
+// Each worker allocates addresses from IPv6's documentation range.
+async function useClientAddresses(
+  { database: _database }: { database: Database },
+  use: (nextClientAddress: () => string) => Promise<void>,
+  { workerIndex }: WorkerInfo,
+): Promise<void> {
+  const worker = workerIndex.toString(HEXADECIMAL);
+  let addresses = 0;
+  await use(() => {
+    addresses += 1;
+    return `2001:db8:${worker}::${addresses.toString(HEXADECIMAL)}`;
+  });
 }
 
 // A new account, under an address no other test uses, deleted with its
@@ -158,14 +162,12 @@ async function useUniqueClientAddress(
 }
 
 // A client address of the test's own, whose rate-limit rows are deleted when
-// the test ends. It needs no other fixture, but Playwright reads a fixture's
-// first argument as a destructured object.
+// the test ends.
 async function useClientAddress(
-  { database: _database }: { database: Database },
+  { nextClientAddress }: Pick<WorkerFixtures, "nextClientAddress">,
   use: (clientAddress: string) => Promise<void>,
-  testInfo: TestInfo,
 ): Promise<void> {
-  const clientAddress = uniqueClientAddress(testInfo);
+  const clientAddress = nextClientAddress();
   await use(clientAddress);
   await endRateLimitWindowsFor({ clientKey: clientAddress });
 }
@@ -186,18 +188,19 @@ async function useNewAddress(
 // Opens browsers that share nothing with the test's, each with a client
 // address of its own. When the test ends, whether it passed or not, closes
 // them, deletes their addresses' rate-limit rows, and fails the test if a
-// page of one logged or threw an error. It asks for the worker's database,
-// which endRateLimitWindowsFor uses, without reading it.
+// page of one logged or threw an error.
 async function useNewDevice(
-  { browser, database: _database }: { browser: Browser; database: Database },
+  {
+    browser,
+    nextClientAddress,
+  }: { browser: Browser; nextClientAddress: () => string },
   use: (newDevice: NewDevice) => Promise<void>,
-  testInfo: TestInfo,
 ): Promise<void> {
   const devices: BrowserContext[] = [];
   const clientAddresses: string[] = [];
   const problems: (readonly string[])[] = [];
   await use(async (options) => {
-    const clientAddress = uniqueClientAddress(testInfo);
+    const clientAddress = nextClientAddress();
     clientAddresses.push(clientAddress);
     const device = await browser.newContext(options);
     devices.push(device);
@@ -251,6 +254,7 @@ const test = base.extend<Fixtures & AutoFixtures, WorkerFixtures>({
   launchOptions: [useBrowserLaunchOptions, { scope: "worker" }],
   pageProblems: [usePageProblems, { auto: true }],
   database: [getDb(), { scope: "worker" }],
+  nextClientAddress: [useClientAddresses, { scope: "worker" }],
   clientAddress: useClientAddress,
   otherClientAddress: useClientAddress,
   newAddress: useNewAddress,

@@ -248,67 +248,71 @@ async function signIn(
 }
 
 const signedOutPages = new Set(["login", "signup", "credits"]);
-for (const pageName of PAGE.options.filter(
-  (name) => run.page === undefined || name === run.page,
-)) {
-  for (const profile of PROFILE.options.filter(
-    (name) => run.profile === undefined || name === run.profile,
+
+test.describe("page audits with Lighthouse", () => {
+  for (const pageName of PAGE.options.filter(
+    (name) => run.page === undefined || name === run.page,
   )) {
-    for (let index = 1; index <= run.samples; index += 1) {
-      const number = index;
-      test(`${pageName} / ${profile} / sample ${number}`, async ({
-        testData,
-        clientAddress,
-        baseURL,
-      }, testInfo) => {
-        const sample: Sample = {
-          page: pageName,
-          profile,
-          sample: number,
-          cases: [],
-          failures: [],
-        };
-        try {
-          requireTestCondition(
-            baseURL !== undefined,
-            "The audit needs the system server address",
-          );
-          const seed = await seedPages(testData);
-          await withAuditBrowser(
-            profile,
-            baseURL,
-            clientAddress,
-            async (browser) => {
-              sample.browser = browser.version;
-              try {
-                if (!signedOutPages.has(pageName)) {
-                  await signIn(
-                    browser.page.context(),
-                    browser.page,
-                    testData.account,
-                  );
-                }
-                await measure(browser, sample, baseURL, seed);
-              } finally {
-                const recorded = new Set(
-                  sample.cases.flatMap(
-                    ({ failures: caseFailures }) => caseFailures,
-                  ),
-                );
-                sample.failures.push(
-                  ...browser.problems.filter(
-                    (problem) => !recorded.has(problem),
-                  ),
-                );
-              }
-            },
-          );
-        } catch (problem) {
-          sample.failures.push(String(problem));
-        }
-        const failures = await reportSample(sample, testInfo);
-        expect(failures, "audit run checks").toStrictEqual([]);
-      });
+    for (const profile of PROFILE.options.filter(
+      (name) => run.profile === undefined || name === run.profile,
+    )) {
+      for (let index = 1; index <= run.samples; index += 1) {
+        const number = index;
+
+        test(
+          `${pageName} / ${profile} / sample ${number}`,
+          { tag: "@performance-audit" },
+          async ({ testData, clientAddress, baseURL }, testInfo) => {
+            const sample: Sample = {
+              page: pageName,
+              profile,
+              sample: number,
+              cases: [],
+              failures: [],
+            };
+            try {
+              requireTestCondition(
+                baseURL !== undefined,
+                "The audit needs the system server address",
+              );
+              const seed = await seedPages(testData);
+              await withAuditBrowser(
+                profile,
+                baseURL,
+                clientAddress,
+                async (browser) => {
+                  sample.browser = browser.version;
+                  try {
+                    if (!signedOutPages.has(pageName)) {
+                      await signIn(
+                        browser.page.context(),
+                        browser.page,
+                        testData.account,
+                      );
+                    }
+                    await measure(browser, sample, baseURL, seed);
+                  } finally {
+                    const recorded = new Set(
+                      sample.cases.flatMap(
+                        ({ failures: caseFailures }) => caseFailures,
+                      ),
+                    );
+                    sample.failures.push(
+                      ...browser.problems.filter(
+                        (problem) => !recorded.has(problem),
+                      ),
+                    );
+                  }
+                },
+              );
+            } catch (problem) {
+              sample.failures.push(String(problem));
+            }
+            const failures = await reportSample(sample, testInfo);
+            expect(failures, "audit run checks").toStrictEqual([]);
+          },
+        );
+      }
     }
   }
-}
+});

@@ -32,7 +32,6 @@ import {
 
 const PROFILE = "/profile";
 const EARLIER_SLAYING_DAYS_AGO = 8;
-const OUTCOME = { tag: "@product-outcome" };
 const DATE = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
   timeZone: "UTC",
@@ -49,7 +48,10 @@ function row(page: Page, monster: string): Locator {
 }
 
 test.describe("use_case_bestiary", () => {
-  test("Counting slain monsters", OUTCOME, async ({ account, page }) => {
+  test("counting slain monsters", { tag: "@product-outcome" }, async ({
+    account,
+    page,
+  }) => {
     const today = localDate(await testDatabaseTime(), "UTC");
     await Promise.all(
       [INK_IMP, INK_IMP, INK_IMP, CANDLE_MOTH].map((monster, index) =>
@@ -95,105 +97,100 @@ test.describe("use_case_bestiary", () => {
     ).toBeVisible();
   });
 
-  test(
-    "The latest slaying shows where it happened",
-    OUTCOME,
-    async ({ account, otherAccount, page, testData }) => {
-      const setup = await thesis(account, otherAccount, testData);
-      await seedFight(
-        account,
-        INK_IMP.id,
-        thesisDaysAgo(setup, EARLIER_SLAYING_DAYS_AGO + 1),
-        {
-          result: {
-            outcome: "slaying",
-            endedAt: thesisDaysAgo(setup, EARLIER_SLAYING_DAYS_AGO),
-            hits: [],
-            damage: [],
-          },
+  test("the latest slaying shows where it happened", {
+    tag: "@product-outcome",
+  }, async ({ account, otherAccount, page, testData }) => {
+    const setup = await thesis(account, otherAccount, testData);
+    await seedFight(
+      account,
+      INK_IMP.id,
+      thesisDaysAgo(setup, EARLIER_SLAYING_DAYS_AGO + 1),
+      {
+        result: {
+          outcome: "slaying",
+          endedAt: thesisDaysAgo(setup, EARLIER_SLAYING_DAYS_AGO),
+          hits: [],
+          damage: [],
         },
-      );
-      const previousHits = INK_IMP.hitPoints - 1;
-      await fighting(setup, previousHits, INK_IMP);
-      await seedThesisHits(setup, previousHits);
-      await openThesis(page, account, setup);
-      await click(checkOff(page));
-      await questPanel.open(page, { docked: true });
-      await expect(
-        page.getByRole(...named("button", FIGHTS_COPY.choose)),
-      ).toBeVisible();
-      await open(page, PROFILE);
-      const imp = row(page, INK_IMP.name);
-      await expect(
-        imp.getByText("Slain 2 times", { exact: true }),
-      ).toBeVisible();
-      await expect(
-        imp.getByText(DATE.format(new Date(setup.today)), { exact: true }),
-      ).toBeVisible();
-      await expect(imp.getByRole(...named("link", QUEST))).toHaveAttribute(
-        "href",
-        `/quests/${setup.quest.id}`,
-      );
-    },
-  );
+      },
+    );
+    const previousHits = INK_IMP.hitPoints - 1;
+    await fighting(setup, previousHits, INK_IMP);
+    await seedThesisHits(setup, previousHits);
+    await openThesis(page, account, setup);
+    await click(checkOff(page));
+    await questPanel.open(page, { docked: true });
+    await expect(
+      page.getByRole(...named("button", FIGHTS_COPY.choose)),
+    ).toBeVisible();
+    await open(page, PROFILE);
+    const imp = row(page, INK_IMP.name);
+    await expect(imp.getByText("Slain 2 times", { exact: true })).toBeVisible();
+    await expect(
+      imp.getByText(DATE.format(new Date(setup.today)), { exact: true }),
+    ).toBeVisible();
+    await expect(imp.getByRole(...named("link", QUEST))).toHaveAttribute(
+      "href",
+      `/quests/${setup.quest.id}`,
+    );
+  });
 
-  test(
-    "A shared slaying counts for each member",
-    OUTCOME,
-    async ({ account, otherAccount, page, newDevice, testData }) => {
-      const setup = await thesis(account, otherAccount, testData);
-      const previousHits = CANDLE_MOTH.hitPoints - 1;
-      await fighting(setup, previousHits);
-      await seedThesisHits(setup, previousHits);
-      await openThesis(page, otherAccount, setup);
-      await click(checkOff(page));
-      await questPanel.open(page, { docked: true });
-      await expect(
-        page.getByRole(...named("button", FIGHTS_COPY.choose)),
-      ).toBeVisible();
-      await open(page, PROFILE);
-      await expect(
-        row(page, CANDLE_MOTH.name).getByText("Slain once", { exact: true }),
-      ).toBeVisible();
-      const owner = await (await newDevice()).newPage();
-      await logIn(owner, account, PROFILE);
-      await expect(
-        row(owner, CANDLE_MOTH.name).getByText("Slain once", { exact: true }),
-      ).toBeVisible();
-    },
-  );
+  test("a shared slaying counts for each member", {
+    tag: "@product-outcome",
+  }, async ({ account, otherAccount, page, newDevice, testData }) => {
+    const setup = await thesis(account, otherAccount, testData);
+    const previousHits = CANDLE_MOTH.hitPoints - 1;
+    await fighting(setup, previousHits);
+    await seedThesisHits(setup, previousHits);
+    await openThesis(page, otherAccount, setup);
+    await click(checkOff(page));
+    await questPanel.open(page, { docked: true });
+    await expect(
+      page.getByRole(...named("button", FIGHTS_COPY.choose)),
+    ).toBeVisible();
+    await open(page, PROFILE);
+    await expect(
+      row(page, CANDLE_MOTH.name).getByText("Slain once", { exact: true }),
+    ).toBeVisible();
+    const owner = await (await newDevice()).newPage();
+    await logIn(owner, account, PROFILE);
+    await expect(
+      row(owner, CANDLE_MOTH.name).getByText("Slain once", { exact: true }),
+    ).toBeVisible();
+  });
 
-  test(
-    "A taken-back slaying leaves the count",
-    OUTCOME,
-    async ({ account, page, testData }) => {
-      const setup = await life(account, testData);
-      await seedFight(
-        account,
-        INK_IMP.id,
-        daysAgo(setup, INK_IMP.hitPoints - 1, 1),
-      );
-      await seedHits(setup, INK_IMP.hitPoints, true);
-      await logIn(page, account, PROFILE);
-      await expect(
-        row(page, INK_IMP.name).getByText("Slain once", { exact: true }),
-      ).toBeVisible();
-      await open(page, HOME_PATH);
-      await click(stretchSquare(page, setup));
-      await expect(
-        page.getByRole(...named("meter", FIGHTS_COPY.meter(INK_IMP.name))),
-      ).toBeVisible();
-      await open(page, PROFILE);
-      await expect(
-        row(page, INK_IMP.name).getByText("Not yet slain", { exact: true }),
-      ).toBeVisible();
-      await expect(
-        bestiary(page).getByText("0 monsters slain", { exact: true }),
-      ).toBeVisible();
-    },
-  );
+  test("a taken-back slaying leaves the count", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    const setup = await life(account, testData);
+    await seedFight(
+      account,
+      INK_IMP.id,
+      daysAgo(setup, INK_IMP.hitPoints - 1, 1),
+    );
+    await seedHits(setup, INK_IMP.hitPoints, true);
+    await logIn(page, account, PROFILE);
+    await expect(
+      row(page, INK_IMP.name).getByText("Slain once", { exact: true }),
+    ).toBeVisible();
+    await open(page, HOME_PATH);
+    await click(stretchSquare(page, setup));
+    await expect(
+      page.getByRole(...named("meter", FIGHTS_COPY.meter(INK_IMP.name))),
+    ).toBeVisible();
+    await open(page, PROFILE);
+    await expect(
+      row(page, INK_IMP.name).getByText("Not yet slain", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      bestiary(page).getByText("0 monsters slain", { exact: true }),
+    ).toBeVisible();
+  });
 
-  test("No slayings yet", OUTCOME, async ({ account, page }) => {
+  test("no slayings yet", { tag: "@product-outcome" }, async ({
+    account,
+    page,
+  }) => {
     await logIn(page, account, PROFILE);
     const card = bestiary(page);
     await expect(
