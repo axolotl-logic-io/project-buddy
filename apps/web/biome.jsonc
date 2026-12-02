@@ -39,6 +39,10 @@
       "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
     },
     {
+      "path": "./lint/playwright-worker-count.grit",
+      "includes": ["**/apps/web/playwright.config.ts"]
+    },
+    {
       "path": "./lint/system-test-deadline.grit",
       "includes": [
         "**/apps/web/test/{acceptance,system}/**",
@@ -101,6 +105,13 @@
     "includes": ["**", "!AGENTS.md", "!drizzle/meta", "!design"]
   },
   "overrides": [
+    // Playwright loads this configuration in Node.
+    {
+      "includes": ["playwright.config.ts"],
+      "linter": {
+        "rules": { "correctness": { "noNodejsModules": "off" } }
+      }
+    },
     {
       "includes": ["test/support/scratch-directory.mts"],
       "linter": {

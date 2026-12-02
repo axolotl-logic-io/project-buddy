@@ -158,6 +158,10 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
         ['page.locator("main");'],
       ],
       "test/system/stable-reads.ts": actions,
+      "playwright.config.ts": [
+        ['defineConfig({ workers: "50%" });', "CPUs available to the process"],
+        ["defineConfig({ workers: workerCount });"],
+      ],
       "test/system/deadlines.spec.ts": [
         ["await expect(status).toBeVisible();"],
         [
