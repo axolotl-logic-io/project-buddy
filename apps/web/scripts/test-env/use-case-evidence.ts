@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
+import { processSetting } from "../../../../scripts/node-environment.ts";
 import {
   PRIMARY_USE_CASE_LANES,
   SLUG_TITLE,
@@ -103,7 +104,7 @@ function checkUseCaseEvidence(
   lane: UseCaseLane,
   tests: Iterable<UseCaseEvidence>,
 ): boolean {
-  const { PB_USE_CASE_EVIDENCE_DIR: directory } = process.env;
+  const directory = processSetting("evidenceDir");
   if (directory === undefined) {
     return reportUseCaseProblems(lane, tests);
   }

@@ -8,9 +8,10 @@
 // need every other CI job, and main should apply its protection to admins.
 // A job with `continue-on-error: true` is advisory: it can't fail the
 // workflow, so no branch requires it and the `test` job doesn't need it.
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import process from "node:process";
+import { subprocesses } from "../../apps/web/test/support/subprocess-test-kit.mts";
+import { BRANCH_PROTECTION_BUDGET } from "../subprocess-budgets.ts";
 
 // The GitHub Actions app, which reports every workflow job's check.
 const GITHUB_ACTIONS = 15_368;
@@ -225,8 +226,11 @@ function requiredCheckProblems(
 
 // A branch's protection, read through gh. gh reports a branch without
 // protection, or a failed request, on stderr, and the script stops.
-function protectionOf(branch: string): BranchProtection {
-  const { status, stdout } = spawnSync(
+async function protectionOf(
+  branch: string,
+): Promise<BranchProtection | undefined> {
+  const subprocess = subprocesses(BRANCH_PROTECTION_BUDGET);
+  const { status, stdout, stderr } = await subprocess.run(
     "gh",
     [
       "api",
@@ -234,11 +238,14 @@ function protectionOf(branch: string): BranchProtection {
       "--jq",
       PROTECTION_LINES,
     ],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+    { allowFailure: true },
   );
+  if (stderr !== "") {
+    process.stderr.write(stderr);
+  }
   if (status !== 0) {
     process.stderr.write(`Couldn't read \`${branch}\`'s branch protection.\n`);
-    process.exit(1);
+    return undefined;
   }
   const [settings = "", ...checks] = stdout.split(LINES).filter(Boolean);
   const [strict, enforceAdmins] = settings.split(" ");
@@ -252,18 +259,28 @@ function protectionOf(branch: string): BranchProtection {
   };
 }
 
-function main(): void {
-  const workflows = {
-    ci: readFileSync(CI, "utf8"),
-    audit: readFileSync(AUDIT, "utf8"),
-    preview: readFileSync(PREVIEW, "utf8"),
-  };
-  const protection = new Map(
-    [...expectedChecks(workflows).keys()].map((branch) => [
+async function main(): Promise<void> {
+  const [ci, audit, preview] = await Promise.all([
+    readFile(CI, "utf8"),
+    readFile(AUDIT, "utf8"),
+    readFile(PREVIEW, "utf8"),
+  ]);
+  const workflows = { ci, audit, preview };
+  const branches = [...expectedChecks(workflows).keys()];
+  const results = await Promise.all(
+    branches.map(async (branch) => ({
       branch,
-      protectionOf(branch),
-    ]),
+      settings: await protectionOf(branch),
+    })),
   );
+  const protection = new Map<string, BranchProtection>();
+  for (const { branch, settings } of results) {
+    if (settings === undefined) {
+      process.exitCode = 1;
+      return;
+    }
+    protection.set(branch, settings);
+  }
   const problems = requiredCheckProblems(workflows, protection);
   if (problems.length === 0) {
     process.stdout.write(
@@ -276,7 +293,7 @@ function main(): void {
 }
 
 if (import.meta.main) {
-  main();
+  await main();
 }
 
 export type { BranchProtection, Workflows };

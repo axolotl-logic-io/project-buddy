@@ -52,7 +52,7 @@ function tool(name: string, script: string): void {
   writeFileSync(join(bin, name), script, { mode: EXECUTABLE });
 }
 
-async function run(
+async function runTask(
   task: "setup" | "doctor",
   ...args: string[]
 ): Promise<SubprocessResult> {
@@ -77,6 +77,20 @@ beforeEach(async () => {
   bin = join(root, "bin");
   ensureScratchDirectory(bin);
   ensureScratchDirectory(join(web, "scripts"));
+  ensureScratchDirectory(join(web, "test/support"));
+  cpSync(
+    resolve("test/support/subprocess-test-kit.mts"),
+    join(web, "test/support/subprocess-test-kit.mts"),
+  );
+  ensureScratchDirectory(join(root, "scripts"));
+  cpSync(
+    resolve("../../scripts/subprocess-budgets.ts"),
+    join(root, "scripts/subprocess-budgets.ts"),
+  );
+  cpSync(
+    resolve("../../scripts/node-environment.ts"),
+    join(root, "scripts/node-environment.ts"),
+  );
   cpSync(resolve("scripts/development"), join(web, "scripts/development"), {
     recursive: true,
   });
@@ -114,7 +128,7 @@ afterEach(() => {
 
 describe("mise run setup", () => {
   test("installs, starts the servers, migrates and installs browsers, in order", async () => {
-    const result = await run("setup");
+    const result = await runTask("setup");
 
     expect(result.status).toBe(0);
     expect(logged(root)).toContain("npm ci");
@@ -131,7 +145,7 @@ describe("mise run setup", () => {
   });
 
   test("advertises the port used by the development server", async () => {
-    const setup = await run("setup");
+    const setup = await runTask("setup");
 
     expect(setup.status).toBe(0);
 
@@ -152,7 +166,7 @@ describe("mise run setup", () => {
   });
 
   test("adds local sign-in settings once and keeps them on repeat runs", async () => {
-    expect((await run("setup")).status).toBe(0);
+    expect((await runTask("setup")).status).toBe(0);
 
     const file = join(web, ".env.local");
     const original = readFileSync(file, "utf8");
@@ -164,7 +178,7 @@ describe("mise run setup", () => {
 
     writeFileSync(file, `${original}\n# keep my settings\n`);
 
-    expect((await run("setup")).status).toBe(0);
+    expect((await runTask("setup")).status).toBe(0);
     expect(readFileSync(file, "utf8")).toBe(
       `${original}\n# keep my settings\n`,
     );
@@ -175,7 +189,7 @@ describe("mise run setup", () => {
     const original =
       "# existing configuration\nSESSION_SECRET=existing-local-session-value\nEMAIL_OUTBOX_DIR=custom-outbox\nEMAIL_TRANSPORT=\n";
     writeFileSync(file, original);
-    const result = await run("setup");
+    const result = await runTask("setup");
 
     expect(result.status).toBe(0);
 
@@ -196,7 +210,7 @@ describe("mise run setup", () => {
     const contents =
       '# pulled configuration\nDATABASE_URL="postgres://example.invalid/project"\nSESSION_SECRET=kept\n';
     writeFileSync(file, contents);
-    const result = await run("setup");
+    const result = await runTask("setup");
 
     expect(result.status).toBe(0);
 
@@ -250,7 +264,7 @@ describe("mise run setup", () => {
   });
 
   test("rejects arguments before changing anything", async () => {
-    const result = await run("setup", "--hosted");
+    const result = await runTask("setup", "--hosted");
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Usage: mise run setup");
@@ -261,7 +275,7 @@ describe("mise run setup", () => {
 
   test("stops on a failed dependency install before starting the servers", async () => {
     tool("npm", '#!/bin/sh\nif [ "$1" = ci ]; then exit 1; fi\n');
-    const result = await run("setup");
+    const result = await runTask("setup");
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Dependency install");
@@ -273,7 +287,7 @@ describe("mise run setup", () => {
       "mise",
       `#!/bin/sh\nif [ "$2" = //apps/web:db:migrate ]; then exit 1; fi\n${LOGGING_TOOL.slice("#!/bin/sh\n".length)}`,
     );
-    const result = await run("setup");
+    const result = await runTask("setup");
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Development database");
@@ -285,7 +299,7 @@ describe("mise run setup", () => {
       "mise",
       `#!/bin/sh\nif [ "$2" = //apps/web:db:up ]; then echo "Port 5433 is held by postgres (PID 13047)." >&2; exit 1; fi\n${LOGGING_TOOL.slice("#!/bin/sh\n".length)}`,
     );
-    const result = await run("setup");
+    const result = await runTask("setup");
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
@@ -296,7 +310,7 @@ describe("mise run setup", () => {
 
   test("reports a stopped Docker engine without creating configuration", async () => {
     tool("docker", "#!/bin/sh\nexit 1\n");
-    const setup = await run("setup");
+    const setup = await runTask("setup");
 
     expect(setup.status).toBe(1);
     expect(setup.stderr).toContain("Docker engine");
@@ -308,7 +322,7 @@ describe("mise run doctor", () => {
   test("collects configuration and dependency problems without changing anything", async () => {
     tool("docker", "#!/bin/sh\nexit 1\n");
     tool("lsof", "#!/bin/sh\nexit 1\n");
-    const result = await run("doctor");
+    const result = await runTask("doctor");
 
     expect(result.status).toBe(1);
 
@@ -336,7 +350,7 @@ describe("mise run doctor", () => {
       "ps",
       '#!/bin/sh\nprintf "/private/tmp/pb-postgres/bin/postgres\\n"\n',
     );
-    const result = await run("doctor");
+    const result = await runTask("doctor");
 
     expect(result.status).toBe(1);
 
@@ -355,7 +369,7 @@ describe("mise run doctor", () => {
       `#!/bin/sh\n${LOGGING_TOOL.slice("#!/bin/sh\n".length)}case "$*" in *project=project-buddy-test-db*) echo "project-buddy-test-db-postgres-1|exited|Exited (1) 2 hours ago" ;; *project=project-buddy-dev-db*) echo "project-buddy-dev-db-postgres-1|running|Up 2 hours (healthy)" ;; esac\n`,
     );
     tool("lsof", "#!/bin/sh\nexit 1\n");
-    const result = await run("doctor");
+    const result = await runTask("doctor");
 
     expect(result.status).toBe(1);
 

@@ -1,6 +1,7 @@
 import { basename } from "node:path";
 import process from "node:process";
 import type { Reporter, TestModule, TestRunEndReason } from "vitest/node";
+import { processSetting } from "../../../../scripts/node-environment.ts";
 import {
   QUARANTINE_TAG,
   type QuarantinedResult,
@@ -126,7 +127,7 @@ function reportRun(
     (file) => files.has(file),
     Array.from(quarantinedResults(modules)),
   );
-  const { PB_USE_CASE_LANE: lane } = process.env;
+  const lane = processSetting("evidenceLane");
   if (
     reason === "passed" &&
     (lane === "repository" || lane === "browser" || lane === "server") &&

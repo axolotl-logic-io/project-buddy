@@ -1,13 +1,18 @@
 import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
+import process from "node:process";
+import {
+  inheritedEnvironment,
+  processSetting,
+} from "../../../../scripts/node-environment.ts";
 import { subprocesses } from "../../../web/test/support/subprocess-test-kit.mts";
 import { TEST_BUDGET } from "../../test-timeout.ts";
 
@@ -29,11 +34,11 @@ async function runCounter(
   stderr: string;
   invocation: unknown;
 }> {
-  const directory = mkdtempSync(join(tmpdir(), "instruction-counter-"));
+  const directory = await mkdtemp(join(tmpdir(), "instruction-counter-"));
   try {
     return await runInDirectory(directory, source, reply, options);
   } finally {
-    rmSync(directory, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 }
 
@@ -53,13 +58,13 @@ async function runInDirectory(
   const agentDir = join(directory, "agent");
   if (options.proxyInstalled === true) {
     const proxyDir = join(agentDir, "npm/node_modules/pi-cliproxyapi");
-    mkdirSync(proxyDir, { recursive: true });
-    writeFileSync(join(proxyDir, "index.ts"), "");
+    await mkdir(proxyDir, { recursive: true });
+    await writeFile(join(proxyDir, "index.ts"), "");
   }
   const fixture = resolve(import.meta.dirname, "fake-pi.ts");
-  writeFileSync(input, source);
-  symlinkSync(fixture, join(directory, "pi"));
-  const { PATH: originalPath } = process.env;
+  await writeFile(input, source);
+  await symlink(fixture, join(directory, "pi"));
+  const originalPath = processSetting("path");
   const Path = directory + delimiter + (originalPath ?? "");
   const result = await subprocess.run(
     process.execPath,
@@ -67,7 +72,7 @@ async function runInDirectory(
     {
       allowFailure: true,
       env: {
-        ...process.env,
+        ...inheritedEnvironment(),
         PATH: Path,
         PI_CODING_AGENT_DIR: agentDir,
         counterTestReply: reply,
@@ -78,7 +83,7 @@ async function runInDirectory(
   );
   let invocation: unknown;
   try {
-    invocation = JSON.parse(readFileSync(record, "utf8"));
+    invocation = JSON.parse(await readFile(record, "utf8"));
   } catch {
     invocation = null;
   }

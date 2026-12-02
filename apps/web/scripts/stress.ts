@@ -12,21 +12,19 @@
 // result of every run to OUT/SESSION/results.jsonl; and each failing test's
 // rate to summary.json and summary.md. --help lists the options.
 
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
 import { setInterval } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { z } from "zod";
+import { GIT_METADATA_BUDGET } from "../../../scripts/subprocess-budgets.ts";
+import { subprocesses } from "../test/support/subprocess-test-kit.mts";
+import { readEvidence } from "./stress/evidence-files.ts";
 import {
   BYTES_PER_MIB,
   LANES,
@@ -49,6 +47,10 @@ const BASE_IMAGE = "mcr.microsoft.com/playwright:v1.64.0-noble";
 const RUNNER_CPUS = 4;
 // CI's job deadline.
 const RUN_TIMEOUT_MINUTES = 40;
+const DOCKER_CONTROL_BUDGET = {
+  name: "stress runner control",
+  timeout: 60_000,
+};
 const SECONDS_PER_MINUTE = 60;
 const MS_PER_SECOND = 1000;
 const KILL_AFTER_SECONDS = 30;
@@ -139,6 +141,8 @@ interface Session {
   // The runner container's name, which its volumes' names start with.
   readonly runner: string;
   readonly baseSeed: number | null;
+  readonly signal: AbortSignal;
+  readonly appendResults: (text: string) => Promise<void>;
 }
 
 interface RunRecord {
@@ -153,26 +157,31 @@ interface RunRecord {
   readonly resultsComplete: boolean;
 }
 
-function git(...args: string[]): string {
-  return execFileSync("git", args, { encoding: "utf8" }).trim();
+const gitCommands = subprocesses(GIT_METADATA_BUDGET);
+const dockerCommands = subprocesses(DOCKER_CONTROL_BUDGET);
+
+async function git(...args: string[]): Promise<string> {
+  const { stdout, stderr } = await gitCommands.run("git", args);
+  process.stderr.write(stderr);
+  return stdout.trim();
 }
 
-function docker(...args: string[]): string {
-  return execFileSync("docker", args, {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
-  }).trim();
+async function docker(...args: string[]): Promise<string> {
+  const { stdout, stderr } = await dockerCommands.run("docker", args);
+  process.stderr.write(stderr);
+  return stdout.trim();
 }
 
 function dockerChild(
+  signal: AbortSignal,
   args: string[],
   stdio: "ignore" | "inherit",
 ): Promise<number> {
-  const child = spawn("docker", args, { stdio });
+  const child = spawn("docker", args, { stdio, signal, killSignal: "SIGKILL" });
   return new Promise((done, reject) => {
     child.on("error", reject);
-    child.on("close", (code, signal) => {
-      if (signal === "SIGKILL") {
+    child.on("close", (code, exitSignal) => {
+      if (exitSignal === "SIGKILL") {
         done(KILLED_EXIT);
       } else {
         done(code ?? 1);
@@ -182,8 +191,8 @@ function dockerChild(
 }
 
 // Runs docker with its output shown, for the long steps.
-async function dockerShown(...args: string[]): Promise<void> {
-  const exit = await dockerChild(args, "inherit");
+async function dockerShown(session: Session, ...args: string[]): Promise<void> {
+  const exit = await dockerChild(session.signal, args, "inherit");
   if (exit !== 0) {
     throw new Error(`docker ${args[0]} exited ${exit}`);
   }
@@ -198,11 +207,9 @@ function seconds(ms: number): string {
 }
 
 // What Docker can give the runner, said once.
-function dockerMachine(): Machine {
-  const [cpus = "0", memoryBytes = "0"] = docker(
-    "info",
-    "--format",
-    "{{.NCPU}} {{.MemTotal}}",
+async function dockerMachine(): Promise<Machine> {
+  const [cpus = "0", memoryBytes = "0"] = (
+    await docker("info", "--format", "{{.NCPU}} {{.MemTotal}}")
   ).split(" ");
   const machine = { cpus: Number(cpus), memoryBytes: Number(memoryBytes) };
   const gib = machine.memoryBytes / BYTES_PER_MIB / MIB_PER_GIB;
@@ -212,8 +219,16 @@ function dockerMachine(): Machine {
   return machine;
 }
 
-function newSession(options: Options, memory: string): Session {
-  const commit = git("rev-parse", "--verify", `${options.commit}^{commit}`);
+async function newSession(
+  options: Options,
+  memory: string,
+  signal: AbortSignal,
+): Promise<Session> {
+  const commit = await git(
+    "rev-parse",
+    "--verify",
+    `${options.commit}^{commit}`,
+  );
   const stamp = new Date()
     .toISOString()
     .replace(TIMESTAMP_PUNCTUATION, "")
@@ -225,15 +240,26 @@ function newSession(options: Options, memory: string): Session {
   if (options.shuffle) {
     baseSeed = options.seed ?? Math.floor(Math.random() * MAX_SEED);
   }
+  const folder = resolve(options.out, id);
+  const results = join(folder, "results.jsonl");
+  let written = Promise.resolve();
+  // Several copies can finish at once. A single writer keeps their JSON
+  // lines intact and keeps reporting failures visible between rounds.
+  function appendResults(text: string): Promise<void> {
+    written = written.then(() => appendFile(results, text));
+    return written;
+  }
   return {
     options,
     id,
-    folder: resolve(options.out, id),
+    folder,
     commit,
     cpuset: options.cpuset ?? `0-${options.cpus - 1}`,
     memory,
     runner: `pb-stress-${id.toLowerCase().replace(NOT_NAME_CHARACTERS, "-")}`,
     baseSeed,
+    signal,
+    appendResults,
   };
 }
 
@@ -249,7 +275,7 @@ function checkCpus(session: Session, machine: Machine): void {
   }
 }
 
-function runningStressRunners(): string {
+function runningStressRunners(): Promise<string> {
   return docker(
     "ps",
     "--filter",
@@ -261,7 +287,7 @@ function runningStressRunners(): string {
 
 // A previous launcher may have left a runner behind, or may predate the lock.
 async function waitForDocker(noWait: boolean): Promise<void> {
-  const runners = runningStressRunners();
+  const runners = await runningStressRunners();
   if (runners === "") {
     return;
   }
@@ -273,14 +299,17 @@ async function waitForDocker(noWait: boolean): Promise<void> {
   }
   say(`Waiting for stress runners to stop: ${names}`);
   for await (const _tick of setInterval(MS_PER_SECOND)) {
-    if (runningStressRunners() === "") {
+    if ((await runningStressRunners()) === "") {
       return;
     }
   }
 }
 
-function writeSessionFile(session: Session, machine: Machine): void {
-  mkdirSync(join(session.folder, "runs"), { recursive: true });
+async function writeSessionFile(
+  session: Session,
+  machine: Machine,
+): Promise<void> {
+  await mkdir(join(session.folder, "runs"), { recursive: true });
   const record = {
     session: session.id,
     ...session.options,
@@ -291,26 +320,27 @@ function writeSessionFile(session: Session, machine: Machine): void {
     dockerCpus: machine.cpus,
     dockerMemoryBytes: machine.memoryBytes,
   };
-  writeFileSync(
+  await writeFile(
     join(session.folder, "session.json"),
     `${JSON.stringify(record, null, 2)}\n`,
   );
-  writeFileSync(join(session.folder, "results.jsonl"), "");
+  await writeFile(join(session.folder, "results.jsonl"), "");
 }
 
 // Builds the runner image unless Docker has it, named by what it's built
 // from.
 async function runnerImage(session: Session): Promise<string> {
-  const dockerfile = readFileSync(join(SCRIPTS, "Dockerfile"), "utf8");
+  const dockerfile = await readFile(join(SCRIPTS, "Dockerfile"), "utf8");
   const hash = createHash("sha256")
     .update(`${session.options.baseImage}\0${dockerfile}`)
     .digest("hex")
     .slice(0, SHORT_HASH);
   const image = `pb-stress-runner:${hash}`;
-  const known = docker("images", "--quiet", image);
+  const known = await docker("images", "--quiet", image);
   if (known === "") {
     say(`Building ${image} from ${session.options.baseImage}`);
     await dockerShown(
+      session,
       "build",
       "--quiet",
       "--build-arg",
@@ -326,8 +356,12 @@ async function runnerImage(session: Session): Promise<string> {
 // Starts the runner with its Docker, as root, then hands the work volume and
 // caches to pwuser, who runs the lanes. Its Docker needs the privileges.
 async function startRunner(session: Session): Promise<void> {
-  const source = git("rev-parse", "--path-format=absolute", "--git-common-dir");
-  docker(
+  const source = await git(
+    "rev-parse",
+    "--path-format=absolute",
+    "--git-common-dir",
+  );
+  await docker(
     "run",
     "--detach",
     "--name",
@@ -344,6 +378,8 @@ async function startRunner(session: Session): Promise<void> {
     "--volume",
     `${SCRIPTS}:/stress:ro`,
     "--volume",
+    `${fileURLToPath(new URL("../../../scripts/node-environment.ts", import.meta.url))}:/scripts/node-environment.ts:ro`,
+    "--volume",
     `${session.runner}-work:/work`,
     "--volume",
     `${session.runner}-docker:/var/lib/docker`,
@@ -359,7 +395,7 @@ async function startRunner(session: Session): Promise<void> {
     "sleep",
     "infinity",
   );
-  docker(
+  await docker(
     "exec",
     session.runner,
     "chown",
@@ -369,6 +405,7 @@ async function startRunner(session: Session): Promise<void> {
     "/home/pwuser/.local",
   );
   await dockerShown(
+    session,
     "exec",
     session.runner,
     "bash",
@@ -383,6 +420,7 @@ async function prepare(session: Session): Promise<void> {
   say(`Preparing ${session.commit} (clone, npm ci, browsers, database)`);
   const started = Date.now();
   await dockerShown(
+    session,
     "exec",
     "--user",
     "pwuser",
@@ -398,19 +436,20 @@ async function prepare(session: Session): Promise<void> {
   say(`Prepared in ${seconds(Date.now() - started)} s`);
 }
 
-function stopRunner(session: Session): void {
-  for (const args of [
-    ["rm", "--force", "--volumes", session.runner],
-    [
-      "volume",
-      "rm",
-      "--force",
-      `${session.runner}-work`,
-      `${session.runner}-docker`,
-    ],
-  ]) {
-    execFileSync("docker", args, { stdio: "ignore" });
-  }
+async function stopRunner(session: Session): Promise<void> {
+  await dockerCommands.run("docker", [
+    "rm",
+    "--force",
+    "--volumes",
+    session.runner,
+  ]);
+  await dockerCommands.run("docker", [
+    "volume",
+    "rm",
+    "--force",
+    `${session.runner}-work`,
+    `${session.runner}-docker`,
+  ]);
 }
 
 // The environment container.sh reads for a run, as docker exec arguments.
@@ -442,6 +481,7 @@ function runCopy(
 ): Promise<number> {
   const deadline = session.options.runTimeout * SECONDS_PER_MINUTE;
   return dockerChild(
+    session.signal,
     [
       "exec",
       "--user",
@@ -461,28 +501,28 @@ function runCopy(
   );
 }
 
-function recordRun(
+async function recordRun(
   session: Session,
   info: RunInfo,
   exit: number,
   started: number,
-): RunRecord {
+): Promise<RunRecord> {
   const runDir = join(session.folder, "runs", info.run);
   const durationMs = Date.now() - started;
-  if (exit === TIMEOUT_EXIT && !existsSync(join(runDir, "exit.json"))) {
-    writeFileSync(
-      join(runDir, "exit.json"),
+  const exitFile = join(runDir, "exit.json");
+  if (exit === TIMEOUT_EXIT && (await readEvidence(exitFile)) === undefined) {
+    await writeFile(
+      exitFile,
       // biome-ignore lint/style/useNamingConvention: container.sh's JSON field
       `${JSON.stringify({ exit, duration_ms: durationMs, timedOut: true })}\n`,
     );
   }
-  const result = readRun(runDir, info, exit);
+  const result = await readRun(runDir, info, exit);
   const lines = result.lines.map((line) => ({
     ...line,
     evidence: line.evidence.map((path) => join("runs", info.run, path)),
   }));
-  appendFileSync(
-    join(session.folder, "results.jsonl"),
+  await session.appendResults(
     lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
   );
   const failures = lines.filter((line) => line.status !== "passed").length;
@@ -502,7 +542,7 @@ function recordRun(
   };
 }
 
-function runOnce(
+async function runOnce(
   session: Session,
   round: number,
   copy: number,
@@ -514,7 +554,7 @@ function runOnce(
     seed = baseSeed + index;
   }
   const run = `r${String(round).padStart(ROUND_DIGITS, "0")}-c${copy}`;
-  mkdirSync(join(session.folder, "runs", run), { recursive: true });
+  await mkdir(join(session.folder, "runs", run), { recursive: true });
   const started = Date.now();
   const info = {
     session: session.id,
@@ -525,15 +565,15 @@ function runOnce(
     commit: session.commit,
     seed,
   };
-  return runCopy(session, copy, run, seed).then((exit) =>
-    recordRun(session, info, exit, started),
-  );
+  const exit = await runCopy(session, copy, run, seed);
+  return await recordRun(session, info, exit, started);
 }
 
 // Runs round and the rounds after it, each once every copy of the round
 // before has finished.
 async function runRounds(session: Session, round = 1): Promise<RunRecord[]> {
   const { options } = session;
+  session.signal.throwIfAborted();
   if (round > options.repeat) {
     return [];
   }
@@ -641,25 +681,25 @@ function summaryMarkdown(
   ].join("\n")}\n`;
 }
 
-function readResults(session: Session): ResultLine[] {
-  const file = join(session.folder, "results.jsonl");
-  if (!existsSync(file)) {
-    return [];
-  }
-  return readFileSync(file, "utf8")
+async function readResults(session: Session): Promise<ResultLine[]> {
+  const text = await readEvidence(join(session.folder, "results.jsonl"));
+  return (text ?? "")
     .split("\n")
     .filter((line) => line !== "")
     .map((line) => JSON.parse(line));
 }
 
-function summarise(session: Session, runs: readonly RunRecord[]): void {
-  const rates = failureRates(readResults(session));
-  writeFileSync(
+async function summarise(
+  session: Session,
+  runs: readonly RunRecord[],
+): Promise<void> {
+  const rates = failureRates(await readResults(session));
+  await writeFile(
     join(session.folder, "summary.json"),
     `${JSON.stringify({ session: session.id, runs, failing: rates }, null, 2)}\n`,
   );
   const markdown = summaryMarkdown(session, runs, rates);
-  writeFileSync(join(session.folder, "summary.md"), markdown);
+  await writeFile(join(session.folder, "summary.md"), markdown);
   say(`\n${markdown}\nResults: ${session.folder}`);
 }
 
@@ -715,21 +755,16 @@ async function main(): Promise<void> {
   if (options === undefined) {
     return;
   }
-  const machine = dockerMachine();
+  const machine = await dockerMachine();
   const memory = runnerMemory(machine.memoryBytes, options);
   await waitForDocker(options.noWait);
-  const session = newSession(options, memory);
+  const lifetime = new AbortController();
+  const session = await newSession(options, memory, lifetime.signal);
   checkCpus(session, machine);
-  writeSessionFile(session, machine);
+  await writeSessionFile(session, machine);
   say(`Session ${session.id}`);
   function stop(): void {
-    try {
-      if (!session.options.keep) {
-        stopRunner(session);
-      }
-    } finally {
-      process.exit(1);
-    }
+    lifetime.abort(new Error("Stress run interrupted"));
   }
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
@@ -737,13 +772,15 @@ async function main(): Promise<void> {
     await startRunner(session);
     await prepare(session);
     const runs = await runRounds(session);
-    summarise(session, runs);
+    await summarise(session, runs);
     if (runs.some((run) => run.exit !== 0)) {
       process.exitCode = 1;
     }
   } finally {
+    process.off("SIGINT", stop);
+    process.off("SIGTERM", stop);
     if (!options.keep) {
-      stopRunner(session);
+      await stopRunner(session);
     }
   }
 }
