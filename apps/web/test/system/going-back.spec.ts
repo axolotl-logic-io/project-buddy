@@ -430,10 +430,7 @@ test.describe("use_case_sign_out", () => {
     await expect(page).toHaveURL(SIGN_IN_PAGE);
     await settled(page, {
       title: LOGIN_COPY.title,
-      destination: page.getByRole("button", {
-        name: LOGIN_COPY.send,
-        exact: true,
-      }),
+      destination: page.getByRole(...named("button", LOGIN_COPY.send)),
     });
     await revisit(page, "back");
 
