@@ -93,6 +93,71 @@ const LOCATOR_EXAMPLES: readonly (readonly [string, string?])[] = [
   ['test("looks up a name", () => {});'],
 ];
 
+const WEB_FIRST_EXAMPLES: readonly (readonly [string, string?])[] = [
+  ['import { test } from "../support/playwright/fixtures.ts";'],
+  ["await page.textContent(selector);", "toHaveText"],
+  ["await control.innerText();", "toHaveText"],
+  ["await control.innerHTML();", "toHaveJSProperty"],
+  ["await control.inputValue();", "toHaveValue"],
+  ['await control.getAttribute("aria-label");', "toHaveAttribute"],
+  ["await control.isChecked();", "toBeChecked"],
+  ["await control.isEnabled();", "toBeEnabled"],
+  ["await control.isDisabled();", "toBeDisabled"],
+  ["await control.isEditable();", "toBeEditable"],
+  ['await rows?.["count"]();', "toHaveCount"],
+  ["await rows.allTextContents();", "toHaveText"],
+  ["await rows.allInnerTexts();", "toHaveText"],
+  ['await expect(control).toHaveText( "Home" );'],
+  ["await expect(rows).toHaveCount( 2 );"],
+  ['await control.evaluate((node) => node.getAttribute("aria-label"));'],
+];
+
+const BROWSER_SCOPE_MESSAGE =
+  "Pass this value as the Playwright call's argument";
+const BROWSER_SCOPE_EXAMPLES: readonly (readonly [string, string?])[] = [
+  ['import { label as copy } from "./labels.ts";'],
+  ['import type { Mode } from "./mode.ts";'],
+  ['const title = "Home";'],
+  ["page.evaluate(() => document.title === title);", BROWSER_SCOPE_MESSAGE],
+  [
+    "link.evaluate((node) => node.textContent === copy);",
+    BROWSER_SCOPE_MESSAGE,
+  ],
+  [
+    "links.evaluateAll((nodes) => nodes.some((node) => node.textContent === title));",
+    BROWSER_SCOPE_MESSAGE,
+  ],
+  [
+    "page.evaluateHandle(function () { return { title }; });",
+    BROWSER_SCOPE_MESSAGE,
+  ],
+  [
+    "context.addInitScript(() => { document.title = title; });",
+    BROWSER_SCOPE_MESSAGE,
+  ],
+  [
+    'page[ "addInitScript" ](() => { document.title = title; });',
+    BROWSER_SCOPE_MESSAGE,
+  ],
+  [
+    "function read({ heading }: Labels) { return page.evaluate(() => heading); }",
+    BROWSER_SCOPE_MESSAGE,
+  ],
+  [
+    '{ const path = "/quests"; page.evaluate(() => location.pathname === path); }',
+    BROWSER_SCOPE_MESSAGE,
+  ],
+  ["page.evaluate((title) => document.title === title, title);"],
+  [
+    "link.evaluate((node, { title }) => node.textContent === title, { title });",
+  ],
+  ['page.evaluate(() => { const title = "Quests"; return { title }; });'],
+  ["{ const document = fakeDocument; use(document); }"],
+  ["page.evaluate(() => document.title);"],
+  ["page.evaluate(() => globalThis.location.href);"],
+  ['page.evaluate(() => { const mode: Mode = "dark"; return mode; });'],
+];
+
 test("stable verbs lint redirects raw reads and guards the part kits", async ({
   signal,
   task,
@@ -107,6 +172,8 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
     const testBudget = "timeout: SYSTEM_TEST_TIMEOUT_MS";
     const sharedBudget = `${testBudget}, expect: { ${testBudget} }`;
     const budgetMessage = "both the system test and assertion timeouts";
+    const deadlineMessage =
+      "Use the shared system test deadline for readiness waits.";
     const actions: readonly (readonly [string, string?])[] = [
       ['import type { Page } from "@playwright/test";'],
       ["control.boundingBox();", "boxOf"],
@@ -150,6 +217,16 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
     ];
     const samples: Record<string, readonly (readonly [string, string?])[]> = {
       "test/acceptance/date-lists.spec.ts": LOCATOR_EXAMPLES,
+      "test/acceptance/web-first.spec.ts": WEB_FIRST_EXAMPLES,
+      "test/system/browser-scope.spec.ts": BROWSER_SCOPE_EXAMPLES,
+      "test/support/playwright/web-first.ts": [
+        ['import type { Locator } from "@playwright/test";'],
+        [
+          "function read(rows: Locator) { return rows.count(); }",
+          "toHaveCount",
+        ],
+        ["await expect(rows).toHaveCount( 3 );"],
+      ],
       "test/component-integration/components/coming-up.browser.test.tsx":
         LOCATOR_EXAMPLES,
       "test/support/parts/sample/selectors.ts": [
@@ -193,8 +270,15 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
           "await expect.poll(read, { timeout }).toBe(true);",
           "shared system test deadline",
         ],
-        ["test.setTimeout(90000);", "shared system test deadline"],
+        ["test.setTimeout(90000);", deadlineMessage],
+        ["test.slow();", deadlineMessage],
+        ['test[ "slow" ](wide);', deadlineMessage],
+        ['test[ "setTimeout" ](90000);', deadlineMessage],
         [waitFor("setDefaultTimeout", "limit"), "shared system test deadline"],
+      ],
+      "test/component-integration/stable/deadline.spec.ts": [
+        ["test.slow();", deadlineMessage],
+        ['test("uses the shared deadline", () => {});'],
       ],
       "test/component-integration/stable-reads.browser.test.tsx":
         VITEST_EXAMPLES,
@@ -208,6 +292,17 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
         ['keys.press("Tab");', "tabForward"],
       ],
       "test/support/stable/driver.ts": [
+        ['const goal = "Home";'],
+        [
+          waitFor("waitForFunction", "() => document.title === goal"),
+          BROWSER_SCOPE_MESSAGE,
+        ],
+        [
+          waitFor(
+            "waitForFunction",
+            "(title) => document.title === title, goal",
+          ),
+        ],
         [waitFor("waitForSelector", '"h1"')],
         ["control.boundingBox();"],
       ],

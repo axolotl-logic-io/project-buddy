@@ -26,10 +26,6 @@ or {
     `configure`,
     `poll`
   }), arguments=JsCallArguments(args=some timeoutOption())),
-  JsStaticMemberExpression(object=`test`, member=or {
-    `setTimeout`,
-    `slow`
-  }),
   JsStaticMemberExpression(member=or {
     `setDefaultTimeout`,
     `setDefaultNavigationTimeout`

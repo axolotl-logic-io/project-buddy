@@ -43,12 +43,29 @@
       "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
     },
     {
+      "path": "./lint/playwright-web-first.grit",
+      "includes": ["**/apps/web/test/{acceptance,system,support}/**"]
+    },
+    {
+      "path": "./lint/playwright-browser-references.grit",
+      "includes": ["**/apps/web/test/{acceptance,system,support}/**"]
+    },
+    {
       "path": "./lint/playwright-worker-count.grit",
       "includes": ["**/apps/web/playwright.config.ts"]
     },
     {
       "path": "./lint/playwright-system-budget.grit",
       "includes": ["**/apps/web/playwright.config.ts"]
+    },
+    {
+      "path": "./lint/playwright-test-deadline.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,system}/**",
+        "**/apps/web/test/component-integration/stable/*.spec.ts",
+        "**/apps/web/test/support/playwright/**",
+        "**/apps/web/test/support/parts/**/playwright.ts"
+      ]
     },
     {
       "path": "./lint/system-test-deadline.grit",
