@@ -522,6 +522,7 @@
         "test/component-integration/ci-migration-upgrade.test.ts",
         "test/component-integration/stable-playwright-lint.test.ts",
         "test/component-integration/drizzle/*.test.ts",
+        "test/component-integration/lint/route-loading.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",
         "test/component-integration/scripts/stress/results.test.ts",

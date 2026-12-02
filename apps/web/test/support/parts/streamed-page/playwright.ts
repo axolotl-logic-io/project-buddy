@@ -6,6 +6,7 @@ function readShell(documentHtml: string | undefined): {
   readonly header: string | null | undefined;
   readonly status: string | null | undefined;
   readonly main: string | null | undefined;
+  readonly questStatus: string | null | undefined;
 } {
   const initial = new DOMParser().parseFromString(
     documentHtml ?? "",
@@ -17,10 +18,14 @@ function readShell(documentHtml: string | undefined): {
   const status = Array.from(busyBand?.querySelectorAll("[role]") ?? []).find(
     (element) => element.getAttribute("role") === "status",
   );
+  const questStatus = initial.querySelector(
+    'main [role="status"][aria-busy="true"]',
+  );
   return {
     header: header?.textContent,
     status: status?.textContent,
     main: main?.textContent,
+    questStatus: questStatus?.textContent,
   };
 }
 function readMissingPage(documentHtml: string): {

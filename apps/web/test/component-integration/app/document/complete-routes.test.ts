@@ -15,13 +15,14 @@ const COMPLETE = "document";
 // The complete pages' own root layout, which renders the site's layout and
 // header in place of the streamed slots.
 const COMPLETE_ROOT_LAYOUT = "layout.tsx";
-// The streamed quest page wraps its shared content in Suspense. The complete
-// page renders the content directly so it is visible without scripts.
+// Both quest pages render the same content. The streamed route has a
+// separate loading file, which Next replaces when the content arrives.
 const QUEST_PAGE = "(workspace)/quests/[questId]/(overview)/page.tsx";
 const QUEST_CONTENT = "(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 const QUEST_CONTENT_FROM_PAGE = "./quest-page.tsx";
 const ROUTE_FILE =
   /(?:^|\/)(?:page|layout|error|not-found|loading|template|default|route)\.tsx?$/u;
+const LOADING_FILE = /(?:^|\/)loading\.tsx?$/u;
 // A route file in a folder below the streamed pages' layout, outside its
 // slots: the addresses the complete pages share.
 const SHARED_ADDRESS = /^[^@/][^/]*\//u;
@@ -55,7 +56,11 @@ function routeFiles(directory: string): string[] {
 }
 
 function streamedRouteFiles(): string[] {
-  return routeFiles(STREAMED).filter((file) => SHARED_ADDRESS.test(file));
+  // Complete pages wait for their content, so a streamed loading file
+  // must never have a counterpart there.
+  return routeFiles(STREAMED).filter(
+    (file) => SHARED_ADDRESS.test(file) && !LOADING_FILE.test(file),
+  );
 }
 
 function exportedNames(source: string): string[] {
@@ -108,7 +113,7 @@ function read(directory: string, file: string): string {
 }
 
 describe("the complete pages", () => {
-  test("have a route file for each streamed one, and no other", () => {
+  test("share the streamed route files and have no loading files", () => {
     const complete = routeFiles(COMPLETE).filter(
       (file) => file !== COMPLETE_ROOT_LAYOUT,
     );

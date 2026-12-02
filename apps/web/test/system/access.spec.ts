@@ -57,6 +57,8 @@ test("use_case_return_signed_in", { tag: "@navigation-context" }, async ({
     expect(shell.header).toBe(SITE_COPY.loading);
     expect(shell.status).toBe(SITE_COPY.loading);
     expect(shell.main).toBe("");
+    // The quest has its own loading content below the site's shell.
+    expect(shell.questStatus).toBe(SITE_COPY.loading);
 
     await expect(later).toHaveURL(`/quests/${quest.id}`);
     await expect(later.getByRole("main")).not.toBeEmpty();
