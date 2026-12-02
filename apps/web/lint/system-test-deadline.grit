@@ -1,0 +1,27 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern timeoutOption() {
+  JsObjectExpression(members=some or {
+    JsPropertyObjectMember(name=r"^['\x22]?timeout['\x22]?$"),
+    JsShorthandPropertyObjectMember(name=`timeout`)
+  })
+}
+
+or {
+  JsCallExpression(callee=JsStaticMemberExpression(object=r"(?s)^expect(?:[.](?:soft|poll))?[(].*[)](?:[.]not)?$"), arguments=JsCallArguments(args=some timeoutOption())),
+  JsCallExpression(callee=JsStaticMemberExpression(object=`expect`, member=or {
+    `configure`,
+    `poll`
+  }), arguments=JsCallArguments(args=some timeoutOption())),
+  JsStaticMemberExpression(object=`test`, member=or {
+    `setTimeout`,
+    `slow`
+  }),
+  JsStaticMemberExpression(member=or {
+    `setDefaultTimeout`,
+    `setDefaultNavigationTimeout`
+  })
+} as $site where {
+  register_diagnostic(span=$site, message="Use the shared system test deadline for readiness waits.")
+}

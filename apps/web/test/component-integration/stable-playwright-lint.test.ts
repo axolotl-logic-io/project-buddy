@@ -158,6 +158,23 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
         ['page.locator("main");'],
       ],
       "test/system/stable-reads.ts": actions,
+      "test/system/deadlines.spec.ts": [
+        ["await expect(status).toBeVisible();"],
+        [
+          "await expect(status).toBeVisible({ timeout: 5000 });",
+          "shared system test deadline",
+        ],
+        [
+          "await expect(body).not.toHaveText(text, { timeout: 1000 });",
+          "shared system test deadline",
+        ],
+        [
+          "await expect.poll(read, { timeout }).toBe(true);",
+          "shared system test deadline",
+        ],
+        ["test.setTimeout(90000);", "shared system test deadline"],
+        [waitFor("setDefaultTimeout", "limit"), "shared system test deadline"],
+      ],
       "test/component-integration/stable-reads.browser.test.tsx":
         VITEST_EXAMPLES,
       "test/support/parts/sample/browser.ts": partExamples("browser"),

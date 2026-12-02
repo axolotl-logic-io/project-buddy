@@ -39,6 +39,14 @@
       "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
     },
     {
+      "path": "./lint/system-test-deadline.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,system}/**",
+        "**/apps/web/test/support/playwright/**",
+        "**/apps/web/test/support/parts/**/playwright.ts"
+      ]
+    },
+    {
       "path": "./lint/stable-browser.grit",
       "includes": [
         "**/apps/web/test/**/*.browser.test.tsx",

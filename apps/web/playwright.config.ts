@@ -23,6 +23,7 @@ import {
   isContinuousIntegration,
   readEmailFromAddress,
 } from "./src/env.ts";
+import { SYSTEM_TEST_TIMEOUT_MS } from "./test/support/test-timeouts.mts";
 
 const SERVER_START_TIMEOUT_MS = 180_000;
 const WEBKIT_TESTS = /@webkit/u;
@@ -148,6 +149,9 @@ export default defineConfig({
     ["./scripts/test-env/playwright-durations.ts", { slowest: 0 }],
   ],
   workers: run.workers,
+  timeout: SYSTEM_TEST_TIMEOUT_MS,
+  // A web-first assertion can use the rest of the test's budget.
+  expect: { timeout: SYSTEM_TEST_TIMEOUT_MS },
   use: {
     baseURL: playwrightSiteOrigin(),
     ignoreHTTPSErrors: true,
