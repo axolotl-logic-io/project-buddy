@@ -49,35 +49,87 @@ pattern nodeScope($name) {
     JsFunctionBody(statements=some declaration(name=$name)),
     JsArrowFunctionExpression(parameters=binding(name=$name)),
     JsFunctionDeclaration(parameters=binding(name=$name)),
+    JsFunctionDeclaration(id=binding(name=$name)),
     JsFunctionExpression(parameters=binding(name=$name)),
+    JsFunctionExpression(id=binding(name=$name)),
     JsMethodObjectMember(parameters=binding(name=$name))
   }
 }
 
+// A binding inside the browser callback shadows a Node binding only where
+// that binding is visible. A declaration in a sibling block does not shadow.
 pattern capturedReference($callback) {
   or {
     JsIdentifierExpression(name=$name),
     JsShorthandPropertyObjectMember(name=$name),
     JsIdentifierAssignment() as $name
   } as $reference where {
+    $reference <: not within nodeScope(name=$name) until $callback,
+    $callback <: not nodeScope(name=$name),
     $callback <: within nodeScope(name=$name),
-    // Grit matches syntax. If the callback binds the name anywhere, leave
-    // resolution to review so local shadowing cannot trigger a diagnostic.
-    $callback <: not binding(name=$name),
     register_diagnostic(span=$reference, message="The browser cannot read Node scope. Pass this value as the Playwright call's argument and receive it in the callback's parameters.")
+  }
+}
+
+pattern inlineCallback() {
+  or { JsArrowFunctionExpression(), JsFunctionExpression() }
+}
+
+pattern namedCallback($name, $callback) {
+  or {
+    JsFunctionDeclaration(id=$name) as $callback,
+    JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(
+      id=$name, initializer=JsInitializerClause(expression=inlineCallback() as $callback)
+    )))
+  }
+}
+
+pattern callbackScope($name, $callback) {
+  within or {
+    JsModule(items=some or {
+      namedCallback(name=$name, callback=$callback),
+      JsExport(export_clause=namedCallback(name=$name, callback=$callback))
+    }),
+    JsFunctionBody(statements=some namedCallback(name=$name, callback=$callback)),
+    JsBlockStatement(statements=some namedCallback(name=$name, callback=$callback))
+  }
+}
+
+pattern directCallbackReference($callback) {
+  JsIdentifierExpression(name=$name) as $reference where {
+    $reference <: callbackScope(name=$name, callback=$callback)
+  }
+}
+
+pattern callbackAlias($name, $target) {
+  JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(
+    id=$name, initializer=JsInitializerClause(expression=JsIdentifierExpression() as $target)
+  )))
+}
+
+pattern callbackValue($callback) {
+  or {
+    inlineCallback() as $callback,
+    directCallbackReference(callback=$callback),
+    JsParenthesizedExpression(expression=callbackValue(callback=$callback)),
+    JsIdentifierExpression(name=$name) as $reference where {
+      $reference <: within or {
+        JsModule(items=some callbackAlias(name=$name, target=$target)),
+        JsFunctionBody(statements=some callbackAlias(name=$name, target=$target)),
+        JsBlockStatement(statements=some callbackAlias(name=$name, target=$target))
+      },
+      $target <: directCallbackReference(callback=$callback)
+    }
+  }
+}
+
+pattern browserCallback() {
+  callbackValue(callback=$callback) where {
+    $callback <: contains capturedReference(callback=$callback)
   }
 }
 
 JsCallExpression(callee=or {
   JsStaticMemberExpression(member=browserMethod()),
   JsComputedMemberExpression(member=browserMethod())
-}, arguments=JsCallArguments(args=[
-  or {
-    JsArrowFunctionExpression(),
-    JsFunctionExpression()
-  } as $callback where {
-    $callback <: contains capturedReference(callback=$callback)
-  },
-
-  ...
-]))
+}, arguments=JsCallArguments(args=[browserCallback(), ...]))

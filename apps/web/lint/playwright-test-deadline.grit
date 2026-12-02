@@ -1,12 +1,23 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
+pattern testBinding() {
+  or {
+    `test`,
+    JsIdentifierExpression(name=$name) as $test where {
+      $test <: within JsModule(items=some JsImport(import_clause=contains JsNamedImportSpecifier(
+        name=r"^test$", local_name=$name
+      )))
+    }
+  }
+}
+
 or {
-  JsStaticMemberExpression(object=`test`, member=or {
+  JsStaticMemberExpression(object=testBinding(), member=or {
     `setTimeout`,
     `slow`
   }),
-  JsComputedMemberExpression(object=`test`, member=r"^['\x22](?:setTimeout|slow)['\x22]$")
+  JsComputedMemberExpression(object=testBinding(), member=r"^['\x22](?:setTimeout|slow)['\x22]$")
 } as $site where {
   register_diagnostic(span=$site, message="Use the shared system test deadline for readiness waits.")
 }

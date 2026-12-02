@@ -1,9 +1,23 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
+pattern testName() {
+  $name where {
+    $name <: within JsModule(items=some JsImport(import_clause=contains JsNamedImportSpecifier(
+      name=r"^(?:test|it)$", local_name=$name
+    )))
+  }
+}
+
+pattern testModifier() {
+  r"^['\x22]?(?:only|skip|fixme|fail|fails|concurrent|sequential|skipIf|runIf|step|each|for)['\x22]?$"
+}
+
 pattern testCallee() {
   or {
-    r"^(?:test|it)(?:[.](?:only|skip|fixme|fail|fails|concurrent|sequential|skipIf|runIf|step|each|for))*$",
+    JsIdentifierExpression(name=or { r"^(?:test|it)$", testName() }),
+    JsStaticMemberExpression(object=testCallee(), member=testModifier()),
+    JsComputedMemberExpression(object=testCallee(), member=testModifier()),
     JsCallExpression(callee=testCallee()),
     JsTemplateExpression(tag=testCallee())
   }
@@ -50,6 +64,7 @@ pattern shortCircuit() {
 pattern effect() {
   or {
     JsAwaitExpression(),
+    JsCallExpression(),
     JsAssignmentExpression(),
     JsPreUpdateExpression(),
     JsPostUpdateExpression(),

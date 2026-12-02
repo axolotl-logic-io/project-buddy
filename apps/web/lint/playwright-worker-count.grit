@@ -1,6 +1,87 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
-JsPropertyObjectMember(name=`workers`, value=JsStringLiteralExpression()) as $site where {
-  register_diagnostic(span=$site, message="Set Playwright workers from the CPUs available to the process.")
+pattern cpuCalculation() {
+  `Math.max(1, Math.floor(availableParallelism() / CPUS_PER_WORKER))` as $calculation where {
+    $calculation <: within JsModule(items=some JsImport(
+      import_clause=JsImportNamedClause(
+        named_specifiers=contains JsShorthandNamedImportSpecifier(local_name=`availableParallelism`),
+        source=r"^['\x22]node:os['\x22]$"
+      )
+    ))
+  }
+}
+
+pattern calculatedBinding($name) {
+  within JsModule(items=some JsVariableStatement(declaration=JsVariableDeclaration(
+    declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=cpuCalculation()))
+  ) as $declaration where { $declaration <: r"(?s)^const[[:space:]].*$" }))
+}
+
+pattern workerKey() { r"^['\x22]?workers['\x22]?$" }
+
+pattern availableWorkers() {
+  or {
+    JsPropertyObjectMember(name=workerKey(), value=or {
+      cpuCalculation(),
+      JsIdentifierExpression(name=$name) as $ref where { $ref <: calculatedBinding(name=$name) }
+    }),
+    JsShorthandPropertyObjectMember(name=`workers`) as $site where { $site <: calculatedBinding(name=`workers`) }
+  }
+}
+
+pattern sizedConfig() {
+  JsObjectExpression(members=and {
+    some availableWorkers(),
+    not some or {
+      JsSpread(),
+      JsPropertyObjectMember(name=JsComputedMemberName()),
+      JsGetterObjectMember(name=JsComputedMemberName()),
+      JsSetterObjectMember(name=JsComputedMemberName()),
+      JsMethodObjectMember(name=JsComputedMemberName()),
+      and { or {
+        JsPropertyObjectMember(name=workerKey()),
+        JsShorthandPropertyObjectMember(name=workerKey()),
+        JsGetterObjectMember(name=workerKey()),
+        JsSetterObjectMember(name=workerKey()),
+        JsMethodObjectMember(name=workerKey())
+      }, not availableWorkers() }
+    }
+  })
+}
+
+pattern localConfig($name) {
+  within JsModule(items=some JsVariableStatement(declaration=JsVariableDeclaration(
+    declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=inlineConfig()))
+  ) as $declaration where { $declaration <: r"(?s)^const[[:space:]].*$" }))
+}
+
+pattern inlineConfig() {
+  or {
+    sizedConfig(),
+    JsParenthesizedExpression(expression=inlineConfig()),
+    TsSatisfiesExpression(expression=inlineConfig()),
+    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[inlineConfig()]))
+  }
+}
+
+pattern configExpression() {
+  or {
+    inlineConfig(),
+    JsParenthesizedExpression(expression=configExpression()),
+    TsSatisfiesExpression(expression=configExpression()),
+    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[configExpression()])),
+    JsIdentifierExpression(name=$name) as $ref where { $ref <: localConfig(name=$name) }
+  }
+}
+
+or {
+  JsExportDefaultExpressionClause(expression=not configExpression()),
+  JsExportNamedSpecifier(local_name=$name, exported_name=r"^default$") as $export where {
+    $export <: not localConfig(name=$name)
+  },
+  JsExportNamedFromSpecifier(source_name=r"^default$", export_as=not JsExportAsClause()),
+  JsExportNamedFromSpecifier(export_as=JsExportAsClause(exported_name=r"^default$"))
+} as $site where {
+  register_diagnostic(span=$site, message="Set Playwright workers from the CPUs available to the process using the shared worker calculation.")
 }

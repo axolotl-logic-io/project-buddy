@@ -8,11 +8,49 @@ pattern playwrightFile() {
   })
 }
 
-pattern readCall($method) {
-  JsCallExpression(callee=or {
-    JsStaticMemberExpression(member=$method),
-    JsComputedMemberExpression(member=$method)
-  })
+// A re-exported type still identifies a Playwright receiver. Check the
+// receiver's annotation so DOM reads in mixed support code remain valid.
+pattern playwrightType($localName) {
+  within JsModule(items=some JsImport(import_clause=contains or {
+    JsNamedImportSpecifier(name=r"^(?:Locator|Page|Frame|FrameLocator|ElementHandle)$", local_name=$localName),
+    JsShorthandNamedImportSpecifier(local_name=and { $localName, r"^(?:Locator|Page|Frame|FrameLocator|ElementHandle)$" })
+  }))
+}
+
+pattern receiverType() {
+  TsTypeAnnotation(ty=TsReferenceType(name=$type)) as $annotation where {
+    $annotation <: playwrightType(localName=$type)
+  }
+}
+
+pattern playwrightReceiver($receiver) {
+  or {
+    JsFormalParameter(binding=$receiver, type_annotation=receiverType()),
+    JsVariableDeclarator(id=$receiver, variable_annotation=receiverType())
+  }
+}
+
+pattern memberAccess($method, $receiver) {
+  or {
+    JsStaticMemberExpression(object=$receiver, member=$method),
+    JsComputedMemberExpression(object=$receiver, member=$method)
+  }
+}
+
+pattern readAccess($method) {
+  or {
+    JsCallExpression(callee=memberAccess(method=$method, receiver=$_)),
+    JsObjectBindingPatternProperty(member=$method),
+    JsObjectBindingPatternShorthandProperty(identifier=$method),
+    JsObjectAssignmentPatternProperty(member=$method),
+    JsObjectAssignmentPatternShorthandProperty(identifier=$method)
+  }
+}
+
+pattern typedRead($method) {
+  JsCallExpression(callee=memberAccess(method=$method, receiver=$receiver)) as $call where {
+    $call <: within JsModule(items=contains playwrightReceiver(receiver=$receiver))
+  }
 }
 
 // The evaluation callback receives DOM elements in the browser.
@@ -28,7 +66,8 @@ pattern inPage() {
   }
 }
 
-readCall(method=$method) as $call where {
+readAccess(method=$method) as $site where {
+  $site <: not inPage(),
   $method <: or {
     r"^['\x22]?(?:textContent|allTextContents)['\x22]?$" where {
       $assertion = "toHaveText"
@@ -41,8 +80,7 @@ readCall(method=$method) as $call where {
     },
     r"^['\x22]?inputValue['\x22]?$" where { $assertion = "toHaveValue" },
     r"^['\x22]?getAttribute['\x22]?$" where {
-      $call <: playwrightFile(),
-      $call <: not inPage(),
+      $site <: or { playwrightFile(), typedRead(method=$method) },
       $assertion = "toHaveAttribute"
     },
     r"^['\x22]?isChecked['\x22]?$" where { $assertion = "toBeChecked" },
@@ -51,5 +89,5 @@ readCall(method=$method) as $call where {
     r"^['\x22]?isEditable['\x22]?$" where { $assertion = "toBeEditable" },
     r"^['\x22]?count['\x22]?$" where { $assertion = "toHaveCount" }
   },
-  register_diagnostic(span=$call, message=`Use $assertion. A web-first assertion retries until the page reaches the expected state.`)
+  register_diagnostic(span=$site, message=`Use $assertion. A web-first assertion retries until the page reaches the expected state.`)
 }

@@ -70,17 +70,12 @@
       "includes": [
         "**/apps/web/test/{acceptance,system}/**",
         "**/apps/web/test/component-integration/stable/*.spec.ts",
-        "**/apps/web/test/support/playwright/**",
-        "**/apps/web/test/support/parts/**/playwright.ts"
+        "**/apps/web/test/support/**"
       ]
     },
     {
       "path": "./lint/system-test-deadline.grit",
-      "includes": [
-        "**/apps/web/test/{acceptance,system}/**",
-        "**/apps/web/test/support/playwright/**",
-        "**/apps/web/test/support/parts/**/playwright.ts"
-      ]
+      "includes": ["**/apps/web/test/{acceptance,system,support}/**"]
     },
     {
       "path": "./lint/stable-browser.grit",
