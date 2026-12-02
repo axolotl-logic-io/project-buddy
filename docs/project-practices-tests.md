@@ -12,6 +12,11 @@ The operating system releases the lock when the processes holding it exit,
 even after a forced stop. The lanes started by a full run share its lock.
 GitHub Actions runs without the local lock.
 
+In shell tests, match output by content. For a stage's report, use
+[block_contains_lines](../apps/web/test/component-integration/scripts/output-test-kit.sh)
+to check exact lines between the stage result and the next unindented line.
+The repository lane checks shell tests for grep context options.
+
 To replay a shuffled Vitest failure, copy the reporter's `RERUN` command.
 It keeps the seed and reruns the whole file so earlier tests run in the
 same order.
@@ -142,6 +147,8 @@ For readiness that has no event or observable DOM state, such as ornament masks 
 In Vitest browser tests, use `expect.element` to wait for an observable state, `setViewport` to resize the page and `tabForward` for keyboard focus. Use `boxOf` for a finished layout and `boxOfNow` when measuring motion or taking several readings after one call to `settled`.
 
 Use the kits under `apps/web/test/support/parts/` to work with the site panel, quest panel, Quick Add and Timer preferences. The kits own the controls' locators and use the runner's stable verbs. Playwright reports each kit action as a named test step.
+
+Use `syncZoteroList(page)` from the Zotero Playwright kit to choose **Sync**. The kit waits for the sync reply and for the List page to re-enable **Sync**. Then assert the references, notes or feedback the scenario expects.
 
 Use `scope.getByRole(...named(role, name))` to match the whole accessible name. Pass `containing(text)` as the name when the stable part of a name is all the test knows. Use the copy constant when the name or text comes from the site. Scope a locator to a landmark or part when more than one element has the same role and name. In Playwright, use `toHaveText([...])` when the order of a collection is the outcome.
 
