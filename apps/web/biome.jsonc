@@ -85,6 +85,13 @@
         "**/apps/web/test/system/**/*.ts",
         "**/apps/web/test/acceptance/**/*.ts"
       ]
+    },
+    {
+      "path": "./lint/zotero-sync.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,system,support}/**/*.ts",
+        "!**/apps/web/test/support/parts/zotero/playwright.ts"
+      ]
     }
   ],
   "files": {

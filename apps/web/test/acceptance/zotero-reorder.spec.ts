@@ -7,19 +7,18 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
-import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import type { ZoteroReferenceId } from "@/zotero/zotero.ts";
 import {
   moveZoteroReference,
   type ZoteroList,
 } from "@/zotero/zotero-list-store.ts";
+import { syncZoteroList } from "../support/parts/zotero/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
 import { named } from "../support/stable/named.ts";
 import {
-  click,
   drag,
   fill,
   focus,
@@ -113,12 +112,6 @@ function idBy(zotero: ZoteroList, author: RegExp): ZoteroReferenceId {
   return reference.id;
 }
 
-async function sync(page: Page): Promise<void> {
-  const button = page.getByRole(...named("button", ZOTERO_COPY.list.sync));
-  await expect(button).toBeEnabled();
-  await click(button);
-}
-
 test.describe("use_case_reorder_zotero_references", () => {
   test("the owner drags Carroll above Austen, and the order stays after a reload", {
     tag: "@product-outcome",
@@ -199,7 +192,7 @@ test.describe("use_case_sync_zotero_collection_list", () => {
     await joins(quest, "Defoe, Daniel");
     await logIn(page, account, listPath(quest));
 
-    await sync(page);
+    await syncZoteroList(page);
 
     await expect(entriesOn(page)).toHaveText([CARROLL, AUSTEN, DEFOE, DICKENS]);
   });
@@ -211,7 +204,7 @@ test.describe("use_case_sync_zotero_collection_list", () => {
     await joins(quest, "Baum, L. Frank");
     await logIn(page, account, listPath(quest));
 
-    await sync(page);
+    await syncZoteroList(page);
 
     await expect(entriesOn(page)).toHaveText([AUSTEN, BAUM, BRONTE, CARROLL]);
   });
