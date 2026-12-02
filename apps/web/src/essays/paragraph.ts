@@ -133,6 +133,10 @@ function essayPath({ questId, essayId }: EssayAddress): Route {
   return `/quests/${questId}?section=${essayId}`;
 }
 
+function essayExportPath({ questId, essayId }: EssayAddress): Route {
+  return `/quests/${questId}?section=${essayId}&export=1`;
+}
+
 function paragraphPath(
   { questId, essayId }: EssayAddress,
   target: ParagraphTarget,
@@ -156,6 +160,7 @@ export type {
 };
 export {
   citationParts,
+  essayExportPath,
   essayPath,
   PARAGRAPH_WRITE,
   paragraphPath,

@@ -22,6 +22,7 @@ import {
   type StoredCitation,
   toCitation,
 } from "./citation-store.ts";
+import { type EssayExport, flattenEssay } from "./essay-export.ts";
 import {
   CITATION_MARKER,
   CONTENT,
@@ -493,6 +494,75 @@ function previousInSection(
     );
 }
 
+async function readEssaySnapshot(
+  user: UserId,
+  address: EssayAddress,
+): Promise<
+  | {
+      readonly title: string;
+      readonly nodes: ReadonlyMap<string, StoredNode>;
+      readonly citations: readonly StoredCitation[];
+    }
+  | undefined
+> {
+  const rows = await getDb()
+    .select({
+      title: lists.name,
+      node: outlineNodes,
+      citation: essayCitations,
+    })
+    .from(lists)
+    .leftJoin(
+      outlineNodes,
+      and(eq(outlineNodes.essayId, lists.id), isNull(outlineNodes.removal)),
+    )
+    .leftJoin(essayCitations, eq(essayCitations.nodeId, outlineNodes.id))
+    .where(essayScope(user, address))
+    .orderBy(outlineNodes.position);
+  const [first] = rows;
+  if (first === undefined) {
+    return;
+  }
+  const byId = new Map<string, StoredNode>();
+  const citations: StoredCitation[] = [];
+  for (const { node, citation } of rows) {
+    if (node !== null && !byId.has(node.id)) {
+      byId.set(node.id, toNode(node));
+    }
+    if (citation !== null) {
+      citations.push(citation);
+    }
+  }
+  return { title: first.title, nodes: byId, citations };
+}
+
+async function readEssayExport(
+  user: UserId,
+  address: EssayAddress,
+): Promise<EssayExport | undefined> {
+  "use cache";
+  keepQuestRead(user, address.questId);
+  return await withAppErrors("readEssayExport", async () => {
+    const snapshot = await readEssaySnapshot(user, address);
+    if (snapshot === undefined) {
+      return;
+    }
+    const citations = Map.groupBy(
+      snapshot.citations.map((row) => ({
+        ...toCitation(row),
+        workKey: row.workKey,
+        nodeId: row.nodeId,
+      })),
+      ({ nodeId }) => nodeId,
+    );
+    return flattenEssay(
+      snapshot.title,
+      [...snapshot.nodes.values()],
+      citations,
+    );
+  });
+}
+
 async function readParagraphEditor(
   user: UserId,
   address: EssayAddress,
@@ -501,32 +571,11 @@ async function readParagraphEditor(
   "use cache";
   keepQuestRead(user, address.questId);
   return await withAppErrors("readParagraphEditor", async () => {
-    const rows = await getDb()
-      .select({
-        node: outlineNodes,
-        citation: essayCitations,
-      })
-      .from(lists)
-      .leftJoin(
-        outlineNodes,
-        and(eq(outlineNodes.essayId, lists.id), isNull(outlineNodes.removal)),
-      )
-      .leftJoin(essayCitations, eq(essayCitations.nodeId, outlineNodes.id))
-      .where(essayScope(user, address))
-      .orderBy(outlineNodes.position);
-    if (rows.length === 0) {
+    const snapshot = await readEssaySnapshot(user, address);
+    if (snapshot === undefined) {
       return;
     }
-    const byId = new Map<string, StoredNode>();
-    const citations: StoredCitation[] = [];
-    for (const { node, citation } of rows) {
-      if (node !== null && !byId.has(node.id)) {
-        byId.set(node.id, toNode(node));
-      }
-      if (citation !== null) {
-        citations.push(citation);
-      }
-    }
+    const { nodes: byId, citations } = snapshot;
     const visible = activeOutline([...byId.values()]);
     const byParagraph = Map.groupBy(citations, ({ nodeId }) => nodeId);
     const paragraphs = visible.flatMap((node) => {
@@ -757,6 +806,7 @@ async function arrangeCitations(
             nodeId: node.id,
             referenceId: reference.id,
             referenceHref: reference.href,
+            workKey: reference.workKey,
             worksCited: reference.entry,
             defaultText: reference.defaultCitationText,
             ownText: change?.ownText ?? null,
@@ -1072,6 +1122,7 @@ export type { EssayAddress, EssayOutline, OutlineResult };
 export {
   changeOutline,
   lockEssay,
+  readEssayExport,
   readEssayOutline,
   readParagraphEditor,
   removeEssay,

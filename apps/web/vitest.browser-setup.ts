@@ -234,6 +234,7 @@ vi.mock("@/zotero/zotero-actions.ts", () => ({
 }));
 
 vi.mock("@/essays/essay-store.ts", () => ({
+  readEssayExport: vi.fn(),
   readEssayOutline: vi.fn(),
   readParagraphEditor: vi.fn(),
 }));

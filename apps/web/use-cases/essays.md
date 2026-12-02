@@ -101,7 +101,7 @@ The user turns the essay into readable prose to send or submit.
 
 - **Prerequisites:** `use_case_write_paragraph`.
 - **Steps:**
-  - They choose **Tools**, then **Export** on the Essay tab.
+  - They choose **Export** on the Essay page, or choose **Tools**, then **Export** on the Essay tab.
   - They choose a tab: **Rich**, **Plain**, **Markdown** or **Word**.
   - Optional: they turn on **Section headings**.
   - They choose **Copy** or **Download**.

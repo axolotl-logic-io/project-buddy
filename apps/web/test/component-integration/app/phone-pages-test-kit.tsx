@@ -34,7 +34,11 @@ import CreditsPage from "@/app/(stream)/(site)/credits/page.tsx";
 import SignInLinkPage from "@/app/(stream)/(site)/login/link/page.tsx";
 import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
 import SignUpPage from "@/app/(stream)/(site)/signup/page.tsx";
-import { readEssayOutline, readParagraphEditor } from "@/essays/essay-store.ts";
+import {
+  readEssayExport,
+  readEssayOutline,
+  readParagraphEditor,
+} from "@/essays/essay-store.ts";
 import { NODE_ID } from "@/essays/outline.ts";
 import { readComingUp } from "@/lists/date-store.ts";
 import { LIST_ID } from "@/lists/list.ts";
@@ -214,6 +218,7 @@ function questPageFor(
   section = "overview",
   setup = noData,
   paragraph?: string,
+  exporting?: string,
 ): () => Promise<JSX.Element> {
   return workspacePage(
     () => {
@@ -231,7 +236,11 @@ function questPageFor(
         {
           await QuestContent({
             params: QUEST_PARAMS,
-            searchParams: Promise.resolve({ section, paragraph }),
+            searchParams: Promise.resolve({
+              section,
+              paragraph,
+              export: exporting,
+            }),
           })
         }
       </QuestLayout>
@@ -404,6 +413,24 @@ const PHONE_PAGES: readonly PhonePage[] = [
         });
       },
       PARAGRAPH,
+    ),
+  },
+  {
+    name: "an essay's Export page",
+    path: QUEST_PATH,
+    render: questPageFor(
+      ESSAY.id,
+      () => {
+        vi.mocked(readLists).mockResolvedValue([ESSAY]);
+        vi.mocked(readEssayExport).mockResolvedValue({
+          title: LONG_QUEST_NAME,
+          body: [{ id: PARAGRAPH, kind: "paragraph", text: LONG_QUEST_NAME }],
+          omitted: [LONG_QUEST_NAME],
+          worksCited: [],
+        });
+      },
+      undefined,
+      "1",
     ),
   },
   {

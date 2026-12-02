@@ -321,3 +321,204 @@
     @apply ms-auto;
   }
 }
+
+@layer components {
+  .essay-export,
+  .essay-export-layout {
+    @apply grid min-w-0 gap-2;
+  }
+
+  .essay-export {
+    inline-size: 100%;
+    max-inline-size: 48rem;
+    margin-inline: auto;
+  }
+
+  .essay-export-tabs {
+    @apply grid grid-cols-4 overflow-hidden rounded-control border border-line bg-surface;
+  }
+
+  .essay-export-tabs > button {
+    @apply min-w-0 whitespace-nowrap font-action text-action-ink;
+    min-block-size: var(--target-size);
+    font-size: clamp(0.75rem, 3.3vw, 1rem);
+  }
+
+  .essay-export-tabs > button + button {
+    @apply border-s border-line;
+  }
+
+  .essay-export-tabs > button[data-state="active"] {
+    @apply bg-action-fill text-on-action;
+  }
+
+  .essay-export-tabs > button:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .essay-export-setting {
+    @apply flex items-center gap-2 font-action text-action-ink;
+  }
+
+  .essay-export-setting > label {
+    @apply flex cursor-pointer items-center;
+    min-block-size: var(--target-size);
+  }
+
+  .essay-export-switch {
+    @apply grid place-items-center;
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+  }
+
+  .essay-export-switch > span {
+    @apply flex h-5 w-9 items-center rounded-full border border-line bg-surface p-0.5;
+  }
+
+  .essay-export-switch > span::before {
+    content: "";
+    @apply block size-3.5 rounded-full bg-action-ink;
+  }
+
+  .essay-export-switch[data-state="checked"] > span {
+    @apply justify-end bg-action-fill;
+  }
+
+  .essay-export-switch[data-state="checked"] > span::before {
+    @apply bg-on-action;
+  }
+
+  .essay-export-panel,
+  .essay-export-preview {
+    @apply min-w-0;
+    overflow-wrap: anywhere;
+  }
+
+  .essay-export-panel {
+    max-block-size: max(15rem, calc(100dvh - 25rem));
+    overflow: auto;
+  }
+
+  .essay-export-panel:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .essay-export-preview pre {
+    @apply m-0 whitespace-pre-wrap;
+  }
+
+  .essay-export-preview:is(
+    [data-format="rich"],
+    [data-format="plain"],
+    [data-format="markdown"]
+  ),
+  .essay-export-word-sheet {
+    @apply rounded-control border border-line bg-field px-4 py-3 text-foreground;
+  }
+
+  .essay-export-preview[data-format="rich"] {
+    font:
+      1rem / 1.6 "Times New Roman",
+      Times,
+      serif;
+  }
+
+  .essay-export-preview[data-format="plain"] pre {
+    font: inherit;
+  }
+
+  .essay-export-preview[data-format="markdown"] pre {
+    font:
+      0.875rem / 1.55 ui-monospace,
+      monospace;
+  }
+
+  .essay-export-word-sheet {
+    padding: min(1in, 10vw);
+    font:
+      12pt / 2 "Times New Roman",
+      Times,
+      serif;
+    white-space: pre-wrap;
+  }
+
+  .essay-export-word-sheet + .essay-export-word-sheet {
+    @apply mt-3;
+  }
+
+  .essay-export-word-sheet :is([data-kind="title"], [data-kind="works-cited"]) {
+    text-align: center;
+  }
+
+  .essay-export-word-sheet [data-kind="section"] {
+    font-style: italic;
+    padding-inline-start: min(calc(var(--export-section-depth) * 0.25in), 25%);
+  }
+
+  .essay-export-word-sheet [data-kind="paragraph"] {
+    text-indent: 0.5in;
+  }
+
+  .essay-export-word-sheet [data-kind="entry"] {
+    padding-inline-start: 0.5in;
+    text-indent: -0.5in;
+  }
+
+  .essay-export-dock {
+    @apply grid gap-2 border-t border-line bg-surface p-2;
+  }
+
+  .essay-export-dock > [role="status"]:is(:empty, :has(> .sr-only)) {
+    @apply sr-only;
+  }
+
+  .essay-export-preview p {
+    --export-section-depth: 0;
+  }
+
+  .essay-export-preview p[data-depth="2"] {
+    --export-section-depth: 1;
+  }
+
+  .essay-export-preview p[data-depth="3"] {
+    --export-section-depth: 2;
+  }
+
+  .essay-export-preview p[data-depth="4"] {
+    --export-section-depth: 3;
+  }
+
+  .essay-export-preview p[data-depth="5"] {
+    --export-section-depth: 4;
+  }
+
+  .essay-export-preview p[data-depth="6"] {
+    --export-section-depth: 5;
+  }
+
+  .essay-export-preview[data-format="rich"] [data-kind="title"] {
+    margin-block-end: 0.5em;
+    text-align: center;
+    font-size: 1.2em;
+  }
+
+  .essay-export-preview[data-format="rich"] [data-kind="works-cited"] {
+    margin-block-start: 0.5em;
+    text-align: center;
+  }
+
+  .essay-export-preview[data-format="rich"] [data-kind="section"] {
+    padding-inline-start: calc(var(--export-section-depth) * 0.75em);
+    font-style: italic;
+  }
+
+  .essay-export-preview[data-format="rich"] [data-kind="paragraph"] {
+    margin-block-end: 0.5em;
+    text-indent: 2em;
+  }
+
+  .essay-export-preview[data-format="rich"] [data-kind="entry"] {
+    padding-inline-start: 2em;
+    text-indent: -2em;
+  }
+}

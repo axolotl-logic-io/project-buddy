@@ -18,6 +18,13 @@ import type {
 } from "./citation.ts";
 
 type StoredCitation = typeof essayCitations.$inferSelect;
+type CitationSource = typeof zoteroReferences.$inferSelect & {
+  readonly workKey: string;
+};
+
+function workKey(library: string, item: string): string {
+  return `${library}:${item}`;
+}
 
 function toCitation(row: StoredCitation): Citation {
   return {
@@ -61,7 +68,7 @@ async function citationCollections(
           return [
             {
               id: ZOTERO_REFERENCE_ID.parse(reference.id),
-              work: `${library}:${reference.itemKey}`,
+              work: workKey(library, reference.itemKey),
               entry: WORKS_CITED_ENTRY.parse(reference.entry),
               defaultText: reference.defaultCitationText,
               href: reference.href,
@@ -86,7 +93,7 @@ async function lockCitationSources(
     readonly citationIds: readonly string[];
     readonly referenceIds: readonly ZoteroReferenceId[];
   },
-): Promise<Map<string, typeof zoteroReferences.$inferSelect>> {
+): Promise<Map<string, CitationSource>> {
   if (citationIds.length === 0) {
     return new Map();
   }
@@ -124,15 +131,21 @@ async function lockCitationSources(
     return new Map();
   }
   const rows = await tx
-    .select()
+    .select({ reference: zoteroReferences, library: zoteroLists.zoteroUserId })
     .from(zoteroReferences)
+    .innerJoin(zoteroLists, eq(zoteroLists.listId, zoteroReferences.listId))
     .where(
       and(
         eq(zoteroReferences.questId, questId),
         inArray(zoteroReferences.id, referenceIds),
       ),
     );
-  return new Map(rows.map((row) => [row.id, row]));
+  return new Map(
+    rows.map(({ reference, library }) => [
+      reference.id,
+      { ...reference, workKey: workKey(library, reference.itemKey) },
+    ]),
+  );
 }
 
 export type { StoredCitation };

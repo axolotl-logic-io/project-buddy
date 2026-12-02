@@ -38,7 +38,7 @@ import {
   outlineSummary,
   wordCount,
 } from "@/essays/outline.ts";
-import { paragraphPath } from "@/essays/paragraph.ts";
+import { essayExportPath, paragraphPath } from "@/essays/paragraph.ts";
 import type { UserId } from "@/ids.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -527,6 +527,9 @@ function EssayPage({
         <p className="list-section-size">
           {COPY.summary(summary.words, summary.paragraphs)}
         </p>
+        <Button asChild={true} variant="quiet">
+          <Link href={essayExportPath(address)}>{COPY.export}</Link>
+        </Button>
         <div id={settingsId} className="list-page-settings" hidden={!settings}>
           {settings === true && (
             <EssaySettings address={address} title={title} />

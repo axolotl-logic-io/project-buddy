@@ -743,6 +743,13 @@
       "when": 1796238194974,
       "tag": "0105_zotero_citation_text",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796243408314,
+      "tag": "0106_essay_citation_work",
+      "breakpoints": true
     }
   ]
 }

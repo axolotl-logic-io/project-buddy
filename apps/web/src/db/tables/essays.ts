@@ -80,6 +80,7 @@ const essayCitations = pgTable(
       onDelete: "set null",
     }),
     referenceHref: text("reference_href"),
+    workKey: text("work_key"),
     worksCited: jsonb("works_cited").notNull(),
     defaultText: text("default_text").notNull(),
     ownText: text("own_text"),

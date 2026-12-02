@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { User } from "@/accounts/users-store.ts";
 import { requireUser } from "@/auth/current-user.ts";
 import { EssayPage } from "@/components/essay/essay-page.tsx";
+import { ExportPage } from "@/components/essay/export-page.tsx";
 import { ParagraphEditor } from "@/components/essay/paragraph-editor.tsx";
 import { ListPage } from "@/components/list-page.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
@@ -23,6 +24,7 @@ import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
 import {
   type EssayAddress,
+  readEssayExport,
   readEssayOutline,
   readParagraphEditor,
 } from "@/essays/essay-store.ts";
@@ -189,11 +191,21 @@ async function essayPage(
   {
     paragraph,
     after,
+    exporting,
   }: {
     readonly paragraph: string | readonly string[] | undefined;
     readonly after: string | readonly string[] | undefined;
+    readonly exporting: boolean;
   },
 ): Promise<JSX.Element> {
+  if (exporting) {
+    const essay = await readEssayExport(user, address);
+    if (essay !== undefined) {
+      return (
+        <ExportPage key={address.essayId} address={address} essay={essay} />
+      );
+    }
+  }
   const target = parseParagraphTarget(paragraph, after);
   if (target !== undefined) {
     const view = await readParagraphEditor(user, address, target);
@@ -229,7 +241,7 @@ async function QuestContent({
 }: PageProps<"/quests/[questId]">): Promise<JSX.Element> {
   const [
     { questId },
-    { section, zotero: zoteroOutcome, paragraph, after },
+    { section, zotero: zoteroOutcome, paragraph, after, export: exporting },
     viewer,
   ] = await Promise.all([params, searchParams, requireUser()]);
   const user = viewer.id;
@@ -281,7 +293,7 @@ async function QuestContent({
       { questId: quest.id, essayId: list.id },
       user,
       { quest: quest.name, title: list.name },
-      { paragraph, after },
+      { paragraph, after, exporting: exporting === "1" },
     );
   } else if (
     list !== undefined &&
