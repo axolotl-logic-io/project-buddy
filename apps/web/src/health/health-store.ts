@@ -5,6 +5,7 @@
 // from the events and tasks it reads, so the writes that change those
 // expire it.
 import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import {
   checkOffInQuestOpenTo,
   eventOwnedBy,
@@ -19,7 +20,7 @@ import {
   type Transaction,
 } from "@/db/client.ts";
 import { databaseNow } from "@/db/database-clock.ts";
-import { expireReads } from "@/db/read-cache.ts";
+import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { events } from "@/db/tables/events.ts";
 import { fightRecords } from "@/db/tables/fights.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
@@ -45,20 +46,26 @@ import {
   type Activity,
   type ActivityFacts,
   type ActivityReplay,
-  replayActivity,
   type QuestRef,
   type RecordedEvent,
+  replayActivity,
   type WatchedTask,
 } from "@/health/health.ts";
 import { parseQuestId, parseUserId, type QuestId, type UserId } from "@/ids.ts";
 import { checkedOffAt } from "@/lists/quest-today.ts";
-import { keepActivityRead } from "@/quests/quest-reads.ts";
-import { CADENCES, type Cadence } from "@/streaks/streaks.ts";
+import {
+  addDays,
+  CADENCES,
+  type Cadence,
+  localDate,
+  startOfDate,
+} from "@/streaks/streaks.ts";
 
 // The longest period, a month, can start this many days before it ends, so
 // check-offs this long before a user's health began can still save a
 // period that ends after it.
 const LONGEST_PERIOD_DAYS = 31;
+const MILLISECONDS_PER_SECOND = 1000;
 
 interface OpenQuest extends QuestRef {
   readonly timeZone: string;
@@ -81,7 +88,9 @@ async function openQuests(
 ): Promise<ReadonlyMap<QuestId, OpenQuest>> {
   const rows = await db
     .select({
-      id: quests.id, name: quests.name, timeZone: users.timeZone,
+      id: quests.id,
+      name: quests.name,
+      timeZone: users.timeZone,
       joinedAt: questMembers.joinedAt,
     })
     .from(quests)
@@ -97,7 +106,12 @@ async function openQuests(
       if (questId === undefined) {
         return [];
       }
-      return [[questId, { id: questId, name, timeZone, joinedAt: joinedAt ?? new Date(0) }]];
+      return [
+        [
+          questId,
+          { id: questId, name, timeZone, joinedAt: joinedAt ?? new Date(0) },
+        ],
+      ];
     }),
   );
 }
@@ -319,13 +333,14 @@ async function fightFacts(
   db: Database,
   user: UserId,
   open: ReadonlyMap<QuestId, OpenQuest>,
-  since: Date,
-  now: Date,
+  { since, now }: { readonly since: Date; readonly now: Date },
 ): Promise<readonly Fight[]> {
   const rows = await db
     .select({
       record: fightRecords,
-      starter: sql<string | null>`coalesce(${starters.name}, ${starters.email})`,
+      starter: sql<
+        string | null
+      >`coalesce(${starters.name}, ${starters.email})`,
       fleer: sql<string | null>`coalesce(${fleers.name}, ${fleers.email})`,
       closer: sql<string | null>`coalesce(${closers.name}, ${closers.email})`,
     })
@@ -336,8 +351,11 @@ async function fightFacts(
     .where(
       and(
         or(
-          and(isNull(fightRecords.questId), eq(fightRecords.userId, user),
-            gte(fightRecords.startedAt, since)),
+          and(
+            isNull(fightRecords.questId),
+            eq(fightRecords.userId, user),
+            gte(fightRecords.startedAt, since),
+          ),
           inArray(fightRecords.questId, [...open.keys()]),
         ),
         lte(fightRecords.startedAt, now),
@@ -357,11 +375,14 @@ async function fightFacts(
     let fledAt: Date | null = null;
     let fledBy: string | undefined;
     if (record.fledAt !== null && record.fledAt <= now) {
-      fledAt = record.fledAt;
+      ({ fledAt } = record);
       fledBy = fleer ?? undefined;
     }
-    if (record.closedAt !== null && record.closedAt <= now &&
-      (fledAt === null || record.closedAt < fledAt)) {
+    if (
+      record.closedAt !== null &&
+      record.closedAt <= now &&
+      (fledAt === null || record.closedAt < fledAt)
+    ) {
       fledAt = record.closedAt;
       fledBy = closer ?? undefined;
     }
@@ -374,18 +395,34 @@ async function fightFacts(
     if (quest === undefined) {
       return [];
     }
-    return [{ ...fight, quest: { id: quest.id, name: quest.name },
-      startedBy: starter ?? undefined, fledBy }];
+    return [
+      {
+        ...fight,
+        quest: { id: quest.id, name: quest.name },
+        startedBy: starter ?? undefined,
+        fledBy,
+      },
+    ];
   });
 }
 
-async function participantsIn(db: Database, ids: readonly QuestId[]): Promise<readonly UserId[]> {
+async function participantsIn(
+  db: Database,
+  ids: readonly QuestId[],
+): Promise<readonly UserId[]> {
   if (ids.length === 0) {
     return [];
   }
   const rows = await db
-    .select({ id: quests.userId }).from(quests).where(inArray(quests.id, ids))
-    .union(db.select({ id: questMembers.userId }).from(questMembers).where(inArray(questMembers.questId, ids)));
+    .select({ id: quests.userId })
+    .from(quests)
+    .where(inArray(quests.id, ids))
+    .union(
+      db
+        .select({ id: questMembers.userId })
+        .from(questMembers)
+        .where(inArray(questMembers.questId, ids)),
+    );
   return rows.flatMap(({ id }) => parseUserId(id) ?? []);
 }
 
@@ -412,9 +449,19 @@ async function countRecordedEvents(
 interface ReplayRead extends ActivityReplay {
   readonly latest: readonly Fight[];
   readonly accounts: readonly UserId[];
+  readonly open: readonly QuestId[];
+  readonly secondsLeft: number;
 }
 
-async function factsFor(db: Database, user: UserId, now: Date): Promise<ActivityFacts> {
+interface StoreFacts extends ActivityFacts {
+  readonly open: ReadonlyMap<QuestId, OpenQuest>;
+}
+
+async function factsFor(
+  db: Database,
+  user: UserId,
+  now: Date,
+): Promise<StoreFacts> {
   const [me] = await db
     .select({ since: users.healthSince, timeZone: users.timeZone })
     .from(users)
@@ -422,56 +469,109 @@ async function factsFor(db: Database, user: UserId, now: Date): Promise<Activity
   const since = me?.since ?? now;
   const timeZone = me?.timeZone ?? "UTC";
   const open = await openQuests(db, user);
-  const fights = await fightFacts(db, user, open, since, now);
+  const fights = await fightFacts(db, user, open, { since, now });
   const endedQuests = fights.flatMap(({ quest, fledAt, settled }) => {
     if (quest !== undefined && fledAt !== null && settled === undefined) {
       return [quest.id];
     }
     return [];
   });
-  const [events, tasks, counts] = await Promise.all([
+  const [recorded, tasks, counts] = await Promise.all([
     recordedEvents(db, user, { since, timeZone }, open),
     watchedTasks(db, user, { since, now }, endedQuests),
     countRecordedEvents(db, user),
   ]);
   return {
-    now, since, timeZone, counts, events, tasks, fights,
+    now,
+    since,
+    timeZone,
+    counts,
+    events: recorded,
+    tasks,
+    fights,
+    open,
     memberships: new Map([...open].map(([id, { joinedAt }]) => [id, joinedAt])),
   };
 }
 
 // A member's other fights can affect when they reach zero health. Follow
 // shared unsettled fights to load everyone whose health can change the replay.
-async function replayFrom(db: Database, user: UserId, now: Date): Promise<ReplayRead> {
-  const facts = new Map<UserId, ActivityFacts>();
-  const visited = new Set<QuestId>();
-  const pending = new Set([user]);
-  let latest: readonly Fight[] = [];
-  for (const player of pending) {
-    const own = await factsFor(db, player, now);
-    facts.set(player, own);
-    const unsettled = own.fights.filter((fight) => fight.settled === undefined);
-    if (player === user) {
-      latest = unsettled;
-    }
-    const newQuests = unsettled.flatMap(({ quest }) => {
-      if (quest === undefined || visited.has(quest.id)) {
-        return [];
+async function collectFacts(
+  db: Database,
+  now: Date,
+  readers: readonly UserId[],
+  facts = new Map<UserId, StoreFacts>(),
+): Promise<ReadonlyMap<UserId, StoreFacts>> {
+  const batch = await Promise.all(
+    readers.map(async (user) => ({
+      user,
+      activity: await factsFor(db, user, now),
+    })),
+  );
+  const shared = new Set<QuestId>();
+  for (const { user, activity } of batch) {
+    facts.set(user, activity);
+    for (const fight of activity.fights) {
+      if (fight.settled === undefined && fight.quest !== undefined) {
+        shared.add(fight.quest.id);
       }
-      visited.add(quest.id);
-      return [quest.id];
-    });
-    for (const participant of await participantsIn(db, newQuests)) {
-      pending.add(participant);
     }
   }
-  return { ...replayActivity(user, facts), latest, accounts: [...pending] };
+  const next = (await participantsIn(db, [...shared])).filter(
+    (user) => !facts.has(user),
+  );
+  if (next.length > 0) {
+    return collectFacts(db, now, next, facts);
+  }
+  return facts;
 }
 
-function readReplay(user: UserId, now: Date): Promise<ReplayRead> {
+async function replayFrom(
+  db: Database,
+  user: UserId,
+  now: Date,
+): Promise<ReplayRead> {
+  const facts = await collectFacts(db, now, [user]);
+  const open = new Set<QuestId>();
+  const timeZones = new Set<string>();
+  for (const each of facts.values()) {
+    timeZones.add(each.timeZone);
+    for (const quest of each.open.values()) {
+      open.add(quest.id);
+      timeZones.add(quest.timeZone);
+    }
+  }
+  const secondsLeft = Math.min(
+    ...[...timeZones].map((zone) => {
+      const midnight = startOfDate(addDays(localDate(now, zone), 1), zone);
+      return Math.max(
+        1,
+        Math.floor(
+          (midnight.getTime() - now.getTime()) / MILLISECONDS_PER_SECOND,
+        ),
+      );
+    }),
+  );
+  return {
+    ...replayActivity(user, facts),
+    open: [...open],
+    secondsLeft,
+    latest:
+      facts.get(user)?.fights.filter(({ settled }) => settled === undefined) ??
+      [],
+    accounts: [...facts.keys()],
+  };
+}
+
+function readReplay(user: UserId, now?: Date): Promise<ReplayRead> {
   return withAppErrors("readActivity", () =>
-    getDb().transaction((tx) => replayFrom(tx, user, now),
-      { isolationLevel: "repeatable read", accessMode: "read only" }),
+    getDb().transaction(
+      async (tx) => replayFrom(tx, user, now ?? (await databaseNow(tx))),
+      {
+        isolationLevel: "repeatable read",
+        accessMode: "read only",
+      },
+    ),
   );
 }
 
@@ -481,19 +581,38 @@ async function readActivity(user: UserId, now: Date): Promise<Activity> {
 
 async function readActivityNow(user: UserId): Promise<Activity> {
   "use cache";
-  const now = await databaseNow();
-  const { activity, accounts } = await readReplay(user, now);
-  await keepActivityRead(user, accounts);
+  const { activity, accounts, open, secondsLeft } = await readReplay(user);
+  keepRead(user, open, secondsLeft, accounts);
   return activity;
 }
 
 type FightChange =
-  | { readonly kind: "start"; readonly monster: MonsterId; readonly quest?: QuestId }
-  | { readonly kind: "flee" | "undo-flee"; readonly fight: FightId; readonly quest?: QuestId };
+  | {
+      readonly kind: "start";
+      readonly monster: MonsterId;
+      readonly quest?: FightScope;
+    }
+  | {
+      readonly kind: "flee" | "undo-flee";
+      readonly fight: FightId;
+      readonly quest?: FightScope;
+    };
 
 async function startFight(
-  tx: Transaction, user: UserId, scope: FightScope, monsterId: MonsterId,
-  now: Date, replay: ReplayRead, latest: Fight | undefined,
+  tx: Transaction,
+  user: UserId,
+  {
+    scope,
+    monsterId,
+    now,
+    latest,
+  }: {
+    readonly scope: FightScope;
+    readonly monsterId: MonsterId;
+    readonly now: Date;
+    readonly latest: Fight | undefined;
+  },
+  replay: ReplayRead,
 ): Promise<boolean> {
   const { activity } = replay;
   const monster = monsterById(monsterId);
@@ -503,8 +622,13 @@ async function startFight(
     current = activity.questFights.find(({ quest }) => quest.id === scope);
     recurring = activity.questRecurringTasks.get(scope) ?? 0;
   }
-  if (current !== undefined || recurring === 0 || activity.health === 0 ||
-    monster === undefined || monster.circle > activity.experience.circle) {
+  if (
+    current !== undefined ||
+    recurring === 0 ||
+    activity.health === 0 ||
+    monster === undefined ||
+    monster.circle > activity.experience.circle
+  ) {
     return false;
   }
   if (latest !== undefined) {
@@ -512,7 +636,10 @@ async function startFight(
     if (settled === undefined) {
       return false;
     }
-    await tx.update(fightRecords).set({ settled }).where(eq(fightRecords.id, latest.id));
+    await tx
+      .update(fightRecords)
+      .set({ settled })
+      .where(eq(fightRecords.id, latest.id));
   }
   const values = { startedBy: user, monster: monster.id, startedAt: now };
   if (scope === undefined) {
@@ -523,10 +650,17 @@ async function startFight(
   return true;
 }
 
-async function changeWithin(tx: Transaction, user: UserId, change: FightChange): Promise<boolean> {
+async function changeWithin(
+  tx: Transaction,
+  user: UserId,
+  change: FightChange,
+): Promise<boolean> {
   const scope = change.quest;
   // Match the account-before-quest lock order of list and status writers.
-  const account = tx.select({ id: users.id }).from(users).where(eq(users.id, user));
+  const account = tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, user));
   let lock: "update" | "key share" = "key share";
   if (scope === undefined) {
     lock = "update";
@@ -536,8 +670,11 @@ async function changeWithin(tx: Transaction, user: UserId, change: FightChange):
     return false;
   }
   if (scope !== undefined) {
-    const [quest] = await tx.select({ status: quests.status }).from(quests)
-      .where(and(eq(quests.id, scope), questOpenTo(user))).for("update");
+    const [quest] = await tx
+      .select({ status: quests.status })
+      .from(quests)
+      .where(and(eq(quests.id, scope), questOpenTo(user)))
+      .for("update");
     if (quest?.status !== "active") {
       return false;
     }
@@ -546,44 +683,79 @@ async function changeWithin(tx: Transaction, user: UserId, change: FightChange):
   const replay = await replayFrom(tx, user, now);
   const latest = replay.latest.find(({ quest }) => quest?.id === scope);
   if (change.kind === "start") {
-    return startFight(tx, user, scope, change.monster, now, replay, latest);
+    return startFight(
+      tx,
+      user,
+      { scope, monsterId: change.monster, now, latest },
+      replay,
+    );
   }
   if (latest?.id !== change.fight) {
     return false;
   }
   if (change.kind === "flee") {
     const { activity } = replay;
-    const participating = activity.fight?.id === latest.id ||
-      activity.questFights.some((fight) => fight.id === latest.id && fight.participating);
+    const participating =
+      activity.fight?.id === latest.id ||
+      activity.questFights.some(
+        (fight) => fight.id === latest.id && fight.participating,
+      );
     if (!participating) {
       return false;
     }
-    await tx.update(fightRecords).set({ fledAt: now, fledBy: user })
+    await tx
+      .update(fightRecords)
+      .set({ fledAt: now, fledBy: user })
       .where(eq(fightRecords.id, latest.id));
     return true;
   }
-  const [undone] = await tx.update(fightRecords).set({ fledAt: null, fledBy: null })
-    .where(and(eq(fightRecords.id, latest.id), eq(fightRecords.fledBy, user), isNull(fightRecords.closedAt)))
+  const [undone] = await tx
+    .update(fightRecords)
+    .set({ fledAt: null, fledBy: null })
+    .where(
+      and(
+        eq(fightRecords.id, latest.id),
+        eq(fightRecords.fledBy, user),
+        isNull(fightRecords.closedAt),
+      ),
+    )
     .returning({ id: fightRecords.id });
   return undone !== undefined;
 }
 
-async function changeFight(user: UserId, change: FightChange): Promise<boolean> {
-  const saved = await withAppErrors("change fight", () => inTransaction(
-    (tx) => changeWithin(tx, user, change),
-  ));
+async function changeFight(
+  user: UserId,
+  change: FightChange,
+): Promise<boolean> {
+  const saved = await withAppErrors("change fight", () =>
+    inTransaction((tx) => changeWithin(tx, user, change)),
+  );
   if (saved) {
-    expireReads({ accounts: [user], quests: [change.quest].flatMap((id) => id ?? []) });
+    expireReads({
+      accounts: [user],
+      quests: [change.quest].flatMap((id) => id ?? []),
+    });
   }
   return saved;
 }
 
 // Called with the quest locked, in the transaction that ends it. The
 // closure survives Restore quest and cannot be undone by a Flee form.
-async function closeQuestFight(tx: Transaction, user: UserId, quest: QuestId): Promise<void> {
-  await tx.update(fightRecords)
+async function closeQuestFight(
+  tx: Transaction,
+  user: UserId,
+  quest: QuestId,
+): Promise<void> {
+  await tx
+    .update(fightRecords)
     .set({ closedAt: sql`statement_timestamp()`, closedBy: user })
-    .where(and(eq(fightRecords.questId, quest), isNull(fightRecords.settled), isNull(fightRecords.closedAt)));
+    .where(
+      and(
+        eq(fightRecords.questId, quest),
+        isNull(fightRecords.settled),
+        isNull(fightRecords.closedAt),
+      ),
+    );
 }
 
 export { changeFight, closeQuestFight, readActivity, readActivityNow };

@@ -43,7 +43,9 @@ function QuestPanel({
       </Link>
       <FightCard
         active={quest.status === "active"}
-        atStake={activity.atStake.filter(({ fightId }) => fightId === fight?.id)}
+        atStake={activity.atStake.filter(
+          ({ fightId }) => fightId === fight?.id,
+        )}
         circle={activity.experience.circle}
         fight={fight}
         health={activity.health}

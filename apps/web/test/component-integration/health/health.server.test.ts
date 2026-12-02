@@ -25,6 +25,7 @@ import type { ListId } from "@/lists/list.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
+import { removeFromQuest } from "@/quests/membership-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { markTaskPeriod } from "@/streaks/streak-store.ts";
@@ -39,7 +40,7 @@ import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { checkOffAt } from "../../support/test-database/check-off-test-kit.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
-import { seedHomeFight } from "../../support/test-database/home-fight-test-kit.ts";
+import { seedFight } from "../../support/test-database/fight-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 
@@ -103,7 +104,10 @@ const HEALTH_SINCE = new Date("2026-03-08T00:00:00Z");
 const ADDED = new Date("2026-02-18T00:00:00Z");
 
 // Moves the owner's health and tasks to the fixed instants above.
-async function atFixedInstants({ owner, quest }: Morning): Promise<void> {
+async function atFixedInstants(
+  { owner, quest }: Morning,
+  home = true,
+): Promise<void> {
   const db = getDb();
   await db
     .update(users)
@@ -113,7 +117,9 @@ async function atFixedInstants({ owner, quest }: Morning): Promise<void> {
     .update(listItems)
     .set({ createdAt: ADDED, recurringSince: ADDED })
     .where(eq(listItems.questId, quest.id));
-  await seedHomeFight(owner, INK_IMP.id, HEALTH_SINCE);
+  if (home) {
+    await seedFight(owner, INK_IMP.id, HEALTH_SINCE);
+  }
 }
 
 function check(
@@ -319,7 +325,7 @@ describe("use_case_health", () => {
       .update(questMembers)
       .set({ joinedAt: HEALTH_SINCE })
       .where(eq(questMembers.userId, member.id));
-    await seedHomeFight(member, INK_IMP.id, HEALTH_SINCE);
+    await seedFight(member, INK_IMP.id, HEALTH_SINCE);
     const [ownerBefore, memberBefore] = await Promise.all([
       readActivity(owner.id, NOW),
       readActivity(member.id, NOW),
@@ -368,7 +374,7 @@ describe("use_case_health", () => {
     await atFixedInstants(morningQuest);
     const member = await testUser();
     await addMember(owner, quest.id, member);
-    await seedHomeFight(member, INK_IMP.id, HEALTH_SINCE);
+    await seedFight(member, INK_IMP.id, HEALTH_SINCE);
     await getDb()
       .update(questMembers)
       .set({ joinedAt: new Date("2026-03-09T00:00:00Z") })
@@ -483,5 +489,144 @@ describe("use_case_health", () => {
     expect(missed(activity, quest)).toEqual([]);
     expect(activity.atStake).toEqual([]);
     expect(activity.health).toBe(MAX_HEALTH);
+  });
+});
+
+describe("use_case_quest_fight", () => {
+  test.each(["owner", "member"])(
+    "shared fight writes expire the %s's reads",
+    async (reader) => {
+      const setup = await morning();
+      const { owner, quest, stretch } = setup;
+      const member = await testUser();
+      await addMember(owner, quest.id, member);
+      let viewer = owner;
+      if (reader === "member") {
+        viewer = member;
+      }
+      function read(): Promise<Activity> {
+        return readActivityNow(viewer.id);
+      }
+      expect(
+        await writeExpiresRead(read, () =>
+          changeFight(owner.id, {
+            kind: "start",
+            monster: CANDLE_MOTH.id,
+            quest: quest.id,
+          }),
+        ),
+      ).toBe(true);
+      const [fight] = (await read()).questFights;
+      if (fight === undefined) {
+        throw new Error("The shared fight did not start");
+      }
+      expect(
+        await writeExpiresRead(read, () => check(setup, stretch, true, member)),
+      ).toBe(true);
+      expect((await read()).questFights[0]?.hitPointsLeft).toBe(
+        CANDLE_MOTH.hitPoints - 1,
+      );
+      expect(
+        await writeExpiresRead(read, () => check(setup, stretch, false)),
+      ).toBe(true);
+      expect(
+        await writeExpiresRead(read, () =>
+          changeFight(member.id, {
+            kind: "flee",
+            fight: fight.id,
+            quest: quest.id,
+          }),
+        ),
+      ).toBe(true);
+      expect(
+        await writeExpiresRead(read, () =>
+          changeFight(member.id, {
+            kind: "undo-flee",
+            fight: fight.id,
+            quest: quest.id,
+          }),
+        ),
+      ).toBe(true);
+      expect(
+        await writeExpiresRead(read, () =>
+          removeFromQuest(owner.id, { questId: quest.id, person: member.id }),
+        ),
+      ).toBe(true);
+      expect(
+        await writeExpiresRead(read, () => addMember(owner, quest.id, member)),
+      ).toBe(true);
+      expect(
+        await writeExpiresRead(read, () =>
+          changeQuestStatus(owner.id, {
+            questId: quest.id,
+            fromStatus: "active",
+            toStatus: "completed",
+            revision: quest.statusRevision,
+          }),
+        ),
+      ).toBe(true);
+    },
+  );
+
+  test("members cannot start two quest fights concurrently", async () => {
+    const { owner, quest } = await morning();
+    const member = await testUser();
+    await addMember(owner, quest.id, member);
+    const started = await Promise.all(
+      [owner, member].map(({ id }) =>
+        changeFight(id, {
+          kind: "start",
+          monster: CANDLE_MOTH.id,
+          quest: quest.id,
+        }),
+      ),
+    );
+    expect(started.filter((each) => each)).toHaveLength(1);
+    const [a, b] = await Promise.all(
+      [owner, member].map(({ id }) => readActivityNow(id)),
+    );
+    expect(a?.questFights).toHaveLength(1);
+    expect(b?.questFights).toEqual(a?.questFights);
+  });
+
+  test("starting another quest fight preserves everyone's slaying", async () => {
+    const setup = await morning();
+    const { owner, quest, floss } = setup;
+    const member = await testUser();
+    await addMember(owner, quest.id, member);
+    await atFixedInstants(setup, false);
+    await getDb()
+      .update(questMembers)
+      .set({ joinedAt: HEALTH_SINCE })
+      .where(eq(questMembers.questId, quest.id));
+    await seedFight(owner, INK_IMP.id, HEALTH_SINCE, {
+      quest: quest.id,
+      members: [member],
+    });
+    await checkOffAt(
+      member,
+      quest,
+      { id: floss.id, number: floss.taskNumber ?? 0 },
+      ...Array.from({ length: INK_IMP.hitPoints }, (_, index) => ({
+        at: new Date(`${addDays("2026-03-08", index)}T12:00:00Z`),
+        timeZone: "UTC",
+        cadence: DAILY,
+      })),
+    );
+    expect(
+      await changeFight(member.id, {
+        kind: "start",
+        monster: CANDLE_MOTH.id,
+        quest: quest.id,
+      }),
+    ).toBe(true);
+    await markFloss(setup, "2026-03-08", false, member);
+    const activities = await Promise.all(
+      [owner, member].map(({ id }) => readActivityNow(id)),
+    );
+    for (const { experience, questFights } of activities) {
+      expect(experience.slayingExperience).toBe(INK_IMP.hitPoints);
+      expect(questFights[0]?.monster.id).toBe(CANDLE_MOTH.id);
+    }
   });
 });

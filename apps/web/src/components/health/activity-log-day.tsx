@@ -379,7 +379,10 @@ function ActivityLogDay({
           ))}
           {isToday &&
             atStake.map((stake) => (
-              <AtStakeRow key={`${stake.quest.id} ${stake.fightId}`} stake={stake} />
+              <AtStakeRow
+                key={`${stake.quest.id} ${stake.fightId}`}
+                stake={stake}
+              />
             ))}
         </tbody>
         <tfoot>

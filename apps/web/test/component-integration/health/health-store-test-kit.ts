@@ -10,14 +10,17 @@
 
 import { vi } from "vitest";
 import { NO_EVENTS } from "@/experience/experience.ts";
-import {
-  type Activity,
-  type QuestRef,
-  type RecordedEvent,
-  type WatchedTask,
+import type {
+  Activity,
+  QuestRef,
+  RecordedEvent,
+  WatchedTask,
 } from "@/health/health.ts";
 import type * as store from "@/health/health-store.ts";
-import { fixtureActivity, fixtureFight } from "../../support/fights-test-kit.ts";
+import {
+  fixtureActivity,
+  fixtureFight,
+} from "../../support/fights-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 
 const LIFE: QuestRef = {

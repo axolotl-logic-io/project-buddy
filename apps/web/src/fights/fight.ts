@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Monster } from "@/fights/monsters.ts";
-import { QUEST_ID, type QuestId, USER_ID, type UserId } from "@/ids.ts";
+import { QUEST_ID, type QuestId, USER_ID } from "@/ids.ts";
 import { CADENCES } from "@/streaks/streaks.ts";
 
 const FIGHT_ID = z.guid().brand<"FightId">();
@@ -41,8 +41,8 @@ interface Fight {
   readonly fledAt: Date | null;
   readonly settled: SettledFight | undefined;
   readonly quest?: QuestRef;
-  readonly startedBy?: string;
-  readonly fledBy?: string;
+  readonly startedBy?: string | undefined;
+  readonly fledBy?: string | undefined;
 }
 
 interface FightInProgress {

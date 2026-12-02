@@ -5,6 +5,13 @@ import {
   monsterById,
 } from "@/fights/monsters.ts";
 
+import {
+  type Activity,
+  type ActivityFacts,
+  replayActivity,
+} from "@/health/health.ts";
+import { userIdFixture } from "./id-fixtures.ts";
+
 function fixtureMonster(id: MonsterId): Monster {
   const monster = monsterById(id);
   if (monster === undefined) {
@@ -12,9 +19,6 @@ function fixtureMonster(id: MonsterId): Monster {
   }
   return monster;
 }
-
-import { type Activity, type ActivityFacts, replayActivity } from "@/health/health.ts";
-import { userIdFixture } from "./id-fixtures.ts";
 
 function fixtureActivity(facts: ActivityFacts): Activity {
   const user = userIdFixture();

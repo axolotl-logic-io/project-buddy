@@ -56,7 +56,11 @@ function keepRead(
   if (!isNextServer()) {
     return;
   }
-  const tags = new Set([accountTag(user), ...accounts.map(accountTag), ...quests.map(questTag)]);
+  const tags = new Set([
+    accountTag(user),
+    ...accounts.map(accountTag),
+    ...quests.map(questTag),
+  ]);
   if (tags.size > MAX_TAGS) {
     cacheTag(accountTag(user), WIDE_READ_TAG);
   } else {

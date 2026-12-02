@@ -46,7 +46,7 @@ export const ACTIVITY_LOG_COPY = {
     }
     return `Added ${count} items to `;
   },
-  attacked: (monster: string, questFight: boolean): string => {
+  attacked: (monster: string, questFight = false): string => {
     if (questFight) {
       return `The quest’s ${monster} hit you for `;
     }

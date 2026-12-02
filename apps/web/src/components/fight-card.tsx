@@ -1,19 +1,26 @@
 "use client";
 
-import Link from "next/link";
 import { Heart, LockKeyhole, Swords } from "lucide-react";
+import Link from "next/link";
 import { type JSX, useCallback, useId, useRef, useState } from "react";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
-import type { FightId, FightInProgress, FightScope, QuestFight } from "@/fights/fight.ts";
+import type {
+  FightId,
+  FightInProgress,
+  FightScope,
+  QuestFight,
+} from "@/fights/fight.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
 import { MONSTERS, type Monster } from "@/fights/monsters.ts";
 import type { AtStake } from "@/health/health.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
+
+const NO_QUEST_FIGHTS: readonly QuestFight[] = [];
 
 function Attack({ power }: { readonly power: number }): JSX.Element {
   return (
@@ -112,7 +119,11 @@ function Stake({
   );
 }
 
-function QuestFights({ fights }: { readonly fights: readonly QuestFight[] }): JSX.Element | null {
+function QuestFights({
+  fights,
+}: {
+  readonly fights: readonly QuestFight[];
+}): JSX.Element | null {
   if (fights.length === 0) {
     return null;
   }
@@ -120,8 +131,16 @@ function QuestFights({ fights }: { readonly fights: readonly QuestFight[] }): JS
     <ul aria-label={FIGHTS_COPY.questFights} className="fight-quest-list">
       {fights.map(({ quest, monster, hitPointsLeft }) => (
         <li key={quest.id}>
-          <Link className="text-link" href={`/quests/${quest.id}`}>{quest.name}</Link>
-          <span>{FIGHTS_COPY.questSummary(monster.name, hitPointsLeft, monster.hitPoints)}</span>
+          <Link className="text-link" href={`/quests/${quest.id}`}>
+            {quest.name}
+          </Link>
+          <span>
+            {FIGHTS_COPY.questSummary(
+              monster.name,
+              hitPointsLeft,
+              monster.hitPoints,
+            )}
+          </span>
         </li>
       ))}
     </ul>
@@ -137,7 +156,7 @@ function FightCard({
   quest,
   active = true,
   participating = true,
-  questFights = [],
+  questFights = NO_QUEST_FIGHTS,
 }: {
   readonly fight: FightInProgress | undefined;
   readonly quest?: FightScope;
@@ -158,9 +177,9 @@ function FightCard({
     changeFightAction,
     FIGHTS_COPY.unavailable,
   );
-  const canChoose = active && health > 0 && recurringTasks > 0;
-  let label = FIGHTS_COPY.heading;
-  let taskHint = FIGHTS_COPY.noTasks;
+  const canChoose = active === true && health > 0 && recurringTasks > 0;
+  let label: string = FIGHTS_COPY.heading;
+  let taskHint: string = FIGHTS_COPY.noTasks;
   if (quest !== undefined) {
     label = FIGHTS_COPY.questHeading;
     taskHint = FIGHTS_COPY.questNoTasks;
@@ -227,10 +246,12 @@ function FightCard({
           {FIGHTS_COPY.scopePreview(label, recurringTasks)}
         </p>
       )}
-      {active && recurringTasks === 0 && (
+      {active === true && recurringTasks === 0 && (
         <p className="fight-empty">{taskHint}</p>
       )}
-      {!active && <p className="fight-empty">{FIGHTS_COPY.inactive}</p>}
+      {active === false && (
+        <p className="fight-empty">{FIGHTS_COPY.inactive}</p>
+      )}
       {health === 0 && <p className="fight-empty">{FIGHTS_COPY.noHealth}</p>}
       {canChoose === true && (
         <FormDialog
@@ -247,7 +268,9 @@ function FightCard({
           }
         >
           <div className="fight-roster">
-            <p className="fight-scope">{FIGHTS_COPY.scope(label, recurringTasks)}</p>
+            <p className="fight-scope">
+              {FIGHTS_COPY.scope(label, recurringTasks)}
+            </p>
             {problem !== undefined && <Alert>{problem}</Alert>}
             <ul>
               {MONSTERS.map((monster) => (
@@ -269,14 +292,16 @@ function FightCard({
     const { monster, hitPointsLeft } = fight;
     body = (
       <>
-        {participating && <Button
-          className="fight-flee"
-          disabled={busy}
-          onClick={flee}
-          variant="secondary"
-        >
-          {FIGHTS_COPY.flee}
-        </Button>}
+        {participating === true && (
+          <Button
+            className="fight-flee"
+            disabled={busy}
+            onClick={flee}
+            variant="secondary"
+          >
+            {FIGHTS_COPY.flee}
+          </Button>
+        )}
         <p className="fight-line">{monster.line}</p>
         <meter
           aria-label={FIGHTS_COPY.meter(monster.name)}
@@ -291,8 +316,10 @@ function FightCard({
           </span>
           <Attack power={monster.attack} />
         </div>
-        {participating && <Stake atStake={atStake} />}
-        {!participating && <p className="fight-stake">{FIGHTS_COPY.defeated(monster.name)}</p>}
+        {participating === true && <Stake atStake={atStake} />}
+        {participating === false && (
+          <p className="fight-stake">{FIGHTS_COPY.defeated(monster.name)}</p>
+        )}
       </>
     );
   }
@@ -306,9 +333,7 @@ function FightCard({
   }
   return (
     <section aria-labelledby={headingId} className="fight-card" ref={portalRef}>
-      {fight !== undefined && (
-        <p className="fight-label">{label}</p>
-      )}
+      {fight !== undefined && <p className="fight-label">{label}</p>}
       <h2
         className={headingClass}
         id={headingId}

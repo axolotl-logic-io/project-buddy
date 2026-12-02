@@ -46,7 +46,7 @@ import {
   testDatabaseTime,
 } from "../support/test-database/clock-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
-import { seedHomeFight } from "../support/test-database/home-fight-test-kit.ts";
+import { seedFight } from "../support/test-database/fight-test-kit.ts";
 
 const ACTIVITY_LOG_PATH = "/activity-log";
 // The Background's health before yesterday's damage.
@@ -108,7 +108,7 @@ async function morning(owner: User, testData: TestData): Promise<Morning> {
     .update(listItems)
     .set({ recurringSince: healthSince })
     .where(eq(listItems.questId, quest.id));
-  await seedHomeFight(owner, INK_IMP.id, healthSince);
+  await seedFight(owner, INK_IMP.id, healthSince);
   return {
     quest,
     stretchNumber: stretch.taskNumber,
@@ -244,7 +244,7 @@ test.describe("use_case_health", () => {
     // The member's health began with the owner's, and they had joined by
     // then, so the quest's missed tasks damaged them as much.
     const db = getDb();
-    await seedHomeFight(otherAccount, INK_IMP.id, setup.healthSince);
+    await seedFight(otherAccount, INK_IMP.id, setup.healthSince);
     await db
       .update(questMembers)
       .set({ joinedAt: setup.healthSince })

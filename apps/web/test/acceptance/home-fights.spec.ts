@@ -37,7 +37,7 @@ import {
   type TestData,
   testData,
 } from "../support/test-database/data-test-kit.ts";
-import { seedHomeFight } from "../support/test-database/home-fight-test-kit.ts";
+import { seedFight } from "../support/test-database/fight-test-kit.ts";
 
 const HOUR = 3_600_000;
 const WEEK = 7;
@@ -134,16 +134,18 @@ async function seedHits(
 async function seedWounds(setup: Life, missed: number): Promise<void> {
   const { account, quest, timeZone } = setup;
   const endedAt = daysAgo(setup, 2);
-  await seedHomeFight(account, INK_IMP.id, daysAgo(setup, missed + 2), {
-    outcome: "fled",
-    endedAt,
-    hits: [],
-    damage: Array.from({ length: missed }, (_, index) => ({
-      at: daysAgo(setup, missed + 1 - index),
-      quest: { id: quest.id, name: quest.name },
-      cadence: "daily",
-      tasks: [STRETCH],
-    })),
+  await seedFight(account, INK_IMP.id, daysAgo(setup, missed + 2), {
+    result: {
+      outcome: "fled",
+      endedAt,
+      hits: [],
+      damage: Array.from({ length: missed }, (_, index) => ({
+        at: daysAgo(setup, missed + 1 - index),
+        quest: { id: quest.id, name: quest.name },
+        cadence: "daily",
+        tasks: [STRETCH],
+      })),
+    },
   });
   const data = testData(account);
   const first = await data.task(quest, "Earlier one-off A");
@@ -237,17 +239,14 @@ test.describe("use_case_home_fight", () => {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
-    await seedHomeFight(
-      account,
-      INK_IMP.id,
-      daysAgo(setup, OLDER_FIGHT_DAYS_AGO),
-      {
+    await seedFight(account, INK_IMP.id, daysAgo(setup, OLDER_FIGHT_DAYS_AGO), {
+      result: {
         outcome: "fled",
         endedAt: daysAgo(setup, OLDER_FIGHT_DAYS_AGO, 1),
         hits: [],
         damage: [],
       },
-    );
+    });
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "100");
   });
@@ -256,7 +255,7 @@ test.describe("use_case_home_fight", () => {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
-    await seedHomeFight(account, INK_IMP.id, daysAgo(setup, 1, 1));
+    await seedFight(account, INK_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "97");
     await expect(
@@ -270,7 +269,7 @@ test.describe("use_case_home_fight", () => {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
-    await seedHomeFight(account, INK_IMP.id, daysAgo(setup, 0, 1));
+    await seedFight(account, INK_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     await click(stretchSquare(page, setup));
     await expect(hitPoints(page, INK_IMP)).toHaveAttribute("value", "6");
@@ -281,7 +280,7 @@ test.describe("use_case_home_fight", () => {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
-    await seedHomeFight(account, INK_IMP.id, daysAgo(setup, 1, 1));
+    await seedFight(account, INK_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "97");
     await click(stretchSquare(page, setup, 1));
@@ -306,7 +305,7 @@ test.describe("use_case_home_fight", () => {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
-    await seedHomeFight(account, CANDLE_MOTH.id, daysAgo(setup, 0, 1));
+    await seedFight(account, CANDLE_MOTH.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     await openLog(page);
     const tonight = page
@@ -325,7 +324,7 @@ test.describe("use_case_slay_monster", () => {
     testData: data,
   }) => {
     const setup = await life(account, data);
-    await seedHomeFight(account, INK_IMP.id, daysAgo(setup, NEAR_SLAYING, 1));
+    await seedFight(account, INK_IMP.id, daysAgo(setup, NEAR_SLAYING, 1));
     await seedHits(setup, NEAR_SLAYING);
     await logIn(page, account);
     await expect(hitPoints(page, INK_IMP)).toHaveAttribute("value", "1");
@@ -341,7 +340,7 @@ test.describe("use_case_slay_monster", () => {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
-    await seedHomeFight(account, INK_IMP.id, daysAgo(setup, NEAR_SLAYING, 1));
+    await seedFight(account, INK_IMP.id, daysAgo(setup, NEAR_SLAYING, 1));
     await seedHits(setup, INK_IMP_HIT_POINTS, true);
     await logIn(page, account);
     await expect(
@@ -367,7 +366,7 @@ test.describe("use_case_defeated", () => {
   }) => {
     const setup = await life(account, data);
     await seedWounds(setup, MISSES_TO_ONE);
-    await seedHomeFight(account, INK_IMP.id, daysAgo(setup, 1, 1));
+    await seedFight(account, INK_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "0");
     await expect(page.getByText(FIGHTS_COPY.noHealth)).toBeVisible();
@@ -385,11 +384,7 @@ test.describe("use_case_flee", () => {
     testData: data,
   }) => {
     const setup = await life(account, data);
-    const fight = await seedHomeFight(
-      account,
-      INK_IMP.id,
-      daysAgo(setup, 1, 1),
-    );
+    const fight = await seedFight(account, INK_IMP.id, daysAgo(setup, 1, 1));
     await getDb()
       .update(listItems)
       .set({ createdAt: daysAgo(setup, 0) })
@@ -432,7 +427,7 @@ test.describe("use_case_flee", () => {
     testData: data,
   }) => {
     const setup = await life(account, data);
-    await seedHomeFight(account, INK_IMP.id, daysAgo(setup, 2, 1));
+    await seedFight(account, INK_IMP.id, daysAgo(setup, 2, 1));
     await seedHits(setup, 2);
     await logIn(page, account);
     await expect(hitPoints(page, INK_IMP)).toHaveAttribute("value", "5");

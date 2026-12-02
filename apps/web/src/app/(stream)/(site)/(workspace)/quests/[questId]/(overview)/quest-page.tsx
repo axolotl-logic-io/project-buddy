@@ -9,7 +9,6 @@ import { PerformanceTranscript } from "@/components/performance-transcript.tsx";
 import { QuestFolio } from "@/components/quest-folio.tsx";
 import { QuestMembers } from "@/components/quest-members.tsx";
 import { QuestPanel } from "@/components/quest-panel.tsx";
-import { readActivityNow } from "@/health/health-store.ts";
 import { QuestSharingMark } from "@/components/quest-sharing-mark.tsx";
 import { QuestSidePanel } from "@/components/quest-side-panel.tsx";
 import {
@@ -20,6 +19,7 @@ import {
 import { Notice } from "@/components/ui/form-message.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
+import { readActivityNow } from "@/health/health-store.ts";
 import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
@@ -305,7 +305,11 @@ async function QuestContent({
       title={quest.name}
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={
-        <QuestPanel activity={await readActivityNow(user)} quest={quest} people={1 + (people?.members.length ?? 0)} />
+        <QuestPanel
+          activity={await readActivityNow(user)}
+          quest={quest}
+          people={1 + (people?.members.length ?? 0)}
+        />
       }
     >
       <PerformanceStarts stage={stage}>

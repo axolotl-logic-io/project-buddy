@@ -14,7 +14,11 @@ import {
   todayTotals,
   type WatchedTask,
 } from "@/health/health.ts";
-import { fixtureActivity, fixtureFight, INK_IMP } from "../../support/fights-test-kit.ts";
+import {
+  fixtureActivity,
+  fixtureFight,
+  INK_IMP,
+} from "../../support/fights-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 
 const LIFE: QuestRef = {
