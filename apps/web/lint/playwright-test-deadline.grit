@@ -1,0 +1,12 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsStaticMemberExpression(object=`test`, member=or {
+    `setTimeout`,
+    `slow`
+  }),
+  JsComputedMemberExpression(object=`test`, member=r"^['\x22](?:setTimeout|slow)['\x22]$")
+} as $site where {
+  register_diagnostic(span=$site, message="Use the shared system test deadline for readiness waits.")
+}
