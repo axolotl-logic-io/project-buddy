@@ -20,6 +20,7 @@ import {
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest } from "@/quests/store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { callApi, dataOf } from "../api/api-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
@@ -44,9 +45,10 @@ test("use_case_perform_rite", async () => {
     questId,
     lists: [tasks, ideas],
   } = await setup();
-  if (tasks === undefined || ideas === undefined) {
-    throw new Error("The quest has no starting lists");
-  }
+  requireTestCondition(
+    tasks !== undefined && ideas !== undefined,
+    "The quest has no starting lists",
+  );
   expect(
     await startPerformanceAction({
       id: newPerformanceId(),
@@ -56,9 +58,7 @@ test("use_case_perform_rite", async () => {
     }),
   ).toBeUndefined();
   const [first] = await listPerformances(user.id, questId);
-  if (first === undefined) {
-    throw new Error("The performance was not saved");
-  }
+  requireTestCondition(first !== undefined, "The performance was not saved");
   expect(first).toMatchObject({
     rite: { name: "Capture" },
     listId: ideas.id,
@@ -88,9 +88,10 @@ test("use_case_perform_rite", async () => {
     }),
   ).toBeUndefined();
   const [second, ended] = await listPerformances(user.id, questId);
-  if (second === undefined || ended === undefined) {
-    throw new Error("The performances were not listed");
-  }
+  requireTestCondition(
+    second !== undefined && ended !== undefined,
+    "The performances were not listed",
+  );
   expect(second).toMatchObject({
     rite: { name: "Brainstorm" },
     listId: tasks.id,
@@ -116,9 +117,7 @@ test("a start with an existing id leaves the active performance in place", async
     questId,
     lists: [list],
   } = await setup();
-  if (list === undefined) {
-    throw new Error("The quest has no starting lists");
-  }
+  requireTestCondition(list !== undefined, "The quest has no starting lists");
   const id = newPerformanceId();
   const request = { id, questId, listId: list.id, riteId: "capture" };
   expect(await startPerformanceAction(request)).toBeUndefined();
@@ -137,9 +136,7 @@ test("a stopped performance keeps its messages, and a stranger reads none", asyn
     questId,
     lists: [list],
   } = await setup();
-  if (list === undefined) {
-    throw new Error("The quest has no starting lists");
-  }
+  requireTestCondition(list !== undefined, "The quest has no starting lists");
   await startPerformanceAction({
     id: newPerformanceId(),
     questId,
@@ -147,9 +144,10 @@ test("a stopped performance keeps its messages, and a stranger reads none", asyn
     riteId: "capture",
   });
   const [performance] = await listPerformances(user.id, questId);
-  if (performance === undefined) {
-    throw new Error("The performance was not saved");
-  }
+  requireTestCondition(
+    performance !== undefined,
+    "The performance was not saved",
+  );
   const first = {
     questId,
     performanceId: performance.id,
@@ -180,17 +178,16 @@ test("use_case_api_performance", async () => {
     questId,
     lists: [list],
   } = await setup();
-  if (list === undefined) {
-    throw new Error("The quest has no starting lists");
-  }
+  requireTestCondition(list !== undefined, "The quest has no starting lists");
   const started = await callApi(start, {
     params: { questId },
     body: { riteId: "capture", listId: list.id },
   });
   const { id: performanceId } = dataOf(started);
-  if (typeof performanceId !== "string") {
-    throw new Error("The performance was not started");
-  }
+  requireTestCondition(
+    typeof performanceId === "string",
+    "The performance was not started",
+  );
   const params = { questId, performanceId };
   const body = { id: crypto.randomUUID(), text: "Make a plan" };
   const sent = await callApi(send, { params, body });

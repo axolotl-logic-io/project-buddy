@@ -51,7 +51,7 @@ async function serveReleaseVercel(
 
   const { prefix, route } = testRequestPath();
   let origin = "";
-  const server = createServer(async (request, response): Promise<void> => {
+  const server = createServer((request, response): void => {
     const url = route(request, origin);
     if (url === undefined) {
       response.writeHead(HTTP_STATUS.notFound).end();
@@ -77,12 +77,14 @@ async function serveReleaseVercel(
         response.writeHead(HTTP_STATUS.badRequest).end();
         return;
       }
-      try {
-        state = await recordUpdate(request);
-        response.writeHead(HTTP_STATUS.noContent).end();
-      } catch {
-        response.writeHead(HTTP_STATUS.badRequest).end();
-      }
+      recordUpdate(request)
+        .then((updated) => {
+          state = updated;
+          response.writeHead(HTTP_STATUS.noContent).end();
+        })
+        .catch(() => {
+          response.writeHead(HTTP_STATUS.badRequest).end();
+        });
       return;
     }
     if (

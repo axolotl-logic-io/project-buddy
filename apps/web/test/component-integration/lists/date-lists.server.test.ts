@@ -24,6 +24,7 @@ import {
   addMember,
   addRemovedMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
@@ -132,9 +133,7 @@ test("use_case_date_lists: Change date saves the text and the day together, and 
     ["Grant deadline", addDays(today, GRANT)],
   ]);
   const [abstract] = await readListItemsNow(owner.id, questId, deadlines.id);
-  if (abstract === undefined) {
-    throw new Error("The date was not added");
-  }
+  requireTestCondition(abstract !== undefined, "The date was not added");
   const before = (await readExperience(owner.id)).counts.adding;
 
   const changed = await change({
@@ -174,9 +173,7 @@ test("use_case_date_lists: Change date saves the text and the day together, and 
   ).toBe("invalid-text");
 
   const version = changed.list?.version;
-  if (version === undefined) {
-    throw new Error("Missing change version");
-  }
+  requireTestCondition(version !== undefined, "Missing change version");
   expect((await change({ kind: "undo", version })).result).toBe("saved");
   expect(await datesOf(owner, questId, deadlines.id)).toEqual([
     { text: "Abstract due", day: addDays(today, ABSTRACT) },
@@ -195,18 +192,14 @@ test("use_case_date_lists: a list that isn't a Dates list takes no day", async (
   const setup = await thesis();
   const { owner, questId } = setup;
   const [tasks] = await readLists(owner.id, questId);
-  if (tasks === undefined) {
-    throw new Error("The quest has no Tasks list");
-  }
+  requireTestCondition(tasks !== undefined, "The quest has no Tasks list");
   await writeListContents(owner.id, questId, tasks.id, {
     kind: "add",
     text: "Sweep",
     day: setup.today,
   });
   const [sweep] = await readListItemsNow(owner.id, questId, tasks.id);
-  if (sweep === undefined) {
-    throw new Error("The task was not added");
-  }
+  requireTestCondition(sweep !== undefined, "The task was not added");
   expect(sweep.day).toBeNull();
   expect(
     (
@@ -229,9 +222,7 @@ test("use_case_date_lists: a split keeps the day, and a move into a Dates list t
     day: addDays(today, DRAFT),
   });
   const [draft] = await readListItemsNow(owner.id, questId, deadlines.id);
-  if (draft === undefined) {
-    throw new Error("The date was not added");
-  }
+  requireTestCondition(draft !== undefined, "The date was not added");
   await change({ kind: "split", id: draft.id, texts: ["Draft", "Submit"] });
   expect(await datesOf(owner, questId, deadlines.id)).toEqual([
     { text: "Draft", day: addDays(today, DRAFT) },
@@ -239,17 +230,13 @@ test("use_case_date_lists: a split keeps the day, and a move into a Dates list t
   ]);
 
   const [tasks] = await readLists(owner.id, questId);
-  if (tasks === undefined) {
-    throw new Error("The quest has no Tasks list");
-  }
+  requireTestCondition(tasks !== undefined, "The quest has no Tasks list");
   await writeListContents(owner.id, questId, tasks.id, {
     kind: "add",
     text: "Book the venue",
   });
   const [venue] = await readListItemsNow(owner.id, questId, tasks.id);
-  if (venue === undefined) {
-    throw new Error("The task was not added");
-  }
+  requireTestCondition(venue !== undefined, "The task was not added");
   const moved = await writeListContents(owner.id, questId, tasks.id, {
     kind: "move",
     id: venue.id,
@@ -265,9 +252,7 @@ test("use_case_date_lists: a split keeps the day, and a move into a Dates list t
 
   // Moved out of the Dates list, it drops its day.
   const [booked] = await readListItemsNow(owner.id, questId, deadlines.id);
-  if (booked === undefined) {
-    throw new Error("The date was not moved");
-  }
+  requireTestCondition(booked !== undefined, "The date was not moved");
   await change({ kind: "move", id: booked.id, destination: tasks.id });
   expect(await datesOf(owner, questId, tasks.id)).toEqual([
     { text: "Book the venue", day: null },
@@ -404,9 +389,7 @@ test("use_case_date_lists: days follow the owner's time zone, so a time zone pas
   // Twenty-six hours apart, so their todays always differ by a day or two.
   await saveTimeZone(owner.id, "Etc/GMT+12");
   const west = await readQuestToday(owner.id, questId);
-  if (west === undefined) {
-    throw new Error("The quest has no today");
-  }
+  requireTestCondition(west !== undefined, "The quest has no today");
   await setup.change({ kind: "add", text: "Defense", day: west });
   expect(await readComingUp(owner.id)).toMatchObject([{ text: "Defense" }]);
 

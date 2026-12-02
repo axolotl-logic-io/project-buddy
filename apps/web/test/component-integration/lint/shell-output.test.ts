@@ -20,19 +20,17 @@ test("shell tests locate output by content and block boundaries", () => {
   expect(Object.keys(SCRIPTS)).toContain(
     "/test/component-integration/scripts/test.test.sh",
   );
-  const violations: string[] = [];
-  for (const [file, source] of Object.entries(SCRIPTS)) {
-    for (const match of source.matchAll(LOGICAL_LINE)) {
-      const [line] = match;
-      if (
-        !COMMENT.test(line) &&
-        GREP_CONTEXT.test(line.replace(CONTINUATION, ""))
-      ) {
-        const lineNumber = source.slice(0, match.index).split("\n").length;
-        violations.push([file, lineNumber].join(":"));
-      }
-    }
-  }
+  const violations = Object.entries(SCRIPTS).flatMap(([file, source]) =>
+    [...source.matchAll(LOGICAL_LINE)]
+      .filter(
+        ([line]) =>
+          !COMMENT.test(line) &&
+          GREP_CONTEXT.test(line.replace(CONTINUATION, "")),
+      )
+      .map(({ index }) =>
+        [file, source.slice(0, index).split("\n").length].join(":"),
+      ),
+  );
   expect(
     violations,
     "Match lines by content or use block_contains_lines from output-test-kit.sh.",

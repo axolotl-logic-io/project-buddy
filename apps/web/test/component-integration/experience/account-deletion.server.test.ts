@@ -12,6 +12,7 @@ import {
   startPerformance,
 } from "@/performances/performance-store.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { spyOnErrorLog } from "../errors/error-log-spy.ts";
@@ -65,17 +66,13 @@ test("deleting an account succeeds while a performance message earns experience"
   const owner = await testUser();
   const quest = await testData(owner).quest();
   const [list] = await readLists(owner.id, quest.id);
-  if (list === undefined) {
-    throw new Error("Missing list");
-  }
+  requireTestCondition(list !== undefined, "Missing list");
   const performance = await startPerformance(owner.id, quest.id, {
     id: newPerformanceId(),
     listId: list.id,
     riteId: "capture",
   });
-  if (performance === undefined) {
-    throw new Error("Missing performance");
-  }
+  requireTestCondition(performance !== undefined, "Missing performance");
   const message = PERFORMANCE_MESSAGE.parse({
     id: crypto.randomUUID(),
     performanceId: performance.id,
@@ -95,36 +92,29 @@ test("deleting an account succeeds while a performance message earns experience"
 });
 
 test.each([
-  { role: "owner", expected: { result: "missing" } },
+  { role: "owner", undoRole: "member", expected: { result: "missing" } },
   {
     role: "member",
+    undoRole: "owner",
     expected: { result: "saved", list: { listItems: [{ checkedOff: true }] } },
   },
-])(
+] as const)(
   "undo can race with deleting the $role who earned the check-off",
-  async ({ role, expected }) => {
+  async ({ role, undoRole, expected }) => {
     const owner = await testUser();
     const member = await testUser();
     const quest = await testData(owner).quest();
     await addMember(owner, quest.id, member);
     const [list] = await readLists(owner.id, quest.id);
-    if (list === undefined) {
-      throw new Error("Missing list");
-    }
+    requireTestCondition(list !== undefined, "Missing list");
     const added = await writeListContents(owner.id, quest.id, list.id, {
       kind: "add",
       text: "Mix the glaze",
     });
     const task = added.list?.listItems[0];
-    if (task === undefined) {
-      throw new Error("Missing task");
-    }
-    let earner = owner;
-    let undoer = member;
-    if (role === "member") {
-      earner = member;
-      undoer = owner;
-    }
+    requireTestCondition(task !== undefined, "Missing task");
+    const questActors = { owner, member };
+    const { [role]: earner, [undoRole]: undoer } = questActors;
     await writeListContents(earner.id, quest.id, list.id, {
       kind: "check",
       id: task.id,
@@ -136,9 +126,7 @@ test.each([
       checkedOff: false,
     });
     const version = unchecked.list?.version;
-    if (version === undefined) {
-      throw new Error("Missing version to undo");
-    }
+    requireTestCondition(version !== undefined, "Missing version to undo");
 
     const [deletion, undo] = await deleteWhileWriting(earner.id, () =>
       writeListContents(undoer.id, quest.id, list.id, {
@@ -159,17 +147,13 @@ test("a database fault still rolls back the experience earned by a message", asy
   const quest = await testData(owner).quest();
   await addMember(owner, quest.id, member);
   const [list] = await readLists(owner.id, quest.id);
-  if (list === undefined) {
-    throw new Error("Missing list");
-  }
+  requireTestCondition(list !== undefined, "Missing list");
   const performance = await startPerformance(owner.id, quest.id, {
     id: newPerformanceId(),
     listId: list.id,
     riteId: "capture",
   });
-  if (performance === undefined) {
-    throw new Error("Missing performance");
-  }
+  requireTestCondition(performance !== undefined, "Missing performance");
   const message = PERFORMANCE_MESSAGE.parse({
     id: crypto.randomUUID(),
     performanceId: performance.id,

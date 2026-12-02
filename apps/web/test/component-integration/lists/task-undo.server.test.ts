@@ -10,6 +10,7 @@ import {
   addMember,
   addRemovedMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 
@@ -25,26 +26,20 @@ test("use_case_change_tasks", async () => {
   await addMember(owner, quest.id, member);
   await addRemovedMember(owner, quest.id, removed);
   const [list] = await readLists(owner.id, quest.id);
-  if (list === undefined) {
-    throw new Error("Missing list");
-  }
+  requireTestCondition(list !== undefined, "Missing list");
   const added = await writeListContents(owner.id, quest.id, list.id, {
     kind: "add",
     text: "Buy flour",
   });
   const task = added.list?.listItems[0];
-  if (task === undefined) {
-    throw new Error("Missing task");
-  }
+  requireTestCondition(task !== undefined, "Missing task");
   const checked = await writeListContents(member.id, quest.id, list.id, {
     kind: "check",
     id: task.id,
     checkedOff: true,
   });
   const version = checked.list?.version;
-  if (version === undefined) {
-    throw new Error("Missing change version");
-  }
+  requireTestCondition(version !== undefined, "Missing change version");
   const edit = { kind: "edit", id: task.id, text: "Buy rye flour" } as const;
   expect(
     (await writeListContents(pending.id, quest.id, list.id, edit)).result,
@@ -75,9 +70,7 @@ test("use_case_change_tasks: Undo keeps the changes made since", async () => {
   const owner = await testUser();
   const quest = await testData(owner).quest();
   const [list] = await readLists(owner.id, quest.id);
-  if (list === undefined) {
-    throw new Error("Missing list");
-  }
+  requireTestCondition(list !== undefined, "Missing list");
   const listId = list.id;
   function change(
     body: Parameters<typeof writeListContents>[3],
@@ -92,17 +85,19 @@ test("use_case_change_tasks: Undo keeps the changes made since", async () => {
     quest.id,
     list.id,
   );
-  if (mix === undefined || proof === undefined || bake === undefined) {
-    throw new Error("Missing tasks");
-  }
+  requireTestCondition(
+    mix !== undefined && proof !== undefined && bake !== undefined,
+    "Missing tasks",
+  );
 
   const removed = (await change({ kind: "remove", id: proof.id })).list
     ?.version;
   const edited = (await change({ kind: "edit", id: mix.id, text: "Knead" }))
     .list?.version;
-  if (removed === undefined || edited === undefined) {
-    throw new Error("Missing change version");
-  }
+  requireTestCondition(
+    removed !== undefined && edited !== undefined,
+    "Missing change version",
+  );
   await change({ kind: "remove", id: bake.id });
   await change({ kind: "remove", id: mix.id });
 

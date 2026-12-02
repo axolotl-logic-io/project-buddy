@@ -3,6 +3,7 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { nextRenderingUpdate } from "../support/stable/in-page.ts";
 import { click, open, whenHydrated } from "../support/stable/playwright.ts";
+import { requireTestCondition } from "../support/test-condition.ts";
 import { ACTIONS, seedAction } from "./actions.ts";
 import { withAuditBrowser } from "./browser.ts";
 import { ACTION, type ActionName, PROFILE } from "./options.ts";
@@ -140,9 +141,10 @@ for (const action of ACTION.options.filter(
           failures: [],
         };
         try {
-          if (baseUrl === undefined) {
-            throw new Error("The audit needs the system server address");
-          }
+          requireTestCondition(
+            baseUrl !== undefined,
+            "The audit needs the system server address",
+          );
           const path = await seedAction(action, testData, testData.account.id);
           await withAuditBrowser(
             profile,

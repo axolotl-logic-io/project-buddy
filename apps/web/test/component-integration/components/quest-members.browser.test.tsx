@@ -27,6 +27,7 @@ import {
   type ViewportSize,
 } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
   measureTargets,
@@ -610,9 +611,7 @@ describe("members and invitations on phones", () => {
       for (const word of WORD_BREAK_NAME.split(" ")) {
         const start = WORD_BREAK_NAME.indexOf(word);
         const node = title.firstChild;
-        if (node === null) {
-          throw new Error("The name has no text");
-        }
+        requireTestCondition(node !== null, "The name has no text");
         const wordRange = document.createRange();
         wordRange.setStart(node, start);
         wordRange.setEnd(node, start + word.length);

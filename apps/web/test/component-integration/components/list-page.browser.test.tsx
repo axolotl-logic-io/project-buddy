@@ -179,7 +179,7 @@ describe("use_case_quest_lists", () => {
       ...named("button", REORDER_COPY.reorder(PASSPORT)),
     );
     const tasks = page.getByRole(...named("list", TASKS.name));
-    await row(PASSPORT).getByRole("checkbox").element().focus();
+    row(PASSPORT).getByRole("checkbox").element().focus();
     await tabForward();
     await tabForward();
     await expect.element(handle).toHaveFocus();

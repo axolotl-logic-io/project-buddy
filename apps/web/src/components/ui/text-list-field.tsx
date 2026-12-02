@@ -67,16 +67,13 @@ function TextRowEditor({
   readonly editor: EditorOptions;
   readonly removeAllowed: boolean;
   readonly edit: (id: string, text: string) => Promise<boolean>;
-  readonly remove: (id: string) => Promise<void>;
+  readonly remove: (id: string) => void;
 }): JSX.Element {
   const save = useCallback(
     (text: string): Promise<boolean> => edit(row.id, text),
     [edit, row.id],
   );
-  const drop = useCallback(
-    (): Promise<void> => remove(row.id),
-    [remove, row.id],
-  );
+  const drop = useCallback((): void => remove(row.id), [remove, row.id]);
   return (
     <EditableListRow
       id={row.id}
@@ -188,12 +185,11 @@ function TextListField({
     [commit],
   );
   const remove = useCallback(
-    (id: string): Promise<void> => {
+    (id: string): void => {
       if (rowsRef.current.length > 1) {
         commit(rowsRef.current.filter((row) => row.id !== id));
         queueMicrotask(() => legendRef.current?.focus());
       }
-      return Promise.resolve();
     },
     [commit],
   );

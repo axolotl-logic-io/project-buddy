@@ -45,6 +45,7 @@ import {
   select,
   whenHydrated,
 } from "../support/stable/playwright.ts";
+import { requireTestCondition } from "../support/test-condition.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 
 // How many days from the quest's today each of the Background's dates is.
@@ -371,11 +372,11 @@ test.describe("use_case_date_lists", () => {
   }, async ({ account, page, testData }) => {
     const setup = await thesis(account, testData);
     const { today } = setup;
-    // A day that is there a year on too.
-    let away = BIRTHDAY;
-    if (addDays(today, away).endsWith("-02-29")) {
-      away += 1;
-    }
+    // A day that also appears a year later.
+    const away = [BIRTHDAY, BIRTHDAY + 1].find(
+      (days) => !addDays(today, days).endsWith("-02-29"),
+    );
+    requireTestCondition(away !== undefined, "No birthday outside leap day");
     const birthday = addDays(today, away);
     await addDates(setup, setup.deadlines.id, [["Mom's birthday", away]]);
     await logIn(page, account, listPath(setup));
@@ -582,15 +583,11 @@ test.describe("use_case_home_dates", () => {
     ]);
     await ensureLife(account.id);
     const life = (await readLife(account.id))?.quest;
-    if (life === undefined) {
-      throw new Error("The account has no Life");
-    }
+    requireTestCondition(life !== undefined, "The account has no Life");
     const lifeDates = (await readLists(account.id, life.id)).find(
       ({ type }) => type === "date",
     );
-    if (lifeDates === undefined) {
-      throw new Error("Life has no Dates list");
-    }
+    requireTestCondition(lifeDates !== undefined, "Life has no Dates list");
     await addDates({ ...setup, questId: life.id }, lifeDates.id, [
       ["Mom's birthday", BIRTHDAY],
     ]);

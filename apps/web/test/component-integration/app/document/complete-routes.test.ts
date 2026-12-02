@@ -120,17 +120,22 @@ describe("the complete pages", () => {
     expect(complete).toStrictEqual(streamedRouteFiles());
   });
 
-  test.each(streamedRouteFiles())(
-    "%s shares the streamed route's component and exports",
-    (file) => {
+  const routeCases = streamedRouteFiles().map((file) => {
+    if (file === QUEST_PAGE) {
+      return {
+        file,
+        componentFile: QUEST_CONTENT,
+        importPattern: NAMED_IMPORT,
+      };
+    }
+    return { file, componentFile: file, importPattern: DEFAULT_IMPORT };
+  });
+
+  test.each(routeCases)(
+    "$file shares the streamed route's component and exports",
+    ({ file, componentFile, importPattern }) => {
       const streamed = read(STREAMED, file);
       const complete = read(COMPLETE, file);
-      let componentFile = file;
-      let importPattern = DEFAULT_IMPORT;
-      if (file === QUEST_PAGE) {
-        componentFile = QUEST_CONTENT;
-        importPattern = NAMED_IMPORT;
-      }
       const component = componentImport(
         complete,
         `@/app/${STREAMED}/${componentFile}`,

@@ -239,19 +239,38 @@ describe("use_case_follow_latest_messages", () => {
     expect(bottomGap()).toBeLessThanOrEqual(1);
   });
 
-  for (const keyboard of ["visual", "layout"]) {
+  const keyboards = [
+    {
+      keyboard: "visual",
+      prepare: () => {
+        const viewport = stubVisualViewport(PHONE_VIEWPORT.height);
+        return (focusScroll: () => void): void => {
+          viewport.height = KEYBOARD_HEIGHT;
+          viewport.dispatchEvent(new Event("resize"));
+          focusScroll();
+        };
+      },
+    },
+    {
+      keyboard: "layout",
+      prepare:
+        () =>
+        async (focusScroll: () => void): Promise<void> => {
+          window.addEventListener("resize", focusScroll, { once: true });
+          await setViewport({
+            width: PHONE_VIEWPORT.width,
+            height: KEYBOARD_HEIGHT,
+          });
+        },
+    },
+  ];
+  for (const { keyboard, prepare } of keyboards) {
     test(`composer focus keeps the reading place through ${keyboard} keyboard resizing and growth`, {
       tags: ["discoverability"],
     }, async () => {
       await setViewport(PHONE_VIEWPORT);
       await nextRenderingUpdate();
-      const viewport = Object.assign(new EventTarget(), {
-        height: PHONE_VIEWPORT.height,
-        offsetTop: 0,
-      });
-      if (keyboard === "visual") {
-        vi.stubGlobal("visualViewport", viewport);
-      }
+      const openKeyboard = prepare();
       await openPerformance();
       await expect.element(firstParagraph).toBeInTheDocument();
       await expect.poll(bottomGap).toBeLessThanOrEqual(1);
@@ -263,17 +282,7 @@ describe("use_case_follow_latest_messages", () => {
       function focusScroll(): void {
         window.scrollTo({ top: readingY + READING_STEP, behavior: "instant" });
       }
-      if (keyboard === "visual") {
-        viewport.height = KEYBOARD_HEIGHT;
-        viewport.dispatchEvent(new Event("resize"));
-        focusScroll();
-      } else {
-        window.addEventListener("resize", focusScroll, { once: true });
-        await setViewport({
-          width: PHONE_VIEWPORT.width,
-          height: KEYBOARD_HEIGHT,
-        });
-      }
+      await openKeyboard(focusScroll);
       await nextRenderingUpdate();
       expect(window.scrollY).toBe(readingY);
       grow();
@@ -307,7 +316,27 @@ describe("use_case_follow_latest_messages", () => {
     expect(bottomGap()).toBeLessThanOrEqual(1);
   });
 
-  for (const navigation of ["scrollbar", "link"]) {
+  const navigations = [
+    {
+      navigation: "scrollbar",
+      navigate: (): void => {
+        document.documentElement.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true }),
+        );
+      },
+    },
+    {
+      navigation: "link",
+      navigate: (): void => {
+        const link = document.createElement("a");
+        link.href = "#latest";
+        document.body.append(link);
+        link.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        link.remove();
+      },
+    },
+  ];
+  for (const { navigation, navigate } of navigations) {
     test(`${navigation} back to the end after composer focus resumes following`, {
       tags: ["navigation-context"],
     }, async () => {
@@ -316,17 +345,7 @@ describe("use_case_follow_latest_messages", () => {
       await expect.poll(bottomGap).toBeLessThanOrEqual(1);
       await readEarlier();
       composer.element().focus({ preventScroll: true });
-      if (navigation === "scrollbar") {
-        document.documentElement.dispatchEvent(
-          new PointerEvent("pointerdown", { bubbles: true }),
-        );
-      } else {
-        const link = document.createElement("a");
-        link.href = "#latest";
-        document.body.append(link);
-        link.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-        link.remove();
-      }
+      navigate();
       window.scrollTo({
         top: document.documentElement.scrollHeight,
         behavior: "instant",
@@ -338,7 +357,40 @@ describe("use_case_follow_latest_messages", () => {
     });
   }
 
-  for (const input of ["wheel", "touch", "keyboard"]) {
+  const gestures = [
+    {
+      input: "wheel",
+      start: (): void => {
+        globalThis.dispatchEvent(
+          new WheelEvent("wheel", { deltaY: -WHEEL_STEP }),
+        );
+      },
+    },
+    {
+      input: "touch",
+      start: (): void => {
+        globalThis.dispatchEvent(
+          Object.assign(new Event("touchstart"), {
+            touches: [{ clientY: TOUCH_START_Y }],
+          }),
+        );
+        globalThis.dispatchEvent(
+          Object.assign(new Event("touchmove"), {
+            touches: [{ clientY: TOUCH_MOVE_Y }],
+          }),
+        );
+      },
+    },
+    {
+      input: "keyboard",
+      start: (): void => {
+        globalThis.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "PageUp" }),
+        );
+      },
+    },
+  ];
+  for (const { input, start } of gestures) {
     test(`${input} pauses following before its scroll event and a queued viewport update`, {
       tags: ["visual-pointer"],
     }, async () => {
@@ -352,26 +404,7 @@ describe("use_case_follow_latest_messages", () => {
       // same task, with no document scroll event yet.
       viewport.height -= VIEWPORT_STEP;
       viewport.dispatchEvent(new Event("resize"));
-      if (input === "wheel") {
-        globalThis.dispatchEvent(
-          new WheelEvent("wheel", { deltaY: -WHEEL_STEP }),
-        );
-      } else if (input === "touch") {
-        globalThis.dispatchEvent(
-          Object.assign(new Event("touchstart"), {
-            touches: [{ clientY: TOUCH_START_Y }],
-          }),
-        );
-        globalThis.dispatchEvent(
-          Object.assign(new Event("touchmove"), {
-            touches: [{ clientY: TOUCH_MOVE_Y }],
-          }),
-        );
-      } else {
-        globalThis.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "PageUp" }),
-        );
-      }
+      start();
       // Late growth while the gesture has begun but its scroll hasn't
       // arrived neither pulls the page down nor restores the old place.
       grow();

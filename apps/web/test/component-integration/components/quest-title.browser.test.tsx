@@ -52,20 +52,21 @@ describe("use_case_rename_quest", () => {
     expect(sent?.get("questId")).toBe(FOX_QUEST.id);
     expect(sent?.get("name")).toBe("Fox den");
   });
-  test.each(["Escape", "Cancel"])(
-    "%s discards the draft",
+  test.each([
+    { method: "Escape", dismiss: () => userEvent.keyboard("{Escape}") },
+    {
+      method: "Cancel",
+      dismiss: () =>
+        page.getByRole(...named("button", QUEST_COPY.cancelTitle)).click(),
+    },
+  ])(
+    "$method discards the draft",
     { tags: ["product-outcome"] },
-    async (method) => {
+    async ({ dismiss }) => {
       await render(<QuestTitle quest={FOX_QUEST} />);
       await rename().click();
       await field().fill("Discard me");
-      if (method === "Escape") {
-        await userEvent.keyboard("{Escape}");
-      } else {
-        await page
-          .getByRole(...named("button", QUEST_COPY.cancelTitle))
-          .click();
-      }
+      await dismiss();
       await expect.element(rename()).toHaveFocus();
       expect(renameQuestAction).not.toHaveBeenCalled();
       await rename().click();

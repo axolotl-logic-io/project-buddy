@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DatedRow } from "@/components/dated.ts";
@@ -127,8 +128,13 @@ function ListAdder({
       </p>
     );
   }
+  const submitEntry = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void =>
+      reportAsyncEventFailure(submit(event)),
+    [submit],
+  );
   return (
-    <form className="list-adder" aria-label={label} onSubmit={submit}>
+    <form className="list-adder" aria-label={label} onSubmit={submitEntry}>
       <input
         ref={inputRef}
         className="input-field"

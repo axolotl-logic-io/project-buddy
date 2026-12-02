@@ -86,6 +86,7 @@ import {
   addInvitee,
   addMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
@@ -678,9 +679,10 @@ describe("use_case_quest_member_access", () => {
         }),
       ).toBeUndefined();
       const [active, stopped] = await listPerformances(user.id, quest.id);
-      if (active === undefined) {
-        throw new Error("The performance was not listed");
-      }
+      requireTestCondition(
+        active !== undefined,
+        "The performance was not listed",
+      );
       expect([active, stopped]).toMatchObject([
         { listId: ideas.id, endedAt: null },
         { id: shared.performanceId, endedAt: expect.any(Date) },
@@ -724,9 +726,10 @@ describe("use_case_quest_member_access", () => {
         id: second.id,
         destination: ideas.id,
       });
-      if (moved.kind !== "saved" || moved.undoVersion === undefined) {
-        throw new Error("The move offered no Undo");
-      }
+      requireTestCondition(
+        moved.kind === "saved" && moved.undoVersion !== undefined,
+        "The move offered no Undo",
+      );
       expect(
         await change({ kind: "undo", version: moved.undoVersion }),
       ).toMatchObject(saved);

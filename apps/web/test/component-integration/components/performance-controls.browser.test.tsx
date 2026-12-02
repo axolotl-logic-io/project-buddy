@@ -83,7 +83,19 @@ afterEach(() => {
 });
 
 describe("use_case_send_message", () => {
-  for (const ending of ["arrives", "fails"] as const) {
+  const endings = [
+    {
+      ending: "arrives",
+      complete: (saving: Awaited<ReturnType<typeof sendAndWait>>): void =>
+        saving.resolve(undefined),
+    },
+    {
+      ending: "fails",
+      complete: (saving: Awaited<ReturnType<typeof sendAndWait>>): void =>
+        saving.reject(new Error("The reply could not be saved")),
+    },
+  ];
+  for (const { ending, complete } of endings) {
     test(`while the reply saves, words beside Send say so, with no picture and nothing moving, until it ${ending}`, {
       tags: ["visual-pointer"],
     }, async () => {
@@ -104,11 +116,7 @@ describe("use_case_send_message", () => {
       const { top } = boxOfNow(shown);
       const below = boxOfNow(composer).top - top;
 
-      if (ending === "arrives") {
-        saving.resolve(undefined);
-      } else {
-        saving.reject(new Error("The reply could not be saved"));
-      }
+      complete(saving);
       await expect.element(working).not.toBeInTheDocument();
       expect(boxOfNow(shown).top).toBe(top);
       expect(boxOfNow(composer).top - top).toBe(below);

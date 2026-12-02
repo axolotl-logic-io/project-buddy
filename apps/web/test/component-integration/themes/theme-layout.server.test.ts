@@ -76,8 +76,13 @@ async function completePageHtml(): Promise<string> {
   );
 }
 
+test("uses the default appearance without a cookie", async () => {
+  expect(await completePageHtml()).toMatch(
+    '<html data-theme="parchment" data-mode="light"',
+  );
+});
+
 test.each([
-  { value: undefined, mode: "light" },
   { value: "parchment.light", mode: "light" },
   { value: "parchment.dark", mode: "dark" },
   { value: "parchment.soot-brass", mode: "soot-brass" },
@@ -89,9 +94,7 @@ test.each([
 ])(
   "renders $value in a complete page's first HTML",
   async ({ value, mode }) => {
-    if (value !== undefined) {
-      (await cookies()).set({ name: THEME_COOKIE_NAME, value });
-    }
+    (await cookies()).set({ name: THEME_COOKIE_NAME, value });
     expect(await completePageHtml()).toMatch(
       `<html data-theme="parchment" data-mode="${mode}"`,
     );

@@ -225,6 +225,13 @@ async function shiftsOf(
   );
 }
 
+async function navigationScope(page: Page, panel?: boolean): Promise<Locator> {
+  if (panel === true) {
+    return await sitePanel.open(page);
+  }
+  return page.getByRole("main");
+}
+
 test.describe("use_case_content_stays_still", () => {
   for (const [profile, device] of Object.entries(VIEWPORTS)) {
     test.describe(`on a ${profile}`, () => {
@@ -254,10 +261,7 @@ test.describe("use_case_content_stays_still", () => {
           const { [name]: target } = auditPages(seed);
           const { from, panel, link } = target.change;
           await logIn(page, account, from);
-          let scope = page.getByRole("main");
-          if (panel === true) {
-            scope = await sitePanel.open(page);
-          }
+          const scope = await navigationScope(page, panel);
 
           expect(
             await shiftsOf(

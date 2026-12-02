@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { Button } from "@/components/ui/button.tsx";
 import type {
   EditorOptions,
@@ -286,6 +287,11 @@ function SplitForm({
   if (editor.multiline !== true) {
     hint = <p className="field-hint">{copy.pasteHint}</p>;
   }
+  const submitSplit = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void =>
+      reportAsyncEventFailure(submit(event)),
+    [submit],
+  );
   return (
     <>
       <div className="flex items-center justify-between gap-3">
@@ -310,7 +316,7 @@ function SplitForm({
       <form
         ref={formRef}
         className="split-form"
-        onSubmit={submit}
+        onSubmit={submitSplit}
         noValidate={true}
       >
         <fieldset className="split-parts">

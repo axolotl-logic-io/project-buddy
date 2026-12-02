@@ -21,6 +21,7 @@ import type { UserId } from "@/ids.ts";
 import { LIFE_NAME, listQuests } from "@/quests/store.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { emailsTo } from "../../support/email/outbox-files.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import {
   createTestAccount,
   testUser,
@@ -99,9 +100,7 @@ test("public verification creates one ordinary account only after confirmation",
   const user = await findUserByEmail(email);
   expect(user?.role).toBe("user");
   expect(user?.name).toBe("Mabel");
-  if (user === undefined) {
-    throw new Error("No verified account was created");
-  }
+  requireTestCondition(user !== undefined, "No verified account was created");
   expect(await confirmSignUp(token, new Date(), MABEL)).toBeUndefined();
 });
 
@@ -245,9 +244,7 @@ test("use_case_life signing up or in makes one Life, before any page reads it", 
   const email = newAddress();
   await continueSignIn(await request(email));
   const user = await findUserByEmail(email);
-  if (user === undefined) {
-    throw new Error("No verified account was created");
-  }
+  requireTestCondition(user !== undefined, "No verified account was created");
   expect(await livesOf(user.id)).toEqual([LIFE_NAME]);
   await continueSignIn(await emailedLoginToken(user));
   expect(await livesOf(user.id)).toEqual([LIFE_NAME]);
