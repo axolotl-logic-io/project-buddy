@@ -23,6 +23,14 @@ lintFixtures({
       ],
       ["const eagerCall = (() => renderSetup()).call(null);", MESSAGE],
       [
+        "function makeShared() { return renderTimer(schedule); } const runningTimer = makeShared();",
+        MESSAGE,
+      ],
+      [
+        "function makeTimers() { vi.useFakeTimers(); } beforeAll(() => makeTimers());",
+        MESSAGE,
+      ],
+      [
         "suite.each(schedules)('timer', function (schedule) { renderTimer(schedule); });",
         MESSAGE,
       ],
@@ -31,7 +39,9 @@ lintFixtures({
         "const eagerAsync = (async function () { return renderSetup(); })();",
         MESSAGE,
       ],
-      ["function renderForTest() { return renderTimer(schedule); }"],
+      [
+        "function renderForTest() { return renderTimer(schedule); } test('runs the timer', () => renderForTest());",
+      ],
       [
         "describe('timer', () => { beforeEach(() => vi.useFakeTimers()); test('starts', () => renderTimer(schedule)); });",
       ],

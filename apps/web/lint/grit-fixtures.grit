@@ -20,6 +20,7 @@ pattern valueOf($value) {
   or {
     JsStringLiteralExpression() as $value,
     JsTemplateExpression() as $value,
+    JsCallExpression(callee=pathBuilder()) as $value,
     JsIdentifierExpression() as $reference where {
       $reference <: within or {
         JsModule(items=some variable(name=$reference, value=$value)),
@@ -40,9 +41,16 @@ pattern pluginCategory() {
   }
 }
 
+pattern binPath() { r"^['\x22\x60](?:[^'\x22\x60]*/)?[.]bin/?['\x22\x60]$" }
+
 pattern binSegment() {
   valueOf(value=$segment) where {
-    $segment <: r"^['\x22\x60](?:[^'\x22\x60]*/)?[.]bin/?['\x22\x60]$"
+    $segment <: or {
+      binPath(),
+      JsCallExpression(callee=pathBuilder(), arguments=JsCallArguments(args=[
+        ..., binPath()
+      ]))
+    }
   }
 }
 

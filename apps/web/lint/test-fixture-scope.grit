@@ -17,7 +17,7 @@ pattern sharedCallback($callback) {
   }, arguments=JsCallArguments(args=some $callback))
 }
 
-pattern namedSharedCallback($name) {
+pattern declaredFunction($name) {
   or {
     JsFunctionDeclaration(id=$name),
     JsArrowFunctionExpression() as $callback where {
@@ -26,14 +26,14 @@ pattern namedSharedCallback($name) {
     JsFunctionExpression() as $callback where {
       $callback <: within JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$callback))
     }
-  } as $function where {
-    $function <: within JsModule(items=contains sharedCallback(callback=$name))
   }
 }
 
 pattern suiteCallback() {
   or {
-    namedSharedCallback(name=$_),
+    declaredFunction(name=$name) as $function where {
+      $function <: within JsModule(items=contains sharedCallback(callback=$name))
+    },
     or {
       JsArrowFunctionExpression(),
       JsFunctionExpression()
@@ -60,7 +60,7 @@ pattern immediateCallback() {
   }
 }
 
-pattern deferredFunction() {
+pattern functionScope() {
   or {
     JsArrowFunctionExpression(),
     JsFunctionExpression(),
@@ -73,6 +73,26 @@ pattern deferredFunction() {
       immediateCallback()
     }
   }
+}
+
+pattern eagerInvocation($name) {
+  JsCallExpression(callee=$name) as $call where {
+    or {
+      $call <: not within functionScope(),
+      $call <: within suiteCallback() until functionScope()
+    }
+  }
+}
+
+pattern eagerInitializer() {
+  declaredFunction(name=$name) as $function where {
+    $function <: within JsModule(items=contains eagerInvocation(name=$name))
+  }
+}
+
+pattern deferredFunction() {
+  and { functionScope(),
+  not eagerInitializer() }
 }
 
 JsCallExpression(callee=or {
@@ -89,7 +109,10 @@ JsCallExpression(callee=or {
     // An IIFE inherits its caller's scope. A suite callback has shared state
     // even when its registration itself lives inside a function.
     $fixture <: not within deferredFunction(),
-    $fixture <: within suiteCallback() until deferredFunction()
+    $fixture <: within or {
+      suiteCallback(),
+      eagerInitializer()
+    } until deferredFunction()
   },
   register_diagnostic(span=$fixture, message="Create mutable fakes inside a test or its per-test helper, such as renderTimer or renderSetup, so each test starts fresh.")
 }

@@ -30,6 +30,10 @@ lintFixtures({
         `const bin = ".bin"; const tool = "biome"; await subprocesses().run(join(root, bin, tool), ["lint"]);`,
         MESSAGE,
       ],
+      [
+        `const executableDir = join(root, "node_modules", ".bin"); await subprocesses().run(join(executableDir, "biome"), ["lint"]);`,
+        MESSAGE,
+      ],
       ['import { lintFixtures } from "./lint-fixtures.ts";'],
     ],
     "test/component-integration/lint/lint-fixtures.ts": [
