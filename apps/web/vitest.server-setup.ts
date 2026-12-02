@@ -34,36 +34,36 @@ vi.stubEnv("ZOTERO_OAUTH_ORIGIN", zoteroOrigin);
 
 // The factories are hoisted above the imports, so they import the kit
 // themselves.
-vi.mock("next/headers", async (importOriginal) => {
+vi.mock(import("next/headers"), async (importOriginal) => {
   const { sessionCookies } = await import(
     "./test/component-integration/test-database/session-test-kit.ts"
   );
   return {
-    ...(await importOriginal<typeof import("next/headers")>()),
+    ...(await importOriginal()),
     cookies: sessionCookies,
   };
 });
 
 // `connection()` waits for a request, and Next's `after()` needs one, which
 // a server test has none of.
-vi.mock("next/server", async (importOriginal) => {
+vi.mock(import("next/server"), async (importOriginal) => {
   const { after } = await import(
     "./test/component-integration/test-database/after-test-kit.ts"
   );
   return {
-    ...(await importOriginal<typeof import("next/server")>()),
+    ...(await importOriginal()),
     connection: (): Promise<void> => Promise.resolve(),
     after,
   };
 });
 
 // Next's tags and lifetimes need its cache scopes and a request.
-vi.mock("next/cache", async (importOriginal) => {
+vi.mock(import("next/cache"), async (importOriginal) => {
   const { cacheLife, cacheTag, revalidateTag } = await import(
     "./test/component-integration/test-database/read-cache-test-kit.ts"
   );
   return {
-    ...(await importOriginal<typeof import("next/cache")>()),
+    ...(await importOriginal()),
     cacheLife,
     cacheTag,
     revalidateTag,

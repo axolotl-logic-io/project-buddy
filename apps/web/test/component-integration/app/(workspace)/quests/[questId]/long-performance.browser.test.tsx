@@ -46,22 +46,24 @@ import { inWorkspace } from "../../../workspace-test-kit.tsx";
 import { FOX_QUEST } from "../../page-fixtures.ts";
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../../../auth/current-user-test-kit.ts"),
 );
-vi.mock("@/quests/store.ts", () => ({ getQuest: vi.fn() }));
+vi.mock(import("@/quests/store.ts"), () => ({
+  getQuest: vi.fn<typeof import("@/quests/store.ts").getQuest>(),
+}));
 // The header reads the experience total for feedback after saves.
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../../../../experience/experience-store-test-kit.ts"),
 );
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../../components/router-test-kit.ts"),
 );
 // A timer link's trail in the header waits for the request, which a
 // browser test has none of.
-vi.mock("next/server", () => ({
+vi.mock(import("next/server"), () => ({
   connection: (): Promise<void> => Promise.resolve(),
 }));
 

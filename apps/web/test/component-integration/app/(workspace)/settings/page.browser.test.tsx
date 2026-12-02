@@ -21,13 +21,16 @@ import {
 } from "../../../auth/current-user-test-kit.ts";
 
 const actions = vi.hoisted(() => ({
-  setTimeZoneAction: vi.fn(),
-  signOutAction: vi.fn(),
-  signOutEverywhereAction: vi.fn(),
+  setTimeZoneAction: vi.fn<typeof setTimeZoneAction>(),
+  signOutAction: vi.fn<typeof signOutAction>(),
+  signOutEverywhereAction: vi.fn<typeof signOutEverywhereAction>(),
 }));
-vi.mock("@/app/(stream)/(site)/(workspace)/settings/actions.ts", () => actions);
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/app/(stream)/(site)/(workspace)/settings/actions.ts"),
+  () => actions,
+);
+vi.mock(
+  import("@/auth/current-user.ts"),
   () => import("../../../auth/current-user-test-kit.ts"),
 );
 

@@ -13,13 +13,13 @@ import {
 import { parseUserId } from "@/ids.ts";
 
 const stores = vi.hoisted(() => ({
-  getQuest: vi.fn(),
-  readRite: vi.fn(),
+  getQuest: vi.fn<typeof import("@/quests/store.ts").getQuest>(),
+  readRite: vi.fn<typeof import("@/rites/rite-store.ts").readRite>(),
 }));
-vi.mock("@/quests/store.ts", () => ({ getQuest: stores.getQuest }));
-vi.mock("@/rites/rite-store.ts", () => ({ readRite: stores.readRite }));
+vi.mock(import("@/quests/store.ts"), () => ({ getQuest: stores.getQuest }));
+vi.mock(import("@/rites/rite-store.ts"), () => ({ readRite: stores.readRite }));
 // A timer link's trail waits for the request, which a unit test has none of.
-vi.mock("next/server", () => ({
+vi.mock(import("next/server"), () => ({
   connection: (): Promise<void> => Promise.resolve(),
 }));
 

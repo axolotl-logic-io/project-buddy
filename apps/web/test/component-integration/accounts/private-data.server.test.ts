@@ -97,10 +97,10 @@ import { twoUsers } from "../test-database/two-users-test-kit.ts";
 
 // Quests' finder searches through the router, which a page rendered to
 // HTML here has none of.
-vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: (): { readonly replace: () => void } => ({ replace: vi.fn() }),
-}));
+vi.mock(import("next/navigation"), async (importOriginal) => {
+  const { useRouter } = await import("../components/router-test-kit.ts");
+  return { ...(await importOriginal()), useRouter };
+});
 
 // What a page component is called with: its route's params, and no search
 // parameters.

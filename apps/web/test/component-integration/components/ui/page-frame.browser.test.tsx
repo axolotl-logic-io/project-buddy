@@ -148,7 +148,7 @@ describe.each(["light", "dark"])("page frames in %s", (mode) => {
           <EditorFrame>
             <PageError
               error={new Error("Private server detail")}
-              retry={vi.fn()}
+              retry={vi.fn<() => void>()}
             />
           </EditorFrame>,
         ),

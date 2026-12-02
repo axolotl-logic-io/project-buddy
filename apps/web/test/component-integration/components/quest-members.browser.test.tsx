@@ -35,7 +35,7 @@ import {
   smallTargets,
 } from "../touch-targets-test-kit.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const MEMBERS_PANEL_LABELS = {
   label: "Members panel",
@@ -124,12 +124,14 @@ function hitAtMiddle(element: Element): Element | null {
   );
 }
 
+type AnswerInvitation = (request: {
+  questId: string;
+  accept: boolean;
+}) => Promise<MembershipResult>;
+
 function invitations(
   quests: readonly PendingQuest[],
-  answer: (request: {
-    questId: string;
-    accept: boolean;
-  }) => Promise<MembershipResult> = vi.fn(),
+  answer: AnswerInvitation = vi.fn<AnswerInvitation>(),
 ): JSX.Element {
   return <PendingQuests answer={answer} quests={quests} />;
 }
@@ -521,7 +523,7 @@ describe("invitations on Quests", () => {
   test("accepting one invitation with the keyboard says where the quest is now and leaves the other pending", {
     tags: ["keyboard-focus"],
   }, async () => {
-    const answer = vi.fn(
+    const answer = vi.fn<AnswerInvitation>(
       async (): Promise<MembershipResult> => ({ kind: "done" }),
     );
     await render(invitations([QUEST_A, QUEST_B], answer));
@@ -575,7 +577,7 @@ describe("invitations on Quests", () => {
   test("an invitation already answered elsewhere says so, and leaves the list at once", {
     tags: ["feedback-recovery"],
   }, async () => {
-    const answer = vi.fn(
+    const answer = vi.fn<AnswerInvitation>(
       async (): Promise<MembershipResult> => ({ kind: "failed" }),
     );
     await render(invitations([QUEST_A, QUEST_B], answer));
