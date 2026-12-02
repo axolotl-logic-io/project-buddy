@@ -1,7 +1,7 @@
 # Runs on each PR and on each push to integration.
 #
 # - lint: `mise run lint`, including workflow and shell checks, schema
-#   drift, Biome and type checks. On PRs, npm audits runtime dependencies
+#   drift, Biome, ESLint and type checks. On PRs, npm audits runtime dependencies
 #   for high and critical advisories, and GitHub reviews dependency changes.
 # - test: requires the fast checks, server tests, Vitest browser tests
 #   and built-site Playwright tests to pass on their own runners. It also

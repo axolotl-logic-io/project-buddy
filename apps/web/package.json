@@ -22,7 +22,6 @@
     "@playwright/test": "^1.64.0",
     "@tailwindcss/turbopack": "^4",
     "@tailwindcss/vite": "4.3.3",
-    "@testing-library/jest-dom": "^7.0.1",
     "@types/culori": "^4.0.1",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",

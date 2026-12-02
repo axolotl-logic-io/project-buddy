@@ -1,0 +1,384 @@
+import react from "@eslint-react/eslint-plugin";
+import next from "@next/eslint-plugin-next";
+import vitest from "@vitest/eslint-plugin";
+import { defineConfig, globalIgnores } from "eslint/config";
+import jestDom from "eslint-plugin-jest-dom";
+import node from "eslint-plugin-n";
+import playwright from "eslint-plugin-playwright";
+import reactHooks from "eslint-plugin-react-hooks";
+import testingLibrary from "eslint-plugin-testing-library";
+import tseslint from "typescript-eslint";
+
+// Playwright ships a recommended preset. Include every current rule.
+const playwrightRules = Object.fromEntries(
+  Object.entries(playwright.rules)
+    .filter(([, rule]) => !rule.meta.deprecated)
+    .map(([name]) => [`playwright/${name}`, "error"]),
+);
+
+function asErrors(rules) {
+  return Object.fromEntries(
+    Object.entries(rules).map(([name, rule]) => {
+      const [severity, ...options] = [rule].flat();
+      if (severity === "warn" || severity === 1) {
+        return [name, ["error", ...options]];
+      }
+      return [name, rule];
+    }),
+  );
+}
+
+export default defineConfig(
+  globalIgnores([
+    "**/.next/",
+    "**/.vercel/",
+    "**/.test-scratch/",
+    "**/.vitest/",
+    "**/coverage/",
+    "**/next-env.d.ts",
+    "**/out/",
+    "**/playwright-report/",
+    "**/playwright-runs/",
+    "**/test-results/",
+    "apps/web/build/",
+  ]),
+  {
+    linterOptions: {
+      noInlineConfig: true,
+      reportUnusedDisableDirectives: "error",
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    extends: [
+      tseslint.configs.strictTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
+    files: ["apps/web/src/**/*.{ts,tsx}"],
+    extends: [next.configs["core-web-vitals"]],
+    settings: { next: { rootDir: "apps/web/" } },
+    rules: asErrors(next.configs["core-web-vitals"].rules),
+  },
+  {
+    files: ["apps/web/**/*.{ts,tsx,mts}"],
+    extends: [reactHooks.configs.flat["recommended-latest"]],
+    rules: asErrors(reactHooks.configs.flat["recommended-latest"].rules),
+  },
+  {
+    files: ["apps/web/**/*.{ts,tsx,mts}"],
+    extends: [react.configs["all-type-checked"]],
+    rules: asErrors(react.configs["all-type-checked"].rules),
+  },
+  {
+    files: [
+      "apps/web/test/{acceptance,audit,system}/**/*.spec.ts",
+      "apps/web/test/component-integration/stable/*.spec.ts",
+      "apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
+      "apps/web/test/**/playwright.{ts,tsx,mts}",
+    ],
+    plugins: playwright.configs["flat/recommended"].plugins,
+    rules: playwrightRules,
+  },
+  {
+    files: [
+      "apps/**/*.{test,bench}.{ts,tsx,mts}",
+      "apps/web/test/component-integration/scripts/db/migration-upgrade.spec.ts",
+      "apps/web/vitest.*setup.{ts,mts}",
+    ],
+    extends: [vitest.configs.all],
+    settings: { vitest: { typecheck: true } },
+    rules: {
+      ...asErrors(vitest.configs.all.rules),
+      // Vitest accepts an optional diagnostic message as its second argument.
+      "vitest/valid-expect": ["error", { maxArgs: 2 }],
+    },
+  },
+  {
+    files: ["apps/web/test/**/*.{ts,tsx,mts}"],
+    extends: [testingLibrary.configs["flat/react"]],
+    settings: {
+      // Vitest Browser and Playwright have their own locator and render APIs.
+      // Recognize Testing Library through its imports and built-in API names.
+      "testing-library/utils-module": "off",
+      "testing-library/custom-renders": "off",
+      "testing-library/custom-queries": "off",
+    },
+    rules: asErrors(testingLibrary.configs["flat/react"].rules),
+  },
+  {
+    // Vitest Browser uses Vitest's retryable fork of the jest-dom matchers.
+    files: [
+      "apps/web/**/*.browser.test.{ts,tsx}",
+      "apps/web/test/**/browser.{ts,tsx}",
+      "apps/web/test/support/{browser,timer}/**/*.{ts,tsx}",
+      "apps/web/test/support/*-test-kit.{ts,tsx}",
+    ],
+    extends: [jestDom.configs["flat/all"]],
+    rules: asErrors(jestDom.configs["flat/all"].rules),
+  },
+  {
+    files: [
+      "eslint.config.mjs",
+      "scripts/**/*.{ts,mts}",
+      "apps/instruction-counter/**/*.{ts,mts}",
+      "apps/web/scripts/**/*.{ts,mts}",
+      "apps/web/*.config.{ts,mts}",
+    ],
+    extends: [node.configs["flat/all"]],
+    settings: { node: { version: "^24.10.0" } },
+    rules: {
+      // The scripts use Node 24 APIs such as import.meta.main and node:sqlite.
+      "n/no-unsupported-features/node-builtins": [
+        "error",
+        { allowExperimental: true },
+      ],
+    },
+  },
+  {
+    // Biome 2.5.15 owns these checks. Keep separate implementations where
+    // coverage differs, including the typed promise checks from #1407.
+    rules: {
+      "@eslint-react/dom-no-dangerously-set-innerhtml": "off", // noDangerouslySetInnerHtml
+      "@eslint-react/dom-no-dangerously-set-innerhtml-with-children": "off", // noDangerouslySetInnerHtmlWithChildren
+      "@eslint-react/dom-no-missing-button-type": "off", // useButtonType
+      "@eslint-react/dom-no-missing-iframe-sandbox": "off", // useIframeSandbox
+      "@eslint-react/dom-no-render-return-value": "off", // noRenderReturnValue
+      "@eslint-react/dom-no-script-url": "off", // noScriptUrl
+      "@eslint-react/dom-no-unknown-property": "off", // noUnknownAttribute
+      "@eslint-react/dom-no-unsafe-iframe-sandbox": "off", // noUnsafeIframeSandbox
+      "@eslint-react/dom-no-void-elements-with-children": "off", // noVoidElementsWithChildren
+      "@eslint-react/error-boundaries": "off", // useReactCompiler
+      "@eslint-react/exhaustive-deps": "off", // useExhaustiveDependencies
+      "@eslint-react/globals": "off", // useReactCompiler
+      "@eslint-react/immutability": "off", // useReactCompiler
+      "@eslint-react/jsx-no-children-prop": "off", // noChildrenProp
+      "@eslint-react/jsx-no-comment-textnodes": "off", // noCommentText
+      "@eslint-react/jsx-no-leaked-dollar": "off", // noJsxLeakedDollar
+      "@eslint-react/jsx-no-namespace": "off", // noJsxNamespace
+      "@eslint-react/jsx-no-useless-fragment": "off", // noUselessFragments
+      "@eslint-react/naming-convention-context-name": "off", // useReactNamingConvention
+      "@eslint-react/naming-convention-id-name": "off", // useReactNamingConvention
+      "@eslint-react/naming-convention-ref-name": "off", // useReactNamingConvention
+      "@eslint-react/no-array-index-key": "off", // noArrayIndexKey
+      "@eslint-react/no-forward-ref": "off", // noReactForwardRef
+      "@eslint-react/no-missing-key": "off", // useJsxKeyInIterable
+      "@eslint-react/no-nested-component-definitions": "off", // noNestedComponentDefinitions
+      "@eslint-react/purity": "off", // useReactCompiler
+      "@eslint-react/refs": "off", // useReactCompiler
+      "@eslint-react/rsc-function-definition": "off", // useReactAsyncServerFunction
+      "@eslint-react/rules-of-hooks": "off", // useHookAtTopLevel
+      "@eslint-react/set-state-in-effect": "off", // useReactCompiler
+      "@eslint-react/set-state-in-render": "off", // useReactCompiler
+      "@eslint-react/static-components": "off", // useReactCompiler
+      "@eslint-react/use-memo": "off", // useReactCompiler
+      "@next/next/google-font-display": "off", // useGoogleFontDisplay
+      "@next/next/google-font-preconnect": "off", // useGoogleFontPreconnect
+      "@next/next/inline-script-id": "off", // useInlineScriptId
+      "@next/next/no-async-client-component": "off", // noNextAsyncClientComponent
+      "@next/next/no-before-interactive-script-outside-document": "off", // noBeforeInteractiveScriptOutsideDocument
+      "@next/next/no-document-import-in-page": "off", // noDocumentImportInPage
+      "@next/next/no-head-element": "off", // noHeadElement
+      "@next/next/no-head-import-in-document": "off", // noHeadImportInDocument
+      "@next/next/no-img-element": "off", // noImgElement
+      "@next/next/no-sync-scripts": "off", // noSyncScripts
+      "@next/next/no-unwanted-polyfillio": "off", // noUnwantedPolyfillio
+      "@typescript-eslint/adjacent-overload-signatures": "off", // useAdjacentOverloadSignatures
+      "@typescript-eslint/array-type": "off", // useConsistentArrayType
+      "@typescript-eslint/consistent-type-definitions": "off", // useConsistentTypeDefinitions
+      "@typescript-eslint/dot-notation": "off", // useLiteralKeys
+      "@typescript-eslint/no-array-constructor": "off", // useArrayLiterals
+      "@typescript-eslint/no-array-delete": "off", // noDelete
+      "@typescript-eslint/no-base-to-string": "off", // noBaseToString
+      "@typescript-eslint/no-duplicate-enum-values": "off", // noDuplicateEnumValues
+      "@typescript-eslint/no-empty-function": "off", // noEmptyBlockStatements
+      "@typescript-eslint/no-explicit-any": "off", // noExplicitAny
+      "@typescript-eslint/no-extra-non-null-assertion": "off", // noExtraNonNullAssertion
+      "@typescript-eslint/no-extraneous-class": "off", // noStaticOnlyClass
+      "@typescript-eslint/no-implied-eval": "off", // noImpliedEval
+      "@typescript-eslint/no-inferrable-types": "off", // noInferrableTypes
+      "@typescript-eslint/no-invalid-void-type": "off", // noConfusingVoidType
+      "@typescript-eslint/no-meaningless-void-operator": "off", // noMeaninglessVoidOperator
+      "@typescript-eslint/no-misused-new": "off", // noMisleadingInstantiator
+      "@typescript-eslint/no-mixed-enums": "off", // useConsistentEnumValueType
+      "@typescript-eslint/no-namespace": "off", // noNamespace
+      "@typescript-eslint/no-non-null-asserted-nullish-coalescing": "off", // noNonNullAssertion
+      "@typescript-eslint/no-non-null-asserted-optional-chain": "off", // noNonNullAssertedOptionalChain
+      "@typescript-eslint/no-non-null-assertion": "off", // noNonNullAssertion
+      "@typescript-eslint/no-require-imports": "off", // noCommonJs
+      "@typescript-eslint/no-unnecessary-type-constraint": "off", // noUselessTypeConstraint
+      "@typescript-eslint/no-unnecessary-type-conversion": "off", // noUselessTypeConversion
+      "@typescript-eslint/no-unsafe-declaration-merging": "off", // noUnsafeDeclarationMerging
+      "@typescript-eslint/no-unsafe-function-type": "off", // noBannedTypes
+      "@typescript-eslint/no-unused-vars": "off", // noUnusedVariables
+      "@typescript-eslint/no-useless-constructor": "off", // noUselessConstructor
+      "@typescript-eslint/no-wrapper-object-types": "off", // noBannedTypes
+      "@typescript-eslint/prefer-as-const": "off", // useAsConstAssertion
+      "@typescript-eslint/prefer-find": "off", // useArrayFind
+      "@typescript-eslint/prefer-for-of": "off", // useForOf
+      "@typescript-eslint/prefer-function-type": "off", // useShorthandFunctionType
+      "@typescript-eslint/prefer-literal-enum-member": "off", // useLiteralEnumMembers
+      "@typescript-eslint/prefer-namespace-keyword": "off", // useNamespaceKeyword
+      "@typescript-eslint/prefer-optional-chain": "off", // useOptionalChain
+      "@typescript-eslint/prefer-regexp-exec": "off", // useRegexpExec
+      "@typescript-eslint/require-await": "off", // useAwait
+      "@typescript-eslint/restrict-plus-operands": "off", // noUnsafePlusOperands
+      "@typescript-eslint/unified-signatures": "off", // useUnifiedTypeSignatures
+      "n/prefer-node-protocol": "off", // useNodejsImportProtocol
+      "playwright/expect-expect": "off", // useExpect
+      "playwright/missing-playwright-await": "off", // noPlaywrightMissingAwait
+      "playwright/no-conditional-expect": "off", // noConditionalExpect
+      "playwright/no-conditional-in-test": "off", // lint/no-conditional-in-test.grit
+      "playwright/no-duplicate-hooks": "off", // noDuplicateTestHooks
+      "playwright/no-element-handle": "off", // noPlaywrightElementHandle
+      "playwright/no-eval": "off", // noPlaywrightEval
+      "playwright/no-export": "off", // noExportsInTest
+      "playwright/no-focused-test": "off", // noFocusedTests
+      "playwright/no-force-option": "off", // noPlaywrightForceOption
+      "playwright/no-identical-title": "off", // noIdenticalTestTitle
+      "playwright/no-networkidle": "off", // noPlaywrightNetworkidle
+      "playwright/no-page-pause": "off", // noPlaywrightPagePause
+      "playwright/no-skipped-test": "off", // noSkippedTests
+      "playwright/no-useless-await": "off", // noPlaywrightUselessAwait
+      "playwright/no-wait-for-navigation": "off", // noPlaywrightWaitForNavigation
+      "playwright/no-wait-for-selector": "off", // noPlaywrightWaitForSelector
+      "playwright/no-wait-for-timeout": "off", // noPlaywrightWaitForTimeout
+      "playwright/prefer-hooks-in-order": "off", // useTestHooksInOrder
+      "playwright/prefer-hooks-on-top": "off", // useTestHooksOnTop
+      "playwright/valid-describe-callback": "off", // usePlaywrightValidDescribeCallback
+      "playwright/valid-title": "off", // useValidTestTitle
+      "react-hooks/error-boundaries": "off", // useReactCompiler
+      "react-hooks/exhaustive-deps": "off", // useExhaustiveDependencies
+      "react-hooks/globals": "off", // useReactCompiler
+      "react-hooks/immutability": "off", // useReactCompiler
+      "react-hooks/incompatible-library": "off", // useReactCompiler
+      "react-hooks/preserve-manual-memoization": "off", // useReactCompiler
+      "react-hooks/purity": "off", // useReactCompiler
+      "react-hooks/refs": "off", // useReactCompiler
+      "react-hooks/rules-of-hooks": "off", // useHookAtTopLevel
+      "react-hooks/set-state-in-effect": "off", // useReactCompiler
+      "react-hooks/set-state-in-render": "off", // useReactCompiler
+      "react-hooks/static-components": "off", // useReactCompiler
+      "react-hooks/use-memo": "off", // useReactCompiler
+      "react-hooks/void-use-memo": "off", // useReactCompiler
+      "vitest/consistent-test-it": "off", // useConsistentTestIt
+      "vitest/expect-expect": "off", // useExpect
+      "vitest/max-nested-describe": "off", // noExcessiveNestedTestSuites
+      "vitest/no-conditional-expect": "off", // noConditionalExpect
+      "vitest/no-disabled-tests": "off", // noSkippedTests
+      "vitest/no-duplicate-hooks": "off", // noDuplicateTestHooks
+      "vitest/no-focused-tests": "off", // noFocusedTests
+      "vitest/no-identical-title": "off", // noIdenticalTestTitle
+      "vitest/no-standalone-expect": "off", // noMisplacedAssertion
+      "vitest/prefer-hooks-in-order": "off", // useTestHooksInOrder
+      "vitest/prefer-hooks-on-top": "off", // useTestHooksOnTop
+      "vitest/valid-title": "off", // useValidTestTitle
+    },
+  },
+  {
+    files: ["apps/web/**/*.{test,bench}.{ts,tsx,mts}"],
+    rules: {
+      // apps/web/lint/no-conditional-in-test.grit checks test bodies.
+      "vitest/no-conditional-in-test": "off",
+    },
+  },
+  {
+    files: ["apps/web/test/{acceptance,system,support}/**/*.{ts,tsx,mts}"],
+    rules: {
+      // Covered in these test lanes by the site Grit rules.
+      "playwright/no-unsafe-references": "off", // playwright-browser-references.grit
+      "playwright/prefer-web-first-assertions": "off", // playwright-web-first.grit
+    },
+  },
+  {
+    name: "project-buddy/pending-plugin-fixes",
+    // Enable each rule when its plugin follow-up clears the measured baseline.
+    rules: {
+      "@eslint-react/no-context-provider": "off",
+      "@eslint-react/no-missing-context-display-name": "off",
+      "@eslint-react/no-unnecessary-use-prefix": "off",
+      "@eslint-react/no-use-context": "off",
+      "@eslint-react/use-state": "off",
+
+      "@typescript-eslint/await-thenable": "off",
+      "@typescript-eslint/consistent-generic-constructors": "off",
+      "@typescript-eslint/no-confusing-void-expression": "off",
+      "@typescript-eslint/no-deprecated": "off",
+      "@typescript-eslint/no-misused-spread": "off",
+      "@typescript-eslint/no-redundant-type-constituents": "off",
+      "@typescript-eslint/no-unnecessary-boolean-literal-compare": "off",
+      "@typescript-eslint/no-unnecessary-condition": "off",
+      "@typescript-eslint/no-unnecessary-type-arguments": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+      "@typescript-eslint/prefer-includes": "off",
+      "@typescript-eslint/prefer-nullish-coalescing": "off",
+      "@typescript-eslint/prefer-string-starts-ends-with": "off",
+      "@typescript-eslint/restrict-template-expressions": "off",
+      "@typescript-eslint/unbound-method": "off",
+
+      "jest-dom/prefer-focus": "off",
+      "jest-dom/prefer-to-have-attribute": "off",
+      "jest-dom/prefer-to-have-text-content": "off",
+
+      "n/hashbang": "off",
+      "n/no-extraneous-import": "off",
+      "n/no-process-env": "off",
+      "n/no-process-exit": "off",
+      "n/no-sync": "off",
+      "n/no-top-level-await": "off",
+      "n/prefer-global/process": "off",
+      "n/prefer-global/timers": "off",
+      "n/require-child-process-timeout": "off",
+      "n/shebang": "off",
+
+      "playwright/consistent-spacing-between-blocks": "off",
+      "playwright/max-expects": "off",
+      "playwright/no-hooks": "off",
+      "playwright/no-raw-locators": "off",
+      "playwright/no-template-literal-title": "off",
+      "playwright/prefer-ending-with-an-expect": "off",
+      "playwright/prefer-lowercase-title": "off",
+      "playwright/prefer-strict-equal": "off",
+      "playwright/require-hook": "off",
+      "playwright/require-soft-assertions": "off",
+      "playwright/require-tags": "off",
+      "playwright/require-top-level-describe": "off",
+
+      "vitest/consistent-test-filename": "off",
+      "vitest/max-expects": "off",
+      "vitest/no-hooks": "off",
+      "vitest/padding-around-all": "off",
+      "vitest/padding-around-before-all-blocks": "off",
+      "vitest/padding-around-before-each-blocks": "off",
+      "vitest/padding-around-expect-groups": "off",
+      "vitest/padding-around-test-blocks": "off",
+      "vitest/prefer-called-times": "off",
+      "vitest/prefer-called-with": "off",
+      "vitest/prefer-describe-function-title": "off",
+      "vitest/prefer-each": "off",
+      "vitest/prefer-expect-assertions": "off",
+      "vitest/prefer-expect-resolves": "off",
+      "vitest/prefer-import-in-mock": "off",
+      "vitest/prefer-importing-vitest-globals": "off",
+      "vitest/prefer-lowercase-title": "off",
+      "vitest/prefer-strict-equal": "off",
+      "vitest/require-awaited-expect-poll": "off",
+      "vitest/require-hook": "off",
+      "vitest/require-mock-type-parameters": "off",
+      "vitest/require-to-throw-message": "off",
+      "vitest/require-top-level-describe": "off",
+      "vitest/unbound-method": "off",
+    },
+  },
+);
