@@ -9,6 +9,7 @@ import {
   resetDatabase,
 } from "../../../../scripts/db/local-databases.ts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
+import { requireTestCondition } from "../../../support/test-condition.ts";
 
 const DATABASE_SUFFIX_BYTES = 6;
 
@@ -17,9 +18,10 @@ test("Release upgrades existing accounts, quests and tasks", async ({
   signal,
 }) => {
   const { MIGRATION_BASE_FOLDER } = process.env;
-  if (!MIGRATION_BASE_FOLDER) {
-    throw new Error("Run the migration upgrade task with MIGRATION_BASE set.");
-  }
+  requireTestCondition(
+    MIGRATION_BASE_FOLDER !== undefined && MIGRATION_BASE_FOLDER !== "",
+    "Run the migration upgrade task with MIGRATION_BASE set.",
+  );
   const suffix = randomBytes(DATABASE_SUFFIX_BYTES).toString("hex");
   const database = scratchDatabase(`upg_${suffix}`);
   const pool = openPool(database.url);

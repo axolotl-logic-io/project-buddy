@@ -17,6 +17,7 @@ import { logIn } from "../support/playwright/log-in.ts";
 // browser and the pages it lands on.
 import { named } from "../support/stable/named.ts";
 import { check, click, fill, open } from "../support/stable/playwright.ts";
+import { requireTestCondition } from "../support/test-condition.ts";
 import { ZOTERO_CONSENT } from "../support/zotero/fake-zotero.ts";
 import {
   addZoteroCollection,
@@ -47,9 +48,10 @@ test.describe("use_case_create_zotero_collection_list", () => {
   }, async ({ account, page, testData }) => {
     const origin = readZoteroOrigins().api;
     // Seeding goes to the fake alone, never to zotero.org.
-    if (!origin.startsWith(FAKE_ZOTERO_HOST)) {
-      throw new Error(`The fake Zotero didn't start; Zotero is at ${origin}`);
-    }
+    requireTestCondition(
+      origin.startsWith(FAKE_ZOTERO_HOST),
+      `The fake Zotero didn't start; Zotero is at ${origin}`,
+    );
     const username = `reader-${crypto.randomUUID()}`;
     const zoteroUserId = await addZoteroUser(origin, username);
     const reading = await addZoteroCollection(origin, zoteroUserId, "Reading");

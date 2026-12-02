@@ -47,6 +47,7 @@ import {
   waitForCondition,
 } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import {
   ALL_FONTS_LOADED,
   fontsLoaded,
@@ -416,9 +417,10 @@ describe("use_case_choose_theme", () => {
         .element(page.getByRole(...named("tooltip", THEME_COPY.modes[mode])))
         .toBeVisible();
       const [covered] = await commands.materialPixels([selector]);
-      if (uncovered === undefined || covered === undefined) {
-        throw new Error("The swatch disappeared while showing its tooltip");
-      }
+      requireTestCondition(
+        uncovered !== undefined && covered !== undefined,
+        "The swatch disappeared while showing its tooltip",
+      );
       const change = materialChange(uncovered, covered);
       expect(
         change.largest,
@@ -429,18 +431,20 @@ describe("use_case_choose_theme", () => {
 
   test.each(
     THEME_MODES.flatMap((mode) => [
-      { mode, settings: true },
-      { mode, settings: false },
+      {
+        mode,
+        surface: "Settings",
+        show: async (): Promise<void> => {
+          await render(<AppearanceChoices settings={true} />);
+        },
+      },
+      { mode, surface: "site panel", show: openPanel },
     ]),
   )(
-    "$mode keeps every material unchanged when settings=$settings",
+    "$mode keeps every material unchanged in $surface",
     { tags: ["visual-pointer"] },
-    async ({ mode, settings }) => {
-      if (settings) {
-        await render(<AppearanceChoices settings={true} />);
-      } else {
-        await openPanel();
-      }
+    async ({ mode, show }) => {
+      await show();
       const materials = THEME_MODES.map((swatchMode) =>
         material(THEME_COPY.modes[swatchMode]),
       );
@@ -460,9 +464,10 @@ describe("use_case_choose_theme", () => {
       for (const [index, swatchMode] of THEME_MODES.entries()) {
         const previous = before[index];
         const next = after[index];
-        if (previous === undefined || next === undefined) {
-          throw new Error("A swatch disappeared after changing appearance");
-        }
+        requireTestCondition(
+          previous !== undefined && next !== undefined,
+          "A swatch disappeared after changing appearance",
+        );
         const change = materialChange(previous, next);
         expect(
           change.largest,
@@ -517,9 +522,10 @@ describe("use_case_choose_theme", () => {
       THEME_COPY.modeLabel,
       THEME_COPY.modes.light,
     ).element();
-    if (!(first instanceof HTMLInputElement)) {
-      throw new Error("The swatch has no native radio");
-    }
+    requireTestCondition(
+      first instanceof HTMLInputElement,
+      "The swatch has no native radio",
+    );
     await userEvent.keyboard("{Shift}");
     first.focus();
     await userEvent.keyboard("{ArrowRight}");

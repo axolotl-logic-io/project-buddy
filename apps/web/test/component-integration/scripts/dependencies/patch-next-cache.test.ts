@@ -13,6 +13,7 @@ import {
   scratchDirectory,
 } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
+import { requireTestCondition } from "../../../support/test-condition.ts";
 
 const EXPECTED_SOURCE_READS = 2;
 const NEXT_ADDRESS = /http:\/\/127\.0\.0\.1:(?<port>\d+)/u;
@@ -102,9 +103,10 @@ test("an HTTP request after expiry sees the new value during an older cache fill
     source.listen(0, "127.0.0.1");
     await once(source, "listening", { signal });
     const address = source.address();
-    if (address === null || typeof address === "string") {
-      throw new Error("The test value server has no port");
-    }
+    requireTestCondition(
+      address !== null && typeof address !== "string",
+      "The test value server has no port",
+    );
     const sourceOrigin = `http://127.0.0.1:${address.port}`;
     // A request from outside the site, sent first as a port probe would be,
     // must not be taken for the site's fill.

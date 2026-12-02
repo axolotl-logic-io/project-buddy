@@ -28,6 +28,7 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
 import { click, fill, open as openPage } from "../support/stable/playwright.ts";
+import { requireTestCondition } from "../support/test-condition.ts";
 import { newSignInLink, signInByLink } from "../system/sign-in-pages.ts";
 
 // How many days from the quest's today Mom's birthday is.
@@ -66,9 +67,7 @@ test.describe("use_case_life", () => {
     await click(page.getByRole(...named("button", LINK_PAGE_COPY.continue)));
     await expect(page).toHaveURL(HOME_PATH);
     const user = await findUserByEmail(newAddress);
-    if (user === undefined) {
-      throw new Error("No account was made");
-    }
+    requireTestCondition(user !== undefined, "No account was made");
     const life = await lifeOf(user.id);
 
     await openPage(page, `/quests/${life}`);
@@ -120,9 +119,10 @@ test.describe("use_case_home_dates", () => {
       ({ name }) => name === "Dates",
     );
     const today = await readQuestToday(account.id, life);
-    if (dates === undefined || today === undefined) {
-      throw new Error("Life has no Dates list");
-    }
+    requireTestCondition(
+      dates !== undefined && today !== undefined,
+      "Life has no Dates list",
+    );
     await writeListContents(account.id, life, dates.id, {
       kind: "add",
       text: "Mom's birthday",

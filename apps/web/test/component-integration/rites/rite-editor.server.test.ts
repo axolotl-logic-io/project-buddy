@@ -16,6 +16,7 @@ import {
   readRite,
   saveRite,
 } from "@/rites/rite-store.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { expectRedirect } from "../test-database/navigation-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
@@ -29,9 +30,7 @@ test("use_case_customize_rite", async () => {
     QUEST_NAME.parse("Workshop"),
   );
   const [list] = await readLists(author.id, questId);
-  if (list === undefined) {
-    throw new Error("The quest has no starting list");
-  }
+  requireTestCondition(list !== undefined, "The quest has no starting list");
 
   await signIn(author);
   const original: RiteDefinition = {
@@ -44,9 +43,7 @@ test("use_case_customize_rite", async () => {
   };
   const created = await saveRiteAction(original);
   expect(created.kind).toBe("saved");
-  if (created.kind !== "saved") {
-    throw new Error("The rite was not saved");
-  }
+  requireTestCondition(created.kind === "saved", "The rite was not saved");
   const id = OWN_RITE_ID.parse(created.id);
   const performance = await startPerformance(author.id, questId, {
     id: newPerformanceId(),
@@ -207,9 +204,7 @@ describe("use_case_delete_retired_definition", () => {
       QUEST_NAME.parse("Workshop"),
     );
     const [list] = await readLists(owner.id, questId);
-    if (list === undefined) {
-      throw new Error("The quest has no starting list");
-    }
+    requireTestCondition(list !== undefined, "The quest has no starting list");
     await signIn(owner);
     const id = await ownRite(owner, "Plan");
     await startPerformance(owner.id, questId, {

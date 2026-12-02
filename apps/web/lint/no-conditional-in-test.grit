@@ -1,0 +1,79 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern testCallee() {
+  or {
+    r"^(?:test|it)(?:[.](?:only|skip|fixme|fail|fails|concurrent|sequential|skipIf|runIf|step|each|for))*$",
+    JsCallExpression(callee=testCallee()),
+    JsTemplateExpression(tag=testCallee())
+  }
+}
+
+pattern testCallback() {
+  or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression()
+  } as $callback where {
+    $callback <: within JsCallExpression(callee=testCallee(), arguments=JsCallArguments(args=some $callback))
+  }
+}
+
+pattern functionBoundary() {
+  or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression(),
+    JsFunctionBody()
+  }
+}
+
+// Short-circuit statements and conditional effects are branching. Logical
+// expressions that only compute values, such as a fallback label, are useful.
+pattern shortCircuit() {
+  JsLogicalExpression() as $expression where {
+    or {
+      $expression <: within JsExpressionStatement() until not or {
+        JsParenthesizedExpression(),
+        JsLogicalExpression(),
+        JsAwaitExpression(),
+        JsUnaryExpression()
+      },
+      $expression <: within testCallback() until not or {
+        JsParenthesizedExpression(),
+        JsLogicalExpression(),
+        JsAwaitExpression()
+      },
+      $expression <: JsLogicalExpression(right=effect())
+    }
+  }
+}
+
+pattern effect() {
+  or {
+    JsAwaitExpression(),
+    JsAssignmentExpression(),
+    JsPreUpdateExpression(),
+    JsPostUpdateExpression(),
+    JsParenthesizedExpression(expression=effect())
+  }
+}
+
+// An inner function has its own control flow unless it is itself a test step.
+pattern helperBoundary() {
+  and { functionBoundary(),
+  not or {
+    JsFunctionBody() as $body where {
+      $body <: within testCallback() until functionBoundary()
+    },
+    testCallback()
+  } }
+}
+
+or {
+  JsIfStatement(),
+  JsSwitchStatement(),
+  JsConditionalExpression(),
+  shortCircuit()
+} as $branch where {
+  $branch <: within testCallback() until helperBoundary(),
+  register_diagnostic(span=$branch, message="Split this into separate tests, pass cases as test data, or use a named and tested helper.")
+}

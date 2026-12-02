@@ -7,6 +7,7 @@ import { GET as list } from "@/app/api/v1/quests/[questId]/lists/route.ts";
 import { GET as listRites } from "@/app/api/v1/rites/route.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { readLists } from "@/lists/list-store.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
@@ -16,9 +17,10 @@ test("use_case_api_quest_records", async () => {
   const [owner, other] = await Promise.all([testUser(), testUser()]);
   const quest = await testData(owner).quest();
   const [source, destination] = await readLists(owner.id, quest.id);
-  if (source === undefined || destination === undefined) {
-    throw new Error("Missing starting lists");
-  }
+  requireTestCondition(
+    source !== undefined && destination !== undefined,
+    "Missing starting lists",
+  );
   const questId = quest.id;
   const params = { questId, listId: source.id };
   const receiving = { questId, listId: destination.id };
@@ -34,9 +36,7 @@ test("use_case_api_quest_records", async () => {
     body: { kind: "add", text: "Mix clay" },
   });
   const { listItems } = dataOf(added);
-  if (!Array.isArray(listItems)) {
-    throw new Error("Missing added list item");
-  }
+  requireTestCondition(Array.isArray(listItems), "Missing added list item");
   const [item] = listItems;
   const { id } = item;
   expect(added.body).toMatchObject({

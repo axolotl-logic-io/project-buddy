@@ -196,14 +196,14 @@ vi.mock(
   () => import("../../../visits/signed-in-days-store-test-kit.ts"),
 );
 
-test.each([0, 1, 24])(
-  "Profile shows %i days in its own card with the honest tracking start",
+test.each([
+  { total: 0, trackedSince: null },
+  { total: 1, trackedSince: "2026-10-20" },
+  { total: 24, trackedSince: "2026-10-20" },
+])(
+  "Profile shows $total days in its own card with the honest tracking start",
   { tags: ["product-outcome"] },
-  async (total) => {
-    let trackedSince: string | null = "2026-10-20";
-    if (total === 0) {
-      trackedSince = null;
-    }
+  async ({ total, trackedSince }) => {
     readSignedInDays.mockResolvedValueOnce({
       total,
       trackedSince,

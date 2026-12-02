@@ -41,6 +41,7 @@ import {
   addMember,
   addRemovedMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addZoteroCollection,
@@ -145,9 +146,7 @@ test("use_case_connect_zotero", async () => {
     returnTo: "/quests/a-quest?section=zotero",
     write: false,
   });
-  if (started.kind !== "authorize") {
-    throw new Error(started.kind);
-  }
+  requireTestCondition(started.kind === "authorize", started.kind);
   const declined = await answerZoteroAuthorization(
     started.url,
     account.username,

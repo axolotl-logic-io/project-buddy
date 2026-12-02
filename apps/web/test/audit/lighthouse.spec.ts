@@ -17,6 +17,7 @@ import {
   press,
   whenHydrated,
 } from "../support/stable/playwright.ts";
+import { requireTestCondition } from "../support/test-condition.ts";
 import { withAuditBrowser } from "./browser.ts";
 import { loadWindow, recordNetwork } from "./observations.ts";
 import { PAGE, PROFILE } from "./options.ts";
@@ -268,9 +269,10 @@ for (const pageName of PAGE.options.filter(
           failures: [],
         };
         try {
-          if (baseURL === undefined) {
-            throw new Error("The audit needs the system server address");
-          }
+          requireTestCondition(
+            baseURL !== undefined,
+            "The audit needs the system server address",
+          );
           const seed = await seedPages(testData);
           await withAuditBrowser(
             profile,

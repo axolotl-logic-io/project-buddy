@@ -464,7 +464,7 @@ describe("use_case_reorder_zotero_references: the list's own order", () => {
   }, async () => {
     const move = holdAction(vi.mocked(moveZoteroReferenceAction));
     const view = await render(shown(worksCited));
-    await handleOf(austen).element().focus();
+    handleOf(austen).element().focus();
     await userEvent.keyboard("{ArrowDown}");
 
     expect(await move.called).toEqual([QUEST_ID, LIST, austen.id, carroll.id]);
@@ -484,7 +484,7 @@ describe("use_case_reorder_zotero_references: the list's own order", () => {
   }, async () => {
     const move = holdAction(vi.mocked(moveZoteroReferenceAction));
     await render(shown(worksCited));
-    await handleOf(carroll).element().focus();
+    handleOf(carroll).element().focus();
     await userEvent.keyboard("{ArrowUp}");
 
     await move.called;

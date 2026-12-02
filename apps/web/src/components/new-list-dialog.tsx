@@ -15,6 +15,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { NewListBackContext } from "@/components/new-list-back-context.ts";
 import { NewListFoot } from "@/components/new-list-foot.tsx";
@@ -207,8 +208,13 @@ function ItemListForm({
   if (making) {
     status = COPY.creating;
   }
+  const submitNewList = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void =>
+      reportAsyncEventFailure(make(event)),
+    [make],
+  );
   return (
-    <form className="new-list-form" onSubmit={make}>
+    <form className="new-list-form" onSubmit={submitNewList}>
       <TextField
         autoComplete="off"
         label={LISTS_COPY.fields.name}

@@ -10,6 +10,7 @@ import {
 } from "@/performances/performance-store.ts";
 import { saveRite } from "@/rites/rite-store.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
+import { requireTestCondition } from "../../../../support/test-condition.ts";
 import { testData } from "../../../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../../../support/test-database/user-test-kit.ts";
 
@@ -29,17 +30,19 @@ test("use_case_set_name", async () => {
     finalReply: "",
   });
   const [list] = await readLists(user.id, quest.id);
-  if (rite === undefined || list === undefined) {
-    throw new Error("The performance could not be prepared");
-  }
+  requireTestCondition(
+    rite !== undefined && list !== undefined,
+    "The performance could not be prepared",
+  );
   const performance = await startPerformance(user.id, quest.id, {
     id: newPerformanceId(),
     listId: list.id,
     riteId: rite.id,
   });
-  if (performance === undefined) {
-    throw new Error("The performance could not start");
-  }
+  requireTestCondition(
+    performance !== undefined,
+    "The performance could not start",
+  );
   await signIn(user);
   const form = new FormData();
   form.set("name", "  Mabel ");

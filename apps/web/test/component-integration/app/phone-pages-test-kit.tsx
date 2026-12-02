@@ -149,7 +149,7 @@ const OWN_RITE: Rite = {
 // A workspace page, signed in, once the stores answer as setUp makes them.
 function workspacePage(
   setUp: () => void,
-  content: () => Promise<JSX.Element>,
+  content: () => JSX.Element | Promise<JSX.Element>,
 ): () => Promise<JSX.Element> {
   return async (): Promise<JSX.Element> => {
     signInAs(SIGNED_IN_USER);
@@ -429,8 +429,8 @@ const PHONE_PAGES: readonly PhonePage[] = [
   {
     name: "the Timer's setup",
     path: ["timer"],
-    render: workspacePage(noData, async () =>
-      TimerLayout({ children: await TimerSetupPage() }),
+    render: workspacePage(noData, () =>
+      TimerLayout({ children: TimerSetupPage() }),
     ),
   },
   {
