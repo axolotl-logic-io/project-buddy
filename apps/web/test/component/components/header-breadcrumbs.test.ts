@@ -11,6 +11,22 @@ import {
   publicBreadcrumbs,
 } from "@/components/header-breadcrumbs.ts";
 import { parseUserId } from "@/ids.ts";
+import { QUEST_STATUSES } from "@/quests/quest-status.ts";
+import type { Quest } from "@/quests/store.ts";
+import { BUILT_IN_RITES } from "@/rites/rite.ts";
+import { questIdFixture } from "../../support/id-fixtures.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
+
+const MORNINGS_ID = questIdFixture("006b3300-e390-4fc8-b13c-5ff46ebf9400");
+const MORNINGS: Quest = {
+  id: MORNINGS_ID,
+  name: "Mornings",
+  createdAt: new Date("2026-10-09T12:00:00Z"),
+  status: "active",
+  statusRevision: 0,
+  life: false,
+  sharing: { kind: "private" },
+};
 
 const stores = vi.hoisted(() => ({
   getQuest: vi.fn<typeof import("@/quests/store.ts").getQuest>(),
@@ -128,28 +144,29 @@ describe("header breadcrumbs", () => {
     expect(stores.readRite).not.toHaveBeenCalled();
   });
 
-  test.each(["active", "completed", "abandoned"])(
+  test.each(QUEST_STATUSES)(
     "a %s quest's crumb names the quest",
     async (status) => {
-      stores.getQuest.mockResolvedValue({
-        id: "mornings",
-        name: "Mornings",
-        status,
-      });
+      stores.getQuest.mockResolvedValue({ ...MORNINGS, status });
 
       await expect(
-        headerBreadcrumbs(MEMBER, ["quests", "mornings"]),
+        headerBreadcrumbs(MEMBER, ["quests", MORNINGS_ID]),
       ).resolves.toStrictEqual([
         HOME,
         QUESTS,
-        { label: "Mornings", quest: { id: "mornings", name: "Mornings" } },
+        { label: "Mornings", quest: { id: MORNINGS_ID, name: "Mornings" } },
       ]);
-      expect(stores.getQuest).toHaveBeenCalledWith(USER, "mornings");
+      expect(stores.getQuest).toHaveBeenCalledWith(USER, MORNINGS_ID);
     },
   );
 
   test("a rite leads to Home and the Grimoire, and a new rite is named New rite", async () => {
-    stores.readRite.mockResolvedValue({ id: "brainstorm", name: "Brainstorm" });
+    const brainstorm = BUILT_IN_RITES.find(({ id }) => id === "brainstorm");
+    requireTestCondition(
+      brainstorm !== undefined,
+      "Missing built-in rite Brainstorm",
+    );
+    stores.readRite.mockResolvedValue(brainstorm);
 
     await expect(
       headerBreadcrumbs(MEMBER, ["grimoire", "brainstorm"]),
@@ -186,12 +203,6 @@ describe("header breadcrumbs", () => {
   });
 
   test("quest subpages and deeper paths have no trail", async () => {
-    stores.getQuest.mockResolvedValue({
-      id: "quest",
-      name: "Fox",
-      status: "active",
-    });
-
     await expect(
       headerBreadcrumbs(MEMBER, ["quests", "quest", "memory"]),
     ).resolves.toStrictEqual([]);

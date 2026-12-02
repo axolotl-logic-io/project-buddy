@@ -1,6 +1,11 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import type {
+  setTimeZoneAction,
+  signOutAction,
+  signOutEverywhereAction,
+} from "@/app/(stream)/(site)/(workspace)/settings/actions.ts";
 import SettingsLayout from "@/app/(stream)/(site)/(workspace)/settings/layout.tsx";
 import SettingsPage from "@/app/(stream)/(site)/(workspace)/settings/page.tsx";
 import { playSound } from "@/sounds/sound-effects.ts";
