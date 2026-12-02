@@ -267,7 +267,7 @@ test.describe("use_case_date_lists", () => {
     await expect(comingOn(page)).toHaveCount(0);
   });
 
-  test("Add opens the dialog with the search text", {
+  test("choosing Add opens the dialog with the search text", {
     tag: "@keyboard-focus",
   }, async ({ account, page, testData }) => {
     const setup = await thesis(account, testData);
@@ -318,7 +318,7 @@ test.describe("use_case_date_lists", () => {
       .toBe(before + 1);
   });
 
-  test("Enter picks a date with the keyboard", {
+  test("pressing Enter picks a date with the keyboard", {
     tag: "@keyboard-focus",
   }, async ({ account, page, testData }) => {
     const setup = await thesis(account, testData);
@@ -339,10 +339,12 @@ test.describe("use_case_date_lists", () => {
     await expect(comingOn(page).getByText("Abstract due")).toBeVisible();
     await expect
       .poll(() => datesOf(setup, setup.deadlines.id))
-      .toEqual([{ text: "Abstract due", day: addDays(setup.today, ABSTRACT) }]);
+      .toStrictEqual([
+        { text: "Abstract due", day: addDays(setup.today, ABSTRACT) },
+      ]);
   });
 
-  test("Cancel adds nothing", { tag: "@feedback-recovery" }, async ({
+  test("choosing Cancel adds nothing", { tag: "@feedback-recovery" }, async ({
     account,
     page,
     testData,
@@ -362,7 +364,7 @@ test.describe("use_case_date_lists", () => {
     await revisit(page, "reload");
     await expect(comingOn(page).getByText("Book a room")).toBeVisible();
     await expect(comingOn(page).getByText("Abstract due")).toHaveCount(0);
-    expect(await datesOf(setup, setup.deadlines.id)).toEqual([
+    expect(await datesOf(setup, setup.deadlines.id)).toStrictEqual([
       { text: "Book a room", day: setup.today },
     ]);
   });
@@ -401,7 +403,7 @@ test.describe("use_case_date_lists", () => {
     await expect(dialog).toBeHidden();
     await expect
       .poll(() => datesOf(setup, setup.deadlines.id))
-      .toEqual([
+      .toStrictEqual([
         { text: "Mom's birthday", day: birthday },
         { text: "Mom's birthday", day: nextYear },
       ]);
@@ -438,7 +440,7 @@ test.describe("use_case_date_lists", () => {
     await click(add);
 
     await expect(addDialog(page)).toBeVisible();
-    expect(await scrollOf(page)).toEqual(before);
+    expect(await scrollOf(page)).toStrictEqual(before);
   });
 
   test("changing a date's day", { tag: "@product-outcome" }, async ({
@@ -469,10 +471,10 @@ test.describe("use_case_date_lists", () => {
     await expect(dialog).toBeHidden();
     await expect
       .poll(() => datesOf(setup, setup.deadlines.id))
-      .toEqual([{ text: "Abstract due", day: venue }]);
+      .toStrictEqual([{ text: "Abstract due", day: venue }]);
   });
 
-  test("Quick Add asks for the day in a second step", {
+  test("choosing Dates in Quick Add asks for the day in a second step", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
     const setup = await thesis(account, testData);
@@ -493,7 +495,7 @@ test.describe("use_case_date_lists", () => {
     );
     await expect
       .poll(() => datesOf(setup, setup.deadlines.id))
-      .toEqual([{ text: "Grant deadline", day: grant }]);
+      .toStrictEqual([{ text: "Grant deadline", day: grant }]);
   });
 
   test("a performance message asks for its day", {
@@ -528,7 +530,7 @@ test.describe("use_case_date_lists", () => {
     await expect(performance.getByText(CAPTURE_REPLY)).toBeVisible();
     await expect
       .poll(() => datesOf(setup, setup.deadlines.id))
-      .toEqual([{ text: "Book the venue", day: venue }]);
+      .toStrictEqual([{ text: "Book the venue", day: venue }]);
   });
 
   test("changing a list to Dates dates every item today", {
@@ -560,7 +562,7 @@ test.describe("use_case_date_lists", () => {
     await click(form.getByRole(...named("button", LISTS_COPY.save)));
 
     await expect(form.getByText(LISTS_COPY.saved)).toBeVisible();
-    expect(await datesOf(setup, someday.id)).toEqual([
+    expect(await datesOf(setup, someday.id)).toStrictEqual([
       { text: "Visit Lisbon", day: setup.today },
     ]);
   });
@@ -572,7 +574,7 @@ test.describe("use_case_home_dates", () => {
     return page.getByRole(...named("list", DATES_COPY.home.heading));
   }
 
-  test("Home shows every current and future date", {
+  test("every current and future date appears on Home", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
     const setup = await thesis(account, testData);
@@ -633,7 +635,7 @@ test.describe("use_case_home_dates", () => {
     await expect(comingUp(page).getByText("Committee meeting")).toHaveCount(0);
   });
 
-  test("Home leaves out quests that aren't open", {
+  test("dates of quests closed to the account stay off Home", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
     const setup = await thesis(account, testData);

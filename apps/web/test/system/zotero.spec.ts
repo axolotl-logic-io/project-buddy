@@ -164,7 +164,7 @@ test.describe("use_case_create_zotero_collection_list", () => {
       await expect(
         page.getByText(ZOTERO_COPY.notes.inZotero, { exact: true }),
       ).toBeVisible();
-      expect(await zoteroNoteWrites(origin, zoteroUserId)).toEqual([
+      expect(await zoteroNoteWrites(origin, zoteroUserId)).toStrictEqual([
         {
           noteKey: expect.any(String),
           parentItem: emma,

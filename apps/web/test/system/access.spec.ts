@@ -12,71 +12,73 @@ import { named } from "../support/stable/named.ts";
 import { open } from "../support/stable/playwright.ts";
 import { signInByLink } from "./sign-in-pages.ts";
 
-test("use_case_visit_signed_out", { tag: "@navigation-context" }, async ({
-  page,
-  request,
-}) => {
-  await test.step("a page shows the sign-in page instead", async () => {
-    await open(page, "/", { destinationUrl: "/login" });
+test.describe("site access", () => {
+  test("use_case_visit_signed_out", { tag: "@navigation-context" }, async ({
+    page,
+    request,
+  }) => {
+    await test.step("a page shows the sign-in page instead", async () => {
+      await open(page, "/", { destinationUrl: "/login" });
 
-    await expect(page).toHaveURL("/login");
-    await expect(
-      page.getByRole(...named("heading", SITE_COPY.name, { level: 1 })),
-    ).toBeVisible();
+      await expect(page).toHaveURL("/login");
+      await expect(
+        page.getByRole(...named("heading", SITE_COPY.name, { level: 1 })),
+      ).toBeVisible();
+    });
+
+    await test.step("so does an address that doesn't exist", async () => {
+      await open(page, "/no-such-page", { destinationUrl: "/login" });
+
+      await expect(page).toHaveURL("/login");
+    });
+
+    await test.step("a call to the site's data is refused", async () => {
+      const response = await request.get("/api/anything");
+
+      expect(response.status()).toBe(HTTP_STATUS.unauthorized);
+    });
   });
 
-  await test.step("so does an address that doesn't exist", async () => {
-    await open(page, "/no-such-page", { destinationUrl: "/login" });
+  test("use_case_return_signed_in", { tag: "@navigation-context" }, async ({
+    account,
+    context,
+    page,
+    testData,
+  }) => {
+    const quest = await testData.quest();
+    await signInByLink(page, account.email);
+    await page.close();
 
-    await expect(page).toHaveURL("/login");
-  });
+    await test.step("a bookmarked quest opens without signing in again", async () => {
+      const later = await context.newPage();
+      const response = await open(later, `/quests/${quest.id}`);
+      const html = await response?.text();
+      expect(html).toBeDefined();
+      const shell = await later.evaluate(readShell, html);
+      expect(shell.header).toBe(SITE_COPY.loading);
+      expect(shell.status).toBe(SITE_COPY.loading);
+      expect(shell.main).toBe("");
+      // The quest has its own loading content below the site's shell.
+      expect(shell.questStatus).toBe(SITE_COPY.loading);
 
-  await test.step("a call to the site's data is refused", async () => {
-    const response = await request.get("/api/anything");
+      await expect(later).toHaveURL(`/quests/${quest.id}`);
+      await expect(later.getByRole("main")).not.toBeEmpty();
+      await expect(
+        later.getByRole(...named("region", SITE_COPY.breadcrumbs)),
+      ).not.toHaveAttribute("aria-busy");
+      await expect(
+        later.getByRole(...named("heading", quest.name, { level: 1 })),
+      ).toBeVisible();
+      await expect(
+        later.getByRole(...named("textbox", LOGIN_COPY.emailLabel)),
+      ).toHaveCount(0);
 
-    expect(response.status()).toBe(HTTP_STATUS.unauthorized);
-  });
-});
-
-test("use_case_return_signed_in", { tag: "@navigation-context" }, async ({
-  account,
-  context,
-  page,
-  testData,
-}) => {
-  const quest = await testData.quest();
-  await signInByLink(page, account.email);
-  await page.close();
-
-  await test.step("a bookmarked quest opens without signing in again", async () => {
-    const later = await context.newPage();
-    const response = await open(later, `/quests/${quest.id}`);
-    const html = await response?.text();
-    expect(html).toBeDefined();
-    const shell = await later.evaluate(readShell, html);
-    expect(shell.header).toBe(SITE_COPY.loading);
-    expect(shell.status).toBe(SITE_COPY.loading);
-    expect(shell.main).toBe("");
-    // The quest has its own loading content below the site's shell.
-    expect(shell.questStatus).toBe(SITE_COPY.loading);
-
-    await expect(later).toHaveURL(`/quests/${quest.id}`);
-    await expect(later.getByRole("main")).not.toBeEmpty();
-    await expect(
-      later.getByRole(...named("region", SITE_COPY.breadcrumbs)),
-    ).not.toHaveAttribute("aria-busy");
-    await expect(
-      later.getByRole(...named("heading", quest.name, { level: 1 })),
-    ).toBeVisible();
-    await expect(
-      later.getByRole(...named("textbox", LOGIN_COPY.emailLabel)),
-    ).toHaveCount(0);
-
-    const missing = await later.request.get("/no-such-page");
-    expect(missing.status()).toBe(HTTP_STATUS.notFound);
-    const missingHtml = await missing.text();
-    const missingPage = await later.evaluate(readMissingPage, missingHtml);
-    expect(missingPage.heading).toBe(PROBLEMS_COPY.notFoundHeading);
-    expect(missingPage.header).toContain(SITE_PANEL_COPY.title);
+      const missing = await later.request.get("/no-such-page");
+      expect(missing.status()).toBe(HTTP_STATUS.notFound);
+      const missingHtml = await missing.text();
+      const missingPage = await later.evaluate(readMissingPage, missingHtml);
+      expect(missingPage.heading).toBe(PROBLEMS_COPY.notFoundHeading);
+      expect(missingPage.header).toContain(SITE_PANEL_COPY.title);
+    });
   });
 });

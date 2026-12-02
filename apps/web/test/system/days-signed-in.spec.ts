@@ -40,7 +40,7 @@ test.describe("use_case_days_signed_in", () => {
     }
   });
 
-  test("Profile opened as the day's first page counts that visit", {
+  test("opening Profile as the day's first page counts that visit", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     await addSession(page, account);
@@ -50,7 +50,7 @@ test.describe("use_case_days_signed_in", () => {
     ).toContainText(`1 ${PROFILE_COPY.daysUnit(1)}`);
   });
 
-  test("Profile counts its visit without loading itself again, so leaving it goes where the user went", {
+  test("a visit to Profile counts without reloading or interrupting navigation", {
     tag: ["@product-outcome", "@webkit"],
   }, async ({ account, page, testData }) => {
     const rite = await testData.rite("Morning pages");

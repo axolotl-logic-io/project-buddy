@@ -11,8 +11,8 @@ const SAVE = "Save";
 const SAVED = "Saved";
 const DESTINATION = "Tasks";
 
-test.describe("Stable Playwright reads @webkit", () => {
-  test.describe("Server pages", () => {
+test.describe("stable Playwright reads @webkit", () => {
+  test.describe("server pages", () => {
     test.use({ javaScriptEnabled: false });
 
     test("opening a server page waits for the complete document", async ({
@@ -64,7 +64,9 @@ test.describe("Stable Playwright reads @webkit", () => {
       </html>
     `);
     const problems = await scanAccessibility(page);
-    expect(problems).toEqual([expect.stringContaining("document-title:")]);
+    expect(problems).toStrictEqual([
+      expect.stringContaining("document-title:"),
+    ]);
   });
 
   test("a scan rejects a stale title before invoking axe", async ({ page }) => {

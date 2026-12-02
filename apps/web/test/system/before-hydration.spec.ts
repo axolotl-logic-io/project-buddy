@@ -15,7 +15,7 @@ import { click, open as openPage } from "../support/stable/playwright.ts";
 const SCRIPT_CHUNK = /\/_next\/static\/chunks\/[^?]+\.js(?:\?|$)/u;
 
 test.describe("use_case_new_quest", () => {
-  test("New quest refuses a click until the page can open its dialog, then opens it", {
+  test("the New quest button opens its dialog once the page can respond", {
     tag: ["@feedback-recovery", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);

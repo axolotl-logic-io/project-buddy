@@ -85,7 +85,7 @@ async function openFromQuests(page: Page, name: string): Promise<void> {
 }
 
 test.describe("use_case_open_quest", () => {
-  test("Back and Forward keep the trail band in step with the page", {
+  test("choosing Back and Forward keep the trail band in step with the page", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Garden");
@@ -184,7 +184,7 @@ test.describe("use_case_home_tasks", () => {
 });
 
 test.describe("use_case_find_quest", () => {
-  test("Back from a found quest brings the search and status back, and typing added no steps to Back", {
+  test("going Back from a found quest brings the search and status back, and typing added no steps to Back", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Garden");
@@ -222,7 +222,7 @@ test.describe("use_case_find_quest", () => {
 });
 
 test.describe("use_case_view_quests", () => {
-  test("Back to Quests keeps the status chosen there", {
+  test("going Back to Quests keeps the status chosen there", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
@@ -241,7 +241,7 @@ test.describe("use_case_view_quests", () => {
 });
 
 test.describe("use_case_grimoire_page", () => {
-  test("Back to the Grimoire keeps the tab and search chosen there", {
+  test("going Back to the Grimoire keeps the tab and search chosen there", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const rite = await testData.rite("Morning pages");
@@ -270,7 +270,7 @@ test.describe("use_case_grimoire_page", () => {
 });
 
 test.describe("use_case_retire_definitions", () => {
-  test("Back from the Forgotten tab shows the rite forgotten, not editable", {
+  test("going Back from the Forgotten tab shows the rite forgotten, not editable", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const rite = await testData.rite("Morning pages");
@@ -296,7 +296,7 @@ test.describe("use_case_retire_definitions", () => {
 });
 
 test.describe("use_case_delete_retired_definition", () => {
-  test("Back to a deleted rite's page says it can't be found", {
+  test("going Back to a deleted rite's page says it can't be found", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const rite = await testData.rite("Morning pages");
@@ -338,7 +338,7 @@ test.describe("use_case_delete_retired_definition", () => {
 });
 
 test.describe("use_case_remove_quest_member", () => {
-  test("Back to a quest the member left shows it as missing", {
+  test("going Back to a quest the member left shows it as missing", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, otherAccount, page }) => {
     const quest = await dataOf(otherAccount).quest("Shared garden");
@@ -384,7 +384,7 @@ test.describe("use_case_remove_quest_member", () => {
 });
 
 test.describe("use_case_timer_return_to_setup", () => {
-  test("Back from a timer offers its lengths, and Forward returns to the same timer", {
+  test("going Back from a timer offers its lengths, and Forward returns to the same timer", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
@@ -409,7 +409,7 @@ test.describe("use_case_timer_return_to_setup", () => {
 });
 
 test.describe("use_case_sign_out", () => {
-  test("Back after signing out shows nothing of the account", {
+  test("going Back after signing out shows nothing of the account", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Private garden");
@@ -440,7 +440,7 @@ test.describe("use_case_sign_out", () => {
 });
 
 test.describe("use_case_new_quest", () => {
-  test("Back from a new quest returns to Quests with it listed once and the dialog closed", {
+  test("going Back from a new quest returns to Quests with it listed once and the dialog closed", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
@@ -470,7 +470,7 @@ test.describe("use_case_new_quest", () => {
 });
 
 test.describe("use_case_rename_quest", () => {
-  test("Back to Quests after renaming a quest lists it by its new name", {
+  test("going Back to Quests after renaming a quest lists it by its new name", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     await testData.quest("Garden");
@@ -498,7 +498,7 @@ test.describe("use_case_rename_quest", () => {
 });
 
 test.describe("use_case_change_quest_status", () => {
-  test("Back to Quests after completing a quest lists it under Completed, not Active", {
+  test("going Back to Quests after completing a quest lists it under Completed, not Active", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     await testData.quest("Garden");
@@ -530,7 +530,7 @@ test.describe("use_case_change_quest_status", () => {
 });
 
 test.describe("use_case_open_missing_page", () => {
-  test("Back from a missing quest brings Quests back whole", {
+  test("going Back from a missing quest brings Quests back whole", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     await testData.quest("Garden");
@@ -556,7 +556,7 @@ test.describe("use_case_open_missing_page", () => {
 });
 
 test.describe("use_case_see_icon_credit", () => {
-  test("Back from Credits brings Home's header back with the page", {
+  test("going Back from Credits brings Home's header back with the page", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);

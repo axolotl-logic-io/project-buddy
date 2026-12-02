@@ -85,7 +85,28 @@ export default defineConfig(
       "apps/web/test/**/playwright.{ts,tsx,mts}",
     ],
     plugins: playwright.configs["flat/recommended"].plugins,
-    rules: playwrightRules,
+    rules: {
+      ...playwrightRules,
+      // Use case conventions require checking each promised outcome. This
+      // rule counts assertion calls, even when they prove one outcome.
+      // apps/web/use-cases/README.md#conventions
+      "playwright/max-expects": "off",
+      // Non-semantic markup (such as the no-script refresh marker) needs a
+      // selector in its kit. docs/project-practices-tests.md#stable-reads
+      "playwright/no-raw-locators": "off",
+      // Biome's useValidTestTitle requires a literal or template. The
+      // parameterized tests and configurable audit samples need distinct
+      // titles. apps/web/README.md#run-the-lighthouse-audit
+      "playwright/no-template-literal-title": "off",
+      // The last outcome can be asserted in an audit, a test kit, or a try
+      // block with mandatory cleanup. The rule sees only the last statement.
+      // docs/project-practices.md#tests and docs/project-practices-tests.md#stable-reads
+      "playwright/prefer-ending-with-an-expect": "off",
+      // A failed readiness assertion must stop dependent actions. Soft
+      // assertions can collect independent audit findings. The rule has no
+      // options for this distinction. docs/project-practices-tests.md#stable-reads
+      "playwright/require-soft-assertions": "off",
+    },
   },
   {
     files: [
@@ -341,19 +362,6 @@ export default defineConfig(
       "n/prefer-global/timers": "off",
       "n/require-child-process-timeout": "off",
       "n/shebang": "off",
-
-      "playwright/consistent-spacing-between-blocks": "off",
-      "playwright/max-expects": "off",
-      "playwright/no-hooks": "off",
-      "playwright/no-raw-locators": "off",
-      "playwright/no-template-literal-title": "off",
-      "playwright/prefer-ending-with-an-expect": "off",
-      "playwright/prefer-lowercase-title": "off",
-      "playwright/prefer-strict-equal": "off",
-      "playwright/require-hook": "off",
-      "playwright/require-soft-assertions": "off",
-      "playwright/require-tags": "off",
-      "playwright/require-top-level-describe": "off",
 
       "vitest/consistent-test-filename": "off",
       "vitest/max-expects": "off",

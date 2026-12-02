@@ -21,8 +21,10 @@ async function open(page: Page, { docked = false } = {}): Promise<void> {
       await settled(page);
       await expect(closeButton(page)).toBeVisible();
     });
+
     return;
   }
+
   await test.step("questPanel.open", async () => {
     await click(trigger(page));
     await expect(closeButton(page)).toBeVisible();

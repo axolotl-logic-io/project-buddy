@@ -1,15 +1,10 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { saveUserName, type User } from "@/accounts/users-store.ts";
-import { HTTP_STATUS } from "@/http-status.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { changeRiteAvailability, OWN_RITE_ID } from "@/rites/rite-store.ts";
-import {
-  APPEARANCE_PREFERENCE_PATH,
-  MODE_ATTRIBUTE,
-} from "@/themes/theme-choice.ts";
-import { DEFAULT_THEME_CHOICE, THEME_MODES } from "@/themes/themes.ts";
+import { THEME_MODES } from "@/themes/themes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
@@ -32,8 +27,8 @@ import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { timerPreferences } from "../support/parts/timer-preferences/playwright.ts";
+import { test } from "../support/playwright/accessibility-fixtures.ts";
 import { scanAccessibility } from "../support/playwright/accessibility-scan.ts";
-import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
 import {
@@ -65,7 +60,7 @@ async function audit(
 ): Promise<void> {
   await test.step(`Audit: ${state}`, async () => {
     const problems = await scanAccessibility(page, readiness);
-    expect.soft(problems, `${page.url()} — ${state}`).toEqual([]);
+    expect.soft(problems, `${page.url()} — ${state}`).toStrictEqual([]);
   });
 }
 
@@ -108,38 +103,15 @@ test.describe("use_case_accessible_pages", () => {
   for (const mode of THEME_MODES) {
     for (const viewport of VIEWPORTS) {
       test.describe(`${mode} at ${viewport.width} px`, () => {
-        test.use({ viewport });
-
-        test.beforeEach(async ({ context, baseURL }) => {
-          if (baseURL === undefined) {
-            throw new Error("The appearance cookie needs the site's base URL");
-          }
-          const response = await context.request.put(
-            APPEARANCE_PREFERENCE_PATH,
-            {
-              headers: { origin: baseURL },
-              data: { ...DEFAULT_THEME_CHOICE, mode },
-            },
-          );
-          expect(response.status()).toBe(HTTP_STATUS.noContent);
-        });
-
-        test.afterEach(async ({ page }) => {
-          await expect
-            .poll(() =>
-              page.evaluate(
-                (attribute) => document.documentElement.getAttribute(attribute),
-                MODE_ATTRIBUTE,
-              ),
-            )
-            .toBe(mode);
-        });
+        test.use({ viewport, themeMode: mode });
 
         for (const [path, title] of [
           ["/login", LOGIN_COPY.title],
           ["/signup", SIGNUP_COPY.title],
         ] as const) {
-          test(`${path} and its email error`, async ({ page }) => {
+          test(`${path} and its email error`, {
+            tag: "@accessibility-audit",
+          }, async ({ page }) => {
             await open(page, path);
             const email = page.getByRole(
               ...named("textbox", LOGIN_COPY.emailLabel),
@@ -155,7 +127,9 @@ test.describe("use_case_accessible_pages", () => {
           });
         }
 
-        test("Sign-in page while sign-up is loading", async ({ page }) => {
+        test("sign-in page while sign-up is loading", {
+          tag: "@accessibility-audit",
+        }, async ({ page }) => {
           await holdPageResponse(
             page,
             SIGNUP_REQUEST,
@@ -190,7 +164,9 @@ test.describe("use_case_accessible_pages", () => {
           );
         });
 
-        test("Credits", async ({ page }) => {
+        test("the Credits page", { tag: "@accessibility-audit" }, async ({
+          page,
+        }) => {
           await open(page, "/credits");
           await expect(
             page.getByRole(...named("heading", CREDITS_COPY.heading)),
@@ -200,7 +176,11 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "Site panel open");
         });
 
-        test("Home", async ({ account, page, testData }) => {
+        test("the Home page", { tag: "@accessibility-audit" }, async ({
+          account,
+          page,
+          testData,
+        }) => {
           const quest = await testData.quest("Garden");
           await testData.task(quest, "Order seeds");
           const water = await testData.task(quest, "Water plants");
@@ -245,7 +225,9 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "Quick Add with empty text");
         });
 
-        test("Quests and New quest", async ({ account, page, testData }) => {
+        test("the Quests page and New quest dialog", {
+          tag: "@accessibility-audit",
+        }, async ({ account, page, testData }) => {
           await testData.quest("Garden");
           await logIn(page, account, "/quests");
           await expect(
@@ -269,11 +251,9 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "New quest without a name");
         });
 
-        test("Quest Overview and its controls", async ({
-          account,
-          page,
-          testData,
-        }) => {
+        test("the quest Overview and its controls", {
+          tag: "@accessibility-audit",
+        }, async ({ account, page, testData }) => {
           await openQuestForAudit(page, account, testData);
           await audit(page, "Quest Overview", { title: SITE_COPY.name });
 
@@ -316,11 +296,9 @@ test.describe("use_case_accessible_pages", () => {
           await closed(page, split);
         });
 
-        test("Quest Overview task forms", async ({
-          account,
-          page,
-          testData,
-        }) => {
+        test("task forms on the quest Overview", {
+          tag: "@accessibility-audit",
+        }, async ({ account, page, testData }) => {
           await openQuestForAudit(page, account, testData);
           await click(
             page.getByRole(
@@ -362,11 +340,9 @@ test.describe("use_case_accessible_pages", () => {
           await expect(add).toBeHidden();
         });
 
-        test("Quest title, quest panel and List settings", async ({
-          account,
-          page,
-          testData,
-        }) => {
+        test("the quest title, quest panel and List settings", {
+          tag: "@accessibility-audit",
+        }, async ({ account, page, testData }) => {
           const quest = await openQuestForAudit(page, account, testData, true);
           await click(page.getByRole(...named("button", QUEST_COPY.rename)));
           const rename = page.getByRole(
@@ -416,7 +392,11 @@ test.describe("use_case_accessible_pages", () => {
           });
         });
 
-        test("Grimoire", async ({ account, page, testData }) => {
+        test("the Grimoire", { tag: "@accessibility-audit" }, async ({
+          account,
+          page,
+          testData,
+        }) => {
           const rite = await testData.rite("Morning pages");
           await logIn(page, account, "/grimoire");
           await expect(
@@ -429,7 +409,9 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "New rite form", { title: SITE_COPY.name });
         });
 
-        test("Rite and its edit form", async ({ account, page, testData }) => {
+        test("a rite and its edit form", {
+          tag: "@accessibility-audit",
+        }, async ({ account, page, testData }) => {
           const rite = await testData.rite("Morning pages");
           await logIn(page, account, `/grimoire/${rite.id}`);
           const name = page.getByRole(...named("textbox", GRIMOIRE_COPY.name));
@@ -465,7 +447,10 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "Delete forgotten rite confirmation");
         });
 
-        test("Timer", async ({ account, page }) => {
+        test("the Timer", { tag: "@accessibility-audit" }, async ({
+          account,
+          page,
+        }) => {
           await logIn(page, account, "/timer");
           const start = page.getByRole(...named("button", TIMER_COPY.start));
           await expect(start).toBeVisible();
@@ -481,7 +466,9 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "Timer preferences");
         });
 
-        test("Profile and its name editor", async ({ account, page }) => {
+        test("the Profile page and its name editor", {
+          tag: "@accessibility-audit",
+        }, async ({ account, page }) => {
           await saveUserName(account.id, "River");
           await logIn(page, account, "/profile");
           const rename = page.getByRole(
@@ -503,7 +490,10 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "Profile name error");
         });
 
-        test("the Activity Log", async ({ account, page }) => {
+        test("the Activity Log", { tag: "@accessibility-audit" }, async ({
+          account,
+          page,
+        }) => {
           await logIn(page, account, "/activity-log");
           await expect(
             page.getByRole(...named("table", TODAY_TABLE)),
@@ -511,10 +501,9 @@ test.describe("use_case_accessible_pages", () => {
           await audit(page, "Activity Log", { title: ACTIVITY_LOG_COPY.title });
         });
 
-        test("Settings and the sign-out confirmation", async ({
-          account,
-          page,
-        }) => {
+        test("the Settings page and sign-out confirmation", {
+          tag: "@accessibility-audit",
+        }, async ({ account, page }) => {
           await logIn(page, account, "/settings");
           const signOut = page.getByRole(
             ...named("button", ACCOUNT_COPY.signOutEverywhere),
