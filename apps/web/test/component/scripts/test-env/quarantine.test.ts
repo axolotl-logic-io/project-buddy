@@ -46,7 +46,7 @@ afterEach(() => {
 
 describe("the quarantine mode", () => {
   test("runs every test when PB_QUARANTINE is unset", () => {
-    expect(quarantineChoice()).toEqual({
+    expect(quarantineChoice()).toStrictEqual({
       mode: "run",
       reason: "PB_QUARANTINE is unset",
     });
@@ -54,6 +54,7 @@ describe("the quarantine mode", () => {
 
   test.each(["run", "skip", "only"])("takes PB_QUARANTINE=%s", (mode) => {
     vi.stubEnv("PB_QUARANTINE", mode);
+
     expect(quarantineChoice().mode).toBe(mode);
   });
 
@@ -100,7 +101,8 @@ describe("the quarantine mode", () => {
       vi.stubEnv("GITHUB_EVENT_NAME", event);
       vi.stubEnv("GITHUB_BASE_REF", base);
       vi.stubEnv("GITHUB_REF_NAME", ref);
-      expect(quarantineChoice()).toEqual({
+
+      expect(quarantineChoice()).toStrictEqual({
         mode,
         reason: `PB_QUARANTINE=ci, for ${reason}`,
       });
@@ -109,6 +111,7 @@ describe("the quarantine mode", () => {
 
   test("refuses a mode it doesn't know, so a typo never skips tests", () => {
     vi.stubEnv("PB_QUARANTINE", "skipped");
+
     expect(() => quarantineChoice()).toThrow(
       'PB_QUARANTINE must be run, skip, only or ci, not "skipped"',
     );
@@ -122,7 +125,8 @@ describe("the runners' filters", () => {
     ["only", { tagsFilter: [QUARANTINE_TAG] }],
   ])("Vitest's tagsFilter for %s", (mode, filter) => {
     vi.stubEnv("PB_QUARANTINE", mode);
-    expect(vitestTagsFilter()).toEqual(filter);
+
+    expect(vitestTagsFilter()).toStrictEqual(filter);
   });
 
   test.each([
@@ -131,9 +135,10 @@ describe("the runners' filters", () => {
     ["only", ["flaky", "flaky router"]],
   ])("Playwright's Chromium project for %s", (mode, titles) => {
     vi.stubEnv("PB_QUARANTINE", mode);
+
     expect(
       selected(playwrightFilter()).map((title) => title.split(" @")[0]),
-    ).toEqual(titles);
+    ).toStrictEqual(titles);
   });
 
   test.each([
@@ -144,9 +149,10 @@ describe("the runners' filters", () => {
     "Playwright's WebKit project, which runs @webkit tests, for %s",
     (mode, titles) => {
       vi.stubEnv("PB_QUARANTINE", mode);
+
       expect(
         selected(playwrightFilter(WEBKIT)).map((title) => title.split(" @")[0]),
-      ).toEqual(titles);
+      ).toStrictEqual(titles);
     },
   );
 });

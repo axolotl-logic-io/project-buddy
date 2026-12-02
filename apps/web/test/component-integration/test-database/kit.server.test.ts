@@ -31,7 +31,7 @@ const SESSION_IN_COOKIE = /(?:^|; )session=(?<token>[^;]+)/u;
 
 describe("a server test's session", () => {
   test("starts signed out", async () => {
-    expect(await currentUser()).toBeUndefined();
+    await expect(currentUser()).resolves.toBeUndefined();
   });
 
   test("is the test user's once signed in, until signed out", async () => {
@@ -43,7 +43,7 @@ describe("a server test's session", () => {
 
     signOut();
 
-    expect(await currentUser()).toBeUndefined();
+    await expect(currentUser()).resolves.toBeUndefined();
   });
 
   test("sends a lapsed session to sign in", async () => {
@@ -65,7 +65,7 @@ describe("a server test's session", () => {
 
     (await cookies()).delete(SESSION_COOKIE_NAME);
 
-    expect(await currentUser()).toBeUndefined();
+    await expect(currentUser()).resolves.toBeUndefined();
   });
 });
 
@@ -147,7 +147,7 @@ describe("a server test's after() tasks", () => {
     startAfterTasks(done);
     await afterTasksDone();
 
-    expect(done).toEqual(["task", "nested task"]);
+    expect(done).toStrictEqual(["task", "nested task"]);
   });
 });
 
@@ -163,9 +163,9 @@ describe("a server test's quests", () => {
     const otherOwner = await testUser();
     await testData(otherOwner).quest("Foreign quest", newerDate);
 
-    expect(newer.createdAt).toEqual(newerDate);
-    expect(older.createdAt).toEqual(olderDate);
-    expect(await listQuests(owner.id)).toEqual([newer, older]);
+    expect(newer.createdAt).toStrictEqual(newerDate);
+    expect(older.createdAt).toStrictEqual(olderDate);
+    await expect(listQuests(owner.id)).resolves.toStrictEqual([newer, older]);
   });
 });
 
@@ -174,11 +174,11 @@ describe("a server test's users", () => {
     const user = await testUser();
     await testData(user).quest();
 
-    expect(await listQuests(user.id)).toHaveLength(1);
+    await expect(listQuests(user.id)).resolves.toHaveLength(1);
 
     await deleteTestUsers();
 
-    expect(await findUserByEmail(user.email)).toBeUndefined();
-    expect(await listQuests(user.id)).toStrictEqual([]);
+    await expect(findUserByEmail(user.email)).resolves.toBeUndefined();
+    await expect(listQuests(user.id)).resolves.toStrictEqual([]);
   });
 });

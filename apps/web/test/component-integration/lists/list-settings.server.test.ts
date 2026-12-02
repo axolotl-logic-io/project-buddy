@@ -26,19 +26,29 @@ test("use_case_set_up_list", async () => {
   };
 
   const invalid = await saveListAction({}, formOf({ ...fields, name: " " }));
-  expect(invalid.error).toContain("name");
-  const { type: draftType } = invalid.draft ?? {};
-  expect(draftType).toBe("task");
-  expect((await readLists(owner.id, questId)).map(({ name }) => name)).toEqual([
-    "Tasks",
-    "Ideas",
-  ]);
 
-  expect(await saveListAction({}, formOf(fields))).toEqual({ saved: true });
+  expect(invalid.error).toContain("name");
+
+  const { type: draftType } = invalid.draft ?? {};
+
+  expect(draftType).toBe("task");
+  expect(
+    (await readLists(owner.id, questId)).map(({ name }) => name),
+  ).toStrictEqual(["Tasks", "Ideas"]);
+
+  await expect(saveListAction({}, formOf(fields))).resolves.toStrictEqual({
+    saved: true,
+  });
+
   const lists = await readLists(owner.id, questId);
   const added = lists.at(-1);
   requireTestCondition(added !== undefined, "The new list was not listed");
-  expect(lists.map(({ name }) => name)).toEqual(["Tasks", "Ideas", "Plans"]);
+
+  expect(lists.map(({ name }) => name)).toStrictEqual([
+    "Tasks",
+    "Ideas",
+    "Plans",
+  ]);
   expect(added).toMatchObject({ type: "task" });
 
   const edit = formOf({
@@ -47,7 +57,10 @@ test("use_case_set_up_list", async () => {
     type: "plain",
     listId: added.id,
   });
-  expect(await saveListAction({}, edit)).toEqual({ saved: true });
+
+  await expect(saveListAction({}, edit)).resolves.toStrictEqual({
+    saved: true,
+  });
   expect((await readLists(owner.id, questId)).at(-1)).toMatchObject({
     id: added.id,
     name: "Sketches",
@@ -55,10 +68,11 @@ test("use_case_set_up_list", async () => {
   });
 
   await signIn(stranger);
+
   expect((await saveListAction({}, edit)).error).toBe(
     "This list is unavailable.",
   );
-  expect(await readLists(stranger.id, questId)).toEqual([]);
+  await expect(readLists(stranger.id, questId)).resolves.toStrictEqual([]);
 });
 
 test("use_case_list_types", async () => {
@@ -83,27 +97,32 @@ test("use_case_list_types", async () => {
   }
 
   // An item added to a plain list has no task number.
-  expect(
-    await changeListItemAction({
+  await expect(
+    changeListItemAction({
       questId,
       listId: ideas.id,
       change: { kind: "add", text: "Plant basil" },
     }),
-  ).toMatchObject({ kind: "saved" });
+  ).resolves.toMatchObject({ kind: "saved" });
+
   const [added] = await readListItemsNow(owner.id, questId, ideas.id);
   requireTestCondition(added !== undefined, "The list item was not saved");
+
   expect(added.taskNumber).toBeNull();
+
   const { id } = added;
 
   // Moving it to a task list makes it a task.
-  expect(
-    await changeListItemAction({
+  await expect(
+    changeListItemAction({
       questId,
       listId: ideas.id,
       change: { kind: "move", id, destination: tasks.id },
     }),
-  ).toMatchObject({ kind: "saved" });
-  expect(await readListItemsNow(owner.id, questId, ideas.id)).toEqual([]);
+  ).resolves.toMatchObject({ kind: "saved" });
+  await expect(
+    readListItemsNow(owner.id, questId, ideas.id),
+  ).resolves.toStrictEqual([]);
   expect(
     (await readListItemsNow(owner.id, questId, tasks.id))[0],
   ).toMatchObject({
@@ -111,23 +130,25 @@ test("use_case_list_types", async () => {
     taskNumber: 1,
     text: "Plant basil",
   });
-  expect(
-    await changeListItemAction({
+  await expect(
+    changeListItemAction({
       questId,
       listId: tasks.id,
       change: { kind: "check", id, checkedOff: true },
     }),
-  ).toMatchObject({ kind: "saved" });
+  ).resolves.toMatchObject({ kind: "saved" });
+
   const addingAndCheckingOff = 4;
+
   expect((await readExperience(owner.id)).experience).toBe(
     addingAndCheckingOff,
   );
 
   // Changing the list's type converts its items and takes back the
   // check-off's experience.
-  expect(
-    await saveListAction({}, formOf(settings(tasks, "quick-note"))),
-  ).toEqual({ saved: true });
+  await expect(
+    saveListAction({}, formOf(settings(tasks, "quick-note"))),
+  ).resolves.toStrictEqual({ saved: true });
   expect((await readExperience(owner.id)).experience).toBe(1);
   expect(
     (await readListItemsNow(owner.id, questId, tasks.id))[0],
@@ -138,27 +159,29 @@ test("use_case_list_types", async () => {
     checkedOff: false,
     text: "Plant basil",
   });
-  expect(
-    await changeListItemAction({
+  await expect(
+    changeListItemAction({
       questId,
       listId: tasks.id,
       change: { kind: "edit", id, text: "Basil\nNeeds sun" },
     }),
-  ).toMatchObject({ kind: "saved" });
+  ).resolves.toMatchObject({ kind: "saved" });
 
   // A note too long for a plain list can't move there, and its list can't
   // become a plain list.
-  expect(
-    await changeListItemAction({
+  await expect(
+    changeListItemAction({
       questId,
       listId: tasks.id,
       change: { kind: "move", id, destination: ideas.id },
     }),
-  ).toMatchObject({
+  ).resolves.toMatchObject({
     kind: "problem",
     text: expect.stringContaining("one line"),
   });
-  expect(await saveListAction({}, formOf(settings(tasks, "plain")))).toEqual({
+  await expect(
+    saveListAction({}, formOf(settings(tasks, "plain"))),
+  ).resolves.toStrictEqual({
     draft: expect.any(Object),
     error: LISTS_COPY.typeTooLong,
   });
@@ -201,57 +224,67 @@ test("use_case_quest_lists", async () => {
     second !== undefined && first !== undefined,
     "The list items were not saved",
   );
-  expect(
-    await changeListItemAction({
+
+  await expect(
+    changeListItemAction({
       questId,
       listId: source.id,
       change: { kind: "place", id: first.id, before: second.id },
     }),
-  ).toMatchObject({ kind: "saved" });
-  expect(
-    await changeListItemAction({
+  ).resolves.toMatchObject({ kind: "saved" });
+  await expect(
+    changeListItemAction({
       questId,
       listId: source.id,
       change: { kind: "edit", id: first.id, text: "First draft" },
     }),
-  ).toMatchObject({ kind: "saved" });
+  ).resolves.toMatchObject({ kind: "saved" });
   expect(
     (await readListItemsNow(owner.id, questId, source.id)).map(
       ({ text }) => text,
     ),
-  ).toEqual(["First draft", "Second"]);
+  ).toStrictEqual(["First draft", "Second"]);
 
-  expect(
-    await changeListItemAction({
+  await expect(
+    changeListItemAction({
       questId,
       listId: source.id,
       change: { kind: "move", id: first.id, destination: destination.id },
     }),
-  ).toMatchObject({ kind: "saved" });
-  expect(
-    await readListItemsNow(owner.id, questId, destination.id),
-  ).toMatchObject([
+  ).resolves.toMatchObject({ kind: "saved" });
+  await expect(
+    readListItemsNow(owner.id, questId, destination.id),
+  ).resolves.toMatchObject([
     {
       id: first.id,
       taskNumber: null,
       text: "First draft",
     },
   ]);
+
   const removal = {
     questId,
     listId: source.id,
     change: { kind: "remove", id: second.id },
   };
   await signIn(stranger);
-  expect(await changeListItemAction(removal)).toMatchObject({
+
+  await expect(changeListItemAction(removal)).resolves.toMatchObject({
     kind: "problem",
   });
-  expect(await readListItemsNow(stranger.id, questId, source.id)).toEqual([]);
-  expect(await readListItemsNow(owner.id, questId, source.id)).toMatchObject([
-    { id: second.id },
-  ]);
+  await expect(
+    readListItemsNow(stranger.id, questId, source.id),
+  ).resolves.toStrictEqual([]);
+  await expect(
+    readListItemsNow(owner.id, questId, source.id),
+  ).resolves.toMatchObject([{ id: second.id }]);
 
   await signIn(owner);
-  expect(await changeListItemAction(removal)).toMatchObject({ kind: "saved" });
-  expect(await readListItemsNow(owner.id, questId, source.id)).toEqual([]);
+
+  await expect(changeListItemAction(removal)).resolves.toMatchObject({
+    kind: "saved",
+  });
+  await expect(
+    readListItemsNow(owner.id, questId, source.id),
+  ).resolves.toStrictEqual([]);
 });

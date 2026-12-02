@@ -18,8 +18,9 @@ test("accepts statements normalized from Markdown without requiring exact quote 
       contentLines: [1],
     }),
   );
+
   expect(result.status).toBe(0);
-  expect(JSON.parse(result.stdout)).toEqual({
+  expect(JSON.parse(result.stdout)).toStrictEqual({
     filename: expect.stringContaining("/source.txt"),
     instructionCount: 1,
     descriptiveStatementCount: 0,
@@ -36,6 +37,7 @@ test("rejects statement ranges that contain only blank space", async (): Promise
       contentLines: [1],
     }),
   );
+
   expect(result.status).toBe(1);
   expect(result.stdout).toBe("");
   expect(result.stderr).toContain("source range");

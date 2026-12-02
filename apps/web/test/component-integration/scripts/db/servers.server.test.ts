@@ -148,11 +148,12 @@ describe("a database server's port held by something else", () => {
     listener.listen(server.port, "127.0.0.1");
     await once(listener, "listening");
     const problem = serverProblem(server);
+
     expect(problem).toContain(`Port ${server.port}`);
     expect(problem).toContain(`(PID ${process.pid})`);
     expect(problem).toContain(`kill ${process.pid}`);
     expect(() => startServer(server)).toThrow(`(PID ${process.pid})`);
-    expect(await containerStates(server.project)).toBe("");
+    await expect(containerStates(server.project)).resolves.toBe("");
   });
 
   test("names another project's container holding it and how to stop it", async () => {
@@ -162,6 +163,7 @@ describe("a database server's port held by something else", () => {
     );
     await docker("compose", "--file", composeFile, "up", "--detach", "--wait");
     const problem = serverProblem(server);
+
     expect(problem).toContain(`Port ${server.port}`);
     expect(problem).toContain(`docker stop ${project}-postgres-1`);
     expect(() => startServer(server)).toThrow(
@@ -198,9 +200,12 @@ describe("a database server whose container has stopped", () => {
       "--timeout",
       "0",
     );
+
     expect(serverProblem(stale)).toContain("has stopped (Exited");
+
     startServer(stale);
-    expect(await containerStates(stale.project)).toBe("running");
+
+    await expect(containerStates(stale.project)).resolves.toBe("running");
     expect(serverProblem(stale)).toBeUndefined();
   });
 
@@ -209,6 +214,7 @@ describe("a database server whose container has stopped", () => {
       ["sh", "-c", "echo 'FATAL: the data folder is locked'; exit 1"],
       server.port,
     );
+
     expect(() => startServer(broken)).toThrow(START_FAILURE);
   });
 });
@@ -221,7 +227,8 @@ describe("a running database server", () => {
     startServer(server);
     const started = await containerIds(server.project);
     startServer(server);
+
     expect(serverProblem(server)).toBeUndefined();
-    expect(await containerIds(server.project)).toBe(started);
+    await expect(containerIds(server.project)).resolves.toBe(started);
   });
 });

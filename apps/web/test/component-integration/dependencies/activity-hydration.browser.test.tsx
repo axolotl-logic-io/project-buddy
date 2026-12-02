@@ -36,6 +36,7 @@ test("Hiding the still-hydrating header leaves the main content visible", {
   );
   try {
     await attempted.promise;
+
     await expect.element(header).toBeVisible();
     await expect.element(main).toBeVisible();
 

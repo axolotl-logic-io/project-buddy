@@ -50,6 +50,7 @@ test("a visible visit records once and ignores same-day activity", {
   globalThis.dispatchEvent(new Event("focus"));
   vi.mocked(usePathname).mockReturnValue("/quests");
   await screen.rerender(<SignedInVisits account={account} />);
+
   expect(reportVisit).toHaveBeenCalledTimes(1);
 });
 
@@ -60,19 +61,26 @@ test("hidden mounting and background renders do not record, but returning with t
   const visibility = vi.spyOn(document, "visibilityState", "get");
   visibility.mockReturnValue("hidden");
   const screen = await render(<SignedInVisits account={account} />);
+
   expect(reportVisit).not.toHaveBeenCalled();
+
   visibility.mockReturnValue("visible");
   document.dispatchEvent(new Event("visibilitychange"));
   await Promise.resolve();
+
   expect(reportVisit).toHaveBeenCalledTimes(1);
+
   visibility.mockReturnValue("hidden");
   vi.setSystemTime(new Date("2026-11-02T00:00:00Z"));
   await screen.rerender(<SignedInVisits account={account} />);
   document.dispatchEvent(new Event("visibilitychange"));
+
   expect(reportVisit).toHaveBeenCalledTimes(1);
+
   visibility.mockReturnValue("visible");
   document.dispatchEvent(new Event("visibilitychange"));
   await Promise.resolve();
+
   expect(reportVisit).toHaveBeenCalledTimes(2);
 });
 
@@ -82,17 +90,24 @@ test("an idle foreground page counts the next date only on interaction or naviga
   const account = newAccount();
   const screen = await render(<SignedInVisits account={account} />);
   await Promise.resolve();
+
   expect(reportVisit).toHaveBeenCalledTimes(1);
+
   vi.setSystemTime(new Date("2026-11-02T00:00:00Z"));
   await screen.rerender(<SignedInVisits account={account} />);
+
   expect(reportVisit).toHaveBeenCalledTimes(1);
+
   document.dispatchEvent(new Event("keydown"));
   await Promise.resolve();
+
   expect(reportVisit).toHaveBeenCalledTimes(2);
+
   vi.setSystemTime(new Date("2026-11-03T00:00:00Z"));
   vi.mocked(usePathname).mockReturnValue("/quests");
   await screen.rerender(<SignedInVisits account={account} />);
   await Promise.resolve();
+
   expect(reportVisit).toHaveBeenCalledTimes(THREE_VISITING_DATES);
 });
 
@@ -105,11 +120,14 @@ test("in-flight visits deduplicate and a failed report retries on the next foreg
   vi.mocked(reportVisit).mockReturnValueOnce(answer.promise);
   await render(<SignedInVisits account={account} />);
   document.dispatchEvent(new Event("pointerdown"));
+
   expect(reportVisit).toHaveBeenCalledTimes(1);
+
   answer.resolve({ outcome: "unrecorded" });
   await answer.promise;
   document.dispatchEvent(new Event("keydown"));
   await Promise.resolve();
+
   expect(reportVisit).toHaveBeenCalledTimes(2);
 });
 
@@ -126,6 +144,7 @@ test("a report completing during navigation still counts as the day's report", {
   answer.resolve({ outcome: "added", day: "2026-11-01" });
   await answer.promise;
   document.dispatchEvent(new Event("pointerdown"));
+
   expect(reportVisit).toHaveBeenCalledTimes(1);
 });
 
@@ -136,6 +155,7 @@ test.each(["/login", "/signup", "/login/link"])(
     vi.mocked(usePathname).mockReturnValue(pathname);
     await render(<SignedInVisits account={newAccount()} />);
     document.dispatchEvent(new Event("pointerdown"));
+
     expect(reportVisit).not.toHaveBeenCalled();
   },
 );
@@ -166,6 +186,7 @@ test("a report that adds the day counts it on the page's total, without fetching
   });
   await daysCard(newAccount(), { total: 0, trackedSince: null, lastDay: null });
   const card = page.getByRole(...named("region", PROFILE_COPY.daysHeading));
+
   await expect.element(card.getByText(total(1), { exact: true })).toBeVisible();
   await expect
     .element(
@@ -211,6 +232,7 @@ test("a day the rendered total already counts is not counted again", {
       })}
     </>,
   );
+
   await expect
     .element(
       page
@@ -248,6 +270,7 @@ test("a date one account's report adds is not counted on another account's total
       {labelledCard("Other account", other, days)}
     </>,
   );
+
   await expect
     .element(
       page

@@ -92,16 +92,23 @@ afterEach(async () => {
 test("public verification creates one ordinary account only after confirmation", async () => {
   const email = newAddress();
   const token = await request(` ${email.toUpperCase()} `);
-  expect(await findUserByEmail(email)).toBeUndefined();
-  expect(await readSignUpEmail(token, new Date())).toBe(email);
-  expect(await readSignInLinkUser(token, new Date())).toBeUndefined();
-  expect(await findUserByEmail(email)).toBeUndefined();
+
+  await expect(findUserByEmail(email)).resolves.toBeUndefined();
+  await expect(readSignUpEmail(token, new Date())).resolves.toBe(email);
+  await expect(readSignInLinkUser(token, new Date())).resolves.toBeUndefined();
+  await expect(findUserByEmail(email)).resolves.toBeUndefined();
+
   await continueSignIn(token);
   const user = await findUserByEmail(email);
+
   expect(user?.role).toBe("user");
   expect(user?.name).toBe("Mabel");
+
   requireTestCondition(user !== undefined, "No verified account was created");
-  expect(await confirmSignUp(token, new Date(), MABEL)).toBeUndefined();
+
+  await expect(
+    confirmSignUp(token, new Date(), MABEL),
+  ).resolves.toBeUndefined();
 });
 
 test("a new request replaces verification, and links expire at thirty minutes", async () => {
@@ -109,25 +116,28 @@ test("a new request replaces verification, and links expire at thirty minutes", 
   const now = new Date("2026-03-10T12:00:00Z");
   const oldToken = await request(email, () => now);
   const token = await request(email, () => now);
-  expect(await readSignUpEmail(oldToken, now)).toBeUndefined();
-  expect(await confirmSignUp(oldToken, now, MABEL)).toBeUndefined();
-  expect(
-    await readSignUpEmail(token, new Date(now.getTime() + LIFETIME_MS - 1)),
-  ).toBe(email);
-  expect(
-    await readSignUpEmail(token, new Date(now.getTime() + LIFETIME_MS)),
-  ).toBeUndefined();
-  expect(
-    await confirmSignUp(token, new Date(now.getTime() + LIFETIME_MS), MABEL),
-  ).toBeUndefined();
-  expect(await findUserByEmail(email)).toBeUndefined();
+
+  await expect(readSignUpEmail(oldToken, now)).resolves.toBeUndefined();
+  await expect(confirmSignUp(oldToken, now, MABEL)).resolves.toBeUndefined();
+  await expect(
+    readSignUpEmail(token, new Date(now.getTime() + LIFETIME_MS - 1)),
+  ).resolves.toBe(email);
+  await expect(
+    readSignUpEmail(token, new Date(now.getTime() + LIFETIME_MS)),
+  ).resolves.toBeUndefined();
+  await expect(
+    confirmSignUp(token, new Date(now.getTime() + LIFETIME_MS), MABEL),
+  ).resolves.toBeUndefined();
+  await expect(findUserByEmail(email)).resolves.toBeUndefined();
 });
 
 test.each(["", "malformed", "a".repeat(TOKEN_LENGTH)])(
   "invalid or unknown verification %s creates nothing",
   async (token) => {
-    expect(await readSignUpEmail(token, new Date())).toBeUndefined();
-    expect(await confirmSignUp(token, new Date(), MABEL)).toBeUndefined();
+    await expect(readSignUpEmail(token, new Date())).resolves.toBeUndefined();
+    await expect(
+      confirmSignUp(token, new Date(), MABEL),
+    ).resolves.toBeUndefined();
   },
 );
 
@@ -138,18 +148,25 @@ test("concurrent confirmations consume verification once", async () => {
     confirmSignUp(token, new Date(), MABEL),
     confirmSignUp(token, new Date(), MABEL),
   ]);
+
   expect(confirmed.filter((value) => value !== undefined)).toHaveLength(1);
+
   const rows = await getDb().select().from(users).where(eq(users.email, email));
+
   expect(rows).toHaveLength(1);
 });
 
 test("a signup request for an existing account preserves its identity", async () => {
   const user = await testUser();
   const token = await request(user.email);
+
   expect((await readSignInLinkUser(token, new Date()))?.id).toBe(user.id);
-  expect(await readSignUpEmail(token, new Date())).toBeUndefined();
+  await expect(readSignUpEmail(token, new Date())).resolves.toBeUndefined();
+
   await continueSignIn(token);
-  expect(await findUserByEmail(user.email)).toEqual(user);
+
+  await expect(findUserByEmail(user.email)).resolves.toStrictEqual(user);
+
   await endRateLimitWindowsFor({ address: user.email });
   await endRateLimitWindowsFor({ clientKey: user.email });
 });
@@ -158,8 +175,12 @@ test("verification returns the same account if it was created before confirmatio
   const email = newAddress();
   const token = await request(email);
   const existing = await createTestAccount(email);
+
   expect((await confirmSignUp(token, new Date(), MABEL))?.id).toBe(existing.id);
-  expect(await findUserByEmail(email)).toEqual({ ...existing, name: "Mabel" });
+  await expect(findUserByEmail(email)).resolves.toStrictEqual({
+    ...existing,
+    name: "Mabel",
+  });
 });
 
 test("signing out everywhere revokes pending verification for that account", async () => {
@@ -169,7 +190,10 @@ test("signing out everywhere revokes pending verification for that account", asy
   );
   const token = emailLinkToken(message);
   await endEverySession(user.id);
-  expect(await confirmSignUp(token, new Date(), MABEL)).toBeUndefined();
+
+  await expect(
+    confirmSignUp(token, new Date(), MABEL),
+  ).resolves.toBeUndefined();
 });
 
 test("sign-up requests share the public email request limits", async () => {
@@ -186,8 +210,9 @@ test("sign-up requests share the public email request limits", async () => {
     }),
   });
   await afterTasksDone();
-  expect(await emailsTo(email)).toEqual(sent);
-  expect(await findUserByEmail(email)).toBeUndefined();
+
+  await expect(emailsTo(email)).resolves.toStrictEqual(sent);
+  await expect(findUserByEmail(email)).resolves.toBeUndefined();
 });
 
 test.each([
@@ -204,18 +229,19 @@ test.each([
     const form = new FormData();
     form.set("token", token);
     form.set("name", name);
-    expect(await continueSignInAction(form)).toEqual({
+
+    await expect(continueSignInAction(form)).resolves.toStrictEqual({
       kind: "invalid",
       message: LINK_PAGE_COPY.nameInvalid,
     });
-    expect(
-      await confirmSignUp(token, new Date(), { ...MABEL, name }),
-    ).toBeUndefined();
-    expect(await findUserByEmail(email)).toBeUndefined();
-    expect(await readSignUpEmail(token, new Date())).toBe(email);
-    expect(
-      await confirmSignUp(token, new Date(), { ...MABEL, name: "  Mabel  " }),
-    ).toBeDefined();
+    await expect(
+      confirmSignUp(token, new Date(), { ...MABEL, name }),
+    ).resolves.toBeUndefined();
+    await expect(findUserByEmail(email)).resolves.toBeUndefined();
+    await expect(readSignUpEmail(token, new Date())).resolves.toBe(email);
+    await expect(
+      confirmSignUp(token, new Date(), { ...MABEL, name: "  Mabel  " }),
+    ).resolves.toBeDefined();
     expect((await findUserByEmail(email))?.name).toBe("Mabel");
   },
 );
@@ -227,6 +253,7 @@ test("use_case_sign_up saves the time zone the new user chose", async () => {
     ...MABEL,
     timeZone: "America/New_York",
   });
+
   expect((await findUserByEmail(email))?.timeZone).toBe("America/New_York");
 });
 
@@ -236,6 +263,7 @@ test.each(["Mars/Olympus_Mons", ""])(
     const email = newAddress();
     const token = await request(email);
     await confirmSignUp(token, new Date(), { ...MABEL, timeZone });
+
     expect((await findUserByEmail(email))?.timeZone).toBe("UTC");
   },
 );
@@ -245,12 +273,18 @@ test("use_case_life signing up or in makes one Life, before any page reads it", 
   await continueSignIn(await request(email));
   const user = await findUserByEmail(email);
   requireTestCondition(user !== undefined, "No verified account was created");
-  expect(await livesOf(user.id)).toEqual([LIFE_NAME]);
+
+  await expect(livesOf(user.id)).resolves.toStrictEqual([LIFE_NAME]);
+
   await continueSignIn(await emailedLoginToken(user));
-  expect(await livesOf(user.id)).toEqual([LIFE_NAME]);
+
+  await expect(livesOf(user.id)).resolves.toStrictEqual([LIFE_NAME]);
 
   const earlier = await testUser();
-  expect(await livesOf(earlier.id)).toEqual([]);
+
+  await expect(livesOf(earlier.id)).resolves.toStrictEqual([]);
+
   await continueSignIn(await emailedLoginToken(earlier));
-  expect(await livesOf(earlier.id)).toEqual([LIFE_NAME]);
+
+  await expect(livesOf(earlier.id)).resolves.toStrictEqual([LIFE_NAME]);
 });

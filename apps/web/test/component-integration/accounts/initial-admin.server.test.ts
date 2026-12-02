@@ -25,8 +25,10 @@ test("the initial admin must prove ownership by normal emailed-link confirmation
     admin !== undefined,
     "The initial admin was not created",
   );
+
   expect(admin.role).toBe("admin");
-  expect(await currentUser()).toBeUndefined();
+  await expect(currentUser()).resolves.toBeUndefined();
+
   try {
     const message = await emailSentTo(ADMIN_EMAIL, () =>
       requestSignInLink({
@@ -38,10 +40,13 @@ test("the initial admin must prove ownership by normal emailed-link confirmation
       }),
     );
     const token = emailLinkToken(message);
-    expect(await currentUser()).toBeUndefined();
+
+    await expect(currentUser()).resolves.toBeUndefined();
+
     const data = new FormData();
     data.set("token", token);
     await expectRedirect(() => continueSignInAction(data), HOME_PATH);
+
     expect((await currentUser())?.id).toBe(admin.id);
     expect((await currentUser())?.role).toBe("admin");
   } finally {

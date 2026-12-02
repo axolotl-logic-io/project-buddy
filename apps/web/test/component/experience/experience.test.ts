@@ -40,7 +40,7 @@ function titleAt(circle: number): string {
 
 describe("circles", () => {
   test("each circle needs five more experience than the one before", () => {
-    expect(STARTS.map(({ circle }) => circleStart(circle))).toEqual(
+    expect(STARTS.map(({ circle }) => circleStart(circle))).toStrictEqual(
       STARTS.map(({ start }) => start),
     );
   });
@@ -54,7 +54,7 @@ describe("circles", () => {
 
   test("circles take their title from the last titled circle reached", () => {
     for (const { first, last, title } of TITLES) {
-      expect([titleAt(first), titleAt(last)]).toEqual([title, title]);
+      expect([titleAt(first), titleAt(last)]).toStrictEqual([title, title]);
     }
   });
 
@@ -62,6 +62,7 @@ describe("circles", () => {
     circle: first,
     title,
   }));
+
   test.each(
     TITLES.map(({ first, last }, index) => ({
       first,
@@ -71,7 +72,10 @@ describe("circles", () => {
   )(
     "finds the next title from circles $first through $last",
     ({ first, last, next }) => {
-      expect([nextTitleOf(first), nextTitleOf(last)]).toEqual([next, next]);
+      expect([nextTitleOf(first), nextTitleOf(last)]).toStrictEqual([
+        next,
+        next,
+      ]);
     },
   );
 });
@@ -83,7 +87,8 @@ test("events line up by the experience they earned, ties in their usual order", 
     "completing-quests": 1,
     slaying: 0,
   });
-  expect(standings).toEqual([
+
+  expect(standings).toStrictEqual([
     { event: "completing-quests", counts: 1, experience: 9 },
     { event: "adding", counts: 6, experience: 6 },
     { event: "checking-off", counts: 2, experience: 6 },
@@ -98,6 +103,7 @@ test("events weigh into experience: a completed task three, a completed quest ni
     "completing-quests": 1,
     slaying: 0,
   });
+
   expect(experience).toMatchObject({
     experience: 16,
     circle: 3,

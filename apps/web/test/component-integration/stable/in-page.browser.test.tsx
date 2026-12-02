@@ -25,6 +25,7 @@ test("settling includes an animation started after the first paint", async () =>
   );
   try {
     await settle({ target: panel });
+
     expect(getComputedStyle(panel).opacity).toBe("0.5");
   } finally {
     (await start).cancel();
@@ -52,6 +53,7 @@ test.each(["pause", "zero rate"])(
     try {
       await settle({ target: panel });
       await stopped;
+
       expect(animation.playState).not.toBe("finished");
     } finally {
       animation.cancel();
@@ -79,7 +81,8 @@ test("settling waits for a rendering update even when the clock advances", async
     const timeWithoutRendering = 5100;
     await vi.advanceTimersByTimeAsync(timeWithoutRendering);
     frame(performance.now());
-    expect(await result).toBe("settled");
+
+    await expect(result).resolves.toBe("settled");
   } finally {
     vi.useRealTimers();
     rendering.mockRestore();
@@ -132,6 +135,7 @@ test("the named condition supports an asynchronous paint observation", async () 
   );
   await paint;
   const deadline = 100;
+
   await expect(
     waitForCondition("Swatch ornaments", () => false, deadline),
   ).rejects.toThrow("Swatch ornaments never appeared");

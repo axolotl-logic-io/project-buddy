@@ -141,7 +141,7 @@ describe("use_case_choose_theme", () => {
       test("a long quest title keeps the quest panel on the breadcrumb row at 1280 px", {
         tags: ["visual-pointer"],
       }, async () => {
-        expect(await sectionsAlongsideLongName()).toBe(true);
+        await expect(sectionsAlongsideLongName()).resolves.toBe(true);
       });
 
       test("a heading in a reply stays smaller than the page's heading", {

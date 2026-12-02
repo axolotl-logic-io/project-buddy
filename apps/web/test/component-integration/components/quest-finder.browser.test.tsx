@@ -122,11 +122,14 @@ describe("use_case_view_quests", () => {
     tags: ["keyboard-focus"],
   }, async () => {
     await render(finder([row({ status: "completed" })]));
+
     await expect
       .element(page.getByText(QUESTS_COPY.none, { exact: true }))
       .toBeVisible();
+
     statusTab("active", 0).element().focus();
     await userEvent.keyboard("{ArrowRight}");
+
     await expect
       .element(statusTab("completed", 1))
       .toHaveAttribute("aria-selected", "true");
@@ -145,8 +148,9 @@ describe("use_case_view_quests", () => {
     tags: ["product-outcome"],
   }, async () => {
     await render(finder([LIFE, row()]));
+
     await expect.element(statusTab("active", 1)).toBeVisible();
-    expect(questNames()).toEqual([FOX_QUEST.name]);
+    expect(questNames()).toStrictEqual([FOX_QUEST.name]);
   });
 
   test("shows each quest's open tasks, activity, running rite and sharing", {
@@ -180,8 +184,9 @@ describe("use_case_view_quests", () => {
     await render(finder([row(), SHARED]));
     const shared = page.getByRole(...named("button", QUEST_FINDER_COPY.shared));
     await shared.click();
+
     await expect.element(shared).toHaveAttribute("aria-pressed", "true");
-    expect(questNames()).toEqual([SHARED.quest.name]);
+    expect(questNames()).toStrictEqual([SHARED.quest.name]);
   });
 
   test("sorts by recent activity, by name or by newest", {
@@ -200,14 +205,19 @@ describe("use_case_view_quests", () => {
         ),
       ]),
     );
-    expect(questNames()).toEqual(["Low-poly fox", "Choir", "Bread"]);
+
+    expect(questNames()).toStrictEqual(["Low-poly fox", "Choir", "Bread"]);
+
     const sort = page.getByRole(
       ...named("combobox", QUEST_FINDER_COPY.sortLabel),
     );
     await sort.selectOptions(QUEST_FINDER_COPY.sorts.name);
-    expect(questNames()).toEqual(["Bread", "Choir", "Low-poly fox"]);
+
+    expect(questNames()).toStrictEqual(["Bread", "Choir", "Low-poly fox"]);
+
     await sort.selectOptions(QUEST_FINDER_COPY.sorts.newest);
-    expect(questNames()).toEqual(["Choir", "Bread", "Low-poly fox"]);
+
+    expect(questNames()).toStrictEqual(["Choir", "Bread", "Low-poly fox"]);
   });
 
   test("restoring from the list keeps Undo available once the row has gone", {
@@ -231,12 +241,15 @@ describe("use_case_view_quests", () => {
       .element()
       .focus();
     await userEvent.keyboard("{Enter}");
+
     await expect
       .element(page.getByRole(...named("button", QUEST_STATUS_COPY.undo)))
       .toBeVisible();
+
     await view.rerender(
       finder([row({ status: "active", statusRevision: 2 })], "completed"),
     );
+
     await expect
       .element(page.getByRole(...named("link", FOX_QUEST.name)))
       .not.toBeInTheDocument();
@@ -252,6 +265,7 @@ describe("use_case_find_quest", () => {
   test("/ focuses the search", { tags: ["keyboard-focus"] }, async () => {
     await render(finder([row()]));
     await userEvent.keyboard("/");
+
     await expect
       .element(
         page.getByRole(...named("searchbox", QUEST_FINDER_COPY.searchLabel)),
@@ -268,6 +282,7 @@ describe("use_case_find_quest", () => {
     const quests = page.getByRole(
       ...named("region", `${QUEST_FINDER_COPY.questsHeading} 1`),
     );
+
     await expect.element(quests).toBeVisible();
     await expect
       .element(quests.getByRole(...named("link", "Life")))
@@ -298,6 +313,7 @@ describe("use_case_find_quest", () => {
         `${QUEST_FINDER_COPY.tasksHeading} ${QUEST_FINDER_COPY.taskCounts(1, 0)}`,
       ),
     );
+
     await expect
       .element(tasks.getByText(`${FOX_QUEST.name} · 4-week streak`))
       .toBeVisible();
@@ -311,15 +327,18 @@ describe("use_case_find_quest", () => {
         ),
       )
       .toHaveAttribute("href", `/quests/${FOX_QUEST.id}`);
+
     // Checking it off changes the counts in the group's name.
     const box = page.getByRole(...named("checkbox", water.text));
     await box.click();
+
     await expect.element(box).toBeChecked();
     expect(changeListItemAction).toHaveBeenCalledWith({
       questId: FOX_QUEST.id,
       listId: water.listId,
       change: { kind: "check", id: water.id, checkedOff: true },
     });
+
     finish?.();
   });
 
@@ -332,13 +351,16 @@ describe("use_case_find_quest", () => {
         task("Buy a fern", { done: true, earlier: true }),
       ]),
     );
+
     await expect
       .element(page.getByRole(...named("checkbox", "Buy a fern")))
       .not.toBeInTheDocument();
+
     const more = page.getByRole(
       ...named("button", QUEST_FINDER_COPY.showEarlier(1)),
     );
     await more.click();
+
     await expect
       .element(page.getByRole(...named("checkbox", "Buy a fern")))
       .toBeChecked();
@@ -358,6 +380,7 @@ describe("use_case_find_quest", () => {
     );
     await search.click();
     await userEvent.keyboard("{Escape}");
+
     await expect.element(search).toHaveValue("");
     await expect.element(statusTab("active", 1)).toBeVisible();
   });
@@ -380,23 +403,27 @@ describe("Quests on phones", () => {
             ),
           ]),
         );
+
         await expect
           .element(page.getByRole(...named("link", name)))
           .toBeVisible();
+
         const active = statusTab("active", 1);
         const completed = statusTab("completed", 0);
         await settled();
         for (const tab of page.getByRole("tab").elements()) {
           const box = boxOfNow(tab);
+
           expect(box.left).toBeGreaterThanOrEqual(0);
           expect(box.right).toBeLessThanOrEqual(viewport.width);
           expect(box.height).toBeGreaterThanOrEqual(TAB_TARGET_PX);
         }
+
         expect(getComputedStyle(active.element()).backgroundColor).not.toBe(
           getComputedStyle(completed.element()).backgroundColor,
         );
         expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
-        expect(smallTargets(await measureTargets())).toEqual([]);
+        expect(smallTargets(await measureTargets())).toStrictEqual([]);
       });
     }
   }

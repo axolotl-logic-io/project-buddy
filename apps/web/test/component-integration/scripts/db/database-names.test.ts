@@ -33,6 +33,7 @@ const owner: DatabaseOwner = {
 describe("local database names", () => {
   test("name the branch, and are the same from every worktree of it", () => {
     const { name } = localDatabase("dev", owner);
+
     expect(name).toMatch(BRANCH_NAME);
     expect(localDatabase("dev", { ...owner, worktree: "/work/two" }).name).toBe(
       name,
@@ -45,12 +46,14 @@ describe("local database names", () => {
       localDatabase("dev", { ...owner, branch: "integration" }).name,
       localDatabase("dev", { ...owner, repository: "/clone/.git" }).name,
     ]);
+
     expect(names.size).toBe(ROLES.length + 2);
   });
 
   test("give a detached HEAD databases of its worktree's own", () => {
     const detached = { ...owner, branch: null };
     const { name } = localDatabase("dev", detached);
+
     expect(name.startsWith("pb_detached_")).toBe(true);
     expect(
       localDatabase("dev", { ...detached, worktree: "/other" }).name,
@@ -67,9 +70,11 @@ describe("local database names", () => {
     const longest = { ...owner, branch: LONG_BRANCH };
     for (const role of ROLES) {
       const { name } = localDatabase(role, longest);
+
       expect(name.length).toBeLessThanOrEqual(MAX_NAME_LENGTH);
       expect(isLocalDatabaseName(name)).toBe(true);
     }
+
     expect(isLocalDatabaseName(scratchDatabase("signup_rollback").name)).toBe(
       true,
     );
@@ -79,6 +84,7 @@ describe("local database names", () => {
 
   test("read this checkout's owner from git", () => {
     const checkout = checkoutOwner();
+
     expect(checkout.repository.endsWith(".git")).toBe(true);
     expect(localDatabase("dev").name).toBe(localDatabase("dev", checkout).name);
   });
@@ -115,6 +121,7 @@ describe("pruning", () => {
       repository: join(repository, ".git"),
       worktree: repository,
     };
+
     expect(isGone({ ...base, branch: "kept" })).toBe(false);
     expect(isGone({ ...base, branch: "deleted" })).toBe(true);
     expect(isGone({ ...base, branch: null })).toBe(false);

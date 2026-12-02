@@ -25,12 +25,14 @@ test("use_case_api_quest_records", async () => {
   const params = { questId, listId: source.id };
   const receiving = { questId, listId: destination.id };
   await signIn(owner);
+
   expect((await callApi(list, { params: { questId } })).body).toMatchObject({
     items: [
       { id: source.id, version: 0 },
       { id: destination.id, version: 0 },
     ],
   });
+
   const added = await callApi(change, {
     params,
     body: { kind: "add", text: "Mix clay" },
@@ -39,9 +41,11 @@ test("use_case_api_quest_records", async () => {
   requireTestCondition(Array.isArray(listItems), "Missing added list item");
   const [item] = listItems;
   const { id } = item;
+
   expect(added.body).toMatchObject({
     data: { version: 1, listItems: [{ text: "Mix clay", taskNumber: 1 }] },
   });
+
   const edited = await callApi(change, {
     params,
     body: { kind: "edit", id, text: "Glaze clay" },
@@ -51,6 +55,7 @@ test("use_case_api_quest_records", async () => {
     params,
     body: { kind: "undo", version },
   });
+
   expect(undone.body).toMatchObject({
     data: { listItems: [{ text: "Mix clay" }] },
   });
@@ -68,6 +73,8 @@ test("use_case_api_quest_records", async () => {
   expect((await callApi(listRites, { params: {} })).body).toMatchObject({
     items: expect.arrayContaining([expect.objectContaining({ id: "capture" })]),
   });
+
   await signIn(other);
+
   expect((await callApi(read, { params })).status).toBe(HTTP_STATUS.notFound);
 });

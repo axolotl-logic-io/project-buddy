@@ -50,7 +50,7 @@ describe("use_case_choose_theme", () => {
 
     expect(
       parseThemeChoiceCookie((await cookies()).get(THEME_COOKIE_NAME)?.value),
-    ).toEqual({
+    ).toStrictEqual({
       theme: DEFAULT_THEME_CHOICE.theme,
       mode,
     });
@@ -58,7 +58,7 @@ describe("use_case_choose_theme", () => {
     expect((await visit("/quests")).headers.get("location")).toBe(
       `${SITE}/login`,
     );
-    expect(await completePageHtml()).toContain(`data-mode="${mode}"`);
+    await expect(completePageHtml()).resolves.toContain(`data-mode="${mode}"`);
     expect((await visit("/login")).headers.get("link") ?? "").not.toMatch(
       FONT_PRELOAD,
     );
@@ -77,7 +77,7 @@ async function completePageHtml(): Promise<string> {
 }
 
 test("uses the default appearance without a cookie", async () => {
-  expect(await completePageHtml()).toMatch(
+  await expect(completePageHtml()).resolves.toMatch(
     '<html data-theme="parchment" data-mode="light"',
   );
 });
@@ -95,7 +95,8 @@ test.each([
   "renders $value in a complete page's first HTML",
   async ({ value, mode }) => {
     (await cookies()).set({ name: THEME_COOKIE_NAME, value });
-    expect(await completePageHtml()).toMatch(
+
+    await expect(completePageHtml()).resolves.toMatch(
       `<html data-theme="parchment" data-mode="${mode}"`,
     );
   },
@@ -106,7 +107,10 @@ test("a streamed page's root layout reads no cookie, and applies the saved appea
   const html = renderToStaticMarkup(
     StreamLayout({ children: createElement("p") }),
   );
+
   expect(html).toMatch('<html data-theme="parchment" data-mode="light"');
+
   const head = html.slice(0, html.indexOf("<body"));
+
   expect(head).toContain(`<script>${SAVED_THEME_SCRIPT}</script>`);
 });

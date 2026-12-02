@@ -19,6 +19,6 @@ describe("the errors folder", () => {
     );
 
     expect(files).toContain("/src/errors/error-log.ts");
-    expect(importers).toEqual([]);
+    expect(importers).toStrictEqual([]);
   });
 });

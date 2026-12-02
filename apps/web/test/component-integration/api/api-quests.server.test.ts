@@ -27,7 +27,8 @@ describe("use_case_api_quests", () => {
   test("a request without a session answers 401 with a problem, never a redirect", async () => {
     signOut();
     const answer = await callApi(listQuests, { params: {} });
-    expect(answer).toEqual({
+
+    expect(answer).toStrictEqual({
       status: HTTP_STATUS.unauthorized,
       body: {
         error: expect.objectContaining({
@@ -42,7 +43,8 @@ describe("use_case_api_quests", () => {
     const { her } = await twoUsers();
     await signIn(her);
     const answer = await callApi(getMe, { params: {} });
-    expect(answer.body).toEqual({
+
+    expect(answer.body).toStrictEqual({
       data: { id: her.id, name: her.name ?? null, email: her.email },
     });
   });
@@ -56,7 +58,8 @@ describe("use_case_api_quests", () => {
       params: {},
       query: "status=active",
     });
-    expect(listed.body).toEqual({
+
+    expect(listed.body).toStrictEqual({
       items: [
         expect.objectContaining({ name: "Life", life: true }),
         expect.objectContaining({
@@ -68,7 +71,8 @@ describe("use_case_api_quests", () => {
     });
 
     const read = await callApi(getQuest, { params: { questId: quest.id } });
-    expect(read.body).toEqual({
+
+    expect(read.body).toStrictEqual({
       data: expect.objectContaining({
         id: quest.id,
         status: "active",
@@ -81,7 +85,8 @@ describe("use_case_api_quests", () => {
       method: "PATCH",
       body: { name: "  First prototype " },
     });
-    expect(renamed.body).toEqual({
+
+    expect(renamed.body).toStrictEqual({
       data: expect.objectContaining({ name: "First prototype" }),
     });
 
@@ -90,6 +95,7 @@ describe("use_case_api_quests", () => {
       method: "PATCH",
       body: { name: " " },
     });
+
     expect(unnamed).toMatchObject({
       status: HTTP_STATUS.badRequest,
       body: { error: { code: "invalid_input", field: "name" } },
@@ -99,7 +105,8 @@ describe("use_case_api_quests", () => {
       params: { questId: quest.id },
       body: { status: "completed", revision: 0 },
     });
-    expect(completed.body).toEqual({
+
+    expect(completed.body).toStrictEqual({
       data: expect.objectContaining({ status: "completed", revision: 1 }),
     });
 
@@ -107,13 +114,14 @@ describe("use_case_api_quests", () => {
       params: { questId: quest.id },
       body: { status: "active", revision: 0 },
     });
+
     expect(stale).toMatchObject({
       status: HTTP_STATUS.conflict,
       body: { error: { code: "conflict", retryable: false } },
     });
     expect(
       (await callApi(listQuests, { params: {}, query: "status=active" })).body,
-    ).toEqual({ items: [expect.objectContaining({ name: "Life" })] });
+    ).toStrictEqual({ items: [expect.objectContaining({ name: "Life" })] });
   });
 
   test("another user's quest is not found, whatever the request", async () => {
@@ -136,7 +144,8 @@ describe("use_case_api_quests", () => {
         body: { error: { code: "not_found" } },
       });
     }
-    expect((await callApi(listQuests, { params: {} })).body).toEqual({
+
+    expect((await callApi(listQuests, { params: {} })).body).toStrictEqual({
       items: [expect.objectContaining({ name: "Life", life: true })],
     });
   });
@@ -145,7 +154,7 @@ describe("use_case_api_quests", () => {
     const { her } = await twoUsers();
     await signInWithLife(her);
 
-    expect((await callApi(listQuests, { params: {} })).body).toEqual({
+    expect((await callApi(listQuests, { params: {} })).body).toStrictEqual({
       items: [expect.objectContaining({ name: "Life", life: true })],
     });
   });
@@ -164,7 +173,9 @@ describe("use_case_api_quests", () => {
     });
 
     expect(completed.status).not.toBe(HTTP_STATUS.ok);
-    expect((await callApi(getQuest, { params: { questId } })).body).toEqual({
+    expect(
+      (await callApi(getQuest, { params: { questId } })).body,
+    ).toStrictEqual({
       data: expect.objectContaining({ status: "active" }),
     });
   });
@@ -177,20 +188,23 @@ describe("use_case_api_quests", () => {
     const first = await callApi(startQuest, { params: {}, body });
     const again = await callApi(startQuest, { params: {}, body });
 
-    expect(first.body).toEqual({
+    expect(first.body).toStrictEqual({
       data: expect.objectContaining({
         name: "Prototype",
         status: "active",
         life: false,
       }),
     });
+
     const { id } = dataOf(first);
+
     expect(dataOf(again)).not.toMatchObject({ id });
 
     const unnamed = await callApi(startQuest, {
       params: {},
       body: { why: "No name" },
     });
+
     expect(unnamed).toMatchObject({
       status: HTTP_STATUS.badRequest,
       body: { error: { code: "invalid_input", field: "name" } },

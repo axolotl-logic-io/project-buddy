@@ -99,7 +99,9 @@ test("a tapped handle takes focus, is big enough to press and doesn't scroll the
 
   await expect.element(handle).toHaveFocus();
   expect(moveZoteroReferenceAction).not.toHaveBeenCalled();
+
   const bounds = await boxOf(handle);
+
   expect(bounds.width).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
   expect(bounds.height).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
   expect(getComputedStyle(handle.element()).touchAction).toBe("none");

@@ -52,6 +52,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
       RETURNING id`,
       [email, "2025-01-01T00:00:00Z"],
     );
+
     expect(rows).toHaveLength(2);
 
     const {
@@ -77,6 +78,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
 
     vi.stubEnv("DATABASE_URL", database.url);
     const account = await findUserByEmail(email);
+
     expect(account).toMatchObject({
       email,
       name: "Quest Owner",
@@ -97,7 +99,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
           ],
         )
       ).rows,
-    ).toEqual([{ expected: true }]);
+    ).toStrictEqual([{ expected: true }]);
     expect(
       (
         await pool.query(
@@ -105,7 +107,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
           [account?.id],
         )
       ).rows,
-    ).toEqual([
+    ).toStrictEqual([
       { name: "Life", life: true },
       { name: "Learn pottery", life: false },
     ]);
@@ -123,7 +125,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
           [account?.id],
         )
       ).rows,
-    ).toEqual([
+    ).toStrictEqual([
       {
         quest: "Learn pottery",
         list: "Practice",

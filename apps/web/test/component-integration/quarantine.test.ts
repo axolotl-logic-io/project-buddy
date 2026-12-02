@@ -5,5 +5,5 @@ import { expect, test } from "vitest";
 import { siteQuarantineProblems } from "../../scripts/test-env/quarantine-scan.ts";
 
 test("test/quarantine.mts lists exactly the tests that carry the quarantine tag", () => {
-  expect(siteQuarantineProblems()).toEqual([]);
+  expect(siteQuarantineProblems()).toStrictEqual([]);
 });

@@ -36,9 +36,12 @@ test("signup requires a name, and a refused name keeps its text and takes focus 
     />,
   );
   const name = page.getByRole(...named("textbox", ACCOUNT_COPY.nameLabel));
+
   await expect.element(name).toBeRequired();
+
   await name.fill("{Mabel}");
   await page.getByRole(...named("button", LINK_PAGE_COPY.continue)).click();
+
   await expect.element(name).toHaveValue("{Mabel}");
   await expect.element(name).toBeInvalid();
   await expect
@@ -48,7 +51,9 @@ test("signup requires a name, and a refused name keeps its text and takes focus 
   await expect
     .element(name)
     .toHaveAccessibleDescription(LINK_PAGE_COPY.nameInvalid);
+
   const form = actions.continueSignInAction.mock.lastCall?.[0];
+
   expect(form?.get("name")).toBe("{Mabel}");
   expect(form?.get("token")).toBe("verification");
   expect(form?.get("next")).toBe("/quests");
@@ -65,6 +70,7 @@ test("existing account sign-in offers Continue without asking for a name", {
       timeZones={TIME_ZONES}
     />,
   );
+
   await expect.element(page.getByRole("textbox")).not.toBeInTheDocument();
   await expect.element(page.getByRole("combobox")).not.toBeInTheDocument();
   await expect
@@ -87,15 +93,19 @@ test("use_case_sign_up offers the browser's time zone, and sends the one chosen"
   const timeZone = page.getByRole(
     ...named("combobox", ACCOUNT_COPY.timeZoneLabel),
   );
+
   await expect
     .element(timeZone)
     .toHaveValue(localTimeZone(TIME_ZONES) ?? DEFAULT_TIME_ZONE);
+
   await timeZone.selectOptions("Pacific/Auckland");
   await page
     .getByRole(...named("textbox", ACCOUNT_COPY.nameLabel))
     .fill("Mabel");
   await page.getByRole(...named("button", LINK_PAGE_COPY.continue)).click();
   const [form] = await sent.called;
+
   expect(form.get("timeZone")).toBe("Pacific/Auckland");
+
   sent.answer({ kind: "idle" });
 });

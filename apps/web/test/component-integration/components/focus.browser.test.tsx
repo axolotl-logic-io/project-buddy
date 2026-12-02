@@ -152,10 +152,13 @@ describe("use_case_choose_theme", () => {
         tags: ["visual-pointer"],
       }, async () => {
         const link = await renderLinkCard();
+
         await expect.element(link).toHaveFocus();
+
         const focus = drawnLinkCardFocus(link.element());
+
         expect(focus.overlayOff).toBeLessThanOrEqual(OVERLAY_TOLERANCE);
-        expect({ ...focus, overlayOff: 0 }).toEqual({
+        expect({ ...focus, overlayOff: 0 }).toStrictEqual({
           ...expectedFocus(FOCUS_SHADOWS[id]),
           overlayOff: 0,
         });

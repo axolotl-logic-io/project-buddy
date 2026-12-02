@@ -13,6 +13,7 @@ test("new users can reach sign-up from the login page", {
   tags: ["navigation-context"],
 }, async () => {
   await render(<LoginPage />);
+
   await expect
     .element(page.getByText(LOGIN_COPY.signUpPrompt, { exact: false }))
     .toBeVisible();

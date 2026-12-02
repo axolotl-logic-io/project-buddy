@@ -47,11 +47,12 @@ test("use_case_set_name", async () => {
   const form = new FormData();
   form.set("name", "  Mabel ");
   form.set("userId", other.id);
-  expect(await setNameAction({ kind: "idle" }, form)).toEqual({
+
+  await expect(setNameAction({ kind: "idle" }, form)).resolves.toStrictEqual({
     kind: "saved",
   });
-  expect(await readUserName(user.id)).toBe("Mabel");
-  expect(await readUserName(other.id)).toBeUndefined();
+  await expect(readUserName(user.id)).resolves.toBe("Mabel");
+  await expect(readUserName(other.id)).resolves.toBeUndefined();
   expect(
     (
       await sendMessage(
@@ -65,14 +66,18 @@ test("use_case_set_name", async () => {
       )
     )?.reply,
   ).toBe("Hi Mabel");
+
   form.set("name", "{x}");
-  expect(await setNameAction({ kind: "idle" }, form)).toEqual({
+
+  await expect(setNameAction({ kind: "idle" }, form)).resolves.toStrictEqual({
     kind: "invalid",
     message: ACCOUNT_COPY.nameBraces,
   });
-  expect(await readUserName(user.id)).toBe("Mabel");
+  await expect(readUserName(user.id)).resolves.toBe("Mabel");
+
   form.set("name", "");
-  expect(await setNameAction({ kind: "idle" }, form)).toEqual({
+
+  await expect(setNameAction({ kind: "idle" }, form)).resolves.toStrictEqual({
     kind: "invalid",
     message: ACCOUNT_COPY.nameRequired,
   });
