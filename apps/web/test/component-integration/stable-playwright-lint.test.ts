@@ -158,6 +158,21 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
         ['page.locator("main");'],
       ],
       "test/system/stable-reads.ts": actions,
+      "test/component-integration/stable-reads.browser.test.tsx":
+        VITEST_EXAMPLES,
+      "test/support/parts/sample/browser.ts": partExamples("browser"),
+      "test/support/parts/sample/playwright.ts": partExamples("playwright"),
+      "test/support/ordinary.mts": [
+        [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
+        ["const { waitForLoadState } = page;", "web-first assertion"],
+        ["service.reload();"],
+        ["const { keyboard: keys } = page;"],
+        ['keys.press("Tab");', "tabForward"],
+      ],
+      "test/support/stable/driver.ts": [
+        [waitFor("waitForSelector", '"h1"')],
+        ["control.boundingBox();"],
+      ],
       "test/acceptance/zotero-sync.spec.ts": [
         [
           'const sync = page.getByRole(...named("button", COPY.sync));',
@@ -175,21 +190,6 @@ test("stable verbs lint redirects raw reads and guards the part kits", async ({
           'await expect(page.getByRole(...named("button", ZOTERO_COPY.list.sync))).toBeVisible();',
         ],
         ["await syncZoteroList(page);"],
-      ],
-      "test/component-integration/stable-reads.browser.test.tsx":
-        VITEST_EXAMPLES,
-      "test/support/parts/sample/browser.ts": partExamples("browser"),
-      "test/support/parts/sample/playwright.ts": partExamples("playwright"),
-      "test/support/ordinary.mts": [
-        [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
-        ["const { waitForLoadState } = page;", "web-first assertion"],
-        ["service.reload();"],
-        ["const { keyboard: keys } = page;"],
-        ['keys.press("Tab");', "tabForward"],
-      ],
-      "test/support/stable/driver.ts": [
-        [waitFor("waitForSelector", '"h1"')],
-        ["control.boundingBox();"],
       ],
     };
     for (const [file, examples] of Object.entries(samples)) {
