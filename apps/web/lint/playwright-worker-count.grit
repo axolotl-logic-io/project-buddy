@@ -1,0 +1,6 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsPropertyObjectMember(name=`workers`, value=JsStringLiteralExpression()) as $site where {
+  register_diagnostic(span=$site, message="Set Playwright workers from the CPUs available to the process.")
+}

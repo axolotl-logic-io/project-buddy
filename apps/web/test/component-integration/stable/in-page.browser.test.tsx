@@ -60,6 +60,32 @@ test.each(["pause", "zero rate"])(
   },
 );
 
+test("settling waits for a rendering update even when the clock advances", async () => {
+  const render = Promise.withResolvers<FrameRequestCallback>();
+  const rendering = vi
+    .spyOn(globalThis, "requestAnimationFrame")
+    .mockImplementationOnce((callback) => {
+      render.resolve(callback);
+      return 0;
+    });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const settled = settle({ target: document.body });
+    const result = settled.then(
+      () => "settled",
+      (error: unknown) => error,
+    );
+    const frame = await render.promise;
+    const timeWithoutRendering = 5100;
+    await vi.advanceTimersByTimeAsync(timeWithoutRendering);
+    frame(performance.now());
+    expect(await result).toBe("settled");
+  } finally {
+    vi.useRealTimers();
+    rendering.mockRestore();
+  }
+});
+
 test("settling names animations that outlast its deadline", async () => {
   const panel = document.createElement("div");
   document.body.append(panel);

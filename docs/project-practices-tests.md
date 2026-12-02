@@ -34,6 +34,11 @@ immediately when another session holds the reservation or a stress runner
 is still running. The operating system releases the reservation when the
 launcher exits.
 
+To add CPU contention independently of the number of copies, set
+`--cpu-load-workers N`. The harness starts N busy workers per copy during
+the lane and records that setting in the session summary. Use the same
+worker count and CPU set when comparing two commits.
+
 The harness checks concurrency against measured per-copy peaks before it
 starts a runner. A run that records an out-of-memory kill or exits 137
 makes the session fail. The summary marks its results as incomplete and
@@ -138,6 +143,11 @@ Exercise the real behavior that owns the contract. Supply controlled inputs, clo
 For the server email cases, let the real email code deliver to the test outbox. Read the delivered message or check that the outbox received none for the request. Cause a failure at the transport boundary when the test covers recovery.
 
 ## Stable reads
+
+System tests share one deadline for actions, assertions, and readiness
+waits. Use web-first assertions to wait for the outcome of a server action
+or navigation. A settled page has finished its current layout and motion.
+An outstanding server response can still change it.
 
 Use the verbs in `apps/web/test/support/stable/playwright.ts` to open a page and interact with controls. The verbs wait for hydration where the action needs handlers. After an action, they wait for the layout, fonts and finite animations that are still progressing to settle. Use a web-first assertion on the outcome to wait for server replies or client navigation. Pass `destinationUrl` to `open` when the requested route may stream a redirect, so it waits for the destination before checking hydration and layout.
 

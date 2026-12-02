@@ -217,6 +217,7 @@ test.describe("use_case_accessible_pages", () => {
             ),
           );
           await audit(page, "Home fight", {
+            title: HOME_COPY.title,
             destination: page.getByRole(
               ...named("meter", FIGHTS_COPY.meter("Ink Imp")),
             ),

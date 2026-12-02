@@ -245,6 +245,26 @@ memory_count() {
   fi
 }
 
+start_cpu_load() {
+  local worker
+  local count="${STRESS_CPU_LOAD_WORKERS:-0}"
+  CPU_LOAD_PIDS=()
+  trap stop_cpu_load EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  for ((worker = 0; worker < count; worker++)); do
+    yes > /dev/null &
+    CPU_LOAD_PIDS+=("$!")
+  done
+}
+
+stop_cpu_load() {
+  if (( ${#CPU_LOAD_PIDS[@]} > 0 )); then
+    kill "${CPU_LOAD_PIDS[@]}" 2>/dev/null || true
+    wait "${CPU_LOAD_PIDS[@]}" 2>/dev/null || true
+  fi
+}
+
 run() {
   local copy="$WORK/copy-$1" status started oom_kills
   RUN_DIR="$2"
@@ -254,6 +274,7 @@ run() {
   : > "$RUN_DIR/steps.jsonl"
   clean_copy "$copy"
   started="$(date +%s%3N)"
+  start_cpu_load
   case "$STRESS_LANE" in
     fast) lane_fast "$copy" ;;
     server) lane_server "$copy" ;;
@@ -263,6 +284,8 @@ run() {
     *) die "unknown lane $STRESS_LANE" ;;
   esac
   status=$?
+  trap - EXIT
+  stop_cpu_load
   collect_evidence "$copy" "$RUN_DIR"
   # The kernel's out-of-memory kills in the container during the run, in
   # any copy, and the most memory it has used since it started.
