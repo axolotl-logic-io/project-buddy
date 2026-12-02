@@ -308,7 +308,7 @@ describe("the site panel", () => {
     await expect
       .element(panelButton())
       .toHaveAttribute("aria-expanded", "false");
-    expect(document.activeElement).toBe(panelButton().element());
+    expect(panelButton().element()).toHaveFocus();
   });
 
   for (const viewport of [PHONE_VIEWPORT, LAPTOP_VIEWPORT]) {
@@ -789,8 +789,11 @@ describe("the trail band", () => {
 
       const heading = pageHeading().element();
 
-      expect(heading.textContent, "the heading keeps its words").toBe(
+      expect(heading, "the heading keeps its words").toHaveTextContent(
         LONG_NAME,
+        {
+          normalizeWhitespace: false,
+        },
       );
 
       const lineHeight = Number.parseFloat(

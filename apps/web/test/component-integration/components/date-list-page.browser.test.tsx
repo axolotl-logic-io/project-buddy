@@ -197,7 +197,7 @@ describe("use_case_date_lists: the list", () => {
 
     const today = row("Advisor check-in");
 
-    expect(dateMark(today).getAttribute("data-today")).toBe("true");
+    expect(dateMark(today)).toHaveAttribute("data-today", "true");
 
     const text = today.getByText("Advisor check-in", { exact: true }).element();
 
@@ -344,9 +344,7 @@ describe("use_case_date_lists: the Add a date dialog", () => {
 
     await expect.element(pastFold(PAST_AFTER_ADD)).toHaveAttribute("open");
     await expect.element(row("Lab meeting")).toBeVisible();
-    expect(dateMark(row("Lab meeting")).getAttribute("data-fresh")).toBe(
-      "true",
-    );
+    expect(dateMark(row("Lab meeting"))).toHaveAttribute("data-fresh", "true");
   });
 
   test("the same text on the same day is refused, and the dialog stays open with the reason", {

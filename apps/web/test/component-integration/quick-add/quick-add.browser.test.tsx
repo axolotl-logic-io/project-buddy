@@ -288,9 +288,9 @@ describe("use_case_quick_add", () => {
       // Quick Add hides the page from assistive technology, so the panel is
       // held from before it opened.
       expect(
-        panel.hasAttribute("open"),
+        panel,
         "a click in Quick Add leaves the panel open",
-      ).toBe(true);
+      ).toHaveAttribute("open");
 
       await userEvent.keyboard("{Escape}");
 

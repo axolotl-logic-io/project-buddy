@@ -102,9 +102,9 @@ describe("use_case_choose_theme", () => {
 
     const root = document.documentElement;
 
-    expect(root.getAttribute(THEME_ATTRIBUTE)).toBe("parchment");
-    expect(root.getAttribute(MODE_ATTRIBUTE)).toBe("dark");
-    expect(root.hasAttribute("data-hide")).toBe(false);
+    expect(root).toHaveAttribute(THEME_ATTRIBUTE, "parchment");
+    expect(root).toHaveAttribute(MODE_ATTRIBUTE, "dark");
+    expect(root).not.toHaveAttribute("data-hide");
   });
 
   test("an error page keeps the defaults when nothing is saved", {
@@ -114,7 +114,8 @@ describe("use_case_choose_theme", () => {
 
     const root = document.documentElement;
 
-    expect(root.getAttribute(MODE_ATTRIBUTE)).toBe(
+    expect(root).toHaveAttribute(
+      MODE_ATTRIBUTE,
       DEFAULT_THEME_ATTRIBUTES[MODE_ATTRIBUTE],
     );
   });

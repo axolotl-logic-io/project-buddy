@@ -64,7 +64,7 @@ describe("use_case_choose_theme", () => {
 
     const root = document.documentElement;
 
-    expect(root.getAttribute(MODE_ATTRIBUTE)).toBe("dark");
-    expect(root.hasAttribute("data-hide")).toBe(false);
+    expect(root).toHaveAttribute(MODE_ATTRIBUTE, "dark");
+    expect(root).not.toHaveAttribute("data-hide");
   });
 });

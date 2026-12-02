@@ -312,7 +312,9 @@ describe("the message composer", () => {
     const alert = page.getByRole("alert");
 
     await expect.element(alert).toBeVisible();
-    expect(alert.element().textContent).toContain(PERFORMANCE_COPY.signedOut);
+    expect(alert.element()).toMatchTextContent(PERFORMANCE_COPY.signedOut, {
+      normalizeWhitespace: false,
+    });
     await expect
       .element(alert.getByRole(...named("link", PERFORMANCE_COPY.signIn)))
       .toHaveAttribute("href", SIGN_IN_PATH);
