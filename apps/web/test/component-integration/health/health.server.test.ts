@@ -617,7 +617,7 @@ describe("quest fight replay", () => {
     expect(b?.questFights).toEqual(a?.questFights);
   });
 
-  test.each(["owner", "member"])(
+  test.each<"owner" | "member">(["owner", "member"])(
     "the deciding quest hit expires the %s's Bestiary and the settled slaying survives unchecking",
     async (reader) => {
       const setup = await morning();
@@ -643,10 +643,7 @@ describe("quest fight replay", () => {
           cadence: DAILY,
         })),
       );
-      let viewer = owner;
-      if (reader === "member") {
-        viewer = member;
-      }
+      const { [reader]: viewer } = { owner, member };
       async function read(): Promise<Bestiary> {
         return (await readActivityNow(viewer.id)).bestiary;
       }
