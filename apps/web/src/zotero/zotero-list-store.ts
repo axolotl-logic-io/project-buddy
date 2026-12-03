@@ -1033,7 +1033,9 @@ function beginZoteroSync(
             eq(zoteroReferences.listId, listId),
             zoteroReferenceOwnedBy(owner),
           ),
-        );
+        )
+        // Send pending changes in Works Cited order, not heap order.
+        .orderBy(zoteroReferences.position, zoteroReferences.id);
       const notes = await tx
         .select()
         .from(zoteroNotes)
