@@ -127,7 +127,7 @@ describe("stress run results", () => {
       screenshots: [screenshot],
     });
 
-    expect(readRun(folder, info("r001-c1")).lines).toStrictEqual([
+    expect((await readRun(folder, info("r001-c1"))).lines).toStrictEqual([
       expect.objectContaining({
         test: `${BROWSER_FILE} > passes`,
         project: "browser (webkit)",
@@ -166,7 +166,7 @@ describe("stress run results", () => {
     });
 
     expect(
-      readRun(folder, { ...info("r001-c1"), lane: "fast" }).lines,
+      (await readRun(folder, { ...info("r001-c1"), lane: "fast" })).lines,
     ).toStrictEqual([
       expect.objectContaining({
         test: `${BROWSER_FILE} > fails`,
@@ -186,7 +186,7 @@ describe("stress run results", () => {
       },
     });
 
-    expect(readRun(folder, info("r001-c2"), 0)).toStrictEqual({
+    await expect(readRun(folder, info("r001-c2"), 0)).resolves.toStrictEqual({
       exit: 1,
       runnerFailure: true,
       resultsComplete: false,
@@ -210,7 +210,7 @@ describe("stress run results", () => {
       },
     });
 
-    expect(readRun(folder, info("r001-c1"), 1)).toMatchObject({
+    await expect(readRun(folder, info("r001-c1"), 1)).resolves.toMatchObject({
       exit: 1,
       runnerFailure: true,
       resultsComplete: false,
@@ -224,7 +224,7 @@ describe("stress run results", () => {
       exit: '{"exit":124,"duration_ms":2400000,"timedOut":true}',
     });
 
-    expect(readRun(folder, info("r002-c1")).lines).toStrictEqual([
+    expect((await readRun(folder, info("r002-c1"))).lines).toStrictEqual([
       expect.objectContaining({ test: "(run)", status: "timedOut" }),
     ]);
   });
@@ -269,7 +269,7 @@ describe("stress run results", () => {
       },
     });
 
-    expect(readRun(folder, info("r001-c3")).lines).toStrictEqual([
+    expect((await readRun(folder, info("r001-c3"))).lines).toStrictEqual([
       expect.objectContaining({
         test: `test/${SYSTEM_FILE} > sign-in > sends a link`,
         project: "webkit",
@@ -302,9 +302,10 @@ describe("stress run results", () => {
         }),
       ),
     );
-    const lines = runs.flatMap(
-      (folder, index) => readRun(folder, info(`r00${index + 1}-c1`)).lines,
+    const outcomes = await Promise.all(
+      runs.map((folder, index) => readRun(folder, info(`r00${index + 1}-c1`))),
     );
+    const lines = outcomes.flatMap(({ lines: reported }) => reported);
 
     expect(
       failureRates(lines).map((rate) => ({

@@ -1,7 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { access, readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import process from "node:process";
+import { processSetting } from "../../../scripts/node-environment.ts";
 import { judgeArguments, judgeInput } from "./judge.ts";
 import type { Measurement } from "./report.ts";
 import { parseAnalysis, report, sourceLines } from "./report.ts";
@@ -9,17 +11,17 @@ import { parseAnalysis, report, sourceLines } from "./report.ts";
 const MAX_INPUT_BYTES = 131_072;
 const MAX_OUTPUT_BYTES = 16_777_216;
 
-function readText(file: string): string | undefined {
-  const stat = statSync(file);
-  if (!stat.isFile()) {
+async function readText(file: string): Promise<string | undefined> {
+  const info = await stat(file);
+  if (!info.isFile()) {
     throw new Error("Input must be a regular file");
   }
-  if (stat.size > MAX_INPUT_BYTES) {
+  if (info.size > MAX_INPUT_BYTES) {
     throw new Error(
       "Input exceeds the 128 KiB limit; no analysis was performed",
     );
   }
-  const bytes = readFileSync(file);
+  const bytes = await readFile(file);
   let source: string;
   try {
     source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -32,23 +34,27 @@ function readText(file: string): string | undefined {
   return source;
 }
 
-function proxyExtension(): string | undefined {
-  const { PI_CODING_AGENT_DIR: configuredDir } = process.env;
+async function proxyExtension(): Promise<string | undefined> {
+  const configuredDir = processSetting("piCodingAgentDir");
   const agentDir = configuredDir ?? join(homedir(), ".pi", "agent");
   const extension = resolve(
     agentDir,
     "npm/node_modules/pi-cliproxyapi/index.ts",
   );
-  if (existsSync(extension)) {
+  try {
+    await access(extension);
     return extension;
+  } catch {
+    return undefined;
   }
-  return undefined;
 }
 
-function measure(
+async function measure(
   file: string,
-): Measurement | { filename: string; status: "skipped"; reason: "binary" } {
-  const source = readText(file);
+): Promise<
+  Measurement | { filename: string; status: "skipped"; reason: "binary" }
+> {
+  const source = await readText(file);
   if (source === undefined) {
     return { filename: file, status: "skipped", reason: "binary" };
   }
@@ -60,7 +66,7 @@ function measure(
       contentLines: [],
     });
   }
-  const result = spawnSync("pi", judgeArguments(proxyExtension()), {
+  const result = spawnSync("pi", judgeArguments(await proxyExtension()), {
     input: judgeInput(lines),
     encoding: "utf8",
     timeout: 300_000,
@@ -81,17 +87,17 @@ function measure(
   return report(file, parseAnalysis(result.stdout, lines));
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const [file] = args;
   if (args.length !== 1 || file === undefined) {
     throw new Error("Usage: node src/cli.ts <text-file>");
   }
-  process.stdout.write(`${JSON.stringify(measure(resolve(file)))}\n`);
+  process.stdout.write(`${JSON.stringify(await measure(resolve(file)))}\n`);
 }
 
 try {
-  main();
+  await main();
 } catch (error: unknown) {
   let message = "Analysis failed";
   if (error instanceof Error) {

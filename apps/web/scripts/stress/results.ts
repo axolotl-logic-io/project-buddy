@@ -8,9 +8,10 @@
 // Vitest or Playwright. A step whose failure no test explains, such as a
 // crash, an unhandled error or a run past its deadline, is reported as a
 // test named after the step, so every failed run has a line.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { z } from "zod";
+import { readEvidence } from "./evidence-files.ts";
 
 type Outcome = "passed" | "failed" | "timedOut";
 
@@ -142,11 +143,12 @@ const PLAYWRIGHT_REPORT = z.object({
   errors: z.array(ERROR),
 });
 
-function readJson(file: string): unknown {
-  if (!existsSync(file)) {
-    return undefined;
+async function readJson(file: string): Promise<unknown> {
+  const text = await readEvidence(file);
+  if (text !== undefined) {
+    return parseJson(text);
   }
-  return parseJson(readFileSync(file, "utf8"));
+  return undefined;
 }
 
 function parseJson(text: string): unknown {
@@ -157,41 +159,38 @@ function parseJson(text: string): unknown {
   }
 }
 
-function readSteps(file: string): z.infer<typeof STEP>[] {
-  if (!existsSync(file)) {
-    return [];
-  }
-  return readFileSync(file, "utf8")
-    .split("\n")
-    .flatMap((line) => {
-      const parsed = STEP.safeParse(parseJson(line));
-      if (!parsed.success) {
-        return [];
-      }
-      return [parsed.data];
-    });
+async function readSteps(file: string): Promise<z.infer<typeof STEP>[]> {
+  const text = await readEvidence(file);
+  return (text ?? "").split("\n").flatMap((line) => {
+    const parsed = STEP.safeParse(parseJson(line));
+    if (!parsed.success) {
+      return [];
+    }
+    return [parsed.data];
+  });
 }
 
 // Every file below folder, as paths from base.
-function filesUnder(folder: string, base: string): string[] {
-  if (!existsSync(folder)) {
-    return [];
+async function filesUnder(folder: string, base: string): Promise<string[]> {
+  try {
+    const entries = await readdir(folder, {
+      recursive: true,
+      withFileTypes: true,
+    });
+    return entries
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(base, join(entry.parentPath, entry.name)));
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      return [];
+    }
+    throw error;
   }
-  return readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(base, join(entry.parentPath, entry.name)));
 }
 
-function logTail(runDir: string): string {
-  const log = join(runDir, "output.log");
-  if (!existsSync(log)) {
-    return "";
-  }
-  return readFileSync(log, "utf8")
-    .trimEnd()
-    .split("\n")
-    .slice(-LOG_TAIL_LINES)
-    .join("\n");
+async function logTail(runDir: string): Promise<string> {
+  const log = await readEvidence(join(runDir, "output.log"));
+  return (log ?? "").trimEnd().split("\n").slice(-LOG_TAIL_LINES).join("\n");
 }
 
 function joined(
@@ -218,26 +217,31 @@ function vitestOutcome(state: string, error: string | null): Outcome {
 // The failure screenshots Vitest's browser mode took of file's tests, in
 // .vitest/attachments/failure-screenshots/FILE/ (container.sh moves .vitest
 // to evidence/vitest).
-function screenshotsOf(runDir: string, file: string): string[] {
+function screenshotsOf(evidence: readonly string[], file: string): string[] {
   const name = file.split("/").at(-1) ?? file;
-  return filesUnder(join(runDir, "evidence"), runDir).filter((path) =>
+  return evidence.filter((path) =>
     path.includes(`/failure-screenshots/${name}/`),
   );
 }
 
-function vitestLines(runDir: string, report: unknown): Measured[] {
+async function vitestLines(
+  runDir: string,
+  report: unknown,
+): Promise<Measured[]> {
   const parsed = VITEST_REPORT.safeParse(report);
   if (!parsed.success) {
     return [];
   }
+  // Snapshot the files once per run, even when several tests failed.
+  const evidence = await filesUnder(join(runDir, "evidence"), runDir);
   const lines: Measured[] = parsed.data.tests
     .filter((test) => test.state === "passed" || test.state === "failed")
     .map((test) => {
       const error = joined(test.errors, "message");
       const status = vitestOutcome(test.state, error);
-      let evidence: string[] = [];
+      let screenshots: string[] = [];
       if (status !== "passed") {
-        evidence = screenshotsOf(runDir, test.file);
+        screenshots = screenshotsOf(evidence, test.file);
       }
       return {
         test: `${test.file} > ${test.name}`,
@@ -246,7 +250,7 @@ function vitestLines(runDir: string, report: unknown): Measured[] {
         durationMs: Math.round(test.durationMs),
         error,
         stack: joined(test.errors, "stack"),
-        evidence,
+        evidence: screenshots,
       };
     });
   if (parsed.data.unhandledErrors.length > 0) {
@@ -357,7 +361,7 @@ function playwrightLines(report: unknown): Measured[] {
 
 // Incomplete reports stay on disk as evidence and do not enter the test rates.
 function runnerFailure(
-  runDir: string,
+  stack: string,
   info: RunInfo,
   exit: number,
   failure: { readonly test: string; readonly error: string },
@@ -373,16 +377,24 @@ function runnerFailure(
         project: "",
         status: "failed",
         durationMs: 0,
-        stack: logTail(runDir),
+        stack,
         evidence: ["output.log"],
       },
     ],
   };
 }
 
-function readRun(runDir: string, info: RunInfo, hostExit?: number): RunResult {
-  const steps = readSteps(join(runDir, "steps.jsonl"));
-  const exitFile = RUN_EXIT.safeParse(readJson(join(runDir, "exit.json")));
+async function readRun(
+  runDir: string,
+  info: RunInfo,
+  hostExit?: number,
+): Promise<RunResult> {
+  const [steps, exitReport, stack] = await Promise.all([
+    readSteps(join(runDir, "steps.jsonl")),
+    readJson(join(runDir, "exit.json")),
+    logTail(runDir),
+  ]);
+  const exitFile = RUN_EXIT.safeParse(exitReport);
   const recorded = exitFile.data;
   let exit = hostExit ?? 0;
   if (exit === 0) {
@@ -399,21 +411,25 @@ function readRun(runDir: string, info: RunInfo, hostExit?: number): RunResult {
     if (oomKills > 0) {
       error = `The runner recorded ${oomKills} out-of-memory kills during this run. The count includes all copies.`;
     }
-    return runnerFailure(runDir, info, exit, {
+    return runnerFailure(stack, info, exit, {
       test: `${RUN_FAILURE} out of memory or killed`,
       error,
     });
   }
   const timedOut = hostExit === TIMEOUT_EXIT || recorded?.timedOut === true;
   if (!timedOut && recorded === undefined) {
-    return runnerFailure(runDir, info, exit, {
+    return runnerFailure(stack, info, exit, {
       test: RUN_FAILURE,
       error: "The run left no exit status.",
     });
   }
+  const [vitestReport, playwrightReport] = await Promise.all([
+    readJson(join(runDir, "vitest.json")),
+    readJson(join(runDir, "playwright.json")),
+  ]);
   const tests = [
-    ...vitestLines(runDir, readJson(join(runDir, "vitest.json"))),
-    ...playwrightLines(readJson(join(runDir, "playwright.json"))),
+    ...(await vitestLines(runDir, vitestReport)),
+    ...playwrightLines(playwrightReport),
   ];
   const testFailed = tests.some((line) => line.status !== "passed");
   const lines: Measured[] = steps
@@ -427,7 +443,7 @@ function readRun(runDir: string, info: RunInfo, hostExit?: number): RunResult {
       status: "failed",
       durationMs: step.duration_ms,
       error: `${step.step} exited ${step.exit} with no failed test`,
-      stack: logTail(runDir),
+      stack,
       evidence: ["output.log"],
     }));
   if (timedOut) {
@@ -437,7 +453,7 @@ function readRun(runDir: string, info: RunInfo, hostExit?: number): RunResult {
       status: "timedOut",
       durationMs: recorded?.duration_ms ?? 0,
       error: "The run passed its deadline and was stopped",
-      stack: logTail(runDir),
+      stack,
       evidence: ["output.log"],
     });
   }

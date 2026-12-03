@@ -53,7 +53,10 @@ describe("test subprocesses", () => {
     task,
     signal,
   }) => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout"],
+      fakeNodeBuiltins: true,
+    });
     try {
       const child = subprocesses().start(
         "sh",
