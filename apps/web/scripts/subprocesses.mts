@@ -21,6 +21,10 @@ interface SubprocessResult {
   readonly stderr: string;
 }
 
+interface CompletedSubprocessResult extends SubprocessResult {
+  readonly status: number;
+}
+
 class SubprocessFailure extends Error {
   readonly code: number | null;
   readonly stdout: string;
@@ -87,7 +91,7 @@ interface Subprocesses {
     file: string,
     args: readonly string[],
     options?: SubprocessOptions,
-  ) => Promise<SubprocessResult>;
+  ) => Promise<CompletedSubprocessResult>;
   readonly start: (
     file: string,
     args: readonly string[],
@@ -213,14 +217,12 @@ function createSubprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
     file: string,
     result: SubprocessResult,
     allowFailure: boolean | undefined,
-  ): SubprocessResult {
-    if (
-      result.status === null ||
-      (result.status !== 0 && allowFailure !== true)
-    ) {
+  ): CompletedSubprocessResult {
+    const { status } = result;
+    if (status === null || (status !== 0 && allowFailure !== true)) {
       throw new SubprocessFailure(file, "subprocess failed", false, result);
     }
-    return result;
+    return { ...result, status };
   }
 
   return {
@@ -233,7 +235,7 @@ function createSubprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
       file: string,
       args: readonly string[],
       options: SubprocessOptions = {},
-    ): Promise<SubprocessResult> => {
+    ): Promise<CompletedSubprocessResult> => {
       const child = launch(file, args, options, false);
       return check(file, await child.finished, options.allowFailure);
     },
