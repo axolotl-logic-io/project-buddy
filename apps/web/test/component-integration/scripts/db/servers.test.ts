@@ -36,6 +36,8 @@ describe("the pinned server version check", () => {
   });
 
   test("accepts each Compose server at its image's version", () => {
+    expect.hasAssertions();
+
     for (const role of ROLES) {
       const { url } = localDatabase(role);
       const port = Number(new URL(url).port);

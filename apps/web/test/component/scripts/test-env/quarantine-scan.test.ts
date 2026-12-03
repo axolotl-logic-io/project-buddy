@@ -156,54 +156,56 @@ test.each\`
   });
 });
 
-test("excuses the use case of a registered group when all its tests carry the tag", () => {
-  expect(
-    quarantinedUseCasesIn([[BROWSER_FILE, BROWSER_SOURCE]], ENTRIES),
-  ).toStrictEqual(new Set(["use_case_choose_theme"]));
-});
+describe("quarantine scan", () => {
+  test("excuses the use case of a registered group when all its tests carry the tag", () => {
+    expect(
+      quarantinedUseCasesIn([[BROWSER_FILE, BROWSER_SOURCE]], ENTRIES),
+    ).toStrictEqual(new Set(["use_case_choose_theme"]));
+  });
 
-test.each(["skip", "todo", "fails"])(
-  "requires evidence when another primary test is marked %s",
-  (modifier) => {
-    const source = `
+  test.each(["skip", "todo", "fails"])(
+    "requires evidence when another primary test is marked %s",
+    (modifier) => {
+      const source = `
 describe("use_case_reply_order", () => {
   test("flaky", { tags: ["${QUARANTINE_TAG}"] }, () => {});
   test.${modifier}("steady", () => {});
 });`;
 
+      expect(
+        quarantinedUseCasesIn(
+          [[VITEST_FILE, source]],
+          [entry(VITEST_FILE, "use_case_reply_order > flaky")],
+        ),
+      ).toStrictEqual(new Set());
+    },
+  );
+
+  test("requires evidence when an untagged primary test is in another file", () => {
     expect(
       quarantinedUseCasesIn(
-        [[VITEST_FILE, source]],
-        [entry(VITEST_FILE, "use_case_reply_order > flaky")],
-      ),
-    ).toStrictEqual(new Set());
-  },
-);
-
-test("requires evidence when an untagged primary test is in another file", () => {
-  expect(
-    quarantinedUseCasesIn(
-      [
-        [SPEC_FILE, SPEC_SOURCE],
         [
-          "test/system/other.spec.ts",
-          'test.skip("use_case_sign_out", () => {});',
+          [SPEC_FILE, SPEC_SOURCE],
+          [
+            "test/system/other.spec.ts",
+            'test.skip("use_case_sign_out", () => {});',
+          ],
         ],
-      ],
-      ENTRIES,
-    ),
-  ).toStrictEqual(new Set(["use_case_sign_out_everywhere"]));
-});
+        ENTRIES,
+      ),
+    ).toStrictEqual(new Set(["use_case_sign_out_everywhere"]));
+  });
 
-test("checks rendered title evidence, so a slug in a test body never excuses a use case", () => {
-  const source = `test("flaky", { tags: ["${QUARANTINE_TAG}"] }, () => {
+  test("checks rendered title evidence, so a slug in a test body never excuses a use case", () => {
+    const source = `test("flaky", { tags: ["${QUARANTINE_TAG}"] }, () => {
     log("use_case_reply_order");
   });`;
 
-  expect(
-    quarantinedUseCasesIn(
-      [[VITEST_FILE, source]],
-      [entry(VITEST_FILE, "flaky")],
-    ),
-  ).toStrictEqual(new Set());
+    expect(
+      quarantinedUseCasesIn(
+        [[VITEST_FILE, source]],
+        [entry(VITEST_FILE, "flaky")],
+      ),
+    ).toStrictEqual(new Set());
+  });
 });
