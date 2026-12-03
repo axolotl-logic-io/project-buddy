@@ -3,6 +3,7 @@ import { EXPERIENCE_ID } from "@/components/experience/experience-id.ts";
 import { ProgressRing } from "@/components/experience/progress-ring.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { type Experience, nextTitleOf } from "@/experience/experience.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 
 // The user's circle: its number in a ring that fills as they near the next
@@ -16,7 +17,9 @@ function CircleRing({
     <p className="profile-ring">
       <ProgressRing experience={experience} />
       <span className="profile-ring-label">{EXPERIENCE_COPY.circleLabel}</span>{" "}
-      <span className="profile-ring-number">{experience.circle}</span>
+      <span className="profile-ring-number">
+        {formatCount(experience.circle)}
+      </span>
     </p>
   );
 }

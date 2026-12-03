@@ -4,6 +4,7 @@ import { DropdownMenu } from "radix-ui";
 import { type JSX, type ReactNode, useCallback } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { formatCount } from "@/ui/copy/count.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import {
   filtersOn,
@@ -84,7 +85,7 @@ function ZoteroFilterMenu({
           <span className="zotero-filter-label">{COPY.open}</span>
           {on > 0 && (
             <span className="zotero-filter-count" aria-hidden="true">
-              {on}
+              {formatCount(on)}
             </span>
           )}
         </Button>
