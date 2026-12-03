@@ -10,7 +10,6 @@ import { z } from "zod";
 import { chromiumCertificateArgument } from "../../scripts/test-env/chromium-certificate.ts";
 import { watchPageProblems } from "../support/page-problems.ts";
 import { testClientHeaders } from "../support/playwright/fixtures.ts";
-import { scratchDirectory } from "../support/scratch-directory.mts";
 import type { Profile } from "./options.ts";
 
 interface AuditBrowser {
@@ -27,6 +26,8 @@ async function withAuditBrowser(
   clientAddress: string,
   audit: (browser: AuditBrowser) => Promise<void>,
 ): Promise<void> {
+  // Playwright loads this file as CommonJS; the kit is an ES module.
+  const { scratchDirectory } = await import("../support/scratch-directory.mts");
   const directory = scratchDirectory("project-buddy-chromium");
   try {
     let device = devices["Desktop Chrome"];
