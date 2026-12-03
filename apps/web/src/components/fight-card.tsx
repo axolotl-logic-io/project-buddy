@@ -18,15 +18,13 @@ import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
-import type { FightId, QuestFight } from "@/fights/fight.ts";
+import type { FightId } from "@/fights/fight.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
 import { badlandsHref, type FightView } from "@/fights/fight-view.ts";
 import type { AtStake } from "@/health/health.ts";
 import type { QuestId } from "@/ids.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-
-const NO_QUEST_FIGHTS: readonly QuestFight[] = [];
 
 function Stake({
   atStake,
@@ -64,45 +62,15 @@ function Stake({
   );
 }
 
-function QuestFights({
-  fights,
-}: {
-  readonly fights: readonly QuestFight[];
-}): JSX.Element | null {
-  if (fights.length === 0) {
-    return null;
-  }
-  return (
-    <ul aria-label={FIGHTS_COPY.questFights} className="fight-quest-list">
-      {fights.map(({ quest, monster, hitPointsLeft }) => (
-        <li key={quest.id}>
-          <Link className="text-link" href={`/quests/${quest.id}`}>
-            {quest.name}
-          </Link>
-          <span>
-            {FIGHTS_COPY.questSummary(
-              monster.name,
-              hitPointsLeft,
-              monster.hitPoints,
-            )}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function FightCard({
-  view: { fight, recurringTasks, atStake, participating, reasons },
+  view: { fight, recurringTasks, atStake, reasons },
   quest,
-  questFights = NO_QUEST_FIGHTS,
   introduction,
   focusFight,
   onHome = false,
 }: {
   readonly view: FightView;
   readonly quest?: QuestId | undefined;
-  readonly questFights?: readonly QuestFight[];
   readonly introduction?: ReactNode;
   readonly focusFight?: boolean;
   readonly onHome?: boolean;
@@ -110,13 +78,23 @@ function FightCard({
   const follow = use(QuestPanelNavigationContext);
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [undoFight, setUndoFight] = useState<FightId>();
+  const [undoFight, setUndoFight] = useState<
+    | {
+        readonly id: FightId;
+        readonly quest: QuestId | undefined;
+      }
+    | undefined
+  >(undefined);
   const { start, busy, status, problem } = useQuestAction(
     changeFightAction,
     FIGHTS_COPY.unavailable,
   );
   let label: string = FIGHTS_COPY.heading;
-  if (quest !== undefined) {
+  const fightQuest = fight?.quest;
+  if (
+    fightQuest !== undefined ||
+    (fight === undefined && quest !== undefined)
+  ) {
     label = FIGHTS_COPY.questHeading;
   }
   const focusHeading = useCallback((): void => {
@@ -139,24 +117,35 @@ function FightCard({
       return;
     }
     const { id, monster } = fight;
+    const scope = fight.quest?.id;
     focusHeading();
     start(
-      { kind: "flee", fight: id, quest },
+      { kind: "flee", fight: id, quest: scope },
       {
         keep: () => {
-          setUndoFight(id);
+          setUndoFight({ id, quest: scope });
         },
         status: FIGHTS_COPY.fled(monster.name),
       },
     );
-  }, [fight, focusHeading, quest, start]);
+  }, [fight, focusHeading, start]);
+  const join = useCallback((): void => {
+    if (fight?.quest === undefined) {
+      return;
+    }
+    focusHeading();
+    start(
+      { kind: "join", fight: fight.id, quest: fight.quest.id },
+      { status: FIGHTS_COPY.joined(fight.monster.name) },
+    );
+  }, [fight, focusHeading, start]);
   const undo = useCallback((): void => {
     if (undoFight === undefined) {
       return;
     }
     focusHeading();
     start(
-      { kind: "undo-flee", fight: undoFight, quest },
+      { kind: "undo-flee", fight: undoFight.id, quest: undoFight.quest },
       {
         keep: () => {
           setUndoFight(undefined);
@@ -164,14 +153,7 @@ function FightCard({
         status: FIGHTS_COPY.fleeUndone,
       },
     );
-  }, [focusHeading, quest, start, undoFight]);
-  if (
-    fight !== undefined &&
-    undoFight !== undefined &&
-    fight.id !== undoFight
-  ) {
-    setUndoFight(undefined);
-  }
+  }, [focusHeading, start, undoFight]);
   if (
     onHome === true &&
     fight === undefined &&
@@ -184,11 +166,11 @@ function FightCard({
   if (introduction === undefined && onHome === false) {
     body = (
       <>
-        {reasons.map((reason) => (
-          <p className="fight-empty" key={reason}>
-            {reason}
+        {reasons.length > 0 && (
+          <p className="fight-empty">
+            {FIGHTS_COPY.emptyQuestFight} {reasons.join(" ")}
           </p>
-        ))}
+        )}
         {reasons.length === 0 && (
           <>
             <p className="fight-empty">
@@ -205,7 +187,7 @@ function FightCard({
     );
   }
   if (fight !== undefined) {
-    const { monster, hitPointsLeft } = fight;
+    const { monster, hitPointsLeft, participating } = fight;
     body = (
       <>
         {participating === true && (
@@ -216,6 +198,16 @@ function FightCard({
             variant="secondary"
           >
             {FIGHTS_COPY.flee}
+          </Button>
+        )}
+        {!participating && (
+          <Button
+            className="fight-flee"
+            disabled={busy || reasons.length > 0}
+            onClick={join}
+            variant="secondary"
+          >
+            {FIGHTS_COPY.join}
           </Button>
         )}
         <p className="fight-line">{monster.line}</p>
@@ -232,10 +224,21 @@ function FightCard({
           </span>
           <Attack power={monster.attack} />
         </div>
-        {participating === true && <Stake atStake={atStake} />}
-        {participating === false && (
-          <p className="fight-stake">{FIGHTS_COPY.defeated(monster.name)}</p>
+        {fightQuest !== undefined && (
+          <p className="fight-fighters">
+            {FIGHTS_COPY.fighters(fight.fighters)}
+          </p>
         )}
+        {participating === true && <Stake atStake={atStake} />}
+        {!participating && fight.defeated && (
+          <p className="fight-empty">{FIGHTS_COPY.defeated(monster.name)}</p>
+        )}
+        {!participating &&
+          reasons.map((reason) => (
+            <p className="fight-empty" key={reason}>
+              {reason}
+            </p>
+          ))}
       </>
     );
   }
@@ -257,7 +260,19 @@ function FightCard({
       className="fight-card"
       data-plain={plain}
     >
-      {fight !== undefined && <p className="fight-label">{label}</p>}
+      {fight !== undefined && (
+        <p className="fight-label">
+          {label}
+          {fightQuest !== undefined && quest !== fightQuest.id && (
+            <>
+              {FIGHTS_COPY.questLabelSeparator}
+              <Link className="text-link" href={`/quests/${fightQuest.id}`}>
+                {fightQuest.name}
+              </Link>
+            </>
+          )}
+        </p>
+      )}
       <Heading
         className={headingClass}
         id={headingId}
@@ -270,13 +285,12 @@ function FightCard({
         {body}
         {problem !== undefined && <Alert>{problem}</Alert>}
         <FormStatus>{status}</FormStatus>
-        {fight === undefined && undoFight !== undefined && (
+        {fight?.participating !== true && undoFight !== undefined && (
           <Button disabled={busy} onClick={undo} variant="quiet">
             {LISTS_COPY.undo}
           </Button>
         )}
       </NoticeSlot>
-      <QuestFights fights={questFights} />
     </section>
   );
 }

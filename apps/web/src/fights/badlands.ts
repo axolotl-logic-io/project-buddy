@@ -4,6 +4,7 @@ import { type FightView, fightView } from "@/fights/fight-view.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import type { UserId } from "@/ids.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
 interface BadlandsView extends FightView {
   readonly quest: Pick<Quest, "id" | "name"> | undefined;
@@ -24,15 +25,23 @@ async function readBadlands(
     readActivityNow(user),
     questRead,
   ]);
-  const view = fightView(activity, selected);
+  let view = fightView(activity, selected);
+  if (activity.fight !== undefined) {
+    view = fightView(activity);
+  } else if (view.fight !== undefined) {
+    let { reasons } = view;
+    if (reasons.length === 0) {
+      reasons = [FIGHTS_COPY.questHasFight];
+    }
+    view = { ...view, fight: undefined, reasons };
+  }
   const { rows } = activity.bestiary;
   let destination: BadlandsView["quest"];
   let questFights: readonly QuestFight[] = [];
-  if (selected === undefined) {
-    questFights = activity.questFights.filter(
-      ({ participating }) => participating,
-    );
-  } else {
+  if (activity.fight === undefined && activity.health > 0) {
+    ({ questFights } = activity);
+  }
+  if (selected !== undefined) {
     destination = { id: selected.id, name: selected.name };
   }
   return {

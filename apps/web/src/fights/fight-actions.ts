@@ -17,7 +17,7 @@ const CHANGE = z.discriminatedUnion("kind", [
     quest: QUEST_ID.optional(),
   }),
   z.object({
-    kind: z.enum(["flee", "undo-flee"]),
+    kind: z.enum(["join", "flee", "undo-flee"]),
     fight: FIGHT_ID,
     quest: QUEST_ID.optional(),
   }),

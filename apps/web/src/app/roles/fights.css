@@ -71,17 +71,24 @@
     @apply bg-transparent text-primary text-sm;
   }
 
-  .fight-quest-list {
-    @apply mt-2.5 border-t border-line text-sm wrap-anywhere;
+  .fight-label .text-link {
+    @apply inline-flex min-h-6 min-w-6 max-w-full items-center wrap-anywhere normal-case;
   }
 
-  .fight-quest-list li {
-    @apply flex flex-wrap items-center justify-between gap-x-3;
+  .fight-fighters {
+    @apply mb-2 text-muted text-sm wrap-anywhere;
   }
 
-  .fight-quest-list a {
-    @apply inline-flex items-center;
-    min-block-size: var(--target-size);
+  .badlands-join {
+    @apply flex items-center justify-between gap-2;
+  }
+
+  .badlands-join-detail {
+    @apply text-muted text-sm wrap-anywhere;
+  }
+
+  .badlands-join-detail a {
+    @apply inline-flex min-h-(--target-size) min-w-(--target-size) items-center;
   }
 
   .badlands {

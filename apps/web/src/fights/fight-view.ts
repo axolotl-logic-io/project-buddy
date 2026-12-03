@@ -6,7 +6,6 @@ import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
 interface FightView {
   readonly fight: FightInProgress | undefined;
-  readonly participating: boolean;
   readonly recurringTasks: number;
   readonly atStake: readonly AtStake[];
   readonly reasons: readonly string[];
@@ -17,32 +16,36 @@ function fightView(
   quest?: Pick<Quest, "id" | "status">,
 ): FightView {
   let { fight, recurringTasks } = activity;
-  let participating = true;
   const reasons: string[] = [];
-  if (quest === undefined) {
-    if (recurringTasks === 0) {
-      reasons.push(FIGHTS_COPY.noTasks);
-    }
-  } else {
-    const questFight = activity.questFights.find(
-      (each) => each.quest.id === quest.id,
-    );
-    fight = questFight;
-    participating = questFight?.participating ?? true;
+  if (quest !== undefined) {
+    fight = activity.questFights.find((each) => each.quest.id === quest.id);
     recurringTasks = activity.questRecurringTasks.get(quest.id) ?? 0;
-    if (quest.status !== "active") {
-      reasons.push(FIGHTS_COPY.inactive);
-    } else if (recurringTasks === 0) {
-      reasons.push(FIGHTS_COPY.questNoTasks);
+    if (fight?.participating === false) {
+      if (activity.fight !== undefined) {
+        reasons.push(FIGHTS_COPY.fleeToJoin(activity.fight));
+      } else if (activity.health === 0) {
+        reasons.push(FIGHTS_COPY.healToJoin);
+      } else if (quest.status !== "active") {
+        reasons.push(FIGHTS_COPY.inactiveJoin);
+      }
+    } else if (fight === undefined) {
+      if (activity.fight !== undefined) {
+        reasons.push(FIGHTS_COPY.fleeToStart(activity.fight));
+      } else if (quest.status !== "active") {
+        reasons.push(FIGHTS_COPY.inactive);
+      } else if (recurringTasks === 0) {
+        reasons.push(FIGHTS_COPY.questNoTasks);
+      }
     }
+  } else if (recurringTasks === 0) {
+    reasons.push(FIGHTS_COPY.noTasks);
   }
-  if (activity.health === 0) {
+  if (fight === undefined && activity.health === 0) {
     reasons.push(FIGHTS_COPY.noHealth);
   }
   return {
     fight,
     recurringTasks,
-    participating,
     atStake: activity.atStake.filter(({ fightId }) => fightId === fight?.id),
     reasons,
   };

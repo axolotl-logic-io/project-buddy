@@ -2,7 +2,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client.ts";
-import { fightRecords } from "@/db/tables/fights.ts";
+import { fighters } from "@/db/tables/fights.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { badlandsHref } from "@/fights/fight-view.ts";
 import type { Monster } from "@/fights/monsters.ts";
@@ -264,12 +264,15 @@ test.describe("use_case_flee", () => {
         .getByRole("status")
         .filter({ hasText: FIGHTS_COPY.fled(INK_IMP.name) }),
     ).toBeVisible();
+    await expect(
+      page.getByRole(...named("button", LISTS_COPY.undo)),
+    ).toBeVisible();
     // Place the saved Flee and the task before yesterday's midnight, then
     // refresh the page's reads without checking off the missed period.
     await getDb()
-      .update(fightRecords)
-      .set({ fledAt: daysAgo(setup, 1, 2) })
-      .where(eq(fightRecords.id, fight));
+      .update(fighters)
+      .set({ leftAt: daysAgo(setup, 1, 2) })
+      .where(eq(fighters.fightId, fight));
     await getDb()
       .update(listItems)
       .set({ createdAt: daysAgo(setup, 1) })

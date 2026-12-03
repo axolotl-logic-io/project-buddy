@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/form-message.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { BadlandsView } from "@/fights/badlands.ts";
 import type { BestiaryRow } from "@/fights/bestiary.ts";
+import type { QuestFight } from "@/fights/fight.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
 import type { MonsterId } from "@/fights/monsters.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
@@ -48,6 +49,45 @@ function MonsterTile({
   );
 }
 
+function JoinRow({
+  fight,
+  busy,
+  join,
+}: {
+  readonly fight: QuestFight;
+  readonly busy: boolean;
+  readonly join: (fight: QuestFight) => void;
+}): JSX.Element {
+  const { quest, monster, hitPointsLeft, fighters } = fight;
+  const choose = useCallback((): void => {
+    join(fight);
+  }, [join, fight]);
+  return (
+    <li className="badlands-tile badlands-join">
+      <div className="min-w-0">
+        <h3 className="fight-monster">{monster.name}</h3>
+        <p className="badlands-join-detail">
+          <Link className="text-link" href={`/quests/${quest.id}`}>
+            {quest.name}
+          </Link>
+          {FIGHTS_COPY.questLabelSeparator}
+          {FIGHTS_COPY.hitPointsLeft(hitPointsLeft, monster.hitPoints)}
+          {FIGHTS_COPY.questLabelSeparator}
+          {FIGHTS_COPY.fighterNames(fighters)}
+        </p>
+      </div>
+      <Button
+        aria-label={FIGHTS_COPY.joinMonster(monster.name)}
+        disabled={busy}
+        onClick={choose}
+        variant="secondary"
+      >
+        {FIGHTS_COPY.join}
+      </Button>
+    </li>
+  );
+}
+
 function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
   const { quest, fight, reasons, withinReach, fartherOut, questFights } = view;
   const { start, busy, problem } = useQuestAction(
@@ -67,6 +107,19 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
       );
     },
     [quest?.id, start],
+  );
+  const join = useCallback(
+    ({ id, quest: destination }: QuestFight): void => {
+      start(
+        { kind: "join", fight: id, quest: destination.id },
+        {
+          keep: () => {
+            setStarts((count) => count + 1);
+          },
+        },
+      );
+    },
+    [start],
   );
   let fightChoice: typeof choose | undefined;
   if (fight === undefined && reasons.length === 0) {
@@ -91,7 +144,13 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
         introduction={
           <div className="badlands-intro">
             {reasons.length === 0 && (
-              <p>{FIGHTS_COPY.introduction(scope, view.recurringTasks)}</p>
+              <p>
+                {FIGHTS_COPY.introduction(
+                  scope,
+                  view.recurringTasks,
+                  questFights.length > 0,
+                )}
+              </p>
             )}
             {reasons.map((reason) => (
               <p key={reason}>{reason}</p>
@@ -99,17 +158,26 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
           </div>
         }
         quest={quest?.id}
-        questFights={questFights}
         view={view}
       />
+      {problem !== undefined && <Alert>{problem}</Alert>}
+      {questFights.length > 0 && (
+        <section aria-label={FIGHTS_COPY.questFights}>
+          <h2 className="badlands-heading">{FIGHTS_COPY.questFights}</h2>
+          <ul aria-label={FIGHTS_COPY.questFights} className="badlands-within">
+            {questFights.map((each) => (
+              <JoinRow busy={busy} fight={each} join={join} key={each.id} />
+            ))}
+          </ul>
+        </section>
+      )}
       <section aria-label={FIGHTS_COPY.withinReach}>
         <h2 className="badlands-heading">{FIGHTS_COPY.withinReach}</h2>
-        {fight !== undefined && (
+        {fight?.participating === true && (
           <p className="badlands-hint">
             {FIGHTS_COPY.finishFight(fight.monster.name)}
           </p>
         )}
-        {problem !== undefined && <Alert>{problem}</Alert>}
         <ul className="badlands-within">
           {withinReach.map((row) => (
             <MonsterTile

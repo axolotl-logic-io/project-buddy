@@ -1,4 +1,26 @@
+import type { FighterName, FightInProgress } from "@/fights/fight.ts";
 import { formatCount } from "./count.ts";
+
+const FIGHTERS_LIST = new Intl.ListFormat("en", { type: "conjunction" });
+
+function elsewhere(fight: FightInProgress): string {
+  let place = "on Home";
+  if (fight.quest !== undefined) {
+    place = `in ${fight.quest.name}`;
+  }
+  return `You’re fighting the ${fight.monster.name} ${place}.`;
+}
+
+function fighterNames(names: readonly FighterName[]): string {
+  return FIGHTERS_LIST.format(
+    names.map(({ name, yourself }) => {
+      if (yourself) {
+        return "you";
+      }
+      return name;
+    }),
+  );
+}
 
 const FIGHTS_COPY = {
   heading: "Home fight",
@@ -7,8 +29,21 @@ const FIGHTS_COPY = {
   homeScope: "your Home fight",
   questScope: "this quest’s fight",
   questFights: "Quest fights",
-  questSummary: (monster: string, left: number, total: number): string =>
-    `${monster} · ${formatCount(left)} of ${formatCount(total)} hit points`,
+  questLabelSeparator: " · ",
+  questHasFight: "This quest already has a fight. You can join it below.",
+  emptyQuestFight: "No monster yet.",
+  join: "Join",
+  joinMonster: (monster: string): string => `Join the ${monster} fight`,
+  fighters: (names: readonly FighterName[]): string =>
+    `Fighting: ${fighterNames(names)}`,
+  fighterNames,
+  fleeToJoin: (fight: FightInProgress): string =>
+    `${elsewhere(fight)} Flee from it to join.`,
+  fleeToStart: (fight: FightInProgress): string =>
+    `${elsewhere(fight)} Flee from it to start a fight here.`,
+  healToJoin: "Heal by checking off one-off tasks to join a fight.",
+  inactiveJoin: "Restore the quest to join its fight.",
+  joined: (monster: string): string => `You joined the ${monster} fight.`,
   defeated: (monster: string): string => `The ${monster} defeated you.`,
   inactive: "Restore the quest to start a fight.",
   questNoTasks: "Make a task recurring in this quest to start a fight.",
@@ -28,10 +63,13 @@ const FIGHTS_COPY = {
   finishFight: (monster: string): string =>
     `Slay or flee from the ${monster} to choose another.`,
   slain: (count: number): string => `Slain ${formatCount(count)}`,
-  introduction: (scope: string, count: number): string => {
+  introduction: (scope: string, count: number, canJoin: boolean): string => {
     let tasks = `${formatCount(count)} recurring tasks`;
     if (count === 1) {
       tasks = "1 recurring task";
+    }
+    if (canJoin) {
+      return `Monsters roam here. Join a fight in one of your quests, or choose a monster for ${scope}, which covers ${tasks}. You fight one monster at a time.`;
     }
     return `Monsters roam here. Choose one for ${scope}, which covers ${tasks}.`;
   },

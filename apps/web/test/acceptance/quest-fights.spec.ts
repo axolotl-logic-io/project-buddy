@@ -10,7 +10,7 @@ import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
-import { CANDLE_MOTH, INK_IMP } from "../support/fights-test-kit.ts";
+import { CANDLE_MOTH } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -160,31 +160,6 @@ test.describe("use_case_quest_fight", () => {
     await expect(health(member)).toHaveAttribute("value", "94");
   });
 
-  test("a task in two fights hits both monsters", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
-    const setup = await thesis(account, otherAccount, testData);
-    await fighting(setup);
-    await seedFight(account, INK_IMP.id, daysAgo(setup, 0, 1));
-    await openThesis(page, account, setup);
-    await click(checkOff(page));
-    await questPanel.open(page);
-    await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "9");
-    await questPanel.close(page);
-    await open(page, HOME_PATH);
-    await expect(meter(page, INK_IMP)).toHaveAttribute("value", "6");
-  });
-
-  test("a task in two fights takes damage from both", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
-    const setup = await thesis(account, otherAccount, testData);
-    await fighting(setup, 1);
-    await seedFight(account, INK_IMP.id, daysAgo(setup, 1, 1));
-    await logIn(page, account);
-    await expect(health(page)).toHaveAttribute("value", "91");
-  });
-
   test("slaying together", { tag: "@product-outcome" }, async ({
     account,
     otherAccount,
@@ -272,7 +247,9 @@ test.describe("use_case_quest_fight", () => {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
-    await fighting(setup);
+    await seedFight(otherAccount, CANDLE_MOTH.id, daysAgo(setup, 0, 1), {
+      quest: setup.quest.id,
+    });
     await logIn(page, account);
     await open(page, badlandsHref());
     const fights = page.getByRole(...named("list", FIGHTS_COPY.questFights));
@@ -280,8 +257,9 @@ test.describe("use_case_quest_fight", () => {
       "href",
       `/quests/${setup.quest.id}`,
     );
+    await expect(fights.getByRole("listitem")).toContainText(CANDLE_MOTH.name);
     await expect(fights.getByRole("listitem")).toContainText(
-      FIGHTS_COPY.questSummary(CANDLE_MOTH.name, 10, 10),
+      FIGHTS_COPY.hitPointsLeft(10, 10),
     );
   });
 });
