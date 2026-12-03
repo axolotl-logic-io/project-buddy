@@ -33,7 +33,7 @@ async function observePageChange(
         return document.querySelector("main")?.innerText ?? "";
       }
       function viewport(): string {
-        return `${innerWidth}x${innerHeight}/${visualViewport?.width.toString(10) ?? "unavailable"}x${visualViewport?.height.toString(10) ?? "unavailable"}`;
+        return `${innerWidth}x${innerHeight}/${visualViewport?.width ?? "unavailable"}x${visualViewport?.height ?? "unavailable"}`;
       }
       const initialViewport = viewport();
       let viewportChanged = false;
