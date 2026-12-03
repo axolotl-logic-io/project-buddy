@@ -19,7 +19,7 @@ interface ActionOptions {
 }
 
 interface OpenOptions extends ActionOptions {
-  // Only tests that hold scripts need to read the document at commit.
+  // Use commit for a blank document or when a test holds scripts.
   readonly waitUntil?: "commit";
   // A streamed redirect can arrive after the requested document loads.
   readonly destinationUrl?: string;
