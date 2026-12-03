@@ -537,6 +537,9 @@ test.describe("use_case_open_missing_page", () => {
     await logIn(page, account);
     await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
     await expectTrail(page, QUESTS_COPY.headerLink, [HOME_COPY.headerLink]);
+    await expect(
+      listedQuests(page).getByRole(...named("link", "Garden")),
+    ).toBeVisible();
     const response = await openPage(page, "/quests/no-such-quest");
     expect(response?.status()).toBe(HTTP_STATUS.ok);
     await expect(
