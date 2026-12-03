@@ -552,6 +552,13 @@ const SCROLL_LINES = Array.from(
 );
 const QUESTS: Breadcrumb = { label: QUESTS_COPY.heading, href: "/quests" };
 
+function bannerBounds(): Omit<DOMRectReadOnly, "toJSON"> {
+  const { x, y, width, height, top, right, bottom, left } = boxOfNow(
+    page.getByRole("banner"),
+  );
+  return { x, y, width, height, top, right, bottom, left };
+}
+
 // The signed-in header with the trail band of items, as the @header slot
 // renders it.
 function bandedHeader(items: readonly Breadcrumb[]): JSX.Element {
@@ -604,7 +611,7 @@ describe("the trail band", () => {
       ).toHaveLength(1);
       await expect.element(trailNavigation()).not.toBeInTheDocument();
 
-      const before = boxOfNow(page.getByRole("banner"));
+      const before = bannerBounds();
       const main = page.getByRole("main").element();
       const origin = boxOfNow(main).y;
 
@@ -619,7 +626,7 @@ describe("the trail band", () => {
       await expect
         .element(pageHeading())
         .toHaveTextContent(SETTINGS_COPY.heading);
-      expect(boxOfNow(page.getByRole("banner")).toJSON()).toStrictEqual(before);
+      expect(bannerBounds()).toStrictEqual(before);
       expect(boxOfNow(main).y).toBe(origin);
       await expect
         .element(
@@ -633,7 +640,7 @@ describe("the trail band", () => {
       await settled();
 
       expect(boxOfNow(main).y).toBe(origin);
-      expect(boxOfNow(page.getByRole("banner")).toJSON()).toStrictEqual(before);
+      expect(bannerBounds()).toStrictEqual(before);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         viewport.width,
       );
