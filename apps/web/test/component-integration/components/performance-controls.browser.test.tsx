@@ -328,9 +328,10 @@ describe("performance controls", () => {
       const alert = page.getByRole("alert");
 
       await expect.element(alert).toBeVisible();
-      expect(alert.element()).toMatchTextContent(PERFORMANCE_COPY.signedOut, {
-        normalizeWhitespace: false,
-      });
+      expect(alert.element()).toHaveProperty(
+        "textContent",
+        expect.stringContaining(PERFORMANCE_COPY.signedOut),
+      );
       await expect
         .element(alert.getByRole(...named("link", PERFORMANCE_COPY.signIn)))
         .toHaveAttribute("href", SIGN_IN_PATH);

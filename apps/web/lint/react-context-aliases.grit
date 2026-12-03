@@ -1,0 +1,18 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsNamedImportSpecifier() as $alias where {
+    $alias <: r"^useContext[[:space:]]+as[[:space:]].*$",
+    $alias <: within JsImport() as $import where {
+      $import <: r"(?s)^.*from[[:space:]]+['\x22]react['\x22];?$"
+    },
+    register_diagnostic(span=$alias, message="Use React's use(Context) instead of aliasing useContext.")
+  },
+  JsVariableDeclarator(initializer=JsInitializerClause(expression=or {
+    JsStaticMemberExpression(object=r"^[[:alpha:]_$][[:alnum:]_$]*Context$|^Context$", member=`Provider`),
+    JsComputedMemberExpression(object=r"^[[:alpha:]_$][[:alnum:]_$]*Context$|^Context$", member=r"^['\x22]Provider['\x22]$")
+  })) as $alias where {
+    register_diagnostic(span=$alias, message="Render the context directly instead of aliasing its Provider.")
+  }
+}

@@ -56,9 +56,9 @@ describe("icon", () => {
 
         expect(width).toBe(ORDINARY_ICON_SIZE_PX);
         expect(height).toBe(ORDINARY_ICON_SIZE_PX);
-        expect(svg?.getAttribute("aria-hidden")).toBe("true");
-        expect(svg?.getAttribute("focusable")).toBe("false");
-        expect(svg && getComputedStyle(svg).stroke).toBe(
+        expect(svg).toHaveAttribute("aria-hidden", "true");
+        expect(svg).toHaveAttribute("focusable", "false");
+        expect(getComputedStyle(svg).stroke).toBe(
           getComputedStyle(button.element()).color,
         );
 

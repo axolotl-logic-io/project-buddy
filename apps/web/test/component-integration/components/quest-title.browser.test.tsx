@@ -166,9 +166,7 @@ describe("quest title", () => {
 
     await expect.element(heading).toBeVisible();
     await expect.element(rename()).toBeVisible();
-    expect(rename().element()).toHaveTextContent("", {
-      normalizeWhitespace: false,
-    });
+    expect(rename().element()).toHaveProperty("textContent", "");
 
     await rename().click();
 
