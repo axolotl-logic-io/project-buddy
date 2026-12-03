@@ -100,6 +100,13 @@ function heightOf(target: Locator): number {
   return boxOfNow(target).height;
 }
 
+// Where a panel's content ends at its inner edge: inside its border and any
+// scrollbar, where its close button, the drawer's handle, sits.
+function innerEdgeOf(target: Locator): number {
+  const panel = target.element();
+  return boxOfNow(panel).left + panel.clientLeft + panel.clientWidth;
+}
+
 // The names of the links in the panel's list labelled label, in order.
 function linkNames(label: string): readonly string[] {
   return page
@@ -242,9 +249,9 @@ describe("site header", () => {
           const closeBox = boxOfNow(closeButton());
 
           expect(
-            [closeBox.left, closeBox.top],
-            "the panel's close button lines up with its expand button",
-          ).toStrictEqual([buttonBox.left, buttonBox.top]);
+            [closeBox.right, closeBox.top],
+            "the panel's close button is its handle, at its inner edge, level with its expand button",
+          ).toStrictEqual([innerEdgeOf(sitePanel()), buttonBox.top]);
           expect(
             panel.top,
             "the panel opens from the breadcrumb row",
@@ -761,8 +768,8 @@ describe("site header", () => {
       await settled(sitePanel().element(), "The site panel");
       const closeBounds = boxOfNow(closeButton());
 
-      expect([closeBounds.left, closeBounds.top]).toStrictEqual([
-        expandBounds.left,
+      expect([closeBounds.right, closeBounds.top]).toStrictEqual([
+        innerEdgeOf(sitePanel()),
         expandBounds.top,
       ]);
 

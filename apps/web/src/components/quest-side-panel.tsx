@@ -211,12 +211,6 @@ function QuestSidePanel({
       >
         <aside className="quest-sidebar" aria-label={labels.label}>
           <div className="quest-panel-heading">
-            <h2 className="flex min-w-0 items-center gap-2 font-heading text-lg">
-              {icon !== undefined && (
-                <Icon name={icon} className="text-primary" />
-              )}
-              <span className="truncate">{title}</span>
-            </h2>
             <Button
               variant="quiet"
               className="panel-toggle panel-edge-tab quest-sidebar-collapse"
@@ -228,6 +222,12 @@ function QuestSidePanel({
             >
               <Icon name="sidebar" />
             </Button>
+            <h2 className="flex min-w-0 items-center gap-2 font-heading text-lg">
+              {icon !== undefined && (
+                <Icon name={icon} className="text-primary" />
+              )}
+              <span className="truncate">{title}</span>
+            </h2>
           </div>
           <QuestPanelNavigationContext value={follow}>
             {panel}
