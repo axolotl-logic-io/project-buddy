@@ -345,8 +345,6 @@ const fixtures: readonly LintFixture[] = [
   },
 ];
 
-test.for(fixtures)("$name", async (fixture, { signal, task }) => {
-  await expect(
-    checkLintFixture(fixture, { signal, task }),
-  ).resolves.toStrictEqual([]);
+test.for(fixtures)("$name", async (fixture, { signal }) => {
+  await expect(checkLintFixture(fixture, signal)).resolves.toStrictEqual([]);
 });

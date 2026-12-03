@@ -3,7 +3,6 @@ import { checkLintFixture } from "./lint-fixtures.ts";
 
 test("route loading lint accepts a subtree boundary and rejects one around the route", async ({
   signal,
-  task,
 }) => {
   await expect(
     checkLintFixture(
@@ -23,7 +22,7 @@ test("route loading lint accepts a subtree boundary and rejects one around the r
           ],
         },
       },
-      { signal, task },
+      signal,
     ),
   ).resolves.toStrictEqual([]);
 });

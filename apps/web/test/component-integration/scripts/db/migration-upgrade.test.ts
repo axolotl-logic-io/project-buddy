@@ -14,7 +14,6 @@ import { requireTestCondition } from "../../../support/test-condition.ts";
 const DATABASE_SUFFIX_BYTES = 6;
 
 test("Release upgrades existing accounts, quests and tasks", async ({
-  task,
   signal,
 }) => {
   const { MIGRATION_BASE_FOLDER } = process.env;
@@ -60,7 +59,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
     } = await pool.query(
       "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS needs_health_reset, now() AS began",
     );
-    await subprocesses(task).run(
+    await subprocesses().run(
       process.execPath,
       [
         "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
