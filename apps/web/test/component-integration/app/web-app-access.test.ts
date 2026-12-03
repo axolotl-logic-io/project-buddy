@@ -2,7 +2,7 @@
 // remain public.
 
 import { unstable_doesMiddlewareMatch as doesProxyMatch } from "next/experimental/testing/server";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { config } from "@/middleware.ts";
 import { SOUNDS } from "@/sounds/sound-effects.ts";
 import { APP_ICONS } from "@/ui/web-app.ts";
@@ -20,30 +20,36 @@ const PUBLIC_FILES: readonly string[] = [
   APP_ICONS.apple.src,
 ];
 
-test("public app assets, textures, sounds and licences are available without a session", () => {
-  for (const path of PUBLIC_FILES) {
-    expect(
-      doesProxyMatch({ config, url: `http://localhost${path}` }),
-      path,
-    ).toBe(false);
-  }
-});
+describe("web app asset access", () => {
+  test("public app assets, textures, sounds and licences are available without a session", () => {
+    expect.hasAssertions();
 
-test("the pages around them still need a session", () => {
-  for (const path of [
-    "/",
-    "/profile",
-    "/settings",
-    "/sw.js",
-    "/iconsettings",
-    "/texturesettings",
-    "/soundsettings",
-    "/licensesettings",
-    "/api/images/private",
-  ]) {
-    expect(
-      doesProxyMatch({ config, url: `http://localhost${path}` }),
-      path,
-    ).toBe(true);
-  }
+    for (const path of PUBLIC_FILES) {
+      expect(
+        doesProxyMatch({ config, url: `http://localhost${path}` }),
+        path,
+      ).toBe(false);
+    }
+  });
+
+  test("the pages around them still need a session", () => {
+    expect.hasAssertions();
+
+    for (const path of [
+      "/",
+      "/profile",
+      "/settings",
+      "/sw.js",
+      "/iconsettings",
+      "/texturesettings",
+      "/soundsettings",
+      "/licensesettings",
+      "/api/images/private",
+    ]) {
+      expect(
+        doesProxyMatch({ config, url: `http://localhost${path}` }),
+        path,
+      ).toBe(true);
+    }
+  });
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { boxOf, nextRenderingUpdate } from "../../support/stable/browser.ts";
 
 const GROWN_WIDTH_PX = 120;
@@ -25,11 +25,13 @@ async function boxAfterGrowth(box: HTMLElement): Promise<number> {
   }
 }
 
-test("the settled box includes growth that starts after the first paint", async () => {
-  const box = appendBox();
-  try {
-    await expect(boxAfterGrowth(box)).resolves.toBe(GROWN_WIDTH_PX);
-  } finally {
-    box.remove();
-  }
+describe("browser verbs", () => {
+  test("the settled box includes growth that starts after the first paint", async () => {
+    const box = appendBox();
+    try {
+      await expect(boxAfterGrowth(box)).resolves.toBe(GROWN_WIDTH_PX);
+    } finally {
+      box.remove();
+    }
+  });
 });

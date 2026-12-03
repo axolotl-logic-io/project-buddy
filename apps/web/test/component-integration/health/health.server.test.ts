@@ -651,6 +651,8 @@ describe("quest fight replay", () => {
   test.each<"owner" | "member">(["owner", "member"])(
     "the deciding quest hit expires the %s's Bestiary and the settled slaying survives unchecking",
     async (reader) => {
+      expect.hasAssertions();
+
       const setup = await morning();
       const { owner, quest, floss } = setup;
       const member = await testUser();

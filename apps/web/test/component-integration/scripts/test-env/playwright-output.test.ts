@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { suiteEnvironment } from "../../../../scripts/test-env/suite-environment.ts";
 import {
   ensureScratchDirectory,
@@ -193,33 +193,34 @@ function serverOutboxMessage(root: string): string {
   return path;
 }
 
-test("a new server test run has an empty outbox and preserves the earlier run's mail", () => {
-  const root = scratchDirectory("playwright");
-  try {
-    const active = serverOutboxMessage(root);
-    const { EMAIL_OUTBOX_DIR: next } = suiteEnvironment("server");
-
-    expect(existsSync(join(root, next))).toBe(false);
-    expect(existsSync(active)).toBe(true);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test.each([
-  [SYSTEM_CONFIG, SYSTEM_CONFIG],
-  [SYSTEM_CONFIG, AUDIT_CONFIG],
-  [AUDIT_CONFIG, SYSTEM_CONFIG],
-  [AUDIT_CONFIG, AUDIT_CONFIG],
-])(
-  "diagnostics from %s and both suite outboxes survive refused startup of %s",
-  { timeout: TEST_BUDGET.timeout },
-  async (activeConfig, refusedConfig) => {
-    const root = scratchDirectory("playwright", { inCheckout: true });
+describe("playwright output", () => {
+  test("a new server test run has an empty outbox and preserves the earlier run's mail", () => {
+    const root = scratchDirectory("playwright");
     try {
-      writeFileSync(
-        join(root, "probe.spec.cjs"),
-        `
+      const active = serverOutboxMessage(root);
+      const { EMAIL_OUTBOX_DIR: next } = suiteEnvironment("server");
+
+      expect(existsSync(join(root, next))).toBe(false);
+      expect(existsSync(active)).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test.each([
+    [SYSTEM_CONFIG, SYSTEM_CONFIG],
+    [SYSTEM_CONFIG, AUDIT_CONFIG],
+    [AUDIT_CONFIG, SYSTEM_CONFIG],
+    [AUDIT_CONFIG, AUDIT_CONFIG],
+  ])(
+    "diagnostics from %s and both suite outboxes survive refused startup of %s",
+    { timeout: TEST_BUDGET.timeout },
+    async (activeConfig, refusedConfig) => {
+      const root = scratchDirectory("playwright", { inCheckout: true });
+      try {
+        writeFileSync(
+          join(root, "probe.spec.cjs"),
+          `
         const { test } = require("@playwright/test");
         const { writeFileSync } = require("node:fs");
         const { join } = require("node:path");
@@ -233,165 +234,168 @@ test.each([
           writeFileSync(join(outbox, ${JSON.stringify(SYSTEM_EMAIL)}), "{}");
         });
       `,
-      );
+        );
 
-      const first = await runPlaywright(root, activeConfig);
+        const first = await runPlaywright(root, activeConfig);
 
-      expect(first.status, first.output).toBe(0);
+        expect(first.status, first.output).toBe(0);
 
-      const files = readdirSync(root, { recursive: true, encoding: "utf8" });
-      const results = files.filter((path) => basename(path) === DIAGNOSTIC);
-      const reports = files.filter((path) =>
-        ["index.html", "summary.json"].includes(basename(path)),
-      );
-      const emails = files.filter((path) => basename(path) === SYSTEM_EMAIL);
+        const files = readdirSync(root, { recursive: true, encoding: "utf8" });
+        const results = files.filter((path) => basename(path) === DIAGNOSTIC);
+        const reports = files.filter((path) =>
+          ["index.html", "summary.json"].includes(basename(path)),
+        );
+        const emails = files.filter((path) => basename(path) === SYSTEM_EMAIL);
 
-      expect(results).toHaveLength(1);
-      expect(reports).toHaveLength(1);
-      expect(emails).toHaveLength(1);
+        expect(results).toHaveLength(1);
+        expect(reports).toHaveLength(1);
+        expect(emails).toHaveLength(1);
 
-      const [result = "", report = "", email = ""] = [
-        ...results,
-        ...reports,
-        ...emails,
-      ];
-      const reportRunDirectory = dirname(dirname(report));
-      const reportSharesRunDirectory = relative(
-        reportRunDirectory,
-        result,
-      ).startsWith(`results${sep}`);
+        const [result = "", report = "", email = ""] = [
+          ...results,
+          ...reports,
+          ...emails,
+        ];
+        const reportRunDirectory = dirname(dirname(report));
+        const reportSharesRunDirectory = relative(
+          reportRunDirectory,
+          result,
+        ).startsWith(`results${sep}`);
 
-      expect(reportSharesRunDirectory).toBe(activeConfig === SYSTEM_CONFIG);
+        expect(reportSharesRunDirectory).toBe(activeConfig === SYSTEM_CONFIG);
 
-      const active = [
-        join(root, result),
-        join(root, report),
-        join(root, email),
-        serverOutboxMessage(root),
-      ].map((path) => ({ path, content: readFileSync(path, "utf8") }));
+        const active = [
+          join(root, result),
+          join(root, report),
+          join(root, email),
+          serverOutboxMessage(root),
+        ].map((path) => ({ path, content: readFileSync(path, "utf8") }));
 
-      const second = await runPlaywright(root, refusedConfig, {
-        server: REFUSING_SERVER,
-      });
+        const second = await runPlaywright(root, refusedConfig, {
+          server: REFUSING_SERVER,
+        });
 
-      expect(second.status, second.output).toBe(1);
-      expect(second.output).toContain(
-        "Process from config.webServer was not able to start. Exit code: 1",
-      );
+        expect(second.status, second.output).toBe(1);
+        expect(second.output).toContain(
+          "Process from config.webServer was not able to start. Exit code: 1",
+        );
 
-      const changed = active
-        .filter(
-          ({ path, content }) =>
-            !existsSync(path) || readFileSync(path, "utf8") !== content,
-        )
-        .map(({ path }) => path);
+        const changed = active
+          .filter(
+            ({ path, content }) =>
+              !existsSync(path) || readFileSync(path, "utf8") !== content,
+          )
+          .map(({ path }) => path);
 
-      expect(changed).toStrictEqual([]);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  },
-);
+        expect(changed).toStrictEqual([]);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
 
-test.each([
-  { run: "CI", ci: true },
-  { run: "local", ci: false },
-])(
-  "a $run audit prints the audit build reuse line once",
-  { timeout: TEST_BUDGET.timeout },
-  async ({ ci }) => {
-    const root = scratchDirectory("playwright", { inCheckout: true });
+  test.each([
+    { run: "CI", ci: true },
+    { run: "local", ci: false },
+  ])(
+    "a $run audit prints the audit build reuse line once",
+    { timeout: TEST_BUDGET.timeout },
+    async ({ ci }) => {
+      const root = scratchDirectory("playwright", { inCheckout: true });
+      try {
+        const commit = await auditCheckout(root);
+        const { status, output } = await runPlaywright(root, AUDIT_CONFIG, {
+          server: AUDIT_SITE,
+          ci,
+        });
+
+        expect(status, output).toBe(0);
+
+        const reuse = `Using the audit build of ${commit}`;
+
+        expect(
+          output.split("\n").filter((line) => line.includes(reuse)),
+          output,
+        ).toStrictEqual([`[WebServer] ${reuse}`]);
+        expect(
+          output.split("\n").filter((line) => line.includes(NEXT_STDOUT)),
+        ).toStrictEqual([`[WebServer] ${NEXT_STDOUT}`]);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
+  // Playwright gives reporters the web servers' stderr without a test, which
+  // CI's github and html reporters drop (scripts/test-env/playwright-server-output.ts).
+  test.each([
+    { run: "CI", ci: true, exit: 1 },
+    { run: "CI", ci: true, exit: 0 },
+    { run: "local", ci: false, exit: 1 },
+    { run: "local", ci: false, exit: 0 },
+  ])(
+    "a $run system test run prints the site's setup output once when it exits with $exit",
+    { timeout: TEST_BUDGET.timeout },
+    async ({ ci, exit }) => {
+      const root = scratchDirectory("playwright", { inCheckout: true });
+      try {
+        writeFileSync(
+          join(root, "probe.spec.cjs"),
+          `require("@playwright/test").test("never runs", () => {});`,
+        );
+        const lines = SETUP_OUTPUT.map((line) => `'${line}'`).join(" ");
+        const { status, output } = await runPlaywright(root, SYSTEM_CONFIG, {
+          server: `printf '%s\\n' '${NEXT_STDOUT}'; printf '%s\\n' ${lines} >&2; exit ${exit}`,
+          ci,
+        });
+
+        expect(status, output).toBe(1);
+
+        const printed = output.split("\n");
+        for (const line of [NEXT_STDOUT, ...SETUP_OUTPUT]) {
+          const copies = printed.filter(
+            (text) => text === `[WebServer] ${line}`,
+          );
+
+          expect(copies, output).toHaveLength(1);
+        }
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
+  test("only product specs need a use-case title in the Playwright run", {
+    timeout: TEST_BUDGET.timeout,
+  }, async () => {
+    const root = scratchDirectory("evidence-probe", { inCheckout: true });
     try {
-      const commit = await auditCheckout(root);
-      const { status, output } = await runPlaywright(root, AUDIT_CONFIG, {
-        server: AUDIT_SITE,
-        ci,
-      });
-
-      expect(status, output).toBe(0);
-
-      const reuse = `Using the audit build of ${commit}`;
-
-      expect(
-        output.split("\n").filter((line) => line.includes(reuse)),
-        output,
-      ).toStrictEqual([`[WebServer] ${reuse}`]);
-      expect(
-        output.split("\n").filter((line) => line.includes(NEXT_STDOUT)),
-      ).toStrictEqual([`[WebServer] ${NEXT_STDOUT}`]);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  },
-);
-
-// Playwright gives reporters the web servers' stderr without a test, which
-// CI's github and html reporters drop (scripts/test-env/playwright-server-output.ts).
-test.each([
-  { run: "CI", ci: true, exit: 1 },
-  { run: "CI", ci: true, exit: 0 },
-  { run: "local", ci: false, exit: 1 },
-  { run: "local", ci: false, exit: 0 },
-])(
-  "a $run system test run prints the site's setup output once when it exits with $exit",
-  { timeout: TEST_BUDGET.timeout },
-  async ({ ci, exit }) => {
-    const root = scratchDirectory("playwright", { inCheckout: true });
-    try {
-      writeFileSync(
-        join(root, "probe.spec.cjs"),
-        `require("@playwright/test").test("never runs", () => {});`,
-      );
-      const lines = SETUP_OUTPUT.map((line) => `'${line}'`).join(" ");
+      for (const directory of [
+        "test/system",
+        "test/component-integration/stable",
+      ]) {
+        const path = join(root, directory);
+        ensureScratchDirectory(path);
+        writeFileSync(
+          join(path, "probe.spec.ts"),
+          `import { test } from "@playwright/test"; test("passes", () => {});`,
+        );
+      }
       const { status, output } = await runPlaywright(root, SYSTEM_CONFIG, {
-        server: `printf '%s\\n' '${NEXT_STDOUT}'; printf '%s\\n' ${lines} >&2; exit ${exit}`,
-        ci,
+        ci: false,
+        useCaseLane: "system",
       });
 
       expect(status, output).toBe(1);
-
-      const printed = output.split("\n");
-      for (const line of [NEXT_STDOUT, ...SETUP_OUTPUT]) {
-        const copies = printed.filter((text) => text === `[WebServer] ${line}`);
-
-        expect(copies, output).toHaveLength(1);
-      }
+      expect(output).toContain("2 passed");
+      expect(output).toContain(
+        "test/system/probe.spec.ts:1: system test needs a use-case title",
+      );
+      expect(output).not.toContain(
+        "test/component-integration/stable/probe.spec.ts:1: system test needs a use-case title",
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-);
-
-test("only product specs need a use-case title in the Playwright run", {
-  timeout: TEST_BUDGET.timeout,
-}, async () => {
-  const root = scratchDirectory("evidence-probe", { inCheckout: true });
-  try {
-    for (const directory of [
-      "test/system",
-      "test/component-integration/stable",
-    ]) {
-      const path = join(root, directory);
-      ensureScratchDirectory(path);
-      writeFileSync(
-        join(path, "probe.spec.ts"),
-        `import { test } from "@playwright/test"; test("passes", () => {});`,
-      );
-    }
-    const { status, output } = await runPlaywright(root, SYSTEM_CONFIG, {
-      ci: false,
-      useCaseLane: "system",
-    });
-
-    expect(status, output).toBe(1);
-    expect(output).toContain("2 passed");
-    expect(output).toContain(
-      "test/system/probe.spec.ts:1: system test needs a use-case title",
-    );
-    expect(output).not.toContain(
-      "test/component-integration/stable/probe.spec.ts:1: system test needs a use-case title",
-    );
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+  });
 });

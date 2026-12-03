@@ -142,37 +142,39 @@ describe("use_case_rename_quest", () => {
   });
 });
 
-test("the title band offers an accessible pencil and keeps the name visible while editing", {
-  tags: ["discoverability"],
-}, async () => {
-  await render(
-    <PageHeader
-      trail={
-        <TrailBand
-          items={[
-            {
-              label: FOX_QUEST.name,
-              action: <QuestTitle quest={FOX_QUEST} />,
-            },
-          ]}
-        />
-      }
-    />,
-  );
-  const heading = page.getByRole(
-    ...named("heading", FOX_QUEST.name, { level: 1 }),
-  );
+describe("quest title", () => {
+  test("the title band offers an accessible pencil and keeps the name visible while editing", {
+    tags: ["discoverability"],
+  }, async () => {
+    await render(
+      <PageHeader
+        trail={
+          <TrailBand
+            items={[
+              {
+                label: FOX_QUEST.name,
+                action: <QuestTitle quest={FOX_QUEST} />,
+              },
+            ]}
+          />
+        }
+      />,
+    );
+    const heading = page.getByRole(
+      ...named("heading", FOX_QUEST.name, { level: 1 }),
+    );
 
-  await expect.element(heading).toBeVisible();
-  await expect.element(rename()).toBeVisible();
-  expect(rename().element()).toHaveProperty("textContent", "");
+    await expect.element(heading).toBeVisible();
+    await expect.element(rename()).toBeVisible();
+    expect(rename().element()).toHaveProperty("textContent", "");
 
-  await rename().click();
+    await rename().click();
 
-  await expect.element(page.getByRole("dialog")).toBeVisible();
-  await expect.element(field()).toHaveFocus();
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+    await expect.element(field()).toHaveFocus();
 
-  await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard("{Escape}");
 
-  await expect.element(rename()).toHaveFocus();
+    await expect.element(rename()).toHaveFocus();
+  });
 });

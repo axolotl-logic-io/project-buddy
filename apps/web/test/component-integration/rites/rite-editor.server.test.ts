@@ -23,107 +23,6 @@ import { signIn } from "../test-database/session-test-kit.ts";
 
 const SECOND_MS = 1000;
 
-test("use_case_customize_rite", async () => {
-  const [author, stranger] = await Promise.all([testUser(), testUser()]);
-  const { id: questId } = await createQuest(
-    author.id,
-    QUEST_NAME.parse("Workshop"),
-  );
-  const [list] = await readLists(author.id, questId);
-  requireTestCondition(list !== undefined, "The quest has no starting list");
-
-  await signIn(author);
-  const original: RiteDefinition = {
-    name: "Plan",
-    firstMessage: "Plan begins on {list}.",
-    replies: ["First reply", "Second reply"],
-    order: "ordered",
-    loop: false,
-    finalReply: "That is the plan for {list}.",
-  };
-  const created = await saveRiteAction(original);
-
-  expect(created.kind).toBe("saved");
-
-  requireTestCondition(created.kind === "saved", "The rite was not saved");
-  const id = OWN_RITE_ID.parse(created.id);
-  const performance = await startPerformance(author.id, questId, {
-    id: newPerformanceId(),
-    listId: list.id,
-    riteId: id,
-  });
-
-  expect(performance?.rite).toStrictEqual(original);
-
-  await signIn(stranger);
-
-  await expect(
-    saveRiteAction({ ...original, id, name: "Override" }),
-  ).resolves.toStrictEqual({
-    kind: "unavailable",
-  });
-  await expect(listRites(stranger.id)).resolves.not.toContainEqual(
-    expect.objectContaining({ id }),
-  );
-
-  await signIn(author);
-
-  await expect(
-    saveRiteAction({ ...original, id, replies: [] }),
-  ).resolves.toMatchObject({
-    kind: "invalid",
-    field: "replies",
-  });
-  await expect(
-    saveRiteAction({ ...original, id, firstMessage: " " }),
-  ).resolves.toMatchObject({ kind: "invalid", field: "firstMessage" });
-  await expect(
-    saveRiteAction({ ...original, id, finalReply: " " }),
-  ).resolves.toMatchObject({ kind: "invalid", field: "finalReply" });
-  await expect(
-    saveRiteAction({
-      id,
-      name: "New plan",
-      firstMessage: "New plan begins.",
-      replies: ["A new reply"],
-    }),
-  ).resolves.toMatchObject({ kind: "saved", id });
-  await expect(readRite(author.id, id)).resolves.toMatchObject({
-    firstMessage: "New plan begins.",
-  });
-  await expect(changeRiteAvailability(author.id, id, "forget")).resolves.toBe(
-    true,
-  );
-  await expect(
-    startPerformance(author.id, questId, {
-      id: newPerformanceId(),
-      listId: list.id,
-      riteId: id,
-    }),
-  ).resolves.toBeUndefined();
-  await expect(listRites(author.id, true)).resolves.toMatchObject([
-    { id, name: "New plan" },
-  ]);
-  await expect(changeRiteAvailability(author.id, id, "delete")).resolves.toBe(
-    true,
-  );
-  await expect(listPerformances(author.id, questId)).resolves.toMatchObject([
-    { rite: original, endedAt: null },
-  ]);
-});
-
-test("use_case_retire_definitions", async () => {
-  const owner = await testUser();
-  const id = await ownRite(owner, "Plan");
-
-  await expect(changeRiteAvailability(owner.id, id, "forget")).resolves.toBe(
-    true,
-  );
-  await expect(listRites(owner.id)).resolves.not.toContainEqual(
-    expect.objectContaining({ id }),
-  );
-});
-
 describe("use_case_view_retirement", () => {
   test("lists only the user's forgotten rites, the most recently forgotten first", async () => {
     const owner = await testUser();
@@ -350,3 +249,106 @@ async function ownRite(
   }
   return OWN_RITE_ID.parse(saved.id);
 }
+
+describe("rite editor", () => {
+  test("use_case_customize_rite", async () => {
+    const [author, stranger] = await Promise.all([testUser(), testUser()]);
+    const { id: questId } = await createQuest(
+      author.id,
+      QUEST_NAME.parse("Workshop"),
+    );
+    const [list] = await readLists(author.id, questId);
+    requireTestCondition(list !== undefined, "The quest has no starting list");
+
+    await signIn(author);
+    const original: RiteDefinition = {
+      name: "Plan",
+      firstMessage: "Plan begins on {list}.",
+      replies: ["First reply", "Second reply"],
+      order: "ordered",
+      loop: false,
+      finalReply: "That is the plan for {list}.",
+    };
+    const created = await saveRiteAction(original);
+
+    expect(created.kind).toBe("saved");
+
+    requireTestCondition(created.kind === "saved", "The rite was not saved");
+    const id = OWN_RITE_ID.parse(created.id);
+    const performance = await startPerformance(author.id, questId, {
+      id: newPerformanceId(),
+      listId: list.id,
+      riteId: id,
+    });
+
+    expect(performance?.rite).toStrictEqual(original);
+
+    await signIn(stranger);
+
+    await expect(
+      saveRiteAction({ ...original, id, name: "Override" }),
+    ).resolves.toStrictEqual({
+      kind: "unavailable",
+    });
+    await expect(listRites(stranger.id)).resolves.not.toContainEqual(
+      expect.objectContaining({ id }),
+    );
+
+    await signIn(author);
+
+    await expect(
+      saveRiteAction({ ...original, id, replies: [] }),
+    ).resolves.toMatchObject({
+      kind: "invalid",
+      field: "replies",
+    });
+    await expect(
+      saveRiteAction({ ...original, id, firstMessage: " " }),
+    ).resolves.toMatchObject({ kind: "invalid", field: "firstMessage" });
+    await expect(
+      saveRiteAction({ ...original, id, finalReply: " " }),
+    ).resolves.toMatchObject({ kind: "invalid", field: "finalReply" });
+    await expect(
+      saveRiteAction({
+        id,
+        name: "New plan",
+        firstMessage: "New plan begins.",
+        replies: ["A new reply"],
+      }),
+    ).resolves.toMatchObject({ kind: "saved", id });
+    await expect(readRite(author.id, id)).resolves.toMatchObject({
+      firstMessage: "New plan begins.",
+    });
+    await expect(changeRiteAvailability(author.id, id, "forget")).resolves.toBe(
+      true,
+    );
+    await expect(
+      startPerformance(author.id, questId, {
+        id: newPerformanceId(),
+        listId: list.id,
+        riteId: id,
+      }),
+    ).resolves.toBeUndefined();
+    await expect(listRites(author.id, true)).resolves.toMatchObject([
+      { id, name: "New plan" },
+    ]);
+    await expect(changeRiteAvailability(author.id, id, "delete")).resolves.toBe(
+      true,
+    );
+    await expect(listPerformances(author.id, questId)).resolves.toMatchObject([
+      { rite: original, endedAt: null },
+    ]);
+  });
+
+  test("use_case_retire_definitions", async () => {
+    const owner = await testUser();
+    const id = await ownRite(owner, "Plan");
+
+    await expect(changeRiteAvailability(owner.id, id, "forget")).resolves.toBe(
+      true,
+    );
+    await expect(listRites(owner.id)).resolves.not.toContainEqual(
+      expect.objectContaining({ id }),
+    );
+  });
+});

@@ -130,61 +130,71 @@ function topmostAtCentre(element: Element): boolean {
   return topmost !== null && element.contains(topmost);
 }
 
-beforeEach(() => {
-  applyTheme("parchment");
-  // The root layouts' page and body (src/app/site-document.tsx); the theme kit
-  // restores them after each test.
-  document.documentElement.classList.add("h-full");
-  document.body.classList.add("flex", "min-h-full", "flex-col");
-  signInAs(SIGNED_IN_USER);
-  vi.mocked(readLists).mockResolvedValue([]);
-  vi.mocked(listQuestPeople).mockResolvedValue(undefined);
-  vi.mocked(listPerformances).mockResolvedValue([PERFORMANCE]);
-  vi.mocked(readPerformanceMessages).mockResolvedValue(ENTRIES);
-});
-
-afterEach(async () => {
-  window.scrollTo(0, 0);
-  vi.mocked(listPerformances).mockResolvedValue([]);
-  vi.mocked(readPerformanceMessages).mockResolvedValue([]);
-  await setViewport(LAPTOP_VIEWPORT);
-});
-
-test("a two-line quest title keeps the loading header and main content in place", {
-  tags: ["visual-pointer"],
-}, async () => {
-  vi.mocked(getQuest).mockResolvedValue({
-    ...FOX_QUEST,
-    name: LONG_QUEST_NAME,
+describe("long performance", () => {
+  beforeEach(() => {
+    applyTheme("parchment");
+    // The root layouts' page and body (src/app/site-document.tsx); the theme kit
+    // restores them after each test.
+    document.documentElement.classList.add("h-full");
+    document.body.classList.add("flex", "min-h-full", "flex-col");
+    signInAs(SIGNED_IN_USER);
+    vi.mocked(readLists).mockResolvedValue([]);
+    vi.mocked(listQuestPeople).mockResolvedValue(undefined);
+    vi.mocked(listPerformances).mockResolvedValue([PERFORMANCE]);
+    vi.mocked(readPerformanceMessages).mockResolvedValue(ENTRIES);
   });
-  await setViewport(TABLET_VIEWPORT);
-  const content = <p>{LONG_QUEST_NAME}</p>;
-  const screen = await render(await inSiteFrame(content, <Loading />));
-  const header = page.getByRole("banner");
-  const main = page.getByRole("main");
-  const loadingHeight = boxOfNow(header).height;
-  const mainTop = boxOfNow(main).top;
 
-  await screen.rerender(
-    await inSiteFrame(content, await siteHeaderAt(["quests", FOX_QUEST.id])),
-  );
+  afterEach(async () => {
+    window.scrollTo(0, 0);
+    vi.mocked(listPerformances).mockResolvedValue([]);
+    vi.mocked(readPerformanceMessages).mockResolvedValue([]);
+    await setViewport(LAPTOP_VIEWPORT);
+  });
 
-  const title = header.getByRole(...named("heading", LONG_QUEST_NAME));
+  test("a two-line quest title keeps the loading header and main content in place", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    vi.mocked(getQuest).mockResolvedValue({
+      ...FOX_QUEST,
+      name: LONG_QUEST_NAME,
+    });
+    await setViewport(TABLET_VIEWPORT);
+    const content = <p>{LONG_QUEST_NAME}</p>;
+    const screen = await render(await inSiteFrame(content, <Loading />));
+    const header = page.getByRole("banner");
+    const main = page.getByRole("main");
+    const loadingHeight = boxOfNow(header).height;
+    const mainTop = boxOfNow(main).top;
 
-  await expect.element(title).toBeVisible();
-  expect(boxOfNow(title).height).toBeGreaterThan(
-    Number.parseFloat(getComputedStyle(title.element()).lineHeight),
-  );
-  expect(boxOfNow(header).height).toBe(loadingHeight);
-  expect(boxOfNow(main).top).toBe(mainTop);
-});
+    await screen.rerender(
+      await inSiteFrame(content, await siteHeaderAt(["quests", FOX_QUEST.id])),
+    );
 
-describe("use_case_breadcrumbs_in_long_performance", () => {
-  for (const { viewport, bandBudget } of SCREENS) {
-    for (const name of [FOX_QUEST.name, LONG_QUEST_NAME]) {
-      test(`${viewport.width} px wide, for ${name}`, {
+    const title = header.getByRole(...named("heading", LONG_QUEST_NAME));
+
+    await expect.element(title).toBeVisible();
+    expect(boxOfNow(title).height).toBeGreaterThan(
+      Number.parseFloat(getComputedStyle(title.element()).lineHeight),
+    );
+    expect(boxOfNow(header).height).toBe(loadingHeight);
+    expect(boxOfNow(main).top).toBe(mainTop);
+  });
+
+  describe("use_case_breadcrumbs_in_long_performance", () => {
+    const cases = SCREENS.flatMap(({ viewport, bandBudget }) =>
+      [FOX_QUEST.name, LONG_QUEST_NAME].map((name) => ({
+        viewport,
+        bandBudget,
+        name,
+      })),
+    );
+
+    test.for(cases)(
+      "$viewport.width px wide, for $name",
+      {
         tags: ["visual-pointer"],
-      }, async () => {
+      },
+      async ({ viewport, bandBudget, name }) => {
         vi.mocked(getQuest).mockResolvedValue({ ...FOX_QUEST, name });
         await setViewport(viewport);
         await render(await questPage());
@@ -255,7 +265,7 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
         );
 
         await expect.element(backLink).toHaveAttribute("href", "/quests");
-      });
-    }
-  }
+      },
+    );
+  });
 });
