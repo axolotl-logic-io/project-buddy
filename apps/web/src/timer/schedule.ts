@@ -147,7 +147,7 @@ function timerPath({
   breakMinutes,
   startMs,
 }: TimerSchedule): Route {
-  return `/timer/${workMinutes.toString(10)}/${breakMinutes.toString(10)}/${startMs.toString(10)}`;
+  return `/timer/${workMinutes}/${breakMinutes}/${startMs}`;
 }
 
 // Where schedule is at nowMs. The work period runs from each cycle's start

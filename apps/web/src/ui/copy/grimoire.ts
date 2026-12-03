@@ -1,3 +1,4 @@
+import { formatCount } from "./count.ts";
 import { pageTitle } from "./site.ts";
 
 const GRIMOIRE_COPY = {
@@ -61,7 +62,7 @@ const GRIMOIRE_COPY = {
     if (count === 1) {
       return "1 reply";
     }
-    return `${count} replies`;
+    return `${formatCount(count)} replies`;
   },
   editedOn: (day: string): string => `Edited ${day}`,
   forgottenOn: (day: string): string => `Forgotten ${day}`,

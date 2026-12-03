@@ -4,7 +4,9 @@
 // counted in UTF-16 code units, as an input's maxLength counts, so the
 // browser and the server agree; an emoji takes 2 or more. A QuestName
 // has passed it, so only a checked name starts or renames a quest.
+
 import { z } from "zod";
+import { formatCount } from "@/ui/copy/count.ts";
 
 // Long enough for any name a user would call a quest, short enough that
 // a name can't carry a message of its own in the site's emails.
@@ -23,7 +25,7 @@ const QUEST_NAME = z
         maximum: QUEST_NAME_MAX_LENGTH,
         inclusive: true,
         input: context.value,
-        message: `A quest name has at most ${QUEST_NAME_MAX_LENGTH} characters. Choose a shorter one.`,
+        message: `A quest name has at most ${formatCount(QUEST_NAME_MAX_LENGTH)} characters. Choose a shorter one.`,
       });
     }
   })

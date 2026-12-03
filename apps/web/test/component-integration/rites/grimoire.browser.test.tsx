@@ -157,7 +157,7 @@ describe("Grimoire", () => {
       const all = BUILT_IN_RITES.length + 1;
 
       await expect
-        .element(page.getByRole(...named("tab", `All ${all.toString(10)}`)))
+        .element(page.getByRole(...named("tab", `All ${all}`)))
         .toHaveAttribute("aria-selected", "true");
       await expect
         .element(page.getByRole(...named("tab", "Yours 1")))

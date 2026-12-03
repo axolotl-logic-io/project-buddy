@@ -193,6 +193,17 @@ describe("use case evidence", () => {
     );
   });
 
+  function captureOutput(log: string[], chunk: unknown): boolean {
+    if (typeof chunk === "string") {
+      log.push(chunk);
+    } else if (chunk instanceof Uint8Array) {
+      log.push(new TextDecoder().decode(chunk));
+    } else {
+      throw new TypeError("Expected process output as text or bytes");
+    }
+    return true;
+  }
+
   describe("with use_case_reply_order's test quarantined", () => {
     const failing = [
       { titles: ["use_case_reply_order"], at: "test/example", passed: false },
@@ -207,14 +218,12 @@ describe("use case evidence", () => {
       vi.stubEnv("PB_USE_CASE_EVIDENCE_DIR", undefined);
       logs.stdout.length = 0;
       logs.stderr.length = 0;
-      vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
-        logs.stdout.push(String(chunk));
-        return true;
-      });
-      vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
-        logs.stderr.push(String(chunk));
-        return true;
-      });
+      vi.spyOn(process.stdout, "write").mockImplementation((chunk) =>
+        captureOutput(logs.stdout, chunk),
+      );
+      vi.spyOn(process.stderr, "write").mockImplementation((chunk) =>
+        captureOutput(logs.stderr, chunk),
+      );
     });
 
     test("a run that skips the quarantined tests doesn't need it to pass", () => {

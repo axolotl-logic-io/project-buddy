@@ -196,9 +196,7 @@ async function waitForCondition(
   const deadline = Promise.withResolvers<never>();
   const timer = setTimeout(() => {
     expired = true;
-    deadline.reject(
-      new Error(`${name} never appeared within ${limit.toString(10)} ms`),
-    );
+    deadline.reject(new Error(`${name} never appeared within ${limit} ms`));
   }, limit);
   async function observe(): Promise<void> {
     if (!(expired || (await condition()))) {

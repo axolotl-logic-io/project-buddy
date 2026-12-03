@@ -51,6 +51,7 @@ import { withAppErrors } from "@/errors/to-app-error.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import { LIST_ID, LIST_WORD, type ListId } from "@/lists/list.ts";
 import type { List } from "@/lists/list-store.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { NOTE_MAX, noteFromHtml, tidyNote } from "./note-text.ts";
 import { plainText } from "./works-cited.ts";
 import {
@@ -733,7 +734,9 @@ async function saveZoteroNote(
   const text = tidyNote(draft);
   if (text === "" || text.length > NOTE_MAX) {
     // The action checks the length first; this guards other callers.
-    throw new RangeError(`A note holds 1 to ${NOTE_MAX} characters`);
+    throw new RangeError(
+      `A note holds 1 to ${formatCount(NOTE_MAX)} characters`,
+    );
   }
   const outcome = await withAppErrors("saveZoteroNote", () =>
     inTransaction(async (tx) => {

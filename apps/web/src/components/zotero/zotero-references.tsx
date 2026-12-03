@@ -22,6 +22,7 @@ import {
 import { TaskCheck } from "@/components/ui/task-check.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { romanNumeral } from "@/ui/roman-numeral.ts";
 import {
@@ -60,7 +61,7 @@ function WorksCitedText({
   return (
     <span className="zotero-entry">
       {entry.map((run, index) => {
-        const key = `${index.toString(10)}-${run.text}`;
+        const key = `${index}-${run.text}`;
         if (run.italic) {
           return <i key={key}>{run.text}</i>;
         }
@@ -378,7 +379,7 @@ function ZoteroReferences({
               {COPY.buried}
               <span className="list-section-size">
                 <span aria-hidden={true} className="list-section-dot" />{" "}
-                {buried.length}
+                {formatCount(buried.length)}
               </span>
             </h3>
             <div className="zotero-works">

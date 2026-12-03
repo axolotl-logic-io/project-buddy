@@ -23,7 +23,7 @@ describe("the pinned server version check", () => {
 
     expect(problem).toContain(`127.0.0.1:${new URL(url).port}`);
     expect(problem).toContain(`PostgreSQL ${STAND_IN_VERSION}`);
-    expect(problem).toContain(`runs ${testServer?.version}`);
+    expect(problem).toContain(`runs ${testServer?.version ?? "(unknown)"}`);
     expect(problem).toContain("mise run doctor");
   });
 

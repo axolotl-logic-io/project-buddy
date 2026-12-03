@@ -28,6 +28,7 @@ import {
   withMark,
 } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 
@@ -161,7 +162,7 @@ function QuestRows({
               );
             })}
             <td className="streak-count">
-              <strong>{streak}</strong>
+              <strong>{formatCount(streak)}</strong>
               <span className="streak-unit">
                 {HOME_COPY.streakUnit(streak, cadence)}
               </span>

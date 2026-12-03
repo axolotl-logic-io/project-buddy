@@ -57,7 +57,7 @@ async function withBrowserFileDeadline(
     closeAfterFileTimeout(project);
     abort(
       new Error(
-        `Browser file timed out after ${elapsed.toString(10)}ms [${project.name}] ${file}`,
+        `Browser file timed out after ${elapsed}ms [${project.name}] ${file}`,
       ),
     );
   }, BROWSER_FILE_TIMEOUT_MS).unref();

@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
 import {
   type JSX,
   type ReactNode,
@@ -19,6 +18,7 @@ import { slideFromNow } from "@/components/panel-slide.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useHydrated, useSettling } from "@/components/use-hydrated.ts";
+import { usePanelLocation } from "@/components/use-panel-location.ts";
 import { useWideScreen } from "@/components/use-wide-screen.ts";
 
 // The App Router keeps a page the user left mounted but hidden, with its
@@ -112,9 +112,7 @@ function QuestSidePanel({
   const [expanded, setExpanded] = useState<boolean | undefined>();
   // On a narrow screen the panel covers the page, so following one of its
   // links, such as Members, closes it to show where the link went.
-  const pathname = usePathname();
-  const search = useSearchParams();
-  const location = `${pathname}?${search}`;
+  const location = usePanelLocation();
   const [shownAt, setShownAt] = useState(location);
   if (shownAt !== location) {
     setShownAt(location);

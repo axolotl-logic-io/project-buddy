@@ -46,7 +46,13 @@ function tracked(
   createdAt = new Date("2026-01-01T00:00:00Z"),
   cadence: Cadence = "daily",
 ): TrackedTask {
-  return { number, text: `Task ${number}`, cadence, done, createdAt };
+  return {
+    number,
+    text: `Task ${number}`,
+    cadence,
+    done,
+    createdAt,
+  };
 }
 
 const ADDED = new Date("2026-01-01T00:00:00Z");

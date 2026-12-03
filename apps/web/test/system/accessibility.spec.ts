@@ -105,7 +105,7 @@ async function openQuestForAudit(
 test.describe("use_case_accessible_pages", () => {
   for (const mode of THEME_MODES) {
     for (const viewport of VIEWPORTS) {
-      test.describe(`${mode} at ${viewport.width.toString(10)} px`, () => {
+      test.describe(`${mode} at ${viewport.width} px`, () => {
         test.use({ viewport, themeMode: mode });
 
         for (const [path, title] of [

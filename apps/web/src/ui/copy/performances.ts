@@ -1,3 +1,5 @@
+import { formatCount } from "./count.ts";
+
 const PERFORMANCE_COPY = {
   message: "Message",
   send: "Send",
@@ -12,9 +14,9 @@ const PERFORMANCE_COPY = {
   required: "Start a performance to send a message.",
   unnamed: "Quest member",
   closing: (rite: string, count: number, noun: string): string =>
-    `${rite} ends. ${count} ${noun} added.`,
+    `${rite} ends. ${formatCount(count)} ${noun} added.`,
   refused: (limit: number, noun: string): string =>
-    `Use 1 to ${limit} characters for each ${noun}.`,
+    `Use 1 to ${formatCount(limit)} characters for each ${noun}.`,
 } as const;
 
 export { PERFORMANCE_COPY };

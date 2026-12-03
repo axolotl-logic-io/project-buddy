@@ -1,7 +1,9 @@
 // The text of the sign-in page, of the page a sign-in link opens, and of
 // the email that holds the link.
+
 import { INVITATION_LINK_LIFETIME_DAYS } from "@/quests/membership.ts";
 import { EMAIL_SENDER_COPY, pageTitle, SITE_COPY } from "@/ui/copy/site.ts";
+import { formatCount } from "./count.ts";
 
 export const LOGIN_COPY = {
   title: pageTitle("Log in or sign up"),
@@ -25,7 +27,7 @@ export const LINK_PAGE_COPY = {
   signupIntro: "Enter your name to finish creating your account.",
   nameInvalid: "Enter a name of 1–60 characters on one line, without { or }.",
   expired: "This link has expired or no longer works.",
-  expiredNext: `A sign-in link works for 30 minutes, and a quest invitation link works once, for ${INVITATION_LINK_LIFETIME_DAYS} days. If your invitation is still pending, it's waiting at the top of Quests.`,
+  expiredNext: `A sign-in link works for 30 minutes, and a quest invitation link works once, for ${formatCount(INVITATION_LINK_LIFETIME_DAYS)} days. If your invitation is still pending, it's waiting at the top of Quests.`,
   logIn: "Log in",
   openQuests: "Open Quests",
 } as const;

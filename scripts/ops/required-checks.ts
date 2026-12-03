@@ -145,7 +145,7 @@ function patchCommand(
     (context) =>
       `{"context":${JSON.stringify(context)},"app_id":${GITHUB_ACTIONS}}`,
   );
-  const body = `{"strict":${strict},"checks":[${checks.join(",")}]}`;
+  const body = `{"strict":${JSON.stringify(strict)},"checks":[${checks.join(",")}]}`;
   return `  gh api --method PATCH ${REPOSITORY}/branches/${branch}/protection/required_status_checks --input - <<< '${body}'`;
 }
 
