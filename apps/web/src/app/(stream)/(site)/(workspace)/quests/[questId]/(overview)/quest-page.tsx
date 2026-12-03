@@ -156,7 +156,7 @@ async function QuestContent({
   params,
   searchParams,
 }: PageProps<"/quests/[questId]">): Promise<JSX.Element> {
-  const [{ questId }, { section, zotero: zoteroOutcome }, viewer] =
+  const [{ questId }, { panel, section, zotero: zoteroOutcome }, viewer] =
     await Promise.all([params, searchParams, requireUser()]);
   const user = viewer.id;
   const quest = await getQuest(user, questId);
@@ -304,6 +304,7 @@ async function QuestContent({
   }
   return (
     <QuestSidePanel
+      initiallyOpen={panel === "fight"}
       title={quest.name}
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={

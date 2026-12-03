@@ -1,0 +1,210 @@
+"use client";
+
+import Link from "next/link";
+import { type JSX, useCallback, useState } from "react";
+import { FightCard } from "@/components/fight-card.tsx";
+import { MonsterDetails, UnlockCircle } from "@/components/monster-details.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Alert } from "@/components/ui/form-message.tsx";
+import { useQuestAction } from "@/components/use-quest-action.ts";
+import type { BadlandsView } from "@/fights/badlands.ts";
+import type { BestiaryRow } from "@/fights/bestiary.ts";
+import type { QuestFight } from "@/fights/fight.ts";
+import { changeFightAction } from "@/fights/fight-actions.ts";
+import type { MonsterId } from "@/fights/monsters.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
+import { HOME_COPY } from "@/ui/copy/home.ts";
+
+function MonsterTile({
+  row: { monster, slayings },
+  choose,
+  busy,
+}: {
+  readonly row: BestiaryRow;
+  readonly choose: ((monster: MonsterId) => void) | undefined;
+  readonly busy: boolean;
+}): JSX.Element {
+  const fight = useCallback((): void => {
+    choose?.(monster.id);
+  }, [choose, monster.id]);
+  return (
+    <li className="badlands-tile">
+      <MonsterDetails
+        action={
+          choose !== undefined && (
+            <Button
+              aria-label={FIGHTS_COPY.fightMonster(monster.name)}
+              disabled={busy}
+              onClick={fight}
+              variant="secondary"
+            >
+              {FIGHTS_COPY.fight}
+            </Button>
+          )
+        }
+        monster={monster}
+        slain={slayings?.count}
+      />
+    </li>
+  );
+}
+
+function JoinRow({
+  fight,
+  busy,
+  join,
+}: {
+  readonly fight: QuestFight;
+  readonly busy: boolean;
+  readonly join: (fight: QuestFight) => void;
+}): JSX.Element {
+  const { quest, monster, hitPointsLeft, fighters } = fight;
+  const choose = useCallback((): void => {
+    join(fight);
+  }, [join, fight]);
+  return (
+    <li className="badlands-tile badlands-join">
+      <div className="min-w-0">
+        <h3 className="fight-monster">{monster.name}</h3>
+        <p className="badlands-join-detail">
+          <Link className="text-link" href={`/quests/${quest.id}`}>
+            {quest.name}
+          </Link>
+          {FIGHTS_COPY.questLabelSeparator}
+          {FIGHTS_COPY.hitPointsLeft(hitPointsLeft, monster.hitPoints)}
+          {FIGHTS_COPY.questLabelSeparator}
+          {FIGHTS_COPY.fighterNames(fighters)}
+        </p>
+      </div>
+      <Button
+        aria-label={FIGHTS_COPY.joinMonster(monster.name)}
+        disabled={busy}
+        onClick={choose}
+        variant="secondary"
+      >
+        {FIGHTS_COPY.join}
+      </Button>
+    </li>
+  );
+}
+
+function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
+  const { quest, fight, reasons, withinReach, fartherOut, questFights } = view;
+  const { start, busy, problem } = useQuestAction(
+    changeFightAction,
+    FIGHTS_COPY.unavailable,
+  );
+  const [starts, setStarts] = useState(0);
+  const choose = useCallback(
+    (monster: MonsterId): void => {
+      start(
+        { kind: "start", monster, quest: quest?.id },
+        {
+          keep: () => {
+            setStarts((count) => count + 1);
+          },
+        },
+      );
+    },
+    [quest?.id, start],
+  );
+  const join = useCallback(
+    ({ id, quest: destination }: QuestFight): void => {
+      start(
+        { kind: "join", fight: id, quest: destination.id },
+        {
+          keep: () => {
+            setStarts((count) => count + 1);
+          },
+        },
+      );
+    },
+    [start],
+  );
+  let fightChoice: typeof choose | undefined;
+  if (fight === undefined && reasons.length === 0) {
+    fightChoice = choose;
+  }
+  let backHref: "/" | `/quests/${string}` = "/";
+  let backName: string = HOME_COPY.heading;
+  let scope: string = FIGHTS_COPY.homeScope;
+  if (quest !== undefined) {
+    backHref = `/quests/${quest.id}`;
+    backName = quest.name;
+    scope = FIGHTS_COPY.questScope;
+  }
+  return (
+    <div className="workspace-content badlands">
+      <Link className="badlands-back text-link" href={backHref}>
+        {FIGHTS_COPY.back(backName)}
+      </Link>
+      <FightCard
+        focusFight={starts > 0}
+        key={starts}
+        introduction={
+          <div className="badlands-intro">
+            {reasons.length === 0 && (
+              <p>
+                {FIGHTS_COPY.introduction(
+                  scope,
+                  view.taskCount,
+                  questFights.length > 0,
+                )}
+              </p>
+            )}
+            {reasons.map((reason) => (
+              <p key={reason}>{reason}</p>
+            ))}
+          </div>
+        }
+        quest={quest?.id}
+        view={view}
+      />
+      {problem !== undefined && <Alert>{problem}</Alert>}
+      {questFights.length > 0 && (
+        <section aria-label={FIGHTS_COPY.questFights}>
+          <h2 className="badlands-heading">{FIGHTS_COPY.questFights}</h2>
+          <ul aria-label={FIGHTS_COPY.questFights} className="badlands-within">
+            {questFights.map((each) => (
+              <JoinRow busy={busy} fight={each} join={join} key={each.id} />
+            ))}
+          </ul>
+        </section>
+      )}
+      <section aria-label={FIGHTS_COPY.withinReach}>
+        <h2 className="badlands-heading">{FIGHTS_COPY.withinReach}</h2>
+        {fight?.participating === true && (
+          <p className="badlands-hint">
+            {FIGHTS_COPY.finishFight(fight.monster.name)}
+          </p>
+        )}
+        <ul className="badlands-within">
+          {withinReach.map((row) => (
+            <MonsterTile
+              busy={busy}
+              choose={fightChoice}
+              key={row.monster.id}
+              row={row}
+            />
+          ))}
+        </ul>
+      </section>
+      {fartherOut.length > 0 && (
+        <section aria-label={FIGHTS_COPY.fartherOut}>
+          <h2 className="badlands-heading">{FIGHTS_COPY.fartherOut}</h2>
+          <p className="badlands-hint">{FIGHTS_COPY.higherCircle}</p>
+          <ul className="badlands-farther">
+            {fartherOut.map(({ monster }) => (
+              <li key={monster.id}>
+                <b>{monster.name}</b>
+                <UnlockCircle circle={monster.circle} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export { Badlands };

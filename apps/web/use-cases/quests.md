@@ -81,7 +81,7 @@ The user finds who is in a quest, fights its monster or changes its status from 
 
 - **Prerequisites:** `use_case_open_quest`.
 - **Steps:** Open the quest panel.
-- **Outcome:** the quest panel starts with Members, which says how many are in the quest, such as "Just you. Invite others by email." or "3 in this quest", and opens the Members page. The Fight card sits below Members. Under the card, Complete and Abandon sit side by side, or Restore quest once the quest has ended, with what they did and Undo beneath them. Life has no status controls. The Timer comes last.
+- **Outcome:** the quest panel starts with Members, which says how many are in the quest, such as "Just you. Invite others by email." or "3 in this quest", and opens the Members page. The Fight card sits below Members. During a quest fight it names the fighters. A fighter sees **Flee**. Other users see **Join**, with a hint to flee from their current fight if they are already fighting. When the quest has no fight, that hint appears in place of **Fight a monster** for a user already fighting. When a quest fight can start, **Fight a monster** opens the Badlands for that quest. Choosing **Fight** there returns the user to the quest and shows the new fight in its panel. Under the card, Complete and Abandon sit side by side, or Restore quest once the quest has ended, with what they did and Undo beneath them. Life has no status controls. The Timer comes last.
 - **Next:**
   - [`use_case_invite_to_quest`](quest-members.md#use_case_invite_to_quest): invite someone from Members.
   - [`use_case_quest_fight`](fights.md#use_case_quest_fight): fight the quest’s monster.

@@ -96,7 +96,7 @@ function members(viewer = OWNER.id): JSX.Element {
 function sidebarMembers(viewer = OWNER.id): JSX.Element {
   return (
     <QuestSidePanel
-      initialSection="members"
+      initiallyOpen={true}
       labels={MEMBERS_PANEL_LABELS}
       title="Members"
       panel={members(viewer)}

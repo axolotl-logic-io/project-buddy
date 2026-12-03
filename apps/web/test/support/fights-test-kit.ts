@@ -1,4 +1,4 @@
-import { FIGHT_ID, type Fight } from "@/fights/fight.ts";
+import { FIGHT_ID, FIGHTER_ID, type Fight } from "@/fights/fight.ts";
 import {
   type Monster,
   type MonsterId,
@@ -36,7 +36,16 @@ function fixtureFight(startedAt: Date): Fight {
     startedAt,
     fledAt: null,
     settled: undefined,
+    fighters: [
+      {
+        id: FIGHTER_ID.parse(EXAMPLE_FIGHT_ID),
+        joinedAt: startedAt,
+        leftAt: null,
+        reason: null,
+        history: undefined,
+      },
+    ],
   };
 }
 
-export { CANDLE_MOTH, fixtureActivity, fixtureFight, INK_IMP };
+export { CANDLE_MOTH, fixtureActivity, fixtureFight, fixtureMonster, INK_IMP };

@@ -34,6 +34,7 @@ interface Life {
   readonly account: User;
   readonly quest: Quest;
   readonly stretch: ListItem;
+  readonly bank: ListItem;
   readonly today: LocalDate;
   readonly timeZone: string;
 }
@@ -44,32 +45,27 @@ function daysAgo({ today, timeZone }: Life, days: number, hour = 0): Date {
   );
 }
 
-async function life(
-  account: User,
-  data: TestData,
-  recurring = true,
-): Promise<Life> {
+async function life(account: User, data: TestData): Promise<Life> {
   const now = await testDatabaseTime();
   const timeZone = noonZone(now);
   await saveTimeZone(account.id, timeZone);
   const quest = await data.quest("Life");
   const stretch = await data.task(quest, STRETCH);
-  await data.task(quest, BANK);
+  const bank = await data.task(quest, BANK);
   const tasks = (await readLists(account.id, quest.id)).at(0);
   if (tasks === undefined) {
     throw new Error("Life has no Tasks list");
   }
-  if (recurring) {
-    await writeListContents(account.id, quest.id, tasks.id, {
-      kind: "recurring",
-      id: stretch.id,
-      cadence: "daily",
-    });
-  }
+  await writeListContents(account.id, quest.id, tasks.id, {
+    kind: "recurring",
+    id: stretch.id,
+    cadence: "daily",
+  });
   const setup = {
     account,
     quest,
     stretch,
+    bank,
     today: localDate(now, timeZone),
     timeZone,
   };

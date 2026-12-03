@@ -7,6 +7,11 @@ export const PROFILE_COPY = {
   headerLink: "Profile",
   heading: "Profile",
   bestiary: "Bestiary",
+  mastery: "Mastery",
+  mastered: "★ Mastered",
+  masteryMeter: (monster: string): string => `${monster} mastery`,
+  masteryProgress: (count: number, total: number): string =>
+    `${formatCount(count)} of ${formatCount(total)}`,
   monstersSlain: (total: number): string => {
     if (total === 1) {
       return "1 monster slain";

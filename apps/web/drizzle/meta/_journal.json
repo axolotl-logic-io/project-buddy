@@ -743,6 +743,13 @@
       "when": 1796243590293,
       "tag": "0105_quest_fights",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796274416792,
+      "tag": "0106_fighters",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,10 @@ import {
 import { type Bestiary, bestiaryOf } from "@/fights/bestiary.ts";
 import type {
   Fight,
+  Fighter,
+  FighterHistory,
+  FighterId,
+  FighterName,
   FightId,
   FightInProgress,
   MissedPeriods,
@@ -52,16 +56,16 @@ interface RecordedEvent {
   readonly list: string | undefined;
 }
 
-// A recurring task that can damage the user: one in an Active quest open
-// to them. Periods that end by watchedFrom, when their health began or they
-// joined the quest, do them no damage. done says whether it is checked off
-// in its current period. checkOffs holds when each of its check-offs
-// counts, a moment in the period it is for.
+// A task in a quest open to the user. Only recurring tasks have a cadence
+// and can cost health. watchedFrom marks when health began or the user
+// joined the quest. done describes the current period for recurring tasks.
+// checkOffs holds when each check-off counts.
 interface WatchedTask {
   readonly key: string;
   readonly quest: QuestRef;
   readonly text: string;
-  readonly cadence: Cadence;
+  readonly cadence: Cadence | undefined;
+  readonly recurringSince: Date | undefined;
   readonly createdAt: Date;
   readonly timeZone: string;
   readonly watchedFrom: Date;
@@ -73,7 +77,7 @@ interface WatchedTask {
 // What health and the Activity Log are worked out from: the moment, when
 // the user's health began, their time zone, which sets the log's days,
 // their experience now, their events since their health began and the
-// recurring tasks that can damage them.
+// tasks in the quests open to them.
 interface ActivityFacts {
   readonly now: Date;
   readonly since: Date;
@@ -82,7 +86,7 @@ interface ActivityFacts {
   readonly events: readonly RecordedEvent[];
   readonly tasks: readonly WatchedTask[];
   readonly fights: readonly Fight[];
-  readonly memberships?: ReadonlyMap<QuestId, Date>;
+  readonly name?: string;
 }
 
 // What an entry did: health and experience it gave, or took when negative.
@@ -174,8 +178,8 @@ interface Activity {
   readonly fight: FightInProgress | undefined;
   readonly result: SettledFight | undefined;
   readonly questFights: readonly QuestFight[];
-  readonly questRecurringTasks: ReadonlyMap<QuestId, number>;
-  readonly recurringTasks: number;
+  readonly questFightTasks: ReadonlyMap<QuestId, number>;
+  readonly homeFightTasks: number;
   readonly health: number;
   readonly timeZone: string;
   readonly today: LocalDate;
@@ -274,10 +278,11 @@ function eventEntry(
 // the moment it ended.
 function missedPeriodEnds(
   task: WatchedTask,
+  cadence: Cadence,
   since: Date,
   now: Date,
 ): readonly Date[] {
-  const { cadence, timeZone } = task;
+  const { timeZone, recurringSince } = task;
   const checkedPeriods = new Set(
     task.checkOffs.map((each) => periodOf(localDate(each, timeZone), cadence)),
   );
@@ -285,6 +290,9 @@ function missedPeriodEnds(
   let { watchedFrom } = task;
   if (since > watchedFrom) {
     watchedFrom = since;
+  }
+  if (recurringSince !== undefined && recurringSince > watchedFrom) {
+    watchedFrom = recurringSince;
   }
   const watched = periodOf(localDate(watchedFrom, timeZone), cadence);
   const current = periodOf(localDate(now, timeZone), cadence);
@@ -313,16 +321,19 @@ function missedPeriods(
 ): readonly MissedPeriods[] {
   const grouped = new Map<string, MissedPeriods>();
   for (const task of tasks) {
-    for (const end of missedPeriodEnds(task, since, now)) {
-      const key = `${task.quest.id} ${end.getTime()} ${task.cadence}`;
-      const group: MissedPeriods = grouped.get(key) ?? {
-        quest: task.quest,
-        at: end,
-        cadence: task.cadence,
-        tasks: [],
-      };
-      group.tasks.push(task.text);
-      grouped.set(key, group);
+    const { cadence } = task;
+    if (cadence !== undefined) {
+      for (const end of missedPeriodEnds(task, cadence, since, now)) {
+        const key = `${task.quest.id} ${end.getTime()} ${cadence}`;
+        const group: MissedPeriods = grouped.get(key) ?? {
+          quest: task.quest,
+          at: end,
+          cadence,
+          tasks: [],
+        };
+        group.tasks.push(task.text);
+        grouped.set(key, group);
+      }
     }
   }
   return [...grouped.values()];
@@ -386,16 +397,23 @@ interface Player {
 }
 
 interface Participation {
-  readonly joinedAt: Date;
+  readonly player: Player;
+  readonly fighter: Fighter;
+  readonly fight: Fight;
   readonly hits: string[];
   readonly damage: MissedPeriods[];
   joined: boolean;
-  defeat?: { readonly at: Date; readonly midnight: boolean };
+  end?: {
+    readonly at: Date;
+    readonly outcome: ParticipantResult["outcome"];
+    readonly midnight: boolean;
+  };
 }
 
 interface Battle {
   readonly fight: Fight;
-  readonly participants: Map<Player, Participation>;
+  readonly participants: Participation[];
+  readonly active: Map<Player, Participation>;
   hits: number;
   outcome?: SettledFight["outcome"];
   endedAt?: Date;
@@ -425,7 +443,13 @@ type PendingEntry =
   | {
       readonly kind: "join";
       readonly at: Date;
-      readonly player: Player;
+      readonly participant: Participation;
+      readonly battle: Battle;
+    }
+  | {
+      readonly kind: "leave";
+      readonly at: Date;
+      readonly participant: Participation;
       readonly battle: Battle;
     }
   | { readonly kind: "flee"; readonly at: Date; readonly battle: Battle };
@@ -460,6 +484,21 @@ function place(player: Player, entry: ActivityEntry): void {
   player.health = clampHealth(player.health + entry.health);
 }
 
+function leaveBattle(
+  battle: Battle,
+  participant: Participation,
+  end: NonNullable<Participation["end"]>,
+): void {
+  const { player, fight } = participant;
+  const { at, outcome, midnight } = end;
+  participant.end = end;
+  battle.active.delete(player);
+  player.engaged.delete(battle);
+  if (outcome !== null) {
+    place(player, fightEntry(outcome, at, fight, midnight));
+  }
+}
+
 function endBattle(
   battle: Battle,
   outcome: SettledFight["outcome"],
@@ -467,10 +506,18 @@ function endBattle(
 ): void {
   battle.outcome = outcome;
   battle.endedAt = at;
-  for (const player of battle.participants.keys()) {
-    if (player.engaged.delete(battle)) {
-      place(player, fightEntry(outcome, at, battle.fight));
+  for (const participant of battle.active.values()) {
+    leaveBattle(battle, participant, { outcome, at, midnight: false });
+  }
+}
+
+function finishIfEmpty(battle: Battle, at: Date): void {
+  if (battle.active.size === 0) {
+    let outcome: SettledFight["outcome"] = "fled";
+    if (battle.participants.some(({ end }) => end?.outcome === "defeated")) {
+      outcome = "defeated";
     }
+    endBattle(battle, outcome, at);
   }
 }
 
@@ -479,18 +526,10 @@ function defeat(player: Player, at: Date, midnight: boolean): void {
     return;
   }
   for (const battle of player.engaged) {
-    const participant = battle.participants.get(player);
+    const participant = battle.active.get(player);
     if (participant !== undefined) {
-      participant.defeat = { at, midnight };
-      player.engaged.delete(battle);
-      place(player, fightEntry("defeated", at, battle.fight, midnight));
-      if (
-        [...battle.participants.keys()].every(
-          (each) => !each.engaged.has(battle),
-        )
-      ) {
-        endBattle(battle, "defeated", at);
-      }
+      leaveBattle(battle, participant, { outcome: "defeated", at, midnight });
+      finishIfEmpty(battle, at);
     }
   }
 }
@@ -511,22 +550,23 @@ function replayEvent({
   const hits = [...(player.savedHits.get(event.id) ?? [])];
   const slaying: Battle[] = [];
   const task = player.watched.get(event.taskKey);
-  if (
-    event.event === "checking-off" &&
-    event.cadence !== undefined &&
-    task !== undefined &&
-    counted >= task.createdAt &&
-    counted >= task.watchedFrom
-  ) {
-    for (const battle of player.engaged) {
-      const { fight } = battle;
-      const participant = battle.participants.get(player);
-      if (
-        participant !== undefined &&
-        counted > fight.startedAt &&
-        counted >= participant.joinedAt &&
-        inScope(fight, task)
-      ) {
+  for (const battle of player.engaged) {
+    const participant = battle.active.get(player);
+    if (participant !== undefined) {
+      const { fighter, fight } = participant;
+      const hit =
+        fighter.history?.hits.includes(event.id) ??
+        (event.event === "checking-off" &&
+          task !== undefined &&
+          counted >= task.createdAt &&
+          counted >= task.watchedFrom &&
+          (event.cadence === undefined ||
+            task.recurringSince === undefined ||
+            counted >= task.recurringSince) &&
+          counted > fight.startedAt &&
+          counted > fighter.joinedAt &&
+          inScope(fight, task));
+      if (hit) {
         hits.push({ monster: fight.monster, quest: fight.quest ?? undefined });
         participant.hits.push(event.id);
         battle.hits += 1;
@@ -560,14 +600,16 @@ function addSavedFight(
   for (const missed of result.damage) {
     fixed(damageEntry(missed, fight));
   }
-  fixed(
-    fightEntry(
-      result.outcome,
-      result.endedAt,
-      fight,
-      result.midnight ?? result.outcome === "defeated",
-    ),
-  );
+  if (result.outcome !== null) {
+    fixed(
+      fightEntry(
+        result.outcome,
+        result.endedAt,
+        fight,
+        result.midnight ?? result.outcome === "defeated",
+      ),
+    );
+  }
 }
 
 function addFight(
@@ -583,50 +625,94 @@ function addFight(
     }
     return;
   }
-  const { since, now, memberships, tasks } = player.facts;
-  let joinedAt = fight.startedAt;
-  if (fight.quest !== undefined && fight.quest !== null) {
-    const joinedQuest = memberships?.get(fight.quest.id);
-    if (joinedQuest === undefined) {
-      return;
-    }
-    joinedAt = new Date(
-      Math.max(joinedAt.getTime(), joinedQuest.getTime(), since.getTime()),
-    );
-  }
-  const until = fight.fledAt ?? now;
-  if (
-    joinedAt > until ||
-    (joinedAt.getTime() === until.getTime() && fight.fledAt !== null)
-  ) {
-    return;
-  }
   let battle = battles.get(fight.id);
   if (battle === undefined) {
-    battle = { fight, participants: new Map(), hits: 0 };
+    battle = { fight, participants: [], active: new Map(), hits: 0 };
     battles.set(fight.id, battle);
     if (fight.fledAt !== null) {
       pending.push({ kind: "flee", at: fight.fledAt, battle });
     }
   }
-  battle.participants.set(player, {
-    joinedAt,
-    joined: false,
-    hits: [],
-    damage: [],
-  });
-  pending.push({ kind: "join", at: joinedAt, player, battle });
-  for (const missed of missedPeriods(
-    tasks.filter((task) => inScope(fight, task)),
-    joinedAt,
-    until,
-  )) {
-    pending.push({ kind: "missed", at: missed.at, player, battle, missed });
+  const { now, tasks } = player.facts;
+  for (const fighter of fight.fighters) {
+    const { joinedAt, leftAt, reason, history } = fighter;
+    if (joinedAt <= now && (fight.fledAt === null || joinedAt < fight.fledAt)) {
+      const participant = {
+        player,
+        fight,
+        fighter,
+        joined: false,
+        hits: [],
+        damage: [],
+      };
+      battle.participants.push(participant);
+      pending.push({ kind: "join", at: joinedAt, participant, battle });
+      if (leftAt !== null && leftAt <= now && reason !== "closed") {
+        pending.push({ kind: "leave", at: leftAt, participant, battle });
+      }
+      const until = new Date(
+        Math.min(
+          now.getTime(),
+          fight.fledAt?.getTime() ?? Number.POSITIVE_INFINITY,
+          leftAt?.getTime() ?? Number.POSITIVE_INFINITY,
+        ),
+      );
+      const damage =
+        history?.damage ??
+        missedPeriods(
+          tasks.filter((task) => inScope(fight, task)),
+          joinedAt,
+          until,
+        );
+      for (const missed of damage) {
+        if (missed.at <= until) {
+          pending.push({
+            kind: "missed",
+            at: missed.at,
+            player,
+            battle,
+            missed,
+          });
+        }
+      }
+    }
   }
+}
+
+function replayDeparture({
+  at,
+  battle,
+  participant,
+}: Extract<PendingEntry, { kind: "leave" }>): void {
+  const { player, fighter } = participant;
+  if (battle.active.get(player) !== participant) {
+    return;
+  }
+  let outcome: ParticipantResult["outcome"] = null;
+  if (fighter.reason === "defeated") {
+    outcome = "defeated";
+  } else if (
+    fighter.reason === "fled" &&
+    participant.fight.quest === undefined
+  ) {
+    outcome = "fled";
+  }
+  leaveBattle(battle, participant, {
+    outcome,
+    at,
+    midnight: outcome === "defeated",
+  });
+  finishIfEmpty(battle, at);
 }
 
 function byTime(a: PendingEntry, b: PendingEntry): number {
   const order = a.at.getTime() - b.at.getTime() || priority(a) - priority(b);
+  if (order === 0 && a.kind === "join" && b.kind === "leave") {
+    return -1;
+  }
+  if (order === 0 && a.kind === "leave" && b.kind === "join") {
+    return 1;
+  }
   if (order === 0 && a.kind === "event" && b.kind === "event") {
     return a.event.id.localeCompare(b.event.id);
   }
@@ -642,16 +728,17 @@ function replayTimeline(pending: PendingEntry[]): void {
       if (item.battle.outcome === undefined) {
         endBattle(item.battle, "fled", item.at);
       }
+    } else if (item.kind === "leave") {
+      replayDeparture(item);
     } else if (item.kind === "join") {
-      const participant = item.battle.participants.get(item.player);
-      if (item.battle.outcome === undefined && participant !== undefined) {
+      const { participant, battle } = item;
+      const { player } = participant;
+      if (battle.outcome === undefined) {
         participant.joined = true;
-        item.player.engaged.add(item.battle);
-        joining.add(item.player);
-        place(
-          item.player,
-          fightEntry("fight-started", item.at, item.battle.fight),
-        );
+        battle.active.set(player, participant);
+        player.engaged.add(battle);
+        joining.add(player);
+        place(player, fightEntry("fight-started", item.at, participant.fight));
       }
     } else if (item.kind === "event") {
       replayEvent(item);
@@ -660,10 +747,13 @@ function replayTimeline(pending: PendingEntry[]): void {
       if (item.entry.kind === "missing") {
         hitAtMidnight.add(item.player);
       }
-    } else if (item.player.engaged.has(item.battle)) {
-      item.battle.participants.get(item.player)?.damage.push(item.missed);
-      place(item.player, damageEntry(item.missed, item.battle.fight));
-      hitAtMidnight.add(item.player);
+    } else {
+      const participant = item.battle.active.get(item.player);
+      if (participant !== undefined) {
+        participant.damage.push(item.missed);
+        place(item.player, damageEntry(item.missed, participant.fight));
+        hitAtMidnight.add(item.player);
+      }
     }
     const next = ordered[index + 1];
     if (next?.at.getTime() !== item.at.getTime() || priority(next) > MIDNIGHT) {
@@ -687,26 +777,32 @@ function resultOf(battle: Battle): SettledFight | undefined {
     return;
   }
   const participants: SettledFight["participants"] = {};
-  for (const [player, participant] of battle.participants) {
-    if (participant.joined) {
-      let personalOutcome = outcome;
-      if (participant.defeat !== undefined) {
-        personalOutcome = "defeated";
-      }
+  for (const participant of battle.participants) {
+    if (participant.joined && participant.end !== undefined) {
+      const { player, fighter, hits, damage, end } = participant;
+      const { [player.id]: previous } = participants;
       participants[player.id] = {
-        joinedAt: participant.joinedAt,
-        hits: participant.hits,
-        damage: participant.damage,
-        outcome: personalOutcome,
-        endedAt: participant.defeat?.at ?? endedAt,
-        midnight: participant.defeat?.midnight,
+        joinedAt: previous?.joinedAt ?? fighter.joinedAt,
+        hits: [...(previous?.hits ?? []), ...hits],
+        damage: [...(previous?.damage ?? []), ...damage],
+        outcome: end.outcome ?? previous?.outcome ?? null,
+        endedAt: end.at,
+        midnight: end.midnight,
       };
     }
   }
-  return { outcome, participants, questName: battle.fight.quest?.name };
+  const quest = battle.participants.find(
+    ({ fight }) => fight.quest !== null && fight.quest !== undefined,
+  )?.fight.quest;
+  return { outcome, participants, questName: quest?.name };
+}
+
+interface ReplayedFighter extends FighterHistory {
+  readonly defeat: Date | undefined;
 }
 
 interface ActivityReplay {
+  readonly fighters: ReadonlyMap<FighterId, ReplayedFighter>;
   readonly activity: Activity;
   readonly results: ReadonlyMap<FightId, SettledFight>;
 }
@@ -745,7 +841,15 @@ function replayActivity(
   }
   replayTimeline(pending);
   const results = new Map<FightId, SettledFight>();
+  const fighters = new Map<FighterId, ReplayedFighter>();
   for (const [id, battle] of battles) {
+    for (const { fighter, hits, damage, end } of battle.participants) {
+      let defeatedAt: Date | undefined;
+      if (end?.outcome === "defeated") {
+        defeatedAt = end.at;
+      }
+      fighters.set(fighter.id, { hits, damage, defeat: defeatedAt });
+    }
     const result = resultOf(battle);
     if (result !== undefined) {
       results.set(id, result);
@@ -755,7 +859,7 @@ function replayActivity(
   if (player === undefined) {
     throw new Error("Missing activity facts for the reader");
   }
-  return { activity: activityOf(player, battles, results), results };
+  return { activity: activityOf(player, battles, results), fighters, results };
 }
 
 // The day of the log an entry belongs to. Damage lands at the midnight that
@@ -784,8 +888,11 @@ function atStakeTonight(
   const grouped = new Map<QuestId, { quest: QuestRef; tasks: string[] }>();
   for (const task of tasks) {
     const today = localDate(now, task.timeZone);
-    const ends = addPeriods(today, task.cadence, 1);
-    if (!task.done && ends === addDays(today, 1)) {
+    if (
+      task.cadence !== undefined &&
+      !task.done &&
+      addPeriods(today, task.cadence, 1) === addDays(today, 1)
+    ) {
       const group = grouped.get(task.quest.id) ?? {
         quest: task.quest,
         tasks: [],
@@ -803,6 +910,21 @@ function atStakeTonight(
   }));
 }
 
+function fighterNames(battle: Battle, reader: Player): readonly FighterName[] {
+  const others = [...battle.active.keys()]
+    .flatMap((player) => {
+      if (player === reader || player.facts.name === undefined) {
+        return [];
+      }
+      return [{ name: player.facts.name, yourself: false }];
+    })
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+  if (battle.active.has(reader)) {
+    return [{ name: reader.facts.name ?? "", yourself: true }, ...others];
+  }
+  return others;
+}
+
 // The user's health and Activity Log from the facts.
 function activityOf(
   player: Player,
@@ -814,13 +936,19 @@ function activityOf(
   let fight: FightInProgress | undefined;
   let result: SettledFight | undefined;
   const questFights: QuestFight[] = [];
-  const questRecurringTasks = new Map<QuestId, number>();
+  const questFightTasks = new Map<QuestId, number>();
   const homeTasks = facts.tasks.filter((task) => task.active !== false);
+  let homeFightTasks = 0;
   for (const task of facts.tasks) {
-    questRecurringTasks.set(
-      task.quest.id,
-      (questRecurringTasks.get(task.quest.id) ?? 0) + 1,
-    );
+    if (task.cadence !== undefined || !task.done) {
+      if (task.active !== false) {
+        homeFightTasks += 1;
+      }
+      questFightTasks.set(
+        task.quest.id,
+        (questFightTasks.get(task.quest.id) ?? 0) + 1,
+      );
+    }
   }
   const atStake: AtStake[] = [];
   for (const record of facts.fights) {
@@ -828,26 +956,33 @@ function activityOf(
     if (battle !== undefined) {
       const { id, monster, quest } = record;
       if (battle.outcome === undefined) {
+        const participating = battle.active.has(player);
         const current = {
           id,
           monster,
+          participating,
           hitPointsLeft: monster.hitPoints - battle.hits,
+          fighters: fighterNames(battle, player),
+          defeated: battle.participants.some(
+            (each) =>
+              each.player === player && each.end?.outcome === "defeated",
+          ),
         };
-        if (quest === undefined) {
+        if (quest !== undefined && quest !== null && battle.active.size > 0) {
+          questFights.push({ ...current, quest });
+        }
+        if (participating) {
           fight = current;
-          atStake.push(...atStakeTonight(homeTasks, now, fight));
-        } else if (quest !== null) {
-          const participating = player.engaged.has(battle);
-          questFights.push({ ...current, quest, participating });
-          if (participating) {
-            atStake.push(
-              ...atStakeTonight(
-                homeTasks.filter((task) => task.quest.id === quest.id),
-                now,
-                current,
-              ),
-            );
+          if (quest !== undefined && quest !== null) {
+            fight = { ...current, quest };
           }
+          atStake.push(
+            ...atStakeTonight(
+              homeTasks.filter((task) => inScope(record, task)),
+              now,
+              fight,
+            ),
+          );
         }
       } else if (quest === undefined) {
         result = results.get(id);
@@ -909,8 +1044,8 @@ function activityOf(
     fight,
     result,
     questFights,
-    questRecurringTasks,
-    recurringTasks: homeTasks.length,
+    questFightTasks,
+    homeFightTasks,
   };
 }
 

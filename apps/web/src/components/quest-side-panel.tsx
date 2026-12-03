@@ -6,7 +6,6 @@ import {
   type RefObject,
   type SyntheticEvent,
   useCallback,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -15,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { HYDRATED_ATTRIBUTE } from "@/components/header-panel-control-attribute.ts";
 import { slideFromNow } from "@/components/panel-slide.ts";
+import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useHydrated, useSettling } from "@/components/use-hydrated.ts";
@@ -86,7 +86,7 @@ function QuestSidePanel({
   children,
   panel,
   title,
-  initialSection,
+  initiallyOpen = false,
   labels,
   icon,
 }: {
@@ -94,7 +94,7 @@ function QuestSidePanel({
   readonly panel: ReactNode;
   readonly title: string;
   readonly icon?: Parameters<typeof Icon>[0]["name"];
-  readonly initialSection?: string | undefined;
+  readonly initiallyOpen?: boolean;
   readonly labels: {
     readonly label: string;
     readonly expand: string;
@@ -109,22 +109,26 @@ function QuestSidePanel({
   // moves into the page header.
   const settling = useSettling();
   const wide = useWideScreen();
-  const [expanded, setExpanded] = useState<boolean | undefined>();
-  // On a narrow screen the panel covers the page, so following one of its
-  // links, such as Members, closes it to show where the link went.
+  // A drawer's manual choice belongs to the location where it was made.
+  // A docked panel keeps its choice across navigation.
   const location = usePanelLocation();
-  const [shownAt, setShownAt] = useState(location);
-  if (shownAt !== location) {
-    setShownAt(location);
-    if (!wide) {
-      setExpanded(false);
-    }
+  const [choice, setChoice] = useState<
+    | {
+        readonly location: string;
+        readonly expanded: boolean;
+      }
+    | undefined
+  >(undefined);
+  let expanded: boolean | undefined;
+  let open: boolean = wide || initiallyOpen === true;
+  if (choice !== undefined && (wide || choice.location === location)) {
+    ({ expanded } = choice);
+    open = expanded;
   }
-  const open = expanded ?? (wide || initialSection !== undefined);
   const panelId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (dialog === null) {
       return;
@@ -132,27 +136,37 @@ function QuestSidePanel({
     if (dialog.open) {
       dialog.close();
     }
-    if (open) {
+    if (open === true) {
       if (wide) {
         // Nonmodal desktop navigation must not take focus from the composer.
         dialog.setAttribute("open", "");
       } else {
         dialog.showModal();
       }
-      if (initialSection !== undefined) {
+      if (initiallyOpen === true) {
         dialog.scrollTop = 0;
       }
     }
-  }, [open, wide, initialSection]);
+    // Next can keep the previous page mounted while hiding it. Close its
+    // modal before it leaves the screen so it releases the new page.
+    return (): void => {
+      dialog.close();
+    };
+  }, [open, wide, initiallyOpen]);
   const expand = useCallback((): void => {
     slideFromNow(dialogRef.current);
-    setExpanded(true);
-  }, []);
+    setChoice({ location, expanded: true });
+  }, [location]);
   const collapse = useCallback((): void => {
     slideFromNow(dialogRef.current);
-    setExpanded(false);
+    setChoice({ location, expanded: false });
     queueMicrotask(() => toggleRef.current?.focus());
-  }, []);
+  }, [location]);
+  const follow = useCallback((): void => {
+    if (wide === false) {
+      setChoice({ location, expanded: false });
+    }
+  }, [location, wide]);
   const cancel = useCallback(
     (event: SyntheticEvent<HTMLDialogElement>): void => {
       event.preventDefault();
@@ -215,7 +229,9 @@ function QuestSidePanel({
               <span className="truncate">{title}</span>
             </h2>
           </div>
-          {panel}
+          <QuestPanelNavigationContext value={follow}>
+            {panel}
+          </QuestPanelNavigationContext>
         </aside>
       </dialog>
     </div>

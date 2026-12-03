@@ -1,7 +1,7 @@
 import { inArray, sql } from "drizzle-orm";
 import type { User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
-import { fightRecords } from "@/db/tables/fights.ts";
+import { fighters, fightRecords } from "@/db/tables/fights.ts";
 import { users } from "@/db/tables/users.ts";
 import {
   FIGHT_ID,
@@ -35,11 +35,11 @@ async function seedFight(
       .where(
         inArray(
           users.id,
-          [user, ...members].map(({ id }) => id),
+          [user, ...members].map((fighter) => fighter.id),
         ),
       );
     let settled: SettledFight | undefined;
-    if (result !== undefined) {
+    if (result !== undefined && result.outcome !== null) {
       settled = {
         outcome: result.outcome,
         participants: { [user.id]: { ...result, joinedAt: startedAt } },
@@ -49,7 +49,7 @@ async function seedFight(
     if (quest !== undefined) {
       userId = undefined;
     }
-    const [fight] = await tx
+    const [record] = await tx
       .insert(fightRecords)
       .values({
         userId,
@@ -60,7 +60,17 @@ async function seedFight(
         settled,
       })
       .returning({ id: fightRecords.id });
-    return FIGHT_ID.parse(fight?.id);
+    const id = FIGHT_ID.parse(record?.id);
+    if (settled === undefined) {
+      await tx.insert(fighters).values(
+        [user, ...members].map((fighter) => ({
+          fightId: id,
+          userId: fighter.id,
+          joinedAt: startedAt,
+        })),
+      );
+    }
+    return id;
   });
 }
 
