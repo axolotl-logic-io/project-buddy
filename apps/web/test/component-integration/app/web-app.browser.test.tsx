@@ -104,9 +104,10 @@ describe("use_case_install_app", () => {
     for (const { declared, loaded } of sizes) {
       expect(loaded).toBe(declared);
     }
+
     expect(sizes.map(({ declared }) => declared)).toContain("512x512");
     expect(icons.map(({ purpose }) => purpose)).toContain("maskable");
-    expect(await loadedSize(APP_ICONS.apple.src)).toStrictEqual({
+    await expect(loadedSize(APP_ICONS.apple.src)).resolves.toStrictEqual({
       width: APPLE_TOUCH_ICON_SIZE,
       height: APPLE_TOUCH_ICON_SIZE,
     });

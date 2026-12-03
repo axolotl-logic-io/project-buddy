@@ -68,7 +68,7 @@ describe("use_case_date_lists: a date's when-line", () => {
   test("the distance in days crosses months and years", () => {
     expect(daysBetween(TODAY, "2027-03-02")).toBe(TO_DEFENSE);
     expect(daysBetween(TODAY, "2026-11-18")).toBe(FROM_COMMITTEE);
-    expect(distance("2027-03-02", TODAY)).toEqual({
+    expect(distance("2027-03-02", TODAY)).toStrictEqual({
       kind: "months",
       months: 3,
     });
@@ -78,8 +78,9 @@ describe("use_case_date_lists: a date's when-line", () => {
 describe("use_case_date_lists: the calendar", () => {
   test("a month's weeks start on Monday and fill out with the days around it", () => {
     const weeks = monthWeeks("2026-12-03");
+
     expect(weeks).toHaveLength(DECEMBER_WEEKS);
-    expect(weeks[0]).toEqual([
+    expect(weeks[0]).toStrictEqual([
       "2026-11-30",
       "2026-12-01",
       "2026-12-02",
@@ -109,7 +110,8 @@ describe("use_case_date_lists: the Past fold", () => {
       { text: "Advisor check-in", day: TODAY },
       { text: "Conference abstract due", day: "2026-12-03" },
     ];
-    expect(splitPast(dates, TODAY)).toEqual({
+
+    expect(splitPast(dates, TODAY)).toStrictEqual({
       past: dates.slice(0, 2),
       coming: dates.slice(2),
     });

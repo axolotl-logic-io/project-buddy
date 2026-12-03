@@ -15,9 +15,9 @@ const DARK_DOCUMENT = /<html\b[^>]*\bdata-mode="dark"/u;
 test.for(["localhost", "127.0.0.1"])(
   "the development server on %s serves public files and complete pages without a file change",
   { timeout: TEST_TIMEOUT_MS },
-  async (hostname, { signal, task }) => {
+  async (hostname, { signal }) => {
     await withDevelopmentServer(
-      { hostname, signal, budget: task },
+      { hostname, signal },
       async (origin): Promise<void> => {
         const response = await fetch(`${origin}${PUBLIC_FILE}`, {
           signal,

@@ -26,6 +26,7 @@ afterAll(() => {
 describe("use_case_days_signed_in", () => {
   test("with storage down, a visit report is answered as unrecorded", async () => {
     await signIn(unstoredUser());
-    expect(await report()).toEqual(UNRECORDED);
+
+    await expect(report()).resolves.toStrictEqual(UNRECORDED);
   });
 });

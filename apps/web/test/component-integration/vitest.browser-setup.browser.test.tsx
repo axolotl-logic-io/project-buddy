@@ -28,6 +28,7 @@ test("scrolling a test's page or focusing in it leaves the runner page unscrolle
   end.focus();
   const runner = window.parent.document.scrollingElement;
   runner?.scrollTo(0, LAPTOP_VIEWPORT.height);
+
   expect(window.scrollY).toBeGreaterThan(0);
   expect(runner?.scrollTop).toBe(0);
 });

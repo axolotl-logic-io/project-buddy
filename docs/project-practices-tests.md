@@ -53,16 +53,17 @@ fixture in cleanup. Fixtures live in the operating system's temporary
 directory by default. When a tool needs to resolve the checkout's
 dependencies or Git metadata, pass `{ inCheckout: true }` to use the
 ignored `.test-scratch/` directory at the repository root. It sits above
-the site's test discovery and source globs.
+the site's test discovery and source globs. Use `copyScratchTree` to copy a
+directory tree into a scratch directory.
 
 ### Subprocess deadlines
 
-Pass the Vitest `task` to `subprocesses` in
-`test/support/subprocess-test-kit.mts`. A helper shared across tests can use
-the named budget that also configures their suite or lane. The kit applies
-the full budget to each subprocess and names the budget when the deadline
-expires. Pass the test's `signal` to stop the process if Vitest cancels the
-test or reaches its own deadline.
+Call `subprocesses()` from a Vitest test or its per-test helper in
+`test/support/subprocess-test-kit.mts`. The kit reads the current test's
+budget and applies it in full to each subprocess. The deadline error names
+the test and its budget. Pass the test's `signal` to stop the process if
+Vitest cancels the test or reaches its own deadline. The standalone audit
+uses the budget shared with the Playwright audit configuration.
 
 The repository lane's `repository` and `vite-integration` projects use the
 same budget. The Vite guards start their servers in the test process, so
@@ -154,7 +155,7 @@ Use the verbs in `apps/web/test/support/stable/playwright.ts` to open a page and
 
 Use `boxOf` and `scrollOf` when the test measures a finished layout. Use `boxOfNow` only when the test measures motion. Before reading a finished page through another API, such as an axe scan, use `settled`. Supply the expected title when a navigation changes it, and a destination locator for routes that share a title. This lets the scan wait for the destination even while Next.js replaces its metadata. A scan without an expected title can report a missing document title.
 
-When a test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`. In that state, `open` waits for the complete document when the site refreshes a streamed page without JavaScript. Pass `waitUntil: "commit"` to inspect the first document before it finishes loading.
+When a test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`. In that state, `open` waits for the main content to become visible, including when a browser without JavaScript refreshes a streamed page. Pass `waitUntil: "commit"` to inspect the first document before it finishes loading.
 
 For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from `apps/web/test/support/stable/playwright.ts` in Playwright, or from `apps/web/test/support/stable/browser.ts` in Vitest browser tests. In Playwright, the predicate runs in Node and can use `page.evaluate` to observe the page. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared. For a rendering update alone, use `nextRenderingUpdate`.
 

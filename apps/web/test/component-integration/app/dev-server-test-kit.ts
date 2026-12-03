@@ -1,12 +1,14 @@
-import { cp, rm, writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import process from "node:process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { suiteEnvironment } from "../../../scripts/test-env/suite-environment.ts";
-import { scratchDirectory } from "../../support/scratch-directory.mts";
 import {
-  type SubprocessBudget,
+  copyScratchTree,
+  scratchDirectory,
+} from "../../support/scratch-directory.mts";
+import {
   type SubprocessResult,
   subprocesses,
 } from "../../support/subprocess-test-kit.mts";
@@ -29,22 +31,20 @@ const web = fileURLToPath(new URL("../../../", import.meta.url));
 interface DevelopmentServerOptions {
   readonly hostname: string;
   readonly signal: AbortSignal;
-  readonly budget: SubprocessBudget;
   readonly logValidation?: boolean;
 }
 
 type WaitForLogLine = (matches: (line: string) => boolean) => Promise<void>;
 
 async function withDevelopmentServer(
-  { hostname, signal, budget, logValidation }: DevelopmentServerOptions,
+  { hostname, signal, logValidation }: DevelopmentServerOptions,
   exercise: (origin: string, waitForLogLine: WaitForLogLine) => Promise<void>,
 ): Promise<SubprocessResult> {
   const project = scratchDirectory("next-dev", { inCheckout: true });
   try {
     await Promise.all([
       ...SITE_FILES.map((file) =>
-        cp(join(web, file), join(project, file), {
-          recursive: true,
+        copyScratchTree(join(web, file), join(project, file), {
           verbatimSymlinks: true,
         }),
       ),
@@ -62,7 +62,7 @@ async function withDevelopmentServer(
         NEXT_TEST_LOG_VALIDATION: "1",
       });
     }
-    const site = subprocesses(budget).start(
+    const site = subprocesses().start(
       process.execPath,
       // Next can bind localhost to ::1 while the caller tries 127.0.0.1.
       // Keep the localhost URL and let Next resolve its bind address to IPv4.

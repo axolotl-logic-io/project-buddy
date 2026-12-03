@@ -67,18 +67,19 @@ test("use_case_change_quest_status", async () => {
       revision: "0",
     }),
   );
+
   expect(finished).toMatchObject({ kind: "saved", change: { revision: 1 } });
   expect((await getQuest(owner.id, quest.id))?.status).toBe("completed");
-  expect(await readLists(member.id, quest.id)).toEqual(before);
-  expect(await getQuest(outsider.id, quest.id)).toBeUndefined();
-  expect(
-    await changeQuestStatus(member.id, {
+  await expect(readLists(member.id, quest.id)).resolves.toStrictEqual(before);
+  await expect(getQuest(outsider.id, quest.id)).resolves.toBeUndefined();
+  await expect(
+    changeQuestStatus(member.id, {
       questId: quest.id,
       fromStatus: "completed",
       toStatus: "active",
       revision: 0,
     }),
-  ).toBeUndefined();
+  ).resolves.toBeUndefined();
 });
 
 test("use_case_restore_quest", async () => {
@@ -91,10 +92,13 @@ test("use_case_restore_quest", async () => {
     toStatus: "completed",
     revision: 0,
   });
+
   expect((await readExperience(owner.id)).counts["completing-quests"]).toBe(1);
+
   await signIn(owner);
-  expect(
-    await changeQuestStatusAction(
+
+  await expect(
+    changeQuestStatusAction(
       { kind: "idle" },
       formOf({
         questId: quest.id,
@@ -103,8 +107,8 @@ test("use_case_restore_quest", async () => {
         revision: "1",
       }),
     ),
-  ).toMatchObject({ kind: "saved", change: { revision: 2 } });
-  expect(await readLists(owner.id, quest.id)).toEqual(before);
+  ).resolves.toMatchObject({ kind: "saved", change: { revision: 2 } });
+  await expect(readLists(owner.id, quest.id)).resolves.toStrictEqual(before);
   expect((await readExperience(owner.id)).counts["completing-quests"]).toBe(0);
 });
 
@@ -114,7 +118,9 @@ test("use_case_change_quest_status: Abandon keeps the work and earns nothing", a
   const before = await readLists(owner.id, quest.id);
   await signIn(owner);
 
-  expect(await askStatus(quest, "active", "abandoned", 0)).toEqual({
+  await expect(
+    askStatus(quest, "active", "abandoned", 0),
+  ).resolves.toStrictEqual({
     kind: "saved",
     change: {
       questId: quest.id,
@@ -124,14 +130,16 @@ test("use_case_change_quest_status: Abandon keeps the work and earns nothing", a
     },
     message: QUEST_STATUS_COPY.saved.abandoned,
   });
-  expect(await getQuest(owner.id, quest.id)).toMatchObject({
+  await expect(getQuest(owner.id, quest.id)).resolves.toMatchObject({
     status: "abandoned",
     statusRevision: 1,
   });
-  expect(await readLists(owner.id, quest.id)).toEqual(before);
+  await expect(readLists(owner.id, quest.id)).resolves.toStrictEqual(before);
   expect((await readExperience(owner.id)).experience).toBe(0);
 
-  expect(await askStatus(quest, "abandoned", "active", 1)).toMatchObject({
+  await expect(
+    askStatus(quest, "abandoned", "active", 1),
+  ).resolves.toMatchObject({
     kind: "saved",
     change: { toStatus: "active", revision: 2 },
   });
@@ -143,17 +151,22 @@ test("use_case_change_quest_status: Undo of a completion is refused once the que
   const quest = await testData(owner).quest();
   await signIn(owner);
   const completed = await askStatus(quest, "active", "completed", 0);
+
   expect(completed).toMatchObject({ kind: "saved", change: { revision: 1 } });
 
-  expect(await askStatus(quest, "completed", "abandoned", 1)).toMatchObject({
+  await expect(
+    askStatus(quest, "completed", "abandoned", 1),
+  ).resolves.toMatchObject({
     kind: "saved",
     change: { revision: 2 },
   });
   expect((await readExperience(owner.id)).counts["completing-quests"]).toBe(0);
 
   // Undo sends the completion back: from Completed to Active at revision 1.
-  expect(await askStatus(quest, "completed", "active", 1)).toEqual(INVALID);
-  expect(await getQuest(owner.id, quest.id)).toMatchObject({
+  await expect(
+    askStatus(quest, "completed", "active", 1),
+  ).resolves.toStrictEqual(INVALID);
+  await expect(getQuest(owner.id, quest.id)).resolves.toMatchObject({
     status: "abandoned",
     statusRevision: 2,
   });
@@ -171,9 +184,13 @@ test.each([
     await join(owner, quest.id, outsider);
     await signIn(outsider);
 
-    expect(await askStatus(quest, "active", "completed", 0)).toEqual(INVALID);
-    expect(await askStatus(quest, "active", "abandoned", 0)).toEqual(INVALID);
-    expect(await getQuest(owner.id, quest.id)).toMatchObject({
+    await expect(
+      askStatus(quest, "active", "completed", 0),
+    ).resolves.toStrictEqual(INVALID);
+    await expect(
+      askStatus(quest, "active", "abandoned", 0),
+    ).resolves.toStrictEqual(INVALID);
+    await expect(getQuest(owner.id, quest.id)).resolves.toMatchObject({
       status: "active",
       statusRevision: 0,
     });
@@ -201,19 +218,25 @@ test.each(["owner", "member"] as const)(
     );
     await signIn(users[role]);
 
-    expect(await askStatus(quest, "active", "completed", 0)).toMatchObject({
+    await expect(
+      askStatus(quest, "active", "completed", 0),
+    ).resolves.toMatchObject({
       kind: "saved",
       change: { revision: 1 },
     });
-    expect(await askStatus(quest, "completed", "active", 1)).toMatchObject({
+    await expect(
+      askStatus(quest, "completed", "active", 1),
+    ).resolves.toMatchObject({
       kind: "saved",
       change: { revision: 2 },
     });
-    expect(await askStatus(quest, "active", "abandoned", 2)).toMatchObject({
+    await expect(
+      askStatus(quest, "active", "abandoned", 2),
+    ).resolves.toMatchObject({
       kind: "saved",
       change: { revision: 3 },
     });
-    expect(await listPerformances(owner.id, quest.id)).toMatchObject([
+    await expect(listPerformances(owner.id, quest.id)).resolves.toMatchObject([
       { id: performance.id, endedAt: null },
     ]);
   },

@@ -9,12 +9,59 @@ import reactHooks from "eslint-plugin-react-hooks";
 import testingLibrary from "eslint-plugin-testing-library";
 import tseslint from "typescript-eslint";
 
+const playwrightSpecs = [
+  "apps/web/test/{acceptance,audit,system}/**/*.spec.ts",
+  "apps/web/test/component-integration/stable/*.spec.ts",
+];
+const playwrightFiles = [
+  ...playwrightSpecs,
+  "apps/web/test/{acceptance,audit,system}/**/*.{ts,tsx,mts}",
+  "apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
+  "apps/web/test/support/page-problems.ts",
+  "apps/web/test/support/{parts,stable}/**/playwright.{ts,tsx,mts}",
+];
+
+// Helper modules can assert outcomes and use test.step without declaring tests.
+const playwrightSpecRuleNames = new Set([
+  "expect-expect",
+  "max-expects",
+  "max-nested-describe",
+  "no-commented-out-tests",
+  "no-conditional-in-test",
+  "no-duplicate-hooks",
+  "no-duplicate-slow",
+  "no-export",
+  "no-focused-test",
+  "no-hooks",
+  "no-identical-title",
+  "no-skipped-test",
+  "no-slowed-test",
+  "no-standalone-expect",
+  "no-test-return-statement",
+  "prefer-ending-with-an-expect",
+  "prefer-hooks-in-order",
+  "prefer-hooks-on-top",
+  "prefer-lowercase-title",
+  "require-annotation-reason",
+  "require-hook",
+  "require-tags",
+  "require-top-level-describe",
+  "valid-describe-callback",
+  "valid-test-tags",
+  "valid-title",
+]);
+
 // Playwright ships a recommended preset. Include every current rule.
-const playwrightRules = Object.fromEntries(
-  Object.entries(playwright.rules)
-    .filter(([, rule]) => !rule.meta.deprecated)
-    .map(([name]) => [`playwright/${name}`, "error"]),
+const playwrightRuleEntries = Object.entries(playwright.rules).filter(
+  ([, rule]) => !rule.meta.deprecated,
 );
+function playwrightRules(forSpecs) {
+  return Object.fromEntries(
+    playwrightRuleEntries
+      .filter(([name]) => playwrightSpecRuleNames.has(name) === forSpecs)
+      .map(([name]) => [`playwright/${name}`, "error"]),
+  );
+}
 
 function asErrors(rules) {
   return Object.fromEntries(
@@ -78,14 +125,34 @@ export default defineConfig(
     rules: asErrors(react.configs["all-type-checked"].rules),
   },
   {
-    files: [
-      "apps/web/test/{acceptance,audit,system}/**/*.spec.ts",
-      "apps/web/test/component-integration/stable/*.spec.ts",
-      "apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
-      "apps/web/test/**/playwright.{ts,tsx,mts}",
-    ],
+    files: playwrightFiles,
     plugins: playwright.configs["flat/recommended"].plugins,
-    rules: playwrightRules,
+    rules: {
+      ...playwrightRules(false),
+      // Biome's useValidTestTitle requires a literal or template. The
+      // parameterized tests and configurable audit samples need distinct
+      // titles. apps/web/README.md#run-the-lighthouse-audit
+      "playwright/no-template-literal-title": "off",
+      // A failed readiness assertion must stop dependent actions. Soft
+      // assertions can collect independent audit findings. The rule has no
+      // options for this distinction. docs/project-practices-tests.md#stable-reads
+      "playwright/require-soft-assertions": "off",
+    },
+  },
+  {
+    files: playwrightSpecs,
+    rules: {
+      ...playwrightRules(true),
+      // Use case conventions require checking each promised outcome. This
+      // rule counts assertion calls, even when they prove one outcome.
+      // apps/web/use-cases/README.md#conventions
+      "playwright/max-expects": "off",
+      // The Playwright kits use expect… for helpers that assert an outcome.
+      "playwright/prefer-ending-with-an-expect": [
+        "error",
+        { assertFunctionPatterns: ["^expect[A-Z]"] },
+      ],
+    },
   },
   {
     files: [
@@ -235,7 +302,6 @@ export default defineConfig(
       "playwright/expect-expect": "off", // useExpect
       "playwright/missing-playwright-await": "off", // noPlaywrightMissingAwait
       "playwright/no-conditional-expect": "off", // noConditionalExpect
-      "playwright/no-conditional-in-test": "off", // lint/no-conditional-in-test.grit
       "playwright/no-duplicate-hooks": "off", // noDuplicateTestHooks
       "playwright/no-element-handle": "off", // noPlaywrightElementHandle
       "playwright/no-eval": "off", // noPlaywrightEval
@@ -283,17 +349,10 @@ export default defineConfig(
     },
   },
   {
-    files: ["apps/web/**/*.{test,bench}.{ts,tsx,mts}"],
-    rules: {
-      // apps/web/lint/no-conditional-in-test.grit checks test bodies.
-      "vitest/no-conditional-in-test": "off",
-    },
-  },
-  {
     files: ["apps/web/test/{acceptance,system,support}/**/*.{ts,tsx,mts}"],
+    plugins: playwright.configs["flat/recommended"].plugins,
     rules: {
-      // Covered in these test lanes by the site Grit rules.
-      "playwright/no-unsafe-references": "off", // playwright-browser-references.grit
+      "playwright/no-unsafe-references": "error",
       "playwright/prefer-web-first-assertions": "off", // playwright-web-first.grit
     },
   },
@@ -301,12 +360,6 @@ export default defineConfig(
     name: "project-buddy/pending-plugin-fixes",
     // Enable each rule when its plugin follow-up clears the measured baseline.
     rules: {
-      "@eslint-react/no-context-provider": "off",
-      "@eslint-react/no-missing-context-display-name": "off",
-      "@eslint-react/no-unnecessary-use-prefix": "off",
-      "@eslint-react/no-use-context": "off",
-      "@eslint-react/use-state": "off",
-
       "@typescript-eslint/await-thenable": "off",
       "@typescript-eslint/consistent-generic-constructors": "off",
       "@typescript-eslint/no-confusing-void-expression": "off",
@@ -327,10 +380,6 @@ export default defineConfig(
       "@typescript-eslint/restrict-template-expressions": "off",
       "@typescript-eslint/unbound-method": "off",
 
-      "jest-dom/prefer-focus": "off",
-      "jest-dom/prefer-to-have-attribute": "off",
-      "jest-dom/prefer-to-have-text-content": "off",
-
       "n/hashbang": "off",
       "n/no-extraneous-import": "off",
       "n/no-process-env": "off",
@@ -342,41 +391,15 @@ export default defineConfig(
       "n/require-child-process-timeout": "off",
       "n/shebang": "off",
 
-      "playwright/consistent-spacing-between-blocks": "off",
-      "playwright/max-expects": "off",
-      "playwright/no-hooks": "off",
-      "playwright/no-raw-locators": "off",
-      "playwright/no-template-literal-title": "off",
-      "playwright/prefer-ending-with-an-expect": "off",
-      "playwright/prefer-lowercase-title": "off",
-      "playwright/prefer-strict-equal": "off",
-      "playwright/require-hook": "off",
-      "playwright/require-soft-assertions": "off",
-      "playwright/require-tags": "off",
-      "playwright/require-top-level-describe": "off",
-
       "vitest/consistent-test-filename": "off",
       "vitest/max-expects": "off",
       "vitest/no-hooks": "off",
-      "vitest/padding-around-all": "off",
-      "vitest/padding-around-before-all-blocks": "off",
-      "vitest/padding-around-before-each-blocks": "off",
-      "vitest/padding-around-expect-groups": "off",
-      "vitest/padding-around-test-blocks": "off",
-      "vitest/prefer-called-times": "off",
-      "vitest/prefer-called-with": "off",
       "vitest/prefer-describe-function-title": "off",
       "vitest/prefer-each": "off",
       "vitest/prefer-expect-assertions": "off",
-      "vitest/prefer-expect-resolves": "off",
-      "vitest/prefer-import-in-mock": "off",
       "vitest/prefer-importing-vitest-globals": "off",
       "vitest/prefer-lowercase-title": "off",
-      "vitest/prefer-strict-equal": "off",
-      "vitest/require-awaited-expect-poll": "off",
       "vitest/require-hook": "off",
-      "vitest/require-mock-type-parameters": "off",
-      "vitest/require-to-throw-message": "off",
       "vitest/require-top-level-describe": "off",
       "vitest/unbound-method": "off",
     },

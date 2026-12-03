@@ -62,11 +62,10 @@ const JOINED_QUEST: QuickAddQuest = {
   today: TODAY,
 };
 
-vi.mock("next/navigation", () => ({
-  usePathname: vi.fn<() => string>(() => "/"),
-  useRouter: (): { refresh: () => void } => ({ refresh: vi.fn() }),
-  useSearchParams: (): URLSearchParams => new URLSearchParams(),
-}));
+vi.mock(
+  import("next/navigation"),
+  () => import("../components/router-test-kit.ts"),
+);
 
 type QuickAddInputs = ComponentProps<typeof QuickAdd>;
 type QuickAddResult = Awaited<ReturnType<QuickAddInputs["saveAction"]>>;
@@ -113,13 +112,17 @@ describe("use_case_quick_add", () => {
     await openQuickAdd({ saveAction: () => reply.promise });
 
     const dialog = quickAdd.dialog();
+
     await expect.element(dialog).toBeVisible();
     await expect.element(sitePanel()).not.toBeInTheDocument();
+
     const quest = quickAdd.quest();
+
     await expect.element(quest).toHaveValue(FOX_QUEST.id);
 
     const text = quickAdd.text();
     await quickAdd.submitButton().click();
+
     await expect
       .element(text)
       .toHaveAccessibleDescription(
@@ -131,6 +134,7 @@ describe("use_case_quick_add", () => {
     await list.selectOptions("Sketches");
     await text.fill("Glaze the blue bowl");
     await quickAdd.submitButton().click();
+
     await expect
       .element(dialog.getByRole(...named("button", QUICK_ADD_COPY.saving)))
       .toBeDisabled();
@@ -143,6 +147,7 @@ describe("use_case_quick_add", () => {
     await expect.element(text).toHaveValue("");
 
     reply.resolve({ kind: "saved" });
+
     await expect.element(quickAdd.submitButton()).toBeEnabled();
     await expect
       .element(dialog.getByRole("status"))
@@ -157,6 +162,7 @@ describe("use_case_quick_add", () => {
     await expect.element(text).toHaveFocus();
 
     await userEvent.keyboard("{Escape}");
+
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(panelButton()).toHaveFocus();
   });
@@ -183,18 +189,20 @@ describe("use_case_quick_add", () => {
 
     // The Date step, in the same dialog, starts on the quest's today.
     const step = dialog.getByRole(...named("group", DATES_COPY.quickAdd.step));
+
     await expect.element(step).toBeVisible();
     await expect.element(text).not.toBeInTheDocument();
     await expect.element(dialog.getByText("Grant deadline")).toBeVisible();
     await expect
       .element(step.getByRole(...named("button", dayWords(TODAY, TODAY).name)))
       .toHaveFocus();
-    expect(sent).toEqual([]);
+    expect(sent).toStrictEqual([]);
 
     // Back keeps the text, which takes focus.
     await dialog
       .getByRole(...named("button", DATES_COPY.quickAdd.back))
       .click();
+
     await expect.element(text).toHaveValue("Grant deadline");
     await expect.element(text).toHaveFocus();
 
@@ -217,7 +225,7 @@ describe("use_case_quick_add", () => {
     expect(dialog.getByRole("status").element()).toBe(region);
     await expect.element(text).toHaveValue("");
     await expect.element(text).toHaveFocus();
-    expect(sent).toEqual([
+    expect(sent).toStrictEqual([
       {
         questId: FOX_QUEST.id,
         listId: "0f4f3c38-6a55-4d8e-9a43-0f8f7f1f6d21",
@@ -234,16 +242,22 @@ describe("use_case_quick_add", () => {
     await openQuickAdd({ loadAction: () => offer.promise }, { loading: true });
 
     const item = quickAdd.trigger();
+
     await expect.element(item).toHaveAttribute("aria-busy", "true");
+
     // The band animates, but doesn't say a page is loading.
     const band = page.getByRole(...named("region", SITE_COPY.breadcrumbs));
+
     await expect.element(band).toHaveAttribute("data-loading");
     await expect.element(band).not.toHaveAttribute("aria-busy");
+
     const bandElement = band.element();
     const dialog = quickAdd.dialog();
+
     await expect.element(dialog).not.toBeInTheDocument();
 
     offer.resolve([OTHER_QUEST]);
+
     await expect.element(quickAdd.text()).toBeVisible();
     await expect.element(sitePanel()).not.toBeInTheDocument();
     // Quick Add hides the band from assistive technology, so it is held
@@ -265,15 +279,20 @@ describe("use_case_quick_add", () => {
       await item.click();
 
       const dialog = quickAdd.dialog();
+
       await expect.element(dialog).toBeVisible();
+
       await quickAdd.text().click();
+
       // Quick Add hides the page from assistive technology, so the panel is
       // held from before it opened.
       expect(
-        panel.hasAttribute("open"),
+        panel,
         "a click in Quick Add leaves the panel open",
-      ).toBe(true);
+      ).toHaveAttribute("open");
+
       await userEvent.keyboard("{Escape}");
+
       await expect.element(dialog).not.toBeInTheDocument();
       await expect.element(sitePanel()).toBeVisible();
       await expect.element(item).toHaveFocus();
@@ -300,10 +319,13 @@ describe("use_case_quick_add", () => {
     });
 
     const dialog = quickAdd.dialog();
+
     await expect.element(quickAdd.quest()).toHaveValue(OTHER_QUEST.id);
+
     const text = quickAdd.text();
     await text.fill("Fire on Friday");
     await quickAdd.submitButton().click();
+
     await expect.element(text).toHaveValue("");
 
     first.resolve({ kind: "problem", text: QUICK_ADD_COPY.listUnavailable });
@@ -313,15 +335,23 @@ describe("use_case_quick_add", () => {
       .toHaveTextContent(QUICK_ADD_COPY.listUnavailable);
     await expect.element(text).toHaveValue("Fire on Friday");
     await expect.element(dialog.getByRole("status")).toHaveTextContent("");
+
     const save = quickAdd.submitButton();
+
     await expect.element(text).toHaveFocus();
+
     await tabForward();
+
     await expect.element(save).toHaveFocus();
+
     await userEvent.keyboard("{Enter}");
+
     await expect
       .element(dialog.getByRole("status"))
       .toHaveTextContent(QUICK_ADD_COPY.savedToList(OTHER_QUEST.name, "Plans"));
+
     retry.resolve({ kind: "saved" });
+
     await expect.element(save).toBeEnabled();
     await expect.element(text).toHaveValue("");
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
@@ -338,10 +368,13 @@ describe("use_case_quick_add", () => {
     const text = quickAdd.text();
     await text.fill("Fire on Friday");
     await quickAdd.submitButton().click();
+
     await expect.element(text).toHaveValue("");
+
     await text.fill("Glaze on Saturday");
     const list = quickAdd.list();
     await list.click();
+
     await expect.element(list).toHaveFocus();
 
     reply.reject(new Error("Connection lost"));
@@ -359,6 +392,7 @@ describe("use_case_quick_add", () => {
     await openQuickAdd({ loadAction: async () => [OTHER_QUEST, JOINED_QUEST] });
 
     const quest = quickAdd.quest();
+
     await expect.element(quest).toBeVisible();
     await expect
       .poll(() =>
@@ -367,7 +401,7 @@ describe("use_case_quick_add", () => {
           .elements()
           .map((option) => option.textContent),
       )
-      .toEqual([
+      .toStrictEqual([
         "Kiln",
         QUEST_SHARING_COPY.option("Kiln", JOINED_QUEST.sharing),
       ]);
@@ -390,6 +424,7 @@ describe("use_case_quick_add", () => {
     await openQuickAdd({ loadAction: async () => [] });
 
     const dialog = quickAdd.dialog();
+
     await expect
       .element(dialog.getByRole(...named("link", QUICK_ADD_COPY.noQuestsLink)))
       .toHaveAttribute("href", "/quests");

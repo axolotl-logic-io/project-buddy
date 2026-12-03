@@ -27,7 +27,7 @@ import {
 } from "../performances/performance-test-kit.tsx";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST_ID = questIdFixture();
 const VIEWER = userIdFixture();
@@ -103,6 +103,7 @@ describe("use_case_send_message", () => {
       const saving = await sendAndWait(ASKED);
       const [rule = ""] = PERFORMANCE.rite.replies;
       const shown = page.getByText(rule, { exact: true });
+
       await expect.element(shown).toBeVisible();
       await expect.element(working).toHaveTextContent(PERFORMANCE_COPY.working);
       // On Send's line, and no taller than it.
@@ -111,12 +112,14 @@ describe("use_case_send_message", () => {
       expect(boxOfNow(working).bottom).toBeLessThanOrEqual(
         boxOfNow(send).bottom,
       );
-      expect(page.getByRole("img").elements()).toEqual([]);
-      expect(motions()).toEqual([]);
+      expect(page.getByRole("img").elements()).toStrictEqual([]);
+      expect(motions()).toStrictEqual([]);
+
       const { top } = boxOfNow(shown);
       const below = boxOfNow(composer).top - top;
 
       complete(saving);
+
       await expect.element(working).not.toBeInTheDocument();
       expect(boxOfNow(shown).top).toBe(top);
       expect(boxOfNow(composer).top - top).toBe(below);
@@ -133,11 +136,14 @@ describe("use_case_send_message", () => {
     // The transcript keeps the room the reply took while it saved.
     const below = boxOfNow(composer).top - top;
     saving.resolve(undefined);
+
     await expect.element(working).not.toBeInTheDocument();
+
     const { id } = SENT.parse(vi.mocked(sendMessageAction).mock.calls[0]?.[0]);
 
     await screen.rerender(view([sentMessage(ASKED, rule, AUTHOR, id)]));
     const saved = page.getByRole("listitem").getByText(rule, { exact: true });
+
     await expect.element(saved).toBeVisible();
     expect(page.getByText(rule, { exact: true }).elements()).toHaveLength(1);
     expect(boxOfNow(saved).top).toBe(top);
@@ -170,6 +176,7 @@ describe("use_case_send_message: on a Dates list", () => {
     );
     await composer.fill("Book the venue");
     await send.click();
+
     await expect.element(dialog).toBeVisible();
     await expect
       .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
@@ -185,6 +192,7 @@ describe("use_case_send_message: on a Dates list", () => {
     await dialog
       .getByRole(...named("button", DATES_COPY.dialog.cancel))
       .click();
+
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(composer).toHaveValue("Book the venue");
     await expect.element(composer).toHaveFocus();
@@ -198,6 +206,7 @@ describe("use_case_send_message: on a Dates list", () => {
     await userEvent.click(
       dialog.getByRole(...named("button", DATES_COPY.dialog.add)),
     );
+
     await expect.element(dialog).not.toBeInTheDocument();
     expect(sendMessageAction).toHaveBeenCalledWith({
       questId: QUEST_ID,
@@ -207,7 +216,9 @@ describe("use_case_send_message: on a Dates list", () => {
       reply: { kind: "reply", index: 0 },
       day: "2026-12-04",
     });
+
     const [rule = ""] = PERFORMANCE.rite.replies;
+
     await expect.element(page.getByText(rule, { exact: true })).toBeVisible();
     await expect.element(composer).toHaveValue("");
     await expect.element(composer).toHaveFocus();
@@ -219,8 +230,11 @@ describe("the message composer", () => {
     tags: ["product-outcome"],
   }, async () => {
     await render(view([]));
+
     await expect.element(send).toBeDisabled();
+
     const reply = await sendAndWait(ASKED);
+
     expect(sendMessageAction).toHaveBeenCalledWith({
       questId: QUEST_ID,
       performanceId: PERFORMANCE.id,
@@ -229,19 +243,25 @@ describe("the message composer", () => {
       reply: { kind: "reply", index: 0 },
     });
     await expect.element(page.getByText(ASKED, { exact: true })).toBeVisible();
+
     const [rule] = PERFORMANCE.rite.replies;
+
     await expect
       .element(page.getByText(rule ?? "", { exact: true }))
       .toBeVisible();
     await expect.element(page.getByText(AUTHOR, { exact: true })).toBeVisible();
     await expect.element(composer).toHaveValue("");
+
     // Typing the next message while waiting can't send it yet.
     await composer.fill(AGAIN);
+
     await expect.element(send).toBeDisabled();
     await expect
       .element(page.getByRole(...named("button", PERFORMANCE_COPY.stop)))
       .toBeDisabled();
+
     reply.resolve(undefined);
+
     await expect.element(working).not.toBeInTheDocument();
     await expect.element(send).toBeEnabled();
     await expect.element(composer).toHaveValue(AGAIN);
@@ -254,19 +274,25 @@ describe("the message composer", () => {
     const screen = await render(view([]));
     const failed = await sendAndWait(ASKED);
     failed.reject(new Error("The reply could not be saved"));
+
     await expect
       .element(page.getByRole("alert"))
       .toHaveTextContent(PERFORMANCE_COPY.failed);
     await expect.element(composer).toHaveFocus();
+
     const sent = vi.mocked(sendMessageAction).mock.calls[0]?.[0];
+
     expect(sent).toBeDefined();
 
     // The unanswered message survives a reload, with its retry.
     await screen.unmount();
     await render(view([]));
+
     await expect.element(page.getByText(ASKED, { exact: true })).toBeVisible();
+
     vi.mocked(sendMessageAction).mockResolvedValueOnce(undefined);
     await page.getByRole(...named("button", PERFORMANCE_COPY.retry)).click();
+
     expect(sendMessageAction).toHaveBeenLastCalledWith(sent);
     await expect
       .element(page.getByRole(...named("button", PERFORMANCE_COPY.retry)))
@@ -284,8 +310,12 @@ describe("the message composer", () => {
     await composer.fill(ASKED);
     await send.click();
     const alert = page.getByRole("alert");
+
     await expect.element(alert).toBeVisible();
-    expect(alert.element().textContent).toContain(PERFORMANCE_COPY.signedOut);
+    expect(alert.element()).toHaveProperty(
+      "textContent",
+      expect.stringContaining(PERFORMANCE_COPY.signedOut),
+    );
     await expect
       .element(alert.getByRole(...named("link", PERFORMANCE_COPY.signIn)))
       .toHaveAttribute("href", SIGN_IN_PATH);

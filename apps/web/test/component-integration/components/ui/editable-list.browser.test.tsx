@@ -64,10 +64,12 @@ test("a second click-away save waits for the first and leaves focus outside", {
   const saveFirst = vi
     .fn<(text: string) => Promise<boolean>>()
     .mockReturnValue(firstSave.promise);
-  const saveSecond = vi.fn((text: string): Promise<boolean> => {
-    waitingForSecond.resolve(text);
-    return Promise.resolve(true);
-  });
+  const saveSecond = vi.fn<(text: string) => Promise<boolean>>(
+    (text: string): Promise<boolean> => {
+      waitingForSecond.resolve(text);
+      return Promise.resolve(true);
+    },
+  );
   await render(
     <EditableListScope>
       <EditableList label="Ideas">
@@ -113,9 +115,10 @@ test("a second click-away save waits for the first and leaves focus outside", {
 
   expect(saveFirst).toHaveBeenCalledExactlyOnceWith("Try ink");
   expect(saveSecond).not.toHaveBeenCalled();
+
   firstSave.resolve(true);
 
-  expect(await waitingForSecond.promise).toBe("Try clay");
+  await expect(waitingForSecond.promise).resolves.toBe("Try clay");
   await expect
     .element(page.getByRole(...named("textbox", EDITOR.label)))
     .not.toBeInTheDocument();

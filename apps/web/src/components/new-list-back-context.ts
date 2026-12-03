@@ -4,5 +4,6 @@ import { createContext } from "react";
 // shows a list kind's details. Zotero setup comes from the server, so it
 // reads Back from here instead of from a prop.
 const NewListBackContext = createContext<(() => void) | undefined>(undefined);
+NewListBackContext.displayName = "New List Back";
 
 export { NewListBackContext };

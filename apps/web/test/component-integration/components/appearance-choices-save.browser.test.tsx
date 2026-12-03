@@ -62,6 +62,7 @@ describe("use_case_choose_theme", () => {
     tags: ["product-outcome"],
   }, async () => {
     expect(COOKIE_STORE in globalThis).toBe(false);
+
     const request = vi
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(null, { status: 204 }));

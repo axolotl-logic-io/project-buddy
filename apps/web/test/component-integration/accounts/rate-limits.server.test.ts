@@ -17,7 +17,7 @@ import { getDb } from "@/db/client.ts";
 import { rateLimits } from "@/db/tables/rate-limits.ts";
 import { readSessionSecret } from "@/env.ts";
 
-vi.mock("next/headers", async () => {
+vi.mock(import("next/headers"), async () => {
   const { sessionCookies } = await import(
     "../test-database/session-test-kit.ts"
   );
@@ -93,9 +93,13 @@ describe("use_case_too_many_sign_in_requests", () => {
     const address = newAddress();
     const client = newClient();
 
-    expect(await fillPair(address, client, now)).toEqual(FILLED);
-    expect(await countSignInLinkRequest(address, newClient(), now)).toBe(true);
-    expect(await countSignInLinkRequest(newAddress(), client, now)).toBe(true);
+    await expect(fillPair(address, client, now)).resolves.toStrictEqual(FILLED);
+    await expect(
+      countSignInLinkRequest(address, newClient(), now),
+    ).resolves.toBe(true);
+    await expect(
+      countSignInLinkRequest(newAddress(), client, now),
+    ).resolves.toBe(true);
   });
 
   test("allows ten requests for an address from every client, not counting refused ones", async () => {
@@ -104,16 +108,22 @@ describe("use_case_too_many_sign_in_requests", () => {
     // Three clients' worth, each with one refused request, which doesn't
     // count against the address.
     const clients = Array.from({ length: FULL_CLIENTS }, newClient);
-    expect(
-      await Promise.all(
-        clients.map((client) => fillPair(address, client, now)),
-      ),
-    ).toEqual(clients.map(() => FILLED));
+
+    await expect(
+      Promise.all(clients.map((client) => fillPair(address, client, now))),
+    ).resolves.toStrictEqual(clients.map(() => FILLED));
+
     const last = newClient();
 
-    expect(await countSignInLinkRequest(address, last, now)).toBe(true);
-    expect(await countSignInLinkRequest(address, last, now)).toBe(false);
-    expect(await countSignInLinkRequest(address, newClient(), now)).toBe(false);
+    await expect(countSignInLinkRequest(address, last, now)).resolves.toBe(
+      true,
+    );
+    await expect(countSignInLinkRequest(address, last, now)).resolves.toBe(
+      false,
+    );
+    await expect(
+      countSignInLinkRequest(address, newClient(), now),
+    ).resolves.toBe(false);
   });
 
   test("allows twenty requests from one client, whatever the addresses", async () => {
@@ -121,17 +131,19 @@ describe("use_case_too_many_sign_in_requests", () => {
     const client = newClient();
     const addresses = Array.from({ length: PER_CLIENT }, newAddress);
 
-    expect(
-      await Promise.all(
+    await expect(
+      Promise.all(
         addresses.map((address) =>
           countSignInLinkRequest(address, client, now),
         ),
       ),
-    ).toEqual(addresses.map(() => true));
-    expect(await countSignInLinkRequest(newAddress(), client, now)).toBe(false);
-    expect(await countSignInLinkRequest(newAddress(), newClient(), now)).toBe(
-      true,
-    );
+    ).resolves.toStrictEqual(addresses.map(() => true));
+    await expect(
+      countSignInLinkRequest(newAddress(), client, now),
+    ).resolves.toBe(false);
+    await expect(
+      countSignInLinkRequest(newAddress(), newClient(), now),
+    ).resolves.toBe(true);
   });
 });
 
@@ -140,7 +152,9 @@ describe("use_case_too_many_sign_in_requests windows and addresses", () => {
     const now = new Date();
     const address = newAddress();
     const client = newClient();
-    expect(await fillPair(address, client, now)).toEqual(FILLED);
+
+    await expect(fillPair(address, client, now)).resolves.toStrictEqual(FILLED);
+
     const busyClient = newClient();
     await Promise.all(
       Array.from({ length: PER_CLIENT }, () =>
@@ -149,19 +163,19 @@ describe("use_case_too_many_sign_in_requests windows and addresses", () => {
     );
     const afterAddressWait = minutesLater(now, ADDRESS_WINDOW_MINUTES);
 
-    expect(
-      await countSignInLinkRequest(address, client, afterAddressWait),
-    ).toBe(true);
-    expect(
-      await countSignInLinkRequest(newAddress(), busyClient, afterAddressWait),
-    ).toBe(false);
-    expect(
-      await countSignInLinkRequest(
+    await expect(
+      countSignInLinkRequest(address, client, afterAddressWait),
+    ).resolves.toBe(true);
+    await expect(
+      countSignInLinkRequest(newAddress(), busyClient, afterAddressWait),
+    ).resolves.toBe(false);
+    await expect(
+      countSignInLinkRequest(
         newAddress(),
         busyClient,
         minutesLater(now, CLIENT_WINDOW_MINUTES),
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
   });
 
   test("counts an address however it is typed", async () => {
@@ -170,9 +184,9 @@ describe("use_case_too_many_sign_in_requests windows and addresses", () => {
     const client = newClient();
     await askTimes(address, client, PER_ADDRESS_AND_CLIENT, now);
 
-    expect(
-      await countSignInLinkRequest(` ${address.toUpperCase()} `, client, now),
-    ).toBe(false);
+    await expect(
+      countSignInLinkRequest(` ${address.toUpperCase()} `, client, now),
+    ).resolves.toBe(false);
   });
 
   test("keeps no address in the table, only its HMAC keyed by SESSION_SECRET", async () => {
@@ -185,9 +199,14 @@ describe("use_case_too_many_sign_in_requests windows and addresses", () => {
       .select({ key: rateLimits.key })
       .from(rateLimits)
       .where(like(rateLimits.key, `%${address}%`));
-    expect(naming).toEqual([]);
+
+    expect(naming).toStrictEqual([]);
+
     vi.stubEnv("SESSION_SECRET", `${readSessionSecret()}-another`);
-    expect(await countSignInLinkRequest(address, client, now)).toBe(true);
+
+    await expect(countSignInLinkRequest(address, client, now)).resolves.toBe(
+      true,
+    );
   });
 });
 
@@ -196,40 +215,59 @@ describe("endRateLimitWindowsFor", () => {
     const now = new Date();
     const [hers, other] = [newAddress(), newAddress()];
     const client = newClient();
-    expect(await fillPair(hers, client, now)).toEqual(FILLED);
-    expect(await fillPair(other, client, now)).toEqual(FILLED);
+
+    await expect(fillPair(hers, client, now)).resolves.toStrictEqual(FILLED);
+    await expect(fillPair(other, client, now)).resolves.toStrictEqual(FILLED);
 
     await endRateLimitWindowsFor({ address: hers });
 
-    expect(await countSignInLinkRequest(hers, client, now)).toBe(true);
-    expect(await countSignInLinkRequest(other, client, now)).toBe(false);
+    await expect(countSignInLinkRequest(hers, client, now)).resolves.toBe(true);
+    await expect(countSignInLinkRequest(other, client, now)).resolves.toBe(
+      false,
+    );
   });
 
   test("with a client, ends the client's windows for every address, and no other client's", async () => {
     const now = new Date();
     const address = newAddress();
     const [hers, other] = [newClient(), newClient()];
-    expect(await fillPair(address, hers, now)).toEqual(FILLED);
-    expect(await fillPair(address, other, now)).toEqual(FILLED);
+
+    await expect(fillPair(address, hers, now)).resolves.toStrictEqual(FILLED);
+    await expect(fillPair(address, other, now)).resolves.toStrictEqual(FILLED);
 
     await endRateLimitWindowsFor({ clientKey: hers });
 
-    expect(await countSignInLinkRequest(address, hers, now)).toBe(true);
-    expect(await countSignInLinkRequest(address, other, now)).toBe(false);
+    await expect(countSignInLinkRequest(address, hers, now)).resolves.toBe(
+      true,
+    );
+    await expect(countSignInLinkRequest(address, other, now)).resolves.toBe(
+      false,
+    );
   });
 
   test("with both, ends only that address and client's window", async () => {
     const now = new Date();
     const [hers, other] = [newAddress(), newAddress()];
     const [herClient, otherClient] = [newClient(), newClient()];
-    expect(await fillPair(hers, herClient, now)).toEqual(FILLED);
-    expect(await fillPair(hers, otherClient, now)).toEqual(FILLED);
-    expect(await fillPair(other, herClient, now)).toEqual(FILLED);
+
+    await expect(fillPair(hers, herClient, now)).resolves.toStrictEqual(FILLED);
+    await expect(fillPair(hers, otherClient, now)).resolves.toStrictEqual(
+      FILLED,
+    );
+    await expect(fillPair(other, herClient, now)).resolves.toStrictEqual(
+      FILLED,
+    );
 
     await endRateLimitWindowsFor({ address: hers, clientKey: herClient });
 
-    expect(await countSignInLinkRequest(hers, herClient, now)).toBe(true);
-    expect(await countSignInLinkRequest(hers, otherClient, now)).toBe(false);
-    expect(await countSignInLinkRequest(other, herClient, now)).toBe(false);
+    await expect(countSignInLinkRequest(hers, herClient, now)).resolves.toBe(
+      true,
+    );
+    await expect(countSignInLinkRequest(hers, otherClient, now)).resolves.toBe(
+      false,
+    );
+    await expect(countSignInLinkRequest(other, herClient, now)).resolves.toBe(
+      false,
+    );
   });
 });

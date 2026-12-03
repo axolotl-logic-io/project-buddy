@@ -72,7 +72,7 @@ describe("use_case_home_tasks", () => {
       .element(page.getByRole(...named("checkbox", BANK)))
       .toHaveFocus();
     await expect.element(page.getByText(LISTS_COPY.checkedOff)).toBeVisible();
-    expect(await checkOff.called).toEqual([
+    await expect(checkOff.called).resolves.toStrictEqual([
       {
         questId: ERRANDS.quest.id,
         listId: LIST,
@@ -85,6 +85,7 @@ describe("use_case_home_tasks", () => {
     await screen.rerender(
       <HomeTasks quests={[{ ...ERRANDS, tasks: [BANK_TASK] }]} />,
     );
+
     await expect.element(page.getByText(LISTS_COPY.checkedOff)).toBeVisible();
     await expect
       .element(page.getByRole(...named("checkbox", POST)))
@@ -92,14 +93,16 @@ describe("use_case_home_tasks", () => {
 
     await page.getByRole(...named("button", LISTS_COPY.undo)).click();
 
-    expect(await undo.called).toEqual([
+    await expect(undo.called).resolves.toStrictEqual([
       {
         questId: ERRANDS.quest.id,
         listId: LIST,
         change: { kind: "check", id: POST_ID, checkedOff: false },
       },
     ]);
+
     const restoredTask = page.getByRole(...named("checkbox", POST));
+
     await expect.element(restoredTask).not.toBeChecked();
     await expect.element(page.getByText(LISTS_COPY.unchecked)).toBeVisible();
     await expect
@@ -115,6 +118,7 @@ describe("use_case_home_tasks", () => {
 
     undo.answer({ kind: "saved" });
     await screen.rerender(<HomeTasks quests={[ERRANDS]} />);
+
     expect(restoredCount).toBe(1);
     await expect.element(page.getByText(LISTS_COPY.unchecked)).toBeVisible();
     await expect.element(restoredTask).not.toBeChecked();
@@ -134,6 +138,7 @@ describe("use_case_home_tasks", () => {
       .element()
       .focus();
     await userEvent.keyboard(" ");
+
     await expect
       .element(page.getByRole(...named("checkbox", POST)))
       .not.toBeInTheDocument();
@@ -147,8 +152,10 @@ describe("use_case_home_tasks", () => {
     await expect
       .element(page.getByRole(...named("checkbox", POST)))
       .not.toBeChecked();
+
     // Back where it was: first, above the bank.
     const tasks = page.getByRole(...named("region", HOME_COPY.tasksHeading));
+
     await expect
       .poll(() =>
         tasks
@@ -156,7 +163,7 @@ describe("use_case_home_tasks", () => {
           .elements()
           .map((item) => item.textContent),
       )
-      .toEqual([POST, BANK]);
+      .toStrictEqual([POST, BANK]);
     await expect
       .element(page.getByRole(...named("checkbox", BANK)))
       .toHaveFocus();

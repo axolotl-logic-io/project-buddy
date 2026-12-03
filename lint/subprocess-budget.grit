@@ -1,7 +1,14 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
-pattern kitCall() { JsCallExpression(callee=`subprocesses`) }
+pattern kitCallee() {
+  or {
+    `subprocesses`,
+    JsStaticMemberExpression(member=`subprocesses`)
+  }
+}
+
+pattern kitCall() { JsCallExpression(callee=kitCallee()) }
 
 pattern kitBinding($receiver) { `const $receiver = subprocesses($...)` }
 
@@ -14,9 +21,9 @@ pattern deadlineArgument() {
 
 pattern subprocessDeadline($call) {
   or {
-    JsCallExpression(callee=`subprocesses`, arguments=JsCallArguments(args=[
-      $budget
-    ])) as $call where { $budget <: not JsIdentifierExpression() },
+    JsCallExpression(callee=kitCallee(), arguments=JsCallArguments(args=[
+      $_, ...
+    ])) as $call,
     JsCallExpression(callee=JsStaticMemberExpression(object=$receiver, member=or {
       `run`,
       `start`
@@ -33,7 +40,7 @@ pattern subprocessDeadline($call) {
 
 or {
   subprocessDeadline(call=$call) where {
-    register_diagnostic(span=$call, message="Pass the owning test task or a named test budget to subprocesses. The subprocess kit sets the deadline.")
+    register_diagnostic(span=$call, message="Call subprocesses without arguments. The subprocess kit sets the deadline from the owning runner.")
   },
   JsObjectExpression(members=some JsPropertyObjectMember(name=`name`, value=or {
     `"repository"`,

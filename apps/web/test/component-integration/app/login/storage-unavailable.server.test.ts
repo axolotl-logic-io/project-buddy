@@ -16,12 +16,12 @@ import {
 // The action reads the request's headers, for the link's address and the
 // rate limit's client; this replaces the setup file's mock, so it keeps the
 // session kit's cookies.
-vi.mock("next/headers", async (importOriginal) => {
+vi.mock(import("next/headers"), async (importOriginal) => {
   const { sessionCookies } = await import(
     "../../test-database/session-test-kit.ts"
   );
   return {
-    ...(await importOriginal<typeof import("next/headers")>()),
+    ...(await importOriginal()),
     cookies: sessionCookies,
     headers: (): Promise<Headers> =>
       Promise.resolve(new Headers({ host: "localhost" })),
@@ -45,7 +45,9 @@ describe("use_case_storage_unavailable", () => {
     const form = new FormData();
     form.set("email", email);
 
-    expect(await requestSignInLinkAction({ kind: "idle" }, form)).toEqual({
+    await expect(
+      requestSignInLinkAction({ kind: "idle" }, form),
+    ).resolves.toStrictEqual({
       kind: "error",
       message: userMessage("database-unreachable"),
       email,

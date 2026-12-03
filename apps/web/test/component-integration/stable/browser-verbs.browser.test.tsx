@@ -28,7 +28,7 @@ async function boxAfterGrowth(box: HTMLElement): Promise<number> {
 test("the settled box includes growth that starts after the first paint", async () => {
   const box = appendBox();
   try {
-    expect(await boxAfterGrowth(box)).toBe(GROWN_WIDTH_PX);
+    await expect(boxAfterGrowth(box)).resolves.toBe(GROWN_WIDTH_PX);
   } finally {
     box.remove();
   }

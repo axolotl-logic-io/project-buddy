@@ -28,7 +28,7 @@ import {
 } from "../../support/stable/browser.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const SLIDE_MS = 125;
 const MS_PER_SECOND = 1000;
@@ -197,23 +197,32 @@ describe("use_case_use_on_phone: side panels slide", () => {
       const opening = nextSlide(dialog);
       await panelButton().click();
       await opening;
-      expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
+
+      expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
+
       await settled(dialog, "The site panel");
+
       await expect
         .poll(() => onScreen(dialog), { message: "it has slid in" })
         .toBe(true);
+
       const openRows = rowsOf(dialog);
 
       const closing = nextSlide(dialog);
       await closeButton().click();
+
       expect(
         (await closing).onScreen,
         "it stays on screen while it slides out",
       ).toBe(true);
       expect(dialog.open).toBe(false);
-      expect(rowsOf(dialog), "its rows keep their spacing").toEqual(openRows);
-      expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
+      expect(rowsOf(dialog), "its rows keep their spacing").toStrictEqual(
+        openRows,
+      );
+      expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
+
       await settled(dialog, "The site panel");
+
       await expect
         .poll(() => onScreen(dialog), {
           message: "it has gone once it slid out",
@@ -232,29 +241,39 @@ describe("use_case_use_on_phone: side panels slide", () => {
     await setViewport(LAPTOP_VIEWPORT);
     const loading = recordSlides();
     await render(questFrame());
+
     await expect
       .element(page.elementLocator(questPanel.frame()))
       .toHaveAttribute("open");
+
     await nextRenderingUpdate();
     loading.stop();
-    expect(loading.slides, "nothing slides as the page loads").toEqual([]);
+
+    expect(loading.slides, "nothing slides as the page loads").toStrictEqual(
+      [],
+    );
 
     const dialog = questPanel.frame();
     const openRows = rowsOf(dialog);
     const closing = nextSlide(dialog);
     await questPanel.closeButton(QUEST_PANEL_LABELS.collapse).click();
+
     expect((await closing).onScreen, "it slides out").toBe(true);
-    expect(rowsOf(dialog), "its rows keep their spacing").toEqual(openRows);
-    expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
+    expect(rowsOf(dialog), "its rows keep their spacing").toStrictEqual(
+      openRows,
+    );
+    expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
     expect(
       motionOf(questLayout(), "padding-inline-end"),
       "the page takes the room back at the panel's pace",
-    ).toEqual({ ms: SLIDE_MS, easing: EASING });
+    ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
     expect(
       motionOf(breadcrumbs(), "margin-inline-end"),
       "so do the breadcrumbs",
-    ).toEqual({ ms: SLIDE_MS, easing: EASING });
+    ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
+
     await settled(document, "The page");
+
     await expect
       .poll(() => onScreen(dialog), { message: "it has gone once it slid out" })
       .toBe(false);
@@ -265,16 +284,19 @@ describe("use_case_use_on_phone: side panels slide", () => {
     const opening = nextSlide(dialog);
     await questPanel.trigger(QUEST_PANEL_LABELS.expand).click();
     await opening;
-    expect(slideOf(dialog)).toEqual({ ms: SLIDE_MS, easing: EASING });
+
+    expect(slideOf(dialog)).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
     expect(
       motionOf(questLayout(), "padding-inline-end"),
       "the page makes room at the panel's pace",
-    ).toEqual({ ms: SLIDE_MS, easing: EASING });
+    ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
     expect(
       motionOf(breadcrumbs(), "margin-inline-end"),
       "so do the breadcrumbs",
-    ).toEqual({ ms: SLIDE_MS, easing: EASING });
+    ).toStrictEqual({ ms: SLIDE_MS, easing: EASING });
+
     await settled(document, "The page");
+
     await expect
       .poll(() => onScreen(dialog), { message: "it has slid back in" })
       .toBe(true);
@@ -294,12 +316,17 @@ describe("use_case_use_on_phone: side panels with reduced motion", () => {
       await render(siteFrame());
       const recorded = recordSlides();
       await panelButton().click();
+
       await expect.element(sitePanel()).toBeVisible();
+
       await closeButton().click();
+
       await expect.element(sitePanel()).not.toBeInTheDocument();
+
       await nextRenderingUpdate();
       recorded.stop();
-      expect(recorded.slides).toEqual([]);
+
+      expect(recorded.slides).toStrictEqual([]);
     });
   }
 });

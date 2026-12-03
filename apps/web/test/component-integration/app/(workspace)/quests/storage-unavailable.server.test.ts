@@ -58,6 +58,7 @@ describe("use_case_storage_unavailable", () => {
 
   test("starting a quest fails with the storage case", async () => {
     await signIn(user);
+
     await expect(
       startQuestAction({
         id: crypto.randomUUID(),

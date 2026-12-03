@@ -11,7 +11,7 @@ const URL_DATA_ERROR = "Next.js encountered URL data";
 
 test("Next.js validates the quest and rite shells without a URL data error", {
   timeout: TEST_TIMEOUT_MS,
-}, async ({ signal, task }) => {
+}, async ({ signal }) => {
   const account = await testUser();
   const data = testData(account);
   const quest = await data.quest("Open the den");
@@ -20,7 +20,7 @@ test("Next.js validates the quest and rite shells without a URL data error", {
   const session = await sessionCookie(account, readSessionSecret(), new Date());
 
   const { stdout, stderr } = await withDevelopmentServer(
-    { hostname: "localhost", signal, budget: task, logValidation: true },
+    { hostname: "localhost", signal, logValidation: true },
     async (origin, waitForLogLine): Promise<void> => {
       async function validate(path: string, content: string): Promise<void> {
         // Next validates after the response ends.

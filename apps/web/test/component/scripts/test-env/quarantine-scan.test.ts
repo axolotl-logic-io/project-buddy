@@ -58,13 +58,13 @@ const ENTRIES = [
 
 describe("the quarantine check", () => {
   test("passes when the list names every tagged test, group and test.each", () => {
-    expect(quarantineProblems(SOURCES, ENTRIES)).toEqual([]);
+    expect(quarantineProblems(SOURCES, ENTRIES)).toStrictEqual([]);
   });
 
   test("passes with no tagged test and an empty list", () => {
     expect(
       quarantineProblems([[VITEST_FILE, 'test("stays", () => {});']], []),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   test("accepts a registered test.each written with a table template", () => {
@@ -74,23 +74,25 @@ test.each\`
   \${"a"}
 \`("case $name", { tags: ["${QUARANTINE_TAG}"] }, () => {});
 `;
+
     expect(
       quarantineProblems(
         [[VITEST_FILE, source]],
         [entry(VITEST_FILE, "case $name")],
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   test("names a tagged test the list is missing", () => {
-    expect(quarantineProblems(SOURCES, ENTRIES.slice(1))).toEqual([
+    expect(quarantineProblems(SOURCES, ENTRIES.slice(1))).toStrictEqual([
       `${VITEST_FILE} > use_case_reply_order > keeps its place: carries the quarantine tag but is missing from test/quarantine.mts. Add it with its flake's open issue and today's date.`,
     ]);
   });
 
   test("names an entry whose test carries no tag", () => {
     const stale = entry(VITEST_FILE, "use_case_reply_order > stays");
-    expect(quarantineProblems(SOURCES, [...ENTRIES, stale])).toEqual([
+
+    expect(quarantineProblems(SOURCES, [...ENTRIES, stale])).toStrictEqual([
       `${VITEST_FILE} > use_case_reply_order > stays: test/quarantine.mts lists it, but no test or group of that title carries the quarantine tag. Tag it, or take it off the list.`,
     ]);
   });
@@ -102,7 +104,8 @@ test.each\`
       entry(VITEST_FILE, title),
       ...ENTRIES.slice(1),
     ];
-    expect(quarantineProblems(SOURCES, entries)).toEqual([
+
+    expect(quarantineProblems(SOURCES, entries)).toStrictEqual([
       `${VITEST_FILE} > ${title}: give the number of its flake's issue.`,
       `${VITEST_FILE} > ${title}: give the day it was quarantined as YYYY-MM-DD, not "2026-02-30".`,
       `${VITEST_FILE} > ${title}: test/quarantine.mts lists it twice.`,
@@ -137,6 +140,7 @@ test.each\`
     ],
   ])("rejects the tag in %s", (_place, file, source) => {
     const problems = quarantineProblems([[file, source]], []);
+
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatch(
       `${file}:1: quarantine a test only through its options`,
@@ -145,7 +149,8 @@ test.each\`
 
   test("rejects a tagged test without a literal title", () => {
     const source = `describe(name, () => {\n  test("stays", { tags: ["${QUARANTINE_TAG}"] }, () => {});\n});`;
-    expect(quarantineProblems([[VITEST_FILE, source]], [])).toEqual([
+
+    expect(quarantineProblems([[VITEST_FILE, source]], [])).toStrictEqual([
       `${VITEST_FILE}:2: give the quarantined test, and each group around it, a literal title, so test/quarantine.mts can name it.`,
     ]);
   });
@@ -154,7 +159,7 @@ test.each\`
 test("excuses the use case of a registered group when all its tests carry the tag", () => {
   expect(
     quarantinedUseCasesIn([[BROWSER_FILE, BROWSER_SOURCE]], ENTRIES),
-  ).toEqual(new Set(["use_case_choose_theme"]));
+  ).toStrictEqual(new Set(["use_case_choose_theme"]));
 });
 
 test.each(["skip", "todo", "fails"])(
@@ -165,12 +170,13 @@ describe("use_case_reply_order", () => {
   test("flaky", { tags: ["${QUARANTINE_TAG}"] }, () => {});
   test.${modifier}("steady", () => {});
 });`;
+
     expect(
       quarantinedUseCasesIn(
         [[VITEST_FILE, source]],
         [entry(VITEST_FILE, "use_case_reply_order > flaky")],
       ),
-    ).toEqual(new Set());
+    ).toStrictEqual(new Set());
   },
 );
 
@@ -186,17 +192,18 @@ test("requires evidence when an untagged primary test is in another file", () =>
       ],
       ENTRIES,
     ),
-  ).toEqual(new Set(["use_case_sign_out_everywhere"]));
+  ).toStrictEqual(new Set(["use_case_sign_out_everywhere"]));
 });
 
 test("checks rendered title evidence, so a slug in a test body never excuses a use case", () => {
   const source = `test("flaky", { tags: ["${QUARANTINE_TAG}"] }, () => {
     log("use_case_reply_order");
   });`;
+
   expect(
     quarantinedUseCasesIn(
       [[VITEST_FILE, source]],
       [entry(VITEST_FILE, "flaky")],
     ),
-  ).toEqual(new Set());
+  ).toStrictEqual(new Set());
 });
