@@ -213,7 +213,7 @@ const questsPage = workspacePage(
 // A quest's page, as its owner sees it.
 function questPageFor(
   section = "overview",
-  recurringTasks = 0,
+  taskCount = 0,
 ): () => Promise<JSX.Element> {
   return workspacePage(
     () => {
@@ -225,7 +225,7 @@ function questPageFor(
       vi.mocked(listQuestPeople).mockResolvedValue(QUEST_PEOPLE);
       vi.mocked(readActivityNow).mockResolvedValue({
         ...MABEL_ACTIVITY,
-        questRecurringTasks: new Map([[FOX_QUEST.id, recurringTasks]]),
+        questFightTasks: new Map([[FOX_QUEST.id, taskCount]]),
       });
       mockQuestOverview();
     },

@@ -9,6 +9,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lte,
   or,
@@ -222,9 +223,8 @@ async function recordedEvents(
   });
 }
 
-// The recurring tasks of the Active quests open to the user, in Home's
-// order, with the moments anyone checked each off, and each done or not at
-// the instant now.
+// The tasks of quests open to the user in Home's order, with check-off
+// moments for replaying missed periods and whether each task is done now.
 async function watchedTasks(
   db: Database,
   user: UserId,
@@ -240,6 +240,7 @@ async function watchedTasks(
       joinedAt: questMembers.joinedAt,
       number: listItems.taskNumber,
       text: listItems.text,
+      recurring: listItems.recurring,
       cadence: listItems.cadence,
       recurringSince: listItems.recurringSince,
       createdAt: listItems.createdAt,
@@ -257,7 +258,7 @@ async function watchedTasks(
       and(
         questOpenTo(user),
         listItemOpenTo(user),
-        eq(listItems.recurring, true),
+        isNotNull(listItems.taskNumber),
       ),
     )
     .orderBy(
@@ -270,8 +271,8 @@ async function watchedTasks(
   const ended = new Set<string>(endedQuests);
   const questIds = [
     ...new Set(
-      rows.flatMap(({ questId, status }) => {
-        if (status === "active" || ended.has(questId)) {
+      rows.flatMap(({ questId, status, recurring }) => {
+        if (recurring && (status === "active" || ended.has(questId))) {
           return [questId];
         }
         return [];
@@ -309,15 +310,17 @@ async function watchedTasks(
     if (row.joinedAt !== null && row.joinedAt > since) {
       watchedFrom = row.joinedAt;
     }
-    if (row.recurringSince !== null && row.recurringSince > watchedFrom) {
-      watchedFrom = row.recurringSince;
+    let cadence: Cadence | undefined;
+    if (row.recurring) {
+      cadence = cadenceOf(row.cadence);
     }
     return [
       {
         key: `${row.questId} ${row.number}`,
         quest: { id: questId, name: row.questName },
         text: row.text,
-        cadence: cadenceOf(row.cadence),
+        cadence,
+        recurringSince: row.recurringSince ?? undefined,
         createdAt: row.createdAt,
         timeZone: row.timeZone,
         watchedFrom,
@@ -735,16 +738,16 @@ async function startFight(
   const { quest: scope, monster: monsterId } = change;
   const { activity } = replay;
   const monster = monsterById(monsterId);
-  let recurring = activity.recurringTasks;
+  let taskCount = activity.homeFightTasks;
   if (scope !== undefined) {
     if (activity.questFights.some(({ quest }) => quest.id === scope)) {
       return;
     }
-    recurring = activity.questRecurringTasks.get(scope) ?? 0;
+    taskCount = activity.questFightTasks.get(scope) ?? 0;
   }
   if (
     activity.fight !== undefined ||
-    recurring === 0 ||
+    taskCount === 0 ||
     activity.health === 0 ||
     monster === undefined ||
     monster.circle > activity.experience.circle

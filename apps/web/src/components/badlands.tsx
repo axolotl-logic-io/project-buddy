@@ -147,7 +147,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
               <p>
                 {FIGHTS_COPY.introduction(
                   scope,
-                  view.recurringTasks,
+                  view.taskCount,
                   questFights.length > 0,
                 )}
               </p>

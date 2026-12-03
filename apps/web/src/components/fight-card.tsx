@@ -63,7 +63,7 @@ function Stake({
 }
 
 function FightCard({
-  view: { fight, recurringTasks, atStake, reasons },
+  view: { fight, taskCount, atStake, reasons },
   quest,
   introduction,
   focusFight,
@@ -173,9 +173,7 @@ function FightCard({
         )}
         {reasons.length === 0 && (
           <>
-            <p className="fight-empty">
-              {FIGHTS_COPY.scopePreview(recurringTasks)}
-            </p>
+            <p className="fight-empty">{FIGHTS_COPY.scopePreview(taskCount)}</p>
             <Button asChild={true} className="self-start" variant="secondary">
               <Link href={badlandsHref(quest)} onNavigate={follow}>
                 {FIGHTS_COPY.choose} <ArrowRight aria-hidden="true" />

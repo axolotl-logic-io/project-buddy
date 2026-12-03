@@ -62,6 +62,7 @@ function daily(text: string, done = false): WatchedTask {
     quest: LIFE,
     text,
     cadence: "daily",
+    recurringSince: undefined,
     createdAt: new Date("2026-11-01T09:00:00Z"),
     timeZone: "UTC",
     watchedFrom: SINCE,
