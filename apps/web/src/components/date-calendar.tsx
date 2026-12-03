@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { addMonths, monthStart, monthWeeks } from "@/lists/dates.ts";
 import { addDays, type LocalDate } from "@/streaks/streaks.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 
 const COPY: typeof DATES_COPY.dialog = DATES_COPY.dialog;
@@ -192,7 +193,7 @@ function DateCalendar({
                         onClick={choose}
                         onKeyDown={move}
                       >
-                        {Number(day.slice(-2))}
+                        {formatCount(Number(day.slice(-2)))}
                       </button>
                     </td>
                   );

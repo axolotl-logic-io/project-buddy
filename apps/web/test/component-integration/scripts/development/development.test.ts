@@ -158,7 +158,7 @@ describe("development", () => {
 
       expect(dev.status).toBe(0);
       expect(logged(web)).toContain(
-        `next dev --port ${port} --hostname localhost`,
+        `next dev --port ${port ?? "(not assigned)"} --hostname localhost`,
       );
     });
 

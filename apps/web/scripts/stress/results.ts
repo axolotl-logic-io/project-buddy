@@ -426,7 +426,7 @@ async function readRun(
   ) {
     let error = "The run or one of its steps exited 137.";
     if (oomKills > 0) {
-      error = `The runner recorded ${oomKills.toString(10)} out-of-memory kills during this run. The count includes all copies.`;
+      error = `The runner recorded ${oomKills} out-of-memory kills during this run. The count includes all copies.`;
     }
     return runnerFailure(stack, info, exit, {
       test: `${RUN_FAILURE} out of memory or killed`,

@@ -28,7 +28,7 @@ async function reportChange(
 ): Promise<ChangeReport | undefined> {
   const change = RITE_CHANGE.safeParse(changed).data;
   const id = z.string().safeParse(riteId).data ?? "";
-  const key = `${change}-${id}`;
+  const key = `${change ?? "unchanged"}-${id}`;
   if (change === "unavailable") {
     return { key, message: GRIMOIRE_COPY.unavailable };
   }

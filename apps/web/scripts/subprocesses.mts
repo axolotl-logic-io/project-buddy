@@ -21,6 +21,10 @@ interface SubprocessResult {
   readonly stderr: string;
 }
 
+interface CompletedSubprocessResult extends SubprocessResult {
+  readonly status: number;
+}
+
 class SubprocessFailure extends Error {
   readonly code: number | null;
   readonly stdout: string;
@@ -34,7 +38,7 @@ class SubprocessFailure extends Error {
   ) {
     const { status, signal, stdout, stderr } = result;
     super(
-      `${file}: ${reason} (killed=${JSON.stringify(killed)}, signal=${signal ?? "null"}, exit code=${status?.toString(10) ?? "null"})\n` +
+      `${file}: ${reason} (killed=${JSON.stringify(killed)}, signal=${signal ?? "null"}, exit code=${status ?? "null"})\n` +
         `stdout (last lines):\n${outputTail(stdout)}\nstderr (last lines):\n${outputTail(stderr)}`,
     );
     this.code = status;
@@ -87,7 +91,7 @@ interface Subprocesses {
     file: string,
     args: readonly string[],
     options?: SubprocessOptions,
-  ) => Promise<SubprocessResult>;
+  ) => Promise<CompletedSubprocessResult>;
   readonly start: (
     file: string,
     args: readonly string[],
@@ -103,7 +107,7 @@ interface SubprocessBudget {
 // Bind the subprocess deadline to the owning test or lane. Successful waits
 // always end on process output or exit.
 function createSubprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
-  const budget = `"${name}" budget (${timeout.toString(10)} ms)`;
+  const budget = `"${name}" budget (${timeout} ms)`;
 
   function launch(
     file: string,
@@ -213,14 +217,12 @@ function createSubprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
     file: string,
     result: SubprocessResult,
     allowFailure: boolean | undefined,
-  ): SubprocessResult {
-    if (
-      result.status === null ||
-      (result.status !== 0 && allowFailure !== true)
-    ) {
+  ): CompletedSubprocessResult {
+    const { status } = result;
+    if (status === null || (status !== 0 && allowFailure !== true)) {
       throw new SubprocessFailure(file, "subprocess failed", false, result);
     }
-    return result;
+    return { ...result, status };
   }
 
   return {
@@ -233,7 +235,7 @@ function createSubprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
       file: string,
       args: readonly string[],
       options: SubprocessOptions = {},
-    ): Promise<SubprocessResult> => {
+    ): Promise<CompletedSubprocessResult> => {
       const child = launch(file, args, options, false);
       return check(file, await child.finished, options.allowFailure);
     },

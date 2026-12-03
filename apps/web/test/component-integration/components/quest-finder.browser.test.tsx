@@ -99,10 +99,7 @@ function finder(
 
 function statusTab(status: QuestStatus, count: number): Locator {
   return page.getByRole(
-    ...named(
-      "tab",
-      `${QUEST_STATUS_COPY.labels[status]} ${count.toString(10)}`,
-    ),
+    ...named("tab", `${QUEST_STATUS_COPY.labels[status]} ${count}`),
   );
 }
 

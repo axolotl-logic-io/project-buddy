@@ -80,7 +80,7 @@ Runs LANE (${LANES.join(", ")}) in a container like CI's runners.
   --repeat N             rounds to run (1)
   --concurrency N        copies of the lane each round runs at once (1)
   --cpu-load-workers N   busy CPU workers per copy during the lane (0)
-  --cpus N               the runner's CPUs (${RUNNER_CPUS.toString(10)})
+  --cpus N               the runner's CPUs (${RUNNER_CPUS})
   --cpuset LIST          which of Docker's CPUs, such as 4-7 (0 to N-1)
   --memory SIZE          the runner's memory, such as 6g (Docker's, less 1 GiB)
   --shuffle              shuffle the order of files and tests (Vitest lanes)
@@ -89,7 +89,7 @@ Runs LANE (${LANES.join(", ")}) in a container like CI's runners.
   --test-name PATTERN    only the tests whose names match
   --browser NAME         only chromium or webkit (browser, system)
   --migration-base REV   the commit migration-upgrade seeds at (REV's parent)
-  --run-timeout MINUTES  stop a run after this long (${RUN_TIMEOUT_MINUTES.toString(10)})
+  --run-timeout MINUTES  stop a run after this long (${RUN_TIMEOUT_MINUTES})
   --label TEXT           added to the session's folder name
   --out DIR              where sessions go (${DEFAULT_OUT})
   --base-image IMAGE     the image the runner's is built on (${BASE_IMAGE})
@@ -195,9 +195,7 @@ function dockerChild(
 async function dockerShown(session: Session, ...args: string[]): Promise<void> {
   const exit = await dockerChild(session.signal, args, "inherit");
   if (exit !== 0) {
-    throw new Error(
-      `docker ${args[0] ?? "(no command)"} exited ${exit.toString(10)}`,
-    );
+    throw new Error(`docker ${args[0] ?? "(no command)"} exited ${exit}`);
   }
 }
 
@@ -217,7 +215,7 @@ async function dockerMachine(): Promise<Machine> {
   const machine = { cpus: Number(cpus), memoryBytes: Number(memoryBytes) };
   const gib = machine.memoryBytes / BYTES_PER_MIB / MIB_PER_GIB;
   say(
-    `Machine: ${availableParallelism().toString(10)} CPUs; Docker: ${machine.cpus.toString(10)} CPUs, ${gib.toFixed(1)} GiB`,
+    `Machine: ${availableParallelism()} CPUs; Docker: ${machine.cpus} CPUs, ${gib.toFixed(1)} GiB`,
   );
   return machine;
 }
@@ -257,7 +255,7 @@ async function newSession(
     id,
     folder,
     commit,
-    cpuset: options.cpuset ?? `0-${(options.cpus - 1).toString(10)}`,
+    cpuset: options.cpuset ?? `0-${options.cpus - 1}`,
     memory,
     runner: `pb-stress-${id.toLowerCase().replace(NOT_NAME_CHARACTERS, "-")}`,
     baseSeed,
@@ -273,7 +271,7 @@ function checkCpus(session: Session, machine: Machine): void {
   );
   if (!(highest < machine.cpus)) {
     throw new Error(
-      `--cpuset ${session.cpuset} names a CPU Docker lacks (it has ${machine.cpus.toString(10)})`,
+      `--cpuset ${session.cpuset} names a CPU Docker lacks (it has ${machine.cpus})`,
     );
   }
 }
@@ -492,7 +490,7 @@ function runCopy(
       ...runEnvironment(session, seed),
       session.runner,
       "timeout",
-      `--kill-after=${KILL_AFTER_SECONDS.toString(10)}`,
+      `--kill-after=${KILL_AFTER_SECONDS}`,
       String(deadline),
       "bash",
       "/stress/container.sh",
@@ -530,7 +528,7 @@ async function recordRun(
   );
   const failures = lines.filter((line) => line.status !== "passed").length;
   say(
-    `  ${info.run}: exit ${result.exit.toString(10)}, ${runStatus(result)}, ${lines.length.toString(10)} results, ${failures.toString(10)} failed, ${seconds(durationMs)} s`,
+    `  ${info.run}: exit ${result.exit}, ${runStatus(result)}, ${lines.length} results, ${failures} failed, ${seconds(durationMs)} s`,
   );
   return {
     run: info.run,
@@ -580,7 +578,7 @@ async function runRounds(session: Session, round = 1): Promise<RunRecord[]> {
   if (round > options.repeat) {
     return [];
   }
-  say(`Round ${round.toString(10)} of ${options.repeat.toString(10)}`);
+  say(`Round ${round} of ${options.repeat}`);
   const copies = Array.from(
     { length: options.concurrency },
     (_, index) => index + 1,
@@ -608,14 +606,14 @@ function settingLines(session: Session, runs: readonly RunRecord[]): string[] {
   );
   let order = "the runner's";
   if (session.baseSeed !== null) {
-    order = `shuffled, seeds ${session.baseSeed.toString(10)} and up`;
+    order = `shuffled, seeds ${session.baseSeed} and up`;
   }
   return [
     `- Lane: ${options.lane}`,
     `- Commit: ${session.commit}`,
     `- Runner: ${options.baseImage} with a runner's tools; CPUs ${session.cpuset}; ${session.memory} of memory`,
-    `- Load: ${options.concurrency.toString(10)} copies at once, ${options.cpuLoadWorkers.toString(10)} busy CPU workers per copy`,
-    `- Rounds: ${options.repeat.toString(10)}; runs: ${runs.length.toString(10)}; failed runs: ${(runs.filter((run) => run.exit !== 0).length).toString(10)}`,
+    `- Load: ${options.concurrency} copies at once, ${options.cpuLoadWorkers} busy CPU workers per copy`,
+    `- Rounds: ${options.repeat}; runs: ${runs.length}; failed runs: ${runs.filter((run) => run.exit !== 0).length}`,
     `- Order: ${order}`,
     `- Filters: ${filters.join(", ") || "none"}`,
     `- Run time: median ${seconds(median(durations))} s, longest ${seconds(Math.max(0, ...durations))} s`,
@@ -634,7 +632,7 @@ function rateLines(rates: readonly TestRate[]): string[] {
         "",
         cell(rate.test),
         rate.project,
-        `${(rate.failed + rate.timedOut).toString(10)} of ${rate.runs.toString(10)}`,
+        `${rate.failed + rate.timedOut} of ${rate.runs}`,
         `${(rate.rate * PERCENT).toFixed(0)}%`,
         rate.timedOut,
         cell(rate.firstError),
@@ -679,7 +677,7 @@ function summaryMarkdown(
     "| --- | --- | --- | --- | --- | --- |",
     ...runs.map(
       (run) =>
-        `| ${run.run} | ${(run.seed ?? "").toString(10)} | ${run.exit.toString(10)} | ${runStatus(run)} | ${run.failures.toString(10)} | ${seconds(run.durationMs)} |`,
+        `| ${run.run} | ${run.seed ?? ""} | ${run.exit} | ${runStatus(run)} | ${run.failures} | ${seconds(run.durationMs)} |`,
     ),
   ].join("\n")}\n`;
 }

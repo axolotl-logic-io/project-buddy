@@ -72,14 +72,16 @@ describe("quarantine report", () => {
 
   test("a run that skips the quarantined tests names them and their issues", () => {
     report("skip", ["skipped", "skipped"]);
+    const intro =
+      "Quarantine: skip (PB_QUARANTINE=skip). These quarantined tests were skipped. In CI, only pull requests into integration skip them:";
     const expected = [
-      "Quarantine: skip (PB_QUARANTINE=skip). These quarantined tests were skipped. In CI, only pull requests into integration skip them:",
+      intro,
       `  ${FLAKY} > group > case %s: skipped. #1346, quarantined since 2026-12-01.`,
     ];
 
     expect(logged.join("")).toBe(`${expected.join("\n")}\n`);
     expect(readFileSync(summary, "utf8")).toContain(
-      `${expected[0]}\n\n- ${FLAKY} > group > case %s: skipped. #1346`,
+      `${intro}\n\n- ${FLAKY} > group > case %s: skipped. #1346`,
     );
   });
 

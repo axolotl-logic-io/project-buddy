@@ -3,6 +3,7 @@ import type { ListType } from "@/lists/list.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
 import type { StreakChain } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "./cadence.ts";
+import { formatCount } from "./count.ts";
 
 const LIST_NOUNS: Readonly<
   Record<ListType, { readonly one: string; readonly many: string }>
@@ -41,7 +42,7 @@ const LISTS_COPY = {
     if (doneNow) {
       return `${length}.`;
     }
-    return `${length}. Check it off to make it ${streak + 1}.`;
+    return `${length}. Check it off to make it ${formatCount(streak + 1)}.`;
   },
   saveFailed: "The change could not be saved. Try again.",
   undo: "Undo",
@@ -55,7 +56,7 @@ const LISTS_COPY = {
   removeListItem: (type: ListType): string => `Remove ${LIST_NOUNS[type].one}`,
   splitListItem: (type: ListType): string => `Split ${LIST_NOUNS[type].one}`,
   splitDone: (type: ListType, count: number): string =>
-    `${capitalized(LIST_NOUNS[type].one)} split into ${count} ${LIST_NOUNS[type].many}.`,
+    `${capitalized(LIST_NOUNS[type].one)} split into ${formatCount(count)} ${LIST_NOUNS[type].many}.`,
   // The status a saved change to a list of the type shows.
   changed: (change: ListItemChange, type: ListType): string => {
     if (change.kind === "check" && change.checkedOff) {
@@ -77,11 +78,14 @@ const LISTS_COPY = {
       description: `Write each part as its own ${one}. The parts replace this ${one}, in its place.`,
       original: `This ${one}`,
       parts: `New ${many}`,
-      part: (number: number): string => `${capitalized(one)} ${number}`,
-      removePart: (number: number): string => `Remove ${one} ${number}`,
+      part: (number: number): string =>
+        `${capitalized(one)} ${formatCount(number)}`,
+      removePart: (number: number): string =>
+        `Remove ${one} ${formatCount(number)}`,
       addPart: `Add another ${one}`,
       pasteHint: `Paste several lines to make a ${one} of each.`,
-      submit: (count: number): string => `Split into ${count} ${many}`,
+      submit: (count: number): string =>
+        `Split into ${formatCount(count)} ${many}`,
       cancel: "Cancel",
       close: "Close",
       failed: "The split couldn’t be saved. Try again.",
@@ -101,7 +105,7 @@ const LISTS_COPY = {
     LIST_NOUNS[type],
   typeTooLong:
     "Some items are too long for that type. Shorten them to one line of 200 characters or fewer first.",
-  taskNumber: (number: number): string => `Task #${number}`,
+  taskNumber: (number: number): string => `Task #${formatCount(number)}`,
   fields: {
     name: "List name",
     type: "Type",

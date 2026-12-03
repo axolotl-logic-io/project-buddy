@@ -55,6 +55,7 @@ import {
 } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -592,7 +593,7 @@ function ListItems({
               {LISTS_COPY.done}
               <span className="list-section-size">
                 <span aria-hidden={true} className="list-section-dot" />{" "}
-                {done.length}
+                {formatCount(done.length)}
               </span>
             </h3>
             <EditableList label={LISTS_COPY.done}>{done.map(row)}</EditableList>

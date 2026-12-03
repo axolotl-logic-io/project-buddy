@@ -1,4 +1,5 @@
 import type { DateDistance } from "@/lists/dates.ts";
+import { formatCount } from "./count.ts";
 
 // The parts of a date's day in words.
 interface DayParts {
@@ -12,7 +13,7 @@ function counted(count: number, one: string, many: string): string {
   if (count === 1) {
     return `1 ${one}`;
   }
-  return `${count} ${many}`;
+  return `${formatCount(count)} ${many}`;
 }
 
 // How far off a date is, alone: "Today", "in 3 days", "12 days ago".
@@ -74,7 +75,7 @@ const DATES_COPY = {
   // The fold at the top of a Dates list that holds its past dates, with
   // their count.
   past: "Past",
-  pastCount: (count: number): string => `Past · ${count}`,
+  pastCount: (count: number): string => `Past · ${formatCount(count)}`,
   // A date's leaf on its list, which opens Change date.
   changeDay: (text: string, day: string): string =>
     `Change date of ${text}, ${day}`,
@@ -94,7 +95,7 @@ const DATES_COPY = {
     if (count === 1) {
       return `1 match. ${adds}`;
     }
-    return `${count} matches. ${adds}`;
+    return `${formatCount(count)} matches. ${adds}`;
   },
   // The dialog that adds a date, or changes one's day, and its calendar.
   dialog: {

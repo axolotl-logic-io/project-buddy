@@ -75,6 +75,16 @@ function asErrors(rules) {
   );
 }
 
+const templateExpressions = {
+  allow: [],
+  allowAny: false,
+  allowBoolean: false,
+  allowNever: false,
+  allowNullish: false,
+  allowNumber: true,
+  allowRegExp: false,
+};
+
 export default defineConfig(
   globalIgnores([
     "**/.next/",
@@ -101,11 +111,28 @@ export default defineConfig(
       tseslint.configs.strictTypeChecked,
       tseslint.configs.stylisticTypeChecked,
     ],
+    rules: {
+      // Numbers have a defined string representation.
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        templateExpressions,
+      ],
+    },
     languageOptions: {
       parserOptions: {
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
+    },
+  },
+  {
+    files: ["apps/web/src/ui/copy/**/*.ts"],
+    rules: {
+      // Copy uses the shared Intl formatter for counts.
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        { ...templateExpressions, allowNumber: false },
+      ],
     },
   },
   {
@@ -320,6 +347,9 @@ export default defineConfig(
       "@typescript-eslint/no-non-null-asserted-optional-chain": "off", // noNonNullAssertedOptionalChain
       "@typescript-eslint/no-non-null-assertion": "off", // noNonNullAssertion
       "@typescript-eslint/no-require-imports": "off", // noCommonJs
+      // Biome requires explicit boolean checks where it cannot infer the type,
+      // including React guards (useStrictBooleanExpressions, noLeakedRender).
+      "@typescript-eslint/no-unnecessary-boolean-literal-compare": "off",
       "@typescript-eslint/no-unnecessary-type-constraint": "off", // noUselessTypeConstraint
       "@typescript-eslint/no-unnecessary-type-conversion": "off", // noUselessTypeConversion
       "@typescript-eslint/no-unsafe-declaration-merging": "off", // noUnsafeDeclarationMerging
@@ -400,9 +430,6 @@ export default defineConfig(
     name: "project-buddy/pending-plugin-fixes",
     // Enable each rule when its plugin follow-up clears the measured baseline.
     rules: {
-      "@typescript-eslint/no-unnecessary-boolean-literal-compare": "off",
-      "@typescript-eslint/restrict-template-expressions": "off",
-
       // hashbang assumes npm bin metadata. The counter system test dispatches
       // its executable fixture through PATH, which needs the interpreter line.
       // https://github.com/eslint-community/eslint-plugin-n/blob/master/docs/rules/hashbang.md#-rule-details

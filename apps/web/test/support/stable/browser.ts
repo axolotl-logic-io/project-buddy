@@ -147,7 +147,7 @@ async function checked(target: Locator): Promise<void> {
 async function gone(target: Locator): Promise<void> {
   await settled();
   if (target.query() !== null) {
-    throw new Error(`${target} is still present`);
+    throw new Error(`${target.toString()} is still present`);
   }
 }
 

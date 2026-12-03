@@ -196,7 +196,7 @@ function reportQuarantine(
   const entries = QUARANTINED_TESTS.filter(({ file }) => inRun(file));
   const lines = entries.map(
     (entry) =>
-      `${entry.file} > ${entry.test}: ${outcome(choice.mode, entry, results)}. #${entry.issue.toString(10)}, quarantined since ${entry.since}.`,
+      `${entry.file} > ${entry.test}: ${outcome(choice.mode, entry, results)}. #${entry.issue}, quarantined since ${entry.since}.`,
   );
   const title = headline(choice, entries.length);
   process.stdout.write(
