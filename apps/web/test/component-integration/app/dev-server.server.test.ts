@@ -33,8 +33,10 @@ test("Next.js validates signed-in shells without a URL data error", {
           redirect: "manual",
           signal,
         });
+
         expect(response.ok, path).toBe(true);
-        expect(await response.text(), path).toContain(content);
+        await expect(response.text(), path).resolves.toContain(content);
+
         await validated;
       }
 
