@@ -15,7 +15,6 @@ import {
 // A case can launch the shell several times under load before releasing
 // the checkout lock and checking the next launch.
 const TEST_BUDGET = { name: "system test server launcher", timeout: 15_000 };
-const subprocess = subprocesses(TEST_BUDGET);
 
 const EXECUTABLE = 0o755;
 const SCRIPT = resolve("scripts/test-env/start-system-server.sh");
@@ -38,8 +37,8 @@ beforeEach(async () => {
   checkout = scratchDirectory("buddy-system-server");
   const bin = join(checkout, "bin");
   ensureScratchDirectory(bin);
-  await subprocess.run("git", ["init", "--quiet"], shellOptions());
-  await subprocess.run(
+  await subprocesses().run("git", ["init", "--quiet"], shellOptions());
+  await subprocesses().run(
     "git",
     [
       "-c",
@@ -98,7 +97,7 @@ function calls(): string[] {
 }
 
 function launch(...args: string[]): Promise<SubprocessResult> {
-  return subprocess.run("bash", [SCRIPT, ...args], shellOptions());
+  return subprocesses().run("bash", [SCRIPT, ...args], shellOptions());
 }
 
 test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
@@ -107,7 +106,7 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
   async (signal): Promise<void> => {
     const hold = join(checkout, "hold");
     writeFileSync(hold, "");
-    const first = subprocess.start("bash", [SCRIPT], shellOptions());
+    const first = subprocesses().start("bash", [SCRIPT], shellOptions());
     try {
       await first.whileRunning(once(first.stdout, "data"), "the system server");
       const activeCalls = calls();
