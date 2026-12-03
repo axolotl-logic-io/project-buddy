@@ -47,7 +47,7 @@ test("Grit fixture tests use the shared Biome runner", async ({ signal }) => {
           ],
         },
       },
-      { signal },
+      signal,
     ),
   ).resolves.toStrictEqual([]);
 });
