@@ -36,6 +36,7 @@ const BEFORE = experienceOf({
   adding: 2,
   "checking-off": 0,
   "completing-quests": 0,
+  writing: 0,
   slaying: 0,
 });
 const AFTER = experienceOf({ ...BEFORE.counts, "checking-off": 1 });

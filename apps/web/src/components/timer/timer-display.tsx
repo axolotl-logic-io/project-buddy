@@ -1,23 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { type JSX, useEffect, useId, useState } from "react";
+import { type JSX, useEffect, useId } from "react";
 import { systemNowMs } from "@/clock.ts";
 import { rememberDurations } from "@/components/timer/remembered-durations.ts";
 import { TimerDial } from "@/components/timer/timer-dial.tsx";
 import { TimerHourglass } from "@/components/timer/timer-hourglass.tsx";
+import {
+  currentSprintWords,
+  useSprintWords,
+} from "@/components/timer/use-sprint-words.ts";
+import { useTimerNow } from "@/components/timer/use-timer-now.ts";
 import { useTimerSounds } from "@/components/timer/use-timer-sounds.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Notice } from "@/components/ui/form-message.tsx";
 import { ProgressArc } from "@/components/ui/progress-arc.tsx";
+import type { QuestId, UserId } from "@/ids.ts";
 import {
   formatRemaining,
-  msUntilNextSecond,
   TIMER_PATH,
   type TimerPhase,
   type TimerSchedule,
   timerPhaseAt,
 } from "@/timer/schedule.ts";
+import type { SprintWords } from "@/timer/sprints.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
 // The ring's centre in the face's view. Each appearance sets the ring's
@@ -26,47 +32,14 @@ const RING_CENTRE = 210;
 const RING_RADIUS = 173;
 const MS_PER_HOUR = 3_600_000;
 
-// The time now, as clock tells it, kept current to the second the
-// countdown shows: read again as each second of the schedule passes and as
-// the tab comes back into view, so a tab that was in the background or a
-// device that slept shows the current phase at once. Undefined until the
-// page is in the browser, whose clock it follows.
-function useNow(
-  schedule: TimerSchedule,
-  clock: () => number,
-): number | undefined {
-  const [now, setNow] = useState<number | undefined>();
-  const { workMinutes, breakMinutes, startMs } = schedule;
-  useEffect(() => {
-    const periods = { workMinutes, breakMinutes, startMs };
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    function tick(): void {
-      clearTimeout(timeout);
-      const time = clock();
-      setNow(time);
-      timeout = setTimeout(tick, msUntilNextSecond(periods, time));
-    }
-    function tickWhenShown(): void {
-      if (document.visibilityState === "visible") {
-        tick();
-      }
-    }
-    tick();
-    document.addEventListener("visibilitychange", tickWhenShown);
-    return (): void => {
-      clearTimeout(timeout);
-      document.removeEventListener("visibilitychange", tickWhenShown);
-    };
-  }, [workMinutes, breakMinutes, startMs, clock]);
-  return now;
-}
-
 // The appearance chooses an hourglass or dial. Both illustrations follow
 // the same phase; the shared name and countdown provide its accessible text.
 function TimerFace({
   phase,
   upcoming,
+  words,
 }: {
+  readonly words: number | undefined;
   readonly upcoming?: number | undefined;
   readonly phase: Extract<TimerPhase, { kind: "work" | "break" }>;
 }): JSX.Element {
@@ -81,6 +54,13 @@ function TimerFace({
   }
   if (upcoming !== undefined) {
     next = TIMER_COPY.nextWithMinutes(next, upcoming);
+  }
+  let sprint: string | undefined;
+  if (words !== undefined) {
+    sprint = TIMER_COPY.sprintWords(words);
+    if (phase.kind === "work") {
+      sprint = TIMER_COPY.thisSprint(words);
+    }
   }
   return (
     <div className="timer-face">
@@ -120,10 +100,50 @@ function TimerFace({
             {formatRemaining(phase.remainingMs)}
           </p>
         </div>
+        {sprint !== undefined && <p className="timer-sprint-words">{sprint}</p>}
         <p className="timer-next">{next}</p>
       </div>
     </div>
   );
+}
+
+function SprintList({
+  words,
+}: {
+  readonly words: SprintWords;
+}): JSX.Element | null {
+  const today = words.sprints.filter(({ writtenToday }) => writtenToday);
+  if (today.length === 0) {
+    return null;
+  }
+  const time = new Intl.DateTimeFormat("en", {
+    timeZone: words.timeZone,
+    hour: "numeric",
+    minute: "numeric",
+  });
+  return (
+    <section className="timer-sprints" aria-label={TIMER_COPY.sprintsToday}>
+      <h3>{TIMER_COPY.sprintsToday}</h3>
+      <ol>
+        {today.map(({ startMs, schedule, words: total }) => (
+          <li
+            key={`${schedule.startMs}/${schedule.workMinutes}/${schedule.breakMinutes}/${startMs}`}
+          >
+            <time dateTime={new Date(startMs).toISOString()}>
+              {time.format(startMs)}
+            </time>
+            <span>{TIMER_COPY.sprintWords(total)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+interface SprintScope {
+  readonly account: UserId;
+  readonly following: string;
+  readonly questId?: QuestId | undefined;
 }
 
 // A running timer: the schedule's current phase, the time left of it and
@@ -136,14 +156,21 @@ function TimerDisplay({
   schedule,
   clock = systemNowMs,
   showNextDuration = false,
+  sprintScope,
 }: {
   readonly schedule: TimerSchedule;
   readonly showNextDuration?: boolean;
+  readonly sprintScope?: SprintScope | undefined;
   // The current time in milliseconds since the epoch.
   readonly clock?: () => number;
 }): JSX.Element {
-  const now = useNow(schedule, clock);
+  const now = useTimerNow(schedule, clock);
   useTimerSounds(schedule, now);
+  const words = useSprintWords(
+    sprintScope?.account,
+    sprintScope?.following ?? "",
+    sprintScope?.questId,
+  );
   const { workMinutes, breakMinutes } = schedule;
 
   useEffect(() => {
@@ -167,7 +194,14 @@ function TimerDisplay({
   return (
     <section aria-label={TIMER_COPY.displayLabel} className="timer-stage">
       {phase === undefined && <div aria-hidden="true" className="timer-face" />}
-      {phase !== undefined && <TimerFace phase={phase} upcoming={upcoming} />}
+      {phase !== undefined && (
+        <TimerFace
+          phase={phase}
+          upcoming={upcoming}
+          words={currentSprintWords(words, schedule, now)}
+        />
+      )}
+      {words !== undefined && <SprintList words={words} />}
       <p className="sr-only" role="status">
         {phase !== undefined && TIMER_COPY.phaseStarted(phase.kind)}
       </p>

@@ -5,6 +5,7 @@ const EVENTS = [
   "adding",
   "checking-off",
   "completing-quests",
+  "writing",
   "slaying",
 ] as const;
 
@@ -17,6 +18,7 @@ const EVENT_KIND_WEIGHTS: Readonly<Record<RecordedEventKind, number>> = {
   adding: 1,
   "checking-off": 3,
   "completing-quests": 9,
+  writing: 1,
 };
 
 // Each circle needs CIRCLE_STEP more experience than the one before it did:
@@ -56,6 +58,7 @@ const NO_EVENTS: EventCounts = {
   adding: 0,
   "checking-off": 0,
   "completing-quests": 0,
+  writing: 0,
   slaying: 0,
 };
 

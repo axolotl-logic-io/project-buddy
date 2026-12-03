@@ -28,6 +28,8 @@ function revealFocusedControl(event: FocusEvent<HTMLDivElement>): void {
 // event.
 export function FormDialog({
   title,
+  className = "",
+  overlayClassName = "",
   closeLabel,
   children,
   trigger,
@@ -38,6 +40,8 @@ export function FormDialog({
   onCloseAutoFocus,
 }: {
   title: string;
+  className?: string;
+  overlayClassName?: string;
   closeLabel: string;
   children: ReactNode;
   trigger?: ReactNode | null;
@@ -62,10 +66,10 @@ export function FormDialog({
         <Dialog.Trigger asChild={true}>{triggerButton}</Dialog.Trigger>
       )}
       <Dialog.Portal container={portalContainer}>
-        <Dialog.Overlay className="dialog-overlay" />
+        <Dialog.Overlay className={`dialog-overlay ${overlayClassName}`} />
         <Dialog.Content
           aria-describedby={undefined}
-          className="dialog-panel"
+          className={`dialog-panel ${className}`}
           onFocusCapture={revealFocusedControl}
           onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={onCloseAutoFocus}

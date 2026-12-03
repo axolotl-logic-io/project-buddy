@@ -229,6 +229,22 @@ function ReorderHandle({
   readonly disabled?: boolean;
 }): JSX.Element | null {
   const reorder = use(ReorderContext);
+  return (
+    <MoveHandle id={id} text={text} disabled={disabled} reorder={reorder} />
+  );
+}
+
+function MoveHandle({
+  id,
+  text,
+  disabled,
+  reorder,
+}: {
+  readonly id: string;
+  readonly text: string;
+  readonly disabled: boolean;
+  readonly reorder: Reorder | undefined;
+}): JSX.Element | null {
   const pointerDown = useCallback(
     (event: PointerEvent<HTMLButtonElement>): void => {
       if (event.button !== 0) {
@@ -296,4 +312,4 @@ function ReorderHandle({
   );
 }
 
-export { ReorderableItem, ReorderableList, ReorderHandle };
+export { MoveHandle, ReorderableItem, ReorderableList, ReorderHandle };

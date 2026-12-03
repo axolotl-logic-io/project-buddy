@@ -292,6 +292,7 @@ function syncedReferences(
     return {
       key: item.key,
       entry: item.entry,
+      defaultCitationText: item.defaultCitationText,
       href: item.href,
       tags: tags.map(({ tag }) => tag),
     };

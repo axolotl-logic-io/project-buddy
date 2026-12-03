@@ -7,7 +7,7 @@ import { checkQuickAddText, type QuickAddQuest } from "@/lists/quick-add.ts";
 import { listQuests } from "@/quests/store.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { readQuestToday } from "./date-store.ts";
-import { LIST_ID } from "./list.ts";
+import { ITEM_LIST_TYPE, LIST_ID } from "./list.ts";
 import { LIST_ITEM_DAY } from "./list-item.ts";
 import { quickAdd } from "./list-item-store.ts";
 import { readLists } from "./list-store.ts";
@@ -50,12 +50,13 @@ async function listQuickAddQuests(): Promise<QuickAddQuest[]> {
             name,
             sharing,
             today,
-            // A Zotero Collection list takes no list items.
+            // Only item lists can take Quick Add entries.
             lists: lists.flatMap(({ id: listId, name: listName, type }) => {
-              if (type === "zotero-collection") {
+              const itemType = ITEM_LIST_TYPE.safeParse(type).data;
+              if (itemType === undefined) {
                 return [];
               }
-              return [{ id: listId, name: listName, type }];
+              return [{ id: listId, name: listName, type: itemType }];
             }),
           },
         ];

@@ -37,6 +37,7 @@ const ICON_PATHS = {
       "M8 4C6.5 3 4.5 2.75 2 3v9.5c2.5-.25 4.5 0 6 1 1.5-1 3.5-1.25 6-1V3c-2.5-.25-4.5 0-6 1zM8 4v9.5",
   },
   // A downward chevron, for a list or a section that opens.
+  "chevron-up": { stroke: "m4 10 4-4 4 4" },
   "chevron-down": { stroke: "m4 6 4 4 4-4" },
   "chevron-right": { stroke: "m6 4 4 4-4 4" },
   // A left-pointing chevron, back to the page above.
@@ -84,6 +85,11 @@ const ICON_PATHS = {
   "list-date": {
     stroke: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3",
   },
+  section: {
+    stroke:
+      "M11 4C9 1 4 3 5 6c.5 1.5 4 2 5 3s1 2-1 3m-4 0c2 3 7 1 6-2-.5-1.5-4-2-5-3S5 5 7 4",
+  },
+  "list-essay": { stroke: "M10 3H6a3 3 0 0 0 0 6h1m0-6v10m3-10v10m0-10h3" },
   "list-zotero-collection": {
     stroke: "M3 2.5h7.5L13 5v8.5H3zM5.5 6.5h5M5.5 9h5M5.5 11.5h3",
   },

@@ -5,12 +5,14 @@
 import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import { GET as zoteroCallback } from "@/app/api/zotero/callback/route.ts";
+import { citationMarker } from "@/essays/citation.ts";
+import { readParagraphEditor, saveParagraph } from "@/essays/essay-store.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { newPerformanceId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
-import { readLists } from "@/lists/list-store.ts";
+import { readLists, saveList } from "@/lists/list-store.ts";
 import { listQuickAddQuests } from "@/lists/quick-add-actions.ts";
 import { startPerformance } from "@/performances/performance-store.ts";
 import { plainText } from "@/zotero/works-cited.ts";
@@ -99,6 +101,39 @@ function referenceBy(
   return reference;
 }
 
+async function citedParagraph(
+  { owner, questId }: ZoteroQuest,
+  references: readonly {
+    readonly id: ZoteroReferenceId;
+    readonly ownText: string | null;
+  }[],
+): Promise<() => ReturnType<typeof readParagraphEditor>> {
+  const essay = await saveList(owner.id, questId, {
+    type: "essay",
+    name: "Floods and memory",
+  });
+  requireTestCondition(
+    essay !== undefined && essay !== "invalid-text",
+    "Essay was not created",
+  );
+  const address = { questId, essayId: essay.id };
+  const citations = references.map(({ id, ownText }) => ({
+    id: crypto.randomUUID(),
+    referenceId: id,
+    ownText,
+  }));
+  const result = await saveParagraph(owner.id, address, {
+    text: `Water rose. ${citations.map(({ id }) => citationMarker(id)).join(" ")}`,
+    citations,
+  });
+  requireTestCondition(
+    result.kind === "saved" && result.current !== undefined,
+    "Paragraph was not saved",
+  );
+  const { id: paragraphId } = result.current;
+  return () => readParagraphEditor(owner.id, address, { id: paragraphId });
+}
+
 function mark(
   user: User,
   quest: ZoteroQuest,
@@ -131,7 +166,7 @@ async function tagsOf(quest: ZoteroQuest, itemKey: string): Promise<string[]> {
 
 const THREE_BOOKS = [
   { bib: bookBib("Zola, Émile", "Germinal") },
-  { bib: bookBib("Austen, Jane", "Emma") },
+  { bib: bookBib("Austen, Jane", "Emma"), citation: "(Austen)" },
   { bib: bookBib("Morrison, Toni", "Beloved") },
 ];
 
@@ -244,6 +279,8 @@ describe("Zotero Collection list access", () => {
 
 describe("use_case_sync_zotero_collection_list", () => {
   test("a sync picks up additions, edits, removals and renames", async () => {
+    expect.hasAssertions();
+
     const owner = await testUser();
     const importedAt = new Date("2026-11-20T09:00:00Z");
     const syncedAt = new Date("2026-11-20T10:00:00Z");
@@ -259,6 +296,22 @@ describe("use_case_sync_zotero_collection_list", () => {
     expect(before.syncedAt).toStrictEqual(importedAt);
 
     const emma = referenceBy(before, "Austen");
+    const beloved = referenceBy(before, "Morrison");
+    const readEssay = await citedParagraph(quest, [
+      { id: emma.id, ownText: null },
+      { id: emma.id, ownText: "Austen 112" },
+      { id: beloved.id, ownText: "Morrison 12" },
+    ]);
+
+    expect((await readEssay())?.current?.citations).toStrictEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ text: "Austen", referenceId: emma.id }),
+        expect.objectContaining({
+          text: "Morrison 12",
+          referenceId: beloved.id,
+        }),
+      ]),
+    );
 
     await addZoteroItem(origin, zoteroUserId, {
       collections: [quest.collectionKey],
@@ -271,6 +324,7 @@ describe("use_case_sync_zotero_collection_list", () => {
     });
     await editZoteroItem(origin, zoteroUserId, austen ?? "", {
       bib: bookBib("Austen, Jane", "Emma: A Novel"),
+      citation: "(<i>Emma</i> &amp; Austen (ed.))",
     });
     await editZoteroItem(origin, zoteroUserId, morrison ?? "", {
       collections: [],
@@ -282,7 +336,39 @@ describe("use_case_sync_zotero_collection_list", () => {
       "Reading list",
     );
 
-    await expect(sync(quest, () => syncedAt)).resolves.toBe("synced");
+    await expect(
+      writeExpiresRead(readEssay, async () => {
+        await expect(sync(quest, () => syncedAt)).resolves.toBe("synced");
+      }),
+    ).resolves.toBe(true);
+
+    const essay = await readEssay();
+    const refreshed = "Emma & Austen (ed.)";
+
+    expect(
+      essay?.collections.flatMap(({ references }) => references),
+    ).toContainEqual(
+      expect.objectContaining({ id: emma.id, defaultText: refreshed }),
+    );
+    expect(essay?.current?.citations).toStrictEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          text: refreshed,
+          defaultText: refreshed,
+          referenceId: emma.id,
+        }),
+        expect.objectContaining({
+          text: "Austen 112",
+          defaultText: refreshed,
+          referenceId: emma.id,
+        }),
+        expect.objectContaining({
+          text: "Morrison 12",
+          entry: beloved.entry,
+          referenceId: null,
+        }),
+      ]),
+    );
 
     const after = await zoteroListOf(owner, quest);
 
@@ -822,6 +908,8 @@ describe("use_case_recover_zotero_collection_list", () => {
   });
 
   test("disconnecting, another account or a deleted collection make the list unavailable", async () => {
+    expect.hasAssertions();
+
     const [owner, member] = await Promise.all([testUser(), testUser()]);
     const quest = await zoteroQuest(owner, {
       items: [{ bib: bookBib("Austen, Jane", "Emma") }],
@@ -829,6 +917,9 @@ describe("use_case_recover_zotero_collection_list", () => {
     });
     const origin = fakeZoteroOrigin();
     const emma = referenceBy(await zoteroListOf(owner, quest), "Austen");
+    const readEssay = await citedParagraph(quest, [
+      { id: emma.id, ownText: "Austen 7" },
+    ]);
     await mark(owner, quest, emma.id, true);
     await addMember(owner, quest.questId, member);
 
@@ -871,8 +962,19 @@ describe("use_case_recover_zotero_collection_list", () => {
 
     // Removing the list drops its pending change and leaves Zotero alone.
     await expect(
-      removeZoteroList(owner.id, quest.questId, quest.listId),
+      writeExpiresRead(readEssay, async () => {
+        await expect(
+          removeZoteroList(owner.id, quest.questId, quest.listId),
+        ).resolves.toBe(true);
+      }),
     ).resolves.toBe(true);
+
+    const essay = await readEssay();
+
+    expect(essay?.collections).toStrictEqual([]);
+    expect(essay?.current?.citations).toMatchObject([
+      { referenceId: null, text: "Austen 7", entry: emma.entry },
+    ]);
     expect(
       (await readLists(owner.id, quest.questId)).map(({ id }) => id),
     ).not.toContain(quest.listId);
