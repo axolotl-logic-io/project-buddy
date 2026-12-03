@@ -16,7 +16,10 @@ import {
 } from "@/streaks/streaks.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { named } from "../support/stable/named.ts";
-import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
+import {
+  checkOffAt,
+  taskIdentity,
+} from "../support/test-database/check-off-test-kit.ts";
 import {
   noonZone,
   testDatabaseTime,
@@ -77,16 +80,6 @@ async function life(account: User, data: TestData): Promise<Life> {
   return setup;
 }
 
-function taskIdentity(task: ListItem): {
-  readonly id: ListItem["id"];
-  readonly number: number;
-} {
-  if (task.taskNumber === null) {
-    throw new Error("The fixture has no task number");
-  }
-  return { id: task.id, number: task.taskNumber };
-}
-
 async function seedHits(
   setup: Life,
   hits: number,
@@ -111,4 +104,4 @@ function stretchSquare(page: Page, setup: Life, days = 0): Locator {
 }
 
 export type { Life };
-export { BANK, daysAgo, life, STRETCH, seedHits, stretchSquare, taskIdentity };
+export { BANK, daysAgo, life, STRETCH, seedHits, stretchSquare };
