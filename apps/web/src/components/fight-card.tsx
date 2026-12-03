@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   type JSX,
   type ReactNode,
+  use,
   useCallback,
   useEffect,
   useId,
@@ -12,6 +13,7 @@ import {
   useState,
 } from "react";
 import { Attack } from "@/components/monster-details.tsx";
+import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
@@ -105,6 +107,7 @@ function FightCard({
   readonly focusFight?: boolean;
   readonly onHome?: boolean;
 }): JSX.Element | null {
+  const follow = use(QuestPanelNavigationContext);
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [undoFight, setUndoFight] = useState<FightId>();
@@ -192,7 +195,7 @@ function FightCard({
               {FIGHTS_COPY.scopePreview(recurringTasks)}
             </p>
             <Button asChild={true} className="self-start" variant="secondary">
-              <Link href={badlandsHref(quest)}>
+              <Link href={badlandsHref(quest)} onNavigate={follow}>
                 {FIGHTS_COPY.choose} <ArrowRight aria-hidden="true" />
               </Link>
             </Button>

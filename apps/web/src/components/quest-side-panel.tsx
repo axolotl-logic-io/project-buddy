@@ -14,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { HYDRATED_ATTRIBUTE } from "@/components/header-panel-control-attribute.ts";
 import { slideFromNow } from "@/components/panel-slide.ts";
+import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useHydrated, useSettling } from "@/components/use-hydrated.ts";
@@ -161,6 +162,11 @@ function QuestSidePanel({
     setChoice({ location, expanded: false });
     queueMicrotask(() => toggleRef.current?.focus());
   }, [location]);
+  const follow = useCallback((): void => {
+    if (wide === false) {
+      setChoice({ location, expanded: false });
+    }
+  }, [location, wide]);
   const cancel = useCallback(
     (event: SyntheticEvent<HTMLDialogElement>): void => {
       event.preventDefault();
@@ -223,7 +229,9 @@ function QuestSidePanel({
               <Icon name="sidebar" />
             </Button>
           </div>
-          {panel}
+          <QuestPanelNavigationContext value={follow}>
+            {panel}
+          </QuestPanelNavigationContext>
         </aside>
       </dialog>
     </div>

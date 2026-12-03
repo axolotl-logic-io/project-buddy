@@ -103,7 +103,7 @@ function fightButtons(page: Page): Locator {
   return withinReach(page).getByRole(...named("button", containing("Fight ")));
 }
 
-test.describe("the Badlands", () => {
+test.describe("use_case_home_streaks", () => {
   test("on Home, the ribbon links to the Badlands and shows no Fight card without a fight", {
     tag: "@discoverability",
   }, async ({ account, page, testData }) => {
@@ -120,7 +120,9 @@ test.describe("the Badlands", () => {
       page.getByText(FIGHTS_COPY.choose, { exact: true }),
     ).toHaveCount(0);
   });
+});
 
+test.describe("use_case_home_fight", () => {
   test("the Fight card appears on Home during a Home fight", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
@@ -158,31 +160,6 @@ test.describe("the Badlands", () => {
     ).toBeVisible();
   });
 
-  test("a tile shows how many times the user has slain a monster", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
-    const setup = await prepare(account, testData);
-    await Promise.all(
-      SLAYING_DAYS.map((day) =>
-        seedFight(account, INK_IMP.id, daysAgo(setup, day), {
-          result: {
-            outcome: "slaying",
-            endedAt: daysAgo(setup, day, MORNING),
-            hits: [],
-            damage: [],
-          },
-        }),
-      ),
-    );
-    await logIn(page, account, badlandsHref());
-    const imp = withinReach(page)
-      .getByRole("listitem")
-      .filter({
-        has: page.getByRole(...named("heading", INK_IMP.name)),
-      });
-    await expect(imp.getByText("Slain 2", { exact: true })).toBeVisible();
-  });
-
   test("starting a Home fight from the Badlands", {
     tag: "@keyboard-focus",
   }, async ({ account, page, testData }) => {
@@ -209,6 +186,44 @@ test.describe("the Badlands", () => {
     ).toBeVisible();
   });
 
+  test("the Badlands says why a fight can't start", {
+    tag: "@feedback-recovery",
+  }, async ({ account, page, testData }) => {
+    await prepare(account, testData, true);
+    await logIn(page, account, badlandsHref());
+    await expect(page.getByText(FIGHTS_COPY.noHealth)).toBeVisible();
+    await expect(fightButtons(page)).toHaveCount(0);
+  });
+});
+
+test.describe("use_case_bestiary", () => {
+  test("a tile shows how many times the user has slain a monster", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    const setup = await prepare(account, testData);
+    await Promise.all(
+      SLAYING_DAYS.map((day) =>
+        seedFight(account, INK_IMP.id, daysAgo(setup, day), {
+          result: {
+            outcome: "slaying",
+            endedAt: daysAgo(setup, day, MORNING),
+            hits: [],
+            damage: [],
+          },
+        }),
+      ),
+    );
+    await logIn(page, account, badlandsHref());
+    const imp = withinReach(page)
+      .getByRole("listitem")
+      .filter({
+        has: page.getByRole(...named("heading", INK_IMP.name)),
+      });
+    await expect(imp.getByText("Slain 2", { exact: true })).toBeVisible();
+  });
+});
+
+test.describe("use_case_flee", () => {
   test("fleeing on the Badlands", {
     tag: "@feedback-recovery",
   }, async ({ account, page, testData }) => {
@@ -227,42 +242,33 @@ test.describe("the Badlands", () => {
       page.getByText(FIGHTS_COPY.hitPointsLeft(IMP_HP, IMP_HP)),
     ).toBeVisible();
   });
+});
 
-  test.describe("a quest fight on a phone", () => {
-    test.use({ viewport: PHONE });
+test.describe("use_case_quest_fight", () => {
+  test.use({ viewport: PHONE });
 
-    test("starting a quest fight from the quest panel", {
-      tag: ["@navigation-context", "@webkit"],
-    }, async ({ account, otherAccount, page, testData }) => {
-      await prepare(account, testData);
-      const { quest } = await thesis(account, otherAccount, testData);
-      const questHref = `/quests/${quest.id}`;
-      await logIn(page, account, questHref);
-      await questPanel.open(page);
-      await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
-      await expect(page).toHaveURL(`/badlands?quest=${quest.id}`);
-      await expect(
-        page.getByRole(...named("link", FIGHTS_COPY.back(QUEST))),
-      ).toHaveAttribute("href", questHref);
-      await click(choose(page, CANDLE_MOTH.name));
-      await expect(page).toHaveURL(`${questHref}?panel=fight`);
-      await expect(
-        page.getByText(FIGHTS_COPY.hitPointsLeft(MOTH_HP, MOTH_HP)),
-      ).toBeVisible();
-      await questPanel.close(page);
-      await open(page, badlandsHref(quest.id));
-      await expect(
-        page.getByText(FIGHTS_COPY.hitPointsLeft(MOTH_HP, MOTH_HP)),
-      ).toBeVisible();
-    });
-  });
-
-  test("the Badlands says why a fight can't start", {
-    tag: "@feedback-recovery",
-  }, async ({ account, page, testData }) => {
-    await prepare(account, testData, true);
-    await logIn(page, account, badlandsHref());
-    await expect(page.getByText(FIGHTS_COPY.noHealth)).toBeVisible();
-    await expect(fightButtons(page)).toHaveCount(0);
+  test("starting a quest fight from the quest panel", {
+    tag: ["@navigation-context", "@webkit"],
+  }, async ({ account, otherAccount, page, testData }) => {
+    await prepare(account, testData);
+    const { quest } = await thesis(account, otherAccount, testData);
+    const questHref = `/quests/${quest.id}`;
+    await logIn(page, account, questHref);
+    await questPanel.open(page);
+    await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
+    await expect(page).toHaveURL(`/badlands?quest=${quest.id}`);
+    await expect(
+      page.getByRole(...named("link", FIGHTS_COPY.back(QUEST))),
+    ).toHaveAttribute("href", questHref);
+    await click(choose(page, CANDLE_MOTH.name));
+    await expect(page).toHaveURL(`${questHref}?panel=fight`);
+    await expect(
+      page.getByText(FIGHTS_COPY.hitPointsLeft(MOTH_HP, MOTH_HP)),
+    ).toBeVisible();
+    await questPanel.close(page);
+    await open(page, badlandsHref(quest.id));
+    await expect(
+      page.getByText(FIGHTS_COPY.hitPointsLeft(MOTH_HP, MOTH_HP)),
+    ).toBeVisible();
   });
 });

@@ -1,6 +1,6 @@
 # Monster fight mockups
 
-These are the approved mockups for monster fights ([#1385](https://github.com/axolotl-logic-io/project-buddy/issues/1385)). Autumn chose them on 2026-12-02. Each one has an HTML source you can open in a browser and a PNG of that source at 390 px wide in the Parchment theme's light appearance.
+These are the approved mockups for monster fights ([#1385](https://github.com/axolotl-logic-io/project-buddy/issues/1385)). Autumn chose them on 2026-12-02. Each one has an HTML source and a PNG in the Parchment theme's light appearance. The Badlands PNG groups the four approved frames.
 
 | Screen | Issue | Mockup | Source |
 | --- | --- | --- | --- |
