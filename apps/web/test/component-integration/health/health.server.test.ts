@@ -739,9 +739,10 @@ describe("quest fight replay", () => {
 
     const { fight: current } = await readActivityNow(owner.id);
 
-    expect([current?.monster.id === INK_IMP.id, current?.id === fight]).toEqual(
-      outcomes,
-    );
+    expect([
+      current?.monster.id === INK_IMP.id,
+      current?.id === fight,
+    ]).toStrictEqual(outcomes);
   });
 
   test.each<"owner" | "member">(["owner", "member"])(
