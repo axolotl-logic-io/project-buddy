@@ -10,7 +10,7 @@ import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { named } from "../../support/stable/named.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST = questIdFixture();
 const ESSAY = LIST_ID.parse(crypto.randomUUID());
@@ -84,21 +84,27 @@ test("use_case_see_paragraph_context", {
 
   await expect.element(earlier).not.toBeInTheDocument();
   await expect.element(later).not.toBeInTheDocument();
+
   await context.click();
+
   await expect
     .element(sheet.getByRole(...named("button", COPY.contextModes.none)))
     .toHaveAttribute("aria-pressed", "true");
 
   await sheet.getByRole(...named("button", COPY.contextModes.before)).click();
+
   await expect.element(earlier).toBeVisible();
   await expect.element(later).not.toBeInTheDocument();
+
   await context.click();
   await sheet.getByRole(...named("button", COPY.contextModes.after)).click();
+
   await expect.element(earlier).not.toBeInTheDocument();
   await expect.element(later).toBeVisible();
 
   await context.click();
   await sheet.getByRole(...named("button", COPY.contextModes.both)).click();
+
   await expect.element(distant).not.toBeInTheDocument();
   await expect
     .element(page.getByText("Before · Introduction", { exact: true }))
@@ -113,24 +119,32 @@ test("use_case_see_paragraph_context", {
   expect(field.element().compareDocumentPosition(later.element())).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
+
   await view.unmount();
 
   await render(editor(LIST_ID.parse(crypto.randomUUID())));
+
   await expect.element(earlier).toBeVisible();
   await expect.element(later).toBeVisible();
+
   await context.click();
+
   await expect
     .element(sheet.getByRole(...named("button", COPY.contextModes.both)))
     .toHaveAttribute("aria-pressed", "true");
+
   await sheet.getByRole(...named("button", COPY.contextModes.all)).click();
+
   await expect.element(distant).toBeVisible();
   expect(distant.element().compareDocumentPosition(earlier.element())).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
   await expect.element(earlier).toBeVisible();
   await expect.element(later).toBeVisible();
+
   await context.click();
   await sheet.getByRole(...named("button", COPY.contextModes.none)).click();
+
   await expect.element(earlier).not.toBeInTheDocument();
   await expect.element(later).not.toBeInTheDocument();
   await expect.element(context).toHaveFocus();

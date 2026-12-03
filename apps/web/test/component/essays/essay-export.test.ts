@@ -67,6 +67,7 @@ test("flattens by sibling order, keeping ancestors of written paragraphs and rep
     ],
     new Map(),
   );
+
   expect(essay.omitted).toEqual(["Counterarguments", "Levees"]);
   expect(exportPlain(exportBlocks(essay, false))).toBe(
     "River towns\n\nOpening\n\nBody\n\nClosing",
@@ -99,6 +100,7 @@ test.each([
       [node],
       new Map([[node.id, [lee, barry]]]),
     );
+
     expect(essay.body).toMatchObject([{ text: expected }]);
   },
 );
@@ -125,6 +127,7 @@ test("lists only cited works in Works Cited order and preserves italic runs and 
     [node],
     new Map([[node.id, [unused, lee, barry, otherLee, anonymous]]]),
   );
+
   expect(exportMarkdown(exportBlocks(essay, false))).toContain(
     "## Works Cited\n\nBarry, John M. *Rising Tide*, 1997.\n\n“The Floods.”\n\nLee, Ana. *Delta Voices*, 2004.\n",
   );
@@ -136,6 +139,7 @@ test("escapes literal Markdown in prose and uses safe title-based filenames", ()
     [paragraph("1. *Literal* [words]\n---\nMore &amp; more")],
     new Map(),
   );
+
   expect(exportMarkdown(exportBlocks(essay, false))).toBe(
     "# River / towns?\n\n1\\. \\*Literal\\* \\[words\\]  \n\\---  \nMore \\&amp; more\n",
   );

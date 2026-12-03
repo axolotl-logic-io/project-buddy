@@ -152,7 +152,9 @@ function EssayNode({
 }): JSX.Element {
   const { node, depth, count } = row;
   const label = preview ?? nodeLabel(node);
-  const fold = useCallback((): void => toggle(node.id), [node.id, toggle]);
+  const fold = useCallback((): void => {
+    toggle(node.id);
+  }, [node.id, toggle]);
   const moveUp = useCallback((): void => {
     if (up !== undefined) {
       move(node.id, up);
@@ -163,18 +165,15 @@ function EssayNode({
       move(node.id, down);
     }
   }, [down, move, node.id]);
-  const moveTo = useCallback(
-    (): void => open({ kind: "move", node }),
-    [node, open],
-  );
-  const rename = useCallback(
-    (): void => open({ kind: "rename", node }),
-    [node, open],
-  );
-  const removeNode = useCallback(
-    (): void => remove(node.id),
-    [node.id, remove],
-  );
+  const moveTo = useCallback((): void => {
+    open({ kind: "move", node });
+  }, [node, open]);
+  const rename = useCallback((): void => {
+    open({ kind: "rename", node });
+  }, [node, open]);
+  const removeNode = useCallback((): void => {
+    remove(node.id);
+  }, [node.id, remove]);
   let size: string = COPY.plan;
   let sizeLabel: string | undefined;
   let chevron: "chevron-right" | "chevron-down" = "chevron-right";
@@ -318,10 +317,9 @@ function EssayPage({
   if (folds === undefined && hydrated) {
     folded = readFolds(foldedKey);
   }
-  const toggleSettings = useCallback(
-    (): void => setSettings((shown) => !shown),
-    [],
-  );
+  const toggleSettings = useCallback((): void => {
+    setSettings((shown) => !shown);
+  }, []);
   useLayoutEffect(() => {
     if (mode !== undefined || focusHandleRef.current === undefined) {
       return;
@@ -421,7 +419,9 @@ function EssayPage({
     [submit],
   );
   const remove = useCallback(
-    (id: NodeId): void => submit({ kind: "remove", id }),
+    (id: NodeId): void => {
+      submit({ kind: "remove", id });
+    },
     [submit],
   );
   const restore = useCallback((): void => {
@@ -485,11 +485,12 @@ function EssayPage({
   if (first !== undefined) {
     writeTo = paragraphPath(address, { id: after ?? first.id });
   }
-  const addSection = useCallback(
-    (): void => open({ kind: "section", after }),
-    [after, open],
-  );
-  const closeDialog = useCallback((): void => setMode(undefined), []);
+  const addSection = useCallback((): void => {
+    open({ kind: "section", after });
+  }, [after, open]);
+  const closeDialog = useCallback((): void => {
+    setMode(undefined);
+  }, []);
   const restoreDialogFocus = useCallback((event: Event): void => {
     event.preventDefault();
     if (focusHandleRef.current === undefined) {

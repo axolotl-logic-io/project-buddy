@@ -167,7 +167,9 @@ function ParagraphField({
       }
     }
     field.addEventListener("click", activate);
-    return (): void => field.removeEventListener("click", activate);
+    return (): void => {
+      field.removeEventListener("click", activate);
+    };
   }, [busy, fieldRef, onCitation]);
 
   return (

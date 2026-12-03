@@ -36,11 +36,12 @@ function useSprintWords(
     if (words === undefined) {
       return;
     }
-    const timeout = setTimeout(
-      () => setDay((previous) => previous + 1),
-      words.msUntilNextDay,
-    );
-    return (): void => clearTimeout(timeout);
+    const timeout = setTimeout(() => {
+      setDay((previous) => previous + 1);
+    }, words.msUntilNextDay);
+    return (): void => {
+      clearTimeout(timeout);
+    };
   }, [words]);
   useEffect(() => {
     if (

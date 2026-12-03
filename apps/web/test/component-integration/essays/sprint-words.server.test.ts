@@ -86,18 +86,18 @@ test("use_case_sprint_words", async () => {
     return readSprintWords(writer.id, quest.id, questTimers, at(WORK_END));
   }
 
-  expect(
-    await readSprintWords(outsider.id, quest.id, questTimers, at(WORK_END)),
-  ).toBeUndefined();
-  expect(
-    await readSprintWords(outsider.id, undefined, global, at(WORK_END)),
-  ).toBeUndefined();
+  await expect(
+    readSprintWords(outsider.id, quest.id, questTimers, at(WORK_END)),
+  ).resolves.toBeUndefined();
+  await expect(
+    readSprintWords(outsider.id, undefined, global, at(WORK_END)),
+  ).resolves.toBeUndefined();
   expect((await readQuest())?.sprints).toMatchObject([
     { startMs: BEFORE_MIDNIGHT.startMs, words: 6, writtenToday: false },
   ]);
 
-  expect(
-    await writeExpiresRead(readQuest, () =>
+  await expect(
+    writeExpiresRead(readQuest, () =>
       saveParagraph(
         writer.id,
         address,
@@ -105,7 +105,8 @@ test("use_case_sprint_words", async () => {
         at(1),
       ),
     ),
-  ).toBe(true);
+  ).resolves.toBe(true);
+
   await saveParagraph(
     owner.id,
     address,
@@ -126,16 +127,16 @@ test("use_case_sprint_words", async () => {
     at(WORK_END),
   );
 
-  expect(await readQuest()).toMatchObject({
+  await expect(readQuest()).resolves.toMatchObject({
     timeZone: "America/Los_Angeles",
     sprints: [
       { startMs: BEFORE_MIDNIGHT.startMs, words: 2, writtenToday: true },
       { startMs: AFTER_RESTART.startMs, words: 2, writtenToday: true },
     ],
   });
-  expect(
-    await readSprintWords(writer.id, undefined, global, at(WORK_END)),
-  ).toMatchObject({
+  await expect(
+    readSprintWords(writer.id, undefined, global, at(WORK_END)),
+  ).resolves.toMatchObject({
     timeZone: "UTC",
     sprints: [{ startMs: MIDNIGHT, words: -1, writtenToday: true }],
   });

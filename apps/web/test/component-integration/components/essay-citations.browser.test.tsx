@@ -18,7 +18,7 @@ import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { containing, named } from "../../support/stable/named.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const BARRY: CitationReference = {
   id: ZOTERO_REFERENCE_ID.parse(crypto.randomUUID()),
@@ -91,9 +91,11 @@ test("use_case_insert_citation", { tags: ["product-outcome"] }, async () => {
   const cite = page.getByRole(...named("button", COPY.cite));
   const picker = page.getByRole(...named("dialog", COPY.citationPicker));
   await cite.click();
+
   await expect
     .element(picker.getByText(COPY.noCitationCollections))
     .toBeVisible();
+
   await rendered.unmount();
 
   const text = `${PROSE} Towns waited.`;
@@ -111,24 +113,34 @@ test("use_case_insert_citation", { tags: ["product-outcome"] }, async () => {
   const buried = picker.getByRole(
     ...named("button", containing("Levee Camps")),
   );
+
   await expect.element(search).toHaveFocus();
   await expect.element(work).toBeVisible();
   await expect.element(buried).not.toBeInTheDocument();
+
   await search.fill("barry");
+
   await expect.element(picker.getByText(COPY.buriedMatches(1))).toBeVisible();
+
   await picker.getByRole(...named("button", COPY.showBuried)).click();
+
   await expect.element(buried).toBeVisible();
+
   await work.click();
 
   const chip = field.getByRole(...named("button", COPY.citationName("Barry")));
+
   await expect.element(chip).toBeVisible();
   await expect
     .element(field)
     .toHaveTextContent(`${PROSE}[Barry] Towns waited.`);
   await expect.element(field).toHaveFocus();
+
   await userEvent.keyboard("{Backspace}");
+
   await expect.element(chip).not.toBeInTheDocument();
   await expect.element(field).toHaveTextContent(text);
+
   const clipboard = new DataTransfer();
   clipboard.setData("text/plain", " Plain paste.");
   clipboard.setData("text/html", "<strong>Rich paste.</strong>");
@@ -139,6 +151,7 @@ test("use_case_insert_citation", { tags: ["product-outcome"] }, async () => {
       clipboardData: clipboard,
     }),
   );
+
   await expect
     .element(field)
     .toHaveTextContent(`${PROSE} Plain paste. Towns waited.`);
@@ -168,27 +181,34 @@ test("use_case_edit_citation", { tags: ["keyboard-focus"] }, async () => {
   const chip = page.getByRole(...named("button", COPY.citationName("Barry")));
   chip.element().focus();
   await userEvent.keyboard("{Enter}");
+
   await expect.element(ownText).toHaveFocus();
   await expect
     .element(sheet.getByRole(...named("link", COPY.openInZotero)))
     .toHaveAttribute("href", BARRY.href ?? "");
+
   await ownText.fill("x".repeat(TOO_LONG));
   await done.click();
+
   await expect
     .element(sheet.getByRole("alert"))
     .toHaveTextContent(COPY.citationLength);
+
   await ownText.fill("Barry 112");
   await done.click();
   const custom = page.getByRole(
     ...named("button", COPY.citationName("Barry 112")),
   );
+
   await expect.element(custom).toHaveFocus();
 
   const action = holdAction(vi.mocked(saveParagraphAction));
   await page.getByRole(...named("button", COPY.save)).click();
+
   await expect(action.called).resolves.toMatchObject([
     { change: { citations: [{ id, ownText: "Barry 112" }] } },
   ]);
+
   const current = {
     ...cited,
     version: 1,
@@ -200,11 +220,15 @@ test("use_case_edit_citation", { tags: ["keyboard-focus"] }, async () => {
     previous: undefined,
     next: undefined,
   });
+
   await expect.element(page.getByText(COPY.paragraphSaved)).toBeVisible();
+
   await custom.click();
   await ownText.fill("");
   await done.click();
+
   await expect.element(chip).toBeVisible();
+
   await rendered.unmount();
 
   await render(
@@ -222,18 +246,25 @@ test("use_case_edit_citation", { tags: ["keyboard-focus"] }, async () => {
       COPY.missingCitationName(COPY.citationName("Barry 112")),
     ),
   );
+
   await expect
     .element(missing)
     .toHaveTextContent("[Barry 112] · no longer in Zotero");
+
   await missing.click();
+
   await expect
     .element(sheet.getByText(COPY.noLongerInZotero, { exact: true }))
     .toBeVisible();
+
   await sheet.getByRole(...named("button", COPY.replaceCitation)).click();
   const picker = page.getByRole(...named("dialog", COPY.citationPicker));
   await picker.getByRole(...named("button", containing("Rising Tide"))).click();
+
   await expect.element(chip).toBeVisible();
+
   await chip.click();
   await sheet.getByRole(...named("button", COPY.remove)).click();
+
   await expect.element(chip).not.toBeInTheDocument();
 });

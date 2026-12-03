@@ -139,7 +139,7 @@ vi.mock(import("@/timer/presence-action.ts"), () => ({
   >(unmocked("reportTimerPresenceAction")),
 }));
 
-vi.mock("@/timer/sprint-action.ts", () => ({
+vi.mock(import("@/timer/sprint-action.ts"), () => ({
   readSprintWordsAction: vi.fn(unmocked("readSprintWordsAction")),
 }));
 
@@ -386,17 +386,17 @@ vi.mock(import("@/zotero/zotero-actions.ts"), () => ({
   ),
 }));
 
-vi.mock("@/essays/essay-store.ts", () => ({
+vi.mock(import("@/essays/essay-store.ts"), () => ({
   readEssayExport: vi.fn(),
   readEssayOutline: vi.fn(),
   readParagraphEditor: vi.fn(),
 }));
 
-vi.mock("@/essays/essay-word-store.ts", () => ({
+vi.mock(import("@/essays/essay-word-store.ts"), () => ({
   readEssayTools: vi.fn(() => Promise.resolve(undefined)),
 }));
 
-vi.mock("@/essays/essay-actions.ts", () => ({
+vi.mock(import("@/essays/essay-actions.ts"), () => ({
   changeOutlineAction: vi.fn(unmocked("changeOutlineAction")),
   removeEssayAction: vi.fn(unmocked("removeEssayAction")),
   saveParagraphAction: vi.fn(unmocked("saveParagraphAction")),

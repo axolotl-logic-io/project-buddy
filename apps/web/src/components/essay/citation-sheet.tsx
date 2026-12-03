@@ -30,10 +30,9 @@ function ReferenceChoice({
   readonly reference: CitationReference;
   readonly choose: (reference: CitationReference) => void;
 }): JSX.Element {
-  const select = useCallback(
-    (): void => choose(reference),
-    [choose, reference],
-  );
+  const select = useCallback((): void => {
+    choose(reference);
+  }, [choose, reference]);
   const { entry, defaultText } = reference;
   return (
     <Button
@@ -100,10 +99,9 @@ function CitationPicker({
     setSearch(event.currentTarget.value);
     setShowBuried(false);
   }, []);
-  const toggleBuried = useCallback(
-    (): void => setShowBuried((shown) => !shown),
-    [],
-  );
+  const toggleBuried = useCallback((): void => {
+    setShowBuried((shown) => !shown);
+  }, []);
   if (collections.length === 0) {
     return <p>{COPY.noCitationCollections}</p>;
   }

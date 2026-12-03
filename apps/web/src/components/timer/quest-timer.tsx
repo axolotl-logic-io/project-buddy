@@ -36,7 +36,7 @@ function QuestTimer({
           sprintScope={{ account, following, questId }}
         />
       )}
-      <TimerSettings onStart={setSchedule} running={schedule !== undefined} />
+      <TimerSettings onStart={start} running={schedule !== undefined} />
     </div>
   );
 }

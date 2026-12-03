@@ -11,10 +11,10 @@ import { readSprintWordsAction } from "@/timer/sprint-action.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { boxOfNow } from "../../../support/stable/browser.ts";
 import { containing, named } from "../../../support/stable/named.ts";
-import { timerRouter } from "../../../support/timer/timer-router.ts";
+import { pushTimerRoute } from "../../../support/timer/timer-router.ts";
 
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../support/timer/timer-router.ts"),
 );
 
@@ -42,7 +42,9 @@ test("use_case_timer_header", { tags: ["product-outcome"] }, async () => {
   await page.viewport(PHONE.width, PHONE.height);
   const setup = await render(<TimerSetup account={account} clock={clock} />);
   await page.getByRole(...named("button", TIMER_COPY.joinGlobal)).click();
-  expect(timerRouter.push).toHaveBeenCalledWith("/timer/50/10/0");
+
+  expect(pushTimerRoute).toHaveBeenCalledWith("/timer/50/10/0");
+
   await setup.unmount();
 
   const home = await render(
@@ -57,6 +59,7 @@ test("use_case_timer_header", { tags: ["product-outcome"] }, async () => {
   const chip = page.getByRole(
     ...named("link", containing(TIMER_COPY.headerLabel)),
   );
+
   await expect.element(chip).toMatchTextContent(FIRST_COUNTDOWN);
   await expect.element(chip).toHaveAttribute("href", "/timer/50/10/0");
   await expect.element(chip).not.toMatchTextContent(WORDS);
@@ -69,21 +72,27 @@ test("use_case_timer_header", { tags: ["product-outcome"] }, async () => {
     ],
   });
   noteSavedWords();
+
   await expect.element(chip).toMatchTextContent(CUT_WORDS);
+
   const body = page.getByRole("main").element();
   const { top } = boxOfNow(body);
 
   now = BREAK_START;
   document.dispatchEvent(new Event("visibilitychange"));
+
   await expect.element(chip).toMatchTextContent(BREAK_COUNTDOWN);
   await expect.element(chip).toMatchTextContent(CUT_WORDS);
+
   const status = page
     .getByRole("status")
     .filter({ hasText: TIMER_COPY.phaseStarted("break") });
+
   await expect.element(status).toBeInTheDocument();
 
   now += SECOND_MS;
   document.dispatchEvent(new Event("visibilitychange"));
+
   await expect.element(chip).toMatchTextContent(ONE_SECOND_INTO_BREAK);
   await expect
     .element(status)
@@ -92,7 +101,9 @@ test("use_case_timer_header", { tags: ["product-outcome"] }, async () => {
   expect(document.documentElement.scrollWidth).toBe(PHONE.width);
 
   const controls = await render(<TimerSetup account={account} clock={clock} />);
+
   await expect.element(chip).not.toBeInTheDocument();
+
   await controls.unmount();
   await home.unmount();
 });

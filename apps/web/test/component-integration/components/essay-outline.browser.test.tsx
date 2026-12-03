@@ -65,11 +65,16 @@ test("use_case_outline_essay", {
   const intro = page.getByRole(...named("button", INTRO.name));
   const outline = page.getByRole(...named("list", ESSAY_COPY.outline));
   await intro.click();
+
   await expect.element(outline).not.toHaveTextContent(FIRST.content);
+
   await view.unmount();
   const reopened = await render(shown());
+
   await expect.element(intro).toHaveAttribute("aria-expanded", "false");
+
   await intro.click();
+
   await expect.element(outline).toMatchTextContent(MARKS_FIRST);
   await expect
     .element(page.getByText(ESSAY_COPY.lastEdited))
@@ -85,8 +90,11 @@ test("use_case_outline_essay", {
   handle.element().focus();
   await userEvent.keyboard("{ArrowUp}");
   await move.called;
+
   await expect.element(outline).toMatchTextContent(MAPS_FIRST);
+
   move.answer({ kind: "destination" });
+
   await expect
     .element(page.getByRole("alert"))
     .toMatchTextContent(ESSAY_COPY.destinationMissing);
@@ -99,11 +107,14 @@ test("use_case_outline_essay", {
     outline.getByRole("listitem").filter({ hasText: FLOODS.name }),
   );
   await drag.called;
+
   await expect.element(outline).toMatchTextContent(FLOODS_FIRST);
+
   await reopened.rerender(
     shown([INTRO, FIRST, FLOODS, { ...SECOND, parentId: FLOODS.id }]),
   );
   drag.answer({ kind: "saved" });
+
   await expect.element(page.getByText(ESSAY_COPY.moved)).toBeInTheDocument();
   await expect.element(handle).toHaveFocus();
 });

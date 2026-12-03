@@ -47,32 +47,36 @@ test("use_case_save_paragraph_conflict", async () => {
   function read(): ReturnType<typeof readParagraphEditor> {
     return readParagraphEditor(member.id, address, { id });
   }
+
   expect((await read())?.current).toMatchObject({
     version,
     text: "The river rose.",
   });
-  expect(
-    await readParagraphEditor(outsider.id, address, { id }),
-  ).toBeUndefined();
-  expect(
-    await saveParagraph(outsider.id, address, {
+  await expect(
+    readParagraphEditor(outsider.id, address, { id }),
+  ).resolves.toBeUndefined();
+  await expect(
+    saveParagraph(outsider.id, address, {
       id,
       version,
       text: "A stranger's changes.",
     }),
-  ).toEqual({ kind: "unavailable" });
+  ).resolves.toEqual({ kind: "unavailable" });
+
   const at = await testDatabaseTime();
-  expect(
-    await writeExpiresRead(read, async () => {
+
+  await expect(
+    writeExpiresRead(read, async () => {
       const first = await saveParagraph(
         owner.id,
         address,
         { id, version, text: "The river rose overnight." },
         at,
       );
+
       expect(first.kind).toBe("saved");
     }),
-  ).toBe(true);
+  ).resolves.toBe(true);
 
   const second = await saveParagraph(member.id, address, {
     id,
@@ -82,6 +86,7 @@ test("use_case_save_paragraph_conflict", async () => {
   if (second.kind !== "conflict") {
     throw new Error("The stale save was accepted");
   }
+
   expect(second.savedBy).toBe(owner.name ?? owner.email);
   expect(second.savedAt).toEqual(at);
   expect(second.latest?.text).toBe("The river rose overnight.");
@@ -92,13 +97,16 @@ test("use_case_save_paragraph_conflict", async () => {
     version: second.version,
     text: "The water came past the levees.",
   });
+
   expect(overwrite.kind).toBe("saved");
   expect((await read())?.current?.text).toBe("The water came past the levees.");
+
   const ledger = await getDb()
     .select()
     .from(essayWordChanges)
     .where(eq(essayWordChanges.essayId, essay.id))
     .orderBy(essayWordChanges.id);
+
   expect(
     ledger.map(({ wordsBefore, wordsAfter }) => [wordsBefore, wordsAfter]),
   ).toEqual([
@@ -152,15 +160,21 @@ test("splitting and joining move citation rows with their markers and keep the n
   if (split.kind !== "saved" || split.next === undefined) {
     throw new Error("Paragraph did not split");
   }
+
   expect(split.current?.id).toBe(id);
+
   const lastEdited = await readEssayOutline(owner.id, quest.id, essay.id);
+
   expect(lastEdited.lastEdited).toBe(id);
   expect(outlineSummary(lastEdited.nodes).words).toBe(SPLIT_WORDS);
+
   const view = await readParagraphEditor(owner.id, address, { id: split.next });
+
   expect(view?.current?.citations).toMatchObject([
     { id: citation, text: "Lee" },
   ]);
   expect(view?.current?.text).toBe(`Roads were flooded. ${marker}`);
+
   if (view?.current === undefined) {
     throw new Error("Split paragraph could not be opened");
   }
@@ -184,18 +198,21 @@ test("splitting and joining move citation rows with their markers and keep the n
   if (copied === undefined) {
     throw new Error("The overwritten draft lost its citation");
   }
+
   expect(copied.text).toBe("Lee");
   expect(copied.id).not.toBe(citation);
   expect(
     (await readParagraphEditor(owner.id, address, { id: view.current.id }))
       ?.current?.citations,
   ).toMatchObject([{ id: citation, text: "Lee" }]);
+
   const joined = await saveParagraph(owner.id, address, {
     id: view.current.id,
     version: view.current.version,
     text: view.current.text,
     join: true,
   });
+
   expect(joined).toMatchObject({
     kind: "saved",
     current: {
@@ -204,13 +221,15 @@ test("splitting and joining move citation rows with their markers and keep the n
       citations: [copied, { id: citation, text: "Lee" }],
     },
   });
-  expect(
-    await readParagraphEditor(owner.id, address, { id: view.current.id }),
-  ).toBeUndefined();
+  await expect(
+    readParagraphEditor(owner.id, address, { id: view.current.id }),
+  ).resolves.toBeUndefined();
+
   const ledger = await getDb()
     .select()
     .from(essayWordChanges)
     .where(eq(essayWordChanges.essayId, essay.id));
+
   expect(
     ledger.reduce((sum, row) => sum + row.wordsAfter - row.wordsBefore, 0),
   ).toBe(SPLIT_WORDS);

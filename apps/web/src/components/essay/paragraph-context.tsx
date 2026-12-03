@@ -18,7 +18,9 @@ function ContextChoice({
   readonly selected: boolean;
   readonly select: (mode: ContextMode) => void;
 }): JSX.Element {
-  const choose = useCallback((): void => select(choice), [choice, select]);
+  const choose = useCallback((): void => {
+    select(choice);
+  }, [choice, select]);
   let variant: "primary" | "secondary" = "secondary";
   if (selected) {
     variant = "primary";
@@ -79,7 +81,9 @@ function ContextParagraph({
   readonly busy: boolean;
   readonly open: (paragraph: ParagraphView) => void;
 }): JSX.Element {
-  const select = useCallback((): void => open(paragraph), [open, paragraph]);
+  const select = useCallback((): void => {
+    open(paragraph);
+  }, [open, paragraph]);
   const section = paragraph.section ?? COPY.root;
   let label = section;
   if (position !== undefined) {

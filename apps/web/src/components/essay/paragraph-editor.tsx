@@ -468,18 +468,23 @@ function ParagraphEditor({
       setCitationSheet({ kind: "picker", marker: activeMarker });
     }
   }, [activeMarker]);
-  const saveHere = useCallback((): void => save(), [save]);
-  const join = useCallback((): void => save({ join: true }), [save]);
+  const saveHere = useCallback((): void => {
+    save();
+  }, [save]);
+  const join = useCallback((): void => {
+    save({ join: true });
+  }, [save]);
   const overwrite = useCallback((): void => {
     if (conflict !== undefined) {
       save(intentRef.current, conflict.version);
     }
   }, [conflict, save]);
-  const movePrevious = useCallback(
-    (): void => move("previous", previous),
-    [move, previous],
-  );
-  const moveNext = useCallback((): void => move("next", next), [move, next]);
+  const movePrevious = useCallback((): void => {
+    move("previous", previous);
+  }, [move, previous]);
+  const moveNext = useCallback((): void => {
+    move("next", next);
+  }, [move, next]);
   const selectContext = useCallback((choice: ContextMode): void => {
     setContext(choice);
     rememberContext(choice);
@@ -494,10 +499,9 @@ function ParagraphEditor({
     event.preventDefault();
     (clickedRef.current ?? fieldRef.current)?.focus();
   }, []);
-  const saveAndLeave = useCallback(
-    (): void => save({ destination: leaving }),
-    [leaving, save],
-  );
+  const saveAndLeave = useCallback((): void => {
+    save({ destination: leaving });
+  }, [leaving, save]);
   const discardAndLeave = useCallback((): void => {
     if (leaving !== undefined) {
       setLeaving(undefined);

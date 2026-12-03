@@ -94,20 +94,25 @@ test("use_case_essay_word_count", async () => {
       midnight,
     ),
   );
+
   expect(cut.citations).toMatchObject([{ id: citation, text: "Barry" }]);
+
   function readTools(): ReturnType<typeof readEssayTools> {
     return readEssayTools(member.id, address, midnight);
   }
-  expect(await readTools()).toMatchObject({
+
+  await expect(readTools()).resolves.toMatchObject({
     count: 200,
     today,
     wordsToExperience: 140,
   });
   expect((await readExperience(owner.id)).counts.writing).toBe(2);
-  expect(await readEssayTools(outsider.id, address, midnight)).toBeUndefined();
+  await expect(
+    readEssayTools(outsider.id, address, midnight),
+  ).resolves.toBeUndefined();
 
-  expect(
-    await writeExpiresRead(
+  await expect(
+    writeExpiresRead(
       () => readExperience(member.id),
       async () => {
         const second = paragraph(
@@ -118,7 +123,9 @@ test("use_case_essay_word_count", async () => {
             midnight,
           ),
         );
+
         expect((await readExperience(member.id)).counts.writing).toBe(1);
+
         const shorter = paragraph(
           await saveParagraph(
             member.id,
@@ -131,7 +138,9 @@ test("use_case_essay_word_count", async () => {
             midnight,
           ),
         );
+
         expect((await readTools())?.wordsToExperience).toBe(SPLIT_PART * 2);
+
         paragraph(
           await saveParagraph(
             member.id,
@@ -144,16 +153,18 @@ test("use_case_essay_word_count", async () => {
             midnight,
           ),
         );
+
         expect((await readExperience(member.id)).counts.writing).toBe(1);
       },
     ),
-  ).toBe(true);
+  ).resolves.toBe(true);
 
   function home(): ReturnType<typeof readTallyQuests> {
     return readTallyQuests(member.id, midnight);
   }
-  expect(
-    await writeExpiresRead(home, async () => {
+
+  await expect(
+    writeExpiresRead(home, async () => {
       const results = await Promise.all([
         saveParagraph(
           owner.id,
@@ -168,14 +179,15 @@ test("use_case_essay_word_count", async () => {
           midnight,
         ),
       ]);
+
       expect(results.map(({ kind }) => kind)).toEqual(["saved", "saved"]);
     }),
-  ).toBe(true);
+  ).resolves.toBe(true);
 
   // Splitting leaves a transient extra hundred in the ledger before the
   // original paragraph's row, but its saved word count stays at 470.
-  expect(
-    await writeExpiresRead(readTools, async () => {
+  await expect(
+    writeExpiresRead(readTools, async () => {
       paragraph(
         await saveParagraph(
           owner.id,
@@ -189,16 +201,19 @@ test("use_case_essay_word_count", async () => {
         ),
       );
     }),
-  ).toBe(true);
+  ).resolves.toBe(true);
+
   const writing = await Promise.all([
     readExperience(owner.id),
     readExperience(member.id),
   ]);
+
   expect(writing.reduce((sum, { counts }) => sum + counts.writing, 0)).toBe(
     TOTAL_EVENTS,
   );
 
   const tools = await readTools();
+
   expect(tools).toMatchObject({ count: 470, wordsToExperience: 70 });
   expect(tools?.days.map(({ total }) => total)).toEqual([
     0,
@@ -210,7 +225,7 @@ test("use_case_essay_word_count", async () => {
     FINAL_DAY_TOTAL,
   ]);
   expect(tools?.days.at(-2)?.date).toBe(addDays(today, -1));
-  expect(await home()).toEqual([
+  await expect(home()).resolves.toEqual([
     expect.objectContaining({
       quest: { id: quest.id, name: quest.name },
       essays: [

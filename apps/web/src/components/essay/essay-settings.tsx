@@ -29,7 +29,9 @@ function EssaySettings({
   const [problem, setProblem] = useState("");
   const [removing, startRemoving] = useTransition();
   const remove = useCallback((): void => {
-    startRemoving(async () => setProblem(await removeEssayAction(address)));
+    startRemoving(async () => {
+      setProblem(await removeEssayAction(address));
+    });
   }, [address]);
   return (
     <div className="essay-settings">

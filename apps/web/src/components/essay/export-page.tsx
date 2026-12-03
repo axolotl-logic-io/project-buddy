@@ -32,10 +32,9 @@ function saveDownload(blob: Blob, filename: string): void {
   link.href = url;
   link.download = filename;
   link.click();
-  globalThis.setTimeout(
-    () => URL.revokeObjectURL(url),
-    DOWNLOAD_URL_LIFETIME_MS,
-  );
+  globalThis.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, DOWNLOAD_URL_LIFETIME_MS);
 }
 
 function selectPreview(preview: HTMLElement | null): void {

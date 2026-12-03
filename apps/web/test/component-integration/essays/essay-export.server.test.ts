@@ -83,18 +83,21 @@ test("use_case_export_essay", async () => {
     return readEssayExport(member.id, address);
   }
   const text = `The river rose. ${citationMarker(citation)}`;
-  expect(
-    await writeExpiresRead(read, async () => {
+
+  await expect(
+    writeExpiresRead(read, async () => {
       expect(
         (await saveParagraph(owner.id, address, { id, version, text })).kind,
       ).toBe("saved");
     }),
-  ).toBe(true);
+  ).resolves.toBe(true);
+
   const before = await readParagraphEditor(owner.id, address, { id });
   const exported = await read();
   if (exported === undefined) {
     throw new Error("Essay export unavailable to a member");
   }
+
   expect(exported.omitted).toEqual(["Counterarguments"]);
   expect(exportPlain(exportBlocks(exported, false))).toBe(
     "Rivers Remembered\n\nThe river rose (Barry 112).\n\nWorks Cited\n\nBarry, John M. Rising Tide, 1997.",
@@ -102,14 +105,16 @@ test("use_case_export_essay", async () => {
   expect(exportMarkdown(exportBlocks(exported, true))).toBe(
     "# Rivers Remembered\n\n## Floods\n\nThe river rose (Barry 112).\n\n## Works Cited\n\nBarry, John M. *Rising Tide*, 1997.\n",
   );
-  expect(await readEssayExport(stranger.id, address)).toBeUndefined();
-  expect(await readParagraphEditor(owner.id, address, { id })).toEqual(before);
-  expect(
-    await getDb()
+  await expect(readEssayExport(stranger.id, address)).resolves.toBeUndefined();
+  await expect(readParagraphEditor(owner.id, address, { id })).resolves.toEqual(
+    before,
+  );
+  await expect(
+    getDb()
       .select()
       .from(essayCitations)
       .where(eq(essayCitations.id, citation)),
-  ).toMatchObject([
+  ).resolves.toMatchObject([
     { referenceId: null, ownText: "Barry 112", defaultText: "Barry" },
   ]);
 });

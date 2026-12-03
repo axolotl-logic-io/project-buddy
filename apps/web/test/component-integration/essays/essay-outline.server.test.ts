@@ -26,14 +26,10 @@ test("members share nested moves and undo while retaining their own last edited 
   function read(): ReturnType<typeof readEssayOutline> {
     return readEssayOutline(owner.id, quest.id, address.essayId);
   }
-  expect(
-    await saveList(
-      writer.id,
-      quest.id,
-      { type: "plain", name: "Items" },
-      essay.id,
-    ),
-  ).toBeUndefined();
+
+  await expect(
+    saveList(writer.id, quest.id, { type: "plain", name: "Items" }, essay.id),
+  ).resolves.toBeUndefined();
 
   await Promise.all([
     changeOutline(writer.id, address, {
@@ -60,41 +56,42 @@ test("members share nested moves and undo while retaining their own last edited 
   ) {
     throw new Error("The outline lost a concurrent addition");
   }
-  expect(
-    await changeOutline(outsider.id, address, {
+
+  await expect(
+    changeOutline(outsider.id, address, {
       kind: "remove",
       id: records.id,
     }),
-  ).toEqual({ kind: "unavailable" });
+  ).resolves.toEqual({ kind: "unavailable" });
   expect(
     (await readEssayOutline(outsider.id, quest.id, essay.id)).nodes,
   ).toHaveLength(0);
 
-  expect(
-    await writeExpiresRead(read, async () => {
-      expect(
-        await changeOutline(writer.id, address, {
+  await expect(
+    writeExpiresRead(read, async () => {
+      await expect(
+        changeOutline(writer.id, address, {
           kind: "move",
           id: records.id,
           to: { parentId: floods.id },
         }),
-      ).toEqual({ kind: "saved" });
+      ).resolves.toEqual({ kind: "saved" });
     }),
-  ).toBe(true);
-  expect(
-    await changeOutline(writer.id, address, {
+  ).resolves.toBe(true);
+  await expect(
+    changeOutline(writer.id, address, {
       kind: "move",
       id: paragraph.id,
       to: { parentId: records.id },
     }),
-  ).toEqual({ kind: "saved" });
-  expect(
-    await changeOutline(writer.id, address, {
+  ).resolves.toEqual({ kind: "saved" });
+  await expect(
+    changeOutline(writer.id, address, {
       kind: "move",
       id: floods.id,
       to: { parentId: records.id },
     }),
-  ).toEqual({ kind: "cycle" });
+  ).resolves.toEqual({ kind: "cycle" });
   expect((await read()).nodes.map(nodeLabel)).toEqual([
     "Floods",
     "Records",
@@ -112,11 +109,14 @@ test("members share nested moves and undo while retaining their own last edited 
   if (removed.kind !== "saved" || removed.undo === undefined) {
     throw new Error("Removing the section offered no Undo");
   }
+
   expect((await read()).nodes).toHaveLength(0);
-  expect(
-    await changeOutline(owner.id, address, { kind: "undo", ...removed.undo }),
-  ).toEqual({ kind: "saved" });
+  await expect(
+    changeOutline(owner.id, address, { kind: "undo", ...removed.undo }),
+  ).resolves.toEqual({ kind: "saved" });
+
   const restored = await read();
+
   expect(restored.nodes.map(nodeLabel)).toEqual([
     "Floods",
     "Records",
@@ -127,7 +127,7 @@ test("members share nested moves and undo while retaining their own last edited 
     paragraphs: 1,
     sections: ["Floods"],
   });
-  expect(
-    await changeOutline(owner.id, address, { kind: "undo", ...removed.undo }),
-  ).toEqual({ kind: "unavailable" });
+  await expect(
+    changeOutline(owner.id, address, { kind: "undo", ...removed.undo }),
+  ).resolves.toEqual({ kind: "unavailable" });
 });
