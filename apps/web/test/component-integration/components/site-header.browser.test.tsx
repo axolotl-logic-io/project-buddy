@@ -22,6 +22,7 @@ import { TrailBand } from "@/components/trail-band.tsx";
 import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -82,6 +83,7 @@ const PLACES = [
   QUESTS_COPY.headerLink,
   GRIMOIRE_COPY.heading,
   TIMER_COPY.panelLink,
+  FIGHTS_COPY.badlands,
 ] as const;
 const YOU = [PROFILE_COPY.headerLink, SETTINGS_COPY.headerLink] as const;
 
@@ -96,6 +98,13 @@ const SCREENS: readonly { name: string; viewport: ViewportSize }[] = [
 
 function heightOf(target: Locator): number {
   return boxOfNow(target).height;
+}
+
+// Where a panel's content ends at its inner edge: inside its border and any
+// scrollbar, where its close button, the drawer's handle, sits.
+function innerEdgeOf(target: Locator): number {
+  const panel = target.element();
+  return boxOfNow(panel).left + panel.clientLeft + panel.clientWidth;
 }
 
 // The names of the links in the panel's list labelled label, in order.
@@ -240,9 +249,9 @@ describe("site header", () => {
           const closeBox = boxOfNow(closeButton());
 
           expect(
-            [closeBox.left, closeBox.top],
-            "the panel's close button lines up with its expand button",
-          ).toStrictEqual([buttonBox.left, buttonBox.top]);
+            [closeBox.right, closeBox.top],
+            "the panel's close button is its handle, at its inner edge, level with its expand button",
+          ).toStrictEqual([innerEdgeOf(sitePanel()), buttonBox.top]);
           expect(
             panel.top,
             "the panel opens from the breadcrumb row",
@@ -759,8 +768,8 @@ describe("site header", () => {
       await settled(sitePanel().element(), "The site panel");
       const closeBounds = boxOfNow(closeButton());
 
-      expect([closeBounds.left, closeBounds.top]).toStrictEqual([
-        expandBounds.left,
+      expect([closeBounds.right, closeBounds.top]).toStrictEqual([
+        innerEdgeOf(sitePanel()),
         expandBounds.top,
       ]);
 

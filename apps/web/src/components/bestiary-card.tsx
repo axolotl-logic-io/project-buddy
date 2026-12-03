@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { JSX } from "react";
 import { MonsterDetails, UnlockCircle } from "@/components/monster-details.tsx";
-import type {
-  Bestiary,
-  BestiaryRecord,
-  BestiaryRow,
+import {
+  type Bestiary,
+  type BestiaryRecord,
+  type BestiaryRow,
+  MASTERY_SLAYINGS,
 } from "@/fights/bestiary.ts";
-import { HOME_PATH } from "@/routes.ts";
+
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -40,12 +41,12 @@ function LatestSlaying({
 }
 
 function MonsterRow({
-  row: { locked, monster, slayings },
+  row: { locked, mastery, monster, slayings },
 }: {
   readonly row: BestiaryRow;
 }): JSX.Element {
   return (
-    <li className="fight-roster-row bestiary-row" data-locked={locked}>
+    <li className="bestiary-row" data-locked={locked}>
       <MonsterDetails monster={monster} />
       <div className="bestiary-result">
         <p className="font-heading font-semibold">
@@ -55,8 +56,40 @@ function MonsterRow({
         {slayings === undefined && locked && (
           <UnlockCircle circle={monster.circle} />
         )}
+        {mastery !== undefined && (
+          <MasteryMeter value={mastery} monster={monster.name} />
+        )}
       </div>
     </li>
+  );
+}
+
+function MasteryMeter({
+  value,
+  monster,
+}: {
+  readonly value: number;
+  readonly monster: string;
+}): JSX.Element {
+  const mastered = value === MASTERY_SLAYINGS;
+  let label: string = PROFILE_COPY.mastery;
+  if (mastered) {
+    label = PROFILE_COPY.mastered;
+  }
+  return (
+    <div className="bestiary-mastery" data-mastered={mastered}>
+      <div className="bestiary-mastery-label">
+        <span>{label}</span>
+        <span>{PROFILE_COPY.masteryProgress(value, MASTERY_SLAYINGS)}</span>
+      </div>
+      <meter
+        className="fight-meter"
+        aria-label={PROFILE_COPY.masteryMeter(monster)}
+        min={0}
+        max={MASTERY_SLAYINGS}
+        value={value}
+      />
+    </div>
   );
 }
 
@@ -76,10 +109,10 @@ function BestiaryCard({
       {total === 0 && (
         <p>
           {PROFILE_COPY.startFightOn}{" "}
-          <Link className="text-link" href={HOME_PATH}>
-            {HOME_COPY.heading}
+          <Link className="text-link" href="/badlands">
+            {FIGHTS_COPY.badlands}
           </Link>{" "}
-          {PROFILE_COPY.chooseFight(FIGHTS_COPY.choose)}
+          {PROFILE_COPY.chooseFight(FIGHTS_COPY.fight)}
         </p>
       )}
       <ul>

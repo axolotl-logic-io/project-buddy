@@ -1,3 +1,5 @@
+import BadlandsLayout from "@/app/(stream)/(site)/(workspace)/badlands/layout.tsx";
+import BadlandsPage from "@/app/(stream)/(site)/(workspace)/badlands/page.tsx";
 import { questPanel } from "../../support/parts/quest-panel/browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "./(workspace)/page-fixtures.ts";
@@ -49,7 +51,6 @@ import { listRites, readRite } from "@/rites/rite-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 import { readTaskQuests } from "@/tasks/task-store.ts";
 
-import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY, QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 
@@ -212,7 +213,7 @@ const questsPage = workspacePage(
 // A quest's page, as its owner sees it.
 function questPageFor(
   section = "overview",
-  recurringTasks = 0,
+  taskCount = 0,
 ): () => Promise<JSX.Element> {
   return workspacePage(
     () => {
@@ -224,7 +225,7 @@ function questPageFor(
       vi.mocked(listQuestPeople).mockResolvedValue(QUEST_PEOPLE);
       vi.mocked(readActivityNow).mockResolvedValue({
         ...MABEL_ACTIVITY,
-        questRecurringTasks: new Map([[FOX_QUEST.id, recurringTasks]]),
+        questFightTasks: new Map([[FOX_QUEST.id, taskCount]]),
       });
       mockQuestOverview();
     },
@@ -280,8 +281,8 @@ const PHONE_PAGES: readonly PhonePage[] = [
     ),
   },
   {
-    name: "Home, with the monster roster open",
-    path: [],
+    name: "the Badlands, with monsters within reach",
+    path: ["badlands"],
     render: workspacePage(
       () => {
         vi.mocked(readActivityNow).mockResolvedValue({
@@ -290,14 +291,12 @@ const PHONE_PAGES: readonly PhonePage[] = [
           atStake: [],
         });
       },
-      () => HomePage(),
+      async () => (
+        <BadlandsLayout>
+          {await BadlandsPage({ params: NO_PARAMS, searchParams: NO_PARAMS })}
+        </BadlandsLayout>
+      ),
     ),
-    open: async (): Promise<void> => {
-      await page.getByRole(...named("button", FIGHTS_COPY.choose)).click();
-      await page
-        .getByRole(...named("dialog", FIGHTS_COPY.choose))
-        .findElement();
-    },
   },
   {
     name: "the Grimoire",
@@ -384,15 +383,11 @@ const PHONE_PAGES: readonly PhonePage[] = [
     },
   },
   {
-    name: "a quest with its monster roster open",
+    name: "a quest with Fight a monster in its panel",
     path: QUEST_PATH,
     render: questPageFor("overview", 1),
     open: async (): Promise<void> => {
       await questPanel.open();
-      await page.getByRole(...named("button", FIGHTS_COPY.choose)).click();
-      await page
-        .getByRole(...named("dialog", FIGHTS_COPY.choose))
-        .findElement();
     },
   },
   {

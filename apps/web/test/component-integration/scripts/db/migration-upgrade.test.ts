@@ -1,6 +1,9 @@
 import { randomBytes } from "node:crypto";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import process from "node:process";
 import { describe, expect, test, vi } from "vitest";
+import { z } from "zod";
 import { findUserByEmail } from "@/accounts/users-store.ts";
 import { closeDb, openPool } from "@/db/client.ts";
 import { scratchDatabase } from "../../../../scripts/db/database-names.ts";
@@ -8,10 +11,90 @@ import {
   dropDatabase,
   resetDatabase,
 } from "../../../../scripts/db/local-databases.ts";
+import {
+  copyScratchTree,
+  scratchDirectory,
+} from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 import { requireTestCondition } from "../../../support/test-condition.ts";
 
 const DATABASE_SUFFIX_BYTES = 6;
+
+const MIGRATION_JOURNAL = z
+  .object({
+    entries: z.array(z.object({ tag: z.string() }).loose()),
+  })
+  .loose();
+
+async function copyLegacyMigrations(directory: string): Promise<void> {
+  await copyScratchTree("drizzle", directory);
+  const path = join(directory, "meta", "_journal.json");
+  const journal = MIGRATION_JOURNAL.parse(
+    JSON.parse(await readFile(path, "utf8")),
+  );
+  const firstFighters = journal.entries.findIndex(
+    ({ tag }) => tag === "0106_fighters",
+  );
+  requireTestCondition(
+    firstFighters > 0,
+    "The fighters migration must be in the journal",
+  );
+  journal.entries.splice(firstFighters);
+  await writeFile(path, JSON.stringify(journal));
+}
+
+async function seedOverlappingFights(
+  pool: ReturnType<typeof openPool>,
+): Promise<void> {
+  await pool.query(`
+    WITH owner AS (
+      INSERT INTO users (email, name, health_since)
+      VALUES ('overlap-owner@example.test', 'Owner', '2025-01-01') RETURNING id
+    ), member AS (
+      INSERT INTO users (email, name, health_since)
+      VALUES ('overlap-member@example.test', 'Member', '2025-01-01') RETURNING id
+    ), guest AS (
+      INSERT INTO users (email, name, health_since)
+      VALUES ('overlap-guest@example.test', 'Guest', '2025-01-01') RETURNING id
+    ), shared AS (
+      INSERT INTO quests (user_id, name)
+      SELECT id, name FROM owner CROSS JOIN (VALUES ('Early'), ('Recent'), ('Empty')) q(name)
+      RETURNING id, user_id, name
+    ), members AS (
+      INSERT INTO quest_members (quest_id, user_id, joined_at)
+      SELECT shared.id, member.id, '2025-01-02'::timestamptz FROM shared, member WHERE name <> 'Empty'
+      UNION ALL
+      SELECT shared.id, guest.id, '2025-01-05'::timestamptz FROM shared, guest WHERE name = 'Early'
+    )
+    INSERT INTO fights (user_id, quest_id, started_by, monster, started_at)
+    SELECT id, null::uuid, id, 'ink-imp', '2025-01-03'::timestamptz FROM owner
+    UNION ALL
+    SELECT null::uuid, id, user_id, 'candle-moth',
+           CASE name WHEN 'Early' THEN '2025-01-04'::timestamptz ELSE '2025-01-06'::timestamptz END
+    FROM shared
+  `);
+}
+
+async function migrateRelease(
+  databaseUrl: string,
+  signal: AbortSignal,
+): Promise<void> {
+  await subprocesses().run(
+    process.execPath,
+    [
+      "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+      "scripts/release/migrate.ts",
+    ],
+    {
+      env: {
+        DATABASE_URL: databaseUrl,
+        NODE_ENV: "test",
+        PRODUCTION_DATABASE_ISOLATED: "true",
+      },
+      signal,
+    },
+  );
+}
 
 describe("database migration upgrade", () => {
   test("upgrades existing accounts, quests and tasks during Release", async ({
@@ -63,21 +146,7 @@ describe("database migration upgrade", () => {
       }>(
         "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS \"needsHealthReset\", now() AS began",
       );
-      await subprocesses().run(
-        process.execPath,
-        [
-          "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
-          "scripts/release/migrate.ts",
-        ],
-        {
-          env: {
-            DATABASE_URL: database.url,
-            NODE_ENV: "test",
-            PRODUCTION_DATABASE_ISOLATED: "true",
-          },
-          signal,
-        },
-      );
+      await migrateRelease(database.url, signal);
 
       vi.stubEnv("DATABASE_URL", database.url);
       const account = await findUserByEmail(email);
@@ -156,6 +225,106 @@ describe("database migration upgrade", () => {
         await Promise.all([pool.end(), closeDb()]);
       } finally {
         await dropDatabase(database);
+      }
+    }
+  });
+
+  test("keeps one fighter record per user in overlapping fights at release", async ({
+    signal,
+  }) => {
+    const directory = scratchDirectory("pre-fighters-migrations");
+    const suffix = randomBytes(DATABASE_SUFFIX_BYTES).toString("hex");
+    const database = scratchDatabase(`upg_${suffix}`);
+    const pool = openPool(database.url);
+    try {
+      await copyLegacyMigrations(directory);
+      await resetDatabase(database, directory);
+      await seedOverlappingFights(pool);
+
+      await migrateRelease(database.url, signal);
+
+      expect(
+        (
+          await pool.query(`
+    SELECT u.name, coalesce(q.name, 'Home') AS scope, p.reason,
+           p.joined_at::date::text AS joined, f.closed_at IS NOT NULL AS closed
+    FROM fighters p
+    JOIN users u ON u.id = p.user_id
+    JOIN fights f ON f.id = p.fight_id
+    LEFT JOIN quests q ON q.id = f.quest_id
+    ORDER BY u.name, scope
+  `)
+        ).rows,
+      ).toStrictEqual([
+        {
+          name: "Guest",
+          scope: "Early",
+          reason: null,
+          joined: "2025-01-05",
+          closed: false,
+        },
+        {
+          name: "Member",
+          scope: "Early",
+          reason: "release",
+          joined: "2025-01-04",
+          closed: false,
+        },
+        {
+          name: "Member",
+          scope: "Recent",
+          reason: null,
+          joined: "2025-01-06",
+          closed: false,
+        },
+        {
+          name: "Owner",
+          scope: "Early",
+          reason: "release",
+          joined: "2025-01-04",
+          closed: false,
+        },
+        {
+          name: "Owner",
+          scope: "Empty",
+          reason: "release",
+          joined: "2025-01-06",
+          closed: true,
+        },
+        {
+          name: "Owner",
+          scope: "Home",
+          reason: null,
+          joined: "2025-01-03",
+          closed: false,
+        },
+        {
+          name: "Owner",
+          scope: "Recent",
+          reason: "release",
+          joined: "2025-01-06",
+          closed: false,
+        },
+      ]);
+
+      await expect(
+        pool.query(`
+    INSERT INTO fighters (fight_id, user_id, joined_at)
+    SELECT f.id, u.id, now() FROM users u, fights f JOIN quests q ON q.id = f.quest_id
+    WHERE u.email = 'overlap-owner@example.test' AND q.name = 'Recent'
+  `),
+      ).rejects.toMatchObject({
+        code: "23505",
+        constraint: "fighters_one_active_idx",
+      });
+    } finally {
+      try {
+        await pool.end();
+      } finally {
+        await Promise.all([
+          dropDatabase(database),
+          rm(directory, { recursive: true, force: true }),
+        ]);
       }
     }
   });

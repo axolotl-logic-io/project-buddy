@@ -38,6 +38,7 @@ const LONG_RUN = 10;
 const WORN = 70;
 const WORN_AND_MISSED: number = WORN - INK_IMP.attack;
 const CHECK_OFF_EXPERIENCE: number = EVENT_KIND_WEIGHTS["checking-off"];
+const BANK = "Call the bank";
 
 function event(
   kind: RecordedEvent["event"],
@@ -78,6 +79,7 @@ function daily(text: string, rest: Partial<WatchedTask> = {}): WatchedTask {
     quest: LIFE,
     text,
     cadence: "daily",
+    recurringSince: undefined,
     createdAt: new Date("2026-11-01T09:00:00Z"),
     timeZone: "UTC",
     watchedFrom: SINCE,
@@ -363,19 +365,131 @@ describe("activity replay", () => {
   test("one-off check-offs heal in order, never past full health", () => {
     const activity = fixtureActivity(
       facts({
-        tasks: [daily("Floss"), daily("Stretch")],
+        tasks: [
+          daily("Floss"),
+          daily("Stretch"),
+          daily("Brush teeth", { cadence: undefined, done: true }),
+          daily(BANK, { cadence: undefined, done: true }),
+        ],
         events: [
           event("checking-off", "2026-11-28T07:42:00Z", {
             subject: "Brush teeth",
           }),
           event("checking-off", "2026-11-26T07:00:00Z", {
-            subject: "Call the bank",
+            subject: BANK,
           }),
         ],
       }),
     );
 
     expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * INK_IMP.attack + HEALING);
+    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints - 2);
+    expect(activity.days[0]?.entries).toContainEqual(
+      expect.objectContaining({
+        kind: "checking-off",
+        task: "Brush teeth",
+        health: HEALING,
+        hits: [{ monster: INK_IMP, quest: undefined }],
+      }),
+    );
+  });
+
+  test("unchecking a one-off task takes back the hit and healing", () => {
+    const tasks = [daily("Stretch"), daily(BANK, { cadence: undefined })];
+    const checked = fixtureActivity(
+      facts({
+        tasks,
+        events: [
+          event("checking-off", "2026-11-28T09:00:00Z", { subject: BANK }),
+        ],
+      }),
+    );
+    const unchecked = fixtureActivity(facts({ tasks }));
+
+    expect(checked.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints - 1);
+    expect(unchecked.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(unchecked.health).toBe(checked.health - HEALING);
+  });
+
+  test("unchecking a one-off task that slew the monster reopens the fight", () => {
+    const subjects = Array.from(
+      { length: INK_IMP.hitPoints },
+      (_, index) => `Errand ${index + 1}`,
+    );
+    const tasks = subjects.map((text) => daily(text, { cadence: undefined }));
+    const checkOffs = subjects.map((subject, index) =>
+      event(
+        "checking-off",
+        new Date(NOW.getTime() - subjects.length + index).toISOString(),
+        { subject },
+      ),
+    );
+    const slain = fixtureActivity(facts({ tasks, events: checkOffs }));
+    const restored = fixtureActivity(
+      facts({ tasks, events: checkOffs.slice(0, -1) }),
+    );
+
+    expect(slain.result?.outcome).toBe("slaying");
+    expect(slain.fight).toBeUndefined();
+    expect(restored.result).toBeUndefined();
+    expect(restored.fight?.hitPointsLeft).toBe(1);
+    expect(restored.days[0]?.entries).not.toContainEqual(
+      expect.objectContaining({ kind: "slaying" }),
+    );
+  });
+
+  test("a one-off check-off before the fight cannot hit", () => {
+    const activity = fixtureActivity(
+      facts({
+        tasks: [daily(BANK, { cadence: undefined, done: true })],
+        fights: [fixtureFight(new Date("2026-11-28T10:00:00Z"))],
+        events: [
+          event("checking-off", "2026-11-28T09:00:00Z", { subject: BANK }),
+        ],
+      }),
+    );
+
+    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(activity.days[0]?.entries).toContainEqual(
+      expect.objectContaining({ kind: "checking-off", hits: [] }),
+    );
+  });
+
+  test("a one-off check-off before joining a quest fight cannot hit", () => {
+    const fight = fixtureFight(SINCE);
+    const activity = fixtureActivity(
+      facts({
+        tasks: [daily(BANK, { cadence: undefined, done: true })],
+        fights: [
+          {
+            ...fight,
+            quest: LIFE,
+            fighters: fight.fighters.map((fighter) => ({
+              ...fighter,
+              joinedAt: new Date("2026-11-28T10:00:00Z"),
+            })),
+          },
+        ],
+        events: [
+          event("checking-off", "2026-11-28T09:00:00Z", { subject: BANK }),
+        ],
+      }),
+    );
+
+    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(activity.days[0]?.entries).toContainEqual(
+      expect.objectContaining({ kind: "checking-off", hits: [] }),
+    );
+  });
+
+  test("an open one-off task costs no health through midnight", () => {
+    const activity = fixtureActivity(
+      facts({ tasks: [daily(BANK, { cadence: undefined })] }),
+    );
+
+    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(activity.health).toBe(MAX_HEALTH);
+    expect(activity.atStake).toStrictEqual([]);
   });
 
   test("leaves out events from before the user's health began", () => {

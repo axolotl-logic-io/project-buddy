@@ -4,11 +4,13 @@ import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { saveUserName, type User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
+import { fighters } from "@/db/tables/fights.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
 import { users } from "@/db/tables/users.ts";
 import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
+import { type BadlandsView, readBadlands } from "@/fights/badlands.ts";
 import type { Bestiary } from "@/fights/bestiary.ts";
 import {
   type Activity,
@@ -381,27 +383,48 @@ describe("use_case_health", () => {
     expect(healing(await readActivityNow(owner.id), quest)).toStrictEqual([]);
   });
 
-  test("a member takes no damage from periods that ended before they joined", async () => {
-    const morningQuest = await morning();
-    const { owner, quest } = morningQuest;
-    await atFixedInstants(morningQuest);
+  test("a fighter takes no damage and deals no hits before joining a quest fight", async () => {
+    const setup = await morning();
+    const { owner, quest, floss } = setup;
+    await atFixedInstants(setup, false);
     const member = await testUser();
     await addMember(owner, quest.id, member);
-    await seedFight(member, INK_IMP.id, HEALTH_SINCE);
     await getDb()
       .update(questMembers)
-      .set({ joinedAt: new Date("2026-03-09T00:00:00Z") })
+      .set({ joinedAt: HEALTH_SINCE })
       .where(eq(questMembers.userId, member.id));
+    const fight = await seedFight(owner, INK_IMP.id, HEALTH_SINCE, {
+      quest: quest.id,
+      members: [member],
+    });
+    await getDb()
+      .update(fighters)
+      .set({ joinedAt: new Date("2026-03-09T00:00:00Z") })
+      .where(eq(fighters.userId, member.id));
+    await checkOffAt(
+      member,
+      quest,
+      { id: floss.id, number: floss.taskNumber ?? 0 },
+      {
+        at: new Date("2026-03-08T12:00:00Z"),
+        timeZone: "UTC",
+        cadence: DAILY,
+      },
+    );
     const activity = await readActivity(member.id, NOW);
 
     expect(missed(activity, quest)).toHaveLength(1);
     expect(activity.health).toBe(MAX_HEALTH - 2 * INK_IMP.attack);
+    expect(activity.fight).toMatchObject({
+      id: fight,
+      hitPointsLeft: INK_IMP.hitPoints,
+    });
   });
 
-  test("starting, fleeing and undoing a fight expire Home's kept read", async () => {
+  test("starting, fleeing and undoing a fight expire the Home fight read", async () => {
     const { owner } = await morning();
-    function read(): Promise<Activity> {
-      return readActivityNow(owner.id);
+    function read(): Promise<BadlandsView> {
+      return readBadlands(owner.id, undefined);
     }
 
     await expect(
@@ -514,6 +537,32 @@ describe("use_case_health", () => {
   });
 });
 
+describe("Badlands quest access", () => {
+  test("uses the Home fight when the requested quest is missing", async () => {
+    const { owner } = await morning();
+    await changeFight(owner.id, { kind: "start", monster: INK_IMP.id });
+    const view = await readBadlands(owner.id, crypto.randomUUID());
+
+    expect(view.quest).toBeUndefined();
+    expect(view.fight?.monster.name).toBe(INK_IMP.name);
+  });
+
+  test("uses the Home fight when the requested quest is closed to the reader", async () => {
+    const { owner } = await morning();
+    const other = await morning();
+    await changeFight(owner.id, { kind: "start", monster: INK_IMP.id });
+    await changeFight(other.owner.id, {
+      kind: "start",
+      quest: other.quest.id,
+      monster: CANDLE_MOTH.id,
+    });
+    const view = await readBadlands(owner.id, other.quest.id);
+
+    expect(view.quest).toBeUndefined();
+    expect(view.fight?.monster.name).toBe(INK_IMP.name);
+  });
+});
+
 describe("quest fight replay", () => {
   test.each(["owner", "member"] as const)(
     "shared fight writes expire the %s's reads",
@@ -537,16 +586,24 @@ describe("quest fight replay", () => {
         ),
       ).resolves.toBe(true);
 
-      const [fight] = (await read()).questFights;
+      const {
+        questFights: [fight],
+      } = await read();
       requireTestCondition(
         fight !== undefined,
         "The shared fight did not start",
       );
+      const join = { kind: "join", fight: fight.id, quest: quest.id } as const;
+
+      await expect(
+        writeExpiresRead(read, () => changeFight(member.id, join)),
+      ).resolves.toBe(true);
+      expect((await read()).fight?.fighters).toHaveLength(2);
 
       await expect(
         writeExpiresRead(read, () => check(setup, stretch, true, member)),
       ).resolves.toBe(true);
-      expect((await read()).questFights[0]?.hitPointsLeft).toBe(
+      expect((await read()).fight?.hitPointsLeft).toBe(
         CANDLE_MOTH.hitPoints - 1,
       );
       await expect(
@@ -561,6 +618,7 @@ describe("quest fight replay", () => {
           }),
         ),
       ).resolves.toBe(true);
+      expect((await read()).questFights[0]?.fighters).toHaveLength(1);
       await expect(
         writeExpiresRead(read, () =>
           changeFight(member.id, {
@@ -570,6 +628,7 @@ describe("quest fight replay", () => {
           }),
         ),
       ).resolves.toBe(true);
+      expect((await read()).fight?.fighters).toHaveLength(2);
       await expect(
         writeExpiresRead(read, () =>
           removeFromQuest(owner.id, { questId: quest.id, person: member.id }),
@@ -578,6 +637,7 @@ describe("quest fight replay", () => {
       await expect(
         writeExpiresRead(read, () => addMember(owner, quest.id, member)),
       ).resolves.toBe(true);
+      expect((await read()).questFights[0]?.fighters).toHaveLength(1);
       await expect(
         writeExpiresRead(read, () =>
           changeQuestStatus(owner.id, {
@@ -597,11 +657,18 @@ describe("quest fight replay", () => {
     const member = await testUser();
     await addMember(owner, quest.id, starter);
     await addMember(owner, quest.id, member);
-    await changeFight(starter.id, {
-      kind: "start",
-      quest: quest.id,
-      monster: CANDLE_MOTH.id,
-    });
+    const fight = await seedFight(
+      starter,
+      CANDLE_MOTH.id,
+      await testDatabaseTime(),
+      {
+        quest: quest.id,
+        members: [owner, member],
+      },
+    );
+
+    expect((await readActivityNow(owner.id)).fight?.id).toBe(fight);
+
     await removeFromQuest(owner.id, { questId: quest.id, person: starter.id });
 
     await expect(
@@ -645,7 +712,37 @@ describe("quest fight replay", () => {
     );
 
     expect(a?.questFights).toHaveLength(1);
-    expect(b?.questFights).toStrictEqual(a?.questFights);
+    expect(b?.questFights[0]?.id).toBe(a?.questFights[0]?.id);
+    expect(
+      [a?.fight, b?.fight].filter((fight) => fight !== undefined),
+    ).toHaveLength(1);
+  });
+
+  test("concurrent Home start and quest Join give a user one fight", async () => {
+    const { owner, quest } = await morning();
+    const member = await testUser();
+    await addMember(owner, quest.id, member);
+    const fight = await seedFight(
+      member,
+      CANDLE_MOTH.id,
+      await testDatabaseTime(),
+      {
+        quest: quest.id,
+      },
+    );
+    const outcomes = await Promise.all([
+      changeFight(owner.id, { kind: "start", monster: INK_IMP.id }),
+      changeFight(owner.id, { kind: "join", fight, quest: quest.id }),
+    ]);
+
+    expect(outcomes.filter(Boolean)).toHaveLength(1);
+
+    const { fight: current } = await readActivityNow(owner.id);
+
+    expect([
+      current?.monster.id === INK_IMP.id,
+      current?.id === fight,
+    ]).toStrictEqual(outcomes);
   });
 
   test.each<"owner" | "member">(["owner", "member"])(

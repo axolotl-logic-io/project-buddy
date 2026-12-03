@@ -373,6 +373,9 @@ function SidePanel({
         ref={dialogRef}
       >
         <div className="site-panel-heading">
+          <h2 className="header-title" id={titleId}>
+            {title}
+          </h2>
           <Button
             aria-controls={panelId}
             aria-expanded={panelOpen}
@@ -385,9 +388,6 @@ function SidePanel({
           >
             <Icon name={icon} />
           </Button>
-          <h2 className="header-title" id={titleId}>
-            {title}
-          </h2>
         </div>
         {children}
       </dialog>
