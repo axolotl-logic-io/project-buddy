@@ -6,19 +6,25 @@ import type {
 import process from "node:process";
 import { setDefaultCACertificates } from "node:tls";
 import next from "next";
+import { processSetting } from "../../../../scripts/node-environment.ts";
 import { HTTP_STATUS } from "../../src/http-status.ts";
-import { createSystemTestCertificate } from "./system-test-certificate.mts";
+import {
+  createSystemTestCertificate,
+  type SystemTestCertificate,
+} from "./system-test-certificate.mts";
 import {
   type SystemTestServer,
   startSystemTestServer,
 } from "./system-test-server.mts";
 
-const { BUDDY_PLAYWRIGHT_RUN_ID: token }: NodeJS.ProcessEnv = process.env;
-if (!token) {
+const token = processSetting("systemRunId");
+if (token === undefined || token === "") {
   throw new Error("The system test server needs Playwright's run ID");
 }
 
-const certificate = createSystemTestCertificate(`playwright-runs/${token}`);
+const certificate: SystemTestCertificate = await createSystemTestCertificate(
+  `playwright-runs/${token}`,
+);
 // Next fetches this same site to resolve Server Action redirects.
 setDefaultCACertificates([certificate.cert]);
 let handle: RequestListener | undefined;
