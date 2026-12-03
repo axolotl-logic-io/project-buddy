@@ -173,6 +173,22 @@
     @apply text-muted;
   }
 
+  .bestiary-mastery {
+    @apply mt-2;
+  }
+
+  .bestiary-mastery-label {
+    @apply mb-1 flex flex-wrap justify-between gap-x-2 text-muted text-xs tabular-nums;
+  }
+
+  .bestiary-mastery[data-mastered="true"] .bestiary-mastery-label {
+    @apply font-bold text-primary;
+  }
+
+  .bestiary-mastery .fight-meter {
+    @apply outline outline-line;
+  }
+
   .bestiary-card .text-link {
     /* Padding on an inline link extends its target without growing the line. */
     padding-block: 4px;

@@ -48,4 +48,4 @@ function fixtureFight(startedAt: Date): Fight {
   };
 }
 
-export { CANDLE_MOTH, fixtureActivity, fixtureFight, INK_IMP };
+export { CANDLE_MOTH, fixtureActivity, fixtureFight, fixtureMonster, INK_IMP };
