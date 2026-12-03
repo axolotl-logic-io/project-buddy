@@ -19,7 +19,7 @@ import {
   tabForward,
 } from "../../../support/stable/browser.ts";
 import { named } from "../../../support/stable/named.ts";
-import { timerRouter } from "../../../support/timer/timer-router.ts";
+import { pushTimerRoute } from "../../../support/timer/timer-router.ts";
 import {
   countdown,
   minutesAfter,
@@ -99,7 +99,7 @@ function offeredMinutes(select: ReturnType<typeof page.getByRole>): string[] {
 
 beforeEach(() => {
   sessionStorage.clear();
-  timerRouter.push.mockReset();
+  pushTimerRoute.mockReset();
   vi.mocked(reportTimerPresenceAction).mockResolvedValue({
     kind: "count",
     others: 0,
@@ -248,7 +248,7 @@ describe("Feature: Visual work and break timer", () => {
       returnToTabAt(minutesAfter(FIFTY_TEN, JOINED_AT));
       await page.getByRole(...named("button", TIMER_COPY.joinGlobal)).click();
 
-      expect(timerRouter.push.mock.calls).toStrictEqual([
+      expect(pushTimerRoute.mock.calls).toStrictEqual([
         ["/timer/50/10/0"],
         ["/timer/50/10/0"],
       ]);
@@ -257,7 +257,7 @@ describe("Feature: Visual work and break timer", () => {
       await breakSelect().selectOptions("15");
       await join.click();
 
-      expect(timerRouter.push).toHaveBeenLastCalledWith("/timer/30/15/0");
+      expect(pushTimerRoute).toHaveBeenLastCalledWith("/timer/30/15/0");
     });
   });
 
@@ -298,7 +298,7 @@ describe("Feature: Visual work and break timer", () => {
     await breakSelect().selectOptions("10");
     await page.getByRole(...named("button", TIMER_COPY.start)).click();
 
-    expect(timerRouter.push).toHaveBeenCalledWith(
+    expect(pushTimerRoute).toHaveBeenCalledWith(
       `/timer/30/10/${T.toString(10)}`,
     );
 
@@ -417,7 +417,7 @@ describe("Feature: Visual work and break timer", () => {
 
       await userEvent.keyboard("{Enter}");
 
-      expect(timerRouter.push).toHaveBeenCalledWith(
+      expect(pushTimerRoute).toHaveBeenCalledWith(
         `/timer/50/10/${T.toString(10)}`,
       );
       expect(animationsOf()).toStrictEqual([]);
