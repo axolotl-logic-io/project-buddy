@@ -84,10 +84,9 @@ async function writeMigrations(
 }
 
 test("a full retry after promotion keeps the gate closed until pending migrations apply", async ({
-  task,
   signal,
 }) => {
-  const subprocess = subprocesses(task);
+  const subprocess = subprocesses();
   const migrate = await releaseStep("migrate");
   const root = scratchDirectory("pb-release");
   const database = scratchDatabase("release_retry");

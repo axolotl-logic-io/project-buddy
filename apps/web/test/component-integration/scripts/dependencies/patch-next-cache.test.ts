@@ -46,8 +46,8 @@ async function read(origin: string, signal: AbortSignal): Promise<string> {
 
 test("an HTTP request after expiry sees the new value during an older cache fill", {
   timeout: 55_000,
-}, async ({ signal, task }) => {
-  const subprocess = subprocesses(task);
+}, async ({ signal }) => {
+  const subprocess = subprocesses();
   const project = scratchDirectory("next-cache", {
     inCheckout: true,
   });

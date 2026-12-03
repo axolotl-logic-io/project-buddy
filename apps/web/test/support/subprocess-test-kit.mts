@@ -1,6 +1,8 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import process from "node:process";
 import type { Readable } from "node:stream";
+import { TestRunner } from "vitest";
+import { AUDIT_RUN_BUDGET } from "./test-timeouts.mts";
 
 const OUTPUT_LINES = 20;
 const MAX_BUFFER_BYTES = 1_048_576;
@@ -101,7 +103,7 @@ interface SubprocessBudget {
 
 // Bind the subprocess deadline to the owning test or lane. Successful waits
 // always end on process output or exit.
-function subprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
+function createSubprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
   const budget = `"${name}" budget (${timeout.toString(10)} ms)`;
 
   function launch(
@@ -228,8 +230,22 @@ function subprocesses({ name, timeout }: SubprocessBudget): Subprocesses {
   };
 }
 
+function subprocesses(): Subprocesses {
+  // Vitest's current test is worker-wide. Concurrent tests can overlap in
+  // one worker and would otherwise pick up each other's deadlines.
+  const task = TestRunner.getCurrentTest();
+  if (task === undefined || task.concurrent === true) {
+    throw new Error(
+      "Use subprocesses inside a sequential Vitest test or its per-test hook.",
+    );
+  }
+  return createSubprocesses(task);
+}
+
+const auditSubprocess = createSubprocesses(AUDIT_RUN_BUDGET);
+
 export {
-  type SubprocessBudget,
+  auditSubprocess,
   type SubprocessOptions,
   type SubprocessResult,
   subprocesses,

@@ -5,7 +5,6 @@ import { describe, expect, test } from "vitest";
 import { matching } from "../support/matchers.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
 import { requireTestCondition } from "../support/test-condition.ts";
-import { REPOSITORY_TEST_BUDGET } from "../support/test-timeouts.mts";
 import {
   at,
   isMapping,
@@ -14,8 +13,6 @@ import {
   stepsOf,
   textAt,
 } from "./release-config-test-kit.ts";
-
-const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const WORKFLOWS = import.meta.glob<string>(
   [
@@ -90,7 +87,7 @@ async function runGate(
   needs: string,
 ): Promise<{ status: number | null; stderr: string }> {
   const step = stepOf(WORKFLOW, "test", "name", "Check required job results");
-  return await subprocess.run(
+  return await subprocesses().run(
     "env",
     [
       `GITHUB_EVENT_NAME=${event}`,

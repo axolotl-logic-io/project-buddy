@@ -10,7 +10,6 @@ import {
   scratchDirectory,
 } from "../support/scratch-directory.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_BUDGET } from "../support/test-timeouts.mts";
 import {
   at,
   isMapping,
@@ -19,8 +18,6 @@ import {
   textAt,
   type YamlMapping,
 } from "./release-config-test-kit.ts";
-
-const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const WORKFLOWS = import.meta.glob<string>(
   "../../../../.github/workflows/ci.yml",
@@ -72,7 +69,7 @@ async function run(
   command: readonly string[],
   allowFailure = false,
 ): Promise<Outcome> {
-  return await subprocess.run(
+  return await subprocesses().run(
     "env",
     [...GIT_SETTINGS, ...settings, ...command],
     {
