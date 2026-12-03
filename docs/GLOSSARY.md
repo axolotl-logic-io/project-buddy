@@ -10,7 +10,7 @@ A workspace for something the user wants to learn, make or do, or for their dail
 
 ### Quest panel
 
-The panel beside a quest's pages: a link to the quest's **Members**, the **Fight card**, the quest's status controls, and the Timer. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
+The panel beside a quest's pages: a link to the quest's **Members**, the **Fight card**, the quest's status controls, and the Timer. **Fight a monster** in its Fight card links to the [Badlands](#badlands) for that quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
 
 ### Life
 
@@ -136,7 +136,7 @@ A run of consecutive periods of a recurring task's cadence (days, weeks or month
 
 ### Home
 
-The signed-in landing page at the site's root, above Quests, the Grimoire and the Timer in the breadcrumbs. It shows links to Quests, the Grimoire and the Timer, then the user's health and experience as two bars. The **Fight card** shows the [Home fight](#home-fight) or offers **Fight a monster**, then lists the user's [quest fights](#quest-fight) with links to the quests. The Today card shows damage and healing on two lines that open the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
+The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [Home fight](#home-fight), its Fight card follows the bars. The Today card shows damage and healing on two lines that open the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
 
 ## Rites and performances
 
@@ -210,6 +210,10 @@ The private Profile count of distinct dates with a qualifying signed-in visit. D
 
 ## Monsters and fights
 
+### Badlands
+
+The page where the user chooses a monster and follows their [Home fight](#home-fight) or a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out**. The Home version also lists the user's quest fights. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+
 ### Monster
 
 A creature from the site's fixed roster with a name, a line about it, an attack power and hit points. Each monster unlocks at a set circle.
@@ -220,11 +224,11 @@ An encounter with one monster in a Home fight or a quest fight. Missed periods h
 
 ### Home fight
 
-A fight that covers the recurring tasks of every Active quest open to the user. It starts when the user chooses a monster from Home's Fight card. Starting needs a recurring task in scope and health above 0. One Home fight can be in progress at a time. The latest fight's result can change as the user checks off or unchecks tasks. Starting the next Home fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+A fight that covers the recurring tasks of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it there or on Home. Starting needs a recurring task in scope and health above 0. One Home fight can be in progress at a time. The latest fight's result can change as the user checks off or unchecks tasks. Starting the next Home fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
 
 ### Quest fight
 
-A fight that covers the recurring tasks of one quest. Anyone the Active quest is open to can start it from its Fight card when they have health above 0 and the quest has a recurring task. One quest fight can be in progress per quest. The owner and members fight together, including members who join during the fight. A member who leaves, is removed or is defeated is out of the fight. A quest fight and a Home fight can overlap, so a task in both can hit both monsters or cost damage from both. Starting the next quest fight preserves the earlier result. [Quest fight use case](../apps/web/use-cases/fights.md#use_case_quest_fight)
+A fight that covers the recurring tasks of one quest. Anyone the Active quest is open to can use its Fight card to go to the [Badlands](#badlands) and start a fight when they have health above 0 and the quest has a recurring task. They can follow the fight in the quest panel or the Badlands. One quest fight can be in progress per quest. The owner and members fight together, including members who join during the fight. A member who leaves, is removed or is defeated is out of the fight. A quest fight and a Home fight can overlap, so a task in both can hit both monsters or cost damage from both. Starting the next quest fight preserves the earlier result. [Quest fight use case](../apps/web/use-cases/fights.md#use_case_quest_fight)
 
 ### Attack power
 

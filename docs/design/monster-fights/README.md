@@ -5,7 +5,7 @@ These are the approved mockups for monster fights ([#1385](https://github.com/ax
 | Screen | Issue | Mockup | Source |
 | --- | --- | --- | --- |
 | Fight card: Ledger card, in a fight and with no fight | [#1386](https://github.com/axolotl-logic-io/project-buddy/issues/1386), [#1387](https://github.com/axolotl-logic-io/project-buddy/issues/1387) | [PNG](fight-card-ledger.png) | [HTML](fight-card-ledger.html) |
-| Fight a monster: Roster list | [#1386](https://github.com/axolotl-logic-io/project-buddy/issues/1386), [#1387](https://github.com/axolotl-logic-io/project-buddy/issues/1387) | [PNG](fight-a-monster-roster-list.png) | [HTML](fight-a-monster-roster-list.html) |
+| Home, the Badlands and the quest panel | [#1443](https://github.com/axolotl-logic-io/project-buddy/issues/1443) | [PNG](badlands.png) | [HTML](badlands.html) |
 
 ## Visual comparison
 
