@@ -34,7 +34,7 @@
       "includes": [
         "**/apps/web/test/**/*.spec.{ts,tsx}",
         "**/apps/web/test/**/*.browser.test.{ts,tsx}",
-        "**/apps/web/test/audit/*.ts"
+        "**/apps/web/test/lighthouse/*.ts"
       ]
     },
     {
@@ -42,7 +42,7 @@
       "includes": [
         "**/apps/web/test/**/*.spec.{ts,tsx}",
         "**/apps/web/test/**/*.browser.test.{ts,tsx}",
-        "**/apps/web/test/audit/*.ts"
+        "**/apps/web/test/lighthouse/*.ts"
       ]
     },
     {
@@ -52,7 +52,7 @@
     {
       "path": "./lint/playwright-assertion-helpers.grit",
       "includes": [
-        "**/apps/web/test/{acceptance,audit,system}/**/*.{ts,tsx,mts}",
+        "**/apps/web/test/{acceptance,lighthouse,system}/**/*.{ts,tsx,mts}",
         "**/apps/web/test/component-integration/stable/*.spec.ts",
         "**/apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
         "**/apps/web/test/support/page-problems.ts",
@@ -309,8 +309,8 @@
     {
       "includes": [
         "playwright.config.ts",
-        "playwright.audit.config.ts",
-        "test/audit/browser.ts"
+        "playwright.lighthouse.config.ts",
+        "test/lighthouse/browser.ts"
       ],
       "linter": {
         "rules": {
@@ -331,16 +331,16 @@
       }
     },
 
-    // The audit's Node entry point, reporter and browser use local files and
+    // The Lighthouse runner's Node entry point, reporter and browser use local files and
     // the command's process environment. Playwright loads the reporter by
     // its default export.
     {
       "includes": [
-        "test/audit/browser.ts",
-        "test/audit/command.ts",
-        "test/audit/results.ts",
-        "test/audit/reporter.ts",
-        "test/audit/run-options.ts"
+        "test/lighthouse/browser.ts",
+        "test/lighthouse/command.ts",
+        "test/lighthouse/results.ts",
+        "test/lighthouse/reporter.ts",
+        "test/lighthouse/run-options.ts"
       ],
       "linter": {
         "rules": {
@@ -349,7 +349,10 @@
       }
     },
     {
-      "includes": ["test/audit/command.ts", "test/audit/run-options.ts"],
+      "includes": [
+        "test/lighthouse/command.ts",
+        "test/lighthouse/run-options.ts"
+      ],
       "linter": {
         "rules": {
           "style": { "noProcessEnv": "off" }
@@ -357,7 +360,7 @@
       }
     },
     {
-      "includes": ["test/audit/reporter.ts"],
+      "includes": ["test/lighthouse/reporter.ts"],
       "linter": {
         "rules": {
           "style": { "noDefaultExport": "off" }
@@ -404,7 +407,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "NODE_ENV|CI|BUDDY_AUDIT|PATH|(.+)"
+                    "match": "NODE_ENV|CI|BUDDY_LIGHTHOUSE|PATH|(.+)"
                   }
                 ]
               }
@@ -417,7 +420,7 @@
     // Chromium's active debugging port filename triggers the entropy
     // heuristic. This boundary reads the browser-generated filename.
     {
-      "includes": ["test/audit/browser.ts"],
+      "includes": ["test/lighthouse/browser.ts"],
       "linter": {
         "rules": {
           "security": {
@@ -440,7 +443,7 @@
     },
     // The CLI passes validated options to the Playwright worker environment.
     {
-      "includes": ["test/audit/command.ts"],
+      "includes": ["test/lighthouse/command.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -450,7 +453,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "BUDDY_AUDIT|(.+)"
+                    "match": "BUDDY_LIGHTHOUSE|(.+)"
                   }
                 ]
               }

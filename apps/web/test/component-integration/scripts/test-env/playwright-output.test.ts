@@ -21,8 +21,8 @@ const SCRATCH_KIT = JSON.stringify(
   resolve("test/support/scratch-directory.mts"),
 );
 const SYSTEM_CONFIG = "playwright.config.ts";
-const AUDIT_CONFIG = "playwright.audit.config.ts";
-const AUDIT_SITE = Symbol("audit site");
+const LIGHTHOUSE_CONFIG = "playwright.lighthouse.config.ts";
+const LIGHTHOUSE_SITE = Symbol("lighthouse site");
 const SITE_STARTUP = "scripts/test-env/start-system-server.sh";
 const NEXT_STDOUT = "Site startup output";
 const EXECUTABLE = 0o755;
@@ -40,7 +40,7 @@ const SETUP_OUTPUT = [
 
 function fixtureConfig(config: string, server: RunOptions["server"]): string {
   let webServer = "undefined";
-  if (server === AUDIT_SITE) {
+  if (server === LIGHTHOUSE_SITE) {
     webServer = `config.webServer.filter(({ command }) =>
       command.startsWith(${JSON.stringify(`bash ${SITE_STARTUP}`)}))`;
   } else if (server !== undefined) {
@@ -69,8 +69,8 @@ function fixtureConfig(config: string, server: RunOptions["server"]): string {
 }
 
 interface RunOptions {
-  // A fixture command or the audit configuration's site web server.
-  readonly server?: string | typeof AUDIT_SITE;
+  // A fixture command or the Lighthouse configuration's site web server.
+  readonly server?: string | typeof LIGHTHOUSE_SITE;
   readonly ci?: boolean;
   readonly useCaseLane?: "system";
 }
@@ -86,16 +86,19 @@ async function runPlaywright(
     join(root, "playwright.config.cjs"),
     fixtureConfig(config, server),
   );
-  const auditDirectory = join(root, `audit-${crypto.randomUUID()}`);
-  ensureScratchDirectory(auditDirectory);
+  const lighthouseDirectory = join(root, `lighthouse-${crypto.randomUUID()}`);
+  ensureScratchDirectory(lighthouseDirectory);
   const env: NodeJS.ProcessEnv = {
     NODE_ENV: "test",
-    BUDDY_AUDIT: JSON.stringify({ samples: 1, directory: auditDirectory }),
+    BUDDY_LIGHTHOUSE: JSON.stringify({
+      samples: 1,
+      directory: lighthouseDirectory,
+    }),
   };
   if (ci === true) {
     Object.assign(env, { CI: "1" });
   }
-  if (server === AUDIT_SITE) {
+  if (server === LIGHTHOUSE_SITE) {
     Object.assign(env, { PATH: `${join(root, "bin")}:/usr/bin:/bin` });
   }
   const invocation: string[] = [];
@@ -111,14 +114,14 @@ async function runPlaywright(
   return { status: result.status, output: result.stdout + result.stderr };
 }
 
-async function auditCheckout(root: string): Promise<string> {
+async function lighthouseCheckout(root: string): Promise<string> {
   ensureScratchDirectory(join(root, dirname(SITE_STARTUP)));
   copyFileSync(resolve(SITE_STARTUP), join(root, SITE_STARTUP));
   writeFileSync(
     join(root, ".gitignore"),
     [
       "/.next/",
-      "/audit-*/",
+      "/lighthouse-*/",
       "/bin/",
       "/package.json",
       "/playwright-runs/",
@@ -148,8 +151,8 @@ async function auditCheckout(root: string): Promise<string> {
   const commit = await git(["rev-parse", "HEAD"]);
 
   ensureScratchDirectory(join(root, ".next"));
-  writeFileSync(join(root, ".next", "BUILD_ID"), "audit-build\n");
-  writeFileSync(join(root, ".next", "audit-commit"), `${commit}\n`);
+  writeFileSync(join(root, ".next", "BUILD_ID"), "lighthouse-build\n");
+  writeFileSync(join(root, ".next", "lighthouse-commit"), `${commit}\n`);
   ensureScratchDirectory(join(root, "bin"));
   writeFileSync(
     join(root, "bin", "node"),
@@ -168,7 +171,7 @@ read -r
     join(root, "bin", "next"),
     `#!/usr/bin/env bash
 if [[ "$1" == build ]]; then
-  printf 'Unexpected audit build\\n' >&2
+  printf 'Unexpected Lighthouse build\\n' >&2
   exit 17
 fi
 `,
@@ -177,7 +180,7 @@ fi
   writeFileSync(
     join(root, "probe.spec.cjs"),
     `const { test, expect } = require("@playwright/test");
-    test("audit receives the listening address", ({ baseURL }) => {
+    test("lighthouse receives the listening address", ({ baseURL }) => {
       expect(baseURL).toBe("https://localhost:12345");
       expect(process.env.NODE_EXTRA_CA_CERTS).toBe("probe-cert.pem");
     });`,
@@ -209,9 +212,9 @@ describe("playwright output", () => {
 
   test.each([
     [SYSTEM_CONFIG, SYSTEM_CONFIG],
-    [SYSTEM_CONFIG, AUDIT_CONFIG],
-    [AUDIT_CONFIG, SYSTEM_CONFIG],
-    [AUDIT_CONFIG, AUDIT_CONFIG],
+    [SYSTEM_CONFIG, LIGHTHOUSE_CONFIG],
+    [LIGHTHOUSE_CONFIG, SYSTEM_CONFIG],
+    [LIGHTHOUSE_CONFIG, LIGHTHOUSE_CONFIG],
   ])(
     "diagnostics from %s and both suite outboxes survive refused startup of %s",
     { timeout: TEST_BUDGET.timeout },
@@ -298,20 +301,24 @@ describe("playwright output", () => {
     { run: "CI", ci: true },
     { run: "local", ci: false },
   ])(
-    "a $run audit prints the audit build reuse line once",
+    "a $run Lighthouse run prints the Lighthouse build reuse line once",
     { timeout: TEST_BUDGET.timeout },
     async ({ ci }) => {
       const root = scratchDirectory("playwright", { inCheckout: true });
       try {
-        const commit = await auditCheckout(root);
-        const { status, output } = await runPlaywright(root, AUDIT_CONFIG, {
-          server: AUDIT_SITE,
-          ci,
-        });
+        const commit = await lighthouseCheckout(root);
+        const { status, output } = await runPlaywright(
+          root,
+          LIGHTHOUSE_CONFIG,
+          {
+            server: LIGHTHOUSE_SITE,
+            ci,
+          },
+        );
 
         expect(status, output).toBe(0);
 
-        const reuse = `Using the audit build of ${commit}`;
+        const reuse = `Using the Lighthouse build of ${commit}`;
 
         expect(
           output.split("\n").filter((line) => line.includes(reuse)),

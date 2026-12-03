@@ -208,7 +208,7 @@ async function scrollToBottom(page: Page): Promise<void> {
   await settled(page);
 }
 
-// Performance audits sample the outcome promptly enough to time it. Ordinary
+// Lighthouse runs sample the outcome promptly enough to time it. Ordinary
 // assertions use Playwright's web-first matchers and their retry intervals.
 async function measureVisibility(
   target: Locator,

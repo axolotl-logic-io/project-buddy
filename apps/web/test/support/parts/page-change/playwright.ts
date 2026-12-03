@@ -107,7 +107,7 @@ async function observePageChange(
         finish: async (url: string): Promise<ActionWindow> => {
           if (start === undefined) {
             throw new Error(
-              "page change check: the audited link received no click",
+              "page change check: the measured link received no click",
             );
           }
           const clickedAt: number = start;

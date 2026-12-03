@@ -4,7 +4,7 @@ import type { TestInfo } from "@playwright/test";
 import type lighthouse from "lighthouse";
 import { z } from "zod";
 import { ACTION, PAGE, PROFILE } from "./options.ts";
-import { auditRun } from "./run-options.ts";
+import { lighthouseRun } from "./run-options.ts";
 
 const PERCENT = 100;
 
@@ -163,7 +163,7 @@ async function keepReport(
   const { lhr } = report;
   result.report = `${sample.page}-${sample.profile}-${sample.sample}-${result.name}.json`;
   await writeFile(
-    join(auditRun().directory, result.report),
+    join(lighthouseRun().directory, result.report),
     JSON.stringify(lhr),
   );
   lighthouseNumbers(lhr, result);
@@ -174,7 +174,7 @@ async function reportSample(
   sample: Sample,
   testInfo: TestInfo,
 ): Promise<string[]> {
-  await testInfo.attach("audit-sample", {
+  await testInfo.attach("lighthouse-sample", {
     body: JSON.stringify(sample),
     contentType: "application/json",
   });

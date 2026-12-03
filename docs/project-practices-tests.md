@@ -4,7 +4,7 @@ Use this guide to plan and audit browser and system tests for the site. The [tes
 
 ## Local test runs
 
-`mise run test`, the individual test tasks, and the audit tasks share one
+`mise run test`, the individual test tasks, and the Lighthouse tasks share one
 lock across this user's Project Buddy checkouts on the machine. The lock
 covers runs filtered to a file, too. A second run waits and prints the task,
 process ID, checkout, and start time in UTC of the run holding the lock.
@@ -62,8 +62,8 @@ Call `subprocesses()` from a Vitest test or its per-test helper in
 `test/support/subprocess-test-kit.mts`. The kit reads the current test's
 budget and applies it in full to each subprocess. The deadline error names
 the test and its budget. Pass the test's `signal` to stop the process if
-Vitest cancels the test or reaches its own deadline. The standalone audit
-uses the budget shared with the Playwright audit configuration.
+Vitest cancels the test or reaches its own deadline. The Lighthouse command uses the
+budget shared with its Playwright configuration.
 
 The repository lane's `repository` and `vite-integration` projects use the
 same budget. The Vite guards start their servers in the test process, so
@@ -77,7 +77,7 @@ unique to the run. Reject requests without it before they reach application
 routes, fake service state, or test measurements. The Playwright site and
 Vitest browser server use a header. The site also accepts Chromium's unmarked
 manifest GET when its referrer and fetch metadata identify the same test
-origin. The audit can issue this request with a fetch destination of
+origin. Lighthouse can issue this request with a fetch destination of
 `empty` and mode `cors`. The Zotero and Vercel fakes and the Next cache
 regression fixture use private URL paths. Playwright gets its servers'
 addresses from their startup output after they bind.
@@ -90,8 +90,8 @@ The Compose PostgreSQL test server keeps its shared port so checkout tasks can
 find it. PostgreSQL uses its own wire protocol. The database collision test
 deliberately occupies a known port with a bare TCP socket. The `next dev`
 startup test uses a random port and exercises Next's own CLI and exact public
-and page URLs. The audit browser's DevTools listener also uses a random port.
-Chromium owns that listener and Puppeteer uses its DevTools protocol.
+and page URLs. The Lighthouse browser's DevTools listener also
+uses a random port. Chromium owns that listener and Puppeteer uses its DevTools protocol.
 
 ### Test run isolation
 
@@ -99,7 +99,7 @@ Each Playwright run generates a fresh self-signed localhost certificate
 and private key with OpenSSL. The public certificate stays beside the
 test results in the run's ignored `playwright-runs` directory. The
 server removes the private key file after reading it. Chromium system tests
-and Lighthouse audits use the run's public-key pin so Chromium can accept
+and Lighthouse runs use the run's public-key pin so Chromium can accept
 the certificate during the TLS handshake. WebKit uses Playwright's project
 setting to accept the certificate. Node workers trust it through
 `NODE_EXTRA_CA_CERTS`. Next.js trusts the same certificate when it fetches
@@ -120,7 +120,7 @@ Give each test one primary category. Choose it by asking which regression would 
 
 For product flows, locate controls through their accessible roles, names, labels, or exposed text. Use keyboard input when reachability, activation, or focus is the behavior under test. Verify outcomes through exposed content, values, states, focus, or status messages. Use layout or pointer measurements when the behavior depends on them.
 
-Keep automated axe-core scans as accessibility audits of built pages and interactive states. Use a real screen reader when the behavior depends on what it announces or when it announces it. Test runner guards, broad accessibility scans, and performance audits have their own purpose. Review those against the risk they cover.
+Keep automated axe-core scans as accessibility audits of built pages and interactive states. Use a real screen reader when the behavior depends on what it announces or when it announces it. Test runner guards, broad accessibility scans, and Lighthouse runs have their own purpose. Review those against the risk they cover.
 
 ## Mocks and observable outcomes
 

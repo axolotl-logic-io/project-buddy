@@ -107,7 +107,7 @@ describe("system test server", () => {
     ).resolves.toBe(HTTP_STATUS.ok);
   });
 
-  test("accepts the audit's same-origin CORS manifest fetch", async () => {
+  test("accepts the Lighthouse run's same-origin CORS manifest fetch", async () => {
     const headers = {
       "sec-fetch-dest": "empty",
       "sec-fetch-site": "same-origin",

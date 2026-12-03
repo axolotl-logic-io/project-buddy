@@ -19,12 +19,12 @@ import {
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import type { ActionName, PageName } from "./options.ts";
 
-const QUEST = "Audit garden";
+const QUEST = "Lighthouse garden";
 const TASK = "Order seeds";
 const TALLY = "Waterings";
-const NEW_QUEST = "Audit new quest";
-const RITE = "Audit rite";
-const RITE_NAME = /^Audit rite/u;
+const NEW_QUEST = "Lighthouse new quest";
+const RITE = "Lighthouse rite";
+const RITE_NAME = /^Lighthouse rite/u;
 const QUEST_PATH = /\/quests\/[^/?]+$/u;
 
 interface Action {

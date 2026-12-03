@@ -9,9 +9,9 @@ import type {
   TestResult,
 } from "@playwright/test/reporter";
 import { z } from "zod";
-import { ACTION } from "./options.ts";
+import { ACTION, type RunCategory } from "./options.ts";
 import { type Case, SAMPLE, type Sample } from "./results.ts";
-import { auditRun } from "./run-options.ts";
+import { lighthouseRun } from "./run-options.ts";
 
 const DISPLAY_DECIMALS = 3;
 const TOP_DIAGNOSTICS = 3;
@@ -36,6 +36,7 @@ type Row = z.infer<typeof ROW>;
 const PERFORMANCE_METRICS = ["lcpMs", "inpMs", "cls", "swapMs", "outcomeMs"];
 
 const HEADLINES = [
+  "performanceScore",
   "lcpMs",
   "inpMs",
   "tbtMs",
@@ -51,7 +52,18 @@ const HEADLINES = [
   "prefetchBytes",
   "accessibilityScore",
   "best-practicesScore",
+  "seoScore",
 ];
+
+function headlineMetrics(category: RunCategory): readonly string[] {
+  if (category === "all") {
+    return HEADLINES;
+  }
+  if (category === "performance") {
+    return PERFORMANCE_METRICS;
+  }
+  return [`${category}Score`, "feedbackMs", "swapMs", "layoutShifts"];
+}
 
 function range(values: number[]): Range | null {
   const sorted = values.toSorted((a, b) => a - b);
@@ -121,7 +133,8 @@ function display(value: number): string {
   return String(Number(value.toFixed(DISPLAY_DECIMALS)));
 }
 
-function printSummary(rows: Row[], headlines: readonly string[]): void {
+function printSummary(rows: Row[], category: RunCategory): void {
+  const headlines = headlineMetrics(category);
   for (const row of rows) {
     const entries = headlines.flatMap((name) => {
       const { [name]: stats } = row.numbers;
@@ -139,7 +152,7 @@ function printSummary(rows: Row[], headlines: readonly string[]): void {
       `${row.page} ${row.profile} ${row.case}  ${entries.join("  ")}\n`,
     );
   }
-  if (headlines === PERFORMANCE_METRICS) {
+  if (category !== "all") {
     return;
   }
   const diagnostics = new Map<string, number>();
@@ -194,11 +207,12 @@ function formatDelta(
 async function compareRows(
   rows: Row[],
   directory: string,
-  performance: boolean,
+  category: RunCategory,
 ): Promise<void> {
   const previous = SUMMARY.parse(
     JSON.parse(await readFile(join(directory, "summary.json"), "utf8")),
   );
+  const headlines = headlineMetrics(category);
   process.stdout.write(`\nChange from ${directory}\n`);
   for (const row of rows) {
     const earlier = previous.rows.find(
@@ -213,7 +227,7 @@ async function compareRows(
       ...Object.keys(earlier?.numbers ?? {}),
     ]);
     for (const name of names) {
-      if (!performance || PERFORMANCE_METRICS.includes(name)) {
+      if (category === "all" || headlines.includes(name)) {
         const { [name]: current } = row.numbers;
         const { [name]: baseline } = earlier?.numbers ?? {};
         deltas.push(formatDelta(name, current, baseline));
@@ -225,13 +239,13 @@ async function compareRows(
   }
 }
 
-class AuditReporter implements Reporter {
+class LighthouseReporter implements Reporter {
   private readonly samples: Sample[] = [];
   private readonly failures: { test?: string; messages: string[] }[] = [];
 
   onTestEnd(test: TestCase, result: TestResult): void {
     const sample = result.attachments.find(
-      ({ name }) => name === "audit-sample",
+      ({ name }) => name === "lighthouse-sample",
     );
     if (sample?.body !== undefined) {
       this.samples.push(SAMPLE.parse(JSON.parse(sample.body.toString())));
@@ -253,11 +267,7 @@ class AuditReporter implements Reporter {
   }
 
   async onEnd(result: FullResult): Promise<undefined | { status: "failed" }> {
-    const { directory, compare, performance } = auditRun();
-    let headlines = HEADLINES;
-    if (performance) {
-      headlines = PERFORMANCE_METRICS;
-    }
+    const { directory, compare, category } = lighthouseRun();
     const rows = rowsOf(this.samples);
     const summary = {
       status: result.status,
@@ -276,11 +286,11 @@ class AuditReporter implements Reporter {
       failures: this.failures,
     };
     await writeFile(join(directory, "summary.json"), JSON.stringify(summary));
-    printSummary(rows, headlines);
-    process.stdout.write(`\nAudit JSON  ${directory}\n`);
+    printSummary(rows, category);
+    process.stdout.write(`\nLighthouse JSON  ${directory}\n`);
     if (compare !== undefined) {
       try {
-        await compareRows(rows, compare, performance);
+        await compareRows(rows, compare, category);
       } catch (error) {
         if (error instanceof Error) {
           process.stderr.write(`Comparison failed: ${error.message}\n`);
@@ -296,4 +306,4 @@ class AuditReporter implements Reporter {
   }
 }
 
-export default AuditReporter;
+export default LighthouseReporter;

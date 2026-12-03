@@ -103,7 +103,7 @@ fi
   });
 
   test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
-    "protects an active run and allows a later audit after %s",
+    "protects an active run and allows a later Lighthouse run after %s",
     { timeout: TEST_BUDGET.timeout },
     async (signal): Promise<void> => {
       const hold = join(checkout, "hold");
@@ -118,14 +118,14 @@ fi
 
         expect(activeCalls).toStrictEqual(ONE_LAUNCH);
 
-        await expect(launch("--audit")).rejects.toMatchObject({
+        await expect(launch("--lighthouse")).rejects.toMatchObject({
           stderr: matching.stringContaining(
-            "A system test or audit is already running in this checkout",
+            "A system test or Lighthouse run is already running in this checkout",
           ),
         });
         await expect(launch()).rejects.toMatchObject({
           stderr: matching.stringContaining(
-            "A system test or audit is already running in this checkout",
+            "A system test or Lighthouse run is already running in this checkout",
           ),
         });
         expect(calls()).toStrictEqual(activeCalls);
@@ -138,7 +138,7 @@ fi
         });
 
         rmSync(hold);
-        await launch("--audit");
+        await launch("--lighthouse");
 
         expect(calls()).toStrictEqual([...ONE_LAUNCH, ...ONE_LAUNCH].sort());
       } finally {

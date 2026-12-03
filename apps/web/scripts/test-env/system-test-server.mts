@@ -9,7 +9,7 @@ const MANIFEST = "/manifest.webmanifest";
 const HOSTNAME = "localhost";
 
 // Chromium can fetch the manifest outside the page's request headers.
-// The audit also triggers a CORS fetch whose destination is "empty".
+// Lighthouse also triggers a CORS fetch whose destination is "empty".
 // Both must come from a page on this test server.
 function isSameOriginManifest(
   request: IncomingMessage,
