@@ -248,7 +248,11 @@ The event when a hit brings the monster to 0 hit points. The fight ends and ever
 
 ### Bestiary
 
-The private Profile card that shows how many times the user has slain each monster, including slayings earned in shared fights. It shows when and where each monster was last slain. Taking back a slaying removes it from the Bestiary. [Bestiary use case](../apps/web/use-cases/profile.md#use_case_bestiary)
+The private Profile card that shows how many times the user has slain each monster, including slayings earned in shared fights. It shows when and where each monster was last slain and its [Mastery](#mastery) meter if the user has unlocked or slain it. Taking back a slaying removes it from the Bestiary. [Bestiary use case](../apps/web/use-cases/profile.md#use_case_bestiary)
+
+### Mastery
+
+Slaying one monster 10 times masters it. The [Bestiary](#bestiary) shows progress toward mastery in a meter for that monster. Further slayings still count toward the slaying total.
 
 ### Defeated
 

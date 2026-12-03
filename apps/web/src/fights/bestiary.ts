@@ -2,6 +2,8 @@ import type { QuestRef } from "@/fights/fight.ts";
 import { MONSTERS, type Monster, type MonsterId } from "@/fights/monsters.ts";
 import { type LocalDate, localDate } from "@/streaks/streaks.ts";
 
+const MASTERY_SLAYINGS = 10;
+
 interface Slaying {
   readonly at: Date;
   readonly monster: Monster;
@@ -20,6 +22,7 @@ interface BestiaryRow {
   readonly monster: Monster;
   readonly locked: boolean;
   readonly slayings: BestiaryRecord | undefined;
+  readonly mastery: number | undefined;
 }
 
 interface Bestiary {
@@ -57,10 +60,15 @@ function bestiaryOf(
           questName,
         };
       }
-      return { monster, locked: monster.circle > circle, slayings: slain };
+      const locked = monster.circle > circle;
+      let mastery: number | undefined;
+      if (!locked || slain !== undefined) {
+        mastery = Math.min(MASTERY_SLAYINGS, slain?.count ?? 0);
+      }
+      return { monster, locked, slayings: slain, mastery };
     }),
   };
 }
 
 export type { Bestiary, BestiaryRecord, BestiaryRow };
-export { bestiaryOf };
+export { bestiaryOf, MASTERY_SLAYINGS };
