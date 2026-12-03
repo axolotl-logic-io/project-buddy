@@ -6,6 +6,7 @@ These are the approved mockups for monster fights ([#1385](https://github.com/ax
 | --- | --- | --- | --- |
 | Fight card: Ledger card, in a fight and with no fight | [#1386](https://github.com/axolotl-logic-io/project-buddy/issues/1386), [#1387](https://github.com/axolotl-logic-io/project-buddy/issues/1387) | [PNG](fight-card-ledger.png) | [HTML](fight-card-ledger.html) |
 | Home, the Badlands and the quest panel | [#1443](https://github.com/axolotl-logic-io/project-buddy/issues/1443) | [PNG](badlands.png) | [HTML](badlands.html) |
+| Profile Bestiary Mastery meters | [#1447](https://github.com/axolotl-logic-io/project-buddy/issues/1447) | [PNG](mastery.png) | [HTML](mastery.html) |
 
 ## Visual comparison
 
