@@ -165,9 +165,7 @@ test("the title band offers an accessible pencil and keeps the name visible whil
 
   await expect.element(heading).toBeVisible();
   await expect.element(rename()).toBeVisible();
-  expect(rename().element()).toHaveTextContent("", {
-    normalizeWhitespace: false,
-  });
+  expect(rename().element()).toHaveProperty("textContent", "");
 
   await rename().click();
 

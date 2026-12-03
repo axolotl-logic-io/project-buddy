@@ -278,7 +278,7 @@ describe("Feature: Visual work and break timer", () => {
     await expect.element(countdown()).toHaveTextContent("02:00:00");
     expect(
       page.getByRole("status").filter({ hasText: "Work time." }).element(),
-    ).toHaveTextContent("Work time.", { normalizeWhitespace: false });
+    ).toHaveProperty("textContent", "Work time.");
   });
 
   test("Scenario: Remember settings without changing existing timers", {

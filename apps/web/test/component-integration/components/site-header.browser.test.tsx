@@ -269,9 +269,9 @@ describe("the site panel", () => {
       .element(page.getByRole(...named("group", THEME_COPY.modeLabel)))
       .toBeVisible();
     expect(
-      page.getByRole("dialog").getByRole("link").elements().at(-1)?.textContent,
+      page.getByRole("dialog").getByRole("link").elements().at(-1),
       "Credits ends the panel",
-    ).toBe(CREDITS_COPY.panelLink);
+    ).toHaveProperty("textContent", CREDITS_COPY.panelLink);
   });
 
   test("its links are in the page while it is closed, for the first HTML", {
@@ -808,11 +808,9 @@ describe("the trail band", () => {
 
       const heading = pageHeading().element();
 
-      expect(heading, "the heading keeps its words").toHaveTextContent(
+      expect(heading, "the heading keeps its words").toHaveProperty(
+        "textContent",
         LONG_NAME,
-        {
-          normalizeWhitespace: false,
-        },
       );
 
       const lineHeight = Number.parseFloat(
