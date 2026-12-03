@@ -17,7 +17,7 @@ let ca: Buffer;
 beforeAll(async () => {
   const directory = scratchDirectory("buddy-system-tls");
   try {
-    const certificate = createSystemTestCertificate(directory);
+    const certificate = await createSystemTestCertificate(directory);
     ca = certificate.cert;
     // The listener decides whether the site's handler sees the request.
     const { origin: siteOrigin, server } = await startSystemTestServer(

@@ -1,9 +1,11 @@
 // The checks and steps `mise run setup` and `mise run doctor` share. Node
 // built-ins only: setup runs them before npm ci.
+
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { inheritedEnvironment } from "../../../../scripts/node-environment.ts";
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = resolve(WEB_ROOT, "../..");
@@ -33,7 +35,7 @@ function command(
   }
   const result = spawnSync(program, args, {
     cwd,
-    env: process.env,
+    env: inheritedEnvironment(),
     encoding: "utf8",
     timeout,
     stdio,

@@ -124,7 +124,7 @@ test("a Vitest run gives each test's project, outcome, error and screenshots", a
     screenshots: [screenshot],
   });
 
-  expect(readRun(folder, info("r001-c1")).lines).toStrictEqual([
+  expect((await readRun(folder, info("r001-c1"))).lines).toStrictEqual([
     matching.objectContaining({
       test: `${BROWSER_FILE} > passes`,
       project: "browser (webkit)",
@@ -163,7 +163,7 @@ test("a repository test failure leaves independent fast step failures visible", 
   });
 
   expect(
-    readRun(folder, { ...info("r001-c1"), lane: "fast" }).lines,
+    (await readRun(folder, { ...info("r001-c1"), lane: "fast" })).lines,
   ).toStrictEqual([
     matching.objectContaining({
       test: `${BROWSER_FILE} > fails`,
@@ -183,7 +183,7 @@ test("an out-of-memory kill invalidates overlapping results even when the copy e
     },
   });
 
-  expect(readRun(folder, info("r001-c2"), 0)).toStrictEqual({
+  await expect(readRun(folder, info("r001-c2"), 0)).resolves.toStrictEqual({
     exit: 1,
     runnerFailure: true,
     resultsComplete: false,
@@ -207,7 +207,7 @@ test("a killed step invalidates the run even when the wrapper reports exit 1", a
     },
   });
 
-  expect(readRun(folder, info("r001-c1"), 1)).toMatchObject({
+  await expect(readRun(folder, info("r001-c1"), 1)).resolves.toMatchObject({
     exit: 1,
     runnerFailure: true,
     resultsComplete: false,
@@ -221,7 +221,7 @@ test("a run stopped at its deadline is reported as timed out", async () => {
     exit: '{"exit":124,"duration_ms":2400000,"timedOut":true}',
   });
 
-  expect(readRun(folder, info("r002-c1")).lines).toStrictEqual([
+  expect((await readRun(folder, info("r002-c1"))).lines).toStrictEqual([
     matching.objectContaining({ test: "(run)", status: "timedOut" }),
   ]);
 });
@@ -266,7 +266,7 @@ test("a Playwright run names each test by its file and describe blocks, with its
     },
   });
 
-  expect(readRun(folder, info("r001-c3")).lines).toStrictEqual([
+  expect((await readRun(folder, info("r001-c3"))).lines).toStrictEqual([
     matching.objectContaining({
       test: `test/${SYSTEM_FILE} > sign-in > sends a link`,
       project: "webkit",
@@ -299,10 +299,10 @@ test("each failing test's rate counts the runs it ran in, worst first", async ()
       }),
     ),
   );
-  const lines = runs.flatMap(
-    (folder, index) =>
-      readRun(folder, info(`r00${(index + 1).toString(10)}-c1`)).lines,
+  const outcomes = await Promise.all(
+    runs.map((folder, index) => readRun(folder, info(`r00${index + 1}-c1`))),
   );
+  const lines = outcomes.flatMap(({ lines: reported }) => reported);
 
   expect(
     failureRates(lines).map((rate) => ({

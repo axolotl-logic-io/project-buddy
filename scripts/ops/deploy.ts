@@ -501,9 +501,10 @@ if (import.meta.main) {
   } catch (error) {
     if (error instanceof Stop) {
       process.stderr.write(`mise run deploy stopped: ${error.message}\n`);
-      process.exit(1);
+      process.exitCode = 1;
+    } else {
+      throw error;
     }
-    throw error;
   }
 }
 
