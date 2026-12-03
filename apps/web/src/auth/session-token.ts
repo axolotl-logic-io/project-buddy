@@ -65,7 +65,7 @@ async function createSessionToken(
   now: Date,
 ): Promise<string> {
   const expiresAtMs = now.getTime() + SESSION_MAX_AGE_SECONDS * MS_PER_SECOND;
-  const claims = `${user.id}.${user.sessionEpoch.toString(10)}.${expiresAtMs.toString(10)}`;
+  const claims = `${user.id}.${user.sessionEpoch}.${expiresAtMs}`;
   return `${claims}.${await sign(claims, secret)}`;
 }
 

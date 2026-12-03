@@ -314,7 +314,7 @@ function missedPeriods(
   const grouped = new Map<string, MissedPeriods>();
   for (const task of tasks) {
     for (const end of missedPeriodEnds(task, since, now)) {
-      const key = `${task.quest.id} ${end.getTime().toString(10)} ${task.cadence}`;
+      const key = `${task.quest.id} ${end.getTime()} ${task.cadence}`;
       const group: MissedPeriods = grouped.get(key) ?? {
         quest: task.quest,
         at: end,

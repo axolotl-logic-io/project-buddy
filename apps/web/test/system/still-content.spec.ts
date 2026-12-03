@@ -121,7 +121,7 @@ async function recordedShifts(
         return entry.entryType === "layout-shift";
       }
       function box({ x, y, width, height }: DOMRectReadOnly): string {
-        return `${x.toString(10)},${y.toString(10)} ${width.toString(10)}×${height.toString(10)}`;
+        return `${x},${y} ${width}×${height}`;
       }
       function shown({
         node,

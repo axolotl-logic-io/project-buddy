@@ -65,10 +65,7 @@ function TimerHourglass({
         clipPath={`url(#${bottomId})`}
       />
       {elapsedFraction > 0 && elapsedFraction < 1 && (
-        <path
-          className="timer-sand-stream"
-          d={`M115 203V${bottomLevel.toString(10)}`}
-        />
+        <path className="timer-sand-stream" d={`M115 203V${bottomLevel}`} />
       )}
       <path
         className="timer-sand"

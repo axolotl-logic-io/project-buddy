@@ -164,7 +164,7 @@ async function namedItems(
   for (const { id, questId, number, text, list } of found) {
     named.set(id, { text, list });
     if (number !== null) {
-      named.set(`${questId} ${number.toString(10)}`, { text, list });
+      named.set(`${questId} ${number}`, { text, list });
     }
   }
   return named;
@@ -320,7 +320,7 @@ async function watchedTasks(
     }
     return [
       {
-        key: `${row.questId} ${row.number.toString(10)}`,
+        key: `${row.questId} ${row.number}`,
         quest: { id: questId, name: row.questName },
         text: row.text,
         cadence: cadenceOf(row.cadence),
@@ -329,8 +329,7 @@ async function watchedTasks(
         watchedFrom,
         done: row.done,
         active: row.status === "active",
-        checkOffs:
-          moments.get(`${row.questId} ${row.number.toString(10)}`) ?? [],
+        checkOffs: moments.get(`${row.questId} ${row.number}`) ?? [],
       },
     ];
   });

@@ -19,7 +19,7 @@ export function ProgressRing({
     <svg
       aria-hidden="true"
       className="experience-ring"
-      viewBox={`0 0 ${RING_VIEW.toString(10)} ${RING_VIEW.toString(10)}`}
+      viewBox={`0 0 ${RING_VIEW} ${RING_VIEW}`}
     >
       <ProgressArc
         centre={RING_CENTRE}

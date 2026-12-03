@@ -51,7 +51,7 @@ async function withAuditBrowser(
       const [port] = address.split("\n");
       const { connect } = await import("puppeteer-core");
       puppeteer = await connect({
-        browserURL: `http://127.0.0.1:${(z.coerce.number().int().positive().parse(port)).toString(10)}`,
+        browserURL: `http://127.0.0.1:${z.coerce.number().int().positive().parse(port)}`,
         defaultViewport: null,
       });
       const [lighthousePage, extraPage] = await puppeteer.pages();

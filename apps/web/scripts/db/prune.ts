@@ -66,7 +66,7 @@ async function pruneServer(
   await Promise.all(gone.map(dropDatabase));
   return [
     ...gone.map(({ name }) => `Dropped ${name}.`),
-    `The ${label} server keeps ${(databases.length - gone.length).toString(10)} of its ${databases.length.toString(10)} branch databases.`,
+    `The ${label} server keeps ${databases.length - gone.length} of its ${databases.length} branch databases.`,
   ];
 }
 

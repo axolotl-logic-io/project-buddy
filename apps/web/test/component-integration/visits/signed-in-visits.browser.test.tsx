@@ -174,7 +174,7 @@ function daysCard(
 }
 
 function total(count: number): string {
-  return `${count.toString(10)} ${PROFILE_COPY.daysUnit(count)}`;
+  return `${count} ${PROFILE_COPY.daysUnit(count)}`;
 }
 
 test("a report that adds the day counts it on the page's total, without fetching the page again", {

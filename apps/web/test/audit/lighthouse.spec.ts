@@ -260,7 +260,7 @@ test.describe("page audits with Lighthouse", () => {
         const number = index;
 
         test(
-          `${pageName} / ${profile} / sample ${number.toString(10)}`,
+          `${pageName} / ${profile} / sample ${number}`,
           { tag: "@performance-audit" },
           async ({ testData, clientAddress, baseURL }, testInfo) => {
             const sample: Sample = {

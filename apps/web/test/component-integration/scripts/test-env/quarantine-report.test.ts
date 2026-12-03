@@ -43,7 +43,7 @@ function report(
     (file) => file === FLAKY,
     states.map((state, index) => ({
       file: FLAKY,
-      test: `group > case ${index.toString(10)}`,
+      test: `group > case ${index}`,
       state,
     })),
   );

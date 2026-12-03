@@ -71,7 +71,7 @@ class PlaywrightDurations implements Reporter {
     const file = relative(process.cwd(), test.location.file);
     const project = test.parent.project()?.name ?? "";
     this.tests.push({
-      name: `${project} ${file}:${test.location.line.toString(10)} ${test.title}`,
+      name: `${project} ${file}:${test.location.line} ${test.title}`,
       milliseconds: result.duration,
     });
     this.files.set(file, (this.files.get(file) ?? 0) + result.duration);
@@ -81,7 +81,7 @@ class PlaywrightDurations implements Reporter {
     const ended = performance.now();
     process.stdout.write(
       `TIME: web servers ready in ${seconds(this.beganAt - this.configuredAt)}; ` +
-        `${this.tests.length.toString(10)} tests ran in ${seconds(ended - this.beganAt)}\n`,
+        `${this.tests.length} tests ran in ${seconds(ended - this.beganAt)}\n`,
     );
     if (this.slowest > 0) {
       printTimings("Slowest tests", slowestFirst(this.tests, this.slowest));

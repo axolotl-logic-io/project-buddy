@@ -118,7 +118,7 @@ function TimerDial({
             className="timer-marker"
             data-passed={index / MARKER_COUNT <= elapsedFraction}
             key={index}
-            transform={`rotate(${((index * FULL_TURN) / MARKER_COUNT).toString(10)} 210 210)`}
+            transform={`rotate(${(index * FULL_TURN) / MARKER_COUNT} 210 210)`}
           >
             <g className="timer-sigil">
               <path className="timer-marker-fill" d="m210 17 5 7-5 7-5-7Z" />

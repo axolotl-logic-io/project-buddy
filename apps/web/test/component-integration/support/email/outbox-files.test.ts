@@ -103,6 +103,6 @@ test("a wait fails at its deadline, naming what it waited for", async () => {
   vi.advanceTimersByTime(DEADLINE_MS);
 
   await expect(waiting).rejects.toThrow(
-    `Waited ${DEADLINE_MS.toString(10)} ms for 1 outbox entries to ${ADDRESS}, and the outbox held 0`,
+    `Waited ${DEADLINE_MS} ms for 1 outbox entries to ${ADDRESS}, and the outbox held 0`,
   );
 });

@@ -176,7 +176,7 @@ function measureWrappedTabRows(): string[] {
     );
     if (tops.size > 1) {
       return [
-        `${row.element().getAttribute("aria-label") ?? row.element().tagName}: ${tops.size.toString(10)}`,
+        `${row.element().getAttribute("aria-label") ?? row.element().tagName}: ${tops.size}`,
       ];
     }
     return [];
@@ -256,7 +256,7 @@ describe("use_case_use_on_phone", () => {
     { viewport: PHONE_VIEWPORT, wrappedTabs: false },
   ];
   for (const { viewport, wrappedTabs } of widths) {
-    describe(`at ${viewport.width.toString(10)} px`, () => {
+    describe(`at ${viewport.width} px`, () => {
       for (const theme of THEME_IDS) {
         for (const phonePage of PHONE_PAGES) {
           let expectedWrappedRows: readonly string[] = [];
@@ -290,7 +290,7 @@ describe("use_case_use_on_phone", () => {
             expect(pageHeadings, "one page heading").toBe(1);
             expect(
               smallTargets(targets),
-              `every control at least ${MINIMUM_TARGET_PX.toString(10)}×${MINIMUM_TARGET_PX.toString(10)} px`,
+              `every control at least ${MINIMUM_TARGET_PX}×${MINIMUM_TARGET_PX} px`,
             ).toStrictEqual([]);
             expect(
               targets.map(({ control }) => control),

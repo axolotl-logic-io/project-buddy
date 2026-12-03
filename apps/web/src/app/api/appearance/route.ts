@@ -28,7 +28,7 @@ export async function PUT(request: Request): Promise<Response> {
   return new Response(null, {
     status: HTTP_STATUS.noContent,
     headers: {
-      "set-cookie": `${name}=${value}; Path=${path}; SameSite=${sameSite}; Max-Age=${maxAge.toString(10)}`,
+      "set-cookie": `${name}=${value}; Path=${path}; SameSite=${sameSite}; Max-Age=${maxAge}`,
     },
   });
 }

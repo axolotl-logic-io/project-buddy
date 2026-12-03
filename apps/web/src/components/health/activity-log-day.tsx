@@ -412,12 +412,12 @@ function rowKey(row: LogRow): string {
     if ("fightId" in entry) {
       named = `${entry.fightId} ${named}`;
     }
-    return `${entry.kind} ${entry.at.getTime().toString(10)} ${entry.quest?.id ?? ""} ${named}`;
+    return `${entry.kind} ${entry.at.getTime()} ${entry.quest?.id ?? ""} ${named}`;
   }
   if (row.kind === "circle") {
-    return `circle ${row.circle.toString(10)}`;
+    return `circle ${row.circle}`;
   }
-  return `added ${row.at.getTime().toString(10)} ${row.quest?.id ?? ""} ${row.list ?? ""}`;
+  return `added ${row.at.getTime()} ${row.quest?.id ?? ""} ${row.list ?? ""}`;
 }
 
 export { ActivityLogDay };

@@ -99,7 +99,7 @@ describe("use_case_install_app", () => {
         const { width, height } = await loadedSize(src);
         return {
           declared,
-          loaded: `${width.toString(10)}x${height.toString(10)}`,
+          loaded: `${width}x${height}`,
         };
       }),
     );

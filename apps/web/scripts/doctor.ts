@@ -31,7 +31,7 @@ function report(ok: boolean, message: string): void {
 function checkServers(): void {
   for (const server of databaseServers()) {
     const problem = serverProblem(server);
-    let message = `The ${server.label}'s Compose container is up on 127.0.0.1:${server.port.toString(10)}.`;
+    let message = `The ${server.label}'s Compose container is up on 127.0.0.1:${server.port}.`;
     if (problem !== undefined) {
       message = problem;
     }

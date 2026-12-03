@@ -192,7 +192,7 @@ async function openAddDialog(page: Page, text: string): Promise<Locator> {
 // The same day a year on. day isn't 29 February.
 function aYearOn(day: LocalDate): LocalDate {
   const [year = 0] = day.split("-").map(Number);
-  return `${(year + 1).toString(10)}${day.slice("YYYY".length)}`;
+  return `${year + 1}${day.slice("YYYY".length)}`;
 }
 
 test.describe("use_case_date_lists", () => {
@@ -418,7 +418,7 @@ test.describe("use_case_date_lists", () => {
       setup.deadlines.id,
       Array.from(
         { length: MANY_DATES },
-        (_, index) => [`Milestone ${(index + 1).toString(10)}`, index] as const,
+        (_, index) => [`Milestone ${index + 1}`, index] as const,
       ),
     );
     await logIn(page, account, listPath(setup));

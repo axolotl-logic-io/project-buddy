@@ -139,10 +139,7 @@ test.describe("use_case_timer_join_link", () => {
   }, async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
-    await openPage(
-      page,
-      `/timer/${FINE_WORK.toString(10)}/${FINE_BREAK.toString(10)}/${startMs.toString(10)}`,
-    );
+    await openPage(page, `/timer/${FINE_WORK}/${FINE_BREAK}/${startMs}`);
 
     await expect(phaseHeading(page, "Work")).toBeVisible();
     await expect(countdown(page)).toHaveText("52:00");
@@ -160,7 +157,7 @@ test.describe("use_case_timer_join_link", () => {
   }, async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
-    await openPage(page, `/timer/025/05/${startMs.toString(10)}`);
+    await openPage(page, `/timer/025/05/${startMs}`);
 
     await expect(phaseHeading(page, "Work")).toBeVisible();
     await expect(countdown(page)).toHaveText("25:00");
@@ -198,10 +195,7 @@ test.describe("use_case_timer_return_to_setup", () => {
   }, async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
-    await openPage(
-      page,
-      `/timer/${FINE_WORK.toString(10)}/${FINE_BREAK.toString(10)}/${startMs.toString(10)}`,
-    );
+    await openPage(page, `/timer/${FINE_WORK}/${FINE_BREAK}/${startMs}`);
     await expect(phaseHeading(page, "Work")).toBeVisible();
     await expect(countdown(page)).toHaveText("52:00");
 

@@ -25,7 +25,7 @@ test("keeps timer sharing separate from quest access", async () => {
   const presence = await reportTimerPresenceAction(schedule);
 
   expect(link).toBe(
-    `/timer/${schedule.workMinutes.toString(10)}/${schedule.breakMinutes.toString(10)}/${schedule.startMs.toString(10)}`,
+    `/timer/${schedule.workMinutes}/${schedule.breakMinutes}/${schedule.startMs}`,
   );
   expect(link).not.toContain(quest.id);
   expect(presence).toStrictEqual({ kind: "count", others: 1 });

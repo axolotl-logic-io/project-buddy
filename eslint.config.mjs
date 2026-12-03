@@ -28,6 +28,16 @@ function asErrors(rules) {
   );
 }
 
+const templateExpressions = {
+  allow: [],
+  allowAny: false,
+  allowBoolean: false,
+  allowNever: false,
+  allowNullish: false,
+  allowNumber: true,
+  allowRegExp: false,
+};
+
 export default defineConfig(
   globalIgnores([
     "**/.next/",
@@ -54,11 +64,28 @@ export default defineConfig(
       tseslint.configs.strictTypeChecked,
       tseslint.configs.stylisticTypeChecked,
     ],
+    rules: {
+      // Numbers have a defined string representation.
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        templateExpressions,
+      ],
+    },
     languageOptions: {
       parserOptions: {
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
+    },
+  },
+  {
+    files: ["apps/web/src/ui/copy/**/*.ts"],
+    rules: {
+      // Copy uses the shared Intl formatter for counts.
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        { ...templateExpressions, allowNumber: false },
+      ],
     },
   },
   {

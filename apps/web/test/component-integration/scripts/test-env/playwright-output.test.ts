@@ -344,7 +344,7 @@ test.each([
       );
       const lines = SETUP_OUTPUT.map((line) => `'${line}'`).join(" ");
       const { status, output } = await runPlaywright(root, SYSTEM_CONFIG, {
-        server: `printf '%s\\n' '${NEXT_STDOUT}'; printf '%s\\n' ${lines} >&2; exit ${exit.toString(10)}`,
+        server: `printf '%s\\n' '${NEXT_STDOUT}'; printf '%s\\n' ${lines} >&2; exit ${exit}`,
         ci,
       });
 

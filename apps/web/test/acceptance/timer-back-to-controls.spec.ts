@@ -17,7 +17,7 @@ import {
 } from "../support/stable/playwright.ts";
 
 const SHARED_WORK_MINUTES = 50;
-const SHARED_TIMER = `/timer/${SHARED_WORK_MINUTES.toString(10)}/10/0`;
+const SHARED_TIMER = `/timer/${SHARED_WORK_MINUTES}/10/0`;
 const UNKNOWN_TIMER = "/timer/50/0/0";
 const PHONE_WIDTH = 320;
 const PHONE_HEIGHT = 568;
@@ -57,10 +57,10 @@ test.describe("use_case_timer_return_to_setup", () => {
     { work: 25, rest: 5 },
     { work: 52, rest: 7 },
   ]) {
-    test(`choosing Back to controls opens setup with ${work.toString(10)} minutes of work and ${rest.toString(10)} of break`, {
+    test(`choosing Back to controls opens setup with ${work} minutes of work and ${rest} of break`, {
       tag: "@navigation-context",
     }, async ({ page }) => {
-      await open(page, `/timer/${work.toString(10)}/${rest.toString(10)}/0`);
+      await open(page, `/timer/${work}/${rest}/0`);
       await expect(page.getByRole("timer")).toBeVisible();
       await click(
         timerPreferences.backToControls(await timerPreferences.open(page)),

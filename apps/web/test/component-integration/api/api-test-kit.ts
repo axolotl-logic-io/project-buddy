@@ -56,9 +56,7 @@ async function callApi<Params>(
 function dataOf(answer: ApiAnswer): Record<string, unknown> {
   const { data } = answer.body;
   if (!isRecord(data)) {
-    throw new Error(
-      `The API answered ${answer.status.toString(10)} without data`,
-    );
+    throw new Error(`The API answered ${answer.status} without data`);
   }
   return data;
 }
@@ -67,9 +65,7 @@ function dataOf(answer: ApiAnswer): Record<string, unknown> {
 function itemsOf(answer: ApiAnswer): readonly Record<string, unknown>[] {
   const { items } = answer.body;
   if (!Array.isArray(items)) {
-    throw new Error(
-      `The API answered ${answer.status.toString(10)} without items`,
-    );
+    throw new Error(`The API answered ${answer.status} without items`);
   }
   return items.filter(isRecord);
 }

@@ -38,7 +38,7 @@ function progressArc(within: Element, what: string): SVGGeometryElement {
   const [arc] = arcs;
   if (arcs.length !== 1 || arc === undefined) {
     throw new Error(
-      `${what} should draw one dashed arc for its progress; it draws ${arcs.length.toString(10)}`,
+      `${what} should draw one dashed arc for its progress; it draws ${arcs.length}`,
     );
   }
   return arc;

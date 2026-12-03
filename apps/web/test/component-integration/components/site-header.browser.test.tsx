@@ -223,7 +223,7 @@ describe("use_case_use_on_phone", () => {
           expect(links).toHaveLength(PLACES.length + YOU.length + 1);
           expect(
             links.filter((link) => heightOf(link) < BUTTON_HEIGHT_PX),
-            `every link at least ${BUTTON_HEIGHT_PX.toString(10)} px tall`,
+            `every link at least ${BUTTON_HEIGHT_PX} px tall`,
           ).toStrictEqual([]);
         });
       }

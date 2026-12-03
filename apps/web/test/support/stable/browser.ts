@@ -102,9 +102,7 @@ async function setViewport({ width, height }: ViewportSize): Promise<void> {
     window.addEventListener("resize", onResize);
     const timer = setTimeout(() => {
       resized.reject(
-        new Error(
-          `Viewport never reached ${width.toString(10)} × ${height.toString(10)} CSS px`,
-        ),
+        new Error(`Viewport never reached ${width} × ${height} CSS px`),
       );
     }, VIEWPORT_DEADLINE_MS);
     try {

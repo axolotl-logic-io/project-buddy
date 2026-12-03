@@ -48,7 +48,7 @@ function tracked(
 ): TrackedTask {
   return {
     number,
-    text: `Task ${number.toString(10)}`,
+    text: `Task ${number}`,
     cadence,
     done,
     createdAt,

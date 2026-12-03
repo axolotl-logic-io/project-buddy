@@ -29,7 +29,7 @@ async function emailSentTo(
   const [message] = added;
   if (message === undefined || added.length !== 1) {
     throw new Error(
-      `Expected one new email to ${address}, found ${added.length.toString(10)}`,
+      `Expected one new email to ${address}, found ${added.length}`,
     );
   }
   return message;

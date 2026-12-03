@@ -21,7 +21,7 @@ afterEach(() => {
 test("scrolling a test's page or focusing in it leaves the runner page unscrolled", async () => {
   await page.viewport(LAPTOP_VIEWPORT.width, LAPTOP_VIEWPORT.height);
   const tall = document.createElement("div");
-  tall.style.height = `${(LAPTOP_VIEWPORT.height * SCREENS).toString(10)}px`;
+  tall.style.height = `${LAPTOP_VIEWPORT.height * SCREENS}px`;
   const end = document.createElement("textarea");
   document.body.append(tall, end);
   end.scrollIntoView({ block: "end" });

@@ -37,9 +37,7 @@ const web = fileURLToPath(new URL("../../../../", import.meta.url));
 async function read(origin: string, signal: AbortSignal): Promise<string> {
   const response = await fetch(origin, { signal });
   if (!response.ok) {
-    throw new Error(
-      `Reading the cached value returned ${response.status.toString(10)}`,
-    );
+    throw new Error(`Reading the cached value returned ${response.status}`);
   }
   return await response.text();
 }
@@ -109,7 +107,7 @@ test("an HTTP request after expiry sees the new value during an older cache fill
       address !== null && typeof address !== "string",
       "The test value server has no port",
     );
-    const sourceOrigin = `http://127.0.0.1:${address.port.toString(10)}`;
+    const sourceOrigin = `http://127.0.0.1:${address.port}`;
     // A request from outside the site, sent first as a port probe would be,
     // must not be taken for the site's fill.
     const probe = await fetch(sourceOrigin, { signal });

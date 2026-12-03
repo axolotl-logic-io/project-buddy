@@ -70,7 +70,7 @@ function reference(
       { text: title, italic: true },
       { text: ". Example Press, 2020.", italic: false },
     ],
-    href: `https://www.zotero.org/reader/items/${title.length.toString(10)}`,
+    href: `https://www.zotero.org/reader/items/${title.length}`,
     checked: false,
     pending: undefined,
     buried: false,
