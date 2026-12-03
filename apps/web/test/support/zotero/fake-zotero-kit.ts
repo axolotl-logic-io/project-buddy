@@ -19,26 +19,21 @@ interface FakeItemSeed {
   readonly tags?: readonly FakeTag[];
 }
 
-interface FakeItemNow {
-  readonly key: string;
-  readonly version: number;
-  readonly bib: string;
-  readonly title: string;
-  readonly tags: readonly FakeTag[];
-  readonly collections: readonly string[];
-}
-
 const ITEM_KEY = z.object({ key: z.string() });
 const ITEM = z.object({
   key: z.string(),
   version: z.number(),
+  itemType: z.string(),
   bib: z.string(),
   title: z.string(),
   tags: z.array(
     z.object({ tag: z.string(), type: z.number().exactOptional() }),
   ),
   collections: z.array(z.string()),
+  parentItem: z.string().exactOptional(),
+  note: z.string(),
 });
+type FakeItemNow = Readonly<z.infer<typeof ITEM>>;
 const NOTE_WRITES = z.array(
   z.object({ noteKey: z.string(), parentItem: z.string(), note: z.string() }),
 );
