@@ -272,7 +272,7 @@ test.describe("use_case_bestiary", () => {
   test("the Bestiary shows progress toward mastery", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
-    const setup = await life(account, testData, false);
+    const setup = await life(account, testData);
     await seedSlayings(setup, CANDLE_MOTH, PARTIAL_SLAYINGS);
     await seedCircleFive(setup, PARTIAL_SLAYINGS * CANDLE_MOTH.hitPoints);
     await logIn(page, account, PROFILE);
@@ -288,7 +288,7 @@ test.describe("use_case_bestiary", () => {
     page,
     testData,
   }) => {
-    const setup = await life(account, testData, false);
+    const setup = await life(account, testData);
     await seedSlayings(setup, INK_IMP, FULL_SLAYINGS);
     await logIn(page, account, PROFILE);
     const imp = row(page, INK_IMP.name);
@@ -301,7 +301,7 @@ test.describe("use_case_bestiary", () => {
   test("an unslain unlocked monster shows an empty meter", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
-    await seedCircleFive(await life(account, testData, false));
+    await seedCircleFive(await life(account, testData));
     await logIn(page, account, PROFILE);
     const wraith = "Dust Wraith";
     const wraithRow = row(page, wraith);
@@ -314,7 +314,7 @@ test.describe("use_case_bestiary", () => {
   test("a locked monster shows no meter", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
-    await seedCircleFive(await life(account, testData, false));
+    await seedCircleFive(await life(account, testData));
     await logIn(page, account, PROFILE);
     const gremlin = row(page, "Margin Gremlin");
     await expect(gremlin.getByText("Circle 6", { exact: true })).toBeVisible();

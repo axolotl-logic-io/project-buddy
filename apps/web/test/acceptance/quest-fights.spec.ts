@@ -1,4 +1,4 @@
-// Issue #1387, one acceptance test per scenario through the built site.
+// Issues #1387 and #1446, one acceptance test per scenario.
 import { expect, type Locator, type Page } from "@playwright/test";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { getDb } from "@/db/client.ts";
@@ -104,6 +104,22 @@ async function nearDefeat(setup: Thesis, data: TestData): Promise<void> {
 test.describe("use_case_quest_fight", () => {
   test.use({ viewport: PHONE });
 
+  test("a quest with only one-off tasks can start a fight", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    const errands = await testData.quest("Errands");
+    await testData.task(errands, "Post the parcel");
+    await logIn(page, account, badlandsHref(errands.id));
+    await expect(page.getByText("which covers 1 task.")).toBeVisible();
+    await click(
+      page.getByRole(
+        ...named("button", FIGHTS_COPY.fightMonster(INK_IMP.name)),
+      ),
+    );
+    await expect(page).toHaveURL(`/quests/${errands.id}?panel=fight`);
+    await expect(meter(page, INK_IMP)).toHaveAttribute("value", "7");
+  });
+
   test("starting a quest fight from the quest panel", {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, newDevice, testData }) => {
@@ -158,31 +174,6 @@ test.describe("use_case_quest_fight", () => {
     await logIn(member, otherAccount);
     await expect(health(page)).toHaveAttribute("value", "94");
     await expect(health(member)).toHaveAttribute("value", "94");
-  });
-
-  test("a task in two fights hits both monsters", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
-    const setup = await thesis(account, otherAccount, testData);
-    await fighting(setup);
-    await seedFight(account, INK_IMP.id, daysAgo(setup, 0, 1));
-    await openThesis(page, account, setup);
-    await click(checkOff(page));
-    await questPanel.open(page);
-    await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "9");
-    await questPanel.close(page);
-    await open(page, HOME_PATH);
-    await expect(meter(page, INK_IMP)).toHaveAttribute("value", "6");
-  });
-
-  test("a task in two fights takes damage from both", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
-    const setup = await thesis(account, otherAccount, testData);
-    await fighting(setup, 1);
-    await seedFight(account, INK_IMP.id, daysAgo(setup, 1, 1));
-    await logIn(page, account);
-    await expect(health(page)).toHaveAttribute("value", "91");
   });
 
   test("slaying together", { tag: "@product-outcome" }, async ({
@@ -272,7 +263,9 @@ test.describe("use_case_quest_fight", () => {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
-    await fighting(setup);
+    await seedFight(otherAccount, CANDLE_MOTH.id, daysAgo(setup, 0, 1), {
+      quest: setup.quest.id,
+    });
     await logIn(page, account);
     await open(page, badlandsHref());
     const fights = page.getByRole(...named("list", FIGHTS_COPY.questFights));
@@ -280,8 +273,9 @@ test.describe("use_case_quest_fight", () => {
       "href",
       `/quests/${setup.quest.id}`,
     );
+    await expect(fights.getByRole("listitem")).toContainText(CANDLE_MOTH.name);
     await expect(fights.getByRole("listitem")).toContainText(
-      FIGHTS_COPY.questSummary(CANDLE_MOTH.name, 10, 10),
+      FIGHTS_COPY.hitPointsLeft(10, 10),
     );
   });
 });
