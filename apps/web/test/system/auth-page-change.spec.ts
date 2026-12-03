@@ -28,15 +28,14 @@ test.describe("navigation between sign-in and sign-up", () => {
     await holdPageResponse(
       page,
       SIGNUP_REQUEST,
-      async ({ requested, release }) => {
+      async ({ start: startNavigation, release }) => {
         await open(page, "/login");
         await whenHydrated(signUp);
         // The sign-in header streams and hydrates on its own, after the rest of
         // the page. Until it has, the band is its loading stand-in, which is
         // busy already, so the page settles before it changes.
         await settled(page);
-        await click(signUp, { noWaitAfter: true, state: "pending" });
-        await requested;
+        await startNavigation(() => click(signUp, { state: "pending" }));
         await expect(signInIntro).toBeVisible();
         await expect(signUpIntro).toHaveCount(0);
         await expect(band).toHaveAttribute("aria-busy", "true");

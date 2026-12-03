@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { matching } from "../../../web/test/support/matchers.mts";
 import { runCounter } from "./cli-test-kit.ts";
 
 describe("statement source ranges", () => {
@@ -22,7 +23,7 @@ describe("statement source ranges", () => {
 
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toStrictEqual({
-      filename: expect.stringContaining("/source.txt"),
+      filename: matching.stringContaining("/source.txt"),
       instructionCount: 1,
       descriptiveStatementCount: 0,
       contentLineCount: 1,

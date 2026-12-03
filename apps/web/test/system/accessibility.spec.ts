@@ -105,7 +105,7 @@ async function openQuestForAudit(
 test.describe("use_case_accessible_pages", () => {
   for (const mode of THEME_MODES) {
     for (const viewport of VIEWPORTS) {
-      test.describe(`${mode} at ${viewport.width} px`, () => {
+      test.describe(`${mode} at ${viewport.width.toString(10)} px`, () => {
         test.use({ viewport, themeMode: mode });
 
         for (const [path, title] of [
@@ -141,7 +141,7 @@ test.describe("use_case_accessible_pages", () => {
           await holdPageResponse(
             page,
             SIGNUP_REQUEST,
-            async ({ requested }) => {
+            async ({ start: startNavigation }) => {
               await open(page, "/login");
               const signUp = page.getByRole(
                 ...named("link", LOGIN_COPY.signUpLink),
@@ -153,8 +153,7 @@ test.describe("use_case_accessible_pages", () => {
               // wait for it, and the band it checks would be the header's
               // loading stand-in. The page settles before it changes.
               await settled(page);
-              await click(signUp, { noWaitAfter: true, state: "pending" });
-              await requested;
+              await startNavigation(() => click(signUp, { state: "pending" }));
               await expect(band).toHaveAttribute("aria-busy", "true");
               await expect(band.getByRole("status")).toHaveText(
                 SITE_COPY.loading,

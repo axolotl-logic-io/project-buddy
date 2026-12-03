@@ -400,25 +400,8 @@ export default defineConfig(
     name: "project-buddy/pending-plugin-fixes",
     // Enable each rule when its plugin follow-up clears the measured baseline.
     rules: {
-      "@typescript-eslint/await-thenable": "off",
-      "@typescript-eslint/consistent-generic-constructors": "off",
-      "@typescript-eslint/no-confusing-void-expression": "off",
-      "@typescript-eslint/no-deprecated": "off",
-      "@typescript-eslint/no-misused-spread": "off",
-      "@typescript-eslint/no-redundant-type-constituents": "off",
       "@typescript-eslint/no-unnecessary-boolean-literal-compare": "off",
-      "@typescript-eslint/no-unnecessary-condition": "off",
-      "@typescript-eslint/no-unnecessary-type-arguments": "off",
-      "@typescript-eslint/no-unsafe-argument": "off",
-      "@typescript-eslint/no-unsafe-assignment": "off",
-      "@typescript-eslint/no-unsafe-call": "off",
-      "@typescript-eslint/no-unsafe-member-access": "off",
-      "@typescript-eslint/no-unsafe-return": "off",
-      "@typescript-eslint/prefer-includes": "off",
-      "@typescript-eslint/prefer-nullish-coalescing": "off",
-      "@typescript-eslint/prefer-string-starts-ends-with": "off",
       "@typescript-eslint/restrict-template-expressions": "off",
-      "@typescript-eslint/unbound-method": "off",
 
       // hashbang assumes npm bin metadata. The counter system test dispatches
       // its executable fixture through PATH, which needs the interpreter line.

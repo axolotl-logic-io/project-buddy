@@ -65,8 +65,12 @@ function ExperienceFeedback({
     if (gain === undefined) {
       return;
     }
-    const timeout = setTimeout(() => setGain(undefined), GAIN_DISPLAY_MS);
-    return (): void => clearTimeout(timeout);
+    const timeout = setTimeout(() => {
+      setGain(undefined);
+    }, GAIN_DISPLAY_MS);
+    return (): void => {
+      clearTimeout(timeout);
+    };
   }, [gain]);
 
   return (

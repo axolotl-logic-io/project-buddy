@@ -324,8 +324,9 @@ function SidePanel({
       close();
     }
     document.addEventListener("pointerdown", closeFromBeside, true);
-    return (): void =>
+    return (): void => {
       document.removeEventListener("pointerdown", closeFromBeside, true);
+    };
   }, [close, panelOpen, storageKey, wide]);
   // Where the browser doesn't support closedby, a click beside the drawer
   // closes it all the same.

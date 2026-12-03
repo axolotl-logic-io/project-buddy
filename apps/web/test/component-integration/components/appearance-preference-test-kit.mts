@@ -1,5 +1,9 @@
 import type { BrowserCommandContext } from "vitest/node";
 
+function isHandler(value: unknown): value is (request: Request) => unknown {
+  return typeof value === "function";
+}
+
 // Connects the browser fixture to the site's appearance handler so its
 // response cookie is processed by the browser's real cookie jar.
 async function serveAppearancePreference({
@@ -10,7 +14,7 @@ async function serveAppearancePreference({
     "/src/app/api/appearance/route.ts",
   );
   const { PUT }: { readonly PUT?: unknown } = module;
-  if (typeof PUT !== "function") {
+  if (!isHandler(PUT)) {
     throw new Error("The appearance handler does not export PUT");
   }
   await context.route("**/api/appearance", async (route): Promise<void> => {

@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { matching } from "../../../support/matchers.mts";
 import {
   ensureScratchDirectory,
   scratchDirectory,
@@ -118,12 +119,12 @@ fi
         expect(activeCalls).toStrictEqual(ONE_LAUNCH);
 
         await expect(launch("--audit")).rejects.toMatchObject({
-          stderr: expect.stringContaining(
+          stderr: matching.stringContaining(
             "A system test or audit is already running in this checkout",
           ),
         });
         await expect(launch()).rejects.toMatchObject({
-          stderr: expect.stringContaining(
+          stderr: matching.stringContaining(
             "A system test or audit is already running in this checkout",
           ),
         });
@@ -154,7 +155,7 @@ fi
 
     await expect(launch()).rejects.toMatchObject({
       code: 17,
-      stderr: expect.stringContaining(
+      stderr: matching.stringContaining(
         `building the site failed (exit 17).\nRERUN: ${RERUN}`,
       ),
     });
@@ -175,7 +176,7 @@ fi
 
     await expect(launch()).rejects.toMatchObject({
       code: 23,
-      stderr: expect.stringContaining(
+      stderr: matching.stringContaining(
         `resetting the test database failed (exit 23).\nRERUN: ${RERUN}`,
       ),
     });

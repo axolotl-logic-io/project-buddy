@@ -38,10 +38,9 @@ function RosterRow({
   readonly onChoose: (monster: Monster) => void;
 }): JSX.Element {
   const locked = monster.circle > circle;
-  const choose = useCallback(
-    (): void => onChoose(monster),
-    [monster, onChoose],
-  );
+  const choose = useCallback((): void => {
+    onChoose(monster);
+  }, [monster, onChoose]);
   let choice = (
     <Button
       aria-label={FIGHTS_COPY.fightMonster(monster.name)}
@@ -193,7 +192,9 @@ function FightCard({
     start(
       { kind: "flee", fight: id, quest },
       {
-        keep: () => setUndoFight(id),
+        keep: () => {
+          setUndoFight(id);
+        },
         status: FIGHTS_COPY.fled(monster.name),
       },
     );
@@ -206,7 +207,9 @@ function FightCard({
     start(
       { kind: "undo-flee", fight: undoFight, quest },
       {
-        keep: () => setUndoFight(undefined),
+        keep: () => {
+          setUndoFight(undefined);
+        },
         status: FIGHTS_COPY.fleeUndone,
       },
     );

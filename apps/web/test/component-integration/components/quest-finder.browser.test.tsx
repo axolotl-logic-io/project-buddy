@@ -99,7 +99,10 @@ function finder(
 
 function statusTab(status: QuestStatus, count: number): Locator {
   return page.getByRole(
-    ...named("tab", `${QUEST_STATUS_COPY.labels[status]} ${count}`),
+    ...named(
+      "tab",
+      `${QUEST_STATUS_COPY.labels[status]} ${count.toString(10)}`,
+    ),
   );
 }
 
@@ -108,7 +111,7 @@ function questNames(): string[] {
     .getByRole("tabpanel")
     .getByRole("link")
     .elements()
-    .map((link) => link.textContent ?? "");
+    .map((link) => link.textContent);
 }
 
 describe("quest finder", () => {
@@ -307,7 +310,9 @@ describe("quest finder", () => {
       vi.mocked(changeListItemAction).mockImplementation(
         () =>
           new Promise((resolve) => {
-            finish = (): void => resolve({ kind: "saved" });
+            finish = (): void => {
+              resolve({ kind: "saved" });
+            };
           }),
       );
       const water = task("Water the ferns", {

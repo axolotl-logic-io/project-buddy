@@ -14,6 +14,7 @@ import { SIGN_IN_PATH } from "@/routes.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   animationsOf,
   boxOfNow,
@@ -87,13 +88,15 @@ describe("performance controls", () => {
     const endings = [
       {
         ending: "arrives",
-        complete: (saving: Awaited<ReturnType<typeof sendAndWait>>): void =>
-          saving.resolve(undefined),
+        complete: (saving: Awaited<ReturnType<typeof sendAndWait>>): void => {
+          saving.resolve(undefined);
+        },
       },
       {
         ending: "fails",
-        complete: (saving: Awaited<ReturnType<typeof sendAndWait>>): void =>
-          saving.reject(new Error("The reply could not be saved")),
+        complete: (saving: Awaited<ReturnType<typeof sendAndWait>>): void => {
+          saving.reject(new Error("The reply could not be saved"));
+        },
       },
     ];
 
@@ -222,7 +225,7 @@ describe("performance controls", () => {
         questId: QUEST_ID,
         performanceId: PERFORMANCE.id,
         text: "Book the venue",
-        id: expect.any(String),
+        id: matching.any(String),
         reply: { kind: "reply", index: 0 },
         day: "2026-12-04",
       });
@@ -249,7 +252,7 @@ describe("performance controls", () => {
         questId: QUEST_ID,
         performanceId: PERFORMANCE.id,
         text: ASKED,
-        id: expect.any(String),
+        id: matching.any(String),
         reply: { kind: "reply", index: 0 },
       });
       await expect

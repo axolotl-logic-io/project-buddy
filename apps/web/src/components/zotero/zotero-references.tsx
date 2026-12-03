@@ -60,7 +60,7 @@ function WorksCitedText({
   return (
     <span className="zotero-entry">
       {entry.map((run, index) => {
-        const key = `${index}-${run.text}`;
+        const key = `${index.toString(10)}-${run.text}`;
         if (run.italic) {
           return <i key={key}>{run.text}</i>;
         }
@@ -144,14 +144,12 @@ function ReferenceRow({
   const text = plainText(reference.entry);
   const checked = shownCheck(reference);
   const moreRef = useRef<HTMLButtonElement>(null);
-  const toggle = useCallback(
-    (): void => onMark({ id: reference.id, checked: !checked }),
-    [checked, onMark, reference.id],
-  );
-  const bury = useCallback(
-    (): void => onBury({ id: reference.id, buried: !reference.buried }),
-    [onBury, reference.buried, reference.id],
-  );
+  const toggle = useCallback((): void => {
+    onMark({ id: reference.id, checked: !checked });
+  }, [checked, onMark, reference.id]);
+  const bury = useCallback((): void => {
+    onBury({ id: reference.id, buried: !reference.buried });
+  }, [onBury, reference.buried, reference.id]);
   useEffect(() => {
     if (arrived) {
       moreRef.current?.focus();

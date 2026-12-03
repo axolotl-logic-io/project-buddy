@@ -65,7 +65,9 @@ function row(
 }
 
 describe("Activity Log", () => {
-  beforeEach(() => signInAs(SIGNED_IN_USER));
+  beforeEach(() => {
+    signInAs(SIGNED_IN_USER);
+  });
 
   describe("use_case_activity_log", () => {
     test("each day's table runs from where the day started to where it ended, with every event and the damage at midnight", {

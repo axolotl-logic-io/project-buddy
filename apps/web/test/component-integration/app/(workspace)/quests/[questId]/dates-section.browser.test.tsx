@@ -135,7 +135,7 @@ describe("dates section", () => {
       const texts = section
         .getByRole("listitem")
         .elements()
-        .map((each) => each.textContent ?? "");
+        .map((each) => each.textContent);
 
       expect(texts).toHaveLength(2);
       expect(texts[0]).toContain("Advisor check-in");

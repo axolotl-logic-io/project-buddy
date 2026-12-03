@@ -2,6 +2,8 @@
 // its /_fake/ control requests. Each helper takes the fake's origin, which
 // fakeZoteroOrigin() (zotero-test-kit.ts) reads.
 
+import { z } from "zod";
+
 interface FakeTag {
   readonly tag: string;
   readonly type?: number;
@@ -17,20 +19,33 @@ interface FakeItemSeed {
   readonly tags?: readonly FakeTag[];
 }
 
-interface FakeItemNow {
-  readonly key: string;
-  readonly version: number;
-  readonly bib: string;
-  readonly title: string;
-  readonly tags: readonly FakeTag[];
-  readonly collections: readonly string[];
-}
+const ITEM_KEY = z.object({ key: z.string() });
+const ITEM = z.object({
+  key: z.string(),
+  version: z.number(),
+  itemType: z.string(),
+  bib: z.string(),
+  title: z.string(),
+  tags: z.array(
+    z.object({ tag: z.string(), type: z.number().exactOptional() }),
+  ),
+  collections: z.array(z.string()),
+  parentItem: z.string().exactOptional(),
+  note: z.string(),
+});
+type FakeItemNow = Readonly<z.infer<typeof ITEM>>;
+const NOTE_WRITES = z.array(
+  z.object({ noteKey: z.string(), parentItem: z.string(), note: z.string() }),
+);
+const TAG_WRITES = z.array(
+  z.object({ itemKey: z.string(), tags: z.array(z.string()) }),
+);
 
-async function control<T>(
+async function control(
   origin: string,
   path: string,
   body: Readonly<Record<string, unknown>>,
-): Promise<T> {
+): Promise<unknown> {
   const response = await fetch(`${origin}/_fake/${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -41,7 +56,17 @@ async function control<T>(
       `The fake Zotero refused ${path}: ${await response.text()}`,
     );
   }
-  return response.json();
+  const input: unknown = await response.json();
+  return input;
+}
+
+async function readControl<T>(
+  origin: string,
+  path: string,
+  body: Readonly<Record<string, unknown>>,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  return schema.parse(await control(origin, path, body));
 }
 
 // A new Zotero account of the test's own: its user ID.
@@ -49,9 +74,14 @@ async function addZoteroUser(
   origin: string,
   username: string,
 ): Promise<string> {
-  const { userId } = await control<{ userId: string }>(origin, "users", {
-    username,
-  });
+  const { userId } = await readControl(
+    origin,
+    "users",
+    {
+      username,
+    },
+    z.object({ userId: z.string() }),
+  );
   return userId;
 }
 
@@ -62,11 +92,16 @@ async function addZoteroCollection(
   name: string,
   parent?: string,
 ): Promise<string> {
-  const { key } = await control<{ key: string }>(origin, "collections", {
-    userId,
-    name,
-    parent,
-  });
+  const { key } = await readControl(
+    origin,
+    "collections",
+    {
+      userId,
+      name,
+      parent,
+    },
+    ITEM_KEY,
+  );
   return key;
 }
 
@@ -76,10 +111,15 @@ async function addZoteroItem(
   userId: string,
   seed: FakeItemSeed,
 ): Promise<string> {
-  const { key } = await control<{ key: string }>(origin, "items", {
-    userId,
-    ...seed,
-  });
+  const { key } = await readControl(
+    origin,
+    "items",
+    {
+      userId,
+      ...seed,
+    },
+    ITEM_KEY,
+  );
   return key;
 }
 
@@ -104,7 +144,7 @@ function zoteroItemNow(
   userId: string,
   itemKey: string,
 ): Promise<FakeItemNow | null> {
-  return control(origin, "read-item", { userId, itemKey });
+  return readControl(origin, "read-item", { userId, itemKey }, ITEM.nullable());
 }
 
 // A child note on the item, as someone adding it in Zotero would: its key.
@@ -114,11 +154,16 @@ async function addZoteroNote(
   parentItem: string,
   note: string,
 ): Promise<string> {
-  const { key } = await control<{ key: string }>(origin, "notes", {
-    userId,
-    parentItem,
-    note,
-  });
+  const { key } = await readControl(
+    origin,
+    "notes",
+    {
+      userId,
+      parentItem,
+      note,
+    },
+    ITEM_KEY,
+  );
   return key;
 }
 
@@ -144,7 +189,7 @@ function zoteroNoteWrites(
     readonly note: string;
   }[]
 > {
-  return control(origin, "note-writes", { userId });
+  return readControl(origin, "note-writes", { userId }, NOTE_WRITES);
 }
 
 // Gives the note this HTML, as an edit in Zotero would, just before each
@@ -182,7 +227,7 @@ function zoteroTagWrites(
   origin: string,
   userId: string,
 ): Promise<{ readonly itemKey: string; readonly tags: readonly string[] }[]> {
-  return control(origin, "patches", { userId });
+  return readControl(origin, "patches", { userId }, TAG_WRITES);
 }
 
 // Gives the item these tags, as an edit in Zotero would, just before each
@@ -240,9 +285,14 @@ async function revokeZoteroKey(origin: string, apiKey: string): Promise<void> {
 
 // Whether the fake still honors the API key.
 async function zoteroKeyLive(origin: string, apiKey: string): Promise<boolean> {
-  const key = await control<{ revoked: boolean } | null>(origin, "key", {
-    apiKey,
-  });
+  const key = await readControl(
+    origin,
+    "key",
+    {
+      apiKey,
+    },
+    z.object({ revoked: z.boolean() }).nullable(),
+  );
   return key !== null && !key.revoked;
 }
 
@@ -256,7 +306,7 @@ async function answerZoteroAuthorization(
 ): Promise<URL> {
   const page = await fetch(authorizeUrl);
   if (!page.ok) {
-    throw new Error(`The authorize page answered ${page.status}`);
+    throw new Error(`The authorize page answered ${page.status.toString(10)}`);
   }
   const token = new URL(authorizeUrl).searchParams.get("oauth_token") ?? "";
   const answer = await fetch(authorizeUrl, {

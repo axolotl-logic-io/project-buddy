@@ -6,7 +6,11 @@ import {
 } from "../../support/stable/in-page.ts";
 
 async function afterFrames(frames: number): Promise<void> {
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  await new Promise<void>((resolve) =>
+    requestAnimationFrame(() => {
+      resolve();
+    }),
+  );
   if (frames > 1) {
     await afterFrames(frames - 1);
   }

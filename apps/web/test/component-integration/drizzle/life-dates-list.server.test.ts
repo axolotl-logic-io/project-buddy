@@ -81,7 +81,7 @@ async function migrated(
   const pool = openPool(database.url);
   const old: OldDatabase = {
     query: async (sql: string): Promise<unknown[]> =>
-      (await pool.query(sql)).rows,
+      (await pool.query<Record<string, unknown>>(sql)).rows,
   };
   try {
     await migrationsBefore(folder);

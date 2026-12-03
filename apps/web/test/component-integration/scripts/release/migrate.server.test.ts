@@ -11,6 +11,7 @@ import {
   resetDatabase,
 } from "../../../../scripts/db/local-databases.ts";
 import { migrationState } from "../../../../scripts/db/migrations.ts";
+import { matching } from "../../../support/matchers.mts";
 import {
   ensureScratchDirectory,
   scratchDirectory,
@@ -215,7 +216,7 @@ describe("Release migration", () => {
         runMigration("true", database.url, true),
       ).resolves.toMatchObject({
         status: 1,
-        stderr: expect.stringMatching(MIGRATION_FAILURE),
+        stderr: matching.stringMatching(MIGRATION_FAILURE),
       });
       await expect(migrationState(database.url, migrations)).resolves.toBe(
         "pending",
@@ -233,14 +234,14 @@ describe("Release migration", () => {
         runMigration("true", unavailable.url, true),
       ).resolves.toMatchObject({
         status: 1,
-        stderr: expect.stringMatching(UNKNOWN_HISTORY),
+        stderr: matching.stringMatching(UNKNOWN_HISTORY),
       });
       expect(vercel.gate()).toBe("closed:dpl_retry");
       await expect(
         runMigration("false", database.url, true),
       ).resolves.toMatchObject({
         status: 1,
-        stderr: expect.stringMatching(ISOLATION_MESSAGE),
+        stderr: matching.stringMatching(ISOLATION_MESSAGE),
       });
       expect(vercel.gate()).toBe("closed:dpl_retry");
 
@@ -265,7 +266,7 @@ describe("Release migration", () => {
 
       await expect(gate("verify", retryId, true)).resolves.toMatchObject({
         status: 22,
-        stderr: expect.stringMatching(GATE_FAILURE),
+        stderr: matching.stringMatching(GATE_FAILURE),
       });
       expect(vercel.gate()).toBe("closed:dpl_retry");
 
@@ -279,7 +280,7 @@ describe("Release migration", () => {
 
       // Once applied, the same release requires no migration permission.
       await expect(runMigration("false")).resolves.toMatchObject({
-        stdout: expect.stringContaining("already applied"),
+        stdout: matching.stringContaining("already applied"),
       });
     } finally {
       await pool.end();

@@ -57,7 +57,7 @@ function watchForProblems(
     if (message.type() === "error" && !leaving.has(page)) {
       const { url, lineNumber, columnNumber } = message.location();
       problems.push(
-        `${page.url()} logged: ${message.text()}\n    at ${url}:${lineNumber}:${columnNumber}`,
+        `${page.url()} logged: ${message.text()}\n    at ${url}:${lineNumber.toString(10)}:${columnNumber.toString(10)}`,
       );
     }
   });
@@ -86,7 +86,9 @@ async function watchPageProblems(
   for (const page of context.pages()) {
     watchForProblems(page, problems, leaving);
   }
-  context.on("page", (page) => watchForProblems(page, problems, leaving));
+  context.on("page", (page) => {
+    watchForProblems(page, problems, leaving);
+  });
   return problems;
 }
 

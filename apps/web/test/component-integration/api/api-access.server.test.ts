@@ -12,6 +12,7 @@ import { HTTP_STATUS } from "@/http-status.ts";
 import { removeFromQuest } from "@/quests/membership-store.ts";
 import { listQuests as questsOf } from "@/quests/store.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   addInvitee,
   addMember,
@@ -36,7 +37,7 @@ describe("a session signed out everywhere", () => {
     await expect(callApi(listQuests, { params: {} })).resolves.toStrictEqual({
       status: HTTP_STATUS.unauthorized,
       body: {
-        error: expect.objectContaining({ code: "authorization_required" }),
+        error: matching.objectContaining({ code: "authorization_required" }),
       },
     });
     await expect(
@@ -63,7 +64,7 @@ describe("a shared quest's API", () => {
 
     await expect(callApi(getQuest, { params })).resolves.toStrictEqual({
       status: HTTP_STATUS.notFound,
-      body: { error: expect.objectContaining({ code: "not_found" }) },
+      body: { error: matching.objectContaining({ code: "not_found" }) },
     });
   });
 
@@ -77,7 +78,7 @@ describe("a shared quest's API", () => {
       callApi(getQuest, { params: { questId: quest.id } }),
     ).resolves.toStrictEqual({
       status: HTTP_STATUS.notFound,
-      body: { error: expect.objectContaining({ code: "not_found" }) },
+      body: { error: matching.objectContaining({ code: "not_found" }) },
     });
   });
 });

@@ -21,6 +21,7 @@ import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { matching } from "../../support/matchers.mts";
 import { dateMark } from "../../support/parts/date-list/browser.ts";
 import {
   NARROWEST_VIEWPORT,
@@ -148,7 +149,7 @@ describe("date list page", () => {
       await expect
         .poll(() => coming.elements().map((each) => each.textContent))
         .toStrictEqual(
-          COMING_TEXTS.map((text) => expect.stringContaining(text)),
+          COMING_TEXTS.map((text) => matching.stringContaining(text)),
         );
       expect(
         page.getByRole(...named("button", REORDER_HANDLE)).elements(),
@@ -165,8 +166,8 @@ describe("date list page", () => {
       await expect
         .poll(() => past.elements().map((each) => each.textContent))
         .toStrictEqual([
-          expect.stringContaining("Committee meeting"),
-          expect.stringContaining("Chapter 2 draft due"),
+          matching.stringContaining("Committee meeting"),
+          matching.stringContaining("Chapter 2 draft due"),
         ]);
       await expect.element(row("Committee meeting")).toBeVisible();
     });

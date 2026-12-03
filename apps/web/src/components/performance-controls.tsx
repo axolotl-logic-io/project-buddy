@@ -266,14 +266,14 @@ function MessageComposer({
   }, [request, send]);
 
   const submitAction = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void =>
-      reportAsyncEventFailure(act(event)),
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(act(event));
+    },
     [act],
   );
-  const retrySend = useCallback(
-    (): void => reportAsyncEventFailure(retry()),
-    [retry],
-  );
+  const retrySend = useCallback((): void => {
+    reportAsyncEventFailure(retry());
+  }, [retry]);
   return (
     <div
       className="performance-thread gap-3"

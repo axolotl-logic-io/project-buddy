@@ -1,4 +1,5 @@
 import { clearTimeout, setTimeout } from "node:timers";
+import { PlaywrightBrowserProvider } from "@vitest/browser-playwright";
 import type { BrowserProvider, TestProject } from "vitest/node";
 
 // A file includes module loading and all its tests and hooks. Each test
@@ -13,26 +14,20 @@ function closeAfterFileTimeout(project: TestProject): void {
   const provider = project.browser?.provider;
   const options = project.config.browser.provider?.options;
   if (
-    provider?.name !== "playwright" ||
+    !(provider instanceof PlaywrightBrowserProvider) ||
     options === undefined ||
     ("connectOptions" in options && options.connectOptions !== undefined) ||
-    !("browser" in provider) ||
     timedOutProviders.has(provider)
   ) {
     return;
   }
   const { browser } = provider;
-  if (
-    typeof browser !== "object" ||
-    browser === null ||
-    !("close" in browser) ||
-    typeof browser.close !== "function"
-  ) {
+  if (browser === null) {
     return;
   }
   timedOutProviders.add(provider);
   const close = provider.close.bind(provider);
-  const closeBrowser: () => Promise<void> = browser.close.bind(browser);
+  const closeBrowser = browser.close.bind(browser);
   provider.close = async (): Promise<void> => {
     const fallback = setTimeout(() => {
       closeBrowser().catch((error: unknown) => {
@@ -62,7 +57,7 @@ async function withBrowserFileDeadline(
     closeAfterFileTimeout(project);
     abort(
       new Error(
-        `Browser file timed out after ${elapsed}ms [${project.name}] ${file}`,
+        `Browser file timed out after ${elapsed.toString(10)}ms [${project.name}] ${file}`,
       ),
     );
   }, BROWSER_FILE_TIMEOUT_MS).unref();

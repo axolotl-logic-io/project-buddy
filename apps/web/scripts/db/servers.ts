@@ -106,7 +106,10 @@ function output(program: string, args: readonly string[]): Output {
     timeout: COMMAND_TIMEOUT_MS,
     stdio: ["ignore", "pipe", "pipe"],
   });
-  return { ok: result.status === 0, stdout: result.stdout ?? "" };
+  if (result.status !== 0) {
+    return { ok: false, stdout: "" };
+  }
+  return { ok: true, stdout: result.stdout };
 }
 
 function lines(text: string): string[] {
@@ -139,7 +142,7 @@ function otherContainers(server: DatabaseServer): string[] {
   const { stdout } = output("docker", [
     "ps",
     "--filter",
-    `publish=${server.port}`,
+    `publish=${server.port.toString(10)}`,
     "--format",
     '{{.Names}}|{{.Label "com.docker.compose.project"}}',
   ]);
@@ -153,7 +156,7 @@ function otherContainers(server: DatabaseServer): string[] {
 function listeners(server: DatabaseServer): Listener[] {
   const { stdout } = output("lsof", [
     "-nP",
-    `-iTCP:${server.port}`,
+    `-iTCP:${server.port.toString(10)}`,
     "-sTCP:LISTEN",
     "-Fp",
   ]);
@@ -177,7 +180,7 @@ function listeners(server: DatabaseServer): Listener[] {
 }
 
 function portNeeded(server: DatabaseServer): string {
-  return `Port ${server.port}, which the ${server.label} needs`;
+  return `Port ${server.port.toString(10)}, which the ${server.label} needs`;
 }
 
 const NO_STAND_IN =
@@ -315,7 +318,7 @@ function pinnedVersionProblem(
   if (server === undefined || server.version === version) {
     return undefined;
   }
-  return `The server on 127.0.0.1:${port} runs PostgreSQL ${version}, but the ${server.label}'s image (${server.composeFile}) runs ${server.version}: some other server holds its port. Run mise run doctor to find it. ${NO_STAND_IN}`;
+  return `The server on 127.0.0.1:${port.toString(10)} runs PostgreSQL ${version}, but the ${server.label}'s image (${server.composeFile}) runs ${server.version}: some other server holds its port. Run mise run doctor to find it. ${NO_STAND_IN}`;
 }
 
 export type { DatabaseServer };

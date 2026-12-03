@@ -119,14 +119,18 @@ function Highlighted({
   let from = 0;
   let at = haystack.indexOf(needle);
   while (at !== -1) {
-    parts.push(<span key={`t${from}`}>{text.slice(from, at)}</span>);
     parts.push(
-      <mark key={`m${at}`}>{text.slice(at, at + needle.length)}</mark>,
+      <span key={`t${from.toString(10)}`}>{text.slice(from, at)}</span>,
+    );
+    parts.push(
+      <mark key={`m${at.toString(10)}`}>
+        {text.slice(at, at + needle.length)}
+      </mark>,
     );
     from = at + needle.length;
     at = haystack.indexOf(needle, from);
   }
-  parts.push(<span key={`t${from}`}>{text.slice(from)}</span>);
+  parts.push(<span key={`t${from.toString(10)}`}>{text.slice(from)}</span>);
   return <>{parts}</>;
 }
 
@@ -239,10 +243,9 @@ function QuestBrowser({
   const [sharedOnly, setSharedOnly] = useState<boolean>(false);
   const [sort, setSort] = useState<Sort>("activity");
   const sortId = useId();
-  const onStatus = useCallback(
-    (value: string): void => selectStatus(setStatus, value),
-    [],
-  );
+  const onStatus = useCallback((value: string): void => {
+    selectStatus(setStatus, value);
+  }, []);
   const toggleShared = useCallback((): void => {
     setSharedOnly((before) => !before);
   }, []);
@@ -443,7 +446,9 @@ function TaskHits({
         { questId: task.quest.id, listId: task.listId, change: check },
         {
           status: LISTS_COPY.changed(check, "task"),
-          show: (): void => showCheck(change),
+          show: (): void => {
+            showCheck(change);
+          },
         },
       );
     },
@@ -593,7 +598,9 @@ function QuestFinder({
         router.replace(`${url.pathname}${url.search}`, { scroll: false });
       });
     }, SEARCH_DELAY_MS);
-    return (): void => clearTimeout(timer);
+    return (): void => {
+      clearTimeout(timer);
+    };
   }, [router, search, trimmed]);
   return (
     <QuestStatusFeedback>

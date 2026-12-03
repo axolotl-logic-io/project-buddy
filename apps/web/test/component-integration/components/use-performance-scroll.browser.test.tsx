@@ -11,6 +11,7 @@ import { sendMessageAction } from "@/performances/performance-actions.ts";
 import type { PerformanceMessage } from "@/performances/performance-store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   boxOfNow,
   LAPTOP_VIEWPORT,
@@ -33,7 +34,8 @@ const VIEWER = userIdFixture();
 const MESSAGE = "Continue";
 const LONG_TEXT = Array.from(
   { length: 50 },
-  (_, index) => `Paragraph ${index}. An earlier part of the performance.`,
+  (_, index) =>
+    `Paragraph ${index.toString(10)}. An earlier part of the performance.`,
 ).join("\n\n");
 const firstParagraph = page.getByText(
   "Paragraph 0. An earlier part of the performance.",
@@ -268,10 +270,11 @@ describe("use performance scroll", () => {
         keyboard: "visual",
         prepare: () => {
           const viewport = stubVisualViewport(PHONE_VIEWPORT.height);
-          return (focusScroll: () => void): void => {
+          return async (focusScroll: () => void): Promise<void> => {
             viewport.height = KEYBOARD_HEIGHT;
             viewport.dispatchEvent(new Event("resize"));
             focusScroll();
+            await nextRenderingUpdate();
           };
         },
       },
@@ -285,6 +288,7 @@ describe("use performance scroll", () => {
               width: PHONE_VIEWPORT.width,
               height: KEYBOARD_HEIGHT,
             });
+            await nextRenderingUpdate();
           },
       },
     ];
@@ -315,7 +319,6 @@ describe("use performance scroll", () => {
           });
         }
         await openKeyboard(focusScroll);
-        await nextRenderingUpdate();
 
         expect(window.scrollY).toBe(readingY);
 
@@ -352,7 +355,7 @@ describe("use performance scroll", () => {
       );
       const growth = document.createElement("div");
       // Late media taller than the screen, even a wide one.
-      growth.style.height = `${window.innerHeight * 2}px`;
+      growth.style.height = `${(window.innerHeight * 2).toString(10)}px`;
       transcript().append(growth);
       await nextRenderingUpdate();
 
@@ -690,7 +693,7 @@ describe("use performance scroll", () => {
 
       expect(calls.length).toBeGreaterThan(0);
       expect(calls).toStrictEqual(
-        calls.map(() => [expect.objectContaining({ behavior: "instant" })]),
+        calls.map(() => [matching.objectContaining({ behavior: "instant" })]),
       );
     });
   });

@@ -59,16 +59,17 @@ describe("signed in days", () => {
       await expect(
         writeExpiresRead(
           () => readSignedInDays(user.id),
-          async () =>
+          async () => {
             await expect(report()).resolves.toStrictEqual(
               addedOn("2026-11-01"),
-            ),
+            );
+          },
         ),
       ).resolves.toBe(true);
       await expect(
-        tagsExpiredBy(
-          async () => await expect(report()).resolves.toStrictEqual(KNOWN),
-        ),
+        tagsExpiredBy(async () => {
+          await expect(report()).resolves.toStrictEqual(KNOWN);
+        }),
       ).resolves.toStrictEqual(new Set());
 
       vi.setSystemTime(new Date("2026-11-02T00:00:00.000Z"));
@@ -158,9 +159,9 @@ describe("signed in days", () => {
       const user = await testUser();
 
       await expect(
-        tagsExpiredBy(
-          async () => await expect(report()).resolves.toStrictEqual(UNRECORDED),
-        ),
+        tagsExpiredBy(async () => {
+          await expect(report()).resolves.toStrictEqual(UNRECORDED);
+        }),
       ).resolves.toStrictEqual(new Set());
 
       await lapsed(user);
@@ -171,9 +172,9 @@ describe("signed in days", () => {
       await endEverySession(user.id);
 
       await expect(
-        tagsExpiredBy(
-          async () => await expect(report()).resolves.toStrictEqual(UNRECORDED),
-        ),
+        tagsExpiredBy(async () => {
+          await expect(report()).resolves.toStrictEqual(UNRECORDED);
+        }),
       ).resolves.toStrictEqual(new Set());
       await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
         total: 0,

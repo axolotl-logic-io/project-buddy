@@ -119,15 +119,15 @@ function listPath(questId: QuestId, section: string): string {
 }
 
 // The tag a checkable form names, undefined when it isn't checkable, or
-// "invalid" when it names none.
+// null when it names none.
 function tagOf(
   checkable: boolean,
   tag: string | undefined,
-): string | undefined | "invalid" {
+): string | undefined | null {
   if (!checkable) {
     return undefined;
   }
-  return CHECKMARK_TAG.safeParse(tag).data ?? "invalid";
+  return CHECKMARK_TAG.safeParse(tag).data ?? null;
 }
 
 async function withAppErrorMessage<T>(
@@ -182,7 +182,7 @@ async function createZoteroListAction(
   }
   const { questId, collectionKey, checkable } = input.data;
   const checkmarkTag = tagOf(checkable, input.data.tag);
-  if (checkmarkTag === "invalid") {
+  if (checkmarkTag === null) {
     return { draft, error: ZOTERO_COPY.setup.tagProblem };
   }
   const outcome = await withAppErrorMessage(
@@ -393,7 +393,7 @@ async function saveZoteroListSettingsAction(
   }
   const { questId, listId, name, checkable } = input.data;
   const checkmarkTag = tagOf(checkable, input.data.tag);
-  if (checkmarkTag === "invalid") {
+  if (checkmarkTag === null) {
     return { draft, error: ZOTERO_COPY.setup.tagProblem };
   }
   const outcome = await withAppErrorMessage(draft, () =>

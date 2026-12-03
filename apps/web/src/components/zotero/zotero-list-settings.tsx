@@ -41,8 +41,9 @@ function CheckableFields({
     hint = ZOTERO_COPY.setup.checkableHint;
   }
   const change = useCallback(
-    (event: ChangeEvent<HTMLInputElement>): void =>
-      onCheckable(event.target.checked),
+    (event: ChangeEvent<HTMLInputElement>): void => {
+      onCheckable(event.target.checked);
+    },
     [onCheckable],
   );
   return (

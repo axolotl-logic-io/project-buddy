@@ -31,6 +31,7 @@ import { saveRite } from "@/rites/rite-store.ts";
 import { addDays, localDate } from "@/streaks/streaks.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
+import { matching } from "../../support/matchers.mts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
@@ -278,8 +279,8 @@ describe("performance messages", () => {
     await expect(
       readPerformanceMessages(user.id, performance.id),
     ).resolves.toMatchObject([
-      { id: first.id, text: first.text, reply: expect.any(String) },
-      { id: second.id, text: second.text, reply: expect.any(String) },
+      { id: first.id, text: first.text, reply: matching.any(String) },
+      { id: second.id, text: second.text, reply: matching.any(String) },
     ]);
     await expect(listItemTexts(setup)).resolves.toStrictEqual([
       first.text,
@@ -330,7 +331,7 @@ describe("performance messages", () => {
 
     expect(entries).toHaveLength(sent.length);
     expect(entries.map(({ text }) => text)).toStrictEqual(
-      expect.arrayContaining(texts),
+      matching.arrayContaining(texts),
     );
 
     for (const entry of entries) {
@@ -339,7 +340,7 @@ describe("performance messages", () => {
     const listItems = await listItemTexts(setup);
 
     expect(listItems).toHaveLength(sent.length);
-    expect(listItems).toStrictEqual(expect.arrayContaining(texts));
+    expect(listItems).toStrictEqual(matching.arrayContaining(texts));
   });
 
   test("use_case_session_expired_in_performance", async () => {

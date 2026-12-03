@@ -136,7 +136,7 @@ test.describe("sign-in links", () => {
         );
         const loaded = page.waitForEvent("load");
         const canceled = page.waitForEvent("requestfailed", (request) =>
-          COMPLETE_PAGE_REQUEST.test(request.url()),
+          request.url().endsWith("/complete-page"),
         );
         await Promise.all([
           open(page, SIGN_IN_PATH, { state: "server", waitUntil: "commit" }),
