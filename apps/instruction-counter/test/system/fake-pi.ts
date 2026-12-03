@@ -1,19 +1,22 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import process from "node:process";
+import { text } from "node:stream/consumers";
+import { processSetting } from "../../../../scripts/node-environment.ts";
 
-const {
-  counterTestReply: reply,
-  counterTestRecord: record,
-  counterTestExit: exitCode,
-}: NodeJS.ProcessEnv = process.env;
+const reply = processSetting("counterTestReply");
+
+const record = processSetting("counterTestRecord");
+
+const exitCode = processSetting("counterTestExit");
 if (record === undefined) {
   throw new Error("Missing test record path");
 }
-writeFileSync(
+await writeFile(
   record,
   JSON.stringify({
     args: process.argv.slice(2),
-    input: readFileSync(0, "utf8"),
+    input: await text(process.stdin),
   }),
 );
 process.stdout.write(reply ?? "");

@@ -1,9 +1,11 @@
 // `mise run doctor`: checks the development prerequisites, the local
 // settings, the database servers and this branch's development database,
 // changing nothing.
+
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
+import { inheritedEnvironment } from "../../../scripts/node-environment.ts";
 import { databaseServers, serverProblem } from "./db/servers.ts";
 import {
   configurationProblems,
@@ -79,7 +81,9 @@ async function doctor(): Promise<void> {
     dependencies,
     "Workspace dependencies: run mise run setup to install.",
   );
-  const problems = configurationProblems(localSettings(WEB_ROOT, process.env));
+  const problems = configurationProblems(
+    localSettings(WEB_ROOT, inheritedEnvironment()),
+  );
   report(
     problems.length === 0,
     "Local configuration: run mise run setup first.",
