@@ -5,7 +5,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     include: [
-      "test/component-integration/scripts/db/migration-upgrade.spec.ts",
+      "test/component-integration/scripts/db/migration-upgrade.test.ts",
     ],
     testTimeout: MIGRATION_UPGRADE_TEST_TIMEOUT_MS,
   },

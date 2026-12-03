@@ -142,27 +142,25 @@ function drawnLinkCardFocus(
 }
 
 describe("use_case_choose_theme", () => {
-  for (const id of THEME_IDS) {
-    describe(`the ${id} theme`, () => {
-      beforeEach(() => {
-        applyTheme(id);
-      });
+  describe.each(THEME_IDS)("the %s theme", (id) => {
+    beforeEach(() => {
+      applyTheme(id);
+    });
 
-      test("a focused link card draws no filter, so its overlay covers the card", {
-        tags: ["visual-pointer"],
-      }, async () => {
-        const link = await renderLinkCard();
+    test("a focused link card draws no filter, so its overlay covers the card", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      const link = await renderLinkCard();
 
-        await expect.element(link).toHaveFocus();
+      await expect.element(link).toHaveFocus();
 
-        const focus = drawnLinkCardFocus(link.element());
+      const focus = drawnLinkCardFocus(link.element());
 
-        expect(focus.overlayOff).toBeLessThanOrEqual(OVERLAY_TOLERANCE);
-        expect({ ...focus, overlayOff: 0 }).toStrictEqual({
-          ...expectedFocus(FOCUS_SHADOWS[id]),
-          overlayOff: 0,
-        });
+      expect(focus.overlayOff).toBeLessThanOrEqual(OVERLAY_TOLERANCE);
+      expect({ ...focus, overlayOff: 0 }).toStrictEqual({
+        ...expectedFocus(FOCUS_SHADOWS[id]),
+        overlayOff: 0,
       });
     });
-  }
+  });
 });

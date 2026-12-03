@@ -22,7 +22,7 @@ describe("noteHtml and noteFromHtml", () => {
     expect(noteFromHtml(html)).toStrictEqual({ text, plain: true });
   });
 
-  test("Zotero's schema wrapper leaves a note plain", () => {
+  test("leaves a note plain when it has a Zotero schema wrapper", () => {
     expect(
       noteFromHtml(
         [

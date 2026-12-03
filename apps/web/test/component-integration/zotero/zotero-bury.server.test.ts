@@ -86,6 +86,8 @@ function bury(
 
 describe("use_case_bury_zotero_reference", () => {
   test("the owner and members share what is buried; no one else can bury", async () => {
+    expect.hasAssertions();
+
     const [owner, member, invitee, removed, stranger] = await Promise.all([
       testUser(),
       testUser(),

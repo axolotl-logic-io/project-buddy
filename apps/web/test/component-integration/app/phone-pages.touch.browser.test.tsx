@@ -235,38 +235,59 @@ async function measureOnPhone(
   };
 }
 
-beforeAll(async () => {
-  installThemeFonts();
-  await loadCodeHighlighting("python");
-});
+vi.mock(
+  import("@/visits/signed-in-days-store.ts"),
+  () => import("../visits/signed-in-days-store-test-kit.ts"),
+);
 
-beforeEach(() => {
-  document.documentElement.classList.add("h-full");
-  document.body.classList.add("flex", "min-h-full", "flex-col");
-});
-
-// One test per page, width and theme.
-describe("use_case_use_on_phone", () => {
-  test("the pages are on a touch screen", { tags: ["visual-pointer"] }, () => {
-    expect(matchMedia(COARSE_POINTER).matches).toBe(true);
+describe("phone pages", () => {
+  beforeAll(async () => {
+    installThemeFonts();
+    await loadCodeHighlighting("python");
   });
 
-  const widths = [
-    { viewport: NARROWEST_VIEWPORT, wrappedTabs: true },
-    { viewport: PHONE_VIEWPORT, wrappedTabs: false },
-  ];
-  for (const { viewport, wrappedTabs } of widths) {
-    describe(`at ${viewport.width} px`, () => {
-      for (const theme of THEME_IDS) {
-        for (const phonePage of PHONE_PAGES) {
-          let expectedWrappedRows: readonly string[] = [];
-          if (wrappedTabs) {
-            expectedWrappedRows = phonePage.wrappedTabRowsAt320 ?? [];
-          }
+  beforeEach(() => {
+    document.documentElement.classList.add("h-full");
+    document.body.classList.add("flex", "min-h-full", "flex-col");
+  });
 
-          test(`${phonePage.name} in ${theme}`, {
+  // One test per page, width and theme.
+  describe("use_case_use_on_phone", () => {
+    test("the pages are on a touch screen", {
+      tags: ["visual-pointer"],
+    }, () => {
+      expect(matchMedia(COARSE_POINTER).matches).toBe(true);
+    });
+
+    const widths = [
+      { viewport: NARROWEST_VIEWPORT, wrappedTabs: true },
+      { viewport: PHONE_VIEWPORT, wrappedTabs: false },
+    ];
+
+    describe.each(widths)(
+      "at $viewport.width px",
+      ({ viewport, wrappedTabs }) => {
+        const phonePages = THEME_IDS.flatMap((theme) =>
+          PHONE_PAGES.map((phonePage) => {
+            let expectedWrappedRows: readonly string[] = [];
+            if (wrappedTabs) {
+              expectedWrappedRows = phonePage.wrappedTabRowsAt320 ?? [];
+            }
+            return {
+              theme,
+              phonePage,
+              name: phonePage.name,
+              expectedWrappedRows,
+            };
+          }),
+        );
+
+        test.for(phonePages)(
+          "$name in $theme",
+          {
             tags: ["visual-pointer"],
-          }, async () => {
+          },
+          async ({ phonePage, expectedWrappedRows, theme }) => {
             const {
               scrollWidth,
               wideDialogs,
@@ -302,14 +323,9 @@ describe("use_case_use_on_phone", () => {
                 ),
               ),
             );
-          });
-        }
-      }
-    });
-  }
+          },
+        );
+      },
+    );
+  });
 });
-
-vi.mock(
-  import("@/visits/signed-in-days-store.ts"),
-  () => import("../visits/signed-in-days-store-test-kit.ts"),
-);

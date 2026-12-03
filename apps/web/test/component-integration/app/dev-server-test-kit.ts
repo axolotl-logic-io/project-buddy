@@ -36,10 +36,10 @@ interface DevelopmentServerOptions {
 
 type WaitForLogLine = (matches: (line: string) => boolean) => Promise<void>;
 
-async function withDevelopmentServer(
+async function withDevelopmentServer<T>(
   { hostname, signal, logValidation }: DevelopmentServerOptions,
-  exercise: (origin: string, waitForLogLine: WaitForLogLine) => Promise<void>,
-): Promise<SubprocessResult> {
+  exercise: (origin: string, waitForLogLine: WaitForLogLine) => Promise<T>,
+): Promise<SubprocessResult & { readonly result: T }> {
   const project = scratchDirectory("next-dev", { inCheckout: true });
   try {
     await Promise.all([
@@ -101,12 +101,13 @@ async function withDevelopmentServer(
         listening.resolve(`http://${hostname}:${port}`);
       }
     });
+    let result: T;
     try {
       const origin = await site.whileRunning(
         listening.promise,
         "Next.js to listen",
       );
-      await site.whileRunning(
+      result = await site.whileRunning(
         exercise(origin, waitForLogLine),
         "Next.js requests",
       );
@@ -114,7 +115,7 @@ async function withDevelopmentServer(
       output.close();
       await site.close();
     }
-    return await site.finished;
+    return { ...(await site.finished), result };
   } finally {
     await rm(project, { recursive: true, force: true });
   }

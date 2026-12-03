@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { sessionCookie } from "@/auth/session-token.ts";
 import { readSessionSecret } from "@/env.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
@@ -9,33 +9,45 @@ const TEST_TIMEOUT_MS = 90_000;
 const VALIDATION_END = /<VALIDATION_MESSAGE>.*"type":"validation_end"/u;
 const URL_DATA_ERROR = "Next.js encountered URL data";
 
-test("Next.js validates the quest shell without a URL data error", {
-  timeout: TEST_TIMEOUT_MS,
-}, async ({ signal }) => {
-  const account = await testUser();
-  const quest = await testData(account).quest("Open the den");
-  const path = `/quests/${quest.id}`;
-  const session = await sessionCookie(account, readSessionSecret(), new Date());
+describe("dev server instant validation", () => {
+  test("validates the quest shell without a URL data error", {
+    timeout: TEST_TIMEOUT_MS,
+  }, async ({ signal }) => {
+    const account = await testUser();
+    const quest = await testData(account).quest("Open the den");
+    const path = `/quests/${quest.id}`;
+    const session = await sessionCookie(
+      account,
+      readSessionSecret(),
+      new Date(),
+    );
 
-  const { stdout, stderr } = await withDevelopmentServer(
-    { hostname: "localhost", signal, logValidation: true },
-    async (origin, waitForLogLine): Promise<void> => {
-      // Next validates after the response ends.
-      const validated = waitForLogLine(
-        (line) => VALIDATION_END.test(line) && line.includes(`${path}"`),
-      );
-      const response = await fetch(new URL(path, origin), {
-        headers: { cookie: `${session.name}=${session.value}` },
-        redirect: "manual",
-        signal,
-      });
+    const { result, stdout, stderr } = await withDevelopmentServer(
+      { hostname: "localhost", signal, logValidation: true },
+      async (
+        origin,
+        waitForLogLine,
+      ): Promise<{ ok: boolean; html: string }> => {
+        // Next validates after the response ends.
+        const validated = waitForLogLine(
+          (line) => VALIDATION_END.test(line) && line.includes(`${path}"`),
+        );
+        const response = await fetch(new URL(path, origin), {
+          headers: { cookie: `${session.name}=${session.value}` },
+          redirect: "manual",
+          signal,
+        });
 
-      expect(response.ok).toBe(true);
-      await expect(response.text()).resolves.toContain(quest.name);
+        const html = await response.text();
+        if (response.ok) {
+          await validated;
+        }
+        return { ok: response.ok, html };
+      },
+    );
 
-      await validated;
-    },
-  );
-
-  expect(stdout + stderr).not.toContain(URL_DATA_ERROR);
+    expect(result.ok).toBe(true);
+    expect(result.html).toContain(quest.name);
+    expect(stdout + stderr).not.toContain(URL_DATA_ERROR);
+  });
 });

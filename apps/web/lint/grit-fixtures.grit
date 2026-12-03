@@ -72,5 +72,5 @@ or {
     ..., binSegment(), biomeSegment()
   ]))
 } as $site where {
-  register_diagnostic(span=$site, message="Use lintFixtures to run Grit fixtures in one Biome invocation per test.")
+  register_diagnostic(span=$site, message="Use checkLintFixture to run Grit fixtures in one Biome invocation per test.")
 }

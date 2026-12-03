@@ -94,15 +94,16 @@ function keepRunnerPageStill(): void {
   runner.head.append(style);
 }
 
-keepRunnerPageStill();
-
 // The site's sound effects play muted. Playwright mutes Chromium but not
 // WebKit, whose sounds would otherwise reach the developer's speakers from
 // every test that crosses a timer period or earns experience. Muted, a sound
 // still plays, or is refused, as it would be aloud, and listenForSounds
 // (test/support/sound-test-kit.ts) still hears it. This is a wrapper rather
 // than a spy so that restoring mocks between tests leaves it in place.
-const { play }: { play: HTMLMediaElement["play"] } = HTMLMediaElement.prototype;
+// The saved method takes the element supplied by the wrapper as its receiver.
+type PlayMedia = (this: HTMLMediaElement) => Promise<void>;
+const media: { play: PlayMedia } = HTMLMediaElement.prototype;
+const play: PlayMedia = media.play;
 HTMLMediaElement.prototype.play = function playMuted(
   this: HTMLMediaElement,
 ): Promise<void> {
@@ -111,6 +112,7 @@ HTMLMediaElement.prototype.play = function playMuted(
 };
 
 beforeEach(({ onTestFailed }) => {
+  keepRunnerPageStill();
   localStorage.clear();
   sessionStorage.clear();
   onTestFailed(({ task }) => {

@@ -6,7 +6,7 @@
 // test waits for those tasks, signs out and deletes the test's users and
 // data (the kits in test/component-integration/test-database/ and
 // test/support/test-database/).
-import { afterAll, afterEach, beforeEach, inject, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, inject, vi } from "vitest";
 import { checkSuiteEnvironment } from "./scripts/test-env/suite-environment.ts";
 import { closeDb } from "./src/db/client.ts";
 import {
@@ -23,7 +23,7 @@ import {
 } from "./test/component-integration/test-database/session-test-kit.ts";
 import { deleteTestUsers } from "./test/support/test-database/user-test-kit.ts";
 
-checkSuiteEnvironment();
+beforeAll(checkSuiteEnvironment);
 
 // The site's Zotero client talks to the run's fake Zotero
 // (test/support/zotero/fake-zotero.ts), as the client the suite's settings
