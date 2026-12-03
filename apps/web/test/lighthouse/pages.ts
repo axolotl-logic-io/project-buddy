@@ -16,7 +16,7 @@ import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { named } from "../support/stable/named.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
-import type { PageName } from "./options.ts";
+import { type PageName, SIGNED_OUT_PAGE } from "./options.ts";
 
 const SEED_SUFFIX_LENGTH = 8;
 
@@ -30,10 +30,9 @@ interface Seed {
   readonly rite: string;
 }
 
-interface AuditPage {
+interface LighthousePage {
   readonly path: string;
   readonly marker: Marker;
-  readonly signedOut?: true;
   readonly ownContent?: true;
   readonly change: {
     readonly from: string;
@@ -45,10 +44,10 @@ interface AuditPage {
 
 async function seedPages(testData: TestData): Promise<Seed> {
   const suffix = crypto.randomUUID().slice(0, SEED_SUFFIX_LENGTH);
-  const quest = await testData.quest(`Audit garden ${suffix}`);
+  const quest = await testData.quest(`Lighthouse garden ${suffix}`);
   const task = `Order seeds ${suffix}`;
   await testData.task(quest, task);
-  const rite = await testData.rite(`Audit morning pages ${suffix}`);
+  const rite = await testData.rite(`Lighthouse morning pages ${suffix}`);
   return {
     questId: quest.id,
     quest: quest.name,
@@ -72,7 +71,7 @@ function mainLink(name: string): Marker {
     page.getByRole("main").getByRole(...named("link", name));
 }
 
-function auditPages(seed: Seed): Record<PageName, AuditPage> {
+function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
   const home = {
     path: "/",
     marker: (page: Page): Locator =>
@@ -83,11 +82,10 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
       openScope: sitePanel.open,
       link: HOME_COPY.headerLink,
     },
-  } satisfies AuditPage;
+  } satisfies LighthousePage;
   return {
     login: {
       path: "/login",
-      signedOut: true,
       marker: mainText(LOGIN_COPY.intro),
       change: {
         from: "/signup",
@@ -97,13 +95,11 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
     },
     signup: {
       path: "/signup",
-      signedOut: true,
       marker: mainText(SIGNUP_COPY.intro),
       change: { from: "/login", openScope: main, link: LOGIN_COPY.signUpLink },
     },
     credits: {
       path: "/credits",
-      signedOut: true,
       marker: (page: Page): Locator =>
         page
           .getByRole("main")
@@ -213,21 +209,21 @@ async function checkRiteName(marker: Locator, name: string): Promise<void> {
 async function checkContent(
   page: Page,
   name: PageName,
-  target: AuditPage,
+  target: LighthousePage,
   seed: Seed,
 ): Promise<void> {
   const marker = target.marker(page);
   await expect(
     marker,
-    "page content check: expected the audited page's content",
+    "page content check: expected the measured page's content",
   ).toBeVisible();
   if (name === "rite") {
     await checkRiteName(marker, seed.rite);
   }
-  if (target.ownContent !== true && target.signedOut !== true) {
+  if (target.ownContent !== true && !SIGNED_OUT_PAGE.safeParse(name).success) {
     await checkAccount(page, seed);
   }
 }
 
-export type { AuditPage, Seed };
-export { auditPages, checkContent, seedPages };
+export type { LighthousePage, Seed };
+export { checkContent, lighthousePages, seedPages };

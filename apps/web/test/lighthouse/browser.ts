@@ -12,7 +12,7 @@ import { watchPageProblems } from "../support/page-problems.ts";
 import { testClientHeaders } from "../support/playwright/fixtures.ts";
 import type { Profile } from "./options.ts";
 
-interface AuditBrowser {
+interface LighthouseBrowser {
   readonly page: Page;
   readonly lighthousePage: LighthousePage;
   readonly network: CDPSession;
@@ -20,11 +20,11 @@ interface AuditBrowser {
   readonly version: string;
 }
 
-async function withAuditBrowser(
+async function withLighthouseBrowser(
   profile: Profile,
   baseUrl: string,
   clientAddress: string,
-  audit: (browser: AuditBrowser) => Promise<void>,
+  lighthouse: (browser: LighthouseBrowser) => Promise<void>,
 ): Promise<void> {
   // Playwright loads this file as CommonJS; the kit is an ES module.
   const { scratchDirectory } = await import("../support/scratch-directory.mts");
@@ -63,7 +63,7 @@ async function withAuditBrowser(
       ) {
         throw new Error("browser check: expected one shared Chromium tab");
       }
-      await audit({
+      await lighthouse({
         page,
         lighthousePage,
         network: await lighthousePage.createCDPSession(),
@@ -79,4 +79,4 @@ async function withAuditBrowser(
   }
 }
 
-export { withAuditBrowser };
+export { withLighthouseBrowser };

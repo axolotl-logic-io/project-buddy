@@ -10,12 +10,12 @@ import testingLibrary from "eslint-plugin-testing-library";
 import tseslint from "typescript-eslint";
 
 const playwrightSpecs = [
-  "apps/web/test/{acceptance,audit,system}/**/*.spec.ts",
+  "apps/web/test/{acceptance,lighthouse,system}/**/*.spec.ts",
   "apps/web/test/component-integration/stable/*.spec.ts",
 ];
 const playwrightFiles = [
   ...playwrightSpecs,
-  "apps/web/test/{acceptance,audit,system}/**/*.{ts,tsx,mts}",
+  "apps/web/test/{acceptance,lighthouse,system}/**/*.{ts,tsx,mts}",
   "apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
   "apps/web/test/support/page-problems.ts",
   "apps/web/test/support/{parts,stable}/**/playwright.{ts,tsx,mts}",
@@ -157,11 +157,11 @@ export default defineConfig(
     rules: {
       ...playwrightRules(false),
       // Biome's useValidTestTitle requires a literal or template. The
-      // parameterized tests and configurable audit samples need distinct
-      // titles. apps/web/README.md#run-the-lighthouse-audit
+      // parameterized tests and configurable Lighthouse samples need distinct
+      // titles. apps/web/README.md#run-lighthouse
       "playwright/no-template-literal-title": "off",
       // A failed readiness assertion must stop dependent actions. Soft
-      // assertions can collect independent audit findings. The rule has no
+      // assertions can collect independent Lighthouse findings. The rule has no
       // options for this distinction. docs/project-practices-tests.md#stable-reads
       "playwright/require-soft-assertions": "off",
     },

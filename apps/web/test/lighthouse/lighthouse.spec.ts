@@ -17,17 +17,22 @@ import {
   whenHydrated,
 } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
-import { withAuditBrowser } from "./browser.ts";
+import { withLighthouseBrowser } from "./browser.ts";
 import { loadWindow, recordNetwork } from "./observations.ts";
-import { PAGE, PROFILE } from "./options.ts";
-import { auditPages, checkContent, seedPages } from "./pages.ts";
+import { CATEGORY, PAGE, PROFILE, SIGNED_OUT_PAGE } from "./options.ts";
+import { checkContent, lighthousePages, seedPages } from "./pages.ts";
 import { type Case, keepReport, reportSample, type Sample } from "./results.ts";
-import { auditRun } from "./run-options.ts";
+import { lighthouseRun } from "./run-options.ts";
 
 const PAGE_CHANGE_TIMEOUT_MS = 10_000;
 type Flags = NonNullable<Parameters<typeof lighthouse>[1]>;
 
-const run = auditRun();
+const run = lighthouseRun();
+const pages = PAGE.options.filter(
+  (name) =>
+    (run.page === undefined || name === run.page) &&
+    (run.category !== "seo" || SIGNED_OUT_PAGE.safeParse(name).success),
+);
 
 async function goto(page: Page, url: string): Promise<void> {
   const response = await openPage(page, url);
@@ -43,13 +48,13 @@ async function goto(page: Page, url: string): Promise<void> {
 }
 
 async function measure(
-  browser: Parameters<Parameters<typeof withAuditBrowser>[3]>[0],
+  browser: Parameters<Parameters<typeof withLighthouseBrowser>[3]>[0],
   sample: Sample,
   origin: string,
   seed: Awaited<ReturnType<typeof seedPages>>,
 ): Promise<void> {
   const { page, lighthousePage, network, problems } = browser;
-  const target = auditPages(seed)[sample.page];
+  const target = lighthousePages(seed)[sample.page];
   const url = new URL(target.path, origin).href;
   const { defaultConfig, desktopConfig, navigation, snapshot, startTimespan } =
     await import("lighthouse");
@@ -57,8 +62,15 @@ async function measure(
   if (sample.profile === "phone") {
     config = defaultConfig;
   }
+  let onlyCategories: string[] = [run.category];
+  if (run.category === "all") {
+    onlyCategories = CATEGORY.options.filter(
+      (category) =>
+        category !== "seo" || SIGNED_OUT_PAGE.safeParse(sample.page).success,
+    );
+  }
   const flags: Flags = {
-    onlyCategories: ["performance", "accessibility", "best-practices"],
+    onlyCategories,
     skipAudits: ["bf-cache"],
     output: "json",
     disableStorageReset: true,
@@ -69,12 +81,6 @@ async function measure(
     // transfers and input timings are measured separately.
     throttlingMethod: "simulate",
   };
-  if (target.signedOut === true) {
-    flags.onlyCategories?.push("seo");
-  }
-  if (run.performance) {
-    flags.onlyCategories = ["performance"];
-  }
   const traffic = await recordNetwork(network);
 
   async function runCase(
@@ -149,15 +155,21 @@ async function measure(
     );
     try {
       // Lighthouse exposes accessibility and SEO on navigation and snapshot.
-      const onlyCategories =
-        flags.onlyCategories?.filter((id) => {
-          const { [id]: category } = defaultConfig.categories ?? {};
-          return category?.supportedModes?.includes("timespan") === true;
-        }) ?? [];
-      const timespan = await startTimespan(lighthousePage, {
-        config,
-        flags: { ...flags, onlyCategories, throttlingMethod: "provided" },
+      const timespanCategories = onlyCategories.filter((id) => {
+        const { [id]: category } = defaultConfig.categories ?? {};
+        return category?.supportedModes?.includes("timespan") === true;
       });
+      let timespan: Awaited<ReturnType<typeof startTimespan>> | undefined;
+      if (timespanCategories.length > 0) {
+        timespan = await startTimespan(lighthousePage, {
+          config,
+          flags: {
+            ...flags,
+            onlyCategories: timespanCategories,
+            throttlingMethod: "provided",
+          },
+        });
+      }
       try {
         await click(link, { state: "pending" });
         await page.waitForURL(end, { timeout: PAGE_CHANGE_TIMEOUT_MS });
@@ -172,7 +184,9 @@ async function measure(
           traffic.bytes(observation),
         );
       } finally {
-        await keepReport(sample, result, await timespan.endTimespan(), end);
+        if (timespan !== undefined) {
+          await keepReport(sample, result, await timespan.endTimespan(), end);
+        }
         if (await observer.viewportChanged()) {
           result.failures.push(
             "viewport check: viewport changed during the timespan",
@@ -183,12 +197,12 @@ async function measure(
       await observer.close();
     }
     if (end !== url) {
-      await checkContent(page, "home", auditPages(seed).home, seed);
+      await checkContent(page, "home", lighthousePages(seed).home, seed);
       await goto(page, url);
     }
   });
 
-  if (run.performance) {
+  if (run.category === "performance") {
     return;
   }
 
@@ -243,12 +257,8 @@ async function signIn(
   ).not.toHaveLength(0);
 }
 
-const signedOutPages = new Set(["login", "signup", "credits"]);
-
-test.describe("page audits with Lighthouse", () => {
-  for (const pageName of PAGE.options.filter(
-    (name) => run.page === undefined || name === run.page,
-  )) {
+test.describe("Lighthouse pages", () => {
+  for (const pageName of pages) {
     for (const profile of PROFILE.options.filter(
       (name) => run.profile === undefined || name === run.profile,
     )) {
@@ -257,7 +267,7 @@ test.describe("page audits with Lighthouse", () => {
 
         test(
           `${pageName} / ${profile} / sample ${number}`,
-          { tag: "@performance-audit" },
+          { tag: "@lighthouse" },
           async ({ testData, clientAddress, baseURL }, testInfo) => {
             const sample: Sample = {
               page: pageName,
@@ -269,17 +279,17 @@ test.describe("page audits with Lighthouse", () => {
             try {
               requireTestCondition(
                 baseURL !== undefined,
-                "The audit needs the system server address",
+                "Lighthouse needs the system server address",
               );
               const seed = await seedPages(testData);
-              await withAuditBrowser(
+              await withLighthouseBrowser(
                 profile,
                 baseURL,
                 clientAddress,
                 async (browser) => {
                   sample.browser = browser.version;
                   try {
-                    if (!signedOutPages.has(pageName)) {
+                    if (!SIGNED_OUT_PAGE.safeParse(pageName).success) {
                       await signIn(
                         browser.page.context(),
                         browser.page,
@@ -305,7 +315,7 @@ test.describe("page audits with Lighthouse", () => {
               sample.failures.push(String(problem));
             }
             const failures = await reportSample(sample, testInfo);
-            expect(failures, "audit run checks").toStrictEqual([]);
+            expect(failures, "lighthouse run checks").toStrictEqual([]);
           },
         );
       }
