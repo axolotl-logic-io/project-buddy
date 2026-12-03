@@ -7,10 +7,9 @@ const CANCELLED_FAILURE =
   /killed=true, signal=SIGKILL, exit code=null.*\nstdout \(last lines\):\nready\nstderr \(last lines\):\nwaiting/u;
 
 test("reports both output streams and the exit code of a failed command", async ({
-  task,
   signal,
 }) => {
-  const command = subprocesses(task).run(
+  const command = subprocesses().run(
     "sh",
     ["-c", "printf 'setup output\\n'; printf 'setup error\\n' >&2; exit 23"],
     { signal },
@@ -24,11 +23,9 @@ test("reports both output streams and the exit code of a failed command", async 
   });
 });
 
-test("kills a cancelled process and reports the signal and its last output", async ({
-  task,
-}) => {
+test("kills a cancelled process and reports the signal and its last output", async () => {
   const controller = new AbortController();
-  const child = subprocesses(task).start(
+  const child = subprocesses().start(
     "sh",
     ["-c", "printf 'waiting\\n' >&2; printf 'ready\\n'; read -r input"],
     { signal: controller.signal },
@@ -55,9 +52,12 @@ test("gives a subprocess the full test budget and reports it on expiry", async (
   task,
   signal,
 }) => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout"],
+    fakeNodeBuiltins: true,
+  });
   try {
-    const child = subprocesses(task).start(
+    const child = subprocesses().start(
       "sh",
       ["-c", "printf 'ready\\n'; read -r input"],
       { signal },

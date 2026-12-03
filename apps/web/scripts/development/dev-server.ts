@@ -3,7 +3,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { setInterval } from "node:timers/promises";
 import { PROCESS_INFO_BUDGET } from "../../../../scripts/subprocess-budgets.ts";
-import { subprocesses } from "../../test/support/subprocess-test-kit.mts";
+import { createSubprocesses } from "../subprocesses.mts";
 
 const NEXT_SERVER_TITLE = "next-server (v";
 const SHUTDOWN_TIMEOUT_MS = 5000;
@@ -38,7 +38,7 @@ async function isCheckoutServer(
   pid: number,
   webRoot: string,
 ): Promise<boolean> {
-  const subprocess = subprocesses(PROCESS_INFO_BUDGET);
+  const subprocess = createSubprocesses(PROCESS_INFO_BUDGET);
   const pidText = pid.toString(10);
   const title = await subprocess
     .run("ps", ["-p", pidText, "-o", "command="], { allowFailure: true })

@@ -10,7 +10,7 @@
 // workflow, so no branch requires it and the `test` job doesn't need it.
 import { readFile } from "node:fs/promises";
 import process from "node:process";
-import { subprocesses } from "../../apps/web/test/support/subprocess-test-kit.mts";
+import { createSubprocesses } from "../../apps/web/scripts/subprocesses.mts";
 import { BRANCH_PROTECTION_BUDGET } from "../subprocess-budgets.ts";
 
 // The GitHub Actions app, which reports every workflow job's check.
@@ -229,7 +229,7 @@ function requiredCheckProblems(
 async function protectionOf(
   branch: string,
 ): Promise<BranchProtection | undefined> {
-  const subprocess = subprocesses(BRANCH_PROTECTION_BUDGET);
+  const subprocess = createSubprocesses(BRANCH_PROTECTION_BUDGET);
   const { status, stdout, stderr } = await subprocess.run(
     "gh",
     [

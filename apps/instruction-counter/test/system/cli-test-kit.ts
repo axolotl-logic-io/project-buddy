@@ -14,9 +14,6 @@ import {
   processSetting,
 } from "../../../../scripts/node-environment.ts";
 import { subprocesses } from "../../../web/test/support/subprocess-test-kit.mts";
-import { TEST_BUDGET } from "../../test-timeout.ts";
-
-const subprocess = subprocesses(TEST_BUDGET);
 
 interface RunOptions {
   fileName?: string;
@@ -66,7 +63,7 @@ async function runInDirectory(
   await symlink(fixture, join(directory, "pi"));
   const originalPath = processSetting("path");
   const Path = directory + delimiter + (originalPath ?? "");
-  const result = await subprocess.run(
+  const result = await subprocesses().run(
     process.execPath,
     [resolve(import.meta.dirname, "../../src/cli.ts"), input],
     {
@@ -100,7 +97,7 @@ async function runInvalidInvocation(args: string[]): Promise<{
   stdout: string;
   stderr: string;
 }> {
-  const result = await subprocess.run(
+  const result = await subprocesses().run(
     process.execPath,
     [resolve(import.meta.dirname, "../../src/cli.ts"), ...args],
     { allowFailure: true },

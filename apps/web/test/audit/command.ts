@@ -1,8 +1,7 @@
 import process from "node:process";
 import { parseArgs } from "node:util";
 import { scratchDirectory } from "../support/scratch-directory.mts";
-import { subprocesses } from "../support/subprocess-test-kit.mts";
-import { AUDIT_RUN_BUDGET } from "../support/test-timeouts.mts";
+import { auditSubprocess } from "../support/subprocess-test-kit.mts";
 import { ACTION, defaultSampleCount, OPTIONS, PAGE } from "./options.ts";
 
 const { values } = parseArgs({
@@ -40,7 +39,7 @@ Actions: ${ACTION.options.join(", ")}
     process.exitCode = 1;
   } else {
     const directory = scratchDirectory("project-buddy-audit");
-    const run = subprocesses(AUDIT_RUN_BUDGET).start(
+    const run = auditSubprocess.start(
       process.execPath,
       [
         "../../node_modules/@playwright/test/cli.js",

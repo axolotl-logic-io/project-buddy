@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { subprocesses } from "../../apps/web/test/support/subprocess-test-kit.mts";
+import { createSubprocesses } from "../../apps/web/scripts/subprocesses.mts";
 import { GIT_METADATA_BUDGET } from "../subprocess-budgets.ts";
 
 const REGISTRY = "apps/web/test/quarantine.mts";
@@ -70,7 +70,7 @@ async function quarantinedTestsIn(source: string): Promise<QuarantinedTest[]> {
 
 // The quarantined tests on a commit.
 async function quarantinedTestsAt(commit: string): Promise<QuarantinedTest[]> {
-  const subprocess = subprocesses(GIT_METADATA_BUDGET);
+  const subprocess = createSubprocesses(GIT_METADATA_BUDGET);
   const { stdout } = await subprocess.run("git", [
     "show",
     `${commit}:${REGISTRY}`,

@@ -23,7 +23,6 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { GIT_METADATA_BUDGET } from "../../../scripts/subprocess-budgets.ts";
-import { subprocesses } from "../test/support/subprocess-test-kit.mts";
 import { readEvidence } from "./stress/evidence-files.ts";
 import {
   BYTES_PER_MIB,
@@ -40,6 +39,7 @@ import {
   type TestRate,
   TIMEOUT_EXIT,
 } from "./stress/results.ts";
+import { createSubprocesses } from "./subprocesses.mts";
 
 // The image CI's browser lanes match: Playwright's, at the site's version.
 const BASE_IMAGE = "mcr.microsoft.com/playwright:v1.64.0-noble";
@@ -157,8 +157,8 @@ interface RunRecord {
   readonly resultsComplete: boolean;
 }
 
-const gitCommands = subprocesses(GIT_METADATA_BUDGET);
-const dockerCommands = subprocesses(DOCKER_CONTROL_BUDGET);
+const gitCommands = createSubprocesses(GIT_METADATA_BUDGET);
+const dockerCommands = createSubprocesses(DOCKER_CONTROL_BUDGET);
 
 async function git(...args: string[]): Promise<string> {
   const { stdout, stderr } = await gitCommands.run("git", args);

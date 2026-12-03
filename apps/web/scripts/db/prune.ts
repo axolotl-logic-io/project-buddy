@@ -5,7 +5,7 @@
 // running is skipped; the test server keeps nothing once it stops anyway.
 import { stat } from "node:fs/promises";
 import { GIT_METADATA_BUDGET } from "../../../../scripts/subprocess-budgets.ts";
-import { subprocesses } from "../../test/support/subprocess-test-kit.mts";
+import { createSubprocesses } from "../subprocesses.mts";
 import {
   type DatabaseOwner,
   type DatabaseRole,
@@ -46,7 +46,7 @@ async function isGone(owner: DatabaseOwner | undefined): Promise<boolean> {
     return await pathIsGone(owner.worktree);
   }
   const ref = `refs/heads/${owner.branch}`;
-  const subprocess = subprocesses(GIT_METADATA_BUDGET);
+  const subprocess = createSubprocesses(GIT_METADATA_BUDGET);
   const result = await subprocess
     .run(
       "git",

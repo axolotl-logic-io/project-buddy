@@ -2,7 +2,7 @@
 // tools, so nothing is installed or started.
 import { once } from "node:events";
 import {
-  cpSync,
+  copyFileSync,
   existsSync,
   readFileSync,
   rmSync,
@@ -13,6 +13,7 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import { afterEach, beforeEach, describe, expect, it as test } from "vitest";
 import {
+  copyScratchTree,
   ensureScratchDirectory,
   scratchDirectory,
 } from "../../../support/scratch-directory.mts";
@@ -21,9 +22,6 @@ import {
   type SubprocessResult,
   subprocesses,
 } from "../../../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
-
-const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const SECRET_MODE = 0o600;
 const FILE_MODE_RANGE = 0o1000;
@@ -56,7 +54,7 @@ async function runTask(
   task: "setup" | "doctor",
   ...args: string[]
 ): Promise<SubprocessResult> {
-  return await subprocess.run(
+  return await subprocesses().run(
     process.execPath,
     [join(web, `scripts/${task}.ts`), ...args],
     { ...commandOptions(), allowFailure: true },
@@ -77,36 +75,34 @@ beforeEach(async () => {
   bin = join(root, "bin");
   ensureScratchDirectory(bin);
   ensureScratchDirectory(join(web, "scripts"));
-  ensureScratchDirectory(join(web, "test/support"));
-  cpSync(
-    resolve("test/support/subprocess-test-kit.mts"),
-    join(web, "test/support/subprocess-test-kit.mts"),
+  copyFileSync(
+    resolve("scripts/subprocesses.mts"),
+    join(web, "scripts/subprocesses.mts"),
   );
   ensureScratchDirectory(join(root, "scripts"));
-  cpSync(
-    resolve("../../scripts/subprocess-budgets.ts"),
-    join(root, "scripts/subprocess-budgets.ts"),
+  for (const file of ["subprocess-budgets.ts", "node-environment.ts"]) {
+    copyFileSync(resolve("../../scripts", file), join(root, "scripts", file));
+  }
+  await copyScratchTree(
+    resolve("scripts/development"),
+    join(web, "scripts/development"),
   );
-  cpSync(
-    resolve("../../scripts/node-environment.ts"),
-    join(root, "scripts/node-environment.ts"),
-  );
-  cpSync(resolve("scripts/development"), join(web, "scripts/development"), {
-    recursive: true,
-  });
-  cpSync(resolve("scripts/db"), join(web, "scripts/db"), { recursive: true });
+  await copyScratchTree(resolve("scripts/db"), join(web, "scripts/db"));
   for (const task of ["setup", "doctor", "dev"]) {
-    cpSync(resolve(`scripts/${task}.ts`), join(web, `scripts/${task}.ts`));
+    copyFileSync(
+      resolve(`scripts/${task}.ts`),
+      join(web, `scripts/${task}.ts`),
+    );
   }
   for (const file of ["compose.dev-db.yml", "compose.test-db.yml"]) {
-    cpSync(resolve(file), join(web, file));
+    copyFileSync(resolve(file), join(web, file));
   }
   for (const name of ["docker", "npm", "mise", "next"]) {
     tool(name, LOGGING_TOOL);
   }
   const options = commandOptions();
-  await subprocess.run("git", ["init", "--quiet"], options);
-  await subprocess.run(
+  await subprocesses().run("git", ["init", "--quiet"], options);
+  await subprocesses().run(
     "git",
     [
       "-c",
@@ -153,7 +149,7 @@ describe("mise run setup", () => {
 
     expect(port).toBeDefined();
 
-    const dev = await subprocess.run(
+    const dev = await subprocesses().run(
       process.execPath,
       ["scripts/dev.ts", "--hostname", "localhost"],
       { ...commandOptions(), cwd: web },
@@ -224,7 +220,7 @@ describe("mise run setup", () => {
   test("stops the checkout's development server before reinstalling dependencies", async () => {
     const devOutput = join(web, ".next/dev");
     ensureScratchDirectory(devOutput);
-    const server = subprocess.start(
+    const server = subprocesses().start(
       process.execPath,
       [
         "-e",
@@ -248,7 +244,7 @@ describe("mise run setup", () => {
         "npm",
         '#!/bin/sh\nif [ "$1" = ci ]; then test -f apps/web/.next/dev/stopped; fi\n',
       );
-      await subprocess.run(
+      await subprocesses().run(
         process.execPath,
         [join(web, "scripts/setup.ts")],
         commandOptions(),

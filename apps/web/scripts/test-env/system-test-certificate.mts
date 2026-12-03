@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import { subprocesses } from "../../test/support/subprocess-test-kit.mts";
+import { createSubprocesses } from "../subprocesses.mts";
 
 const CERTIFICATE_BUDGET = { name: "system test certificate", timeout: 10_000 };
 
@@ -20,7 +20,7 @@ async function createSystemTestCertificate(
   const path = resolve(runDirectory, "localhost-cert.pem");
   const key = resolve(runDirectory, "localhost-key.pem");
   try {
-    const subprocess = subprocesses(CERTIFICATE_BUDGET);
+    const subprocess = createSubprocesses(CERTIFICATE_BUDGET);
     await subprocess.run("openssl", [
       "req",
       "-x509",

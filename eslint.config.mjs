@@ -154,8 +154,7 @@ export default defineConfig(
     extends: [node.configs["flat/all"]],
     settings: { node: { version: "^24.10.0" } },
     rules: {
-      // Explicit imports identify the Node process boundary and keep script
-      // deadlines independent of fake global timers.
+      // Explicit imports identify the Node process and timers used by scripts.
       "n/prefer-global/process": ["error", "never"],
       "n/prefer-global/timers": ["error", "never"],
       // The scripts use Node 24 APIs such as import.meta.main and node:sqlite.
