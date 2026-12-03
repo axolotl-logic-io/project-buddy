@@ -1,24 +1,33 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
+pattern vitestBrowserFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:vitest/browser|vitest-browser-react|@vitest/browser(?:/[^'\x22]+)?|[^'\x22]*/stable/browser[.]ts)['\x22]$"
+  }))
+}
+
 or {
   or {
     `$_.getBoundingClientRect($...)`,
     `$receiver?.getBoundingClientRect($...)`
-  } as $call where {
-    register_diagnostic(span=$call, message="Use boxOf for a settled measurement or boxOfNow to sample a box immediately.")
+  } where {
+    $message = "Use boxOf for a settled measurement or boxOfNow to sample a box immediately."
   },
-  `vi.waitFor($...)` as $call where {
-    register_diagnostic(span=$call, message="Use expect.element, settled or waitForCondition for an unsignalled state.")
+  `vi.waitFor($...)` where {
+    $message = "Use expect.element, settled or waitForCondition for an unsignalled state."
   },
   or {
     `requestAnimationFrame`,
     `$_.getAnimations($...)`,
     `document.fonts`
-  } as $read where {
-    register_diagnostic(span=$read, message="Use settled or nextRenderingUpdate. To measure motion itself, use animationsOf.")
+  } where {
+    $message = "Use settled or nextRenderingUpdate. To measure motion itself, use animationsOf."
   },
-  `userEvent.tab($...)` as $call where {
-    register_diagnostic(span=$call, message="Use tabForward to move focus to the next control.")
+  `userEvent.tab($...)` where {
+    $message = "Use tabForward to move focus to the next control."
   }
+} as $site where {
+  $site <: vitestBrowserFile(),
+  register_diagnostic(span=$site, message=$message)
 }

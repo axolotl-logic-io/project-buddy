@@ -1,6 +1,12 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
+pattern playwrightFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:@playwright/test|[^'\x22]*/playwright/(?:accessibility-|request-)?fixtures[.]ts)['\x22]$"
+  }))
+}
+
 pattern browserMethod() {
   r"^['\x22]?(?:evaluate|evaluateAll|evaluateHandle|waitForFunction|addInitScript)['\x22]?$"
 }
@@ -131,4 +137,7 @@ pattern browserCallback() {
 JsCallExpression(callee=or {
   JsStaticMemberExpression(member=browserMethod()),
   JsComputedMemberExpression(member=browserMethod())
-}, arguments=JsCallArguments(args=[browserCallback(), ...]))
+}, arguments=JsCallArguments(args=[$argument, ...])) as $call where {
+  $call <: playwrightFile(),
+  $argument <: browserCallback()
+}

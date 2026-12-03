@@ -1,6 +1,12 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
+pattern playwrightFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:@playwright/test|[^'\x22]*/playwright/(?:accessibility-|request-)?fixtures[.]ts)['\x22]$"
+  }))
+}
+
 pattern helperName() { r"^expect[A-Z].*$" }
 
 pattern functionValue($body) {
@@ -42,8 +48,9 @@ or {
   JsMethodObjectMember(name=$name, body=$body),
   JsPropertyObjectMember(name=$name, value=functionValue(body=$body)),
   JsMethodClassMember(name=$name, body=$body)
-} where {
+} as $helper where {
   $name <: helperName(),
+  $helper <: playwrightFile(),
   not $body <: contains assertionCall(name=$name, body=$body),
   register_diagnostic(span=$name, message="An expect-prefixed Playwright helper must make an assertion or call another assertion helper.")
 }

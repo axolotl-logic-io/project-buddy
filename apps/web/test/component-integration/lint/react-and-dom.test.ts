@@ -14,7 +14,8 @@ describe("react and dom", () => {
         {
           rules: ["browser-dom-assertions"],
           samples: {
-            "test/component-integration/sample.browser.test.tsx": [
+            "test/example/sample.tsx": [
+              ['import { page } from "vitest/browser";'],
               [
                 'expect(svg?.getAttribute("aria-hidden")).toBe("true");',
                 DOM_ASSERTION,
@@ -38,6 +39,10 @@ describe("react and dom", () => {
               [
                 'function text() { const value = paragraph.textContent; return value; } function check() { const value = "plain"; expect(value).toBe("plain"); }',
               ],
+            ],
+            "test/example/value.test.ts": [
+              ['import { expect } from "vitest";'],
+              ['expect(paragraph.textContent).toBe("A");'],
             ],
           },
         },
