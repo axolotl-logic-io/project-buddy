@@ -66,8 +66,9 @@ function date(text: string, day: string): ListItem {
 }
 
 // The Background's dates, in day order, as the store gives them.
-const DATES = [
-  date("Committee meeting", "2026-11-18"),
+const COMMITTEE_MEETING = date("Committee meeting", "2026-11-18");
+const DATES: readonly ListItem[] = [
+  COMMITTEE_MEETING,
   date("Chapter 2 draft due", "2026-11-25"),
   date("Advisor check-in", TODAY),
   date("Conference abstract due", "2026-12-03"),
@@ -339,7 +340,7 @@ describe("use_case_date_lists: the Add a date dialog", () => {
 
     await screen.rerender(
       deadlines([
-        DATES[0] ?? date("", TODAY),
+        COMMITTEE_MEETING,
         date("Lab meeting", "2026-11-20"),
         ...DATES.slice(1),
       ]),
