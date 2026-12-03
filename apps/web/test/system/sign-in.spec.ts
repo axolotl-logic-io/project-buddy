@@ -98,7 +98,7 @@ test.describe("sign-in links", () => {
           const query = new URLSearchParams({
             [SIGN_IN_DESTINATION_PARAMETER]: destination,
           });
-          await open(page, `${SIGN_IN_PATH}?${query}`, options);
+          await open(page, `${SIGN_IN_PATH}?${query.toString()}`, options);
           const field = page.getByRole(
             ...named("textbox", LOGIN_COPY.emailLabel),
           );

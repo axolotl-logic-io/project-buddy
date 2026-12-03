@@ -114,7 +114,7 @@ function QuestSidePanel({
   // links, such as Members, closes it to show where the link went.
   const pathname = usePathname();
   const search = useSearchParams();
-  const location = `${pathname}?${search}`;
+  const location = `${pathname}?${search.toString()}`;
   const [shownAt, setShownAt] = useState(location);
   if (shownAt !== location) {
     setShownAt(location);

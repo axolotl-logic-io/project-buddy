@@ -422,7 +422,12 @@ function SitePanelShell({
 function SitePanel({ links }: { readonly links: ReactNode }): JSX.Element {
   const pathname = usePathname();
   const search = useSearchParams();
-  return <SitePanelShell links={links} location={`${pathname}?${search}`} />;
+  return (
+    <SitePanelShell
+      links={links}
+      location={`${pathname}?${search.toString()}`}
+    />
+  );
 }
 
 export { PanelLink, SidePanel, SitePanel, SitePanelShell };
