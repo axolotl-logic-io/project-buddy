@@ -4,11 +4,7 @@
 // can't repair a history that differs from the checkout, such as one with a
 // migration renumbered or edited after a rebase. Then the database is
 // dropped and migrated afresh. Its data is lost; that is the price of a
-// database that matches the code. `dev` and `sign-in-link` run this first;
-// `mise run doctor` reads migrationState.
-import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+// database that matches the code. `dev` and `sign-in-link` run this first.
 import process from "node:process";
 import { type LocalDatabase, localDatabase } from "./database-names.ts";
 import {
@@ -17,38 +13,7 @@ import {
   resetDatabase,
   WrongServerError,
 } from "./local-databases.ts";
-import { appliedMigrations, MIGRATIONS_FOLDER } from "./migrations.ts";
-
-type MigrationState = "current" | "pending" | "diverged";
-
-// Whether the database has exactly the checkout's migrations, lacks some,
-// or has some the checkout doesn't. It changes nothing.
-async function migrationState(
-  database: LocalDatabase,
-): Promise<MigrationState> {
-  const applied = new Set(
-    (await appliedMigrations(database.url)).map(({ hash }) => hash),
-  );
-  const files = (await readdir(MIGRATIONS_FOLDER)).filter((file) =>
-    file.endsWith(".sql"),
-  );
-  const known = new Set(
-    await Promise.all(
-      files.map(async (file) =>
-        createHash("sha256")
-          .update(await readFile(join(MIGRATIONS_FOLDER, file)))
-          .digest("hex"),
-      ),
-    ),
-  );
-  if ([...applied].some((hash) => !known.has(hash))) {
-    return "diverged";
-  }
-  if ([...known].some((hash) => !applied.has(hash))) {
-    return "pending";
-  }
-  return "current";
-}
+import { migrationState } from "./migrations.ts";
 
 // Brings the database to the checkout's migrations, and says whether that
 // took a reset.
@@ -57,13 +22,16 @@ async function prepareDatabase(database: LocalDatabase): Promise<boolean> {
     await resetDatabase(database);
     return false;
   }
-  if ((await migrationState(database)) === "diverged") {
+  const state = await migrationState(database.url);
+  if (state === "current") {
+    return false;
+  }
+  if (state === "diverged") {
     await resetDatabase(database);
     return true;
   }
   await migrateDatabase(database);
-  // Migrations older than the last one applied are skipped, not applied.
-  if ((await migrationState(database)) !== "current") {
+  if ((await migrationState(database.url)) !== "current") {
     await resetDatabase(database);
     return true;
   }
@@ -93,4 +61,4 @@ if (import.meta.main) {
   }
 }
 
-export { migrationState };
+export { prepareDatabase };
