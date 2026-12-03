@@ -1,6 +1,7 @@
 import type { Cadence, DayMark } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { pageTitle } from "@/ui/copy/site.ts";
+import { formatCount } from "./count.ts";
 
 // Home, the signed-in landing page: the user's health and experience
 // (src/ui/copy/health.ts), then the streaks of every recurring task
@@ -25,7 +26,7 @@ export const HOME_COPY = {
   today: "Today",
   // A quest's line above its tasks in a cadence's grid, after its name.
   recurringCount: (count: number, cadence: Cadence): string =>
-    `· ${count} ${CADENCE_COPY.words(cadence).adverb}`,
+    `· ${formatCount(count)} ${CADENCE_COPY.words(cadence).adverb}`,
   // A task's streak unit, after its number.
   streakUnit: (streak: number, cadence: Cadence): string => {
     const { one, many } = CADENCE_COPY.words(cadence);
@@ -48,7 +49,7 @@ export const HOME_COPY = {
     "That can’t be changed. Only the last seven days, weeks or months since the task was added can be marked.",
   tasksHeading: "Tasks",
   // A quest's line above its one-off tasks, after its name.
-  openCount: (count: number): string => `· ${count} open`,
+  openCount: (count: number): string => `· ${formatCount(count)} open`,
   noTasks:
     "No open tasks. Add a task to a list in an Active quest to see it here. Recurring tasks show under Streaks.",
   tasksLegend:

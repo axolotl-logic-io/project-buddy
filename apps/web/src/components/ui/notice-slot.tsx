@@ -34,7 +34,7 @@ function useHeldRoom(fresh: string): RefObject<HTMLDivElement | null> {
         mostRef.current = 0;
       }
       mostRef.current = Math.max(mostRef.current, natural.height);
-      element.style.minBlockSize = `${mostRef.current.toString(10)}px`;
+      element.style.minBlockSize = `${mostRef.current}px`;
       // The slot's own style changed just now, which is no change to hold.
       observer.takeRecords();
     }

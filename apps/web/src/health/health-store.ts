@@ -203,7 +203,7 @@ async function recordedEvents(
     }
     let item: Item | undefined;
     if (event === "checking-off") {
-      item = items.get(`${row.questId} ${row.source}`);
+      item = items.get(`${row.questId ?? "null"} ${row.source}`);
     } else if (event === "adding") {
       item = items.get(row.source);
     }
@@ -215,7 +215,7 @@ async function recordedEvents(
       {
         id: row.id,
         event,
-        taskKey: `${row.questId} ${row.source}`,
+        taskKey: `${row.questId ?? "null"} ${row.source}`,
         gainedAt: row.gainedAt,
         recordedAt: row.recordedAt,
         timeZone: quest?.timeZone ?? timeZone,
@@ -303,7 +303,7 @@ async function watchedTasks(
     );
   const moments = new Map<string, Date[]>();
   for (const { questId, source, gainedAt } of checkOffs) {
-    const key = `${questId} ${source}`;
+    const key = `${questId ?? "null"} ${source}`;
     moments.set(key, [...(moments.get(key) ?? []), gainedAt]);
   }
   return rows.flatMap((row) => {

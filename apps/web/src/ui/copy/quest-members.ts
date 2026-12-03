@@ -8,6 +8,7 @@ import {
   INVITATIONS_PER_HOUR,
 } from "@/quests/membership.ts";
 import { EMAIL_SENDER_COPY, SITE_COPY } from "@/ui/copy/site.ts";
+import { formatCount } from "./count.ts";
 
 export const QUEST_MEMBERS_COPY = {
   heading: "Members",
@@ -19,7 +20,7 @@ export const QUEST_MEMBERS_COPY = {
     if (count === 1) {
       return "1 person";
     }
-    return `${count} people`;
+    return `${formatCount(count)} people`;
   },
   listLabel: "People in this quest",
   owner: "Owner",
@@ -41,7 +42,7 @@ export const QUEST_MEMBERS_COPY = {
   invite: "Invite",
   inviting: "Inviting…",
   inQuest: (email: string): string => `${email} is already in this quest.`,
-  limited: `You can send up to ${INVITATIONS_PER_HOUR} invitations an hour, and you've reached that. Try again later.`,
+  limited: `You can send up to ${formatCount(INVITATIONS_PER_HOUR)} invitations an hour, and you've reached that. Try again later.`,
   notFound: "This quest is no longer available to you.",
   removed: "Quest access updated.",
   remove: "Remove",
@@ -138,7 +139,7 @@ export const QUEST_INVITATION_EMAIL_COPY = {
     return `${invitedBy} invited you to join ${quest} on ${SITE_COPY.name}. Everyone in the quest shares its lists and performances. Open the link to join:`;
   },
   linkText: "Join the quest",
-  expiry: `The link works once, for ${INVITATION_LINK_LIFETIME_DAYS} days, on any device. It signs you in and joins only this quest.`,
+  expiry: `The link works once, for ${formatCount(INVITATION_LINK_LIFETIME_DAYS)} days, on any device. It signs you in and joins only this quest.`,
   pending: `Until you join, the quest waits at the top of your Quests page whenever you log in to ${SITE_COPY.name}.`,
   notExpected:
     "If you weren't expecting this, you can set this email aside. An account was set aside for this address so you could join, and it stays unused unless you do.",

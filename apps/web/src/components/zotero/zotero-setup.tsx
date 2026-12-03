@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import type { QuestId } from "@/ids.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { romanNumeral } from "@/ui/roman-numeral.ts";
 import {
@@ -86,7 +87,7 @@ function CollectionTree({
             <span className="zotero-collection-name">{node.name}</span>
             {node.count !== undefined && (
               <span className="zotero-collection-count">
-                <span aria-hidden="true">{node.count}</span>
+                <span aria-hidden="true">{formatCount(node.count)}</span>
                 <span className="sr-only">{STEPS.count(node.count)}</span>
               </span>
             )}

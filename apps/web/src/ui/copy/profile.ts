@@ -1,4 +1,5 @@
 import { pageTitle } from "@/ui/copy/site.ts";
+import { formatCount } from "./count.ts";
 
 // The Profile page, and the site panel's link to it.
 export const PROFILE_COPY = {
@@ -10,7 +11,7 @@ export const PROFILE_COPY = {
     if (total === 1) {
       return "1 monster slain";
     }
-    return `${total} monsters slain`;
+    return `${formatCount(total)} monsters slain`;
   },
   slain: (count: number): string => {
     if (count === 0) {
@@ -19,7 +20,7 @@ export const PROFILE_COPY = {
     if (count === 1) {
       return "Slain once";
     }
-    return `Slain ${count} times`;
+    return `Slain ${formatCount(count)} times`;
   },
   latestSlaying: "Latest slaying · ",
   slayingPlace: " · ",

@@ -77,7 +77,7 @@ describe("test subprocesses", () => {
         vi.advanceTimersByTime(1);
 
         await expect(child.finished).rejects.toThrow(
-          `subprocess reached the "${task.name}" budget (${task.timeout.toString(10)} ms) deadline`,
+          `subprocess reached the "${task.name}" budget (${task.timeout} ms) deadline`,
         );
       } finally {
         await child.close();

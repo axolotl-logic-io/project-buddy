@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
 import {
   type JSX,
   type KeyboardEvent,
@@ -20,6 +19,7 @@ import { slideFromNow, slideOnCancel } from "@/components/panel-slide.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
+import { usePanelLocation } from "@/components/use-panel-location.ts";
 import { useWideScreen } from "@/components/use-wide-screen.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
@@ -420,9 +420,8 @@ function SitePanelShell({
 // Pages whose header can persist across addresses close the panel when the
 // address changes. The sign-in App Shell can render without reading the query.
 function SitePanel({ links }: { readonly links: ReactNode }): JSX.Element {
-  const pathname = usePathname();
-  const search = useSearchParams();
-  return <SitePanelShell links={links} location={`${pathname}?${search}`} />;
+  const location = usePanelLocation();
+  return <SitePanelShell links={links} location={location} />;
 }
 
 export { PanelLink, SidePanel, SitePanel, SitePanelShell };

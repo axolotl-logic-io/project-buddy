@@ -42,8 +42,12 @@ function verifyLane(directory: string, lane: string): boolean {
     }
     return !reportUseCaseProblems(reportedLane, evidence, expected);
   } catch (error) {
+    let message = "Unexpected evidence error";
+    if (error instanceof Error) {
+      ({ message } = error);
+    }
     process.stderr.write(
-      `Cannot verify use-case evidence for test:${lane}: ${error}\n`,
+      `Cannot verify use-case evidence for test:${lane}: ${message}\n`,
     );
     return false;
   }

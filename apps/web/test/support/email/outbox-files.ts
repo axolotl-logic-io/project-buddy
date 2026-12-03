@@ -222,7 +222,7 @@ async function watchEntriesLog(directory: string): Promise<LogWatch> {
 function deadlineError(wait: OutboxWait<unknown>, last: OutboxRead): Error {
   const found = wait.select(last.entries).length;
   return new Error(
-    `Waited ${wait.deadlineMs.toString(10)} ms for ${wait.count.toString(10)} ${wait.description}, and the outbox held ${found.toString(10)}, with ${last.unfinished.toString(10)} entry files not yet whole`,
+    `Waited ${wait.deadlineMs} ms for ${wait.count} ${wait.description}, and the outbox held ${found}, with ${last.unfinished} entry files not yet whole`,
   );
 }
 

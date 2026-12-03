@@ -98,7 +98,10 @@ describe("web app installation", () => {
       const sizes = await Promise.all(
         icons.map(async ({ src, sizes: declared = "" }) => {
           const { width, height } = await loadedSize(src);
-          return { declared, loaded: `${width}x${height}` };
+          return {
+            declared,
+            loaded: `${width}x${height}`,
+          };
         }),
       );
 

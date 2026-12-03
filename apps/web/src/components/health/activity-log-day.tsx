@@ -10,6 +10,7 @@ import { type LogDay, type LogRow, logDayId } from "@/health/activity-log.ts";
 import type { AtStake, QuestRef, Standing } from "@/health/health.ts";
 import type { LocalDate } from "@/streaks/streaks.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 
 const MONTH = new Intl.DateTimeFormat("en", {
@@ -279,8 +280,8 @@ function StandingRow({
     <tr data-kind={kind}>
       <td className="log-time" />
       <td>{label}</td>
-      <td className="log-number">{standing.health}</td>
-      <td className="log-number">{standing.experience}</td>
+      <td className="log-number">{formatCount(standing.health)}</td>
+      <td className="log-number">{formatCount(standing.experience)}</td>
     </tr>
   );
 }
@@ -412,12 +413,12 @@ function rowKey(row: LogRow): string {
     if ("fightId" in entry) {
       named = `${entry.fightId} ${named}`;
     }
-    return `${entry.kind} ${entry.at.getTime()} ${entry.quest?.id} ${named}`;
+    return `${entry.kind} ${entry.at.getTime()} ${entry.quest?.id ?? ""} ${named}`;
   }
   if (row.kind === "circle") {
     return `circle ${row.circle}`;
   }
-  return `added ${row.at.getTime()} ${row.quest?.id} ${row.list}`;
+  return `added ${row.at.getTime()} ${row.quest?.id ?? ""} ${row.list ?? ""}`;
 }
 
 export { ActivityLogDay };

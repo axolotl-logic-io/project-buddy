@@ -188,7 +188,7 @@ function scanSource(file: string, source: string): TagScan {
   const misplaced = `quarantine a test only through its options, as \`${option.name}: ${JSON.stringify(option.tag)}\` or in an array there.`;
   function where(position: number): string {
     const { line } = root.getLineAndCharacterOfPosition(position);
-    return `${file}:${(line + 1).toString(10)}`;
+    return `${file}:${line + 1}`;
   }
   for (const match of source.matchAll(MODULE_TAG)) {
     const { tag } = match.groups ?? {};

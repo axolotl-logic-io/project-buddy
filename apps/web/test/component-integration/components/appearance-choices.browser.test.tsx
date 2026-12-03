@@ -165,7 +165,7 @@ function materialChange(
   ) {
     return {
       largest: Number.POSITIVE_INFINITY,
-      at: `size ${previous.width.toString(10)}x${previous.height.toString(10)} became ${next.width.toString(10)}x${next.height.toString(10)}`,
+      at: `size ${previous.width}x${previous.height} became ${next.width}x${next.height}`,
       changedPixels: next.positions.length,
       changedBox: "the whole material",
     };
@@ -200,11 +200,11 @@ function materialChange(
   }
   let changedBox = "none";
   if (changedPixels > 0) {
-    changedBox = `x ${box.left.toString(10)}-${box.right.toString(10)}, y ${box.top.toString(10)}-${box.bottom.toString(10)} of ${next.width.toString(10)}x${next.height.toString(10)}`;
+    changedBox = `x ${box.left}-${box.right}, y ${box.top}-${box.bottom} of ${next.width}x${next.height}`;
   }
   return {
     largest,
-    at: `x ${(largestAt % next.width).toString(10)}, y ${(Math.floor(largestAt / next.width)).toString(10)}`,
+    at: `x ${largestAt % next.width}, y ${Math.floor(largestAt / next.width)}`,
     changedPixels,
     changedBox,
   };
@@ -262,7 +262,7 @@ async function ornamentsPainted(selectors: readonly string[]): Promise<void> {
 
 // Where name's material changed, for a failure message.
 function changeMessage(name: string, change: MaterialChange): string {
-  return `${name}'s material changed by ${change.largest.toString(10)} at ${change.at}; ${change.changedPixels.toString(10)} pixels changed, in ${change.changedBox}`;
+  return `${name}'s material changed by ${change.largest} at ${change.at}; ${change.changedPixels} pixels changed, in ${change.changedBox}`;
 }
 
 // How many lines of text an element takes: its height over its line height,

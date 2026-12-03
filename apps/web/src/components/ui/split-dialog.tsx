@@ -21,6 +21,7 @@ import type {
 } from "@/components/ui/editable-list-contract.ts";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { formatCount } from "@/ui/copy/count.ts";
 
 const LINE_BREAK = /\r?\n/u;
 
@@ -117,7 +118,7 @@ function SplitPart({
   return (
     <li className="split-part">
       <span className="split-part-number" aria-hidden="true">
-        <span className="split-part-seal">{number}</span>
+        <span className="split-part-seal">{formatCount(number)}</span>
       </span>
       <label className="sr-only" htmlFor={inputId}>
         {copy.part(number)}
@@ -181,7 +182,7 @@ function SplitForm({
     }
     focusRef.current = undefined;
     formRef.current
-      ?.querySelector<HTMLElement>(`[data-part="${key.toString(10)}"]`)
+      ?.querySelector<HTMLElement>(`[data-part="${key}"]`)
       ?.focus();
   }, [parts]);
   const fresh = useCallback((partText: string): Part => {
