@@ -7,6 +7,7 @@ import type { Experience } from "@/experience/experience.ts";
 import { logDayId } from "@/health/activity-log.ts";
 import { MAX_HEALTH, type TodayTotals } from "@/health/health.ts";
 import { addDays, type LocalDate } from "@/streaks/streaks.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 
 // The user's health and experience as two bars, each with its name before
@@ -36,7 +37,7 @@ function Vitals({
           value={health}
         />
         <span className="vital-value">
-          <strong>{health}</strong>{" "}
+          <strong>{formatCount(health)}</strong>{" "}
           <span className="text-muted">{HEALTH_COPY.outOf}</span>
         </span>
         <span className="vital-label" data-kind="experience">
@@ -45,7 +46,7 @@ function Vitals({
         </span>
         <CircleProgress experience={experience} />
         <span className="vital-value">
-          <strong>{experience.experience}</strong>{" "}
+          <strong>{formatCount(experience.experience)}</strong>{" "}
           <span className="text-muted">{HEALTH_COPY.experienceUnit}</span>
         </span>
       </div>

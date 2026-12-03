@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 import type { UserId } from "@/ids.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { useSignedInDays } from "@/visits/added-days.ts";
 import type { SignedInDays } from "@/visits/signed-in-days-store.ts";
@@ -26,7 +27,7 @@ function SignedInDaysCard({
       </h2>
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <strong className="font-bold font-heading text-site-title-wide tabular-nums">
-          {days.total}
+          {formatCount(days.total)}
         </strong>{" "}
         <span>{PROFILE_COPY.daysUnit(days.total)}</span>
       </p>
