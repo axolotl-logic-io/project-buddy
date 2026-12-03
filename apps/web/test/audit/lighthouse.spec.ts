@@ -7,7 +7,6 @@ import {
 import type lighthouse from "lighthouse";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { observePageChange } from "../support/parts/page-change/playwright.ts";
-import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
@@ -140,10 +139,7 @@ async function measure(
   await runCase("change", url, async (result) => {
     result.change = { from: target.change.from, to: target.path };
     await goto(page, new URL(target.change.from, origin).href);
-    let scope = page.getByRole("main");
-    if (target.change.panel === true) {
-      scope = await sitePanel.open(page);
-    }
+    const scope = await target.change.openScope(page);
     const link = scope.getByRole(...named("link", target.change.link));
     await whenHydrated(link);
     const observer = await observePageChange(
