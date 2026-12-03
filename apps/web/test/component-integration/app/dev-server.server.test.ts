@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { sessionCookie } from "@/auth/session-token.ts";
 import { readSessionSecret } from "@/env.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
+import { matching } from "../../support/matchers.mts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { withDevelopmentServer } from "./dev-server-test-kit.ts";
@@ -16,6 +17,17 @@ interface PageResponse {
   readonly html: string;
 }
 
+function pathWithQuery(
+  pathname: string,
+  query: Record<string, string>,
+): string {
+  const url = new URL(pathname, "http://localhost");
+  for (const [name, value] of Object.entries(query)) {
+    url.searchParams.set(name, value);
+  }
+  return `${url.pathname}${url.search}`;
+}
+
 describe("dev server instant validation", () => {
   test("validates signed-in shells without a URL data error", {
     timeout: TEST_TIMEOUT_MS,
@@ -25,20 +37,24 @@ describe("dev server instant validation", () => {
     const quest = await data.quest("Open the den");
     await data.task(quest, "Feed the fox");
     const rite = await data.rite("Walk the woods");
-    const logQuery = new URLSearchParams({
-      show: "health",
-      before: "2000-01-01",
-    });
-    const riteQuery = new URLSearchParams({ filter: "own", q: "woods" });
     const pages = [
       { path: `/quests/${quest.id}`, content: quest.name },
       { path: "/quests", content: quest.name },
       { path: "/quests?q=fox", content: "<mark>fox</mark>" },
       { path: `/grimoire/${rite.id}`, content: rite.firstMessage },
       { path: "/activity-log", content: ACTIVITY_LOG_COPY.intro },
-      { path: `/activity-log?${logQuery}`, content: ACTIVITY_LOG_COPY.latest },
+      {
+        path: pathWithQuery("/activity-log", {
+          show: "health",
+          before: "2000-01-01",
+        }),
+        content: ACTIVITY_LOG_COPY.latest,
+      },
       { path: "/grimoire", content: rite.name },
-      { path: `/grimoire?${riteQuery}`, content: rite.name },
+      {
+        path: pathWithQuery("/grimoire", { filter: "own", q: "woods" }),
+        content: rite.name,
+      },
     ];
     const session = await sessionCookie(
       account,
@@ -73,7 +89,7 @@ describe("dev server instant validation", () => {
       pages.map(({ path, content }) => ({
         path,
         ok: true,
-        html: expect.stringContaining(content),
+        html: matching.stringContaining(content),
       })),
     );
     expect(stdout + stderr).not.toContain(URL_DATA_ERROR);
