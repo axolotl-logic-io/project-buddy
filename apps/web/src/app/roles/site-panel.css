@@ -2,8 +2,10 @@
 @layer roles {
   /* The site panel (src/components/site-panel.tsx), the quest side panel's
      mirror on the left: under the header, for the rest of the screen's
-     height. Its expand button starts the breadcrumb row; the close button
-     lines up with it inside the open panel. It opens over the page's left edge and never
+     height. Its expand button starts the breadcrumb row. Like a drawer,
+     the panel waits closed with its inner edge on that button's divider
+     and slides out from there, its close button, the handle, at that
+     edge. It opens over the page's left edge and never
      changes the page's size or flow. Below the lg breakpoint it is a drawer
      that slides in over a page it leaves undimmed, so a theme or mode
      chosen in it shows on the page beside it, and the page under it doesn't
@@ -33,11 +35,17 @@
     visibility: hidden;
   }
 
-  /* The close button starts the panel's heading. */
+  /* Like a drawer's handle, the close button ends the panel's heading, at
+     the panel's inner edge, the edge it is pulled out by. */
   .site-panel-heading {
     margin-inline: calc(-1 * var(--header-gutter));
+    padding-inline-start: var(--header-gutter);
     border-block-end-width: 1px;
     @apply flex items-center gap-4 border-line;
+  }
+
+  .site-panel-heading .header-title {
+    @apply min-w-0 flex-1;
   }
 
   /* Inside the open panel, the close button lets the panel's own
@@ -81,15 +89,17 @@
         overlay var(--panel-slide-time) allow-discrete;
     }
 
-    /* A site panel sliding out keeps its open layout, so its rows keep
-       their spacing. */
+    /* A closed panel waits with its inner edge on its tab's divider, so
+       the seam slides out from the divider and back to it rather than
+       jumping across the tab. A site panel sliding out keeps its open
+       layout, so its rows keep their spacing. */
     .site-panel[data-slides]:not([open]) {
       display: flex;
-      translate: -100% 0;
+      translate: calc(-100% + var(--panel-tab-width)) 0;
     }
 
     :is(.timer-panel, .quest-sidebar-frame)[data-slides]:not([open]) {
-      translate: 100% 0;
+      translate: calc(100% - var(--panel-tab-width)) 0;
     }
 
     .trail-band:has(.site-panel[data-slides]) .trail-content,

@@ -149,12 +149,14 @@
     padding-inline: var(--header-gutter);
   }
 
-  /* The shell header meets the trail band; the domain body scrolls beneath it. */
+  /* The shell header meets the trail band; the domain body scrolls beneath it.
+     Like a drawer's handle, the collapse button starts it, at the panel's
+     inner edge. */
   .quest-panel-heading {
     min-block-size: var(--panel-tab-height);
     margin-inline: calc(-1 * var(--header-gutter));
-    padding-inline-start: var(--header-gutter);
-    @apply sticky top-0 z-10 flex items-center justify-between border-line/40 border-b bg-sidebar-surface;
+    padding-inline-end: var(--header-gutter);
+    @apply sticky top-0 z-10 flex items-center gap-4 border-line/40 border-b bg-sidebar-surface;
   }
 
   .quest-sidebar .workspace-content {
@@ -169,8 +171,10 @@
     @apply shrink-0 justify-center rounded-control text-muted hover:bg-field hover:text-foreground hover:no-underline;
   }
 
-  /* Edge tabs span the breadcrumb row, with an inset divider at their
-     right edge separating the icon from the adjoining content. */
+  /* Edge tabs span the breadcrumb row, with an inset divider on their
+     inner side separating the icon from the adjoining content: at the
+     right edge of a tab on the left, and at the left edge of one on the
+     right. */
   .panel-edge-tab {
     inline-size: var(--panel-tab-width);
     block-size: var(--panel-tab-height);
@@ -184,6 +188,20 @@
 
   .panel-edge-tab .icon > svg {
     @apply size-7;
+  }
+
+  /* The tabs on the right: the quest panel's and the Timer panel's. */
+  .quest-sidebar-expand,
+  .timer-panel-toggle {
+    background-position: left center;
+  }
+
+  /* An open panel's handle sits at its inner edge, where the panel's own
+     border is the divider, so a closed panel's handle lines up with the
+     tab that opens it. */
+  .site-panel-close,
+  .quest-sidebar-collapse {
+    background-image: none;
   }
 
   .quest-sidebar-expand,
