@@ -48,7 +48,7 @@ describe("grit fixtures", () => {
             ],
           },
         },
-        { signal },
+        signal,
       ),
     ).resolves.toStrictEqual([]);
   });
