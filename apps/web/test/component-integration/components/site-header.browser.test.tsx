@@ -22,6 +22,7 @@ import { TrailBand } from "@/components/trail-band.tsx";
 import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -82,6 +83,7 @@ const PLACES = [
   QUESTS_COPY.headerLink,
   GRIMOIRE_COPY.heading,
   TIMER_COPY.panelLink,
+  FIGHTS_COPY.badlands,
 ] as const;
 const YOU = [PROFILE_COPY.headerLink, SETTINGS_COPY.headerLink] as const;
 

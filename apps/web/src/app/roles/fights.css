@@ -3,6 +3,10 @@
     @apply relative min-w-0 rounded-box border border-line bg-surface p-3.5;
   }
 
+  .fight-card[data-plain="true"] {
+    @apply rounded-none border-0 bg-transparent p-0;
+  }
+
   .fight-label {
     @apply mb-0.5 font-body text-muted text-xs uppercase tracking-wider;
   }
@@ -63,20 +67,8 @@
     @apply text-danger;
   }
 
-  :is(.fight-card, .fight-roster) .button-secondary {
+  :is(.fight-card, .badlands-tile) .button-secondary {
     @apply bg-transparent text-primary text-sm;
-  }
-
-  .dialog-panel:has(> .fight-roster) {
-    @apply gap-1 p-3.5;
-  }
-
-  .dialog-panel:has(> .fight-roster) .section-heading {
-    @apply text-primary;
-  }
-
-  .fight-scope {
-    @apply mb-2.5 text-muted text-sm;
   }
 
   .fight-quest-list {
@@ -92,26 +84,57 @@
     min-block-size: var(--target-size);
   }
 
-  .fight-roster-row {
-    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 border-line/45 border-t py-2.5 text-foreground;
+  .badlands {
+    @apply @container flex flex-col gap-4;
   }
 
-  .fight-roster-row .fight-monster {
-    @apply text-base;
+  .badlands-back {
+    @apply inline-flex min-h-(--target-size) min-w-(--target-size) items-center self-start wrap-anywhere;
   }
 
-  .fight-roster-row .fight-line {
-    @apply mt-0.5 mb-1.5;
+  .badlands-intro,
+  .badlands-hint {
+    @apply text-muted text-sm;
   }
 
-  .fight-roster-row[data-locked="true"] {
-    @apply text-muted;
-    background: color-mix(in oklab, var(--muted) 6%, var(--surface));
+  .badlands-heading {
+    @apply mb-1.5 font-heading font-semibold text-lg text-primary;
   }
 
-  .fight-roster-row :is(.fight-line, .fight-stat),
-  .fight-roster-row[data-locked="true"] .fight-monster {
-    color: inherit;
+  .badlands-within {
+    @apply grid gap-2 @xl:grid-cols-2 @2xl:grid-cols-3;
+  }
+
+  .badlands-tile {
+    @apply min-w-0 rounded-box border border-line bg-surface p-3;
+  }
+
+  .badlands-tile .fight-monster-heading {
+    @apply flex items-center justify-between gap-2;
+  }
+
+  .badlands-tile .fight-line {
+    @apply my-1;
+  }
+
+  .badlands-slain {
+    @apply self-center text-primary text-xs;
+  }
+
+  .badlands-farther {
+    @apply @xl:grid @xl:grid-flow-col @xl:auto-cols-fr @xl:gap-x-4;
+  }
+
+  .badlands-farther li {
+    @apply flex flex-wrap items-center justify-between gap-x-2 border-line/45 border-t py-2 text-muted text-sm @xl:flex-col @xl:items-start;
+  }
+
+  .badlands-farther b {
+    @apply font-heading;
+  }
+
+  .badlands-hint {
+    @apply mb-2;
   }
 
   .fight-stats {

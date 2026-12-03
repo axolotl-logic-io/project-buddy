@@ -21,7 +21,7 @@ import { NEW_QUEST_COPY, QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
-import { SITE_COPY } from "@/ui/copy/site.ts";
+import { pageTitle, SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
@@ -211,21 +211,32 @@ test.describe("use_case_accessible_pages", () => {
               title: HOME_COPY.title,
             },
           );
-          await click(page.getByRole(...named("button", FIGHTS_COPY.choose)));
-          await expectNoAccessibilityViolations(page, "Fight a monster", {
-            destination: page.getByRole(...named("dialog", FIGHTS_COPY.choose)),
-          });
+          await click(page.getByRole(...named("link", FIGHTS_COPY.badlands)));
+          await expectNoAccessibilityViolations(
+            page,
+            "Badlands with no fight",
+            {
+              title: pageTitle(FIGHTS_COPY.badlands),
+              destination: page.getByRole(
+                ...named("region", FIGHTS_COPY.withinReach),
+              ),
+            },
+          );
           await click(
             page.getByRole(
               ...named("button", FIGHTS_COPY.fightMonster("Ink Imp")),
             ),
           );
-          await expectNoAccessibilityViolations(page, "Home fight", {
-            title: HOME_COPY.title,
-            destination: page.getByRole(
-              ...named("meter", FIGHTS_COPY.meter("Ink Imp")),
-            ),
-          });
+          await expectNoAccessibilityViolations(
+            page,
+            "Badlands with a Home fight",
+            {
+              title: pageTitle(FIGHTS_COPY.badlands),
+              destination: page.getByRole(
+                ...named("meter", FIGHTS_COPY.meter("Ink Imp")),
+              ),
+            },
+          );
           const panel = await sitePanel.open(page);
           await expectNoAccessibilityViolations(page, "Site panel open");
           const add = await quickAdd.open(page, panel);
@@ -395,14 +406,19 @@ test.describe("use_case_accessible_pages", () => {
             docked: viewport.width !== PHONE_WIDTH,
           });
           await expectNoAccessibilityViolations(page, "Quest panel open");
-          await click(page.getByRole(...named("button", FIGHTS_COPY.choose)));
-          const roster = page.getByRole(...named("dialog", FIGHTS_COPY.choose));
-          await expectNoAccessibilityViolations(page, "Quest fight roster", {
-            destination: roster,
+          await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
+          await expectNoAccessibilityViolations(page, "Badlands for a quest", {
+            title: pageTitle(FIGHTS_COPY.badlands),
+            destination: page.getByRole(
+              ...named("link", FIGHTS_COPY.back(quest.name)),
+            ),
           });
-          await click(roster.getByRole(...named("button", FIGHTS_COPY.close)));
-          await expectClosed(page, roster);
-          await questPanel.close(page);
+          await click(
+            page.getByRole(...named("link", FIGHTS_COPY.back(quest.name))),
+          );
+          await expect(
+            page.getByRole(...named("region", TASKS_SECTION)),
+          ).toBeVisible();
 
           await click(
             page

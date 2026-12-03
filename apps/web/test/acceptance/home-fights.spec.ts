@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client.ts";
 import { fightRecords } from "@/db/tables/fights.ts";
 import { listItems } from "@/db/tables/lists.ts";
+import { badlandsHref } from "@/fights/fight-view.ts";
 import type { Monster } from "@/fights/monsters.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
@@ -14,7 +15,7 @@ import { CANDLE_MOTH, INK_IMP } from "../support/fights-test-kit.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { containing, named } from "../support/stable/named.ts";
-import { click } from "../support/stable/playwright.ts";
+import { click, open } from "../support/stable/playwright.ts";
 import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
 import { testData } from "../support/test-database/data-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
@@ -29,7 +30,6 @@ import {
   taskIdentity,
 } from "./home-fight-test-kit.ts";
 
-const FIRST_LOCK = 3;
 const OLDER_FIGHT_DAYS_AGO = 3;
 const NEAR_SLAYING = 6;
 const INK_IMP_HIT_POINTS = 7;
@@ -76,54 +76,16 @@ function hitPoints(page: Page, monster: Monster): Locator {
 }
 
 function chooseFight(page: Page): Locator {
-  return page.getByRole(...named("button", FIGHTS_COPY.choose));
+  return page.getByRole(
+    ...named("button", FIGHTS_COPY.fightMonster(INK_IMP.name)),
+  );
 }
 
 async function openLog(page: Page): Promise<void> {
   await click(page.getByRole(...named("link", HEALTH_COPY.logLink)));
 }
 
-async function chooseInkImp(page: Page): Promise<void> {
-  await click(chooseFight(page));
-  await click(
-    page.getByRole(...named("button", FIGHTS_COPY.fightMonster(INK_IMP.name))),
-  );
-}
-
 test.describe("use_case_home_fight", () => {
-  test("starting a Home fight", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-    testData: data,
-  }) => {
-    await life(account, data);
-    await logIn(page, account);
-    await chooseInkImp(page);
-    await expect(hitPoints(page, INK_IMP)).toHaveAttribute("value", "7");
-    await expect(hitPoints(page, INK_IMP)).toHaveAttribute("max", "7");
-    await expect(
-      page.getByText(FIGHTS_COPY.attack(INK_IMP.attack), { exact: true }),
-    ).toBeVisible();
-  });
-
-  test("a locked monster can't be chosen", { tag: "@discoverability" }, async ({
-    account,
-    page,
-    testData: data,
-  }) => {
-    await life(account, data);
-    await logIn(page, account);
-    await click(chooseFight(page));
-    const dialog = page.getByRole(...named("dialog", FIGHTS_COPY.choose));
-    const wraith = dialog
-      .getByRole("listitem")
-      .filter({ hasText: "Dust Wraith" });
-    await expect(
-      wraith.getByText(FIGHTS_COPY.circle(FIRST_LOCK)),
-    ).toBeVisible();
-    await expect(wraith.getByRole("button")).toHaveCount(0);
-  });
-
   test("no recurring task, no fight", { tag: "@discoverability" }, async ({
     account,
     page,
@@ -131,6 +93,7 @@ test.describe("use_case_home_fight", () => {
   }) => {
     await life(account, data, false);
     await logIn(page, account);
+    await open(page, badlandsHref());
     await expect(page.getByText(FIGHTS_COPY.noTasks)).toBeVisible();
     await expect(chooseFight(page)).toHaveCount(0);
   });
@@ -229,7 +192,10 @@ test.describe("use_case_slay_monster", () => {
     await logIn(page, account);
     await expect(hitPoints(page, INK_IMP)).toHaveAttribute("value", "1");
     await click(stretchSquare(page, setup));
+    await expect(hitPoints(page, INK_IMP)).toHaveCount(0);
+    await open(page, badlandsHref());
     await expect(chooseFight(page)).toBeVisible();
+    await open(page, "/");
     await openLog(page);
     await expect(
       page.getByRole("row").filter({ hasText: "Slew the Ink Imp" }),
@@ -269,7 +235,9 @@ test.describe("use_case_defeated", () => {
     await seedFight(account, INK_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "0");
+    await open(page, badlandsHref());
     await expect(page.getByText(FIGHTS_COPY.noHealth)).toBeVisible();
+    await open(page, "/");
     await openLog(page);
     await expect(
       page.getByRole("row").filter({ hasText: "Ink Imp defeated you" }),

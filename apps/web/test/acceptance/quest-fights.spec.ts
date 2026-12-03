@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { getDb } from "@/db/client.ts";
 import { fightRecords } from "@/db/tables/fights.ts";
+import { badlandsHref } from "@/fights/fight-view.ts";
 import type { Monster } from "@/fights/monsters.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
@@ -111,16 +112,17 @@ test.describe("use_case_quest_fight", () => {
     await openThesis(member, otherAccount, setup);
     await questPanel.open(member);
     await expect(
-      member.getByRole(...named("button", FIGHTS_COPY.choose)),
+      member.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
     await openThesis(page, account, setup);
     await questPanel.open(page);
-    await click(page.getByRole(...named("button", FIGHTS_COPY.choose)));
+    await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
     await click(
       page.getByRole(
         ...named("button", FIGHTS_COPY.fightMonster(CANDLE_MOTH.name)),
       ),
     );
+    await expect(page).toHaveURL(`/quests/${setup.quest.id}?panel=fight`);
     await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "10");
     await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("max", "10");
     await revisit(member, "reload");
@@ -197,7 +199,7 @@ test.describe("use_case_quest_fight", () => {
     await click(checkOff(page));
     await questPanel.open(page);
     await expect(
-      page.getByRole(...named("button", FIGHTS_COPY.choose)),
+      page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
     const owner = await (await newDevice({ viewport: PHONE })).newPage();
     await logIn(owner, account);
@@ -253,7 +255,7 @@ test.describe("use_case_quest_fight", () => {
     expect(closed).toHaveLength(1);
     await click(page.getByRole(...named("button", QUEST_STATUS_COPY.restore)));
     await expect(
-      page.getByRole(...named("button", FIGHTS_COPY.choose)),
+      page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
     await questPanel.close(page);
     await open(page, HOME_PATH);
@@ -266,15 +268,13 @@ test.describe("use_case_quest_fight", () => {
     await expect(fled.getByRole(...named("link", QUEST))).toBeVisible();
   });
 
-  test("quest fights appear on Home", { tag: "@product-outcome" }, async ({
-    account,
-    otherAccount,
-    page,
-    testData,
-  }) => {
+  test("quest fights appear in the Badlands", {
+    tag: "@product-outcome",
+  }, async ({ account, otherAccount, page, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
     await fighting(setup);
     await logIn(page, account);
+    await open(page, badlandsHref());
     const fights = page.getByRole(...named("list", FIGHTS_COPY.questFights));
     await expect(fights.getByRole(...named("link", QUEST))).toHaveAttribute(
       "href",

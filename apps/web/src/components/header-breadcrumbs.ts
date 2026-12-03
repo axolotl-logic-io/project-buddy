@@ -12,6 +12,7 @@ import {
   timerPhaseAt,
 } from "@/timer/schedule.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -42,6 +43,10 @@ const GRIMOIRE: Breadcrumb & { readonly href: Route } = {
   label: GRIMOIRE_COPY.heading,
   href: "/grimoire",
 };
+const BADLANDS: Breadcrumb & { readonly href: Route } = {
+  label: FIGHTS_COPY.badlands,
+  href: "/badlands",
+};
 const ACTIVITY_LOG: Breadcrumb & { readonly href: Route } = {
   label: ACTIVITY_LOG_COPY.heading,
   href: "/activity-log",
@@ -55,6 +60,7 @@ const ROOTS: ReadonlyMap<string, Breadcrumb & { readonly href: Route }> =
   new Map([
     ["quests", QUESTS],
     ["grimoire", GRIMOIRE],
+    ["badlands", BADLANDS],
     ["activity-log", ACTIVITY_LOG],
     ["profile", { label: PROFILE_COPY.heading, href: "/profile" }],
     ["settings", { label: SETTINGS_COPY.heading, href: "/settings" }],
@@ -66,6 +72,7 @@ const UNDER_HOME: ReadonlySet<Breadcrumb> = new Set([
   QUESTS,
   GRIMOIRE,
   ACTIVITY_LOG,
+  BADLANDS,
 ]);
 
 // A timer link's trail: the Timer, then the schedule it names. Once the

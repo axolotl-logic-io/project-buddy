@@ -9,6 +9,7 @@ import { questMembers } from "@/db/tables/quest-members.ts";
 import { users } from "@/db/tables/users.ts";
 import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
+import { type BadlandsView, readBadlands } from "@/fights/badlands.ts";
 import type { Bestiary } from "@/fights/bestiary.ts";
 import {
   type Activity,
@@ -398,10 +399,10 @@ describe("use_case_health", () => {
     expect(activity.health).toBe(MAX_HEALTH - 2 * INK_IMP.attack);
   });
 
-  test("starting, fleeing and undoing a fight expire Home's kept read", async () => {
+  test("starting, fleeing and undoing a fight expire the Home fight read", async () => {
     const { owner } = await morning();
-    function read(): Promise<Activity> {
-      return readActivityNow(owner.id);
+    function read(): Promise<BadlandsView> {
+      return readBadlands(owner.id, undefined);
     }
 
     await expect(
@@ -514,6 +515,32 @@ describe("use_case_health", () => {
   });
 });
 
+describe("Badlands quest access", () => {
+  test("uses the Home fight when the requested quest is missing", async () => {
+    const { owner } = await morning();
+    await changeFight(owner.id, { kind: "start", monster: INK_IMP.id });
+    const view = await readBadlands(owner.id, crypto.randomUUID());
+
+    expect(view.quest).toBeUndefined();
+    expect(view.fight?.monster.name).toBe(INK_IMP.name);
+  });
+
+  test("uses the Home fight when the requested quest is closed to the reader", async () => {
+    const { owner } = await morning();
+    const other = await morning();
+    await changeFight(owner.id, { kind: "start", monster: INK_IMP.id });
+    await changeFight(other.owner.id, {
+      kind: "start",
+      quest: other.quest.id,
+      monster: CANDLE_MOTH.id,
+    });
+    const view = await readBadlands(owner.id, other.quest.id);
+
+    expect(view.quest).toBeUndefined();
+    expect(view.fight?.monster.name).toBe(INK_IMP.name);
+  });
+});
+
 describe("quest fight replay", () => {
   test.each(["owner", "member"] as const)(
     "shared fight writes expire the %s's reads",
@@ -523,8 +550,8 @@ describe("quest fight replay", () => {
       const member = await testUser();
       await addMember(owner, quest.id, member);
       const { [reader]: viewer } = { owner, member };
-      function read(): Promise<Activity> {
-        return readActivityNow(viewer.id);
+      function read(): Promise<BadlandsView> {
+        return readBadlands(viewer.id, quest.id);
       }
 
       await expect(
@@ -537,7 +564,7 @@ describe("quest fight replay", () => {
         ),
       ).resolves.toBe(true);
 
-      const [fight] = (await read()).questFights;
+      const { fight } = await read();
       requireTestCondition(
         fight !== undefined,
         "The shared fight did not start",
@@ -546,7 +573,7 @@ describe("quest fight replay", () => {
       await expect(
         writeExpiresRead(read, () => check(setup, stretch, true, member)),
       ).resolves.toBe(true);
-      expect((await read()).questFights[0]?.hitPointsLeft).toBe(
+      expect((await read()).fight?.hitPointsLeft).toBe(
         CANDLE_MOTH.hitPoints - 1,
       );
       await expect(

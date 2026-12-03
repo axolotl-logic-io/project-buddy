@@ -6,7 +6,7 @@ import type {
   BestiaryRecord,
   BestiaryRow,
 } from "@/fights/bestiary.ts";
-import { HOME_PATH } from "@/routes.ts";
+
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -45,7 +45,7 @@ function MonsterRow({
   readonly row: BestiaryRow;
 }): JSX.Element {
   return (
-    <li className="fight-roster-row bestiary-row" data-locked={locked}>
+    <li className="bestiary-row" data-locked={locked}>
       <MonsterDetails monster={monster} />
       <div className="bestiary-result">
         <p className="font-heading font-semibold">
@@ -76,10 +76,10 @@ function BestiaryCard({
       {total === 0 && (
         <p>
           {PROFILE_COPY.startFightOn}{" "}
-          <Link className="text-link" href={HOME_PATH}>
-            {HOME_COPY.heading}
+          <Link className="text-link" href="/badlands">
+            {FIGHTS_COPY.badlands}
           </Link>{" "}
-          {PROFILE_COPY.chooseFight(FIGHTS_COPY.choose)}
+          {PROFILE_COPY.chooseFight(FIGHTS_COPY.fight)}
         </p>
       )}
       <ul>

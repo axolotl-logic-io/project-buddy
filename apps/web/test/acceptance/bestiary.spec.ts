@@ -1,5 +1,6 @@
 // Issue #1388, one acceptance test per scenario, through the built site.
 import { expect, type Locator, type Page } from "@playwright/test";
+import { badlandsHref } from "@/fights/fight-view.ts";
 import { MONSTERS } from "@/fights/monsters.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
@@ -121,7 +122,7 @@ test.describe("use_case_bestiary", () => {
     await click(checkOff(page));
     await questPanel.open(page, { docked: true });
     await expect(
-      page.getByRole(...named("button", FIGHTS_COPY.choose)),
+      page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
     await open(page, PROFILE);
     const imp = row(page, INK_IMP.name);
@@ -146,7 +147,7 @@ test.describe("use_case_bestiary", () => {
     await click(checkOff(page));
     await questPanel.open(page, { docked: true });
     await expect(
-      page.getByRole(...named("button", FIGHTS_COPY.choose)),
+      page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
     await open(page, PROFILE);
     await expect(
@@ -197,13 +198,11 @@ test.describe("use_case_bestiary", () => {
       card.getByText("0 monsters slain", { exact: true }),
     ).toBeVisible();
     await expect(
-      card.getByText(
-        "To start a fight, go to Home and choose Fight a monster.",
-      ),
+      card.getByText("To start a fight, go to Badlands and choose Fight."),
     ).toBeVisible();
     await expect(
-      card.getByRole(...named("link", HOME_COPY.heading)),
-    ).toHaveAttribute("href", HOME_PATH);
+      card.getByRole(...named("link", FIGHTS_COPY.badlands)),
+    ).toHaveAttribute("href", badlandsHref());
     await expect(
       row(page, "Dust Wraith").getByText("Circle 3", { exact: true }),
     ).toBeVisible();

@@ -1,6 +1,6 @@
 // "use_case_home_streaks" in use-cases: the ribbon at the top of Home links
-// to Quests, the Grimoire and the Timer, named as the site panel's Places
-// names them. On the narrowest phone the three links stay on one line, each
+// to Quests, the Grimoire, the Timer and the Badlands, named as the site panel's Places
+// names them. On the narrowest phone the four links stay on one line, each
 // a touch target's height, and none runs past the ribbon. The theme fonts
 // are loaded, since the links' widths depend on them.
 // test/component-integration/app/phone-pages.touch.browser.test.tsx checks
@@ -10,6 +10,7 @@ import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { HomePlaces } from "@/components/home-places.tsx";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
@@ -31,6 +32,7 @@ const PLACES = [
   { name: QUESTS_COPY.headerLink, href: "/quests" },
   { name: GRIMOIRE_COPY.heading, href: "/grimoire" },
   { name: TIMER_COPY.panelLink, href: "/timer" },
+  { name: FIGHTS_COPY.badlands, href: "/badlands" },
 ] as const;
 
 // The site's --target-size, a touch target's height.
@@ -50,7 +52,7 @@ describe("place names on Home", () => {
   });
 
   describe("use_case_home_streaks", () => {
-    test("links to Quests, the Grimoire and the Timer", {
+    test("links to Quests, the Grimoire, the Timer and the Badlands", {
       tags: ["discoverability"],
     }, async () => {
       await setViewport(LAPTOP_VIEWPORT);

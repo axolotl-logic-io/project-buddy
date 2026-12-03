@@ -3,8 +3,9 @@ import { formatCount } from "./count.ts";
 const FIGHTS_COPY = {
   heading: "Home fight",
   questHeading: "Quest fight",
-  homeScope: "Your Home fight",
-  questScope: "This quest’s fight",
+  badlands: "Badlands",
+  homeScope: "your Home fight",
+  questScope: "this quest’s fight",
   questFights: "Quest fights",
   questSummary: (monster: string, left: number, total: number): string =>
     `${monster} · ${formatCount(left)} of ${formatCount(total)} hit points`,
@@ -14,24 +15,31 @@ const FIGHTS_COPY = {
   choose: "Fight a monster",
   fight: "Fight",
   fightMonster: (monster: string): string => `Fight ${monster}`,
-  close: "Close",
   attack: (power: number): string => `Attack ${formatCount(power)}`,
   hitPoints: (total: number): string => `${formatCount(total)} hit points`,
   hitPointsLeft: (left: number, total: number): string =>
     `${formatCount(left)} of ${formatCount(total)} hit points`,
   meter: (monster: string): string => `${monster}’s hit points`,
   circle: (circle: number): string => `Circle ${formatCount(circle)}`,
-  scope: (scope: string, count: number): string => {
+  back: (destination: string): string => `← ${destination}`,
+  withinReach: "Within reach",
+  fartherOut: "Farther out",
+  higherCircle: "Reach a higher circle to face these.",
+  finishFight: (monster: string): string =>
+    `Slay or flee from the ${monster} to choose another.`,
+  slain: (count: number): string => `Slain ${formatCount(count)}`,
+  introduction: (scope: string, count: number): string => {
+    let tasks = `${formatCount(count)} recurring tasks`;
     if (count === 1) {
-      return `${scope} covers 1 recurring task.`;
+      tasks = "1 recurring task";
     }
-    return `${scope} covers ${formatCount(count)} recurring tasks.`;
+    return `Monsters roam here. Choose one for ${scope}, which covers ${tasks}.`;
   },
-  scopePreview: (scope: string, count: number): string => {
+  scopePreview: (count: number): string => {
     if (count === 1) {
-      return `No monster yet. ${scope} would cover 1 recurring task.`;
+      return "No monster yet. This quest’s fight would cover 1 recurring task.";
     }
-    return `No monster yet. ${scope} would cover ${formatCount(count)} recurring tasks.`;
+    return `No monster yet. This quest’s fight would cover ${formatCount(count)} recurring tasks.`;
   },
   noTasks: "Make a task recurring in an Active quest to start a fight.",
   noHealth: "Heal by checking off one-off tasks to start a fight.",
