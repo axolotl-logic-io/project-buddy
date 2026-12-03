@@ -9,29 +9,38 @@ const TEST_TIMEOUT_MS = 90_000;
 const VALIDATION_END = /<VALIDATION_MESSAGE>.*"type":"validation_end"/u;
 const URL_DATA_ERROR = "Next.js encountered URL data";
 
-test("Next.js validates the quest shell without a URL data error", {
+test("Next.js validates the quest and rite shells without a URL data error", {
   timeout: TEST_TIMEOUT_MS,
 }, async ({ signal, task }) => {
   const account = await testUser();
-  const quest = await testData(account).quest("Open the den");
-  const path = `/quests/${quest.id}`;
+  const data = testData(account);
+  const quest = await data.quest("Open the den");
+  await data.task(quest, "Feed the fox");
+  const rite = await data.rite("Walk the woods");
   const session = await sessionCookie(account, readSessionSecret(), new Date());
 
   const { stdout, stderr } = await withDevelopmentServer(
     { hostname: "localhost", signal, budget: task, logValidation: true },
     async (origin, waitForLogLine): Promise<void> => {
-      // Next validates after the response ends.
-      const validated = waitForLogLine(
-        (line) => VALIDATION_END.test(line) && line.includes(`${path}"`),
-      );
-      const response = await fetch(new URL(path, origin), {
-        headers: { cookie: `${session.name}=${session.value}` },
-        redirect: "manual",
-        signal,
-      });
-      expect(response.ok).toBe(true);
-      expect(await response.text()).toContain(quest.name);
-      await validated;
+      async function validate(path: string, content: string): Promise<void> {
+        // Next validates after the response ends.
+        const validated = waitForLogLine(
+          (line) => VALIDATION_END.test(line) && line.includes(`${path}"`),
+        );
+        const response = await fetch(new URL(path, origin), {
+          headers: { cookie: `${session.name}=${session.value}` },
+          redirect: "manual",
+          signal,
+        });
+        expect(response.ok, path).toBe(true);
+        expect(await response.text(), path).toContain(content);
+        await validated;
+      }
+
+      await validate(`/quests/${quest.id}`, quest.name);
+      await validate("/quests", quest.name);
+      await validate("/quests?q=fox", "<mark>fox</mark>");
+      await validate(`/grimoire/${rite.id}`, rite.firstMessage);
     },
   );
 
