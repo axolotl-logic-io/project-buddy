@@ -1,21 +1,23 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
-// Shared support code can also use getAttribute on DOM elements.
 pattern playwrightFile() {
-  within JsModule(items=contains JsImport() as $import where {
-    $import <: r"(?s)^.*from[[:space:]]+['\x22](?:@playwright/test|[^'\x22]*/playwright/fixtures[.]ts)['\x22];?$"
-  })
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:@playwright/test|[^'\x22]*/playwright/(?:accessibility-|request-)?fixtures[.]ts)['\x22]$"
+  }))
 }
 
 // A re-exported type still identifies a Playwright receiver. Check the
 // receiver's annotation so DOM reads in mixed support code remain valid.
 pattern playwrightType($localName) {
-  within JsModule(items=some JsImport(import_clause=contains or {
+  within JsModule(items=some JsImport(import_clause=and { contains JsModuleSource() as $source where {
+    $source <: r"^['\x22][.][.]?/[^'\x22]+['\x22]$"
+  },
+  contains or {
     JsNamedImportSpecifier(name=r"^(?:Locator|Page|Frame|FrameLocator|ElementHandle)$", local_name=$localName),
     JsShorthandNamedImportSpecifier(local_name=and { $localName,
     r"^(?:Locator|Page|Frame|FrameLocator|ElementHandle)$" })
-  }))
+  } }))
 }
 
 pattern receiverType() {
@@ -68,7 +70,6 @@ pattern inPage() {
 }
 
 readAccess(method=$method) as $site where {
-  $site <: not inPage(),
   $method <: or {
     r"^['\x22]?(?:textContent|allTextContents)['\x22]?$" where {
       $assertion = "toHaveText"
@@ -80,18 +81,17 @@ readAccess(method=$method) as $site where {
       $assertion = "toHaveJSProperty for innerHTML"
     },
     r"^['\x22]?inputValue['\x22]?$" where { $assertion = "toHaveValue" },
-    r"^['\x22]?getAttribute['\x22]?$" where {
-      $site <: or {
-        playwrightFile(),
-        typedRead(method=$method)
-      },
-      $assertion = "toHaveAttribute"
-    },
+    r"^['\x22]?getAttribute['\x22]?$" where { $assertion = "toHaveAttribute" },
     r"^['\x22]?isChecked['\x22]?$" where { $assertion = "toBeChecked" },
     r"^['\x22]?isEnabled['\x22]?$" where { $assertion = "toBeEnabled" },
     r"^['\x22]?isDisabled['\x22]?$" where { $assertion = "toBeDisabled" },
     r"^['\x22]?isEditable['\x22]?$" where { $assertion = "toBeEditable" },
     r"^['\x22]?count['\x22]?$" where { $assertion = "toHaveCount" }
   },
+  $site <: or {
+    playwrightFile(),
+    typedRead(method=$method)
+  },
+  $site <: not inPage(),
   register_diagnostic(span=$site, message=`Use $assertion. A web-first assertion retries until the page reaches the expected state.`)
 }

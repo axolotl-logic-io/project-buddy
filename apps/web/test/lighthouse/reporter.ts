@@ -33,11 +33,21 @@ const SUMMARY = z.object({ rows: z.array(ROW) });
 type Range = z.infer<typeof RANGE>;
 type Row = z.infer<typeof ROW>;
 
-const PERFORMANCE_METRICS = ["lcpMs", "inpMs", "cls", "swapMs", "outcomeMs"];
+const PERFORMANCE_METRICS = [
+  "lcpMs",
+  "ttiMs",
+  "lastVisualChangeMs",
+  "inpMs",
+  "cls",
+  "swapMs",
+  "outcomeMs",
+];
 
 const HEADLINES = [
   "performanceScore",
   "lcpMs",
+  "ttiMs",
+  "lastVisualChangeMs",
   "inpMs",
   "tbtMs",
   "cls",

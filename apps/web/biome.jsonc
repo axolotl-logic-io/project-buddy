@@ -29,44 +29,45 @@
         "!**/apps/web/test/component-integration/lint/lint-fixtures.ts"
       ]
     },
-    {
-      "path": "./lint/unique-test-locators.grit",
-      "includes": [
-        "**/apps/web/test/**/*.spec.{ts,tsx}",
-        "**/apps/web/test/**/*.browser.test.{ts,tsx}",
-        "**/apps/web/test/lighthouse/*.ts"
-      ]
-    },
+    "./lint/unique-test-locators.grit",
     {
       "path": "./lint/role-test-locators.grit",
       "includes": [
-        "**/apps/web/test/**/*.spec.{ts,tsx}",
-        "**/apps/web/test/**/*.browser.test.{ts,tsx}",
-        "**/apps/web/test/lighthouse/*.ts"
+        "**",
+        // The touch target audit enumerates controls across all roles.
+        "!**/apps/web/test/component-integration/touch-targets-test-kit.ts",
+        // The date mark is a visual wrapper without a role.
+        "!**/apps/web/test/support/parts/date-list/browser.ts",
+        // The frame observer reads the DOM synchronously during navigation.
+        "!**/apps/web/test/support/parts/page-change/playwright.ts",
+        // The kit measures the closed frame and the portal slot without roles.
+        "!**/apps/web/test/support/parts/quest-panel/browser.ts",
+        // The motion test measures the closed dialog before it has a role.
+        "!**/apps/web/test/support/parts/site-panel/browser.ts",
+        // The kit reads detached HTML and React's hidden streaming boundary.
+        "!**/apps/web/test/support/parts/streamed-page/playwright.ts",
+        // The progress arc is identified by the dashed stroke it draws.
+        "!**/apps/web/test/support/progress-arc-test-kit.ts",
+        // The hydration helper finds the document marker and intersects locators.
+        "!**/apps/web/test/support/stable/playwright.ts",
+        // The timer kit measures unlabelled SVG shapes and their clip paths.
+        "!**/apps/web/test/support/timer/timer-test-kit.tsx"
       ]
     },
     {
       "path": "./lint/stable-playwright.grit",
-      "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
-    },
-    {
-      "path": "./lint/playwright-assertion-helpers.grit",
       "includes": [
-        "**/apps/web/test/{acceptance,lighthouse,system}/**/*.{ts,tsx,mts}",
-        "**/apps/web/test/component-integration/stable/*.spec.ts",
-        "**/apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
-        "**/apps/web/test/support/page-problems.ts",
-        "**/apps/web/test/support/{parts,stable}/**/playwright.{ts,tsx,mts}"
+        "**",
+        // The measurement primitive implements boxOfNow with boundingBox.
+        "!**/apps/web/test/support/stable/box.mts",
+        // These verbs implement the stable Playwright API using the raw API.
+        "!**/apps/web/test/support/stable/playwright.ts"
       ]
     },
-    {
-      "path": "./lint/playwright-web-first.grit",
-      "includes": ["**/apps/web/test/{acceptance,system,support}/**"]
-    },
-    {
-      "path": "./lint/playwright-browser-references.grit",
-      "includes": ["**/apps/web/test/{acceptance,system,support}/**"]
-    },
+    "./lint/playwright-assertion-helpers.grit",
+    "./lint/playwright-web-first.grit",
+    "./lint/playwright-browser-references.grit",
+    // These rules validate the system runner configuration itself.
     {
       "path": "./lint/playwright-worker-count.grit",
       "includes": ["**/apps/web/playwright.config.ts"]
@@ -75,27 +76,16 @@
       "path": "./lint/playwright-system-budget.grit",
       "includes": ["**/apps/web/playwright.config.ts"]
     },
-    {
-      "path": "./lint/playwright-test-deadline.grit",
-      "includes": [
-        "**/apps/web/test/{acceptance,system}/**",
-        "**/apps/web/test/component-integration/stable/*.spec.ts",
-        "**/apps/web/test/support/**"
-      ]
-    },
+    "./lint/playwright-test-deadline.grit",
     {
       "path": "./lint/system-test-deadline.grit",
-      "includes": ["**/apps/web/test/{acceptance,system,support}/**"]
-    },
-    {
-      "path": "./lint/browser-dom-assertions.grit",
       "includes": [
-        "**/apps/web/**/*.browser.test.{ts,tsx}",
-        "**/apps/web/test/**/browser.{ts,tsx}",
-        "**/apps/web/test/support/{browser,timer}/**/*.{ts,tsx}",
-        "**/apps/web/test/support/*-test-kit.{ts,tsx}"
+        "**",
+        // Negative contract tests need readiness to fail before the test deadline.
+        "!**/apps/web/test/component-integration/stable/stable-playwright.spec.ts"
       ]
     },
+    "./lint/browser-dom-assertions.grit",
     {
       "path": "./lint/react-context-aliases.grit",
       "includes": ["**/apps/web/**/*.{ts,tsx,mts}"]
@@ -103,15 +93,16 @@
     {
       "path": "./lint/stable-browser.grit",
       "includes": [
-        "**/apps/web/test/**/*.browser.test.tsx",
-        "**/apps/web/test/component-integration/app/phone-pages-test-kit.tsx",
-        "**/apps/web/test/component-integration/touch-targets-test-kit.ts",
-        "**/apps/web/test/support/parts/**/browser.ts",
-        "**/apps/web/test/support/timer/timer-test-kit.tsx",
-        "**/apps/web/test/support/progress-arc-test-kit.ts",
-        "!**/apps/web/test/component-integration/stable/in-page.browser.test.tsx"
+        "**",
+        // The in-page contract test drives the native rendering APIs directly.
+        "!**/apps/web/test/component-integration/stable/in-page.browser.test.tsx",
+        // The font kit explicitly registers and verifies each theme's test fonts.
+        "!**/apps/web/test/component-integration/themes/theme-fonts-test-kit.ts",
+        // These verbs implement the stable browser API using the raw API.
+        "!**/apps/web/test/support/stable/browser.ts"
       ]
     },
+    // Part kits must use their runner's stable API for actions.
     {
       "path": "./lint/stable-parts.grit",
       "includes": ["**/apps/web/test/support/parts/**"]
@@ -139,19 +130,19 @@
       "path": "./lint/session-cookies.grit",
       "includes": ["**", "!**/apps/web/test/support/playwright/log-in.ts"]
     },
-    // System and acceptance specs open another browser only through the
-    // newDevice fixture.
     {
       "path": "./lint/system-test-devices.grit",
       "includes": [
-        "**/apps/web/test/system/**/*.ts",
-        "**/apps/web/test/acceptance/**/*.ts"
+        "**/apps/web/test/**",
+        // The newDevice fixture owns context creation and cleanup.
+        "!**/apps/web/test/support/playwright/fixtures.ts"
       ]
     },
     {
       "path": "./lint/zotero-sync.grit",
       "includes": [
-        "**/apps/web/test/{acceptance,system,support}/**/*.ts",
+        "**/apps/web/test/**",
+        // The Zotero part kit owns the Sync action and the wait for its reply.
         "!**/apps/web/test/support/parts/zotero/playwright.ts"
       ]
     }

@@ -120,8 +120,11 @@ async function measure(
   }
 
   await runCase("cold", url, async (result) => {
-    // End requests from sign-in before clearing the cache for the cold load.
-    await openPage(page, "about:blank", { state: "server" });
+    // Commit the blank document to end sign-in requests before clearing the cache.
+    await openPage(page, "about:blank", {
+      state: "server",
+      waitUntil: "commit",
+    });
     await network.send("Network.clearBrowserCache");
     await keepReport(
       sample,

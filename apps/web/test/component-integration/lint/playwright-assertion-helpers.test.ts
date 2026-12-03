@@ -12,7 +12,8 @@ describe("playwright assertion helpers", () => {
         {
           rules: ["playwright-assertion-helpers"],
           samples: {
-            "test/system/sign-in-pages.ts": [
+            "test/example/sign-in-pages.ts": [
+              ['import { expect } from "@playwright/test";'],
               [
                 "async function expectSignIn(page) { await page.goto('/'); }",
                 MESSAGE,
@@ -33,6 +34,7 @@ describe("playwright assertion helpers", () => {
               ["async function openPage(page) { await page.goto('/'); }"],
             ],
             "test/support/playwright/assertions.ts": [
+              ['import { expect } from "@playwright/test";'],
               ["const expectMain = () => main;", MESSAGE],
               [
                 "const expectMissingValue = function () { return value; };",
@@ -47,6 +49,7 @@ describe("playwright assertion helpers", () => {
               ["function expectFromKit() { kit.expectLoaded(page); }"],
             ],
             "test/support/parts/example/playwright.ts": [
+              ['import { expect } from "@playwright/test";'],
               ["const kit = { expectMissing() { return main(); } };", MESSAGE],
               ["class Kit { expectMissing() { return main(); } }", MESSAGE],
               ["const props = { expectTitle: () => title };", MESSAGE],
@@ -59,7 +62,8 @@ describe("playwright assertion helpers", () => {
                 "function expectBoth() { return Promise.all(pages.map(page => expect(page).toHaveTitle(title))); }",
               ],
             ],
-            "test/component/example.test.ts": [
+            "test/example/ordinary.test.ts": [
+              ['import { expect } from "vitest";'],
               ["function expectValue() { return 2; }"],
             ],
           },
