@@ -22,6 +22,7 @@ describe("sign-in landing destination", () => {
     }
     form.set("token", await emailedLoginToken(user));
     await expectRedirect(() => continueSignInAction(form), HOME_PATH);
+
     expect((await currentUser())?.id).toBe(user.id);
   });
 
@@ -33,6 +34,7 @@ describe("sign-in landing destination", () => {
     form.set("token", await emailedLoginToken(user));
     form.set("next", destination);
     await expectRedirect(() => continueSignInAction(form), destination);
+
     expect((await currentUser())?.id).toBe(user.id);
   });
 
@@ -45,7 +47,8 @@ describe("sign-in landing destination", () => {
       await expectRedirect(() => continueSignInAction(form), "/login/link", {
         token,
       });
-      expect(await currentUser()).toBeUndefined();
+
+      await expect(currentUser()).resolves.toBeUndefined();
     },
   );
 });

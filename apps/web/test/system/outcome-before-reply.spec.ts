@@ -150,7 +150,7 @@ test.describe("use_case_new_quest", () => {
 });
 
 test.describe("use_case_timer_start", () => {
-  test("Start shows the timer from the chosen schedule before the server's page arrives", {
+  test("choosing Start shows the timer from the chosen schedule before the server's page arrives", {
     tag: ["@product-outcome", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);

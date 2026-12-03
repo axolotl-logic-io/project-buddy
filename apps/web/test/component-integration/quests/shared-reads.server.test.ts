@@ -69,8 +69,8 @@ describe("a shared quest's kept reads", () => {
     await addMember(owner, quest.id, member);
     const listId = await tasksListOf(member.id, quest);
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () =>
           Promise.all([
             readListItemsNow(owner.id, quest.id, listId),
@@ -82,12 +82,12 @@ describe("a shared quest's kept reads", () => {
             text: "Sweep",
           }),
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
     expect(
       (await readListItemsNow(owner.id, quest.id, listId)).map(
         ({ text }) => text,
       ),
-    ).toEqual(["Sweep"]);
+    ).toStrictEqual(["Sweep"]);
   });
 
   test("the owner's rename expires the member's quest and Quests", async () => {
@@ -95,13 +95,13 @@ describe("a shared quest's kept reads", () => {
     const quest = await testData(owner).quest("Fox den");
     await addMember(owner, quest.id, member);
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () =>
           Promise.all([getQuest(member.id, quest.id), listQuests(member.id)]),
         () => renameQuest(owner.id, quest.id, QUEST_NAME.parse("Owl roost")),
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
     expect((await getQuest(member.id, quest.id))?.name).toBe("Owl roost");
   });
 
@@ -111,8 +111,8 @@ describe("a shared quest's kept reads", () => {
     await addMember(owner, quest.id, member);
     const listId = await tasksListOf(member.id, quest);
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () =>
           Promise.all([
             getQuest(member.id, quest.id),
@@ -122,12 +122,14 @@ describe("a shared quest's kept reads", () => {
         () =>
           removeFromQuest(owner.id, { questId: quest.id, person: member.id }),
       ),
-    ).toBe(true);
-    expect(await getQuest(member.id, quest.id)).toBeUndefined();
+    ).resolves.toBe(true);
+    await expect(getQuest(member.id, quest.id)).resolves.toBeUndefined();
     expect((await listQuests(member.id)).map(({ id }) => id)).not.toContain(
       quest.id,
     );
-    expect(await readListItemsNow(member.id, quest.id, listId)).toEqual([]);
+    await expect(
+      readListItemsNow(member.id, quest.id, listId),
+    ).resolves.toStrictEqual([]);
   });
 
   test("a removal expires Quests for a member with more quests than cache tags", async () => {
@@ -140,19 +142,19 @@ describe("a shared quest's kept reads", () => {
       ),
     );
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => listQuests(member.id),
         () => renameQuest(owner.id, quest.id, QUEST_NAME.parse("Owl roost")),
       ),
-    ).toBe(true);
-    expect(
-      await writeExpiresRead(
+    ).resolves.toBe(true);
+    await expect(
+      writeExpiresRead(
         () => listQuests(member.id),
         () =>
           removeFromQuest(owner.id, { questId: quest.id, person: member.id }),
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
     expect((await listQuests(member.id)).map(({ id }) => id)).not.toContain(
       quest.id,
     );
@@ -162,17 +164,19 @@ describe("a shared quest's kept reads", () => {
     const [owner, invitee] = [await testUser(), await testUser()];
     const quest = await testData(owner).quest("Fox den");
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => listPendingQuests(invitee.id),
         () => addInvitee(owner, quest.id, invitee),
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
     expect(
       (await listPendingQuests(invitee.id)).map(({ questId }) => questId),
-    ).toEqual([quest.id]);
-    expect(await getQuest(invitee.id, quest.id)).toBeUndefined();
-    expect(await listQuestPeople(invitee.id, quest.id)).toBeUndefined();
+    ).toStrictEqual([quest.id]);
+    await expect(getQuest(invitee.id, quest.id)).resolves.toBeUndefined();
+    await expect(
+      listQuestPeople(invitee.id, quest.id),
+    ).resolves.toBeUndefined();
   });
 
   test("a member's new name expires the owner's Members tab", async () => {
@@ -180,17 +184,17 @@ describe("a shared quest's kept reads", () => {
     const quest = await testData(owner).quest("Fox den");
     await addMember(owner, quest.id, member);
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => listQuestPeople(owner.id, quest.id),
         () => saveUserName(member.id, "Wren"),
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
     expect(
       (await listQuestPeople(owner.id, quest.id))?.members.map(
         ({ displayName }) => displayName,
       ),
-    ).toEqual(["Wren"]);
+    ).toStrictEqual(["Wren"]);
   });
 
   test("the owner's time zone expires the member's counts of today", async () => {
@@ -198,8 +202,8 @@ describe("a shared quest's kept reads", () => {
     const quest = await testData(owner).quest("Fox den");
     await addMember(owner, quest.id, member);
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () =>
           Promise.all([
             readQuestEntries(member.id),
@@ -207,7 +211,7 @@ describe("a shared quest's kept reads", () => {
           ]),
         () => saveTimeZone(owner.id, "Asia/Tokyo"),
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
   });
 
   test("taking back a check-off expires the experience of whoever gained it", async () => {
@@ -222,8 +226,8 @@ describe("a shared quest's kept reads", () => {
       checkedOff: true,
     });
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => readExperience(member.id),
         () =>
           writeListContents(owner.id, quest.id, listId, {
@@ -232,7 +236,7 @@ describe("a shared quest's kept reads", () => {
             checkedOff: false,
           }),
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
     expect((await readExperience(member.id)).counts["checking-off"]).toBe(0);
   });
 
@@ -244,6 +248,7 @@ describe("a shared quest's kept reads", () => {
     const lifetimes = await lifetimesOf(() =>
       Promise.all([readQuestEntries(member.id), readStreakQuests(member.id)]),
     );
+
     expect(lifetimes).toHaveLength(2);
     expect(lifetimes.every(endsByTomorrow)).toBe(true);
   });

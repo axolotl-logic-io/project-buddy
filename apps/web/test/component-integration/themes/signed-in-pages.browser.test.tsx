@@ -24,12 +24,12 @@ import { applyTheme } from "./theme-test-kit.ts";
 
 // The header reads the experience total for feedback after saves.
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../experience/experience-store-test-kit.ts"),
 );
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../auth/current-user-test-kit.ts"),
 );
 // The header slot reads the balance and resolves the trail's names.
@@ -40,12 +40,15 @@ const stores = vi.hoisted(() => ({
     listQuests: vi.fn<typeof listQuests>(),
   },
 }));
-vi.mock("@/quests/store.ts", () => stores.quests);
+vi.mock(import("@/quests/store.ts"), () => stores.quests);
 // The performance refreshes the page through the App Router.
-vi.mock("next/navigation", () => import("../components/router-test-kit.ts"));
+vi.mock(
+  import("next/navigation"),
+  () => import("../components/router-test-kit.ts"),
+);
 // A timer link's trail in the header waits for the request, which a
 // browser test has none of.
-vi.mock("next/server", () => ({
+vi.mock(import("next/server"), () => ({
   connection: (): Promise<void> => Promise.resolve(),
 }));
 
@@ -141,7 +144,7 @@ describe("use_case_choose_theme", () => {
       test("a long quest title keeps the quest panel on the breadcrumb row at 1280 px", {
         tags: ["visual-pointer"],
       }, async () => {
-        expect(await sectionsAlongsideLongName()).toBe(true);
+        await expect(sectionsAlongsideLongName()).resolves.toBe(true);
       });
 
       test("a heading in a reply stays smaller than the page's heading", {

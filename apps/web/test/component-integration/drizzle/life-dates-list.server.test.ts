@@ -151,7 +151,7 @@ test("an existing Life gains a Dates list", async () => {
       );
     },
     async (database) => {
-      expect(await lifeLists(database)).toEqual([
+      await expect(lifeLists(database)).resolves.toStrictEqual([
         { email: "ada@example.test", name: "Dates", type: "date", items: 0 },
         { email: "mabel@example.test", name: "Tasks", type: "task", items: 1 },
         { email: "mabel@example.test", name: "Ideas", type: "plain", items: 0 },
@@ -188,7 +188,7 @@ test("a Life that has a Dates list is left alone", async () => {
       );
     },
     async (database) => {
-      expect(await lifeLists(database)).toEqual([
+      await expect(lifeLists(database)).resolves.toStrictEqual([
         { email: "mabel@example.test", name: "Tasks", type: "task", items: 0 },
         {
           email: "mabel@example.test",
@@ -198,11 +198,11 @@ test("a Life that has a Dates list is left alone", async () => {
         },
       ]);
       // The other quest gains no list either.
-      expect(
-        await database.query(
+      await expect(
+        database.query(
           "SELECT l.name FROM lists l JOIN quests q ON q.id = l.quest_id WHERE NOT q.life AND q.name = 'Garden'",
         ),
-      ).toEqual([{ name: "Tasks" }]);
+      ).resolves.toStrictEqual([{ name: "Tasks" }]);
     },
   );
 });

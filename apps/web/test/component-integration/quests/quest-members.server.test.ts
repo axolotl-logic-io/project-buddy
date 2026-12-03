@@ -66,7 +66,7 @@ import {
 import { expectQuestNotFound } from "./missing-quest-test-kit.tsx";
 import { emailedInvitationToken } from "./quest-members-test-kit.ts";
 
-vi.mock("next/headers", async () => {
+vi.mock(import("next/headers"), async () => {
   const { sessionCookies } = await import(
     "../test-database/session-test-kit.ts"
   );
@@ -121,11 +121,15 @@ describe("use_case_invite_to_quest", () => {
       testUser(),
     ]);
 
-    expect(await invite(owner, first.id, existing.email)).toEqual({
+    await expect(
+      invite(owner, first.id, existing.email),
+    ).resolves.toStrictEqual({
       kind: "invited",
     });
-    expect(await findUserByEmail(existing.email)).toEqual(existing);
-    expect(await listPendingQuests(existing.id)).toMatchObject([
+    await expect(findUserByEmail(existing.email)).resolves.toStrictEqual(
+      existing,
+    );
+    await expect(listPendingQuests(existing.id)).resolves.toMatchObject([
       { questId: first.id, name: first.name },
     ]);
   });
@@ -137,12 +141,14 @@ describe("use_case_invite_to_quest", () => {
     ]);
     await addMember(owner, first.id, member);
 
-    expect(await invite(owner, first.id, owner.email)).toEqual({
+    await expect(invite(owner, first.id, owner.email)).resolves.toStrictEqual({
       kind: "in-quest",
     });
-    expect(await invite(member, first.id, member.email)).toEqual({
-      kind: "in-quest",
-    });
+    await expect(invite(member, first.id, member.email)).resolves.toStrictEqual(
+      {
+        kind: "in-quest",
+      },
+    );
   });
 
   test("a failed email keeps the invitation pending, logs the failure and resends on the next invite", async () => {
@@ -155,25 +161,28 @@ describe("use_case_invite_to_quest", () => {
     // A regular file cannot serve as an outbox directory.
     vi.stubEnv("EMAIL_OUTBOX_DIR", import.meta.filename);
     try {
-      expect(await invite(owner, first.id, user.email)).toEqual({
+      await expect(invite(owner, first.id, user.email)).resolves.toStrictEqual({
         kind: "unsent",
       });
     } finally {
       vi.stubEnv("EMAIL_OUTBOX_DIR", outbox);
     }
-    expect(await emailsTo(user.email)).toEqual([]);
+
+    await expect(emailsTo(user.email)).resolves.toStrictEqual([]);
     expect(errorLog).toHaveBeenCalledWith(
       expect.stringContaining("send quest invitation"),
       expect.any(String),
     );
-    expect(await listPendingQuests(user.id)).toMatchObject([
+    await expect(listPendingQuests(user.id)).resolves.toMatchObject([
       { questId: first.id },
     ]);
+
     const message = await emailSentTo(user.email, async () => {
-      expect(await invite(owner, first.id, user.email)).toEqual({
+      await expect(invite(owner, first.id, user.email)).resolves.toStrictEqual({
         kind: "invited",
       });
     });
+
     expect(message.subject).toBe(
       QUEST_INVITATION_EMAIL_COPY.subject(first.name),
     );
@@ -187,13 +196,13 @@ describe("use_case_invite_to_quest", () => {
     ]);
     await addInvitee(owner, first.id, invitee);
 
-    expect(
-      await Promise.all(
+    await expect(
+      Promise.all(
         [stranger, invitee].map((user) =>
           invite(user, first.id, testAddress()),
         ),
       ),
-    ).toEqual([{ kind: "not-found" }, { kind: "not-found" }]);
+    ).resolves.toStrictEqual([{ kind: "not-found" }, { kind: "not-found" }]);
   });
 
   test("a pending invitation shows its address, never the account's name, until it is accepted", async () => {
@@ -205,13 +214,16 @@ describe("use_case_invite_to_quest", () => {
     await addInvitee(owner, first.id, named);
 
     const people = await listQuestPeople(owner.id, first.id);
-    expect(people?.invited).toEqual([
+
+    expect(people?.invited).toStrictEqual([
       { id: named.id, displayName: named.email, invitedAt: expect.any(Date) },
     ]);
     expect(JSON.stringify(people)).not.toContain("Pat Pending");
 
-    expect(await answerInvitation(named.id, first.id, true)).toBe(true);
-    expect((await listQuestPeople(owner.id, first.id))?.members).toEqual([
+    await expect(answerInvitation(named.id, first.id, true)).resolves.toBe(
+      true,
+    );
+    expect((await listQuestPeople(owner.id, first.id))?.members).toStrictEqual([
       { id: named.id, displayName: "Pat Pending", joinedAt: expect.any(Date) },
     ]);
   });
@@ -223,24 +235,31 @@ describe("use_case_invite_to_quest", () => {
     ]);
     await addMember(owner, first.id, member);
 
-    expect(await invite(member, second.id, testAddress())).toEqual({
+    await expect(
+      invite(member, second.id, testAddress()),
+    ).resolves.toStrictEqual({
       kind: "not-found",
     });
-    expect(await invite(member, first.id, owner.email)).toEqual({
+    await expect(invite(member, first.id, owner.email)).resolves.toStrictEqual({
       kind: "in-quest",
     });
+
     const addresses = Array.from({ length: INVITATIONS_PER_HOUR }, () =>
       testAddress(),
     );
-    expect(
-      await Promise.all(
+
+    await expect(
+      Promise.all(
         addresses.map((address) => invite(member, first.id, address)),
       ),
-    ).toEqual(addresses.map(() => ({ kind: "invited" })));
+    ).resolves.toStrictEqual(addresses.map(() => ({ kind: "invited" })));
 
     const late = testAddress();
-    expect(await invite(member, first.id, late)).toEqual({ kind: "limited" });
-    expect(await findUserByEmail(late)).toBeUndefined();
+
+    await expect(invite(member, first.id, late)).resolves.toStrictEqual({
+      kind: "limited",
+    });
+    await expect(findUserByEmail(late)).resolves.toBeUndefined();
   });
 
   test("the email names the quest and, from a member, its owner, lists what is shared and says when an account was set aside", async () => {
@@ -259,6 +278,7 @@ describe("use_case_invite_to_quest", () => {
     const fromMember = await emailSentTo(address, () =>
       invite(member, first.id, address),
     );
+
     expect(fromMember.subject).toBe(
       QUEST_INVITATION_EMAIL_COPY.subject(first.name),
     );
@@ -274,6 +294,7 @@ describe("use_case_invite_to_quest", () => {
     const fromOwner = await emailSentTo(existing.email, () =>
       invite(owner, first.id, existing.email),
     );
+
     expect(fromOwner.text).toContain(
       QUEST_INVITATION_EMAIL_COPY.intro({
         invitedBy: "Rowan Owner",
@@ -298,28 +319,31 @@ describe("use_case_join_quest_by_link", () => {
     const token = await emailedInvitationToken(owner, second.id, email);
     const invited = await accountOf(email);
 
-    expect(await readInvitationLink(token, new Date())).toMatchObject({
+    await expect(readInvitationLink(token, new Date())).resolves.toMatchObject({
       questId: second.id,
       needsName: true,
     });
-    expect(await continueSignInAction(continueForm(token))).toMatchObject({
+    await expect(
+      continueSignInAction(continueForm(token)),
+    ).resolves.toMatchObject({
       kind: "invalid",
     });
     expect((await accountOf(email)).accountState).toBe("invited");
-    expect(await currentUser()).toBeUndefined();
+    await expect(currentUser()).resolves.toBeUndefined();
 
     await expectRedirect(
       () => continueSignInAction(continueForm(token, " Morgan ")),
       `/quests/${second.id}`,
     );
-    expect(await currentUser()).toMatchObject({
+
+    await expect(currentUser()).resolves.toMatchObject({
       id: invited.id,
       name: "Morgan",
       accountState: "signed_up",
     });
-    expect(await getQuest(invited.id, second.id)).toBeDefined();
-    expect(await getQuest(invited.id, first.id)).toBeUndefined();
-    expect(await listPendingQuests(invited.id)).toMatchObject([
+    await expect(getQuest(invited.id, second.id)).resolves.toBeDefined();
+    await expect(getQuest(invited.id, first.id)).resolves.toBeUndefined();
+    await expect(listPendingQuests(invited.id)).resolves.toMatchObject([
       { questId: first.id },
     ]);
   });
@@ -336,8 +360,9 @@ describe("use_case_join_quest_by_link", () => {
       () => continueSignInAction(continueForm(token)),
       `/quests/${first.id}`,
     );
-    expect(await currentUser()).toEqual(existing);
-    expect(await listPendingQuests(existing.id)).toMatchObject([
+
+    await expect(currentUser()).resolves.toStrictEqual(existing);
+    await expect(listPendingQuests(existing.id)).resolves.toMatchObject([
       { questId: second.id },
     ]);
   });
@@ -355,8 +380,9 @@ describe("use_case_join_quest_by_link", () => {
       () => continueSignInAction(continueForm(token, "Ash")),
       `/quests/${first.id}`,
     );
+
     expect((await currentUser())?.email).toBe(email);
-    expect(await getQuest(other.id, first.id)).toBeUndefined();
+    await expect(getQuest(other.id, first.id)).resolves.toBeUndefined();
   });
 
   test("a used, replaced or withdrawn link no longer works", async () => {
@@ -374,11 +400,11 @@ describe("use_case_join_quest_by_link", () => {
     await removeFromQuest(owner.id, { questId: second.id, person: user.id });
 
     const tokens = [used, replaced, fresh];
-    expect(
-      await Promise.all(
-        tokens.map((token) => readInvitationLink(token, new Date())),
-      ),
-    ).toEqual([undefined, undefined, undefined]);
+
+    await expect(
+      Promise.all(tokens.map((token) => readInvitationLink(token, new Date()))),
+    ).resolves.toStrictEqual([undefined, undefined, undefined]);
+
     await Promise.all(
       tokens.map((token) =>
         expectRedirect(
@@ -388,7 +414,8 @@ describe("use_case_join_quest_by_link", () => {
         ),
       ),
     );
-    expect(await getQuest(user.id, second.id)).toBeUndefined();
+
+    await expect(getQuest(user.id, second.id)).resolves.toBeUndefined();
   });
 
   test("a link reopened after joining says it no longer works, points to Quests only if pending, and names nothing", async () => {
@@ -403,6 +430,7 @@ describe("use_case_join_quest_by_link", () => {
     );
 
     const signedIn = await linkPageHtml(token);
+
     expect(signedIn).toContain(LINK_PAGE_COPY.expired);
     expect(signedIn).toContain(
       renderToStaticMarkup(LINK_PAGE_COPY.expiredNext),
@@ -415,6 +443,7 @@ describe("use_case_join_quest_by_link", () => {
 
     signOut();
     const signedOut = await linkPageHtml(token);
+
     expect(signedOut).toContain(LINK_PAGE_COPY.expired);
     expect(signedOut).toContain(`href="/login">${LINK_PAGE_COPY.logIn}</a>`);
     expect(signedOut).not.toContain(LINK_PAGE_COPY.openQuests);
@@ -428,18 +457,22 @@ describe("use_case_join_quest_by_link", () => {
     const invited = await accountOf(email);
     const token = await emailedLoginToken(invited);
 
-    expect(await continueSignInAction(continueForm(token))).toMatchObject({
+    await expect(
+      continueSignInAction(continueForm(token)),
+    ).resolves.toMatchObject({
       kind: "invalid",
     });
+
     await expectRedirect(
       () => continueSignInAction(continueForm(token, "Rae")),
       HOME_PATH,
     );
-    expect(await currentUser()).toMatchObject({
+
+    await expect(currentUser()).resolves.toMatchObject({
       name: "Rae",
       accountState: "signed_up",
     });
-    expect(await listPendingQuests(invited.id)).toMatchObject([
+    await expect(listPendingQuests(invited.id)).resolves.toMatchObject([
       { questId: first.id },
     ]);
   });
@@ -455,16 +488,18 @@ describe("use_case_accept_pending_quest", () => {
     await addInvitee(owner, second.id, user);
     await signIn(user);
 
-    expect(
-      await answerInvitationAction({ questId: first.id, accept: true }),
-    ).toEqual({ kind: "done" });
-    expect((await listQuests(user.id)).map(({ id }) => id)).toEqual([first.id]);
-    expect(await listPendingQuests(user.id)).toMatchObject([
+    await expect(
+      answerInvitationAction({ questId: first.id, accept: true }),
+    ).resolves.toStrictEqual({ kind: "done" });
+    expect((await listQuests(user.id)).map(({ id }) => id)).toStrictEqual([
+      first.id,
+    ]);
+    await expect(listPendingQuests(user.id)).resolves.toMatchObject([
       { questId: second.id },
     ]);
-    expect(
-      await answerInvitationAction({ questId: first.id, accept: true }),
-    ).toEqual({ kind: "failed" });
+    await expect(
+      answerInvitationAction({ questId: first.id, accept: true }),
+    ).resolves.toStrictEqual({ kind: "failed" });
   });
 
   test("declining removes the invitation without opening the quest", async () => {
@@ -475,11 +510,11 @@ describe("use_case_accept_pending_quest", () => {
     await addInvitee(owner, first.id, user);
     await signIn(user);
 
-    expect(
-      await answerInvitationAction({ questId: first.id, accept: false }),
-    ).toEqual({ kind: "done" });
-    expect(await listPendingQuests(user.id)).toEqual([]);
-    expect(await getQuest(user.id, first.id)).toBeUndefined();
+    await expect(
+      answerInvitationAction({ questId: first.id, accept: false }),
+    ).resolves.toStrictEqual({ kind: "done" });
+    await expect(listPendingQuests(user.id)).resolves.toStrictEqual([]);
+    await expect(getQuest(user.id, first.id)).resolves.toBeUndefined();
   });
 
   test("answering an invitation withdrawn meanwhile fails and refreshes the invitations", async () => {
@@ -488,22 +523,24 @@ describe("use_case_accept_pending_quest", () => {
       testUser(),
     ]);
     await addInvitee(owner, first.id, user);
-    expect(
-      await removeFromQuest(owner.id, { questId: first.id, person: user.id }),
-    ).toBe(true);
+
+    await expect(
+      removeFromQuest(owner.id, { questId: first.id, person: user.id }),
+    ).resolves.toBe(true);
+
     await signIn(user);
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => listPendingQuests(user.id),
         async () =>
-          expect(
-            await answerInvitationAction({ questId: first.id, accept: true }),
-          ).toEqual({ kind: "failed" }),
+          await expect(
+            answerInvitationAction({ questId: first.id, accept: true }),
+          ).resolves.toStrictEqual({ kind: "failed" }),
       ),
-    ).toBe(true);
-    expect(await listPendingQuests(user.id)).toEqual([]);
-    expect(await getQuest(user.id, first.id)).toBeUndefined();
+    ).resolves.toBe(true);
+    await expect(listPendingQuests(user.id)).resolves.toStrictEqual([]);
+    await expect(getQuest(user.id, first.id)).resolves.toBeUndefined();
   });
 
   test("an invitation shows only the quest's name and inviter, and opens nothing", async () => {
@@ -513,7 +550,7 @@ describe("use_case_accept_pending_quest", () => {
     ]);
     await addInvitee(owner, first.id, user);
 
-    expect(await listPendingQuests(user.id)).toEqual([
+    await expect(listPendingQuests(user.id)).resolves.toStrictEqual([
       {
         questId: first.id,
         name: first.name,
@@ -522,8 +559,8 @@ describe("use_case_accept_pending_quest", () => {
         invitedAt: expect.any(Date),
       },
     ]);
-    expect(await listQuestPeople(user.id, first.id)).toBeUndefined();
-    expect(await listQuests(user.id)).toEqual([]);
+    await expect(listQuestPeople(user.id, first.id)).resolves.toBeUndefined();
+    await expect(listQuests(user.id)).resolves.toStrictEqual([]);
   });
 });
 
@@ -536,29 +573,30 @@ test("use_case_quest_member_powers", async () => {
   await addMember(owner, first.id, member);
   await addMember(owner, first.id, other);
   const name = QUEST_NAME.parse("Shared work");
-  expect(await renameQuest(member.id, first.id, name)).toBe(true);
-  expect(
-    await changeQuestStatus(member.id, {
+
+  await expect(renameQuest(member.id, first.id, name)).resolves.toBe(true);
+  await expect(
+    changeQuestStatus(member.id, {
       questId: first.id,
       fromStatus: "active",
       toStatus: "completed",
       revision: first.statusRevision,
     }),
-  ).toBeDefined();
-  expect(await getQuest(owner.id, first.id)).toMatchObject({
+  ).resolves.toBeDefined();
+  await expect(getQuest(owner.id, first.id)).resolves.toMatchObject({
     name,
     status: "completed",
   });
-  expect(await invite(member, first.id, testAddress())).toEqual({
+  await expect(invite(member, first.id, testAddress())).resolves.toStrictEqual({
     kind: "invited",
   });
-  expect(
-    await removeFromQuest(member.id, { questId: first.id, person: owner.id }),
-  ).toBe(false);
-  expect(
-    await removeFromQuest(member.id, { questId: first.id, person: other.id }),
-  ).toBe(true);
-  expect(await getQuest(other.id, first.id)).toBeUndefined();
+  await expect(
+    removeFromQuest(member.id, { questId: first.id, person: owner.id }),
+  ).resolves.toBe(false);
+  await expect(
+    removeFromQuest(member.id, { questId: first.id, person: other.id }),
+  ).resolves.toBe(true);
+  await expect(getQuest(other.id, first.id)).resolves.toBeUndefined();
 });
 
 describe("use_case_remove_quest_member", () => {
@@ -571,7 +609,8 @@ describe("use_case_remove_quest_member", () => {
     await removeFromQuest(owner.id, { questId: first.id, person: member.id });
     await signIn(member);
 
-    expect(await getQuest(member.id, first.id)).toBeUndefined();
+    await expect(getQuest(member.id, first.id)).resolves.toBeUndefined();
+
     await expectQuestNotFound(first.id);
   });
 });
@@ -615,13 +654,16 @@ describe("how a quest is shared, wherever quests are listed", () => {
       listQuests(member.id),
       readQuestEntries(member.id),
     ]);
-    expect(sharingOf(ownerQuests, first.id)).toEqual({ kind: "shared" });
-    expect(sharingOf(ownerQuests, second.id)).toEqual({ kind: "private" });
-    expect(sharingOf(memberQuests, first.id)).toEqual({
+
+    expect(sharingOf(ownerQuests, first.id)).toStrictEqual({ kind: "shared" });
+    expect(sharingOf(ownerQuests, second.id)).toStrictEqual({
+      kind: "private",
+    });
+    expect(sharingOf(memberQuests, first.id)).toStrictEqual({
       kind: "joined",
       owner: "Rowan Owner",
     });
-    expect(sharingOf(memberQuests, own.id)).toEqual({ kind: "private" });
+    expect(sharingOf(memberQuests, own.id)).toStrictEqual({ kind: "private" });
     expect(newest?.quest).toMatchObject({
       id: first.id,
       sharing: { kind: "joined", owner: "Rowan Owner" },
@@ -639,8 +681,10 @@ describe("removal and sign-out leave no stuck state", () => {
 
     await endEverySession(user.id);
 
-    expect(await readInvitationLink(token, new Date())).toBeUndefined();
-    expect(await listPendingQuests(user.id)).toMatchObject([
+    await expect(
+      readInvitationLink(token, new Date()),
+    ).resolves.toBeUndefined();
+    await expect(listPendingQuests(user.id)).resolves.toMatchObject([
       { questId: first.id },
     ]);
   });

@@ -81,7 +81,7 @@ function PendingQuests({
   readonly quests: readonly PendingQuest[];
   readonly answer: AnswerInvitation;
 }): JSX.Element {
-  const [settled, setSettled] = useState<ReadonlySet<QuestId>>(new Set());
+  const [settled, setSettled] = useState<ReadonlySet<QuestId>>(() => new Set());
   const shown = quests.filter(({ questId }) => !settled.has(questId));
   const [busy, setBusy] = useState(false);
   const [answered, setAnswered] = useState<Answered | undefined>();

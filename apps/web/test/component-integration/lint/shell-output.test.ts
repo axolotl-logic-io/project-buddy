@@ -20,6 +20,7 @@ test("shell tests locate output by content and block boundaries", () => {
   expect(Object.keys(SCRIPTS)).toContain(
     "/test/component-integration/scripts/test.test.sh",
   );
+
   const violations = Object.entries(SCRIPTS).flatMap(([file, source]) =>
     [...source.matchAll(LOGICAL_LINE)]
       .filter(
@@ -31,6 +32,7 @@ test("shell tests locate output by content and block boundaries", () => {
         [file, source.slice(0, index).split("\n").length].join(":"),
       ),
   );
+
   expect(
     violations,
     "Match lines by content or use block_contains_lines from output-test-kit.sh.",

@@ -57,13 +57,16 @@ describe("release configuration", () => {
   });
 
   test("only main pushes start production releases", () => {
-    expect(triggers(release)).toEqual(["push"]);
-    expect(at(release, "on", "push", "branches")).toEqual(["main"]);
+    expect(triggers(release)).toStrictEqual(["push"]);
+    expect(at(release, "on", "push", "branches")).toStrictEqual(["main"]);
     expect(textAt(release, "jobs", "release", "if")).toBe("");
+
     const checkouts = stepsOf(release, "release").filter((step) =>
       textAt(step, "uses").startsWith("actions/checkout@"),
     );
+
     expect(checkouts.length).toBeGreaterThan(0);
+
     for (const checkout of checkouts) {
       expect(textAt(checkout, "with", "ref")).toMatch(PUSH_COMMIT);
     }
@@ -72,10 +75,12 @@ describe("release configuration", () => {
   test("releases finish serially and stage production changes safely", () => {
     expect(textAt(release, "concurrency", "group")).toBe("production-release");
     expect(textAt(release, "concurrency", "cancel-in-progress")).toBe("false");
+
     const stages = stepsOf(release, "release")
       .map((step) => textAt(step, "id"))
       .filter((id) => id !== "");
-    expect(stages).toEqual([
+
+    expect(stages).toStrictEqual([
       "build",
       "close",
       "promote",
@@ -88,23 +93,30 @@ describe("release configuration", () => {
   });
 
   test("the integration workflow deploys only a preview of integration", () => {
-    expect(triggers(integration)).toEqual(["push", "workflow_dispatch"]);
-    expect(at(integration, "on", "push", "branches")).toEqual(["integration"]);
+    expect(triggers(integration)).toStrictEqual(["push", "workflow_dispatch"]);
+    expect(at(integration, "on", "push", "branches")).toStrictEqual([
+      "integration",
+    ]);
     expect(textAt(integration, "concurrency", "cancel-in-progress")).toBe(
       "true",
     );
+
     const stages = stepsOf(integration, "preview")
       .map((step) => textAt(step, "id"))
       .filter((id) => id !== "");
-    expect(stages).toEqual(["build", "smoke"]);
+
+    expect(stages).toStrictEqual(["build", "smoke"]);
   });
 
   test("only deployment jobs have repository read and issue write permissions", () => {
     const permissions = { contents: "read", issues: "write" };
+
     expect(textAt(release, "permissions")).toBe("{}");
     expect(textAt(integration, "permissions")).toBe("{}");
-    expect(at(release, "jobs", "release", "permissions")).toEqual(permissions);
-    expect(at(integration, "jobs", "preview", "permissions")).toEqual(
+    expect(at(release, "jobs", "release", "permissions")).toStrictEqual(
+      permissions,
+    );
+    expect(at(integration, "jobs", "preview", "permissions")).toStrictEqual(
       permissions,
     );
   });
@@ -131,21 +143,28 @@ describe("release failure reports", () => {
       `The workflow has no ${job} job`,
     );
     const jobLimit = minutes(deployment);
+
     expect(jobLimit).toBeGreaterThan(0);
+
     let sum = 0;
     for (const step of stepsOf(workflow, job)) {
       const name =
-        textAt(step, "name") || textAt(step, "uses") || textAt(step, "run");
+        ["name", "uses", "run"]
+          .map((key) => textAt(step, key))
+          .find((text) => text !== "") ?? "";
       const stepLimit = minutes(step);
+
       expect(stepLimit, `step ${name} has no timeout-minutes`).toBeGreaterThan(
         0,
       );
       expect(stepLimit).toBeLessThan(jobLimit);
+
       sum += stepLimit;
     }
     const mise = stepsOf(workflow, job).find((step) =>
       textAt(step, "uses").startsWith("jdx/mise-action@"),
     );
+
     expect(at(mise ?? {}, "env", "MISE_GITHUB_TOKEN")).toContain(
       "github.token",
     );
@@ -155,12 +174,14 @@ describe("release failure reports", () => {
   test("the failure report also runs when the release is cancelled", () => {
     const report = stepOf(release, "release", "name", "Report the failure");
     const condition = textAt(report, "if");
+
     expect(condition).toContain("failure()");
     expect(condition).toContain("cancelled()");
   });
 
   test("the preview reports failures", () => {
     const report = stepOf(integration, "preview", "name", "Report the failure");
+
     expect(textAt(report, "if")).toBe("failure()");
   });
 });

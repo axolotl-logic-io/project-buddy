@@ -2,7 +2,7 @@
 // tools, so nothing is installed or started.
 import { once } from "node:events";
 import {
-  cpSync,
+  copyFileSync,
   existsSync,
   readFileSync,
   rmSync,
@@ -13,6 +13,7 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import { afterEach, beforeEach, describe, expect, it as test } from "vitest";
 import {
+  copyScratchTree,
   ensureScratchDirectory,
   scratchDirectory,
 } from "../../../support/scratch-directory.mts";
@@ -21,9 +22,6 @@ import {
   type SubprocessResult,
   subprocesses,
 } from "../../../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
-
-const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const SECRET_MODE = 0o600;
 const FILE_MODE_RANGE = 0o1000;
@@ -56,7 +54,7 @@ async function run(
   task: "setup" | "doctor",
   ...args: string[]
 ): Promise<SubprocessResult> {
-  return await subprocess.run(
+  return await subprocesses().run(
     process.execPath,
     [join(web, `scripts/${task}.ts`), ...args],
     { ...commandOptions(), allowFailure: true },
@@ -77,22 +75,26 @@ beforeEach(async () => {
   bin = join(root, "bin");
   ensureScratchDirectory(bin);
   ensureScratchDirectory(join(web, "scripts"));
-  cpSync(resolve("scripts/development"), join(web, "scripts/development"), {
-    recursive: true,
-  });
-  cpSync(resolve("scripts/db"), join(web, "scripts/db"), { recursive: true });
+  await copyScratchTree(
+    resolve("scripts/development"),
+    join(web, "scripts/development"),
+  );
+  await copyScratchTree(resolve("scripts/db"), join(web, "scripts/db"));
   for (const task of ["setup", "doctor", "dev"]) {
-    cpSync(resolve(`scripts/${task}.ts`), join(web, `scripts/${task}.ts`));
+    copyFileSync(
+      resolve(`scripts/${task}.ts`),
+      join(web, `scripts/${task}.ts`),
+    );
   }
   for (const file of ["compose.dev-db.yml", "compose.test-db.yml"]) {
-    cpSync(resolve(file), join(web, file));
+    copyFileSync(resolve(file), join(web, file));
   }
   for (const name of ["docker", "npm", "mise", "next"]) {
     tool(name, LOGGING_TOOL);
   }
   const options = commandOptions();
-  await subprocess.run("git", ["init", "--quiet"], options);
-  await subprocess.run(
+  await subprocesses().run("git", ["init", "--quiet"], options);
+  await subprocesses().run(
     "git",
     [
       "-c",
@@ -115,12 +117,15 @@ afterEach(() => {
 describe("mise run setup", () => {
   test("installs, starts the servers, migrates and installs browsers, in order", async () => {
     const result = await run("setup");
+
     expect(result.status).toBe(0);
     expect(logged(root)).toContain("npm ci");
+
     const steps = logged(web)
       .split("\n")
       .filter((line) => line.startsWith("mise "));
-    expect(steps).toEqual([
+
+    expect(steps).toStrictEqual([
       "mise run //apps/web:db:up",
       "mise run //apps/web:db:migrate",
       "mise run //apps/web:browsers:install",
@@ -129,14 +134,19 @@ describe("mise run setup", () => {
 
   test("advertises the port used by the development server", async () => {
     const setup = await run("setup");
+
     expect(setup.status).toBe(0);
+
     const { port } = DEVELOPMENT_URL.exec(setup.stdout)?.groups ?? {};
+
     expect(port).toBeDefined();
-    const dev = await subprocess.run(
+
+    const dev = await subprocesses().run(
       process.execPath,
       ["scripts/dev.ts", "--hostname", "localhost"],
       { ...commandOptions(), cwd: web },
     );
+
     expect(dev.status).toBe(0);
     expect(logged(web)).toContain(
       `next dev --port ${port} --hostname localhost`,
@@ -145,13 +155,17 @@ describe("mise run setup", () => {
 
   test("adds local sign-in settings once and keeps them on repeat runs", async () => {
     expect((await run("setup")).status).toBe(0);
+
     const file = join(web, ".env.local");
     const original = readFileSync(file, "utf8");
+
     expect(original).toContain("EMAIL_TRANSPORT=outbox");
     expect(original).toMatch(SESSION_SETTING);
     expect(original).not.toContain("DATABASE_URL");
     expect(statSync(file).mode % FILE_MODE_RANGE).toBe(SECRET_MODE);
+
     writeFileSync(file, `${original}\n# keep my settings\n`);
+
     expect((await run("setup")).status).toBe(0);
     expect(readFileSync(file, "utf8")).toBe(
       `${original}\n# keep my settings\n`,
@@ -164,8 +178,11 @@ describe("mise run setup", () => {
       "# existing configuration\nSESSION_SECRET=existing-local-session-value\nEMAIL_OUTBOX_DIR=custom-outbox\nEMAIL_TRANSPORT=\n";
     writeFileSync(file, original);
     const result = await run("setup");
+
     expect(result.status).toBe(0);
+
     const updated = readFileSync(file, "utf8");
+
     expect(updated.startsWith(original)).toBe(true);
     expect(updated).toContain("EMAIL_TRANSPORT=outbox");
     expect(updated).not.toContain(
@@ -182,8 +199,11 @@ describe("mise run setup", () => {
       '# pulled configuration\nDATABASE_URL="postgres://example.invalid/project"\nSESSION_SECRET=kept\n';
     writeFileSync(file, contents);
     const result = await run("setup");
+
     expect(result.status).toBe(0);
+
     const updated = readFileSync(file, "utf8");
+
     expect(updated.startsWith(contents)).toBe(true);
     expect(updated.slice(contents.length)).not.toContain("SESSION_SECRET=");
     expect(result.stdout).not.toContain("example.invalid");
@@ -192,7 +212,7 @@ describe("mise run setup", () => {
   test("stops the checkout's development server before reinstalling dependencies", async () => {
     const devOutput = join(web, ".next/dev");
     ensureScratchDirectory(devOutput);
-    const server = subprocess.start(
+    const server = subprocesses().start(
       process.execPath,
       [
         "-e",
@@ -216,11 +236,12 @@ describe("mise run setup", () => {
         "npm",
         '#!/bin/sh\nif [ "$1" = ci ]; then test -f apps/web/.next/dev/stopped; fi\n',
       );
-      await subprocess.run(
+      await subprocesses().run(
         process.execPath,
         [join(web, "scripts/setup.ts")],
         commandOptions(),
       );
+
       await expect(server.finished).resolves.toMatchObject({
         status: 0,
         signal: null,
@@ -232,6 +253,7 @@ describe("mise run setup", () => {
 
   test("rejects arguments before changing anything", async () => {
     const result = await run("setup", "--hosted");
+
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Usage: mise run setup");
     expect(existsSync(join(web, ".env.local"))).toBe(false);
@@ -242,6 +264,7 @@ describe("mise run setup", () => {
   test("stops on a failed dependency install before starting the servers", async () => {
     tool("npm", '#!/bin/sh\nif [ "$1" = ci ]; then exit 1; fi\n');
     const result = await run("setup");
+
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Dependency install");
     expect(logged(web)).not.toContain("mise ");
@@ -253,6 +276,7 @@ describe("mise run setup", () => {
       `#!/bin/sh\nif [ "$2" = //apps/web:db:migrate ]; then exit 1; fi\n${LOGGING_TOOL.slice("#!/bin/sh\n".length)}`,
     );
     const result = await run("setup");
+
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Development database");
     expect(logged(web)).not.toContain("browsers:install");
@@ -264,6 +288,7 @@ describe("mise run setup", () => {
       `#!/bin/sh\nif [ "$2" = //apps/web:db:up ]; then echo "Port 5433 is held by postgres (PID 13047)." >&2; exit 1; fi\n${LOGGING_TOOL.slice("#!/bin/sh\n".length)}`,
     );
     const result = await run("setup");
+
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
       "Port 5433 is held by postgres (PID 13047).",
@@ -274,6 +299,7 @@ describe("mise run setup", () => {
   test("reports a stopped Docker engine without creating configuration", async () => {
     tool("docker", "#!/bin/sh\nexit 1\n");
     const setup = await run("setup");
+
     expect(setup.status).toBe(1);
     expect(setup.stderr).toContain("Docker engine");
     expect(existsSync(join(web, ".env.local"))).toBe(false);
@@ -285,8 +311,11 @@ describe("mise run doctor", () => {
     tool("docker", "#!/bin/sh\nexit 1\n");
     tool("lsof", "#!/bin/sh\nexit 1\n");
     const result = await run("doctor");
+
     expect(result.status).toBe(1);
+
     const output = result.stdout;
+
     expect(output).toContain("FAIL: Docker engine");
     expect(output).toContain(
       "FAIL: The test database server needs Docker, which isn't running. Start Docker, then run mise run //apps/web:db:up. Don't start a PostgreSQL server of your own in its place",
@@ -310,8 +339,11 @@ describe("mise run doctor", () => {
       '#!/bin/sh\nprintf "/private/tmp/pb-postgres/bin/postgres\\n"\n',
     );
     const result = await run("doctor");
+
     expect(result.status).toBe(1);
+
     const output = result.stdout;
+
     expect(output).toContain(
       "FAIL: Port 5433, which the test database server needs, is held by /private/tmp/pb-postgres/bin/postgres (PID 13047)",
     );
@@ -326,8 +358,11 @@ describe("mise run doctor", () => {
     );
     tool("lsof", "#!/bin/sh\nexit 1\n");
     const result = await run("doctor");
+
     expect(result.status).toBe(1);
+
     const output = result.stdout;
+
     expect(output).toContain(
       "OK: The development database server's Compose container is up",
     );

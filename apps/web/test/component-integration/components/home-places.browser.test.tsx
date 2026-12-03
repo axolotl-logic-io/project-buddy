@@ -37,6 +37,7 @@ const PLACES = [
 const TARGET_PX = 44;
 
 beforeAll(() => installThemeFonts());
+
 beforeEach(() => applyTheme("parchment"));
 
 function ribbon(): ReturnType<typeof page.getByRole> {
@@ -50,10 +51,13 @@ describe("use_case_home_streaks", () => {
     await setViewport(LAPTOP_VIEWPORT);
     await render(<HomePlaces />);
     const links = ribbon().getByRole("link");
+
     expect(links.elements()).toHaveLength(PLACES.length);
+
     await Promise.all(
       PLACES.map(async ({ name, href }) => {
         const link = ribbon().getByRole(...named("link", name));
+
         await expect.element(link).toBeVisible();
         await expect.element(link).toHaveAttribute("href", href);
       }),

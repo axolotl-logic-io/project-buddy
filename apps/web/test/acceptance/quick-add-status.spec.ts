@@ -46,7 +46,7 @@ async function expectBeside(status: Locator, button: Locator): Promise<void> {
 }
 
 test.describe("use_case_quick_add", () => {
-  test("The status shows beside Add", {
+  test("the status shows beside Add", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const dialog = await openQuickAdd(page, account, await lifeOf(account));
@@ -60,7 +60,7 @@ test.describe("use_case_quick_add", () => {
     await expectBeside(status, quickAdd.submitButton(dialog));
   });
 
-  test("The status doesn't move the dialog", {
+  test("the status doesn't move the dialog", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const dialog = await openQuickAdd(page, account, await lifeOf(account));
@@ -74,10 +74,10 @@ test.describe("use_case_quick_add", () => {
     );
     await expect(quickAdd.submitButton(dialog)).toBeEnabled();
     expect((await boxOf(dialog)).height).toBe(before.height);
-    expect(await boxOf(quickAdd.submitButton(dialog))).toEqual(addBefore);
+    expect(await boxOf(quickAdd.submitButton(dialog))).toStrictEqual(addBefore);
   });
 
-  test("Add date returns to the text with the status beside Add", {
+  test("choosing Add date returns to the text with the status beside Add", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const lifeId = await lifeOf(account);
@@ -95,7 +95,7 @@ test.describe("use_case_quick_add", () => {
     await expectBeside(status, quickAdd.submitButton(dialog));
   });
 
-  test("A screen reader hears the status", {
+  test("a screen reader hears the status", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const dialog = await openQuickAdd(page, account, await lifeOf(account));

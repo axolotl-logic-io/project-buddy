@@ -102,52 +102,63 @@ describe("use_case_reorder_zotero_references", () => {
     await addInvitee(owner, quest.questId, invitee);
     await addRemovedMember(owner, quest.questId, removed);
     const imported = await zoteroListOf(owner, quest);
-    expect(authorsOf(imported)).toEqual(["Austen", "Brontë", "Carroll"]);
+
+    expect(authorsOf(imported)).toStrictEqual(["Austen", "Brontë", "Carroll"]);
+
     const austen = idOf(imported, "Austen");
     const bronte = idOf(imported, "Brontë");
     const carroll = idOf(imported, "Carroll");
 
     // The owner's move, which the member sees.
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => zoteroListOf(member, quest),
         async () => {
-          expect(await move(owner, quest, carroll, austen)).toBe("saved");
+          await expect(move(owner, quest, carroll, austen)).resolves.toBe(
+            "saved",
+          );
         },
       ),
-    ).toBe(true);
-    expect(authorsOf(await zoteroListOf(member, quest))).toEqual([
+    ).resolves.toBe(true);
+    expect(authorsOf(await zoteroListOf(member, quest))).toStrictEqual([
       "Carroll",
       "Austen",
       "Brontë",
     ]);
 
     // A member's move to the end, which the owner sees.
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => zoteroListOf(owner, quest),
         async () => {
-          expect(await move(member, quest, carroll, undefined)).toBe("saved");
+          await expect(move(member, quest, carroll, undefined)).resolves.toBe(
+            "saved",
+          );
         },
       ),
-    ).toBe(true);
-    expect(authorsOf(await zoteroListOf(owner, quest))).toEqual([
+    ).resolves.toBe(true);
+    expect(authorsOf(await zoteroListOf(owner, quest))).toStrictEqual([
       "Austen",
       "Brontë",
       "Carroll",
     ]);
-    expect(await move(member, quest, bronte, carroll)).toBe("unchanged");
+    await expect(move(member, quest, bronte, carroll)).resolves.toBe(
+      "unchanged",
+    );
 
     const outsiders = [invitee, removed, stranger];
-    expect(
-      await Promise.all(
+
+    await expect(
+      Promise.all(
         outsiders.map(async (outsider) => ({
           list: await readZoteroList(outsider.id, quest.questId, quest.listId),
           move: await move(outsider, quest, carroll, austen),
         })),
       ),
-    ).toEqual(outsiders.map(() => ({ list: undefined, move: "missing" })));
-    expect(authorsOf(await zoteroListOf(owner, quest))).toEqual([
+    ).resolves.toStrictEqual(
+      outsiders.map(() => ({ list: undefined, move: "missing" })),
+    );
+    expect(authorsOf(await zoteroListOf(owner, quest))).toStrictEqual([
       "Austen",
       "Brontë",
       "Carroll",
@@ -161,13 +172,13 @@ describe("use_case_reorder_zotero_references", () => {
     const ours = await zoteroListOf(owner, quest);
     const theirs = await zoteroListOf(owner, other);
 
-    expect(
-      await move(owner, quest, idOf(theirs, "Carroll"), idOf(ours, "Austen")),
-    ).toBe("missing");
-    expect(
-      await move(owner, quest, idOf(ours, "Carroll"), idOf(theirs, "Austen")),
-    ).toBe("missing");
-    expect(authorsOf(await zoteroListOf(owner, quest))).toEqual([
+    await expect(
+      move(owner, quest, idOf(theirs, "Carroll"), idOf(ours, "Austen")),
+    ).resolves.toBe("missing");
+    await expect(
+      move(owner, quest, idOf(ours, "Carroll"), idOf(theirs, "Austen")),
+    ).resolves.toBe("missing");
+    expect(authorsOf(await zoteroListOf(owner, quest))).toStrictEqual([
       "Austen",
       "Brontë",
       "Carroll",
@@ -180,14 +191,11 @@ describe("use_case_sync_zotero_collection_list: the order a sync leaves", () => 
     const owner = await testUser();
     const quest = await zoteroQuest(owner, { items: THREE_BOOKS });
     const imported = await zoteroListOf(owner, quest);
-    expect(
-      await move(
-        owner,
-        quest,
-        idOf(imported, "Carroll"),
-        idOf(imported, "Austen"),
-      ),
-    ).toBe("saved");
+
+    await expect(
+      move(owner, quest, idOf(imported, "Carroll"), idOf(imported, "Austen")),
+    ).resolves.toBe("saved");
+
     const [, , bronte] = quest.itemKeys;
     await editZoteroItem(
       fakeZoteroOrigin(),
@@ -200,18 +208,22 @@ describe("use_case_sync_zotero_collection_list: the order a sync leaves", () => 
 
     await sync(quest);
 
-    expect(authorsOf(await zoteroListOf(owner, quest))).toEqual([
+    expect(authorsOf(await zoteroListOf(owner, quest))).toStrictEqual([
       "Carroll",
       "Austen",
       "Defoe",
       "Dickens",
     ]);
+
     // The order stays in Project Buddy.
     const { zoteroUserId } = quest.account;
-    expect(await zoteroTagWrites(fakeZoteroOrigin(), zoteroUserId)).toEqual([]);
-    expect(await zoteroNoteWrites(fakeZoteroOrigin(), zoteroUserId)).toEqual(
-      [],
-    );
+
+    await expect(
+      zoteroTagWrites(fakeZoteroOrigin(), zoteroUserId),
+    ).resolves.toStrictEqual([]);
+    await expect(
+      zoteroNoteWrites(fakeZoteroOrigin(), zoteroUserId),
+    ).resolves.toStrictEqual([]);
   });
 
   test("a list nobody reordered keeps Works Cited order", async () => {
@@ -221,7 +233,7 @@ describe("use_case_sync_zotero_collection_list: the order a sync leaves", () => 
 
     await sync(quest);
 
-    expect(authorsOf(await zoteroListOf(owner, quest))).toEqual([
+    expect(authorsOf(await zoteroListOf(owner, quest))).toStrictEqual([
       "Austen",
       "Baum",
       "Brontë",

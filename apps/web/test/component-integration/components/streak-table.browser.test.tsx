@@ -80,6 +80,7 @@ describe("use_case_home_streaks", () => {
     const table = page.getByRole(
       ...named("table", CADENCE_COPY.words("daily").heading),
     );
+
     await expect.element(table).toBeVisible();
     // A cadence without a recurring task has no table.
     await expect
@@ -111,7 +112,9 @@ describe("use_case_home_streaks", () => {
     // Sketch was added on Thursday the 19th, so Wednesday only shows it was
     // not added yet.
     await expect.element(square(SKETCH, "Wed 18 Nov")).not.toBeInTheDocument();
+
     const stretchRow = page.getByRole(...named("row", containing(STRETCH)));
+
     await expect
       .element(stretchRow.getByRole(...named("cell", "4 days")))
       .toHaveTextContent("4days");
@@ -143,7 +146,9 @@ describe("use_case_home_streaks", () => {
             .getByRole(...named("cell", streak.replace(STREAK_UNIT, " $&"))),
         )
         .toHaveTextContent(streak);
+
       saved.resolve({ kind: "saved" });
+
       await expect
         .element(square(SKETCH, period))
         .toHaveAttribute("aria-pressed", "false");
@@ -173,31 +178,39 @@ describe("use_case_home_streaks", () => {
     await render(<StreakTable quests={[STREAK_QUEST, LONGER_QUEST]} />);
 
     const tables = page.getByRole("table");
+
     await expect.element(tables).toHaveLength(CADENCES.length);
+
     await Promise.all(
       tables.all().map(async (table, index) => {
         const cadence = CADENCES[index];
         if (cadence === undefined) {
           throw new Error("Found more tables than cadences");
         }
+
         await expect
           .element(table)
           .toHaveAccessibleName(CADENCE_COPY.words(cadence).heading);
       }),
     );
+
     await expect
       .element(page.getByText(CADENCE_COPY.words("weekly").starts))
       .toBeVisible();
+
     const weeks = page.getByRole(
       ...named("table", CADENCE_COPY.words("weekly").heading),
     );
+
     await expect
       .element(weeks.getByRole(...named("columnheader", "Mon 23 Nov")))
       .toBeVisible();
     await expect
       .element(weeks.getByText(HOME_COPY.recurringCount(1, "weekly")))
       .toBeVisible();
+
     const call = page.getByRole(...named("row", containing(CALL)));
+
     await expect
       .element(call.getByRole(...named("cell", "2 weeks")))
       .toHaveTextContent("2weeks");
@@ -212,14 +225,16 @@ describe("use_case_home_streaks", () => {
       .element(square(REVIEW, "October 2026"))
       .toHaveAttribute("aria-pressed", "true");
     await expect.element(square(REVIEW, "August 2026")).not.toBeInTheDocument();
+
     const review = page.getByRole(...named("row", containing(REVIEW)));
+
     await expect
       .element(review.getByRole(...named("cell", "2 months")))
       .toHaveTextContent("2months");
 
     await square(CALL, "week of Mon 9 Nov").click();
 
-    expect(await mark.called).toEqual([
+    await expect(mark.called).resolves.toStrictEqual([
       {
         questId: LONGER_QUEST.quest.id,
         localDate: "2026-11-09",
@@ -227,8 +242,9 @@ describe("use_case_home_streaks", () => {
         done: false,
       },
     ]);
-    expect(markTaskPeriodAction).toHaveBeenCalledOnce();
+    expect(markTaskPeriodAction).toHaveBeenCalledTimes(1);
     expect(changeListItemAction).not.toHaveBeenCalled();
+
     mark.answer({ kind: "saved" });
   });
 

@@ -2,7 +2,7 @@
 // prune's rule for which owners are gone.
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   checkoutOwner,
   type DatabaseOwner,
@@ -13,9 +13,6 @@ import {
 import { isGone } from "../../../../scripts/db/prune.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
-
-const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const MAX_NAME_LENGTH = 63;
 const ROLES = ["dev", "server", "system"] as const;
@@ -33,6 +30,7 @@ const owner: DatabaseOwner = {
 describe("local database names", () => {
   test("name the branch, and are the same from every worktree of it", () => {
     const { name } = localDatabase("dev", owner);
+
     expect(name).toMatch(BRANCH_NAME);
     expect(localDatabase("dev", { ...owner, worktree: "/work/two" }).name).toBe(
       name,
@@ -45,12 +43,14 @@ describe("local database names", () => {
       localDatabase("dev", { ...owner, branch: "integration" }).name,
       localDatabase("dev", { ...owner, repository: "/clone/.git" }).name,
     ]);
+
     expect(names.size).toBe(ROLES.length + 2);
   });
 
   test("give a detached HEAD databases of its worktree's own", () => {
     const detached = { ...owner, branch: null };
     const { name } = localDatabase("dev", detached);
+
     expect(name.startsWith("pb_detached_")).toBe(true);
     expect(
       localDatabase("dev", { ...detached, worktree: "/other" }).name,
@@ -67,9 +67,11 @@ describe("local database names", () => {
     const longest = { ...owner, branch: LONG_BRANCH };
     for (const role of ROLES) {
       const { name } = localDatabase(role, longest);
+
       expect(name.length).toBeLessThanOrEqual(MAX_NAME_LENGTH);
       expect(isLocalDatabaseName(name)).toBe(true);
     }
+
     expect(isLocalDatabaseName(scratchDatabase("signup_rollback").name)).toBe(
       true,
     );
@@ -79,6 +81,7 @@ describe("local database names", () => {
 
   test("read this checkout's owner from git", () => {
     const checkout = checkoutOwner();
+
     expect(checkout.repository.endsWith(".git")).toBe(true);
     expect(localDatabase("dev").name).toBe(localDatabase("dev", checkout).name);
   });
@@ -88,10 +91,10 @@ describe("pruning", () => {
   let repository: string;
 
   async function git(...args: string[]): Promise<void> {
-    await subprocess.run("git", ["-C", repository, ...args]);
+    await subprocesses().run("git", ["-C", repository, ...args]);
   }
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     repository = scratchDirectory("buddy-prune");
     await git("init", "--quiet", "--initial-branch=kept");
     await git(
@@ -106,7 +109,7 @@ describe("pruning", () => {
     );
   });
 
-  afterAll(() => {
+  afterEach(() => {
     rmSync(repository, { recursive: true, force: true });
   });
 
@@ -115,6 +118,7 @@ describe("pruning", () => {
       repository: join(repository, ".git"),
       worktree: repository,
     };
+
     expect(isGone({ ...base, branch: "kept" })).toBe(false);
     expect(isGone({ ...base, branch: "deleted" })).toBe(true);
     expect(isGone({ ...base, branch: null })).toBe(false);

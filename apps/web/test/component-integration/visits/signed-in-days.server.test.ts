@@ -34,12 +34,13 @@ describe("use_case_days_signed_in", () => {
     await signIn(user);
     await currentUser();
     await readSessionUser(user.id, user.sessionEpoch);
-    expect(await readSignedInDays(user.id)).toEqual({
+
+    await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
       total: 0,
       trackedSince: null,
       lastDay: null,
     });
-    expect(await readSignedInDays(user.id)).toEqual({
+    await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
       total: 0,
       trackedSince: null,
       lastDay: null,
@@ -51,25 +52,33 @@ describe("use_case_days_signed_in", () => {
     vi.setSystemTime(new Date("2026-11-01T23:59:59.999Z"));
     const user = await testUser();
     await signIn(user);
-    expect(
-      await writeExpiresRead(
+
+    await expect(
+      writeExpiresRead(
         () => readSignedInDays(user.id),
-        async () => expect(await report()).toEqual(addedOn("2026-11-01")),
+        async () =>
+          await expect(report()).resolves.toStrictEqual(addedOn("2026-11-01")),
       ),
-    ).toBe(true);
-    expect(
-      await tagsExpiredBy(async () => expect(await report()).toEqual(KNOWN)),
-    ).toEqual(new Set());
+    ).resolves.toBe(true);
+    await expect(
+      tagsExpiredBy(
+        async () => await expect(report()).resolves.toStrictEqual(KNOWN),
+      ),
+    ).resolves.toStrictEqual(new Set());
+
     vi.setSystemTime(new Date("2026-11-02T00:00:00.000Z"));
-    expect(await report()).toEqual(addedOn("2026-11-02"));
-    expect(await readSignedInDays(user.id)).toEqual({
+
+    await expect(report()).resolves.toStrictEqual(addedOn("2026-11-02"));
+    await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
       total: 2,
       trackedSince: "2026-11-01",
       lastDay: "2026-11-02",
     });
+
     signOut();
     await signIn(user);
-    expect(await report()).toEqual(KNOWN);
+
+    await expect(report()).resolves.toStrictEqual(KNOWN);
     expect((await readExperience(user.id)).experience).toBe(0);
   });
 
@@ -79,8 +88,9 @@ describe("use_case_days_signed_in", () => {
     const reports = await Promise.all(
       Array.from({ length: 12 }, () => recordSignedInDay(user.id, now)),
     );
+
     expect(reports.filter(Boolean)).toHaveLength(1);
-    expect(await readSignedInDays(user.id)).toEqual({
+    await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
       total: 1,
       trackedSince: "2026-11-01",
       lastDay: "2026-11-01",
@@ -96,7 +106,7 @@ describe("use_case_days_signed_in", () => {
       await expect(
         recordSignedInDay(user.id, new Date("2026-11-01T12:00:00Z")),
       ).resolves.toBe(false);
-      expect(await readSignedInDays(user.id)).toEqual({
+      await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
         total: 0,
         trackedSince: null,
         lastDay: null,
@@ -126,8 +136,9 @@ describe("use_case_days_signed_in", () => {
     const added = await Promise.all(
       instants.map((instant) => recordSignedInDay(user.id, new Date(instant))),
     );
+
     expect(added.filter(Boolean)).toHaveLength(DISTINCT_BOUNDARY_DATES);
-    expect(await readSignedInDays(user.id)).toEqual({
+    await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
       total: 8,
       trackedSince: "2024-02-28",
       lastDay: "2026-11-02",
@@ -136,21 +147,26 @@ describe("use_case_days_signed_in", () => {
 
   test("signed-out, lapsed and revoked sessions are answered as unrecorded and create no date", async () => {
     const user = await testUser();
-    expect(
-      await tagsExpiredBy(async () =>
-        expect(await report()).toEqual(UNRECORDED),
+
+    await expect(
+      tagsExpiredBy(
+        async () => await expect(report()).resolves.toStrictEqual(UNRECORDED),
       ),
-    ).toEqual(new Set());
+    ).resolves.toStrictEqual(new Set());
+
     await lapsed(user);
-    expect(await report()).toEqual(UNRECORDED);
+
+    await expect(report()).resolves.toStrictEqual(UNRECORDED);
+
     await signIn(user);
     await endEverySession(user.id);
-    expect(
-      await tagsExpiredBy(async () =>
-        expect(await report()).toEqual(UNRECORDED),
+
+    await expect(
+      tagsExpiredBy(
+        async () => await expect(report()).resolves.toStrictEqual(UNRECORDED),
       ),
-    ).toEqual(new Set());
-    expect(await readSignedInDays(user.id)).toEqual({
+    ).resolves.toStrictEqual(new Set());
+    await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
       total: 0,
       trackedSince: null,
       lastDay: null,
@@ -160,10 +176,11 @@ describe("use_case_days_signed_in", () => {
   test("another site cannot report a visit for the signed-in account", async () => {
     const user = await testUser();
     await signIn(user);
-    expect(await report("https://elsewhere.example")).toBe(
+
+    await expect(report("https://elsewhere.example")).resolves.toBe(
       HTTP_STATUS.forbidden,
     );
-    expect(await readSignedInDays(user.id)).toEqual({
+    await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
       total: 0,
       trackedSince: null,
       lastDay: null,
@@ -175,17 +192,20 @@ describe("use_case_days_signed_in", () => {
     vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
     const [first, second] = await Promise.all([testUser(), testUser()]);
     await signIn(first);
-    expect(await report()).toEqual(addedOn("2026-11-01"));
+
+    await expect(report()).resolves.toStrictEqual(addedOn("2026-11-01"));
+
     signOut();
     vi.setSystemTime(new Date("2026-11-02T12:00:00Z"));
     await signIn(second);
-    expect(await report()).toEqual(addedOn("2026-11-02"));
-    expect(await readSignedInDays(first.id)).toEqual({
+
+    await expect(report()).resolves.toStrictEqual(addedOn("2026-11-02"));
+    await expect(readSignedInDays(first.id)).resolves.toStrictEqual({
       total: 1,
       trackedSince: "2026-11-01",
       lastDay: "2026-11-01",
     });
-    expect(await readSignedInDays(second.id)).toEqual({
+    await expect(readSignedInDays(second.id)).resolves.toStrictEqual({
       total: 1,
       trackedSince: "2026-11-02",
       lastDay: "2026-11-02",
@@ -207,26 +227,31 @@ describe("use_case_days_signed_in", () => {
     await recordSignedInDay(owner.id, new Date("2026-11-01T12:00:00Z"));
     await Promise.all(
       [member, invitee, removed, stranger].map(async (user) => {
-        expect(await readSignedInDays(user.id)).toEqual({
+        await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
           total: 0,
           trackedSince: null,
           lastDay: null,
         });
+
         await recordSignedInDay(user.id, new Date("2026-11-02T12:00:00Z"));
-        expect(await readSignedInDays(user.id)).toEqual({
+
+        await expect(readSignedInDays(user.id)).resolves.toStrictEqual({
           total: 1,
           trackedSince: "2026-11-02",
           lastDay: "2026-11-02",
         });
       }),
     );
-    expect(await readSignedInDays(owner.id)).toEqual({
+
+    await expect(readSignedInDays(owner.id)).resolves.toStrictEqual({
       total: 1,
       trackedSince: "2026-11-01",
       lastDay: "2026-11-01",
     });
+
     await deleteAccount(owner);
-    expect(await readSignedInDays(owner.id)).toEqual({
+
+    await expect(readSignedInDays(owner.id)).resolves.toStrictEqual({
       total: 0,
       trackedSince: null,
       lastDay: null,

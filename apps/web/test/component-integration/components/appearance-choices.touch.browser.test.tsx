@@ -40,14 +40,21 @@ test.each(THEME_MODES)(
         .selector,
     );
     await commands.tap(radio.selector);
+
     await expect.element(radio).toBeChecked();
     await expect.element(radio).toHaveFocus();
+
     const tooltip = page.getByRole(...named("tooltip", name));
+
     await expect.element(tooltip).toBeVisible();
+
     const bounds = await boxOf(tooltip);
+
     expect(bounds.left).toBeGreaterThanOrEqual(0);
     expect(bounds.right).toBeLessThanOrEqual(NARROWEST_VIEWPORT.width);
+
     const target = boxOfNow(radio);
+
     expect(target.width).toBeGreaterThanOrEqual(TARGET_SIZE);
     expect(target.height).toBeGreaterThanOrEqual(TARGET_SIZE);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(

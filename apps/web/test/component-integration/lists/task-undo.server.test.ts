@@ -41,17 +41,20 @@ test("use_case_change_tasks", async () => {
   const version = checked.list?.version;
   requireTestCondition(version !== undefined, "Missing change version");
   const edit = { kind: "edit", id: task.id, text: "Buy rye flour" } as const;
+
   expect(
     (await writeListContents(pending.id, quest.id, list.id, edit)).result,
   ).toBe("missing");
   expect(
     (await writeListContents(removed.id, quest.id, list.id, edit)).result,
   ).toBe("missing");
+
   await writeListContents(owner.id, quest.id, list.id, edit);
   const undone = await writeListContents(owner.id, quest.id, list.id, {
     kind: "undo",
     version,
   });
+
   expect(undone.list?.listItems).toMatchObject([
     { id: task.id, text: edit.text, checkedOff: false },
   ]);
@@ -103,6 +106,7 @@ test("use_case_change_tasks: Undo keeps the changes made since", async () => {
 
   // Proof's old neighbour, Bake, is gone, so Proof goes back at the end.
   const restored = await change({ kind: "undo", version: removed });
+
   expect(restored.list?.listItems).toMatchObject([
     { id: proof.id, text: "Proof", taskNumber: proof.taskNumber },
   ]);

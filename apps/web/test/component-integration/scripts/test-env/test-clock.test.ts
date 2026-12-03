@@ -253,7 +253,8 @@ test("live-clock test inputs and rows use the clock that reads them", () => {
   const problems = program
     .getSourceFiles()
     .flatMap((file) => violations(file, checker));
-  expect(problems).toEqual([]);
+
+  expect(problems).toStrictEqual([]);
 });
 
 test("the clock guard rejects the expired Start Day fixture and a runner-stamped row", () => {
@@ -281,7 +282,8 @@ test("the clock guard rejects the expired Start Day fixture and a runner-stamped
     return undefined;
   };
   const program = ts.createProgram([path], OPTIONS, host);
-  expect(violations(source, program.getTypeChecker())).toEqual([
+
+  expect(violations(source, program.getTypeChecker())).toStrictEqual([
     `${path}:2 Derive the date passed to runCommand from its clock`,
     `${path}:3 Stamp fixtures with testDatabaseTime`,
   ]);

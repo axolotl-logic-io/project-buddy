@@ -102,44 +102,49 @@ describe("use_case_bury_zotero_reference", () => {
     const carroll = idOf(imported, "Carroll");
 
     // The owner's burial, which the member sees.
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => zoteroListOf(member, quest),
         async () => {
-          expect(await bury(owner, quest, bronte, true)).toBe("saved");
+          await expect(bury(owner, quest, bronte, true)).resolves.toBe("saved");
         },
       ),
-    ).toBe(true);
-    expect(sections(await zoteroListOf(member, quest))).toEqual({
+    ).resolves.toBe(true);
+    expect(sections(await zoteroListOf(member, quest))).toStrictEqual({
       open: ["Austen", "Carroll", "Dickens"],
       buried: ["Brontë"],
     });
-    expect(await bury(member, quest, bronte, true)).toBe("unchanged");
+    await expect(bury(member, quest, bronte, true)).resolves.toBe("unchanged");
 
     // A member's unburial, which the owner sees.
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => zoteroListOf(owner, quest),
         async () => {
-          expect(await bury(member, quest, bronte, false)).toBe("saved");
+          await expect(bury(member, quest, bronte, false)).resolves.toBe(
+            "saved",
+          );
         },
       ),
-    ).toBe(true);
-    expect(sections(await zoteroListOf(owner, quest))).toEqual({
+    ).resolves.toBe(true);
+    expect(sections(await zoteroListOf(owner, quest))).toStrictEqual({
       open: ["Austen", "Brontë", "Carroll", "Dickens"],
       buried: [],
     });
 
     const outsiders = [invitee, removed, stranger];
-    expect(
-      await Promise.all(
+
+    await expect(
+      Promise.all(
         outsiders.map(async (outsider) => ({
           list: await readZoteroList(outsider.id, quest.questId, quest.listId),
           bury: await bury(outsider, quest, carroll, true),
         })),
       ),
-    ).toEqual(outsiders.map(() => ({ list: undefined, bury: "missing" })));
-    expect(sections(await zoteroListOf(owner, quest)).buried).toEqual([]);
+    ).resolves.toStrictEqual(
+      outsiders.map(() => ({ list: undefined, bury: "missing" })),
+    );
+    expect(sections(await zoteroListOf(owner, quest)).buried).toStrictEqual([]);
   });
 
   test("a reference of another list is not found", async () => {
@@ -148,10 +153,10 @@ describe("use_case_bury_zotero_reference", () => {
     const other = await zoteroQuest(owner, { items: FOUR_BOOKS });
     const theirs = await zoteroListOf(owner, other);
 
-    expect(await bury(owner, quest, idOf(theirs, "Austen"), true)).toBe(
-      "missing",
-    );
-    expect(sections(await zoteroListOf(owner, other)).buried).toEqual([]);
+    await expect(
+      bury(owner, quest, idOf(theirs, "Austen"), true),
+    ).resolves.toBe("missing");
+    expect(sections(await zoteroListOf(owner, other)).buried).toStrictEqual([]);
   });
 
   test("an unburied reference comes back to its place among the others, as they were reordered", async () => {
@@ -162,17 +167,18 @@ describe("use_case_bury_zotero_reference", () => {
     const bronte = idOf(imported, "Brontë");
     await bury(owner, quest, bronte, true);
     const where = { questId: quest.questId, listId: quest.listId };
-    expect(
-      await moveZoteroReference(
+
+    await expect(
+      moveZoteroReference(
         owner.id,
         { ...where, referenceId: austen },
         undefined,
       ),
-    ).toBe("saved");
+    ).resolves.toBe("saved");
 
-    expect(await bury(owner, quest, bronte, false)).toBe("saved");
+    await expect(bury(owner, quest, bronte, false)).resolves.toBe("saved");
 
-    expect(sections(await zoteroListOf(owner, quest)).open).toEqual([
+    expect(sections(await zoteroListOf(owner, quest)).open).toStrictEqual([
       "Brontë",
       "Carroll",
       "Dickens",
@@ -188,18 +194,22 @@ describe("use_case_sync_zotero_collection_list: burials", () => {
     const imported = await zoteroListOf(owner, quest);
     await bury(owner, quest, idOf(imported, "Dickens"), true);
 
-    expect(await syncZoteroList(owner.id, quest.questId, quest.listId)).toBe(
-      "synced",
-    );
+    await expect(
+      syncZoteroList(owner.id, quest.questId, quest.listId),
+    ).resolves.toBe("synced");
 
-    expect(sections(await zoteroListOf(owner, quest))).toEqual({
+    expect(sections(await zoteroListOf(owner, quest))).toStrictEqual({
       open: ["Austen", "Brontë", "Carroll"],
       buried: ["Dickens"],
     });
+
     const { zoteroUserId } = quest.account;
-    expect(await zoteroTagWrites(fakeZoteroOrigin(), zoteroUserId)).toEqual([]);
-    expect(await zoteroNoteWrites(fakeZoteroOrigin(), zoteroUserId)).toEqual(
-      [],
-    );
+
+    await expect(
+      zoteroTagWrites(fakeZoteroOrigin(), zoteroUserId),
+    ).resolves.toStrictEqual([]);
+    await expect(
+      zoteroNoteWrites(fakeZoteroOrigin(), zoteroUserId),
+    ).resolves.toStrictEqual([]);
   });
 });

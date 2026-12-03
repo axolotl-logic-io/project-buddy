@@ -44,8 +44,8 @@ async function read(origin: string, signal: AbortSignal): Promise<string> {
 
 test("an HTTP request after expiry sees the new value during an older cache fill", {
   timeout: 55_000,
-}, async ({ signal, task }) => {
-  const subprocess = subprocesses(task);
+}, async ({ signal }) => {
+  const subprocess = subprocesses();
   const project = scratchDirectory("next-cache", {
     inCheckout: true,
   });
@@ -111,7 +111,9 @@ test("an HTTP request after expiry sees the new value during an older cache fill
     // A request from outside the site, sent first as a port probe would be,
     // must not be taken for the site's fill.
     const probe = await fetch(sourceOrigin, { signal });
+
     expect(probe.status).toBe(HTTP_STATUS.notFound);
+
     const site = subprocess.start(
       process.execPath,
       [next, "start", "--hostname", "127.0.0.1", "--port", "0"],
@@ -135,6 +137,7 @@ test("an HTTP request after expiry sees the new value during an older cache fill
         "Next.js to listen",
       );
       const wrongRoute = await fetch(origin, { signal });
+
       expect(wrongRoute.status).toBe(HTTP_STATUS.notFound);
 
       const url = new URL(runPath, origin);
@@ -152,6 +155,7 @@ test("an HTTP request after expiry sees the new value during an older cache fill
           method: "POST",
           signal,
         });
+
         expect(write.status).toBe(HTTP_STATUS.noContent);
 
         const after = read(url.href, signal);
@@ -162,8 +166,9 @@ test("an HTTP request after expiry sees the new value during an older cache fill
           "the second read to share the fill",
         );
         oldResponse.end("old");
-        expect(await Promise.all(reads)).toEqual(["old", "new"]);
-        expect(await read(url.href, signal)).toBe("new");
+
+        await expect(Promise.all(reads)).resolves.toStrictEqual(["old", "new"]);
+        await expect(read(url.href, signal)).resolves.toBe("new");
         expect(sourceReads).toBe(EXPECTED_SOURCE_READS);
       } finally {
         source.closeAllConnections();

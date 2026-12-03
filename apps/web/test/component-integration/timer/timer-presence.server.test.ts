@@ -67,14 +67,18 @@ describe("use_case_timer_see_others", () => {
     const otherDurations = { ...schedule, breakMinutes: 15 } as const;
     const otherStart = { ...schedule, startMs: schedule.startMs + 1 };
 
-    expect(await reportTimerPresence(a.id, schedule, NOW)).toBe(0);
-    expect(await reportTimerPresence(b.id, schedule, NOW)).toBe(1);
+    await expect(reportTimerPresence(a.id, schedule, NOW)).resolves.toBe(0);
+    await expect(reportTimerPresence(b.id, schedule, NOW)).resolves.toBe(1);
     // B's second tab counts once.
-    expect(await reportTimerPresence(b.id, schedule, NOW)).toBe(1);
-    expect(await reportTimerPresence(c.id, otherDurations, NOW)).toBe(0);
-    expect(await reportTimerPresence(c.id, otherStart, NOW)).toBe(0);
+    await expect(reportTimerPresence(b.id, schedule, NOW)).resolves.toBe(1);
+    await expect(reportTimerPresence(c.id, otherDurations, NOW)).resolves.toBe(
+      0,
+    );
+    await expect(reportTimerPresence(c.id, otherStart, NOW)).resolves.toBe(0);
 
-    expect(await reportTimerPresence(a.id, schedule, later(1))).toBe(1);
+    await expect(reportTimerPresence(a.id, schedule, later(1))).resolves.toBe(
+      1,
+    );
   });
 
   test("stops counting a report once it expires, and counts it again after a new one", async () => {
@@ -84,17 +88,14 @@ describe("use_case_timer_see_others", () => {
     const expired = later(TIMER_PRESENCE_EXPIRY_MS + 1);
     const renewed = later(TIMER_PRESENCE_EXPIRY_MS + 2);
 
-    expect(
-      await reportTimerPresence(
-        a.id,
-        schedule,
-        later(TIMER_PRESENCE_EXPIRY_MS),
-      ),
-    ).toBe(1);
-    expect(await reportTimerPresence(a.id, schedule, expired)).toBe(0);
+    await expect(
+      reportTimerPresence(a.id, schedule, later(TIMER_PRESENCE_EXPIRY_MS)),
+    ).resolves.toBe(1);
+    await expect(reportTimerPresence(a.id, schedule, expired)).resolves.toBe(0);
 
     await reportTimerPresence(b.id, schedule, renewed);
-    expect(await reportTimerPresence(a.id, schedule, renewed)).toBe(1);
+
+    await expect(reportTimerPresence(a.id, schedule, renewed)).resolves.toBe(1);
   });
 
   test("the signed-in user's report answers the count, or unavailable for a request that names no schedule", async () => {
@@ -103,14 +104,14 @@ describe("use_case_timer_see_others", () => {
     await reportTimerPresence(b.id, schedule, new Date());
     await signIn(a);
 
-    expect(await reportTimerPresenceAction(schedule)).toEqual({
+    await expect(reportTimerPresenceAction(schedule)).resolves.toStrictEqual({
       kind: "count",
       others: 1,
     });
-    expect(
-      await reportTimerPresenceAction({ ...schedule, workMinutes: 0 }),
-    ).toEqual({ kind: "unavailable" });
-    expect(await reportTimerPresenceAction("quest")).toEqual({
+    await expect(
+      reportTimerPresenceAction({ ...schedule, workMinutes: 0 }),
+    ).resolves.toStrictEqual({ kind: "unavailable" });
+    await expect(reportTimerPresenceAction("quest")).resolves.toStrictEqual({
       kind: "unavailable",
     });
   });
@@ -126,7 +127,7 @@ describe("use_case_timer_see_others", () => {
       await reportTimerPresence(b.id, schedule, new Date());
       await signIn(a);
 
-      expect(await reportTimerPresenceAction(schedule)).toEqual({
+      await expect(reportTimerPresenceAction(schedule)).resolves.toStrictEqual({
         kind: "count",
         others: 1,
       });
@@ -139,15 +140,17 @@ describe("use_case_timer_see_others", () => {
     afterAuthentication.mockImplementationOnce(deleteAccount);
     const errorLog = spyOnErrorLog();
     try {
-      await expect(reportTimerPresenceAction(ownSchedule())).resolves.toEqual({
+      await expect(
+        reportTimerPresenceAction(ownSchedule()),
+      ).resolves.toStrictEqual({
         kind: "unavailable",
       });
-      expect(
-        await getDb()
+      await expect(
+        getDb()
           .select()
           .from(timerPresence)
           .where(eq(timerPresence.userId, user.id)),
-      ).toEqual([]);
+      ).resolves.toStrictEqual([]);
       expect(errorLog).not.toHaveBeenCalled();
     } finally {
       afterAuthentication.mockReset();
