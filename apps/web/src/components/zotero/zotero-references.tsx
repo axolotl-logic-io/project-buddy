@@ -61,7 +61,7 @@ function WorksCitedText({
   return (
     <span className="zotero-entry">
       {entry.map((run, index) => {
-        const key = `${index.toString(10)}-${run.text}`;
+        const key = `${index}-${run.text}`;
         if (run.italic) {
           return <i key={key}>{run.text}</i>;
         }

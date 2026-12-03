@@ -120,18 +120,14 @@ function Highlighted({
   let from = 0;
   let at = haystack.indexOf(needle);
   while (at !== -1) {
+    parts.push(<span key={`t${from}`}>{text.slice(from, at)}</span>);
     parts.push(
-      <span key={`t${from.toString(10)}`}>{text.slice(from, at)}</span>,
-    );
-    parts.push(
-      <mark key={`m${at.toString(10)}`}>
-        {text.slice(at, at + needle.length)}
-      </mark>,
+      <mark key={`m${at}`}>{text.slice(at, at + needle.length)}</mark>,
     );
     from = at + needle.length;
     at = haystack.indexOf(needle, from);
   }
-  parts.push(<span key={`t${from.toString(10)}`}>{text.slice(from)}</span>);
+  parts.push(<span key={`t${from}`}>{text.slice(from)}</span>);
   return <>{parts}</>;
 }
 

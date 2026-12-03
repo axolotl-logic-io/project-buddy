@@ -133,9 +133,7 @@ test("Profile's card shows the user's circle, title, the experience the next cir
   const card = page.getByRole(...named("region", EXPERIENCE_COPY.heading));
 
   await expect
-    .element(
-      card.getByText(`${EXPERIENCE_COPY.circleLabel} ${circle.toString(10)}`),
-    )
+    .element(card.getByText(`${EXPERIENCE_COPY.circleLabel} ${circle}`))
     .toBeVisible();
   await expect.element(card.getByText(title, { exact: true })).toBeVisible();
   await expect
@@ -248,7 +246,7 @@ test.each([
     });
     await renderProfile();
     const card = page.getByRole(...named("region", PROFILE_COPY.daysHeading));
-    const label = `${total.toString(10)} ${PROFILE_COPY.daysUnit(total)}`;
+    const label = `${total} ${PROFILE_COPY.daysUnit(total)}`;
 
     await expect.element(card.getByText(label, { exact: true })).toBeVisible();
     await expect

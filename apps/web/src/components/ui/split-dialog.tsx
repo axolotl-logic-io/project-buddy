@@ -182,7 +182,7 @@ function SplitForm({
     }
     focusRef.current = undefined;
     formRef.current
-      ?.querySelector<HTMLElement>(`[data-part="${key.toString(10)}"]`)
+      ?.querySelector<HTMLElement>(`[data-part="${key}"]`)
       ?.focus();
   }, [parts]);
   const fresh = useCallback((partText: string): Part => {

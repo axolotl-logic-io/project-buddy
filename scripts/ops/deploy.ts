@@ -477,7 +477,7 @@ async function deploy(dryRun: boolean): Promise<void> {
     say(`integration moved (${shortSha(sha)} → ${shortSha(next)}).`);
     if (changes === MAX_HEAD_CHANGES) {
       throw new Stop(
-        `Reached the limit of ${MAX_HEAD_CHANGES.toString(10)} integration head changes while waiting for release CI.`,
+        `Reached the limit of ${MAX_HEAD_CHANGES} integration head changes while waiting for release CI.`,
       );
     }
     follow("git", ["fetch", "--quiet", "origin", "main", "integration"]);

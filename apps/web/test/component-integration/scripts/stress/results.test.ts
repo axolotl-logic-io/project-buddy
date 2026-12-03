@@ -300,8 +300,7 @@ test("each failing test's rate counts the runs it ran in, worst first", async ()
     ),
   );
   const lines = runs.flatMap(
-    (folder, index) =>
-      readRun(folder, info(`r00${(index + 1).toString(10)}-c1`)).lines,
+    (folder, index) => readRun(folder, info(`r00${index + 1}-c1`)).lines,
   );
 
   expect(

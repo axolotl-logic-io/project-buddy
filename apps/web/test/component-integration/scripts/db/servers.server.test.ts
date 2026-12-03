@@ -66,7 +66,7 @@ function throwawayServer(
         postgres: {
           image: pinnedImage(),
           command,
-          ports: [`127.0.0.1:${port.toString(10)}:5432`],
+          ports: [`127.0.0.1:${port}:5432`],
           healthcheck: {
             test: ["CMD", "true"],
             interval: "1s",
@@ -163,7 +163,7 @@ describe("a database server's port held by something else", () => {
     await docker("compose", "--file", composeFile, "up", "--detach", "--wait");
     const problem = serverProblem(server);
 
-    expect(problem).toContain(`Port ${server.port.toString(10)}`);
+    expect(problem).toContain(`Port ${server.port}`);
     expect(problem).toContain(`docker stop ${project}-postgres-1`);
     expect(() => {
       startServer(server);

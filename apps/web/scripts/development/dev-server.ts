@@ -46,7 +46,7 @@ function isCheckoutServer(pid: number, webRoot: string): boolean {
   const cwd = realpathSync(webRoot);
   if (process.platform === "linux") {
     try {
-      return realpathSync(`/proc/${pid.toString(10)}/cwd`) === cwd;
+      return realpathSync(`/proc/${pid}/cwd`) === cwd;
     } catch {
       return false;
     }

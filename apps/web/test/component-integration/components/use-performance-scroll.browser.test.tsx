@@ -34,8 +34,7 @@ const VIEWER = userIdFixture();
 const MESSAGE = "Continue";
 const LONG_TEXT = Array.from(
   { length: 50 },
-  (_, index) =>
-    `Paragraph ${index.toString(10)}. An earlier part of the performance.`,
+  (_, index) => `Paragraph ${index}. An earlier part of the performance.`,
 ).join("\n\n");
 const firstParagraph = page.getByText(
   "Paragraph 0. An earlier part of the performance.",
@@ -137,7 +136,7 @@ afterEach(async () => {
 
 describe("use_case_follow_latest_messages", () => {
   for (const size of [LAPTOP_VIEWPORT, PHONE_VIEWPORT]) {
-    test(`opens at the latest reply, follows a message and its reply, and keeps an earlier reading place at ${size.width.toString(10)}px`, {
+    test(`opens at the latest reply, follows a message and its reply, and keeps an earlier reading place at ${size.width}px`, {
       tags: ["visual-pointer"],
     }, async () => {
       await setViewport(size);
@@ -341,7 +340,7 @@ describe("use_case_follow_latest_messages", () => {
     globalThis.dispatchEvent(new WheelEvent("wheel", { deltaY: -WHEEL_STEP }));
     const growth = document.createElement("div");
     // Late media taller than the screen, even a wide one.
-    growth.style.height = `${(window.innerHeight * 2).toString(10)}px`;
+    growth.style.height = `${window.innerHeight * 2}px`;
     transcript().append(growth);
     await nextRenderingUpdate();
 

@@ -99,10 +99,7 @@ function finder(
 
 function statusTab(status: QuestStatus, count: number): Locator {
   return page.getByRole(
-    ...named(
-      "tab",
-      `${QUEST_STATUS_COPY.labels[status]} ${count.toString(10)}`,
-    ),
+    ...named("tab", `${QUEST_STATUS_COPY.labels[status]} ${count}`),
   );
 }
 
@@ -396,7 +393,7 @@ describe("use_case_find_quest", () => {
 describe("Quests on phones", () => {
   for (const viewport of [NARROWEST_VIEWPORT, PHONE_VIEWPORT]) {
     for (const mode of THEME_MODES) {
-      test(`the statuses, filters and a long shared quest fit ${viewport.width.toString(10)} px in ${mode}`, {
+      test(`the statuses, filters and a long shared quest fit ${viewport.width} px in ${mode}`, {
         tags: ["visual-pointer"],
       }, async () => {
         applyTheme("parchment", mode);

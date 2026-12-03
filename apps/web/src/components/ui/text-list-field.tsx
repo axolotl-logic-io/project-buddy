@@ -27,7 +27,7 @@ interface TextRow {
 
 function rowsFor(value: string, prefix: string): TextRow[] {
   return parseTextList(value).map((text, index) => ({
-    id: `${prefix}-saved-${index.toString(10)}`,
+    id: `${prefix}-saved-${index}`,
     text,
   }));
 }
@@ -165,7 +165,7 @@ function TextListField({
       if (rowsRef.current.length >= maxItems) {
         return Promise.resolve(false);
       }
-      const id = `${listId}-draft-${rowCounterRef.current.toString(10)}`;
+      const id = `${listId}-draft-${rowCounterRef.current}`;
       rowCounterRef.current += 1;
       commit([{ id, text }, ...rowsRef.current]);
       return Promise.resolve(true);

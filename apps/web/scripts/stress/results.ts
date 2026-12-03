@@ -414,7 +414,7 @@ function readRun(runDir: string, info: RunInfo, hostExit?: number): RunResult {
   ) {
     let error = "The run or one of its steps exited 137.";
     if (oomKills > 0) {
-      error = `The runner recorded ${oomKills.toString(10)} out-of-memory kills during this run. The count includes all copies.`;
+      error = `The runner recorded ${oomKills} out-of-memory kills during this run. The count includes all copies.`;
     }
     return runnerFailure(runDir, info, exit, {
       test: `${RUN_FAILURE} out of memory or killed`,
@@ -443,7 +443,7 @@ function readRun(runDir: string, info: RunInfo, hostExit?: number): RunResult {
       project: "",
       status: "failed",
       durationMs: step.duration_ms,
-      error: `${step.step} exited ${step.exit.toString(10)} with no failed test`,
+      error: `${step.step} exited ${step.exit} with no failed test`,
       stack: logTail(runDir),
       evidence: ["output.log"],
     }));
