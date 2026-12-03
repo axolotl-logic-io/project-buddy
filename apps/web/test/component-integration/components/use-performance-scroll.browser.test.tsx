@@ -267,10 +267,11 @@ describe("use_case_follow_latest_messages", () => {
       keyboard: "visual",
       prepare: () => {
         const viewport = stubVisualViewport(PHONE_VIEWPORT.height);
-        return (focusScroll: () => void): void => {
+        return async (focusScroll: () => void): Promise<void> => {
           viewport.height = KEYBOARD_HEIGHT;
           viewport.dispatchEvent(new Event("resize"));
           focusScroll();
+          await nextRenderingUpdate();
         };
       },
     },
@@ -284,6 +285,7 @@ describe("use_case_follow_latest_messages", () => {
             width: PHONE_VIEWPORT.width,
             height: KEYBOARD_HEIGHT,
           });
+          await nextRenderingUpdate();
         },
     },
   ];
@@ -307,8 +309,7 @@ describe("use_case_follow_latest_messages", () => {
       function focusScroll(): void {
         window.scrollTo({ top: readingY + READING_STEP, behavior: "instant" });
       }
-      openKeyboard(focusScroll);
-      await nextRenderingUpdate();
+      await openKeyboard(focusScroll);
 
       expect(window.scrollY).toBe(readingY);
 
