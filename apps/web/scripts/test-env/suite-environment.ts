@@ -7,7 +7,12 @@
 // the two run at once. Each run's outbox stays outside runner-managed output.
 // Both talk to the run's fake Zotero (test/support/zotero/fake-zotero.ts) as
 // the client it knows.
+
 import process from "node:process";
+import {
+  processSetting,
+  updateProcessEnvironment,
+} from "../../../../scripts/node-environment.ts";
 import { fakeZoteroClientEnvironment } from "../../test/support/zotero/fake-zotero-client.ts";
 import { localDatabase } from "../db/database-names.ts";
 
@@ -36,51 +41,50 @@ function suiteEnvironment(
 // Applies suite's settings to this process, and so to the processes it
 // starts, such as Playwright's workers and web server.
 function applySuiteEnvironment(suite: Suite, runId: string): void {
-  Object.assign(process.env, suiteEnvironment(suite, runId));
+  updateProcessEnvironment(suiteEnvironment(suite, runId));
 }
 
 // Playwright reloads the config in forked workers. They write to the
 // runner's directory, while a new runner always claims a new directory.
 function playwrightRunId(): string {
-  const { BUDDY_PLAYWRIGHT_RUN_ID: inherited } = process.env;
+  const inherited = processSetting("systemRunId");
   if (process.send !== undefined && inherited?.startsWith(`${process.ppid}-`)) {
     return inherited;
   }
   const id = `${process.pid}-${crypto.randomUUID()}`;
-  Object.assign(process.env, { BUDDY_PLAYWRIGHT_RUN_ID: id });
+  updateProcessEnvironment({ BUDDY_PLAYWRIGHT_RUN_ID: id });
   return id;
 }
 
 function isBrowserStressRun(): boolean {
-  const { PB_PLAYWRIGHT_ALL_WEBKIT_TESTS } = process.env;
-  return PB_PLAYWRIGHT_ALL_WEBKIT_TESTS === "1";
+  const allWebKit = processSetting("allWebKit");
+  return allWebKit === "1";
 }
 
 // Playwright receives the address from the listening server after loading
 // its config. Only the workers, which reload it, need the address.
 function playwrightSiteOrigin(): string | undefined {
-  const { BUDDY_SYSTEM_TEST_ORIGIN } = process.env;
-  return BUDDY_SYSTEM_TEST_ORIGIN;
+  const origin = processSetting("buddySystemTestOrigin");
+  return origin;
 }
 
 // The public certificate captured from the system test server's output.
 function playwrightCertificatePath(): string {
-  const { NODE_EXTRA_CA_CERTS } = process.env;
-  if (NODE_EXTRA_CA_CERTS === undefined) {
+  const certificatePath = processSetting("nodeExtraCaCerts");
+  if (certificatePath === undefined) {
     throw new Error("The run needs the system test site's certificate");
   }
-  return NODE_EXTRA_CA_CERTS;
+  return certificatePath;
 }
 
 // Throws unless this process has one suite's settings, so no test runs
 // against the development database or sends real email.
 function checkSuiteEnvironment(): void {
-  const { DATABASE_URL, EMAIL_TRANSPORT } = process.env;
+  const databaseUrl = processSetting("databaseUrl");
+  const emailTransport = processSetting("emailTransport");
   const suites: readonly Suite[] = ["server", "system"];
-  const ours = suites.some(
-    (suite) => localDatabase(suite).url === DATABASE_URL,
-  );
-  if (!ours || EMAIL_TRANSPORT !== "outbox") {
+  const ours = suites.some((suite) => localDatabase(suite).url === databaseUrl);
+  if (!ours || emailTransport !== "outbox") {
     throw new Error(
       "These tests run only with their suite's settings: run them through mise run //apps/web:test:server or test:system.",
     );

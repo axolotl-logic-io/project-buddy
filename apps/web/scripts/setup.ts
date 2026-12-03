@@ -3,7 +3,9 @@
 // this branch's development database and the test browsers. The test
 // databases need no setup; each suite resets its own when it runs. Runs
 // before npm ci, so it imports only Node built-ins and the files beside it.
+
 import process from "node:process";
+import { inheritedEnvironment } from "../../../scripts/node-environment.ts";
 import { devOrigin } from "./development/dev-address.ts";
 import { stopDevelopmentServer } from "./development/dev-server.ts";
 import {
@@ -33,8 +35,10 @@ async function setup(): Promise<void> {
   for (const [ok, message] of prerequisites()) {
     requireStep(ok, message);
   }
-  prepareEnvironment(WEB_ROOT, process.env);
-  const problems = configurationProblems(localSettings(WEB_ROOT, process.env));
+  prepareEnvironment(WEB_ROOT, inheritedEnvironment());
+  const problems = configurationProblems(
+    localSettings(WEB_ROOT, inheritedEnvironment()),
+  );
   if (problems.length > 0) {
     throw new Error(problems.join("\n"));
   }
