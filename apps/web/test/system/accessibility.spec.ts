@@ -96,6 +96,9 @@ async function openQuestForAudit(
   await expect(
     page.getByRole(...named("list", LISTS_COPY.types.task)),
   ).toBeVisible();
+  await expect(
+    page.getByRole(...named("heading", quest.name, { level: 1 })),
+  ).toBeVisible();
   return quest;
 }
 
@@ -436,6 +439,9 @@ test.describe("use_case_accessible_pages", () => {
           await expect(name).toBeVisible();
           await expectNoAccessibilityViolations(page, "New rite form", {
             title: SITE_COPY.name,
+            destination: page.getByRole(
+              ...named("heading", GRIMOIRE_COPY.create, { level: 1 }),
+            ),
           });
         });
 
@@ -448,6 +454,9 @@ test.describe("use_case_accessible_pages", () => {
           await expect(name).toHaveValue(rite.name);
           await expectNoAccessibilityViolations(page, "Own rite editor", {
             title: SITE_COPY.name,
+            destination: page.getByRole(
+              ...named("heading", rite.name, { level: 1 }),
+            ),
           });
           await fill(name, "");
           await click(page.getByRole(...named("button", GRIMOIRE_COPY.save)));
@@ -468,6 +477,9 @@ test.describe("use_case_accessible_pages", () => {
           ).toBeVisible();
           await expectNoAccessibilityViolations(page, "Forgotten rite", {
             title: SITE_COPY.name,
+            destination: page.getByRole(
+              ...named("heading", forgotten.name, { level: 1 }),
+            ),
           });
           await click(page.getByRole(...named("button", GRIMOIRE_COPY.delete)));
           await expect(
