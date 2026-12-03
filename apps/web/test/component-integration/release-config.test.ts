@@ -149,7 +149,9 @@ describe("release failure reports", () => {
     let sum = 0;
     for (const step of stepsOf(workflow, job)) {
       const name =
-        textAt(step, "name") || textAt(step, "uses") || textAt(step, "run");
+        ["name", "uses", "run"]
+          .map((key) => textAt(step, key))
+          .find((text) => text !== "") ?? "";
       const stepLimit = minutes(step);
 
       expect(stepLimit, `step ${name} has no timeout-minutes`).toBeGreaterThan(

@@ -13,6 +13,7 @@ import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { named } from "../support/stable/named.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import type { PageName } from "./options.ts";
@@ -36,7 +37,7 @@ interface AuditPage {
   readonly ownContent?: true;
   readonly change: {
     readonly from: string;
-    readonly panel?: true;
+    readonly openScope: (page: Page) => Locator | Promise<Locator>;
     readonly link: string;
   };
   readonly dialog?: { readonly open: string; readonly name: string };
@@ -57,6 +58,10 @@ async function seedPages(testData: TestData): Promise<Seed> {
   };
 }
 
+function main(page: Page): Locator {
+  return page.getByRole("main");
+}
+
 function mainText(text: string): Marker {
   return (page: Page): Locator =>
     page.getByRole("main").getByText(text, { exact: true });
@@ -73,20 +78,28 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
     marker: (page: Page): Locator =>
       page.getByRole("main").getByRole(...named("checkbox", seed.task)),
     ownContent: true,
-    change: { from: "/quests", panel: true, link: HOME_COPY.headerLink },
+    change: {
+      from: "/quests",
+      openScope: sitePanel.open,
+      link: HOME_COPY.headerLink,
+    },
   } satisfies AuditPage;
   return {
     login: {
       path: "/login",
       signedOut: true,
       marker: mainText(LOGIN_COPY.intro),
-      change: { from: "/signup", link: SIGNUP_COPY.signInLink },
+      change: {
+        from: "/signup",
+        openScope: main,
+        link: SIGNUP_COPY.signInLink,
+      },
     },
     signup: {
       path: "/signup",
       signedOut: true,
       marker: mainText(SIGNUP_COPY.intro),
-      change: { from: "/login", link: LOGIN_COPY.signUpLink },
+      change: { from: "/login", openScope: main, link: LOGIN_COPY.signUpLink },
     },
     credits: {
       path: "/credits",
@@ -95,21 +108,29 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
         page
           .getByRole("main")
           .getByRole(...named("heading", CREDITS_COPY.heading)),
-      change: { from: "/login", panel: true, link: CREDITS_COPY.panelLink },
+      change: {
+        from: "/login",
+        openScope: sitePanel.open,
+        link: CREDITS_COPY.panelLink,
+      },
     },
     home,
     quests: {
       path: "/quests",
       marker: mainLink(seed.quest),
       ownContent: true,
-      change: { from: "/", panel: true, link: QUESTS_COPY.headerLink },
+      change: {
+        from: "/",
+        openScope: sitePanel.open,
+        link: QUESTS_COPY.headerLink,
+      },
       dialog: { open: NEW_QUEST_COPY.open, name: NEW_QUEST_COPY.title },
     },
     overview: {
       path: `/quests/${seed.questId}`,
       marker: mainText(seed.task),
       ownContent: true,
-      change: { from: "/quests", link: seed.quest },
+      change: { from: "/quests", openScope: main, link: seed.quest },
       dialog: {
         open: QUEST_OVERVIEW_COPY.performRiteOn(LISTS_COPY.types.task),
         name: QUEST_OVERVIEW_COPY.performRite,
@@ -119,7 +140,11 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
       path: "/grimoire",
       marker: mainLink(seed.rite),
       ownContent: true,
-      change: { from: "/", panel: true, link: GRIMOIRE_COPY.heading },
+      change: {
+        from: "/",
+        openScope: sitePanel.open,
+        link: GRIMOIRE_COPY.heading,
+      },
     },
     rite: {
       path: `/grimoire/${seed.riteId}`,
@@ -128,13 +153,17 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
           .getByRole("main")
           .getByRole(...named("textbox", GRIMOIRE_COPY.name)),
       ownContent: true,
-      change: { from: "/grimoire", link: seed.rite },
+      change: { from: "/grimoire", openScope: main, link: seed.rite },
     },
     timer: {
       path: "/timer",
       marker: (page: Page): Locator =>
         page.getByRole(...named("combobox", TIMER_COPY.workLabel)),
-      change: { from: "/", panel: true, link: TIMER_COPY.panelLink },
+      change: {
+        from: "/",
+        openScope: sitePanel.open,
+        link: TIMER_COPY.panelLink,
+      },
     },
     profile: {
       path: "/profile",
@@ -142,13 +171,21 @@ function auditPages(seed: Seed): Record<PageName, AuditPage> {
         page
           .getByRole("main")
           .getByRole(...named("textbox", ACCOUNT_COPY.nameLabel)),
-      change: { from: "/", panel: true, link: PROFILE_COPY.headerLink },
+      change: {
+        from: "/",
+        openScope: sitePanel.open,
+        link: PROFILE_COPY.headerLink,
+      },
     },
     settings: {
       path: "/settings",
       marker: (page: Page): Locator =>
         page.getByRole(...named("heading", WORKSPACES_COPY.appearance)),
-      change: { from: "/", panel: true, link: SETTINGS_COPY.headerLink },
+      change: {
+        from: "/",
+        openScope: sitePanel.open,
+        link: SETTINGS_COPY.headerLink,
+      },
     },
   };
 }
