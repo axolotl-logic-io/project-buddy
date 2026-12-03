@@ -13,9 +13,12 @@ import {
 
 test("a development link token has the site's format, hash and path", async () => {
   const token = newLinkToken();
+
   expect(token).toMatch(TOKEN_FORMAT);
   expect(hashLinkToken(token)).toBe(await hashToken(token));
+
   const url = signInLinkUrl("http://localhost:3000", token);
+
   expect(url.pathname).toBe(SIGN_IN_LINK_PATH);
   expect(url.searchParams.get("token")).toBe(token);
 });

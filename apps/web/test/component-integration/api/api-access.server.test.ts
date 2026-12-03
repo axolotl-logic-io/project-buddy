@@ -26,13 +26,14 @@ describe("a session signed out everywhere", () => {
   test("is refused by the API and by a Server Action", async () => {
     const user = await testUser();
     await signIn(user);
+
     expect((await callApi(listQuests, { params: {} })).status).toBe(
       HTTP_STATUS.ok,
     );
 
     await endEverySession(user.id);
 
-    expect(await callApi(listQuests, { params: {} })).toEqual({
+    await expect(callApi(listQuests, { params: {} })).resolves.toStrictEqual({
       status: HTTP_STATUS.unauthorized,
       body: {
         error: expect.objectContaining({ code: "authorization_required" }),
@@ -44,7 +45,7 @@ describe("a session signed out everywhere", () => {
         SIGN_IN_PATH,
       ),
     ).resolves.toBeUndefined();
-    expect(await questsOf(user.id)).toEqual([]);
+    await expect(questsOf(user.id)).resolves.toStrictEqual([]);
   });
 });
 
@@ -55,11 +56,12 @@ describe("a shared quest's API", () => {
     await addMember(owner, quest.id, member);
     await signIn(member);
     const params = { questId: quest.id };
+
     expect((await callApi(getQuest, { params })).status).toBe(HTTP_STATUS.ok);
 
     await removeFromQuest(owner.id, { questId: quest.id, person: member.id });
 
-    expect(await callApi(getQuest, { params })).toEqual({
+    await expect(callApi(getQuest, { params })).resolves.toStrictEqual({
       status: HTTP_STATUS.notFound,
       body: { error: expect.objectContaining({ code: "not_found" }) },
     });
@@ -71,7 +73,9 @@ describe("a shared quest's API", () => {
     await addInvitee(owner, quest.id, invitee);
     await signIn(invitee);
 
-    expect(await callApi(getQuest, { params: { questId: quest.id } })).toEqual({
+    await expect(
+      callApi(getQuest, { params: { questId: quest.id } }),
+    ).resolves.toStrictEqual({
       status: HTTP_STATUS.notFound,
       body: { error: expect.objectContaining({ code: "not_found" }) },
     });

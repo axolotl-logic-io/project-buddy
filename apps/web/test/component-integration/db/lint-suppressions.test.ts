@@ -43,7 +43,7 @@ describe("lint suppressions", () => {
       Object.keys(SOURCES).filter((path) =>
         SOURCES[path]?.includes("PrimaryKeyBuilder"),
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   test("suppress only noDeprecatedImports' false positive on primaryKey", () => {
@@ -53,6 +53,6 @@ describe("lint suppressions", () => {
           rule !== "lint/suspicious/noDeprecatedImports" ||
           !reason.includes("https://github.com/biomejs/biome/issues/7636"),
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 });

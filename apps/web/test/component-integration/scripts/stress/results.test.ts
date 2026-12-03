@@ -331,7 +331,6 @@ const SECOND_START = /^run .*?-second /u;
 describe("stress launcher", () => {
   const TestBudget = { name: "stress launcher", timeout: 15_000 };
   const Executable = 0o755;
-  const subprocess = subprocesses(TestBudget);
   const Launch = [
     "-c",
     `export STRESS_FIXTURE="$1" PB_STRESS_LOCK_DIR="$1" PATH="$1:$PATH" STRESS_CASE="$2"
@@ -427,14 +426,15 @@ esac
       timeout: TestBudget.timeout,
     },
     async ({ flags, maximum }): Promise<void> => {
-      const result = await subprocess.run(
+      const result = await subprocesses().run(
         "sh",
         args("refused", "normal", ...flags),
         { allowFailure: true },
       );
+
       expect(result.status).toBe(1);
       expect(result.stdout).toContain(`Largest safe concurrency: ${maximum}.`);
-      expect(calls()).toEqual([expect.stringMatching(INFO_CALL)]);
+      expect(calls()).toStrictEqual([expect.stringMatching(INFO_CALL)]);
     },
   );
 
@@ -447,14 +447,17 @@ esac
       timeout: TestBudget.timeout,
     },
     async ({ outcome, exit }): Promise<void> => {
-      const result = await subprocess.run("sh", args(outcome, outcome), {
+      const result = await subprocesses().run("sh", args(outcome, outcome), {
         allowFailure: true,
       });
+
       expect(result.status).toBe(1);
+
       const session = readFileSync(join(folder, "session"), "utf8").trim();
       const summary = JSON.parse(
         readFileSync(join(session, "summary.json"), "utf8"),
       );
+
       expect(summary).toMatchObject({
         runs: [
           {
@@ -481,25 +484,27 @@ esac
     "waits for the active session and acquires its lock after $signal",
     { timeout: TestBudget.timeout },
     async ({ signal, removesRunner }): Promise<void> => {
-      const first = subprocess.start("sh", args("first", "hold"));
+      const first = subprocesses().start("sh", args("first", "hold"));
       try {
         await first.whileRunning(
           waitForLine(first.stdout, "Holding runner preparation"),
           "runner preparation",
         );
         const firstCalls = calls();
-        const refused = await subprocess.run(
+        const refused = await subprocesses().run(
           "sh",
           args("refused", "normal", "--no-wait"),
           { allowFailure: true },
         );
+
         expect(refused).toMatchObject({
           status: 1,
           stdout: expect.stringContaining(
             "Another stress session holds the Docker lock",
           ),
         });
-        const second = subprocess.start("sh", args("second", "normal"));
+
+        const second = subprocesses().start("sh", args("second", "normal"));
         try {
           await second.whileRunning(
             waitForLine(
@@ -508,17 +513,22 @@ esac
             ),
             "the lock wait",
           );
-          expect(calls()).toEqual(firstCalls);
+
+          expect(calls()).toStrictEqual(firstCalls);
+
           first.stop(signal);
           await first.finished;
+
           await expect(second.finished).resolves.toMatchObject({
             status: 0,
             stdout: expect.stringContaining("Complete"),
           });
+
           const allCalls = calls();
           const secondStart = allCalls.findIndex((call) =>
             SECOND_START.test(call),
           );
+
           expect(secondStart).toBeGreaterThanOrEqual(firstCalls.length);
           expect(
             allCalls

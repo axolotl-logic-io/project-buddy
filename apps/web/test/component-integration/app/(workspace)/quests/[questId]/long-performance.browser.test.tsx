@@ -46,22 +46,24 @@ import { inWorkspace } from "../../../workspace-test-kit.tsx";
 import { FOX_QUEST } from "../../page-fixtures.ts";
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../../../auth/current-user-test-kit.ts"),
 );
-vi.mock("@/quests/store.ts", () => ({ getQuest: vi.fn() }));
+vi.mock(import("@/quests/store.ts"), () => ({
+  getQuest: vi.fn<typeof import("@/quests/store.ts").getQuest>(),
+}));
 // The header reads the experience total for feedback after saves.
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../../../../experience/experience-store-test-kit.ts"),
 );
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../../components/router-test-kit.ts"),
 );
 // A timer link's trail in the header waits for the request, which a
 // browser test has none of.
-vi.mock("next/server", () => ({
+vi.mock(import("next/server"), () => ({
   connection: (): Promise<void> => Promise.resolve(),
 }));
 
@@ -159,6 +161,7 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
           .getByRole(...named("region", PERFORMANCE.rite.name))
           .getByRole("list")
           .filter({ hasText: REPLY_END });
+
         await expect
           .poll(() => transcript.element().textContent)
           .toContain(REPLY_END);
@@ -167,18 +170,23 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
         const trails = page.getByRole(
           ...named("navigation", SITE_COPY.breadcrumbs),
         );
+
         expect(trails.elements()).toHaveLength(1);
         await expect.element(trails).toBeInViewport({ ratio: 1 });
+
         const band = page.getByRole("banner").filter({ has: trails });
         // The quest's name is the page's one heading, in the same band.
         const heading = page.getByRole("heading", { level: 1 });
+
         expect(heading.elements()).toHaveLength(1);
         await expect.element(heading).toHaveTextContent(name);
         await expect.element(heading).toBeInViewport({ ratio: 1 });
         await expect
           .element(band.getByRole("heading", { level: 1 }))
           .toHaveTextContent(name);
+
         const bandBox = boxOfNow(band);
+
         expect(
           bandBox.bottom - Math.max(0, bandBox?.top ?? 0),
           "the trail band stays within its budget",
@@ -194,13 +202,14 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
           page.getByRole(...named("textbox", PERFORMANCE_COPY.message)),
         ];
         await Promise.all(
-          targets.map((target) =>
-            expect.element(target).toBeInViewport({ ratio: 1 }),
-          ),
+          targets.map(async (target) => {
+            await expect.element(target).toBeInViewport({ ratio: 1 });
+          }),
         );
+
         expect(
           targets.map((target) => topmostAtCentre(target.element())),
-        ).toEqual([true, true]);
+        ).toStrictEqual([true, true]);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
           viewport.width,
         );
@@ -209,6 +218,7 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
         const first = transcript.element().firstElementChild;
         requireTestCondition(first !== null, "The transcript is empty");
         first.scrollIntoView({ block: "start" });
+
         expect(boxOfNow(first).top).toBeGreaterThanOrEqual(
           boxOfNow(band).bottom,
         );

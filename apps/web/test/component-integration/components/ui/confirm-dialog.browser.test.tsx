@@ -55,7 +55,7 @@ for (const mode of ["light", "dark"]) {
     test("confirms with the primary button by default", {
       tags: ["discoverability"],
     }, async () => {
-      expect(paintOf(await openDialog(dialog()))).toEqual({
+      expect(paintOf(await openDialog(dialog()))).toStrictEqual({
         fill: tokenColor("action-fill"),
         text: tokenColor("on-action"),
       });
@@ -64,7 +64,7 @@ for (const mode of ["light", "dark"]) {
     test("confirms a removal in the danger colour", {
       tags: ["visual-pointer"],
     }, async () => {
-      expect(paintOf(await openDialog(dialog("danger")))).toEqual({
+      expect(paintOf(await openDialog(dialog("danger")))).toStrictEqual({
         fill: tokenColor("danger"),
         text: tokenColor("on-danger"),
       });

@@ -44,6 +44,7 @@ describe("the error page's message", () => {
     tags: ["feedback-recovery"],
   }, async () => {
     await render(<PageError error={FAILURE} retry={noRetry} />);
+
     await expect
       .element(page.getByRole("heading", { level: 1 }))
       .toHaveTextContent(PROBLEMS_COPY.errorHeading);
@@ -66,6 +67,7 @@ describe("the error page's message", () => {
         </main>
       </>,
     );
+
     await expect
       .element(page.getByRole("heading", { level: 2 }))
       .toHaveTextContent(PROBLEMS_COPY.errorHeading);
@@ -75,7 +77,7 @@ describe("the error page's message", () => {
         .elements()
         .map((heading) => heading.textContent),
       "the page's one heading is the band's",
-    ).toEqual(["Settings"]);
+    ).toStrictEqual(["Settings"]);
   });
 
   test("a recognised failure says what went wrong", {
@@ -85,6 +87,7 @@ describe("the error page's message", () => {
       digest: "database-unreachable",
     });
     await render(<PageError error={failure} retry={noRetry} />);
+
     await expect
       .element(page.getByRole("alert"))
       .toHaveTextContent(userMessage("database-unreachable"));
@@ -98,9 +101,10 @@ describe("use_case_choose_theme", () => {
     await renderErrorPage(SAVED_COOKIES);
 
     const root = document.documentElement;
-    expect(root.getAttribute(THEME_ATTRIBUTE)).toBe("parchment");
-    expect(root.getAttribute(MODE_ATTRIBUTE)).toBe("dark");
-    expect(root.hasAttribute("data-hide")).toBe(false);
+
+    expect(root).toHaveAttribute(THEME_ATTRIBUTE, "parchment");
+    expect(root).toHaveAttribute(MODE_ATTRIBUTE, "dark");
+    expect(root).not.toHaveAttribute("data-hide");
   });
 
   test("an error page keeps the defaults when nothing is saved", {
@@ -109,7 +113,9 @@ describe("use_case_choose_theme", () => {
     await renderErrorPage("");
 
     const root = document.documentElement;
-    expect(root.getAttribute(MODE_ATTRIBUTE)).toBe(
+
+    expect(root).toHaveAttribute(
+      MODE_ATTRIBUTE,
       DEFAULT_THEME_ATTRIBUTES[MODE_ATTRIBUTE],
     );
   });

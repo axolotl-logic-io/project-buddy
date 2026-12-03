@@ -47,6 +47,7 @@ async function prepare(
     await test.step("quickAdd.selectList", () =>
       select(list(panel), { label: listName }));
   }
+
   await test.step("quickAdd.prepare", () => fill(text(panel), value));
 }
 

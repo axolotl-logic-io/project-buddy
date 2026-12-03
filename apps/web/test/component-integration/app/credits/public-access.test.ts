@@ -7,6 +7,7 @@ test("Credits is accessible without a session", async () => {
   const response = await middleware(
     new NextRequest("http://localhost/credits"),
   );
+
   expect(response.status).toBe(HTTP_STATUS.ok);
   expect(response.headers.get("location")).toBeNull();
 });

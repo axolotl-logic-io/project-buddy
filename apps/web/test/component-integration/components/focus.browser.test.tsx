@@ -19,7 +19,7 @@ import { named } from "../../support/stable/named.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import { focusLook, showsGlow } from "./focus-look-test-kit.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 // How far, in pixels, a link card's overlay may be from the card's size.
 const OVERLAY_TOLERANCE = 1;
@@ -152,10 +152,13 @@ describe("use_case_choose_theme", () => {
         tags: ["visual-pointer"],
       }, async () => {
         const link = await renderLinkCard();
+
         await expect.element(link).toHaveFocus();
+
         const focus = drawnLinkCardFocus(link.element());
+
         expect(focus.overlayOff).toBeLessThanOrEqual(OVERLAY_TOLERANCE);
-        expect({ ...focus, overlayOff: 0 }).toEqual({
+        expect({ ...focus, overlayOff: 0 }).toStrictEqual({
           ...expectedFocus(FOCUS_SHADOWS[id]),
           overlayOff: 0,
         });

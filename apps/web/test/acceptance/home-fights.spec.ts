@@ -91,7 +91,7 @@ async function chooseInkImp(page: Page): Promise<void> {
 }
 
 test.describe("use_case_home_fight", () => {
-  test("Starting a Home fight", { tag: "@product-outcome" }, async ({
+  test("starting a Home fight", { tag: "@product-outcome" }, async ({
     account,
     page,
     testData: data,
@@ -106,7 +106,7 @@ test.describe("use_case_home_fight", () => {
     ).toBeVisible();
   });
 
-  test("A locked monster can't be chosen", { tag: "@discoverability" }, async ({
+  test("a locked monster can't be chosen", { tag: "@discoverability" }, async ({
     account,
     page,
     testData: data,
@@ -124,7 +124,7 @@ test.describe("use_case_home_fight", () => {
     await expect(wraith.getByRole("button")).toHaveCount(0);
   });
 
-  test("No recurring task, no fight", { tag: "@discoverability" }, async ({
+  test("no recurring task, no fight", { tag: "@discoverability" }, async ({
     account,
     page,
     testData: data,
@@ -135,7 +135,7 @@ test.describe("use_case_home_fight", () => {
     await expect(chooseFight(page)).toHaveCount(0);
   });
 
-  test("A missed day outside a fight does no damage", {
+  test("a missed day outside a fight does no damage", {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
@@ -151,7 +151,7 @@ test.describe("use_case_home_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "100");
   });
 
-  test("A missed day in a fight costs the attack power", {
+  test("a missed day in a fight costs the attack power", {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
@@ -165,7 +165,7 @@ test.describe("use_case_home_fight", () => {
     ).toBeVisible();
   });
 
-  test("A recurring check-off hits the monster", {
+  test("a recurring check-off hits the monster", {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
@@ -176,7 +176,7 @@ test.describe("use_case_home_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "100");
   });
 
-  test("A late check-off hits in its period and takes back the damage", {
+  test("a late check-off hits in its period and takes back the damage", {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
@@ -188,7 +188,7 @@ test.describe("use_case_home_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "100");
   });
 
-  test("A one-off check-off heals", { tag: "@product-outcome" }, async ({
+  test("a one-off check-off heals", { tag: "@product-outcome" }, async ({
     account,
     page,
     testData: data,
@@ -201,7 +201,7 @@ test.describe("use_case_home_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "91");
   });
 
-  test("Tonight counts only tasks in a fight", {
+  test("tonight counts only tasks in a fight", {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
@@ -218,7 +218,7 @@ test.describe("use_case_home_fight", () => {
 });
 
 test.describe("use_case_slay_monster", () => {
-  test("Slaying a monster", { tag: "@product-outcome" }, async ({
+  test("slaying a monster", { tag: "@product-outcome" }, async ({
     account,
     page,
     testData: data,
@@ -236,7 +236,7 @@ test.describe("use_case_slay_monster", () => {
     ).toContainText("+7");
   });
 
-  test("Unchecking the last hit takes back the slaying", {
+  test("unchecking the last hit takes back the slaying", {
     tag: "@product-outcome",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
@@ -259,7 +259,7 @@ test.describe("use_case_slay_monster", () => {
 });
 
 test.describe("use_case_defeated", () => {
-  test("Defeat keeps health at 0", { tag: "@feedback-recovery" }, async ({
+  test("defeat keeps health at 0", { tag: "@feedback-recovery" }, async ({
     account,
     page,
     testData: data,
@@ -278,7 +278,7 @@ test.describe("use_case_defeated", () => {
 });
 
 test.describe("use_case_flee", () => {
-  test("Fleeing stops the damage", { tag: "@product-outcome" }, async ({
+  test("fleeing stops the damage", { tag: "@product-outcome" }, async ({
     account,
     page,
     testData: data,
@@ -321,7 +321,7 @@ test.describe("use_case_flee", () => {
     ).toHaveCount(0);
   });
 
-  test("Fleeing can be undone", { tag: "@feedback-recovery" }, async ({
+  test("fleeing can be undone", { tag: "@feedback-recovery" }, async ({
     account,
     page,
     testData: data,

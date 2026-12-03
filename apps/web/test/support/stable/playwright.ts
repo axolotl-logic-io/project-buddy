@@ -93,11 +93,9 @@ async function open(
     await page.waitForURL(destinationUrl);
   }
   if (state === "server" && navigation.waitUntil !== "commit") {
-    // A no-script refresh can replace the document after its load event,
-    // even when the complete page has the same URL.
-    await page.locator("noscript > meta[data-complete-page-refresh]").waitFor({
-      state: "detached",
-    });
+    // The site hides the streamed main content when a no-script refresh
+    // will replace it. The complete document makes the content visible.
+    await page.getByRole("main").waitFor({ state: "visible" });
     await page.waitForLoadState();
   }
   if (state !== "server") {

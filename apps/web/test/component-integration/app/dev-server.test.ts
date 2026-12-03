@@ -1,7 +1,7 @@
 // `next dev` on the site's routes answers its first request, with no file
 // changed after it starts. It runs on a copy of the site, so it never meets
 // the checkout's own development server or its lock.
-import { cp, rm, writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import process from "node:process";
 import { createInterface } from "node:readline";
@@ -9,11 +9,11 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { suiteEnvironment } from "../../../scripts/test-env/suite-environment.ts";
 import { HTTP_STATUS } from "../../../src/http-status.ts";
-import { scratchDirectory } from "../../support/scratch-directory.mts";
 import {
-  type SubprocessBudget,
-  subprocesses,
-} from "../../support/subprocess-test-kit.mts";
+  copyScratchTree,
+  scratchDirectory,
+} from "../../support/scratch-directory.mts";
+import { subprocesses } from "../../support/subprocess-test-kit.mts";
 
 // Copy the fixture, start Next.js and serve the first request to each page.
 const TEST_TIMEOUT_MS = 90_000;
@@ -39,21 +39,19 @@ const web = fileURLToPath(new URL("../../../", import.meta.url));
 async function withDevelopmentServer(
   hostname: string,
   signal: AbortSignal,
-  budget: SubprocessBudget,
   exercise: (origin: string) => Promise<void>,
 ): Promise<void> {
   const project = scratchDirectory("next-dev", { inCheckout: true });
   try {
     await Promise.all([
       ...SITE_FILES.map((file) =>
-        cp(join(web, file), join(project, file), {
-          recursive: true,
+        copyScratchTree(join(web, file), join(project, file), {
           verbatimSymlinks: true,
         }),
       ),
       writeFile(join(project, "package.json"), '{"private":true}\n'),
     ]);
-    const site = subprocesses(budget).start(
+    const site = subprocesses().start(
       process.execPath,
       // Next can bind localhost to ::1 while the caller tries 127.0.0.1.
       // Keep the localhost URL and let Next resolve its bind address to IPv4.
@@ -104,29 +102,35 @@ async function withDevelopmentServer(
 test.for(["localhost", "127.0.0.1"])(
   "the development server on %s serves public files and complete pages without a file change",
   { timeout: TEST_TIMEOUT_MS },
-  async (hostname, { signal, task }) => {
+  async (hostname, { signal }) => {
     await withDevelopmentServer(
       hostname,
       signal,
-      task,
       async (origin): Promise<void> => {
         const response = await fetch(`${origin}${PUBLIC_FILE}`, {
           signal,
         });
+
         expect(response.ok).toBe(true);
+
         const direct = await fetch(`${origin}/document/login`, {
           headers: { cookie: "pb-complete-page=true" },
           redirect: "manual",
           signal,
         });
+
         expect(direct.status).toBe(HTTP_STATUS.notFound);
+
         const login = await fetch(`${origin}/login`, {
           headers: { cookie: "pb-complete-page=true; theme=parchment.dark" },
           redirect: "manual",
           signal,
         });
+
         expect(login.status).toBe(HTTP_STATUS.ok);
+
         const html = await login.text();
+
         expect(html).toMatch(DARK_DOCUMENT);
         expect(html).toContain(">Email me a link</button>");
       },

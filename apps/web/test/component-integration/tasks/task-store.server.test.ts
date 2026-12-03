@@ -72,7 +72,7 @@ describe("use_case_home_tasks", () => {
       }),
     ]);
 
-    expect(await readTaskQuests(owner.id)).toEqual([
+    await expect(readTaskQuests(owner.id)).resolves.toStrictEqual([
       {
         quest: { id: errands.id, name: "Errands" },
         tasks: [{ id: post.id, listId, text: "Post the parcel" }],
@@ -92,9 +92,10 @@ describe("use_case_home_tasks", () => {
     await addMember(owner, quest.id, member);
 
     const [read] = await readTaskQuests(owner.id);
+
     expect(read?.tasks).toMatchObject([{ text: "Pack the books" }]);
-    expect(await readTaskQuests(member.id)).toEqual([read]);
-    expect(await readTaskQuests(stranger.id)).toEqual([]);
+    await expect(readTaskQuests(member.id)).resolves.toStrictEqual([read]);
+    await expect(readTaskQuests(stranger.id)).resolves.toStrictEqual([]);
 
     await changeQuestStatus(owner.id, {
       questId: quest.id,
@@ -102,6 +103,7 @@ describe("use_case_home_tasks", () => {
       toStatus: "completed",
       revision: quest.statusRevision,
     });
-    expect(await readTaskQuests(owner.id)).toEqual([]);
+
+    await expect(readTaskQuests(owner.id)).resolves.toStrictEqual([]);
   });
 });

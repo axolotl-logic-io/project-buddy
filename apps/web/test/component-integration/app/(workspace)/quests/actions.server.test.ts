@@ -49,7 +49,7 @@ describe("use_case_view_quests", () => {
     const older = await data.quest();
     const newer = await data.quest();
 
-    expect((await listQuests(user.id)).map(({ id }) => id)).toEqual([
+    expect((await listQuests(user.id)).map(({ id }) => id)).toStrictEqual([
       newer.id,
       older.id,
     ]);
@@ -68,13 +68,15 @@ describe("use_case_new_quest", () => {
       status: "active",
       life: false,
     });
-    expect(await listPerformances(user.id, started.id)).toEqual([]);
+    await expect(listPerformances(user.id, started.id)).resolves.toStrictEqual(
+      [],
+    );
     expect(
       (await readLists(user.id, started.id)).map(({ name, type }) => ({
         name,
         type,
       })),
-    ).toEqual([
+    ).toStrictEqual([
       { name: "Tasks", type: "task" },
       { name: "Ideas", type: "plain" },
     ]);
@@ -109,7 +111,7 @@ describe("use_case_new_quest", () => {
     const second = await startQuest(user, startRequest("Learn Spanish"));
 
     expect(second.id).not.toBe(first.id);
-    expect(await listQuests(user.id)).toHaveLength(2);
+    await expect(listQuests(user.id)).resolves.toHaveLength(2);
   });
 
   test("an id a quest already has is refused and makes nothing", async () => {
@@ -119,12 +121,14 @@ describe("use_case_new_quest", () => {
     const user = await testUser();
     await signIn(user);
 
-    expect(
-      await startQuestAction({ ...startRequest("Knit"), id: first.id }),
-    ).toBe(NEW_QUEST_COPY.failed);
-    expect(await listQuests(user.id)).toEqual([]);
+    await expect(
+      startQuestAction({ ...startRequest("Knit"), id: first.id }),
+    ).resolves.toBe(NEW_QUEST_COPY.failed);
+    await expect(listQuests(user.id)).resolves.toStrictEqual([]);
+
     await signIn(owner);
-    expect(await listQuests(owner.id)).toMatchObject([
+
+    await expect(listQuests(owner.id)).resolves.toMatchObject([
       { id: first.id, name: "Learn Spanish" },
     ]);
   });
@@ -133,10 +137,10 @@ describe("use_case_new_quest", () => {
     const user = await testUser();
     await signIn(user);
 
-    expect(
-      await startQuestAction({ ...startRequest("Knit"), id: "quest-1" }),
-    ).toBe(NEW_QUEST_COPY.invalid);
-    expect(await listQuests(user.id)).toEqual([]);
+    await expect(
+      startQuestAction({ ...startRequest("Knit"), id: "quest-1" }),
+    ).resolves.toBe(NEW_QUEST_COPY.invalid);
+    await expect(listQuests(user.id)).resolves.toStrictEqual([]);
   });
 });
 
@@ -145,10 +149,10 @@ describe("use_case_new_quest_without_name", () => {
     const user = await testUser();
     await signIn(user);
 
-    expect(await startQuestAction(startRequest("   "))).toBe(
+    await expect(startQuestAction(startRequest("   "))).resolves.toBe(
       QUESTS_COPY.needsName,
     );
-    expect(await listQuests(user.id)).toEqual([]);
+    await expect(listQuests(user.id)).resolves.toStrictEqual([]);
   });
 });
 
@@ -158,10 +162,10 @@ describe("use_case_new_quest_name_too_long", () => {
     await signIn(user);
     const name = "Fox ".repeat(QUEST_NAME_MAX_LENGTH);
 
-    expect(await startQuestAction(startRequest(name))).toBe(
+    await expect(startQuestAction(startRequest(name))).resolves.toBe(
       QUESTS_COPY.nameTooLong(QUEST_NAME_MAX_LENGTH),
     );
-    expect(await listQuests(user.id)).toEqual([]);
+    await expect(listQuests(user.id)).resolves.toStrictEqual([]);
   });
 
   test("a name of exactly the limit, once trimmed, is made", async () => {
@@ -179,10 +183,10 @@ describe("use_case_new_quest_name_too_long", () => {
     await signIn(user);
     const atLimit = "🦊".repeat(QUEST_NAME_MAX_LENGTH / 2);
 
-    expect(await startQuestAction(startRequest(`${atLimit}🦊`))).toBe(
+    await expect(startQuestAction(startRequest(`${atLimit}🦊`))).resolves.toBe(
       QUESTS_COPY.nameTooLong(QUEST_NAME_MAX_LENGTH),
     );
-    expect(await listQuests(user.id)).toEqual([]);
+    await expect(listQuests(user.id)).resolves.toStrictEqual([]);
 
     const started = await startQuest(user, startRequest(atLimit));
 

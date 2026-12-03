@@ -49,6 +49,7 @@ test.each([
   { tags: ["visual-pointer"] },
   ({ saved, mode }) => {
     runScript(saved);
+
     expect(readAppliedTheme()).toBe("parchment");
     expect(readAppliedMode()).toBe(mode);
   },

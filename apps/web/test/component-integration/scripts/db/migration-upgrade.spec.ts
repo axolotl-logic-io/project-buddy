@@ -14,7 +14,6 @@ import { requireTestCondition } from "../../../support/test-condition.ts";
 const DATABASE_SUFFIX_BYTES = 6;
 
 test("Release upgrades existing accounts, quests and tasks", async ({
-  task,
   signal,
 }) => {
   const { MIGRATION_BASE_FOLDER } = process.env;
@@ -52,6 +51,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
       RETURNING id`,
       [email, "2025-01-01T00:00:00Z"],
     );
+
     expect(rows).toHaveLength(2);
 
     const {
@@ -59,7 +59,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
     } = await pool.query(
       "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS needs_health_reset, now() AS began",
     );
-    await subprocesses(task).run(
+    await subprocesses().run(
       process.execPath,
       [
         "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
@@ -77,6 +77,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
 
     vi.stubEnv("DATABASE_URL", database.url);
     const account = await findUserByEmail(email);
+
     expect(account).toMatchObject({
       email,
       name: "Quest Owner",
@@ -97,7 +98,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
           ],
         )
       ).rows,
-    ).toEqual([{ expected: true }]);
+    ).toStrictEqual([{ expected: true }]);
     expect(
       (
         await pool.query(
@@ -105,7 +106,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
           [account?.id],
         )
       ).rows,
-    ).toEqual([
+    ).toStrictEqual([
       { name: "Life", life: true },
       { name: "Learn pottery", life: false },
     ]);
@@ -123,7 +124,7 @@ test("Release upgrades existing accounts, quests and tasks", async ({
           [account?.id],
         )
       ).rows,
-    ).toEqual([
+    ).toStrictEqual([
       {
         quest: "Learn pottery",
         list: "Practice",

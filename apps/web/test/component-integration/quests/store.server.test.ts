@@ -10,13 +10,15 @@ describe("the quest store, in the test database", () => {
     const { her, herData } = await twoUsers();
     const quest = await herData.quest("Low-poly fox");
 
-    expect(await getQuest(her.id, quest.id.toUpperCase())).toEqual(quest);
+    await expect(
+      getQuest(her.id, quest.id.toUpperCase()),
+    ).resolves.toStrictEqual(quest);
   });
 
   test("another user's quest reads as not found", async () => {
     const { her, otherData } = await twoUsers();
     const theirs = await otherData.quest("Low-poly fox");
 
-    expect(await getQuest(her.id, theirs.id)).toBeUndefined();
+    await expect(getQuest(her.id, theirs.id)).resolves.toBeUndefined();
   });
 });

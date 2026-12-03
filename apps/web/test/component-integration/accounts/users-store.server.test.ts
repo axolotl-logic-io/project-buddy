@@ -27,8 +27,10 @@ test("endEverySession ends the user's sessions and sign-in links, and no one els
 
   await endEverySession(user.id);
 
-  expect(await readSessionUser(user.id, user.sessionEpoch)).toBeUndefined();
-  expect(await readSignInLinkUser(token, new Date())).toBeUndefined();
+  await expect(
+    readSessionUser(user.id, user.sessionEpoch),
+  ).resolves.toBeUndefined();
+  await expect(readSignInLinkUser(token, new Date())).resolves.toBeUndefined();
   expect((await readSessionUser(other.id, other.sessionEpoch))?.id).toBe(
     other.id,
   );

@@ -54,15 +54,16 @@ const FONTS = [...FONTS_SOURCE.matchAll(FONT_OPTIONS)].map(
 
 test("no font preloads through next/font", () => {
   expect(FONTS.length).toBeGreaterThan(0);
-  expect(FONTS.filter(({ typeface }) => typeface === "")).toEqual([]);
-  expect(FONTS.filter(({ preloads }) => preloads)).toEqual([]);
+  expect(FONTS.filter(({ typeface }) => typeface === "")).toStrictEqual([]);
+  expect(FONTS.filter(({ preloads }) => preloads)).toStrictEqual([]);
 });
 
 test("every theme typeface has a font definition", () => {
   const defined = new Set(FONTS.map(({ typeface }) => typeface));
   for (const id of THEME_IDS) {
     const used = [...themeReads(id)].filter((name) => TYPEFACE.test(name));
-    expect(used.filter((typeface) => !defined.has(typeface))).toEqual([]);
+
+    expect(used.filter((typeface) => !defined.has(typeface))).toStrictEqual([]);
   }
 });
 
@@ -72,17 +73,19 @@ test("every font is self-hosted with its licence beside it", () => {
     [...FONTS_SOURCE.matchAll(FONT_MODULE)].map(
       ({ groups: { module = "" } = {} }) => module,
     ),
-  ).toEqual(["next/font/local"]);
+  ).toStrictEqual(["next/font/local"]);
 
   const paths = [...FONTS_SOURCE.matchAll(FONT_SRC)].map(
     ({ groups: { path = "" } = {} }) => path,
   );
+
   expect(paths.length).toBeGreaterThan(0);
   expect(paths).toHaveLength(FONTS.length);
-  expect(paths.filter((path) => !FONT_FILES.has(path))).toEqual([]);
+  expect(paths.filter((path) => !FONT_FILES.has(path))).toStrictEqual([]);
 
   const directories = paths.map((path) => path.slice(0, path.lastIndexOf("/")));
+
   expect(
     directories.filter((directory) => !LICENCE_FOLDERS.has(directory)),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });

@@ -42,20 +42,26 @@ test("a failed account insert rolls back sign-up consumption and permits exactly
     const { confirmSignUp, readSignUpEmail } = await import(
       "@/accounts/sign-up-links.ts"
     );
-    await expect(confirmSignUp(token, now, MABEL)).rejects.toThrow();
-    expect(await readSignUpEmail(token, now)).toBe(email);
+
+    await expect(confirmSignUp(token, now, MABEL)).rejects.toMatchObject({
+      errorCase: "database-query-failed",
+      cause: { cause: { message: "simulated account storage failure" } },
+    });
+    await expect(readSignUpEmail(token, now)).resolves.toBe(email);
     expect(
       (await pool.query("select id from users where email = $1", [email])).rows,
-    ).toEqual([]);
+    ).toStrictEqual([]);
+
     await pool.query("drop trigger reject_account on users");
     const grant = await confirmSignUp(token, now, MABEL);
+
     expect(grant).toBeDefined();
     expect(
       (await pool.query("select id, role from users where email = $1", [email]))
         .rows,
-    ).toEqual([{ id: grant?.id, role: "user" }]);
-    expect(await readSignUpEmail(token, now)).toBeUndefined();
-    expect(await confirmSignUp(token, now, MABEL)).toBeUndefined();
+    ).toStrictEqual([{ id: grant?.id, role: "user" }]);
+    await expect(readSignUpEmail(token, now)).resolves.toBeUndefined();
+    await expect(confirmSignUp(token, now, MABEL)).resolves.toBeUndefined();
   } finally {
     const { closeDb } = await import("@/db/client.ts");
     await closeDb();

@@ -42,12 +42,14 @@ import { inWorkspace } from "../../../workspace-test-kit.tsx";
 import { FOX_QUEST } from "../../page-fixtures.ts";
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../../../auth/current-user-test-kit.ts"),
 );
-vi.mock("@/quests/store.ts", () => ({ getQuest: vi.fn() }));
+vi.mock(import("@/quests/store.ts"), () => ({
+  getQuest: vi.fn<typeof import("@/quests/store.ts").getQuest>(),
+}));
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../../components/router-test-kit.ts"),
 );
 
@@ -126,11 +128,14 @@ describe("use_case_date_lists: on the quest's overview", () => {
     tags: ["product-outcome"],
   }, async () => {
     await openThesis();
+
     await expect.element(section).toBeVisible();
+
     const texts = section
       .getByRole("listitem")
       .elements()
       .map((each) => each.textContent ?? "");
+
     expect(texts).toHaveLength(2);
     expect(texts[0]).toContain("Advisor check-in");
     expect(texts[1]).toContain("Conference abstract due");
@@ -162,22 +167,27 @@ describe("use_case_date_lists: on the quest's overview", () => {
     );
     await field.fill("Abstract due");
     await userEvent.keyboard("{Enter}");
+
     await expect.element(dialog).toBeVisible();
     await expect
       .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
       .toHaveValue("Abstract due");
     await expect.element(dayButton(TODAY)).toHaveFocus();
+
     await dayButton("2026-12-03").click();
     const add = holdAction(vi.mocked(changeListItemAction));
     await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
-    expect(await add.called).toEqual([
+
+    await expect(add.called).resolves.toStrictEqual([
       {
         questId: FOX_QUEST.id,
         listId: DEADLINES.id,
         change: { kind: "add", text: "Abstract due", day: "2026-12-03" },
       },
     ]);
+
     add.answer({ kind: "saved", undoVersion: DEADLINES.version + 1 });
+
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(field).toHaveValue("");
     await expect.element(field).toHaveFocus();
@@ -193,8 +203,11 @@ describe("use_case_date_lists: on the quest's overview", () => {
     );
     await field.fill("Abstract due");
     await userEvent.keyboard("{Enter}");
+
     await expect.element(dialog).toBeVisible();
+
     await userEvent.keyboard("{Escape}");
+
     await expect.element(dialog).not.toBeInTheDocument();
     expect(changeListItemAction).not.toHaveBeenCalled();
     await expect.element(field).toHaveValue("Abstract due");
@@ -209,6 +222,7 @@ describe("use_case_date_lists: on the quest's overview", () => {
         ...named("button", QUEST_OVERVIEW_COPY.addTo("date", DEADLINES.name)),
       )
       .click();
+
     await expect.element(dialog).toBeVisible();
     await expect
       .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
@@ -222,6 +236,7 @@ describe("use_case_set_up_list: New list", () => {
   }, async () => {
     await openThesis();
     await addBox.getByRole(...named("button", AddBox.newList)).click();
+
     await expect
       .element(
         page
