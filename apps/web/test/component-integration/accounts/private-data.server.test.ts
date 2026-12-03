@@ -498,18 +498,20 @@ describe("use_case_quest_member_access", () => {
     const probes = predicateProbes(shared);
     const reach = Object.fromEntries(
       await Promise.all(
-        Object.entries(probes).map(async ([name, probe]) => {
-          const opened = await Promise.all(
-            ROLES.map(async (role) => ({
-              role,
-              open: await probe(shared.users[role].id),
-            })),
-          );
-          return [
-            name,
-            opened.filter(({ open }) => open).map(({ role }) => role),
-          ] as const;
-        }),
+        Object.entries(probes).map(
+          async ([name, probe]): Promise<readonly [string, Role[]]> => {
+            const opened = await Promise.all(
+              ROLES.map(async (role) => ({
+                role,
+                open: await probe(shared.users[role].id),
+              })),
+            );
+            return [
+              name,
+              opened.filter(({ open }) => open).map(({ role }) => role),
+            ];
+          },
+        ),
       ),
     );
 
