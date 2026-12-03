@@ -38,7 +38,7 @@ async function goto(page: Page, url: string): Promise<void> {
     response.request().redirectedFrom() !== null
   ) {
     throw new Error(
-      `address check: expected ${url}, browser ended at ${page.url()} (status ${response?.status().toString(10) ?? "unknown"})`,
+      `address check: expected ${url}, browser ended at ${page.url()} (status ${response?.status() ?? "unknown"})`,
     );
   }
 }
