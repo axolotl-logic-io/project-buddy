@@ -198,7 +198,7 @@ describe("long performance", () => {
         const bandBox = boxOfNow(band);
 
         expect(
-          bandBox.bottom - Math.max(0, bandBox?.top ?? 0),
+          bandBox.bottom - Math.max(0, bandBox.top),
           "the trail band stays within its budget",
         ).toBeLessThanOrEqual(bandBudget);
 

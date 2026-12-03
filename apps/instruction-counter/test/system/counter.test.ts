@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { matching } from "../../../web/test/support/matchers.mts";
 import type { Analysis } from "../../src/report.ts";
 import { runCounter } from "./cli-test-kit.ts";
 
@@ -31,14 +32,14 @@ describe("instruction counts", () => {
     expect(result.status).toBe(0);
     expect(result.stdout.trim().split("\n")).toHaveLength(1);
     expect(JSON.parse(result.stdout)).toStrictEqual({
-      filename: expect.stringContaining("/source.txt"),
+      filename: matching.stringContaining("/source.txt"),
       instructionCount: 2,
       descriptiveStatementCount: 1,
       contentLineCount: 3,
     });
     expect(result.invocation).toStrictEqual(
-      expect.objectContaining({
-        args: expect.arrayContaining([
+      matching.objectContaining({
+        args: matching.arrayContaining([
           "--print",
           "--no-tools",
           "--no-context-files",
@@ -51,7 +52,7 @@ describe("instruction counts", () => {
           "--model",
           "openai/gpt-6-luna",
         ]),
-        input: expect.stringContaining("Prefer small functions."),
+        input: matching.stringContaining("Prefer small functions."),
       }),
     );
     expect(result.stdout).not.toContain("fake pi diagnostic");
@@ -64,7 +65,7 @@ describe("instruction counts", () => {
 
       expect(result.status).toBe(0);
       expect(JSON.parse(result.stdout)).toStrictEqual({
-        filename: expect.stringContaining("/source.txt"),
+        filename: matching.stringContaining("/source.txt"),
         status: "skipped",
         reason: "binary",
       });
@@ -85,7 +86,7 @@ describe("instruction counts", () => {
 
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toStrictEqual(
-      expect.objectContaining({ instructionCount: 1 }),
+      matching.objectContaining({ instructionCount: 1 }),
     );
   });
 
@@ -129,7 +130,7 @@ describe("instruction counts", () => {
 
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toStrictEqual(
-      expect.objectContaining({
+      matching.objectContaining({
         instructionCount: 0,
         descriptiveStatementCount: 0,
         contentLineCount: 0,

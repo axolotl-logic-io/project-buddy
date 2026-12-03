@@ -223,14 +223,16 @@ function ZoteroListPage({
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<ReferenceFilters>(NO_FILTERS);
-  const clearFilters = useCallback((): void => setFilters(NO_FILTERS), []);
-  const toggleSettings = useCallback(
-    (): void => setSettingsOpen((shown) => !shown),
-    [],
-  );
+  const clearFilters = useCallback((): void => {
+    setFilters(NO_FILTERS);
+  }, []);
+  const toggleSettings = useCallback((): void => {
+    setSettingsOpen((shown) => !shown);
+  }, []);
   const changeSearch = useCallback(
-    (event: ChangeEvent<HTMLInputElement>): void =>
-      setSearch(event.target.value),
+    (event: ChangeEvent<HTMLInputElement>): void => {
+      setSearch(event.target.value);
+    },
     [],
   );
   const { list } = zotero;

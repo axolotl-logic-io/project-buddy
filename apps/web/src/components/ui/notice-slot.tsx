@@ -34,7 +34,7 @@ function useHeldRoom(fresh: string): RefObject<HTMLDivElement | null> {
         mostRef.current = 0;
       }
       mostRef.current = Math.max(mostRef.current, natural.height);
-      element.style.minBlockSize = `${mostRef.current}px`;
+      element.style.minBlockSize = `${mostRef.current.toString(10)}px`;
       // The slot's own style changed just now, which is no change to hold.
       observer.takeRecords();
     }
@@ -46,7 +46,9 @@ function useHeldRoom(fresh: string): RefObject<HTMLDivElement | null> {
       childList: true,
       subtree: true,
     });
-    return (): void => observer.disconnect();
+    return (): void => {
+      observer.disconnect();
+    };
   }, []);
   // The content the user asked for, such as a search's matches, takes the
   // room it needs.

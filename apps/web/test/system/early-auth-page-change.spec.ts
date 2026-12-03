@@ -66,26 +66,29 @@ test.describe("use_case_change_auth_page", () => {
     const openPanel = sitePanel.trigger(band);
     const panel = sitePanel.dialog(page);
 
-    await holdPageResponse(page, SIGNUP_REQUEST, async ({ requested }) => {
-      await open(page, "/login", { state: "pending" });
-      await click(signUp, { noWaitAfter: true, state: "pending" });
-      await requested;
-      await revealHeader();
+    await holdPageResponse(
+      page,
+      SIGNUP_REQUEST,
+      async ({ start: startNavigation }) => {
+        await open(page, "/login", { state: "pending" });
+        await startNavigation(() => click(signUp, { state: "pending" }));
+        await revealHeader();
 
-      await expect(page.getByText(LOGIN_COPY.intro)).toBeVisible();
-      await expect(band).toHaveAttribute("aria-busy", "true");
-      await expect(status).toHaveText(SITE_COPY.loading);
-      await expect(openPanel).toBeEnabled();
-      await press(openPanel, "Enter");
-      const closePanel = sitePanel.closeButton(page);
-      await expect(closePanel).toBeFocused();
-      await expect(
-        panel.getByRole(...named("link", CREDITS_COPY.panelLink)),
-      ).toBeVisible();
-      await press(closePanel, "Enter");
-      await expect(panel).toBeHidden();
-      await expect(openPanel).toBeFocused();
-    });
+        await expect(page.getByText(LOGIN_COPY.intro)).toBeVisible();
+        await expect(band).toHaveAttribute("aria-busy", "true");
+        await expect(status).toHaveText(SITE_COPY.loading);
+        await expect(openPanel).toBeEnabled();
+        await press(openPanel, "Enter");
+        const closePanel = sitePanel.closeButton(page);
+        await expect(closePanel).toBeFocused();
+        await expect(
+          panel.getByRole(...named("link", CREDITS_COPY.panelLink)),
+        ).toBeVisible();
+        await press(closePanel, "Enter");
+        await expect(panel).toBeHidden();
+        await expect(openPanel).toBeFocused();
+      },
+    );
     await expect(page.getByText(SIGNUP_COPY.intro)).toBeVisible();
     await expect(band).not.toHaveAttribute("aria-busy");
   });

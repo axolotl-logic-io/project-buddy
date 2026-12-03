@@ -202,9 +202,9 @@ async function scrollOf(page: Page): Promise<Scroll> {
 }
 
 async function scrollToBottom(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    window.scrollTo(0, document.documentElement.scrollHeight),
-  );
+  await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
   await settled(page);
 }
 

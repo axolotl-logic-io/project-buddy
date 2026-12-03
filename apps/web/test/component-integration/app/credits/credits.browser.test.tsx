@@ -60,7 +60,9 @@ const PAGES: readonly {
   },
   {
     name: "the Credits page",
-    setSession: () => signInAs(SIGNED_IN_USER),
+    setSession: () => {
+      signInAs(SIGNED_IN_USER);
+    },
     content: () => <CreditsPage />,
   },
 ];
@@ -156,9 +158,10 @@ describe("Credits", () => {
         CREDITS_COPY.soundPacks.map(({ href }) => href),
       );
 
-      const soundCredit =
-        page.getByRole("paragraph").filter({ has: soundLicense }).element()
-          .textContent ?? "";
+      const soundCredit = page
+        .getByRole("paragraph")
+        .filter({ has: soundLicense })
+        .element().textContent;
       const uncredited = CREDITS_COPY.soundPacks.filter(
         ({ title, author }) => !soundCredit.includes(`${title} by ${author}`),
       );

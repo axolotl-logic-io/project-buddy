@@ -24,10 +24,11 @@ describe("use_case_rename_quest", () => {
     await expect(
       writeExpiresRead(
         () => getQuest(her.id, quest.id),
-        async () =>
+        async () => {
           await expect(
             renameQuestAction({ kind: "idle" }, form(quest.id, "  Fox den  ")),
-          ).resolves.toStrictEqual({ kind: "saved", name: "Fox den" }),
+          ).resolves.toStrictEqual({ kind: "saved", name: "Fox den" });
+        },
       ),
     ).resolves.toBe(true);
     expect((await getQuest(her.id, quest.id))?.name).toBe("Fox den");

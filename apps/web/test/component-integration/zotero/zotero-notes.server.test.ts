@@ -2,6 +2,7 @@
 // database and the run's fake Zotero (test/support/zotero/fake-zotero.ts):
 // reading Zotero's child notes, writing notes here, and sending them with
 // Sync, with who in a quest may do what.
+
 import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { saveUserName, type User } from "@/accounts/users-store.ts";
@@ -17,6 +18,7 @@ import {
   type ZoteroReference,
 } from "@/zotero/zotero-list-store.ts";
 import { syncZoteroList } from "@/zotero/zotero-sync.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   addInvitee,
   addMember,
@@ -134,7 +136,7 @@ describe("use_case_note_zotero_reference", () => {
     await expect(sync(quest)).resolves.toBe("synced");
     await expect(notesOn(quest, "Austen")).resolves.toStrictEqual([
       {
-        id: expect.any(String),
+        id: matching.any(String),
         text: "Free indirect speech & irony.\nChapter 3.",
         waiting: false,
         editable: true,

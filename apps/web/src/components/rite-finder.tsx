@@ -203,10 +203,9 @@ function RiteFinder({
 }): JSX.Element {
   const [filter, setFilter] = useState(initialFilter);
   const [query, setQuery] = useState(initialSearch);
-  const onFilter = useCallback(
-    (value: string): void => selectFilter(setFilter, value),
-    [],
-  );
+  const onFilter = useCallback((value: string): void => {
+    selectFilter(setFilter, value);
+  }, []);
   const search = useCallback((value: string): void => {
     setQuery(value);
     keepInAddress("q", value.trim());

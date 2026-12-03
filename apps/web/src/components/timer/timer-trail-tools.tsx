@@ -60,8 +60,12 @@ function CopyLink(): JSX.Element {
     if (result === "idle") {
       return;
     }
-    const timeout = setTimeout(() => setResult("idle"), COPY_RESULT_MS);
-    return (): void => clearTimeout(timeout);
+    const timeout = setTimeout(() => {
+      setResult("idle");
+    }, COPY_RESULT_MS);
+    return (): void => {
+      clearTimeout(timeout);
+    };
   }, [result]);
   const copy = useCallback(async (): Promise<void> => {
     try {
@@ -71,10 +75,9 @@ function CopyLink(): JSX.Element {
       setResult("failed");
     }
   }, []);
-  const copyLink = useCallback(
-    (): void => reportAsyncEventFailure(copy()),
-    [copy],
-  );
+  const copyLink = useCallback((): void => {
+    reportAsyncEventFailure(copy());
+  }, [copy]);
   return (
     <>
       <Button onClick={copyLink} variant="secondary">

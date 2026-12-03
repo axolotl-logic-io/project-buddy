@@ -100,15 +100,21 @@ function keepRunnerPageStill(): void {
 // still plays, or is refused, as it would be aloud, and listenForSounds
 // (test/support/sound-test-kit.ts) still hears it. This is a wrapper rather
 // than a spy so that restoring mocks between tests leaves it in place.
-// The saved method takes the element supplied by the wrapper as its receiver.
-type PlayMedia = (this: HTMLMediaElement) => Promise<void>;
-const media: { play: PlayMedia } = HTMLMediaElement.prototype;
-const play: PlayMedia = media.play;
+const mediaPlay: unknown = Object.getOwnPropertyDescriptor(
+  HTMLMediaElement.prototype,
+  "play",
+)?.value;
+function isMediaPlay(value: unknown): value is HTMLMediaElement["play"] {
+  return typeof value === "function";
+}
 HTMLMediaElement.prototype.play = function playMuted(
   this: HTMLMediaElement,
 ): Promise<void> {
   this.muted = true;
-  return play.call(this);
+  if (!isMediaPlay(mediaPlay)) {
+    throw new Error("The browser does not implement HTMLMediaElement.play");
+  }
+  return mediaPlay.call(this);
 };
 
 beforeEach(({ onTestFailed }) => {

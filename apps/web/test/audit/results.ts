@@ -67,9 +67,14 @@ function estimatedSavings(
     }
   }
   if (audit.details?.type === "opportunity") {
-    const { overallSavingsMs, overallSavingsBytes } = audit.details;
-    if (overallSavingsMs !== undefined) {
-      Object.assign(savings, { savingsMs: overallSavingsMs });
+    const { overallSavingsBytes } = audit.details;
+    const { LCP } = audit.metricSavings ?? {};
+    let savingsMs = LCP;
+    if (savingsMs === undefined && audit.numericUnit === "millisecond") {
+      savingsMs = audit.numericValue;
+    }
+    if (savingsMs !== undefined) {
+      Object.assign(savings, { savingsMs });
     }
     if (overallSavingsBytes !== undefined) {
       Object.assign(savings, { savingsBytes: overallSavingsBytes });
@@ -156,7 +161,7 @@ async function keepReport(
     throw new Error("Lighthouse returned no report");
   }
   const { lhr } = report;
-  result.report = `${sample.page}-${sample.profile}-${sample.sample}-${result.name}.json`;
+  result.report = `${sample.page}-${sample.profile}-${sample.sample.toString(10)}-${result.name}.json`;
   await writeFile(
     join(auditRun().directory, result.report),
     JSON.stringify(lhr),

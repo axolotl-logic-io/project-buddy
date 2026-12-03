@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import type { ViteUserConfig } from "vitest/config";
 import { createViteServer } from "vitest/node";
 import { prebundledBrowserDeps } from "../../vitest.browser-deps.mts";
+import { matching } from "../support/matchers.mts";
 
 // The app's folder, where the browser projects' Vite servers run: two up
 // from this file, without its URL's trailing slash.
@@ -65,7 +66,9 @@ describe("Vitest Browser dependencies", () => {
 
     await expect(
       pluginContainer.resolveId(UNLISTED_PACKAGE, APP_FILE),
-    ).resolves.toMatchObject({ id: expect.stringContaining(UNLISTED_PACKAGE) });
+    ).resolves.toMatchObject({
+      id: matching.stringContaining(UNLISTED_PACKAGE),
+    });
   });
 
   test("dependency discovery is off", async () => {

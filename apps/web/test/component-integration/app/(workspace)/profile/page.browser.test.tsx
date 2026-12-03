@@ -13,6 +13,7 @@ import { USER_ID } from "@/ids.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
+import { matching } from "../../../../support/matchers.mts";
 import { named } from "../../../../support/stable/named.ts";
 import { MABEL_EXPERIENCE } from "../../../experience/experience-store-test-kit.ts";
 import {
@@ -138,7 +139,9 @@ describe("Profile", () => {
     const card = page.getByRole(...named("region", EXPERIENCE_COPY.heading));
 
     await expect
-      .element(card.getByText(`${EXPERIENCE_COPY.circleLabel} ${circle}`))
+      .element(
+        card.getByText(`${EXPERIENCE_COPY.circleLabel} ${circle.toString(10)}`),
+      )
       .toBeVisible();
     await expect.element(card.getByText(title, { exact: true })).toBeVisible();
     await expect
@@ -182,7 +185,7 @@ describe("Profile", () => {
     await expect.element(events).toHaveLength(order.length);
     expect(events.elements().map((tile) => tile.textContent)).toStrictEqual(
       order.map((event) =>
-        expect.stringContaining(EXPERIENCE_COPY.events[event]),
+        matching.stringContaining(EXPERIENCE_COPY.events[event]),
       ),
     );
 
@@ -248,7 +251,7 @@ describe("Profile", () => {
       });
       await renderProfile();
       const card = page.getByRole(...named("region", PROFILE_COPY.daysHeading));
-      const label = `${total} ${PROFILE_COPY.daysUnit(total)}`;
+      const label = `${total.toString(10)} ${PROFILE_COPY.daysUnit(total)}`;
 
       await expect
         .element(card.getByText(label, { exact: true }))

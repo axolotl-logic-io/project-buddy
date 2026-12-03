@@ -53,10 +53,9 @@ function RemoveControl({
   readonly busy: boolean;
   readonly onRemove: (person: QuestPerson, role: Role) => void;
 }): JSX.Element | null {
-  const remove = useCallback(
-    (): void => onRemove(person, role),
-    [onRemove, person, role],
-  );
+  const remove = useCallback((): void => {
+    onRemove(person, role);
+  }, [onRemove, person, role]);
   if (role === "owner") {
     return null;
   }

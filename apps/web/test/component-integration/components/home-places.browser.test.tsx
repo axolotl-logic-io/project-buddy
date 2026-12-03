@@ -41,9 +41,13 @@ function ribbon(): ReturnType<typeof page.getByRole> {
 }
 
 describe("place names on Home", () => {
-  beforeAll(() => installThemeFonts());
+  beforeAll(() => {
+    installThemeFonts();
+  });
 
-  beforeEach(() => applyTheme("parchment"));
+  beforeEach(() => {
+    applyTheme("parchment");
+  });
 
   describe("use_case_home_streaks", () => {
     test("links to Quests, the Grimoire and the Timer", {

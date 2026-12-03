@@ -6,11 +6,8 @@ import { vi } from "vitest";
 
 import { createRouter } from "../../component-integration/components/router-test-kit.ts";
 
-const push = vi.fn<(href: string) => void>();
-const timerRouter: ReturnType<typeof createRouter> & { push: typeof push } = {
-  ...createRouter({ push }),
-  push,
-};
+const pushTimerRoute = vi.fn<(href: string) => void>();
+const timerRouter = createRouter({ push: pushTimerRoute });
 
 function router(): typeof timerRouter {
   return timerRouter;
@@ -26,7 +23,7 @@ function searchParams(): ReadonlyURLSearchParams {
 
 export {
   pathname as usePathname,
+  pushTimerRoute,
   router as useRouter,
   searchParams as useSearchParams,
-  timerRouter,
 };

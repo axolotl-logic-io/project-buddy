@@ -32,7 +32,9 @@ function FilterItem({
   readonly children: ReactNode;
 }): JSX.Element {
   const change = useCallback(
-    (checked: boolean): void => onChange({ ...filters, [name]: checked }),
+    (checked: boolean): void => {
+      onChange({ ...filters, [name]: checked });
+    },
     [filters, name, onChange],
   );
   return (
@@ -65,7 +67,9 @@ function ZoteroFilterMenu({
   readonly onChange: (filters: ReferenceFilters) => void;
 }): JSX.Element {
   const on = filtersOn(filters);
-  const clear = useCallback((): void => onChange(NO_FILTERS), [onChange]);
+  const clear = useCallback((): void => {
+    onChange(NO_FILTERS);
+  }, [onChange]);
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild={true}>

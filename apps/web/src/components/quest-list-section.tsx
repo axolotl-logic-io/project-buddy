@@ -130,8 +130,9 @@ function ListAdder({
     );
   }
   const submitEntry = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void =>
-      reportAsyncEventFailure(submit(event)),
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(submit(event));
+    },
     [submit],
   );
   return (
@@ -232,7 +233,11 @@ function QuestListSection({
       if (change.checkedOff && item?.recurring === false) {
         keepFocus(sectionRef.current, openRef.current);
       }
-      return runOn(list, change, { show: () => showCheck(change) });
+      return runOn(list, change, {
+        show: () => {
+          showCheck(change);
+        },
+      });
     },
     [list, runHere, runOn, showCheck, shown],
   );

@@ -110,8 +110,9 @@ function DateItems({
     [add, text],
   );
   const moveToDate: MoveToDate = useCallback(
-    (item: ListItem, destination: List): void =>
-      move(item, destination, inputRef.current),
+    (item: ListItem, destination: List): void => {
+      move(item, destination, inputRef.current);
+    },
     [move],
   );
   const clearOnEscape = useCallback(

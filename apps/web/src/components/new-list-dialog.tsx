@@ -209,8 +209,9 @@ function ItemListForm({
     status = COPY.creating;
   }
   const submitNewList = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void =>
-      reportAsyncEventFailure(make(event)),
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(make(event));
+    },
     [make],
   );
   return (

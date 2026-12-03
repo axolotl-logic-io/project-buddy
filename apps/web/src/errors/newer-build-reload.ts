@@ -40,7 +40,9 @@ function reloadedRecently(stamp: string | null, time: number): boolean {
 // browser blocks it, it doesn't reload, since nothing would stop a loop.
 function reloadForNewerBuild(
   storage: ReloadStampStorage | null = sessionStorageOrNull(),
-  reload: () => void = () => location.reload(),
+  reload: () => void = () => {
+    location.reload();
+  },
   now: () => number = systemNowMs,
 ): boolean {
   if (storage === null) {

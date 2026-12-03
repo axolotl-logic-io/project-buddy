@@ -23,7 +23,7 @@ const LINK_LIFETIME_MS: number = LINK_LIFETIME_MINUTES * MS_PER_MINUTE;
 const CONFIRMED = z.object({
   rows: z.array(
     z.object({
-      id: z.string().uuid(),
+      id: z.uuid(),
       sessionEpoch: z.number().int(),
     }),
   ),

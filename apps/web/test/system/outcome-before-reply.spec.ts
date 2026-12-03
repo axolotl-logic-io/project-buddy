@@ -158,14 +158,17 @@ test.describe("use_case_timer_start", () => {
     const start = page.getByRole(...named("button", TIMER_COPY.start));
     await whenHydrated(start);
 
-    await holdPageResponse(page, TIMER_PAGE, async ({ requested, release }) => {
-      await click(start, { noWaitAfter: true, state: "pending" });
-      await requested;
-      await expect(
-        page.getByRole(...named("region", TIMER_COPY.displayLabel)),
-      ).toBeVisible();
-      release();
-    });
+    await holdPageResponse(
+      page,
+      TIMER_PAGE,
+      async ({ start: startNavigation, release }) => {
+        await startNavigation(() => click(start, { state: "pending" }));
+        await expect(
+          page.getByRole(...named("region", TIMER_COPY.displayLabel)),
+        ).toBeVisible();
+        release();
+      },
+    );
 
     // The link's URL comes with the server's page.
     await expect(page).toHaveURL(TIMER_PAGE);

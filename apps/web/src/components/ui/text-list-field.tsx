@@ -27,7 +27,7 @@ interface TextRow {
 
 function rowsFor(value: string, prefix: string): TextRow[] {
   return parseTextList(value).map((text, index) => ({
-    id: `${prefix}-saved-${index}`,
+    id: `${prefix}-saved-${index.toString(10)}`,
     text,
   }));
 }
@@ -73,7 +73,9 @@ function TextRowEditor({
     (text: string): Promise<boolean> => edit(row.id, text),
     [edit, row.id],
   );
-  const drop = useCallback((): void => remove(row.id), [remove, row.id]);
+  const drop = useCallback((): void => {
+    remove(row.id);
+  }, [remove, row.id]);
   return (
     <EditableListRow
       id={row.id}
@@ -163,7 +165,7 @@ function TextListField({
       if (rowsRef.current.length >= maxItems) {
         return Promise.resolve(false);
       }
-      const id = `${listId}-draft-${rowCounterRef.current}`;
+      const id = `${listId}-draft-${rowCounterRef.current.toString(10)}`;
       rowCounterRef.current += 1;
       commit([{ id, text }, ...rowsRef.current]);
       return Promise.resolve(true);

@@ -25,6 +25,8 @@ if (args.length > 1) {
   reportFailure(new Error("Usage: mise run sign-in-link [EMAIL]"));
 } else {
   await signInLink(args[0])
-    .then((link) => console.log(link.href))
+    .then((link) => {
+      console.log(link.href);
+    })
     .catch(reportFailure);
 }
