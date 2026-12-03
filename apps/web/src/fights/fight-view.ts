@@ -6,7 +6,7 @@ import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
 interface FightView {
   readonly fight: FightInProgress | undefined;
-  readonly recurringTasks: number;
+  readonly taskCount: number;
   readonly atStake: readonly AtStake[];
   readonly reasons: readonly string[];
 }
@@ -15,11 +15,12 @@ function fightView(
   activity: Activity,
   quest?: Pick<Quest, "id" | "status">,
 ): FightView {
-  let { fight, recurringTasks } = activity;
+  let { fight } = activity;
+  let taskCount = activity.homeFightTasks;
   const reasons: string[] = [];
   if (quest !== undefined) {
     fight = activity.questFights.find((each) => each.quest.id === quest.id);
-    recurringTasks = activity.questRecurringTasks.get(quest.id) ?? 0;
+    taskCount = activity.questFightTasks.get(quest.id) ?? 0;
     if (fight?.participating === false) {
       if (activity.fight !== undefined) {
         reasons.push(FIGHTS_COPY.fleeToJoin(activity.fight));
@@ -33,11 +34,11 @@ function fightView(
         reasons.push(FIGHTS_COPY.fleeToStart(activity.fight));
       } else if (quest.status !== "active") {
         reasons.push(FIGHTS_COPY.inactive);
-      } else if (recurringTasks === 0) {
+      } else if (taskCount === 0) {
         reasons.push(FIGHTS_COPY.questNoTasks);
       }
     }
-  } else if (recurringTasks === 0) {
+  } else if (taskCount === 0) {
     reasons.push(FIGHTS_COPY.noTasks);
   }
   if (fight === undefined && activity.health === 0) {
@@ -45,7 +46,7 @@ function fightView(
   }
   return {
     fight,
-    recurringTasks,
+    taskCount,
     atStake: activity.atStake.filter(({ fightId }) => fightId === fight?.id),
     reasons,
   };

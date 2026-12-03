@@ -46,7 +46,7 @@ const FIGHTS_COPY = {
   joined: (monster: string): string => `You joined the ${monster} fight.`,
   defeated: (monster: string): string => `The ${monster} defeated you.`,
   inactive: "Restore the quest to start a fight.",
-  questNoTasks: "Make a task recurring in this quest to start a fight.",
+  questNoTasks: "Add a task to this quest to start a fight.",
   choose: "Fight a monster",
   fight: "Fight",
   fightMonster: (monster: string): string => `Fight ${monster}`,
@@ -64,9 +64,9 @@ const FIGHTS_COPY = {
     `Slay or flee from the ${monster} to choose another.`,
   slain: (count: number): string => `Slain ${formatCount(count)}`,
   introduction: (scope: string, count: number, canJoin: boolean): string => {
-    let tasks = `${formatCount(count)} recurring tasks`;
+    let tasks = `${formatCount(count)} tasks`;
     if (count === 1) {
-      tasks = "1 recurring task";
+      tasks = "1 task";
     }
     if (canJoin) {
       return `Monsters roam here. Join a fight in one of your quests, or choose a monster for ${scope}, which covers ${tasks}. You fight one monster at a time.`;
@@ -75,11 +75,11 @@ const FIGHTS_COPY = {
   },
   scopePreview: (count: number): string => {
     if (count === 1) {
-      return "No monster yet. This quest’s fight would cover 1 recurring task.";
+      return "No monster yet. This quest’s fight would cover 1 task.";
     }
-    return `No monster yet. This quest’s fight would cover ${formatCount(count)} recurring tasks.`;
+    return `No monster yet. This quest’s fight would cover ${formatCount(count)} tasks.`;
   },
-  noTasks: "Make a task recurring in an Active quest to start a fight.",
+  noTasks: "Add a task to an Active quest to start a fight.",
   noHealth: "Heal by checking off one-off tasks to start a fight.",
   tonight: "Tonight: ",
   noStake: "No damage at stake tonight.",

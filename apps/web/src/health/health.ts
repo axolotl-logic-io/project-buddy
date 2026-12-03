@@ -56,16 +56,16 @@ interface RecordedEvent {
   readonly list: string | undefined;
 }
 
-// A recurring task that can damage the user: one in an Active quest open
-// to them. Periods that end by watchedFrom, when their health began or they
-// joined the quest, do them no damage. done says whether it is checked off
-// in its current period. checkOffs holds when each of its check-offs
-// counts, a moment in the period it is for.
+// A task in a quest open to the user. Only recurring tasks have a cadence
+// and can cost health. watchedFrom marks when health began or the user
+// joined the quest. done describes the current period for recurring tasks.
+// checkOffs holds when each check-off counts.
 interface WatchedTask {
   readonly key: string;
   readonly quest: QuestRef;
   readonly text: string;
-  readonly cadence: Cadence;
+  readonly cadence: Cadence | undefined;
+  readonly recurringSince: Date | undefined;
   readonly createdAt: Date;
   readonly timeZone: string;
   readonly watchedFrom: Date;
@@ -77,7 +77,7 @@ interface WatchedTask {
 // What health and the Activity Log are worked out from: the moment, when
 // the user's health began, their time zone, which sets the log's days,
 // their experience now, their events since their health began and the
-// recurring tasks that can damage them.
+// tasks in the quests open to them.
 interface ActivityFacts {
   readonly now: Date;
   readonly since: Date;
@@ -178,8 +178,8 @@ interface Activity {
   readonly fight: FightInProgress | undefined;
   readonly result: SettledFight | undefined;
   readonly questFights: readonly QuestFight[];
-  readonly questRecurringTasks: ReadonlyMap<QuestId, number>;
-  readonly recurringTasks: number;
+  readonly questFightTasks: ReadonlyMap<QuestId, number>;
+  readonly homeFightTasks: number;
   readonly health: number;
   readonly timeZone: string;
   readonly today: LocalDate;
@@ -278,10 +278,11 @@ function eventEntry(
 // the moment it ended.
 function missedPeriodEnds(
   task: WatchedTask,
+  cadence: Cadence,
   since: Date,
   now: Date,
 ): readonly Date[] {
-  const { cadence, timeZone } = task;
+  const { timeZone, recurringSince } = task;
   const checkedPeriods = new Set(
     task.checkOffs.map((each) => periodOf(localDate(each, timeZone), cadence)),
   );
@@ -289,6 +290,9 @@ function missedPeriodEnds(
   let { watchedFrom } = task;
   if (since > watchedFrom) {
     watchedFrom = since;
+  }
+  if (recurringSince !== undefined && recurringSince > watchedFrom) {
+    watchedFrom = recurringSince;
   }
   const watched = periodOf(localDate(watchedFrom, timeZone), cadence);
   const current = periodOf(localDate(now, timeZone), cadence);
@@ -317,16 +321,19 @@ function missedPeriods(
 ): readonly MissedPeriods[] {
   const grouped = new Map<string, MissedPeriods>();
   for (const task of tasks) {
-    for (const end of missedPeriodEnds(task, since, now)) {
-      const key = `${task.quest.id} ${end.getTime()} ${task.cadence}`;
-      const group: MissedPeriods = grouped.get(key) ?? {
-        quest: task.quest,
-        at: end,
-        cadence: task.cadence,
-        tasks: [],
-      };
-      group.tasks.push(task.text);
-      grouped.set(key, group);
+    const { cadence } = task;
+    if (cadence !== undefined) {
+      for (const end of missedPeriodEnds(task, cadence, since, now)) {
+        const key = `${task.quest.id} ${end.getTime()} ${cadence}`;
+        const group: MissedPeriods = grouped.get(key) ?? {
+          quest: task.quest,
+          at: end,
+          cadence,
+          tasks: [],
+        };
+        group.tasks.push(task.text);
+        grouped.set(key, group);
+      }
     }
   }
   return [...grouped.values()];
@@ -550,10 +557,13 @@ function replayEvent({
       const hit =
         fighter.history?.hits.includes(event.id) ??
         (event.event === "checking-off" &&
-          event.cadence !== undefined &&
           task !== undefined &&
           counted >= task.createdAt &&
           counted >= task.watchedFrom &&
+          (event.cadence === undefined ||
+            task.recurringSince === undefined ||
+            counted >= task.recurringSince) &&
+          counted > fight.startedAt &&
           counted > fighter.joinedAt &&
           inScope(fight, task));
       if (hit) {
@@ -878,8 +888,11 @@ function atStakeTonight(
   const grouped = new Map<QuestId, { quest: QuestRef; tasks: string[] }>();
   for (const task of tasks) {
     const today = localDate(now, task.timeZone);
-    const ends = addPeriods(today, task.cadence, 1);
-    if (!task.done && ends === addDays(today, 1)) {
+    if (
+      task.cadence !== undefined &&
+      !task.done &&
+      addPeriods(today, task.cadence, 1) === addDays(today, 1)
+    ) {
       const group = grouped.get(task.quest.id) ?? {
         quest: task.quest,
         tasks: [],
@@ -923,13 +936,19 @@ function activityOf(
   let fight: FightInProgress | undefined;
   let result: SettledFight | undefined;
   const questFights: QuestFight[] = [];
-  const questRecurringTasks = new Map<QuestId, number>();
+  const questFightTasks = new Map<QuestId, number>();
   const homeTasks = facts.tasks.filter((task) => task.active !== false);
+  let homeFightTasks = 0;
   for (const task of facts.tasks) {
-    questRecurringTasks.set(
-      task.quest.id,
-      (questRecurringTasks.get(task.quest.id) ?? 0) + 1,
-    );
+    if (task.cadence !== undefined || !task.done) {
+      if (task.active !== false) {
+        homeFightTasks += 1;
+      }
+      questFightTasks.set(
+        task.quest.id,
+        (questFightTasks.get(task.quest.id) ?? 0) + 1,
+      );
+    }
   }
   const atStake: AtStake[] = [];
   for (const record of facts.fights) {
@@ -1025,8 +1044,8 @@ function activityOf(
     fight,
     result,
     questFights,
-    questRecurringTasks,
-    recurringTasks: homeTasks.length,
+    questFightTasks,
+    homeFightTasks,
   };
 }
 

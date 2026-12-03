@@ -198,7 +198,7 @@ What a [monster](#monster) costs the user when a recurring task's period ends un
 
 ### Healing
 
-The 1 health awarded to the user who checks off a one-off task, up to 100. Unchecking the task takes back its healing and experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+The 1 health awarded to the user who checks off a one-off task, up to 100. The check-off can also hit a monster. Unchecking the task takes back its healing and experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Activity Log
 
@@ -220,7 +220,7 @@ A creature from the site's fixed roster with a name, a line about it, an attack 
 
 ### Fight
 
-An encounter with one monster. A user can be in one fight at a time, either a Home fight or a quest fight. Missed periods damage the fighters, and their recurring check-offs hit the monster. The fight ends when the monster is slain or no fighters remain.
+An encounter with one monster. A user can be in one fight at a time, either a Home fight or a quest fight. Starting a fight needs at least one recurring or open one-off task in scope. Missed periods damage the fighters, and their check-offs of tasks in scope hit the monster. The fight ends when the monster is slain or no fighters remain.
 
 ### Fighter
 
@@ -232,11 +232,11 @@ The action that makes the user a fighter in an Active quest's fight. It is avail
 
 ### Home fight
 
-A fight that covers the recurring tasks of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it there or on Home. Starting needs a recurring task in scope, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting or joining another fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+A fight that covers the tasks of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it there or on Home. Starting needs a recurring or open one-off task in scope, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting or joining another fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
 
 ### Quest fight
 
-A fight that covers the recurring tasks of one quest. Anyone the Active quest is open to can use its Fight card to go to the [Badlands](#badlands) and start its fight if they have health above 0, have no fight in progress and the quest has a recurring task. The user who starts it joins immediately. Others choose Join. One fight can be in progress per quest. Flee takes one fighter out. Leaving the quest, being removed or being defeated also takes a fighter out. [Quest fight use case](../apps/web/use-cases/fights.md#use_case_quest_fight)
+A fight that covers the tasks of one quest. Anyone the Active quest is open to can use its Fight card to go to the [Badlands](#badlands) and start its fight if they have health above 0, have no fight in progress and the quest has a recurring or open one-off task. The user who starts it joins immediately. Others choose Join. One fight can be in progress per quest. Flee takes one fighter out. Leaving the quest, being removed or being defeated also takes a fighter out. [Quest fight use case](../apps/web/use-cases/fights.md#use_case_quest_fight)
 
 ### Attack power
 
@@ -248,7 +248,7 @@ How many hits a monster can take before it is slain. The Fight card shows the hi
 
 ### Hit
 
-The loss of 1 of the monster's hit points when the user checks off a recurring task in scope and the check-off counts during the fight. Unchecking takes back the hit.
+The loss of 1 of the monster's hit points when a fighter checks off any task in scope and the check-off counts after the fight began and after they joined. Unchecking takes back the hit while the fight’s result can still change.
 
 ### Slaying
 

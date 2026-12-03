@@ -1,4 +1,4 @@
-// Issue #1387, one acceptance test per scenario through the built site.
+// Issues #1387 and #1446, one acceptance test per scenario.
 import { expect, type Locator, type Page } from "@playwright/test";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { getDb } from "@/db/client.ts";
@@ -10,7 +10,7 @@ import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
-import { CANDLE_MOTH } from "../support/fights-test-kit.ts";
+import { CANDLE_MOTH, INK_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -103,6 +103,22 @@ async function nearDefeat(setup: Thesis, data: TestData): Promise<void> {
 
 test.describe("use_case_quest_fight", () => {
   test.use({ viewport: PHONE });
+
+  test("a quest with only one-off tasks can start a fight", {
+    tag: "@product-outcome",
+  }, async ({ account, page, testData }) => {
+    const errands = await testData.quest("Errands");
+    await testData.task(errands, "Post the parcel");
+    await logIn(page, account, badlandsHref(errands.id));
+    await expect(page.getByText("which covers 1 task.")).toBeVisible();
+    await click(
+      page.getByRole(
+        ...named("button", FIGHTS_COPY.fightMonster(INK_IMP.name)),
+      ),
+    );
+    await expect(page).toHaveURL(`/quests/${errands.id}?panel=fight`);
+    await expect(meter(page, INK_IMP)).toHaveAttribute("value", "7");
+  });
 
   test("starting a quest fight from the quest panel", {
     tag: "@product-outcome",
