@@ -50,6 +50,16 @@
       "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
     },
     {
+      "path": "./lint/playwright-assertion-helpers.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,audit,system}/**/*.{ts,tsx,mts}",
+        "**/apps/web/test/component-integration/stable/*.spec.ts",
+        "**/apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
+        "**/apps/web/test/support/page-problems.ts",
+        "**/apps/web/test/support/{parts,stable}/**/playwright.{ts,tsx,mts}"
+      ]
+    },
+    {
       "path": "./lint/playwright-web-first.grit",
       "includes": ["**/apps/web/test/{acceptance,system,support}/**"]
     },
