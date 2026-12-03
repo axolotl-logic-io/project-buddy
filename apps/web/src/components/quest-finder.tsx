@@ -36,6 +36,7 @@ import {
 } from "@/quests/quest-status.ts";
 import type { FoundTask } from "@/tasks/task-search-store.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import {
   QUEST_MEMBERS_COPY,
@@ -204,7 +205,7 @@ function QuestRow({ entry }: { readonly entry: FinderQuest }): JSX.Element {
         <p className="quest-finder-meta">{entry.activity}</p>
       </div>
       <p className="quest-finder-open">
-        <strong>{entry.openTasks}</strong> {QUEST_FINDER_COPY.open}
+        <strong>{formatCount(entry.openTasks)}</strong> {QUEST_FINDER_COPY.open}
       </p>
       <Icon className="text-muted" name="chevron-right" />
       {quest.status !== "active" && (
@@ -286,7 +287,9 @@ function QuestBrowser({
             >
               {QUEST_STATUS_COPY.labels[choice]}{" "}
               <span className="quest-finder-count">
-                {listed.filter(({ quest }) => quest.status === choice).length}
+                {formatCount(
+                  listed.filter(({ quest }) => quest.status === choice).length,
+                )}
               </span>
             </Tabs.Trigger>
           ))}
@@ -532,7 +535,7 @@ function SearchResults({
           <span className="quests-label">
             {QUEST_FINDER_COPY.questsHeading}
           </span>{" "}
-          <small>{hits.length}</small>
+          <small>{formatCount(hits.length)}</small>
         </h2>
         {hits.length === 0 && (
           <p className="quest-finder-empty">{QUEST_FINDER_COPY.noQuests}</p>
