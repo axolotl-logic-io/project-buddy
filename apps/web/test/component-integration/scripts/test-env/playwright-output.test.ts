@@ -27,7 +27,6 @@ const SITE_STARTUP = "scripts/test-env/start-system-server.sh";
 const NEXT_STDOUT = "Site startup output";
 const EXECUTABLE = 0o755;
 const TEST_BUDGET = { name: "Playwright evidence", timeout: 45_000 };
-const subprocess = subprocesses(TEST_BUDGET);
 const DIAGNOSTIC = "active-diagnostic.txt";
 const SYSTEM_EMAIL = "active-system-email.json";
 // Exits 1, or 2 if Playwright gave it an outbox an earlier run left.
@@ -104,7 +103,7 @@ async function runPlaywright(
     invocation.push(`PB_USE_CASE_LANE=${useCaseLane}`);
   }
   invocation.push(process.execPath, PLAYWRIGHT, "test");
-  const result = await subprocess.run("env", invocation, {
+  const result = await subprocesses().run("env", invocation, {
     cwd: root,
     allowFailure: true,
     env,
@@ -129,7 +128,7 @@ async function auditCheckout(root: string): Promise<string> {
     ].join("\n"),
   );
   async function git(args: string[]): Promise<string> {
-    return (await subprocess.run("git", args, { cwd: root })).stdout.trim();
+    return (await subprocesses().run("git", args, { cwd: root })).stdout.trim();
   }
   await git(["init", "--quiet"]);
   await git(["add", ".gitignore", SITE_STARTUP]);
