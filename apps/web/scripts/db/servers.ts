@@ -5,11 +5,12 @@
 // local-databases.ts refuses a server of another version.
 //
 // Node built-ins only: setup and doctor use it before npm ci.
+
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { inheritedEnvironment } from "../../../../scripts/node-environment.ts";
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const COMMAND_TIMEOUT_MS = 180_000;
@@ -100,7 +101,7 @@ function databaseServers(): readonly DatabaseServer[] {
 function output(program: string, args: readonly string[]): Output {
   const result = spawnSync(program, args, {
     cwd: WEB_ROOT,
-    env: process.env,
+    env: inheritedEnvironment(),
     encoding: "utf8",
     timeout: COMMAND_TIMEOUT_MS,
     stdio: ["ignore", "pipe", "pipe"],
@@ -297,7 +298,7 @@ function startServer(server: DatabaseServer): void {
   }
   const result = spawnSync("docker", compose(server, args), {
     cwd: WEB_ROOT,
-    env: process.env,
+    env: inheritedEnvironment(),
     timeout: COMMAND_TIMEOUT_MS,
     stdio: ["ignore", "inherit", "inherit"],
   });

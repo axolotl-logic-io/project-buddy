@@ -3,11 +3,12 @@
 // such as "browser (webkit)", ran a file, so this one writes every test's
 // project, outcome, duration and errors, and the run's unhandled errors, to
 // the file STRESS_VITEST_REPORT names (read by scripts/stress/results.ts).
-// Its Vitest imports are types, so it loads from outside the checkout under test.
-import { writeFileSync } from "node:fs";
-import process from "node:process";
+// The runner mounts this reporter and its Node environment reader from the
+// launcher checkout, so they work against older commits.
+import { writeFile } from "node:fs/promises";
 import { inspect } from "node:util";
 import type { Reporter, TestModule } from "vitest/node";
+import { processSetting } from "../../../../scripts/node-environment.ts";
 
 interface ReportedError {
   readonly message: string;
@@ -57,15 +58,15 @@ function moduleTests(module: TestModule): unknown[] {
   return tests;
 }
 
-function writeReport(
+async function writeReport(
   modules: readonly TestModule[],
   errors: readonly unknown[],
-): void {
-  const { STRESS_VITEST_REPORT: file } = process.env;
+): Promise<void> {
+  const file = processSetting("stressVitestReport");
   if (file === undefined) {
     return;
   }
-  writeFileSync(
+  await writeFile(
     file,
     JSON.stringify({
       tests: modules.flatMap(moduleTests),
