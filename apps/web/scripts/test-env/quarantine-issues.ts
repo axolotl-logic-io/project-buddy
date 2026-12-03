@@ -5,8 +5,10 @@
 //
 //   GITHUB_REPOSITORY=axolotl-logic-io/project-buddy GITHUB_TOKEN="$(gh auth token)" \
 //     node scripts/test-env/quarantine-issues.ts
+
 import process from "node:process";
 import { z } from "zod";
+import { processSetting } from "../../../../scripts/node-environment.ts";
 import {
   QUARANTINED_TESTS,
   type QuarantinedTest,
@@ -44,11 +46,9 @@ async function gitHubIssueState(
   issue: number,
   request: typeof fetch = fetch,
 ): Promise<IssueState> {
-  const {
-    GITHUB_API_URL: api = "https://api.github.com",
-    GITHUB_REPOSITORY: repository = "",
-    GITHUB_TOKEN: token = "",
-  } = process.env;
+  const api = processSetting("githubApiUrl") ?? "https://api.github.com";
+  const repository = processSetting("githubRepository") ?? "";
+  const token = processSetting("githubToken") ?? "";
   if (repository === "" || token === "") {
     throw new Error(
       "Set GITHUB_REPOSITORY and a GITHUB_TOKEN that can read its issues",

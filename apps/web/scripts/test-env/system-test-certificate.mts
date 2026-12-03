@@ -1,46 +1,52 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 
-const CERTIFICATE_TIMEOUT_MS = 10_000;
+import { createSubprocesses } from "../subprocesses.mts";
 
-// Keep the public certificate beside the results directory. Only the
-// server uses the private key, so remove its file after reading it.
-function createSystemTestCertificate(runDirectory: string): {
+const CERTIFICATE_BUDGET = { name: "system test certificate", timeout: 10_000 };
+
+interface SystemTestCertificate {
   readonly path: string;
   readonly cert: Buffer;
   readonly key: Buffer;
-} {
-  mkdirSync(runDirectory, { recursive: true, mode: 0o700 });
+}
+
+// Keep the public certificate beside the results directory. Only the
+// server uses the private key, so remove its file after reading it.
+async function createSystemTestCertificate(
+  runDirectory: string,
+): Promise<SystemTestCertificate> {
+  await mkdir(runDirectory, { recursive: true, mode: 0o700 });
   const path = resolve(runDirectory, "localhost-cert.pem");
   const key = resolve(runDirectory, "localhost-key.pem");
   try {
-    execFileSync(
-      "openssl",
-      [
-        "req",
-        "-x509",
-        "-newkey",
-        "rsa:2048",
-        "-nodes",
-        "-sha256",
-        "-days",
-        "1",
-        "-subj",
-        "/CN=localhost",
-        "-addext",
-        "subjectAltName=DNS:localhost",
-        "-keyout",
-        key,
-        "-out",
-        path,
-      ],
-      { timeout: CERTIFICATE_TIMEOUT_MS, stdio: ["ignore", "ignore", "pipe"] },
-    );
-    return { path, cert: readFileSync(path), key: readFileSync(key) };
+    const subprocess = createSubprocesses(CERTIFICATE_BUDGET);
+    await subprocess.run("openssl", [
+      "req",
+      "-x509",
+      "-newkey",
+      "rsa:2048",
+      "-nodes",
+      "-sha256",
+      "-days",
+      "1",
+      "-subj",
+      "/CN=localhost",
+      "-addext",
+      "subjectAltName=DNS:localhost",
+      "-keyout",
+      key,
+      "-out",
+      path,
+    ]);
+    const [cert, privateKey] = await Promise.all([
+      readFile(path),
+      readFile(key),
+    ]);
+    return { path, cert, key: privateKey };
   } finally {
-    rmSync(key, { force: true });
+    await rm(key, { force: true });
   }
 }
 
-export { createSystemTestCertificate };
+export { createSystemTestCertificate, type SystemTestCertificate };
