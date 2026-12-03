@@ -191,7 +191,7 @@ function QuickAddForm({
 }): JSX.Element {
   const [chosenId, setChosenId] = useState(questId);
   const [listId, setListId] = useState(
-    quests.find((quest) => quest.id === questId)?.lists[0]?.id ?? "",
+    () => quests.find((quest) => quest.id === questId)?.lists[0]?.id ?? "",
   );
   const { quest: chosen } = chosenOf(quests, chosenId, listId);
   const lists = chosen?.lists ?? [];
