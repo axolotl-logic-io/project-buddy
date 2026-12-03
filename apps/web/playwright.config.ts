@@ -28,6 +28,7 @@ import { SYSTEM_TEST_TIMEOUT_MS } from "./test/support/test-timeouts.mts";
 
 const CPUS_PER_WORKER = 2;
 const SERVER_START_TIMEOUT_MS = 180_000;
+const ALL_TESTS = /.*/u;
 const WEBKIT_TESTS = /@webkit/u;
 // Playwright clears test output before starting web servers and replaces
 // HTML output when writing the report. Both directories belong to this run.
@@ -126,6 +127,9 @@ function testWebServers(
   ];
 }
 
+const chromium = playwrightFilter();
+const webkit = webkitFilter();
+
 export default defineConfig({
   testDir: "./test",
   testMatch: [
@@ -162,7 +166,8 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      ...playwrightFilter(),
+      grep: chromium.grep ?? ALL_TESTS,
+      grepInvert: chromium.grepInvert ?? [],
       use: { ...devices["Desktop Chrome"] },
     },
     // Only the tests tagged @webkit run in WebKit too: Back and Forward,
@@ -173,7 +178,8 @@ export default defineConfig({
     // page to paint (scripts/test-env/webkit-cpu-rendering.mts, #1275).
     {
       name: "webkit",
-      ...webkitFilter(),
+      grep: webkit.grep ?? ALL_TESTS,
+      grepInvert: webkit.grepInvert ?? [],
       use: {
         ...devices["Desktop Safari"],
         ignoreHTTPSErrors: true,
