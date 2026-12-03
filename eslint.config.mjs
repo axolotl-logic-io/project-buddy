@@ -9,12 +9,59 @@ import reactHooks from "eslint-plugin-react-hooks";
 import testingLibrary from "eslint-plugin-testing-library";
 import tseslint from "typescript-eslint";
 
+const playwrightSpecs = [
+  "apps/web/test/{acceptance,audit,system}/**/*.spec.ts",
+  "apps/web/test/component-integration/stable/*.spec.ts",
+];
+const playwrightFiles = [
+  ...playwrightSpecs,
+  "apps/web/test/{acceptance,audit,system}/**/*.{ts,tsx,mts}",
+  "apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
+  "apps/web/test/support/page-problems.ts",
+  "apps/web/test/support/{parts,stable}/**/playwright.{ts,tsx,mts}",
+];
+
+// Helper modules can assert outcomes and use test.step without declaring tests.
+const playwrightSpecRuleNames = new Set([
+  "expect-expect",
+  "max-expects",
+  "max-nested-describe",
+  "no-commented-out-tests",
+  "no-conditional-in-test",
+  "no-duplicate-hooks",
+  "no-duplicate-slow",
+  "no-export",
+  "no-focused-test",
+  "no-hooks",
+  "no-identical-title",
+  "no-skipped-test",
+  "no-slowed-test",
+  "no-standalone-expect",
+  "no-test-return-statement",
+  "prefer-ending-with-an-expect",
+  "prefer-hooks-in-order",
+  "prefer-hooks-on-top",
+  "prefer-lowercase-title",
+  "require-annotation-reason",
+  "require-hook",
+  "require-tags",
+  "require-top-level-describe",
+  "valid-describe-callback",
+  "valid-test-tags",
+  "valid-title",
+]);
+
 // Playwright ships a recommended preset. Include every current rule.
-const playwrightRules = Object.fromEntries(
-  Object.entries(playwright.rules)
-    .filter(([, rule]) => !rule.meta.deprecated)
-    .map(([name]) => [`playwright/${name}`, "error"]),
+const playwrightRuleEntries = Object.entries(playwright.rules).filter(
+  ([, rule]) => !rule.meta.deprecated,
 );
+function playwrightRules(forSpecs) {
+  return Object.fromEntries(
+    playwrightRuleEntries
+      .filter(([name]) => playwrightSpecRuleNames.has(name) === forSpecs)
+      .map(([name]) => [`playwright/${name}`, "error"]),
+  );
+}
 
 function asErrors(rules) {
   return Object.fromEntries(
@@ -78,32 +125,33 @@ export default defineConfig(
     rules: asErrors(react.configs["all-type-checked"].rules),
   },
   {
-    files: [
-      "apps/web/test/{acceptance,audit,system}/**/*.spec.ts",
-      "apps/web/test/component-integration/stable/*.spec.ts",
-      "apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
-      "apps/web/test/**/playwright.{ts,tsx,mts}",
-    ],
+    files: playwrightFiles,
     plugins: playwright.configs["flat/recommended"].plugins,
     rules: {
-      ...playwrightRules,
-      // Use case conventions require checking each promised outcome. This
-      // rule counts assertion calls, even when they prove one outcome.
-      // apps/web/use-cases/README.md#conventions
-      "playwright/max-expects": "off",
+      ...playwrightRules(false),
       // Biome's useValidTestTitle requires a literal or template. The
       // parameterized tests and configurable audit samples need distinct
       // titles. apps/web/README.md#run-the-lighthouse-audit
       "playwright/no-template-literal-title": "off",
+      // A failed readiness assertion must stop dependent actions. Soft
+      // assertions can collect independent audit findings. The rule has no
+      // options for this distinction. docs/project-practices-tests.md#stable-reads
+      "playwright/require-soft-assertions": "off",
+    },
+  },
+  {
+    files: playwrightSpecs,
+    rules: {
+      ...playwrightRules(true),
+      // Use case conventions require checking each promised outcome. This
+      // rule counts assertion calls, even when they prove one outcome.
+      // apps/web/use-cases/README.md#conventions
+      "playwright/max-expects": "off",
       // The Playwright kits use expect… for helpers that assert an outcome.
       "playwright/prefer-ending-with-an-expect": [
         "error",
         { assertFunctionPatterns: ["^expect[A-Z]"] },
       ],
-      // A failed readiness assertion must stop dependent actions. Soft
-      // assertions can collect independent audit findings. The rule has no
-      // options for this distinction. docs/project-practices-tests.md#stable-reads
-      "playwright/require-soft-assertions": "off",
     },
   },
   {
