@@ -1,5 +1,7 @@
+import { formatCount } from "@/ui/copy/count.ts";
+
 function wordCount(count: number): string {
-  return count.toLocaleString("en-US");
+  return formatCount(count);
 }
 
 function wordUnit(count: number): "word" | "words" {
@@ -17,7 +19,7 @@ function paragraphs(count: number): string {
   if (count === 1) {
     return "1 paragraph";
   }
-  return `${count.toLocaleString("en-US")} paragraphs`;
+  return `${formatCount(count)} paragraphs`;
 }
 
 const ESSAY_COPY = Object.freeze({
@@ -64,7 +66,7 @@ const ESSAY_COPY = Object.freeze({
   sectionName: "Section name",
   paragraphText: "Paragraph text",
   paragraphPlace: (place: number, count: number): string =>
-    `¶ ${place} / ${count}`,
+    `¶ ${formatCount(place)} / ${formatCount(count)}`,
   backToEssay: (title: string): string => `Back to ${title}`,
   paragraphDock: "Paragraph editor actions",
   previous: "Previous",
@@ -107,7 +109,7 @@ const ESSAY_COPY = Object.freeze({
     if (count === 1) {
       return "1 buried reference matches";
     }
-    return `${count} buried references match`;
+    return `${formatCount(count)} buried references match`;
   },
   showBuried: "Show",
   hideBuried: "Hide",

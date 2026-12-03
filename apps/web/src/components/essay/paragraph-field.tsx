@@ -130,17 +130,25 @@ function ParagraphField({
   const paste = useCallback(
     (event: ClipboardEvent<HTMLDivElement>): void => {
       event.preventDefault();
-      if (!busy) {
-        // The browser applies the text at the current selection and keeps its
-        // native undo history. Strip marker delimiters from external text.
-        document.execCommand(
-          "insertText",
-          false,
-          plainProse(event.clipboardData.getData("text/plain")),
-        );
+      const selection = globalThis.getSelection();
+      if (busy || selection === null || selection.rangeCount === 0) {
+        return;
       }
+      // Paste plain text at the selection. Strip marker delimiters from
+      // external text.
+      const range = selection.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(
+        document.createTextNode(
+          plainProse(event.clipboardData.getData("text/plain")),
+        ),
+      );
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      onText(readProse(event.currentTarget));
     },
-    [busy],
+    [busy, onText],
   );
   const rememberCaret = useCallback(
     (event: SyntheticEvent<HTMLDivElement>): void => {

@@ -119,7 +119,7 @@ function ParagraphEditor({
   const [draft, setDraft] = useState(view.current?.text ?? "");
   const [citationDrafts, setCitationDrafts] = useState<
     ReadonlyMap<string, CitationDraft>
-  >(new Map());
+  >(() => new Map());
   const [citationSheet, setCitationSheet] = useState<
     CitationSheetMode | undefined
   >(undefined);

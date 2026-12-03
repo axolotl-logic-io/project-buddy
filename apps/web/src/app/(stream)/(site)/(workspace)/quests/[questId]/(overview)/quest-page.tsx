@@ -30,7 +30,10 @@ import {
 } from "@/essays/essay-store.ts";
 import { readEssayTools } from "@/essays/essay-word-store.ts";
 import { outlineSummary } from "@/essays/outline.ts";
-import { parseParagraphTarget } from "@/essays/paragraph.ts";
+import {
+  type ParagraphTarget,
+  parseParagraphTarget,
+} from "@/essays/paragraph.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
@@ -61,6 +64,14 @@ const SECTION = z.enum(["members", "zotero"]);
 // What Zotero answered when it sent the owner back to setup or a list.
 const ZOTERO_OUTCOME = z.enum(["connected", "failed"]);
 type Section = z.infer<typeof SECTION>;
+
+// Key a new paragraph's editor by its anchor so each new place starts fresh.
+function newParagraphKey(essayId: ListId, target: ParagraphTarget): string {
+  if ("after" in target && target.after !== undefined) {
+    return `new:${essayId}:${target.after}`;
+  }
+  return `new:${essayId}:`;
+}
 
 function sectionPath(id: QuestId, section?: Section | ListId): Route {
   if (section === undefined) {
@@ -212,7 +223,7 @@ async function essayPage(
   if (target !== undefined) {
     const view = await readParagraphEditor(user, address, target);
     if (view !== undefined) {
-      const key = view.current?.id ?? `new:${address.essayId}:${after ?? ""}`;
+      const key = view.current?.id ?? newParagraphKey(address.essayId, target);
       return (
         <ParagraphEditor
           key={key}

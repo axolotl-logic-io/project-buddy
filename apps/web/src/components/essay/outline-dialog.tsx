@@ -40,17 +40,21 @@ function OutlineDialog({
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       const name = String(form.get("name") ?? "");
-      if (kind === "rename") {
+      if (mode.kind === "section") {
+        submit({
+          kind: "add",
+          after: mode.after,
+          node: { kind: mode.kind, name },
+        });
+      } else if (mode.kind === "rename") {
         submit({ kind: "rename", id: mode.node.id, name });
-      } else if (kind === "move") {
+      } else {
         const parentId =
           NODE_ID.safeParse(form.get("destination")).data ?? null;
         submit({ kind: "move", id: mode.node.id, to: { parentId } });
-      } else if (kind === "section") {
-        submit({ kind: "add", after: mode.after, node: { kind, name } });
       }
     },
-    [kind, mode, submit],
+    [mode, submit],
   );
   const onOpenChange = useCallback(
     (open: boolean): void => {

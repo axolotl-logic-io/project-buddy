@@ -46,7 +46,6 @@ function useDraftNavigation(
     function unload(event: BeforeUnloadEvent): void {
       if (!bypassRef.current) {
         event.preventDefault();
-        event.returnValue = true;
       }
     }
 

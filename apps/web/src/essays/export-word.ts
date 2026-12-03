@@ -2,6 +2,7 @@ import {
   AlignmentType,
   Document,
   type IParagraphOptions,
+  type IRunOptions,
   Packer,
   Paragraph,
   TextRun,
@@ -36,14 +37,14 @@ function wordParagraph({ kind, depth, runs }: ExportBlock): Paragraph {
     children: runs.flatMap(({ text, italic }) =>
       xmlText(text)
         .split(LINE_BREAK)
-        .map(
-          (line, index) =>
-            new TextRun({
-              text: line,
-              italics: italic || kind === "section",
-              break: Number(index > 0),
-            }),
-        ),
+        .map((line, index) => {
+          const run: IRunOptions = {
+            text: line,
+            italics: italic || kind === "section",
+            break: Number(index > 0),
+          };
+          return new TextRun(run);
+        }),
     ),
   };
   switch (kind) {

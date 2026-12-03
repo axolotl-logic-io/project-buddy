@@ -299,7 +299,7 @@ function EssayPage({
   const [status, setStatus] = useState("");
   const [undo, setUndo] =
     useState<Extract<OutlineResult, { kind: "saved" }>["undo"]>();
-  const [folds, setFolded] = useState<ReadonlySet<string> | undefined>(
+  const [folds, setFolds] = useState<ReadonlySet<string> | undefined>(
     undefined,
   );
   const hydrated = useHydrated();
@@ -349,7 +349,7 @@ function EssayPage({
       } else {
         next.add(id);
       }
-      setFolded(next);
+      setFolds(next);
       saveFolds(foldedKey, next);
     },
     [folded, foldedKey],
@@ -377,19 +377,19 @@ function EssayPage({
         if (change.kind === "move") {
           focusHandleRef.current = change.id;
           // Reveal the destination during the move. Persist it only on success.
-          setFolded(readFoldsAfterMove(folded, nodes, change.to.parentId));
+          setFolds(readFoldsAfterMove(folded, nodes, change.to.parentId));
           preview(change);
         }
         let result: Awaited<ReturnType<typeof changeOutlineAction>>;
         try {
           result = await changeOutlineAction({ ...address, change });
         } catch {
-          setFolded(folded);
+          setFolds(folded);
           setProblem(COPY.failed);
           return;
         }
         if (result.kind !== "saved") {
-          setFolded(folded);
+          setFolds(folded);
           setProblem(PROBLEMS[result.kind]);
           return;
         }

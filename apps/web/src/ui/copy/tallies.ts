@@ -39,7 +39,7 @@ export const TALLIES_COPY = {
     if (count === 1) {
       return "· 1 essay";
     }
-    return `· ${count} essays`;
+    return `· ${formatCount(count)} essays`;
   },
   noTallies:
     "No tallies yet. To count something every day, such as books read, add a list with the type Tallies to a quest.",

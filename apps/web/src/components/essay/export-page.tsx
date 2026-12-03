@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Switch, Tabs } from "radix-ui";
 import { type JSX, useCallback, useId, useMemo, useRef, useState } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
@@ -233,6 +234,9 @@ function ExportPage({
       }
     }
   }, [blocks, filename, format, isCopy]);
+  const exportNow = useCallback((): void => {
+    reportAsyncEventFailure(performExport());
+  }, [performExport]);
 
   return (
     <article className="essay-export page-workspace quest-folio list-page">
@@ -302,7 +306,7 @@ function ExportPage({
           {feedback === "download-failed" && (
             <Alert>{COPY.downloadFailed}</Alert>
           )}
-          <Button onClick={performExport} disabled={feedback === "preparing"}>
+          <Button onClick={exportNow} disabled={feedback === "preparing"}>
             {action}
           </Button>
         </div>

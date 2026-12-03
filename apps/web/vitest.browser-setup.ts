@@ -2,6 +2,9 @@
 // Tailwind utilities included, as the root layout does.
 import type { TestError } from "vitest";
 import { beforeEach, vi } from "vitest";
+import type * as EssayActions from "@/essays/essay-actions.ts";
+import type * as EssayStore from "@/essays/essay-store.ts";
+import type * as EssayWordStore from "@/essays/essay-word-store.ts";
 import type * as ListItemStore from "@/lists/list-item-store.ts";
 import type * as PerformanceActions from "@/performances/performance-actions.ts";
 import type * as MembershipActions from "@/quests/membership-actions.ts";
@@ -9,6 +12,7 @@ import type * as MembershipStore from "@/quests/membership-store.ts";
 import type * as QuestIndexStore from "@/quests/quest-index-store.ts";
 import type * as RiteActions from "@/rites/rite-actions.ts";
 import type * as StreakStore from "@/streaks/streak-store.ts";
+import type * as SprintAction from "@/timer/sprint-action.ts";
 import type * as ZoteroActions from "@/zotero/zotero-actions.ts";
 import "./src/app/globals.css";
 
@@ -140,7 +144,9 @@ vi.mock(import("@/timer/presence-action.ts"), () => ({
 }));
 
 vi.mock(import("@/timer/sprint-action.ts"), () => ({
-  readSprintWordsAction: vi.fn(unmocked("readSprintWordsAction")),
+  readSprintWordsAction: vi.fn<typeof SprintAction.readSprintWordsAction>(
+    unmocked("readSprintWordsAction"),
+  ),
 }));
 
 // Quests and a quest's Members tab reach these. Tests of membership flows
@@ -387,17 +393,25 @@ vi.mock(import("@/zotero/zotero-actions.ts"), () => ({
 }));
 
 vi.mock(import("@/essays/essay-store.ts"), () => ({
-  readEssayExport: vi.fn(),
-  readEssayOutline: vi.fn(),
-  readParagraphEditor: vi.fn(),
+  readEssayExport: vi.fn<typeof EssayStore.readEssayExport>(),
+  readEssayOutline: vi.fn<typeof EssayStore.readEssayOutline>(),
+  readParagraphEditor: vi.fn<typeof EssayStore.readParagraphEditor>(),
 }));
 
 vi.mock(import("@/essays/essay-word-store.ts"), () => ({
-  readEssayTools: vi.fn(() => Promise.resolve(undefined)),
+  readEssayTools: vi.fn<typeof EssayWordStore.readEssayTools>(() =>
+    Promise.resolve(undefined),
+  ),
 }));
 
 vi.mock(import("@/essays/essay-actions.ts"), () => ({
-  changeOutlineAction: vi.fn(unmocked("changeOutlineAction")),
-  removeEssayAction: vi.fn(unmocked("removeEssayAction")),
-  saveParagraphAction: vi.fn(unmocked("saveParagraphAction")),
+  changeOutlineAction: vi.fn<typeof EssayActions.changeOutlineAction>(
+    unmocked("changeOutlineAction"),
+  ),
+  removeEssayAction: vi.fn<typeof EssayActions.removeEssayAction>(
+    unmocked("removeEssayAction"),
+  ),
+  saveParagraphAction: vi.fn<typeof EssayActions.saveParagraphAction>(
+    unmocked("saveParagraphAction"),
+  ),
 }));
