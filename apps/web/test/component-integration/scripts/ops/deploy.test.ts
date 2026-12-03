@@ -16,6 +16,7 @@ set -eu
 case "$1 $2" in
   "fetch --quiet") ;;
   "rev-parse origin/integration") cat head ;;
+  "ls-remote --exit-code") printf '%s\trefs/heads/integration\n' "$(cat head)" ;;
   "merge-base origin/main") echo base ;;
   "diff --quiet") test "$4" = origin/main ;;
   "diff --name-status") ;;
@@ -26,7 +27,8 @@ esac
 `;
 
 // Each line of 'runs' has a run ID, commit, PR CI conclusion, push CI
-// conclusion, and preview conclusion. Watching PR CI can advance the PR.
+// conclusion, and preview conclusion. An active run has a status in place
+// of its conclusion. Watching can advance integration to the next line.
 const GH: string = String.raw`#!/bin/sh
 set -eu
 printf '%s\n' "$*" >> gh-calls
@@ -40,15 +42,47 @@ case "$1 $2" in
         if (kind != "--event push") {
           printf "{\"databaseId\":91,\"workflowName\":\"CI\",\"status\":\"completed\",\"conclusion\":\"success\"},"
         }
-        printf "{\"databaseId\":92,\"workflowName\":\"CI\",\"status\":\"completed\",\"conclusion\":\"%s\"},", $4
-        printf "{\"databaseId\":93,\"workflowName\":\"Integration preview\",\"status\":\"completed\",\"conclusion\":\"%s\"}]\n", $5
+        printf "{\"databaseId\":%d,\"workflowName\":\"CI\",%s},", $1+100, state($4)
+        printf "{\"databaseId\":%d,\"workflowName\":\"Integration preview\",%s}]\n", $1+200, state($5)
+      }
+      function state(value) {
+        if (value == "cancelling") value = "in_progress"
+        if (value == "queued" || value == "in_progress") {
+          return "\"status\":\"" value "\",\"conclusion\":\"\""
+        }
+        return "\"status\":\"completed\",\"conclusion\":\"" value "\""
       }' runs
     fi ;;
   "run watch")
-    awk -v id="$3" '$1 == id { if (getline) print $2 }' runs > next
+    awk -v id="$3" '$1 == id || $1+100 == id || $1+200 == id {
+      if (getline) print $2
+    }' runs > next
     if [ -s next ]; then mv next head; fi
-    test "$(awk -v id="$3" '$1 == id { print $3 }' runs)" = success ;;
-  "run view") awk -v id="$3" '$1 == id { print $3 }' runs ;;
+    echo watched > "watched-$3"
+    result=$(awk -v id="$3" '$1 == id { print $3 } $1+100 == id { print $4 } $1+200 == id { print $5 }' runs)
+    if [ "$result" = in_progress ]; then echo "API connection closed" >&2; fi
+    test "$result" = success ;;
+  "run view")
+    awk -v id="$3" -v fields="$5" '
+      BEGIN { watched = ((getline marker < ("watched-" id)) > 0) }
+      $1 == id { printState($3, watched) }
+      $1+100 == id { printState($4, watched) }
+      $1+200 == id { printState($5, watched) }
+      function printState(value, watched) {
+        if (fields == "conclusion") {
+          if (value == "cancelling") print "cancelled"
+          else if (value != "queued" && value != "in_progress") print value
+          return
+        }
+        if (!watched && (id == $1 || value == "cancelling")) value = "in_progress"
+        if (value == "cancelling") value = "cancelled"
+        if (value == "queued" || value == "in_progress") {
+          print value
+        } else {
+          printf "completed\t%s\n", value
+        }
+      }
+    ' runs ;;
   "api --method")
     awk -v query="$6" '"head_sha=" $2 == query { printf "49\t%s\n", $1 }' runs ;;
   "api repos/"*) echo test ;;
@@ -62,7 +96,12 @@ case "$1 $2" in
     esac ;;
   "pr checks")
     case "$5" in
-      --json) echo test ;;
+      --json)
+        case "$6" in
+          name,bucket) printf 'test\tpass\n' ;;
+          name) echo test ;;
+          *) exit 2 ;;
+        esac ;;
       --watch) test "$6" = --fail-fast ;;
       *) exit 2 ;;
     esac ;;
@@ -116,6 +155,47 @@ async function simulate(
 const superseded: Head = { sha: OLD_HEAD, releaseCi: "cancelled" };
 
 describe("deployment", () => {
+  test("a preview left queued after integration moves releases the checked replacement", async () => {
+    const result = await simulate(
+      { sha: OLD_HEAD, releaseCi: "success", preview: "queued" },
+      { sha: NEW_HEAD, releaseCi: "success" },
+    );
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("integration moved (aaaaaaaa → bbbbbbbb)");
+    expect(result.gh.match(MERGES)).toStrictEqual([
+      `pr merge 49 --merge --match-head-commit ${NEW_HEAD}`,
+    ]);
+  });
+
+  test("a superseded integration CI run requires passing preview on the replacement head", async () => {
+    const result = await simulate(
+      { sha: OLD_HEAD, releaseCi: "success", pushCi: "cancelling" },
+      { sha: NEW_HEAD, releaseCi: "success", preview: "failure" },
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("integration moved (aaaaaaaa → bbbbbbbb)");
+    expect(result.stderr).toContain(
+      "Integration preview on integration ended failure",
+    );
+    expect(result.gh).not.toContain("pr merge");
+  });
+
+  test("a watch CLI error reports the error and the run's current status", async () => {
+    const result = await simulate({
+      sha: OLD_HEAD,
+      releaseCi: "success",
+      preview: "in_progress",
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("gh run watch exited 1");
+    expect(result.stderr).toContain("API connection closed");
+    expect(result.stderr).toContain("in_progress");
+    expect(result.gh).not.toContain("pr merge");
+  });
+
   test("a cancelled release run follows the new head and merges only after its checks pass", async () => {
     const result = await simulate(superseded, {
       sha: NEW_HEAD,
@@ -125,7 +205,7 @@ describe("deployment", () => {
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("integration moved (aaaaaaaa → bbbbbbbb)");
-    expect(result.gh).toContain("pr checks 49 --required --watch --fail-fast");
+    expect(result.gh).toContain("pr checks 49 --required --json name,bucket");
     expect(result.gh.match(MERGES)).toStrictEqual([
       `pr merge 49 --merge --match-head-commit ${NEW_HEAD}`,
     ]);
@@ -172,13 +252,20 @@ describe("deployment", () => {
     },
   );
 
-  test("too many successive integration head changes stop the release", async () => {
-    const replacements = ["b", "c", "d", "e", "f"].map((digit) => ({
-      sha: digit.repeat(SHA_LENGTH),
-      releaseCi: "cancelled",
-    }));
-    const result = await simulate(superseded, ...replacements);
+  test("integration and release workflow waits share the head change limit", async () => {
+    const result = await simulate(
+      { sha: OLD_HEAD, releaseCi: "success", preview: "queued" },
+      { sha: NEW_HEAD, releaseCi: "cancelled" },
+      {
+        sha: "c".repeat(SHA_LENGTH),
+        releaseCi: "success",
+        pushCi: "cancelling",
+      },
+      { sha: "d".repeat(SHA_LENGTH), releaseCi: "cancelled" },
+      { sha: "e".repeat(SHA_LENGTH), releaseCi: "success" },
+    );
 
+    expect(result.stdout).toContain("integration moved (dddddddd → eeeeeeee)");
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
       "Reached the limit of 3 integration head changes",
