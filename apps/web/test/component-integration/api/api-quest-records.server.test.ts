@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import {
   POST as change,
@@ -15,68 +15,70 @@ import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 import { callApi, dataOf } from "./api-test-kit.ts";
 
-test("use_case_api_quest_records", async () => {
-  const [owner, other] = await Promise.all([testUser(), testUser()]);
-  const quest = await testData(owner).quest();
-  const [source, destination] = await readLists(owner.id, quest.id);
-  requireTestCondition(
-    source !== undefined && destination !== undefined,
-    "Missing starting lists",
-  );
-  const questId = quest.id;
-  const params = { questId, listId: source.id };
-  const receiving = { questId, listId: destination.id };
-  await signIn(owner);
+describe("api quest records", () => {
+  test("use_case_api_quest_records", async () => {
+    const [owner, other] = await Promise.all([testUser(), testUser()]);
+    const quest = await testData(owner).quest();
+    const [source, destination] = await readLists(owner.id, quest.id);
+    requireTestCondition(
+      source !== undefined && destination !== undefined,
+      "Missing starting lists",
+    );
+    const questId = quest.id;
+    const params = { questId, listId: source.id };
+    const receiving = { questId, listId: destination.id };
+    await signIn(owner);
 
-  expect((await callApi(list, { params: { questId } })).body).toMatchObject({
-    items: [
-      { id: source.id, version: 0 },
-      { id: destination.id, version: 0 },
-    ],
-  });
+    expect((await callApi(list, { params: { questId } })).body).toMatchObject({
+      items: [
+        { id: source.id, version: 0 },
+        { id: destination.id, version: 0 },
+      ],
+    });
 
-  const added = await callApi(change, {
-    params,
-    body: { kind: "add", text: "Mix clay" },
-  });
-  const { listItems } = dataOf(added);
-  const { id } = z.tuple([z.object({ id: z.string() })]).parse(listItems)[0];
+    const added = await callApi(change, {
+      params,
+      body: { kind: "add", text: "Mix clay" },
+    });
+    const { listItems } = dataOf(added);
+    const { id } = z.tuple([z.object({ id: z.string() })]).parse(listItems)[0];
 
-  expect(added.body).toMatchObject({
-    data: { version: 1, listItems: [{ text: "Mix clay", taskNumber: 1 }] },
-  });
+    expect(added.body).toMatchObject({
+      data: { version: 1, listItems: [{ text: "Mix clay", taskNumber: 1 }] },
+    });
 
-  const edited = await callApi(change, {
-    params,
-    body: { kind: "edit", id, text: "Glaze clay" },
-  });
-  const { version } = dataOf(edited);
-  const undone = await callApi(change, {
-    params,
-    body: { kind: "undo", version },
-  });
+    const edited = await callApi(change, {
+      params,
+      body: { kind: "edit", id, text: "Glaze clay" },
+    });
+    const { version } = dataOf(edited);
+    const undone = await callApi(change, {
+      params,
+      body: { kind: "undo", version },
+    });
 
-  expect(undone.body).toMatchObject({
-    data: { listItems: [{ text: "Mix clay" }] },
-  });
-  expect(
-    (
-      await callApi(change, {
-        params,
-        body: { kind: "move", id, destination: destination.id },
-      })
-    ).body,
-  ).toMatchObject({ data: { listItems: [] } });
-  expect((await callApi(read, { params: receiving })).body).toMatchObject({
-    data: { listItems: [{ id, taskNumber: null }] },
-  });
-  expect((await callApi(listRites, { params: {} })).body).toMatchObject({
-    items: matching.arrayContaining([
-      matching.objectContaining({ id: "capture" }),
-    ]),
-  });
+    expect(undone.body).toMatchObject({
+      data: { listItems: [{ text: "Mix clay" }] },
+    });
+    expect(
+      (
+        await callApi(change, {
+          params,
+          body: { kind: "move", id, destination: destination.id },
+        })
+      ).body,
+    ).toMatchObject({ data: { listItems: [] } });
+    expect((await callApi(read, { params: receiving })).body).toMatchObject({
+      data: { listItems: [{ id, taskNumber: null }] },
+    });
+    expect((await callApi(listRites, { params: {} })).body).toMatchObject({
+      items: matching.arrayContaining([
+        matching.objectContaining({ id: "capture" }),
+      ]),
+    });
 
-  await signIn(other);
+    await signIn(other);
 
-  expect((await callApi(read, { params })).status).toBe(HTTP_STATUS.notFound);
+    expect((await callApi(read, { params })).status).toBe(HTTP_STATUS.notFound);
+  });
 });

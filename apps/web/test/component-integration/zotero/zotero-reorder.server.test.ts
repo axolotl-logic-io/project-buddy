@@ -90,6 +90,8 @@ async function joins(quest: ZoteroQuest, author: string): Promise<void> {
 
 describe("use_case_reorder_zotero_references", () => {
   test("the owner and members share one order; no one else can move", async () => {
+    expect.hasAssertions();
+
     const [owner, member, invitee, removed, stranger] = await Promise.all([
       testUser(),
       testUser(),

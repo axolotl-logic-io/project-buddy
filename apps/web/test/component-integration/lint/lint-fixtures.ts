@@ -1,7 +1,6 @@
 import { copyFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import ts from "typescript";
-import { expect, test } from "vitest";
 import { z } from "zod";
 import {
   ensureScratchDirectory,
@@ -117,40 +116,49 @@ function diagnosticMismatches(
   return mismatches;
 }
 
-// Give each rule or related group its own test budget. Batch its examples in
-// one invocation and use the plugin scopes from the site's Biome config.
-function lintFixtures(...fixtures: readonly LintFixture[]): void {
-  test.for(fixtures)("$name", async ({ rules, samples }, { signal }) => {
-    const fixture = scratchDirectory("grit-lint");
-    try {
-      const app = join(fixture, "apps/web");
-      ensureScratchDirectory(join(app, "lint"));
-      writeConfig(app, rules);
-      const files = Object.keys(samples);
-      for (const [file, examples] of Object.entries(samples)) {
-        const path = join(app, file);
-        ensureScratchDirectory(dirname(path));
-        writeFileSync(path, examples.map(([source]) => source).join("\n"));
-      }
-      const { status, stderr, stdout } = await subprocesses().run(
-        BIOME,
-        [
-          "lint",
-          "--only=plugin",
-          "--reporter=json",
-          "--max-diagnostics=none",
-          ...files,
-        ],
-        { cwd: app, allowFailure: true, signal },
-      );
-      expect([0, 1], stderr || stdout).toContain(status);
-      const { diagnostics } = REPORT.parse(JSON.parse(stdout));
-      expect(status, stderr).toBe(Number(diagnostics.length > 0));
-      expect(diagnosticMismatches(app, samples, diagnostics)).toEqual([]);
-    } finally {
-      rmSync(fixture, { recursive: true, force: true });
+// Batch a rule's examples in one invocation and report mismatches against
+// the plugin scopes from the site's Biome config.
+async function checkLintFixture(
+  { rules, samples }: Omit<LintFixture, "name">,
+  signal: AbortSignal,
+): Promise<string[]> {
+  const fixture = scratchDirectory("grit-lint");
+  try {
+    const app = join(fixture, "apps/web");
+    ensureScratchDirectory(join(app, "lint"));
+    writeConfig(app, rules);
+    const files = Object.keys(samples);
+    for (const [file, examples] of Object.entries(samples)) {
+      const path = join(app, file);
+      ensureScratchDirectory(dirname(path));
+      writeFileSync(path, examples.map(([source]) => source).join("\n"));
     }
-  });
+    const { status, stderr, stdout } = await subprocesses().run(
+      BIOME,
+      [
+        "lint",
+        "--only=plugin",
+        "--reporter=json",
+        "--max-diagnostics=none",
+        ...files,
+      ],
+      { cwd: app, allowFailure: true, signal },
+    );
+    if (status !== 0 && status !== 1) {
+      throw new Error(
+        `Biome exited with status ${status}: ${stderr || stdout}`,
+      );
+    }
+    const { diagnostics } = REPORT.parse(JSON.parse(stdout));
+    if (status !== Number(diagnostics.length > 0)) {
+      throw new Error(
+        `Biome status ${status} disagrees with its diagnostics: ${stderr || stdout}`,
+      );
+    }
+    return diagnosticMismatches(app, samples, diagnostics);
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
 }
 
-export { type LintExample, lintFixtures };
+export { checkLintFixture, type LintExample, type LintFixture };

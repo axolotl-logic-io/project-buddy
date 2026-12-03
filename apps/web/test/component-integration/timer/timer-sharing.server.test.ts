@@ -1,5 +1,5 @@
 // The shared timer schedule and presence action give a guest no quest access.
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { getQuest } from "@/quests/store.ts";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import { reportTimerPresence } from "@/timer/presence-store.ts";
@@ -14,21 +14,23 @@ function ownSchedule(): TimerSchedule {
   return { workMinutes: 50, breakMinutes: 10, startMs: Date.now() - offset };
 }
 
-test("keeps timer sharing separate from quest access", async () => {
-  const [owner, guest] = await Promise.all([testUser(), testUser()]);
-  const quest = await testData(owner).quest("Thesis chapter 3");
-  const schedule = ownSchedule();
-  await reportTimerPresence(owner.id, schedule, new Date());
-  const link = timerPath(schedule);
+describe("Timer schedule sharing", () => {
+  test("keeps timer sharing separate from quest access", async () => {
+    const [owner, guest] = await Promise.all([testUser(), testUser()]);
+    const quest = await testData(owner).quest("Thesis chapter 3");
+    const schedule = ownSchedule();
+    await reportTimerPresence(owner.id, schedule, new Date());
+    const link = timerPath(schedule);
 
-  await signIn(guest);
-  const presence = await reportTimerPresenceAction(schedule);
+    await signIn(guest);
+    const presence = await reportTimerPresenceAction(schedule);
 
-  expect(link).toBe(
-    `/timer/${schedule.workMinutes}/${schedule.breakMinutes}/${schedule.startMs}`,
-  );
-  expect(link).not.toContain(quest.id);
-  expect(presence).toStrictEqual({ kind: "count", others: 1 });
-  expect(JSON.stringify(presence)).not.toContain(owner.email);
-  await expect(getQuest(guest.id, quest.id)).resolves.toBeUndefined();
+    expect(link).toBe(
+      `/timer/${schedule.workMinutes}/${schedule.breakMinutes}/${schedule.startMs}`,
+    );
+    expect(link).not.toContain(quest.id);
+    expect(presence).toStrictEqual({ kind: "count", others: 1 });
+    expect(JSON.stringify(presence)).not.toContain(owner.email);
+    await expect(getQuest(guest.id, quest.id)).resolves.toBeUndefined();
+  });
 });

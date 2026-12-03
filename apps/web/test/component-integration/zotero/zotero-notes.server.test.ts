@@ -102,32 +102,6 @@ function noteWrites(quest: ZoteroQuest): ReturnType<typeof zoteroNoteWrites> {
   return zoteroNoteWrites(fakeZoteroOrigin(), quest.account.zoteroUserId);
 }
 
-test("renaming a former member expires the name on their reference note", async () => {
-  const [owner, member] = await Promise.all([testUser(), testUser()]);
-  const quest = await zoteroQuest(owner, { items: TWO_BOOKS });
-  await addMember(owner, quest.questId, member);
-
-  await expect(
-    writeNote(member, quest, { author: "Zola" }, "Compare Hugo."),
-  ).resolves.toBe("saved");
-  await expect(
-    removeFromQuest(owner.id, {
-      questId: quest.questId,
-      person: member.id,
-    }),
-  ).resolves.toBe(true);
-
-  await expect(
-    writeExpiresRead(
-      () => notesOn(quest, "Zola"),
-      () => saveUserName(member.id, "Rowan"),
-    ),
-  ).resolves.toBe(true);
-  await expect(notesOn(quest, "Zola")).resolves.toMatchObject([
-    { author: "Rowan" },
-  ]);
-});
-
 describe("use_case_note_zotero_reference", () => {
   test("a sync reads Zotero's notes, and members' notes wait for the next", async () => {
     const [owner, member, invitee] = await Promise.all([
@@ -352,7 +326,7 @@ describe("use_case_note_zotero_reference", () => {
     await expect(notesOn(quest, "Zola")).resolves.toStrictEqual([]);
   });
 
-  test("Discard drops new notes and puts edited ones back", async () => {
+  test("drops new notes and restores edited ones on Discard", async () => {
     const owner = await testUser();
     const quest = await zoteroQuest(owner, { items: TWO_BOOKS, write: true });
     const [austen = ""] = quest.itemKeys;
@@ -424,5 +398,33 @@ describe("use_case_note_zotero_reference", () => {
       notesSent: 1,
       skipped: [{ key: austen }],
     });
+  });
+});
+
+describe("Zotero reference notes", () => {
+  test("renaming a former member expires the name on their reference note", async () => {
+    const [owner, member] = await Promise.all([testUser(), testUser()]);
+    const quest = await zoteroQuest(owner, { items: TWO_BOOKS });
+    await addMember(owner, quest.questId, member);
+
+    await expect(
+      writeNote(member, quest, { author: "Zola" }, "Compare Hugo."),
+    ).resolves.toBe("saved");
+    await expect(
+      removeFromQuest(owner.id, {
+        questId: quest.questId,
+        person: member.id,
+      }),
+    ).resolves.toBe(true);
+
+    await expect(
+      writeExpiresRead(
+        () => notesOn(quest, "Zola"),
+        () => saveUserName(member.id, "Rowan"),
+      ),
+    ).resolves.toBe(true);
+    await expect(notesOn(quest, "Zola")).resolves.toMatchObject([
+      { author: "Rowan" },
+    ]);
   });
 });

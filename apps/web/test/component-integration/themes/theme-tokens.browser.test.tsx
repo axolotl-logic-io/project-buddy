@@ -116,15 +116,6 @@ const THEME_SET_TOKENS = themeSetTokens();
 
 let probe: HTMLElement;
 
-beforeEach(() => {
-  probe = document.createElement("div");
-  document.body.append(probe);
-});
-
-afterEach(() => {
-  probe.remove();
-});
-
 // The value the page gives --<token> under the applied theme, or "" if none.
 function tokenValue(token: string): string {
   return getComputedStyle(document.documentElement)
@@ -165,119 +156,130 @@ function palette(): string[] {
   return COLOR_TOKENS.map((token) => formatHex(color(token)) ?? "");
 }
 
-describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
-  describe.each(THEME_MODES)("in %s mode", (mode) => {
-    beforeEach(() => {
-      applyTheme(themeId, mode);
+describe("theme tokens", () => {
+  beforeEach(() => {
+    probe = document.createElement("div");
+    document.body.append(probe);
+  });
+
+  afterEach(() => {
+    probe.remove();
+  });
+
+  describe.each(THEME_IDS)("the %s theme", (themeId: ThemeId) => {
+    describe.each(THEME_MODES)("in %s mode", (mode) => {
+      beforeEach(() => {
+        applyTheme(themeId, mode);
+      });
+
+      test("sets every token the contract reads", {
+        tags: ["visual-pointer"],
+      }, () => {
+        expect(THEME_SET_TOKENS.length).toBeGreaterThan(0);
+        expect(
+          THEME_SET_TOKENS.filter((token) => tokenValue(token) === ""),
+          "tokens the contract reads that this appearance leaves unset",
+        ).toStrictEqual([]);
+      });
+
+      test("sets every colour token to a colour in sRGB", {
+        tags: ["visual-pointer"],
+      }, () => {
+        expect(COLOR_TOKENS.length).toBeGreaterThan(0);
+
+        for (const token of COLOR_TOKENS) {
+          expect(tokenValue(token), `--${token} is set`).not.toBe("");
+
+          const value = color(token);
+
+          expect(parse(value), `--${token}: ${value}`).toBeDefined();
+          expect(displayable(value), `--${token} (${value}) is in sRGB`).toBe(
+            true,
+          );
+        }
+      });
+
+      test("passes WCAG AA", { tags: ["visual-pointer"] }, () => {
+        for (const { front, back, minimum } of PAIRS) {
+          const ratio = wcagContrast(color(front), color(back));
+
+          expect(ratio, `${front} on ${back}`).toBeGreaterThanOrEqual(minimum);
+        }
+      });
     });
 
-    test("sets every token the contract reads", {
+    test("orders heading sizes from the site's title to body text", {
       tags: ["visual-pointer"],
     }, () => {
-      expect(THEME_SET_TOKENS.length).toBeGreaterThan(0);
-      expect(
-        THEME_SET_TOKENS.filter((token) => tokenValue(token) === ""),
-        "tokens the contract reads that this appearance leaves unset",
-      ).toStrictEqual([]);
+      applyTheme(themeId);
+      const site = size(SITE_TITLE);
+      const page = size(PAGE_HEADING);
+      const phone = size(PHONE_PAGE_HEADING);
+      const section = size(SECTION_HEADING);
+      const header = size(HEADER_TITLE);
+      const card = size(CARD_TITLE);
+      const body = bodySize();
+
+      expect(size(WIDE_SITE_TITLE)).toBeGreaterThanOrEqual(site);
+      expect(site).toBeGreaterThan(page);
+      expect(page / section).toBeGreaterThanOrEqual(PAGE_OVER_SECTION_HEADING);
+      expect(phone).toBeLessThanOrEqual(page);
+      expect(phone / section).toBeGreaterThanOrEqual(PAGE_OVER_SECTION_HEADING);
+      expect(section).toBeGreaterThan(body);
+      expect(header).toBeLessThan(page);
+      expect(header).toBeGreaterThan(body);
+      expect(card).toBeLessThan(section);
+      expect(card).toBeGreaterThanOrEqual(body);
     });
 
-    test("sets every colour token to a colour in sRGB", {
+    test("keeps text sizes and border widths consistent across appearances", {
       tags: ["visual-pointer"],
     }, () => {
-      expect(COLOR_TOKENS.length).toBeGreaterThan(0);
-
-      for (const token of COLOR_TOKENS) {
-        expect(tokenValue(token), `--${token} is set`).not.toBe("");
-
-        const value = color(token);
-
-        expect(parse(value), `--${token}: ${value}`).toBeDefined();
-        expect(displayable(value), `--${token} (${value}) is in sRGB`).toBe(
-          true,
-        );
+      const sizes = THEME_MODES.map((mode) => {
+        applyTheme(themeId, mode);
+        return [
+          bodySize(),
+          ...[
+            SITE_TITLE,
+            WIDE_SITE_TITLE,
+            PAGE_HEADING,
+            PHONE_PAGE_HEADING,
+            SECTION_HEADING,
+            HEADER_TITLE,
+            CARD_TITLE,
+            "initial-size",
+            "timer-phase-size",
+            "timer-number-size",
+            "timer-hours-size",
+          ].map(size),
+          ...[
+            "line-width",
+            "action-line-width",
+            "frame-width",
+            "frame-keyline",
+            "rule-width",
+          ].map(tokenValue),
+        ];
+      });
+      for (const appearance of sizes) {
+        expect(appearance).toStrictEqual(sizes[0]);
       }
     });
 
-    test("passes WCAG AA", { tags: ["visual-pointer"] }, () => {
-      for (const { front, back, minimum } of PAIRS) {
-        const ratio = wcagContrast(color(front), color(back));
-
-        expect(ratio, `${front} on ${back}`).toBeGreaterThanOrEqual(minimum);
+    test("gives each appearance a palette of its own", {
+      tags: ["visual-pointer"],
+    }, () => {
+      const palettes = THEME_MODES.map((mode) => {
+        applyTheme(themeId, mode);
+        return { mode, colors: palette().join(" ") };
+      });
+      for (const [index, { mode, colors }] of palettes.entries()) {
+        for (const other of palettes.slice(index + 1)) {
+          expect(colors, `${mode} and ${other.mode} differ`).not.toBe(
+            other.colors,
+          );
+        }
       }
     });
-  });
-
-  test("orders heading sizes from the site's title to body text", {
-    tags: ["visual-pointer"],
-  }, () => {
-    applyTheme(themeId);
-    const site = size(SITE_TITLE);
-    const page = size(PAGE_HEADING);
-    const phone = size(PHONE_PAGE_HEADING);
-    const section = size(SECTION_HEADING);
-    const header = size(HEADER_TITLE);
-    const card = size(CARD_TITLE);
-    const body = bodySize();
-
-    expect(size(WIDE_SITE_TITLE)).toBeGreaterThanOrEqual(site);
-    expect(site).toBeGreaterThan(page);
-    expect(page / section).toBeGreaterThanOrEqual(PAGE_OVER_SECTION_HEADING);
-    expect(phone).toBeLessThanOrEqual(page);
-    expect(phone / section).toBeGreaterThanOrEqual(PAGE_OVER_SECTION_HEADING);
-    expect(section).toBeGreaterThan(body);
-    expect(header).toBeLessThan(page);
-    expect(header).toBeGreaterThan(body);
-    expect(card).toBeLessThan(section);
-    expect(card).toBeGreaterThanOrEqual(body);
-  });
-
-  test("keeps text sizes and border widths consistent across appearances", {
-    tags: ["visual-pointer"],
-  }, () => {
-    const sizes = THEME_MODES.map((mode) => {
-      applyTheme(themeId, mode);
-      return [
-        bodySize(),
-        ...[
-          SITE_TITLE,
-          WIDE_SITE_TITLE,
-          PAGE_HEADING,
-          PHONE_PAGE_HEADING,
-          SECTION_HEADING,
-          HEADER_TITLE,
-          CARD_TITLE,
-          "initial-size",
-          "timer-phase-size",
-          "timer-number-size",
-          "timer-hours-size",
-        ].map(size),
-        ...[
-          "line-width",
-          "action-line-width",
-          "frame-width",
-          "frame-keyline",
-          "rule-width",
-        ].map(tokenValue),
-      ];
-    });
-    for (const appearance of sizes) {
-      expect(appearance).toStrictEqual(sizes[0]);
-    }
-  });
-
-  test("gives each appearance a palette of its own", {
-    tags: ["visual-pointer"],
-  }, () => {
-    const palettes = THEME_MODES.map((mode) => {
-      applyTheme(themeId, mode);
-      return { mode, colors: palette().join(" ") };
-    });
-    for (const [index, { mode, colors }] of palettes.entries()) {
-      for (const other of palettes.slice(index + 1)) {
-        expect(colors, `${mode} and ${other.mode} differ`).not.toBe(
-          other.colors,
-        );
-      }
-    }
   });
 });

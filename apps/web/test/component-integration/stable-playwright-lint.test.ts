@@ -1,4 +1,9 @@
-import { type LintExample, lintFixtures } from "./lint/lint-fixtures.ts";
+import { describe, expect, test } from "vitest";
+import {
+  checkLintFixture,
+  type LintExample,
+  type LintFixture,
+} from "./lint/lint-fixtures.ts";
 
 function waitFor(method: string, argument = ""): string {
   return `page.${method}(${argument});`;
@@ -155,7 +160,7 @@ const WORKERS =
   "Math.max(1, Math.floor(availableParallelism() / CPUS_PER_WORKER))";
 const CPU_IMPORT = 'import { availableParallelism } from "node:os";';
 
-function configFixtures(): void {
+function configFixtures(): readonly LintFixture[] {
   const budgets: readonly LintExample[] = [
     [
       `export default defineConfig({ ${SHARED_BUDGET}, projects: [{ name: "webkit" }] });`,
@@ -212,7 +217,7 @@ function configFixtures(): void {
       `${CPU_IMPORT}\nconst workers = ${WORKERS};\nexport default defineConfig({ workers });`,
     ],
   ];
-  lintFixtures(
+  return [
     {
       name: "the exported Playwright config and its projects use the shared deadlines",
       rules: ["playwright-system-budget"],
@@ -233,7 +238,7 @@ function configFixtures(): void {
         ]),
       ),
     },
-  );
+  ];
 }
 
 const ACTIONS: readonly LintExample[] = [
@@ -278,7 +283,7 @@ const ACTIONS: readonly LintExample[] = [
   ["await expect(control).toBeVisible();"],
 ];
 
-lintFixtures(
+const fixtures: readonly LintFixture[] = [
   {
     name: "stable Playwright verbs redirect raw page and locator actions",
     rules: ["stable-playwright"],
@@ -293,7 +298,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "stable browser verbs redirect raw reads and tab navigation",
     rules: ["stable-browser"],
@@ -302,7 +306,6 @@ lintFixtures(
         VITEST_EXAMPLES,
     },
   },
-
   {
     name: "locator lint requires unique and accessible locators",
     rules: ["unique-test-locators", "role-test-locators"],
@@ -316,7 +319,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "part kits import the stable verbs",
     rules: ["stable-parts"],
@@ -325,7 +327,6 @@ lintFixtures(
       "test/support/parts/sample/playwright.ts": partExamples("playwright"),
     },
   },
-
   {
     name: "Playwright reads use web-first assertions",
     rules: ["playwright-web-first"],
@@ -352,7 +353,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "Playwright browser callbacks receive values as arguments",
     rules: ["playwright-browser-references", "stable-playwright"],
@@ -375,7 +375,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "system and stable verbs tests use the shared deadlines",
     rules: ["playwright-test-deadline", "system-test-deadline"],
@@ -437,7 +436,6 @@ lintFixtures(
       ],
     },
   },
-
   {
     name: "Zotero list tests wait for the sync reply through the part kit",
     rules: ["zotero-sync"],
@@ -462,6 +460,11 @@ lintFixtures(
       ],
     },
   },
-);
+  ...configFixtures(),
+];
 
-configFixtures();
+describe("stable interaction lint rules", () => {
+  test.for(fixtures)("$name", async (fixture, { signal }) => {
+    await expect(checkLintFixture(fixture, signal)).resolves.toStrictEqual([]);
+  });
+});

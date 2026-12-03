@@ -64,6 +64,8 @@ describe("local database names", () => {
   });
 
   test("fit Postgres's limit and the names a reset may drop, scratch ones too", () => {
+    expect.hasAssertions();
+
     const longest = { ...owner, branch: LONG_BRANCH };
     for (const role of ROLES) {
       const { name } = localDatabase(role, longest);

@@ -94,8 +94,6 @@ function keepRunnerPageStill(): void {
   runner.head.append(style);
 }
 
-keepRunnerPageStill();
-
 // The site's sound effects play muted. Playwright mutes Chromium but not
 // WebKit, whose sounds would otherwise reach the developer's speakers from
 // every test that crosses a timer period or earns experience. Muted, a sound
@@ -120,6 +118,7 @@ HTMLMediaElement.prototype.play = function playMuted(
 };
 
 beforeEach(({ onTestFailed }) => {
+  keepRunnerPageStill();
   localStorage.clear();
   sessionStorage.clear();
   onTestFailed(({ task }) => {

@@ -36,53 +36,51 @@ const PLACES = [
 // The site's --target-size, a touch target's height.
 const TARGET_PX = 44;
 
-beforeAll(() => {
-  installThemeFonts();
-});
-
-beforeEach(() => {
-  applyTheme("parchment");
-});
-
 function ribbon(): ReturnType<typeof page.getByRole> {
   return page.getByRole(...named("navigation", SITE_PANEL_COPY.placesLabel));
 }
 
-describe("use_case_home_streaks", () => {
-  test("links to Quests, the Grimoire and the Timer", {
-    tags: ["discoverability"],
-  }, async () => {
-    await setViewport(LAPTOP_VIEWPORT);
-    await render(<HomePlaces />);
-    const links = ribbon().getByRole("link");
+describe("place names on Home", () => {
+  beforeAll(() => installThemeFonts());
 
-    expect(links.elements()).toHaveLength(PLACES.length);
+  beforeEach(() => applyTheme("parchment"));
 
-    await Promise.all(
-      PLACES.map(async ({ name, href }) => {
-        const link = ribbon().getByRole(...named("link", name));
+  describe("use_case_home_streaks", () => {
+    test("links to Quests, the Grimoire and the Timer", {
+      tags: ["discoverability"],
+    }, async () => {
+      await setViewport(LAPTOP_VIEWPORT);
+      await render(<HomePlaces />);
+      const links = ribbon().getByRole("link");
 
-        await expect.element(link).toBeVisible();
-        await expect.element(link).toHaveAttribute("href", href);
-      }),
-    );
-  });
+      expect(links.elements()).toHaveLength(PLACES.length);
 
-  test("keeps its links on one line on the narrowest phone", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    await setViewport(NARROWEST_VIEWPORT);
-    await render(<HomePlaces />);
-    await loadFonts();
-    const nav = boxOfNow(ribbon());
-    const boxes = PLACES.map(({ name }) =>
-      boxOfNow(ribbon().getByRole(...named("link", name))),
-    );
-    for (const box of boxes) {
-      expect(box.top).toBe(boxes[0]?.top);
-      expect(box.height).toBeGreaterThanOrEqual(TARGET_PX);
-      expect(box.left).toBeGreaterThanOrEqual(nav.left);
-      expect(box.right).toBeLessThanOrEqual(nav.right);
-    }
+      await Promise.all(
+        PLACES.map(async ({ name, href }) => {
+          const link = ribbon().getByRole(...named("link", name));
+
+          await expect.element(link).toBeVisible();
+          await expect.element(link).toHaveAttribute("href", href);
+        }),
+      );
+    });
+
+    test("keeps its links on one line on the narrowest phone", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await setViewport(NARROWEST_VIEWPORT);
+      await render(<HomePlaces />);
+      await loadFonts();
+      const nav = boxOfNow(ribbon());
+      const boxes = PLACES.map(({ name }) =>
+        boxOfNow(ribbon().getByRole(...named("link", name))),
+      );
+      for (const box of boxes) {
+        expect(box.top).toBe(boxes[0]?.top);
+        expect(box.height).toBeGreaterThanOrEqual(TARGET_PX);
+        expect(box.left).toBeGreaterThanOrEqual(nav.left);
+        expect(box.right).toBeLessThanOrEqual(nav.right);
+      }
+    });
   });
 });

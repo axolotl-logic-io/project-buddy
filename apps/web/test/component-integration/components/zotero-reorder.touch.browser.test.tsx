@@ -5,7 +5,7 @@
 // checked here: a tap takes focus without moving anything, each handle is
 // big enough to press, and a drag on it doesn't scroll the page.
 
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { commands, page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
@@ -43,69 +43,71 @@ function reference(author: string): ZoteroReference {
   };
 }
 
-beforeEach(() => setViewport(NARROWEST_VIEWPORT));
+describe("Zotero reference order", () => {
+  beforeEach(() => setViewport(NARROWEST_VIEWPORT));
 
-afterEach(() => {
-  vi.mocked(moveZoteroReferenceAction).mockReset();
-});
+  afterEach(() => {
+    vi.mocked(moveZoteroReferenceAction).mockReset();
+  });
 
-test("a tapped handle takes focus, is big enough to press and doesn't scroll the page", {
-  tags: ["visual-pointer"],
-}, async () => {
-  const references = AUTHORS.map(reference);
-  await render(
-    <ZoteroListPage
-      questId={QUEST_ID}
-      quest="Thesis"
-      back={`/quests/${QUEST_ID}`}
-      zotero={{
-        list: {
-          id: LIST_ID.parse(crypto.randomUUID()),
-          name: "Reading",
-          type: "zotero-collection",
-          position: 0,
-          version: 1,
-        },
-        collectionName: "Reading",
-        checkmarkTag: "read",
-        markable: true,
-        checkmarksShown: true,
-        syncedAt: new Date("2026-11-20T09:00:00Z"),
-        unavailable: undefined,
-        lastSync: {
-          kind: "synced",
-          at: "2026-11-20T09:00:00Z",
-          sent: 0,
-          notesSent: 0,
-          skipped: [],
-          waiting: 0,
-        },
-        references,
-        pending: 0,
-      }}
-      owner={false}
-    />,
-  );
-  const handle = page.getByRole(
-    ...named(
-      "button",
-      REORDER_COPY.reorder(
-        "Carroll, Lewis. Collected Works. Example Press, 2020.",
+  test("a tapped handle takes focus, is big enough to press and doesn't scroll the page", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    const references = AUTHORS.map(reference);
+    await render(
+      <ZoteroListPage
+        questId={QUEST_ID}
+        quest="Thesis"
+        back={`/quests/${QUEST_ID}`}
+        zotero={{
+          list: {
+            id: LIST_ID.parse(crypto.randomUUID()),
+            name: "Reading",
+            type: "zotero-collection",
+            position: 0,
+            version: 1,
+          },
+          collectionName: "Reading",
+          checkmarkTag: "read",
+          markable: true,
+          checkmarksShown: true,
+          syncedAt: new Date("2026-11-20T09:00:00Z"),
+          unavailable: undefined,
+          lastSync: {
+            kind: "synced",
+            at: "2026-11-20T09:00:00Z",
+            sent: 0,
+            notesSent: 0,
+            skipped: [],
+            waiting: 0,
+          },
+          references,
+          pending: 0,
+        }}
+        owner={false}
+      />,
+    );
+    const handle = page.getByRole(
+      ...named(
+        "button",
+        REORDER_COPY.reorder(
+          "Carroll, Lewis. Collected Works. Example Press, 2020.",
+        ),
       ),
-    ),
-  );
+    );
 
-  await commands.tap(handle.selector);
+    await commands.tap(handle.selector);
 
-  await expect.element(handle).toHaveFocus();
-  expect(moveZoteroReferenceAction).not.toHaveBeenCalled();
+    await expect.element(handle).toHaveFocus();
+    expect(moveZoteroReferenceAction).not.toHaveBeenCalled();
 
-  const bounds = await boxOf(handle);
+    const bounds = await boxOf(handle);
 
-  expect(bounds.width).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
-  expect(bounds.height).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
-  expect(getComputedStyle(handle.element()).touchAction).toBe("none");
-  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
-    NARROWEST_VIEWPORT.width,
-  );
+    expect(bounds.width).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
+    expect(bounds.height).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
+    expect(getComputedStyle(handle.element()).touchAction).toBe("none");
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      NARROWEST_VIEWPORT.width,
+    );
+  });
 });
