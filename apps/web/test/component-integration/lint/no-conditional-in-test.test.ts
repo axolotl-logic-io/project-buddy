@@ -5,6 +5,9 @@ const MESSAGE =
   "Split this into separate tests, pass cases as test data, or use a named and tested helper.";
 
 const FAILING = [
+  'import { test as scenario } from "../support/playwright/fixtures.ts";\nscenario("alias", () => { if (ready) prepare(); });',
+  'scenario("step alias", async () => { await scenario.step("prepare", () => { if (ready) prepare(); }); });',
+  'test("conditional call", () => { const result = ready && prepare(); check(result); });',
   'test("if", () => { if (enabled) run(); });',
   'it("switch", function () { switch (mode) { case "off": turnOff(); break; } });',
   `test.each(["on"])("case", (value) =>
