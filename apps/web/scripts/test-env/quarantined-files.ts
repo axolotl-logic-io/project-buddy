@@ -4,8 +4,10 @@
 // (scripts/test-env/quarantine.mts). Writes nothing when they run them, or
 // when no test is quarantined, so the job runs nothing. It needs only Node,
 // not the npm packages, so that check stays cheap.
+
 import { appendFileSync } from "node:fs";
 import process from "node:process";
+import { processSetting } from "../../../../scripts/node-environment.ts";
 import { QUARANTINED_TESTS } from "../../test/quarantine.mts";
 import type { UseCaseLane } from "./primary-use-case-lanes.ts";
 import { quarantineChoice, quarantinedIn } from "./quarantine.mts";
@@ -29,7 +31,7 @@ function laneArguments(lane: UseCaseLane): string[] {
 }
 
 function writeQuarantinedFiles(): void {
-  const { GITHUB_OUTPUT: output = "" } = process.env;
+  const output = processSetting("githubOutput") ?? "";
   if (output === "") {
     throw new Error("Run this on GitHub Actions, which sets GITHUB_OUTPUT");
   }
