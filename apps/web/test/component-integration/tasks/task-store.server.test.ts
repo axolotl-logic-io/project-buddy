@@ -40,7 +40,7 @@ async function add(
 }
 
 describe("use_case_home_tasks", () => {
-  test("Home reads each Active quest's open one-off tasks, in list order", async () => {
+  test("reads each Active quest's open one-off tasks for Home in list order", async () => {
     const owner = await testUser();
     const errands = await testData(owner).quest(
       "Errands",

@@ -125,6 +125,8 @@ describe("use_case_api_quests", () => {
   });
 
   test("another user's quest is not found, whatever the request", async () => {
+    expect.hasAssertions();
+
     const { herData, other } = await twoUsers();
     const quest = await herData.quest("Hers");
     await signInWithLife(other);

@@ -84,41 +84,43 @@ async function completePageHtml(): Promise<string> {
   );
 }
 
-test("uses the default appearance without a cookie", async () => {
-  await expect(completePageHtml()).resolves.toMatch(
-    '<html data-theme="parchment" data-mode="light"',
-  );
-});
-
-test.each([
-  { value: "parchment.light", mode: "light" },
-  { value: "parchment.dark", mode: "dark" },
-  { value: "parchment.soot-brass", mode: "soot-brass" },
-  { value: "parchment.system", mode: "light" },
-  { value: "unknown.unknown", mode: "light" },
-  { value: "gravy-falls.dark", mode: "dark" },
-  { value: "ghost-hasslers.dark", mode: "dark" },
-  { value: "ay-liens.dark", mode: "dark" },
-])(
-  "renders $value in a complete page's first HTML",
-  async ({ value, mode }) => {
-    (await cookies()).set({ name: THEME_COOKIE_NAME, value });
-
+describe("theme layout", () => {
+  test("uses the default appearance without a cookie", async () => {
     await expect(completePageHtml()).resolves.toMatch(
-      `<html data-theme="parchment" data-mode="${mode}"`,
+      '<html data-theme="parchment" data-mode="light"',
     );
-  },
-);
+  });
 
-test("a streamed page's root layout reads no cookie, and applies the saved appearance before its first paint", async () => {
-  (await cookies()).set({ name: THEME_COOKIE_NAME, value: "parchment.dark" });
-  const html = renderToStaticMarkup(
-    StreamLayout({ children: createElement("p") }),
+  test.each([
+    { value: "parchment.light", mode: "light" },
+    { value: "parchment.dark", mode: "dark" },
+    { value: "parchment.soot-brass", mode: "soot-brass" },
+    { value: "parchment.system", mode: "light" },
+    { value: "unknown.unknown", mode: "light" },
+    { value: "gravy-falls.dark", mode: "dark" },
+    { value: "ghost-hasslers.dark", mode: "dark" },
+    { value: "ay-liens.dark", mode: "dark" },
+  ])(
+    "renders $value in a complete page's first HTML",
+    async ({ value, mode }) => {
+      (await cookies()).set({ name: THEME_COOKIE_NAME, value });
+
+      await expect(completePageHtml()).resolves.toMatch(
+        `<html data-theme="parchment" data-mode="${mode}"`,
+      );
+    },
   );
 
-  expect(html).toMatch('<html data-theme="parchment" data-mode="light"');
+  test("a streamed page's root layout reads no cookie, and applies the saved appearance before its first paint", async () => {
+    (await cookies()).set({ name: THEME_COOKIE_NAME, value: "parchment.dark" });
+    const html = renderToStaticMarkup(
+      StreamLayout({ children: createElement("p") }),
+    );
 
-  const head = html.slice(0, html.indexOf("<body"));
+    expect(html).toMatch('<html data-theme="parchment" data-mode="light"');
 
-  expect(head).toContain(`<script>${SAVED_THEME_SCRIPT}</script>`);
+    const head = html.slice(0, html.indexOf("<body"));
+
+    expect(head).toContain(`<script>${SAVED_THEME_SCRIPT}</script>`);
+  });
 });

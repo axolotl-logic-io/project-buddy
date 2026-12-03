@@ -73,62 +73,64 @@ function channelDifference(
   );
 }
 
-afterEach(() => {
-  document.documentElement.removeAttribute(THEME_ATTRIBUTE);
-  document.documentElement.removeAttribute(MODE_ATTRIBUTE);
-});
-
-describe("use_case_install_app", () => {
-  test("the app is Project Buddy, opening the landing page in its own window", {
-    tags: ["product-outcome"],
-  }, () => {
-    const app = manifest();
-
-    expect(app.name).toBe("Project Buddy");
-    expect(app.short_name).toBe("Project Buddy");
-    expect(app.start_url).toBe("/");
-    expect(app.display).toBe("standalone");
+describe("web app installation", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute(THEME_ATTRIBUTE);
+    document.documentElement.removeAttribute(MODE_ATTRIBUTE);
   });
 
-  test("each icon is served at the size the manifest gives, with a maskable one", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    const icons = manifest().icons ?? [];
-    const sizes = await Promise.all(
-      icons.map(async ({ src, sizes: declared = "" }) => {
-        const { width, height } = await loadedSize(src);
-        return { declared, loaded: `${width}x${height}` };
-      }),
-    );
+  describe("use_case_install_app", () => {
+    test("the app is Project Buddy, opening the landing page in its own window", {
+      tags: ["product-outcome"],
+    }, () => {
+      const app = manifest();
 
-    for (const { declared, loaded } of sizes) {
-      expect(loaded).toBe(declared);
-    }
-
-    expect(sizes.map(({ declared }) => declared)).toContain("512x512");
-    expect(icons.map(({ purpose }) => purpose)).toContain("maskable");
-    await expect(loadedSize(APP_ICONS.apple.src)).resolves.toStrictEqual({
-      width: APPLE_TOUCH_ICON_SIZE,
-      height: APPLE_TOUCH_ICON_SIZE,
+      expect(app.name).toBe("Project Buddy");
+      expect(app.short_name).toBe("Project Buddy");
+      expect(app.start_url).toBe("/");
+      expect(app.display).toBe("standalone");
     });
-  });
 
-  test("the colours outside the pages are the default theme's backgrounds", {
-    tags: ["visual-pointer"],
-  }, () => {
-    expect(manifest().background_color).toBe(APP_COLORS.lightBackground);
-    expect(manifest().theme_color).toBe(APP_COLORS.lightBackground);
-    expect(
-      channelDifference(
-        paintedBackground("light"),
-        channels(APP_COLORS.lightBackground),
-      ),
-    ).toBeLessThanOrEqual(CHANNEL_TOLERANCE);
-    expect(
-      channelDifference(
-        paintedBackground("dark"),
-        channels(APP_COLORS.darkBackground),
-      ),
-    ).toBeLessThanOrEqual(CHANNEL_TOLERANCE);
+    test("each icon is served at the size the manifest gives, with a maskable one", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      const icons = manifest().icons ?? [];
+      const sizes = await Promise.all(
+        icons.map(async ({ src, sizes: declared = "" }) => {
+          const { width, height } = await loadedSize(src);
+          return { declared, loaded: `${width}x${height}` };
+        }),
+      );
+
+      for (const { declared, loaded } of sizes) {
+        expect(loaded).toBe(declared);
+      }
+
+      expect(sizes.map(({ declared }) => declared)).toContain("512x512");
+      expect(icons.map(({ purpose }) => purpose)).toContain("maskable");
+      await expect(loadedSize(APP_ICONS.apple.src)).resolves.toStrictEqual({
+        width: APPLE_TOUCH_ICON_SIZE,
+        height: APPLE_TOUCH_ICON_SIZE,
+      });
+    });
+
+    test("the colours outside the pages are the default theme's backgrounds", {
+      tags: ["visual-pointer"],
+    }, () => {
+      expect(manifest().background_color).toBe(APP_COLORS.lightBackground);
+      expect(manifest().theme_color).toBe(APP_COLORS.lightBackground);
+      expect(
+        channelDifference(
+          paintedBackground("light"),
+          channels(APP_COLORS.lightBackground),
+        ),
+      ).toBeLessThanOrEqual(CHANNEL_TOLERANCE);
+      expect(
+        channelDifference(
+          paintedBackground("dark"),
+          channels(APP_COLORS.darkBackground),
+        ),
+      ).toBeLessThanOrEqual(CHANNEL_TOLERANCE);
+    });
   });
 });
