@@ -18,21 +18,27 @@ import { applyTheme } from "../../themes/theme-test-kit.ts";
 import { inSiteFrame } from "../site-frame-test-kit.tsx";
 
 // The signed-in header records visible visits and refreshes through the router.
-vi.mock("next/navigation", () => import("../../components/router-test-kit.ts"));
+vi.mock(
+  import("next/navigation"),
+  () => import("../../components/router-test-kit.ts"),
+);
 
 // The header reads the experience total for feedback after saves.
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../../experience/experience-store-test-kit.ts"),
 );
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../auth/current-user-test-kit.ts"),
 );
 // The rendered controls do not submit Server Actions in this case.
-vi.mock("@/app/(stream)/(site)/login/actions.ts", () => ({
-  requestSignInLinkAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/login/actions.ts"), () => ({
+  requestSignInLinkAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/login/actions.ts").requestSignInLinkAction
+    >(),
 }));
 
 // Pages whose site panel offers Credits: public pages for a visitor, and a
@@ -75,11 +81,14 @@ describe("use_case_see_icon_credit", () => {
     }, async () => {
       setSession();
       await render(await inSiteFrame(await content()));
+
       expect(page.getByRole("contentinfo").query()).toBeNull();
+
       await openPanel();
       const credits = page
         .getByRole("dialog")
         .getByRole(...named("link", CREDITS_COPY.panelLink));
+
       await expect.element(credits).toBeVisible();
       await expect.element(credits).toHaveAttribute("href", "/credits");
 
@@ -87,6 +96,7 @@ describe("use_case_see_icon_credit", () => {
       globalThis.addEventListener("click", stayOnThisPage);
       try {
         await credits.click();
+
         await expect.poll(() => page.getByRole("dialog").query()).toBeNull();
       } finally {
         globalThis.removeEventListener("click", stayOnThisPage);
@@ -99,46 +109,58 @@ describe("use_case_see_icon_credit", () => {
   }, async () => {
     signOut();
     await render(await inSiteFrame(<CreditsPage />));
+
     await expect
       .element(page.getByRole(...named("heading", CREDITS_COPY.heading)))
       .toBeVisible();
     await expect
       .element(page.getByRole(...named("link", CREDITS_COPY.iconLibrary)))
       .toHaveAttribute("href", "https://lucide.dev");
+
     const iconLicense = page.getByRole(
       ...named("link", CREDITS_COPY.iconLicense),
     );
+
     await expect
       .element(iconLicense)
       .toHaveAttribute("href", "/licenses/lucide.txt");
     await expect.element(iconLicense).toHaveAttribute("rel", "license");
+
     page
       .getByRole(...named("link", CREDITS_COPY.iconLibrary))
       .element()
       .focus();
     await tabForward();
+
     await expect.element(iconLicense).toHaveFocus();
 
     const soundLicense = page.getByRole(
       ...named("link", CREDITS_COPY.soundLicense),
     );
+
     await expect
       .element(soundLicense)
       .toHaveAttribute("href", "/licenses/sound-effects.txt");
+
     const packLinks = CREDITS_COPY.soundPacks.map(({ title }) =>
       page
         .getByRole(...named("link", title))
         .element()
         .getAttribute("href"),
     );
-    expect(packLinks).toEqual(CREDITS_COPY.soundPacks.map(({ href }) => href));
+
+    expect(packLinks).toStrictEqual(
+      CREDITS_COPY.soundPacks.map(({ href }) => href),
+    );
+
     const soundCredit =
       page.getByRole("paragraph").filter({ has: soundLicense }).element()
         .textContent ?? "";
     const uncredited = CREDITS_COPY.soundPacks.filter(
       ({ title, author }) => !soundCredit.includes(`${title} by ${author}`),
     );
-    expect(uncredited).toEqual([]);
+
+    expect(uncredited).toStrictEqual([]);
     await expect.element(soundLicense).toHaveAttribute("rel", "license");
   });
 });

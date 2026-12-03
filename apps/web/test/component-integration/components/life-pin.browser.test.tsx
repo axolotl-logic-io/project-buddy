@@ -61,6 +61,7 @@ describe("use_case_life", () => {
   }, async () => {
     await render(<LifePin life={life([STRETCH, READ], STRETCH)} />);
     const pin = page.getByRole(...named("region", "Life"));
+
     await expect
       .element(pin.getByText(LIFE_COPY.progress(DONE, RECURRING)))
       .toBeVisible();
@@ -91,6 +92,7 @@ describe("use_case_life", () => {
     await render(<LifePin life={life([STRETCH, READ], STRETCH)} />);
     const box = page.getByRole(...named("checkbox", STRETCH.text));
     await box.click();
+
     await expect.element(box).toBeChecked();
     await expect
       .element(page.getByText(LIFE_COPY.progress(DONE + 1, RECURRING)))
@@ -100,6 +102,7 @@ describe("use_case_life", () => {
       listId: LIST,
       change: { kind: "check", id: STRETCH.id, checkedOff: true },
     });
+
     saved.resolve({ kind: "saved" });
   });
 
@@ -110,10 +113,13 @@ describe("use_case_life", () => {
       <LifePin life={life([STRETCH, READ], STRETCH)} />,
     );
     await view.rerender(<LifePin life={life([STRETCH, READ], READ)} />);
+
     await expect
       .element(page.getByRole(...named("checkbox", STRETCH.text)))
       .toBeVisible();
+
     await view.rerender(<LifePin life={life([READ], READ, DONE + 1)} />);
+
     await expect
       .element(page.getByRole(...named("checkbox", READ.text)))
       .toBeVisible();
@@ -126,6 +132,7 @@ describe("use_case_life", () => {
     tags: ["product-outcome"],
   }, async () => {
     await render(<LifePin life={life([], undefined, RECURRING)} />);
+
     await expect
       .element(page.getByText(LIFE_COPY.progress(RECURRING, RECURRING)))
       .toBeVisible();

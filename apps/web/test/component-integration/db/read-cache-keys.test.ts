@@ -33,8 +33,9 @@ function sharedCachedFunctions(): { name: string; parameters: string }[] {
 
 test("every cached store read takes its reader first", () => {
   const cached = sharedCachedFunctions();
+
   expect(cached.map(({ name }) => name)).toContain("readQuestEntries");
   expect(
     cached.filter(({ parameters }) => !READER_FIRST.test(parameters)),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });

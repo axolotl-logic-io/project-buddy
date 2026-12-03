@@ -13,7 +13,10 @@ const actions = vi.hoisted(() => ({
   signOutAction: vi.fn<typeof signOutAction>(),
   signOutEverywhereAction: vi.fn<typeof signOutEverywhereAction>(),
 }));
-vi.mock("@/app/(stream)/(site)/(workspace)/settings/actions.ts", () => actions);
+vi.mock(
+  import("@/app/(stream)/(site)/(workspace)/settings/actions.ts"),
+  () => actions,
+);
 const signOut = page.getByRole(...named("button", ACCOUNT_COPY.signOut));
 
 test("Settings keeps both sign-out actions when the page fails", {
@@ -23,6 +26,7 @@ test("Settings keeps both sign-out actions when the page fails", {
   await render(
     <SettingsError error={new Error("Balance unavailable")} retry={retry} />,
   );
+
   await expect.element(signOut).toBeVisible();
   await expect
     .element(page.getByRole(...named("button", ACCOUNT_COPY.signOutEverywhere)))

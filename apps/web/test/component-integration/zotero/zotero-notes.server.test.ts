@@ -104,23 +104,26 @@ test("renaming a former member expires the name on their reference note", async 
   const [owner, member] = await Promise.all([testUser(), testUser()]);
   const quest = await zoteroQuest(owner, { items: TWO_BOOKS });
   await addMember(owner, quest.questId, member);
-  expect(
-    await writeNote(member, quest, { author: "Zola" }, "Compare Hugo."),
-  ).toBe("saved");
-  expect(
-    await removeFromQuest(owner.id, {
+
+  await expect(
+    writeNote(member, quest, { author: "Zola" }, "Compare Hugo."),
+  ).resolves.toBe("saved");
+  await expect(
+    removeFromQuest(owner.id, {
       questId: quest.questId,
       person: member.id,
     }),
-  ).toBe(true);
+  ).resolves.toBe(true);
 
-  expect(
-    await writeExpiresRead(
+  await expect(
+    writeExpiresRead(
       () => notesOn(quest, "Zola"),
       () => saveUserName(member.id, "Rowan"),
     ),
-  ).toBe(true);
-  expect(await notesOn(quest, "Zola")).toMatchObject([{ author: "Rowan" }]);
+  ).resolves.toBe(true);
+  await expect(notesOn(quest, "Zola")).resolves.toMatchObject([
+    { author: "Rowan" },
+  ]);
 });
 
 describe("use_case_note_zotero_reference", () => {
@@ -154,8 +157,8 @@ describe("use_case_note_zotero_reference", () => {
       "<h1>Mining</h1><p>The <b>strike</b> scenes.</p>",
     );
 
-    expect(await sync(quest)).toBe("synced");
-    expect(await notesOn(quest, "Austen")).toEqual([
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(notesOn(quest, "Austen")).resolves.toStrictEqual([
       {
         id: expect.any(String),
         text: "Free indirect speech & irony.\nChapter 3.",
@@ -164,29 +167,33 @@ describe("use_case_note_zotero_reference", () => {
         author: "Autumn",
       },
     ]);
+
     // A note with formatting reads as its text, to edit in Zotero.
     const [formatted] = await notesOn(quest, "Zola");
+
     expect(formatted).toMatchObject({
       text: "Mining\nThe strike scenes.",
       editable: false,
     });
-    expect(
-      await writeNote(
+    await expect(
+      writeNote(
         owner,
         quest,
         { author: "Zola", noteId: formatted?.id },
         "Plain now",
       ),
-    ).toBe("formatted");
+    ).resolves.toBe("formatted");
 
     // A member adds a note; an invitee can't.
-    expect(
-      await writeNote(member, quest, { author: "Zola" }, "  Compare Hugo.  "),
-    ).toBe("saved");
-    expect(
-      await writeNote(invitee, quest, { author: "Zola" }, "Not mine"),
-    ).toBe("missing");
+    await expect(
+      writeNote(member, quest, { author: "Zola" }, "  Compare Hugo.  "),
+    ).resolves.toBe("saved");
+    await expect(
+      writeNote(invitee, quest, { author: "Zola" }, "Not mine"),
+    ).resolves.toBe("missing");
+
     const waiting = await zoteroListOf(member, quest);
+
     expect(waiting.pending).toBe(1);
     expect(referenceBy(waiting, "Zola").notes[1]).toMatchObject({
       text: "Compare Hugo.",
@@ -195,17 +202,21 @@ describe("use_case_note_zotero_reference", () => {
       author: "Rowan",
     });
     // Nothing reaches Zotero before the owner syncs.
-    expect(await noteWrites(quest)).toEqual([]);
+    await expect(noteWrites(quest)).resolves.toStrictEqual([]);
 
-    expect(await sync(quest)).toBe("synced");
+    await expect(sync(quest)).resolves.toBe("synced");
+
     const writes = await noteWrites(quest);
-    expect(writes).toEqual([
+
+    expect(writes).toStrictEqual([
       expect.objectContaining({
         parentItem: zola,
         note: "<p>Compare Hugo.</p>",
       }),
     ]);
+
     const after = await zoteroListOf(owner, quest);
+
     expect(after.pending).toBe(0);
     expect(after.lastSync).toMatchObject({
       kind: "synced",
@@ -213,10 +224,9 @@ describe("use_case_note_zotero_reference", () => {
       notesSent: 1,
       waiting: 0,
     });
-    expect(referenceBy(after, "Zola").notes.map(({ text }) => text)).toEqual([
-      "Mining\nThe strike scenes.",
-      "Compare Hugo.",
-    ]);
+    expect(
+      referenceBy(after, "Zola").notes.map(({ text }) => text),
+    ).toStrictEqual(["Mining\nThe strike scenes.", "Compare Hugo."]);
     // The sent note keeps its writer.
     expect(referenceBy(after, "Zola").notes[1]).toMatchObject({
       waiting: false,
@@ -224,8 +234,8 @@ describe("use_case_note_zotero_reference", () => {
     });
 
     // A second sync sends nothing again.
-    expect(await sync(quest)).toBe("synced");
-    expect(await noteWrites(quest)).toHaveLength(writes.length);
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(noteWrites(quest)).resolves.toHaveLength(writes.length);
   });
 
   test("an edit is sent over Zotero's, even when Zotero changed it first", async () => {
@@ -243,23 +253,27 @@ describe("use_case_note_zotero_reference", () => {
     await sync(quest);
     const [note] = await notesOn(quest, "Austen");
 
-    expect(
-      await writeNote(
+    await expect(
+      writeNote(
         owner,
         quest,
         { author: "Austen", noteId: note?.id },
         "Second thoughts\n\n\nwith a gap",
       ),
-    ).toBe("saved");
+    ).resolves.toBe("saved");
+
     await interfereWithZoteroNote(origin, zoteroUserId, noteKey, {
       note: "<p>Edited in Zotero</p>",
     });
-    expect(await sync(quest)).toBe("synced");
+
+    await expect(sync(quest)).resolves.toBe("synced");
+
     const now = await zoteroItemNow(origin, zoteroUserId, noteKey);
+
     expect(now).toMatchObject({
       note: "<p>Second thoughts</p><p></p><p>with a gap</p>",
     });
-    expect(await notesOn(quest, "Austen")).toMatchObject([
+    await expect(notesOn(quest, "Austen")).resolves.toMatchObject([
       { id: note?.id, text: "Second thoughts\n\nwith a gap", waiting: false },
     ]);
 
@@ -270,13 +284,16 @@ describe("use_case_note_zotero_reference", () => {
       { author: "Austen", noteId: note?.id },
       "Changed my mind",
     );
+
     expect((await zoteroListOf(owner, quest)).pending).toBe(1);
+
     await writeNote(
       owner,
       quest,
       { author: "Austen", noteId: note?.id },
       "Second thoughts\n\nwith a gap",
     );
+
     expect((await zoteroListOf(owner, quest)).pending).toBe(0);
   });
 
@@ -308,17 +325,19 @@ describe("use_case_note_zotero_reference", () => {
       remove: true,
     });
 
-    expect(await sync(quest)).toBe("synced");
-    expect(await notesOn(quest, "Austen")).toMatchObject([
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(notesOn(quest, "Austen")).resolves.toMatchObject([
       { text: "Autumn's words", author: "Autumn", waiting: false },
     ]);
+
     const writes = await noteWrites(quest);
+
     expect(writes.at(-1)).toMatchObject({
       parentItem: second?.parentItem,
       note: "<p>Another, longer</p>",
     });
     expect(writes.at(-1)?.noteKey).not.toBe(second?.noteKey);
-    expect(await notesOn(quest, "Zola")).toMatchObject([
+    await expect(notesOn(quest, "Zola")).resolves.toMatchObject([
       { text: "Another, longer", waiting: false, author: "Rowan" },
     ]);
 
@@ -326,8 +345,9 @@ describe("use_case_note_zotero_reference", () => {
     await editZoteroNote(origin, zoteroUserId, writes.at(-1)?.noteKey ?? "", {
       remove: true,
     });
-    expect(await sync(quest)).toBe("synced");
-    expect(await notesOn(quest, "Zola")).toEqual([]);
+
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(notesOn(quest, "Zola")).resolves.toStrictEqual([]);
   });
 
   test("Discard drops new notes and puts edited ones back", async () => {
@@ -349,17 +369,20 @@ describe("use_case_note_zotero_reference", () => {
       "Lost",
     );
     await writeNote(owner, quest, { author: "Zola" }, "Never sent");
+
     expect((await zoteroListOf(owner, quest)).pending).toBe(2);
 
-    expect(
-      await discardZoteroChanges(owner.id, quest.questId, quest.listId),
-    ).toBe(true);
+    await expect(
+      discardZoteroChanges(owner.id, quest.questId, quest.listId),
+    ).resolves.toBe(true);
+
     const after = await zoteroListOf(owner, quest);
+
     expect(after.pending).toBe(0);
     expect(referenceBy(after, "Austen").notes).toMatchObject([
       { text: "Kept", waiting: false },
     ]);
-    expect(referenceBy(after, "Zola").notes).toEqual([]);
+    expect(referenceBy(after, "Zola").notes).toStrictEqual([]);
   });
 
   test("sending notes needs write access, and a work that left drops its waiting note", async () => {
@@ -370,25 +393,30 @@ describe("use_case_note_zotero_reference", () => {
     await writeNote(owner, quest, { author: "Austen" }, "On Emma");
     await writeNote(owner, quest, { author: "Zola" }, "On Germinal");
 
-    expect(await sync(quest)).toBe("no-write-access");
+    await expect(sync(quest)).resolves.toBe("no-write-access");
+
     const refused = await zoteroListOf(owner, quest);
+
     expect(refused.pending).toBe(2);
     expect(refused.lastSync).toMatchObject({
       kind: "failed",
       problem: "no-write-access",
       notesSent: 0,
     });
-    expect(await noteWrites(quest)).toEqual([]);
+    await expect(noteWrites(quest)).resolves.toStrictEqual([]);
 
     await connectZotero(owner, quest.account, true);
     await editZoteroItem(origin, quest.account.zoteroUserId, austen, {
       collections: [],
     });
-    expect(await sync(quest)).toBe("synced");
-    expect(await noteWrites(quest)).toEqual([
+
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(noteWrites(quest)).resolves.toStrictEqual([
       expect.objectContaining({ note: "<p>On Germinal</p>" }),
     ]);
+
     const after = await zoteroListOf(owner, quest);
+
     expect(after.pending).toBe(0);
     expect(after.lastSync).toMatchObject({
       notesSent: 1,

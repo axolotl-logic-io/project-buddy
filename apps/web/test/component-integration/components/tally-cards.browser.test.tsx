@@ -72,6 +72,7 @@ describe("use_case_tally_lists", () => {
     await renderList();
 
     const words = card(WORDS);
+
     await expect
       .element(words.getByText(TALLIES_COPY.today, { exact: true }))
       .toBeVisible();
@@ -79,7 +80,9 @@ describe("use_case_tally_lists", () => {
     await expect
       .element(words.getByText("4,738.5", { exact: true }))
       .toBeVisible();
+
     const days = words.getByRole(...named("list", TALLIES_COPY.recentDays));
+
     await expect.element(days).toBeVisible();
     expect(days.getByRole("listitem").elements()).toHaveLength(TALLY_DAYS);
     await expect
@@ -93,9 +96,11 @@ describe("use_case_tally_lists", () => {
       .toBeVisible();
     // A tally has no check-off and can't be made recurring.
     await expect.element(page.getByRole("checkbox")).not.toBeInTheDocument();
+
     await words
       .getByRole(...named("button", LISTS_COPY.actions("tally")))
       .click();
+
     await expect
       .element(
         page.getByRole(
@@ -122,16 +127,18 @@ describe("use_case_tally_lists", () => {
     const field = page.getByRole(
       ...named("spinbutton", TALLIES_COPY.incrementBy(WORDS)),
     );
+
     await expect.element(field).toHaveFocus();
+
     await field.fill("-2.75");
     await card(WORDS)
       .getByRole(...named("button", TALLIES_COPY.add))
       .click();
 
-    expect(await increment.called).toEqual([
+    await expect(increment.called).resolves.toStrictEqual([
       { questId: TALLY_QUEST.quest.id, id: WORDS_ID, amount: "-2.75" },
     ]);
-    expect(incrementTallyAction).toHaveBeenCalledOnce();
+    expect(incrementTallyAction).toHaveBeenCalledTimes(1);
     await expect.element(field).not.toBeInTheDocument();
     await expect
       .element(card(WORDS).getByText("247.25", { exact: true }))
@@ -141,6 +148,7 @@ describe("use_case_tally_lists", () => {
       .toHaveTextContent(TALLIES_COPY.saved);
 
     increment.answer({ kind: "saved" });
+
     await expect
       .element(page.getByRole("status"))
       .toHaveTextContent(TALLIES_COPY.saved);
@@ -158,11 +166,13 @@ describe("use_case_tally_lists", () => {
     const field = page.getByRole(
       ...named("spinbutton", TALLIES_COPY.todayTotal(WORDS)),
     );
+
     await expect.element(field).toHaveDisplayValue("250");
+
     await field.fill("300.5");
     await page.getByRole(...named("button", TALLIES_COPY.save)).click();
 
-    expect(await edit.called).toEqual([
+    await expect(edit.called).resolves.toStrictEqual([
       {
         questId: TALLY_QUEST.quest.id,
         id: WORDS_ID,
@@ -170,7 +180,7 @@ describe("use_case_tally_lists", () => {
         total: "300.5",
       },
     ]);
-    expect(setTallyDayAction).toHaveBeenCalledOnce();
+    expect(setTallyDayAction).toHaveBeenCalledTimes(1);
     await expect.element(field).not.toBeInTheDocument();
     await expect
       .element(card(WORDS).getByText("300.5", { exact: true }))
@@ -209,7 +219,9 @@ describe("use_case_tally_lists", () => {
       .toBeVisible();
     await expect.element(field).toHaveDisplayValue("1.1234567");
     expect(incrementTallyAction).not.toHaveBeenCalled();
+
     await page.getByRole(...named("button", TALLIES_COPY.cancel)).click();
+
     await expect.element(field).not.toBeInTheDocument();
   });
 });

@@ -63,19 +63,19 @@ function requestStatus(
 test("serves the system site over HTTPS on localhost", async () => {
   expect(new URL(origin).protocol).toBe("https:");
   expect(new URL(origin).hostname).toBe("localhost");
-  expect(await requestStatus(PUBLIC_FILE, testRequestHeaders(token))).toBe(
-    HTTP_STATUS.ok,
-  );
+  await expect(
+    requestStatus(PUBLIC_FILE, testRequestHeaders(token)),
+  ).resolves.toBe(HTTP_STATUS.ok);
 });
 
 test("requires the test runner's header on site requests", async () => {
-  expect(await requestStatus(PUBLIC_FILE)).toBe(HTTP_STATUS.notFound);
-  expect(
-    await requestStatus(PUBLIC_FILE, testRequestHeaders(crypto.randomUUID())),
-  ).toBe(HTTP_STATUS.notFound);
-  expect(await requestStatus(PUBLIC_FILE, testRequestHeaders(token))).toBe(
-    HTTP_STATUS.ok,
-  );
+  await expect(requestStatus(PUBLIC_FILE)).resolves.toBe(HTTP_STATUS.notFound);
+  await expect(
+    requestStatus(PUBLIC_FILE, testRequestHeaders(crypto.randomUUID())),
+  ).resolves.toBe(HTTP_STATUS.notFound);
+  await expect(
+    requestStatus(PUBLIC_FILE, testRequestHeaders(token)),
+  ).resolves.toBe(HTTP_STATUS.ok);
 });
 
 test("accepts Chromium's unmarked manifest request only from this site", async () => {
@@ -83,21 +83,25 @@ test("accepts Chromium's unmarked manifest request only from this site", async (
     "sec-fetch-dest": "manifest",
     "sec-fetch-site": "same-origin",
   };
-  expect(
-    await requestStatus(MANIFEST, {
+
+  await expect(
+    requestStatus(MANIFEST, {
       ...devToolsHeaders,
       referer: "http://localhost/",
     }),
-  ).toBe(HTTP_STATUS.notFound);
+  ).resolves.toBe(HTTP_STATUS.notFound);
 
   const referer = new URL("/login", origin).href;
-  expect(await requestStatus(MANIFEST, { referer })).toBe(HTTP_STATUS.notFound);
-  expect(
-    await requestStatus(PUBLIC_FILE, { ...devToolsHeaders, referer }),
-  ).toBe(HTTP_STATUS.notFound);
-  expect(await requestStatus(MANIFEST, { ...devToolsHeaders, referer })).toBe(
-    HTTP_STATUS.ok,
+
+  await expect(requestStatus(MANIFEST, { referer })).resolves.toBe(
+    HTTP_STATUS.notFound,
   );
+  await expect(
+    requestStatus(PUBLIC_FILE, { ...devToolsHeaders, referer }),
+  ).resolves.toBe(HTTP_STATUS.notFound);
+  await expect(
+    requestStatus(MANIFEST, { ...devToolsHeaders, referer }),
+  ).resolves.toBe(HTTP_STATUS.ok);
 });
 
 test("accepts the audit's same-origin CORS manifest fetch", async () => {
@@ -106,27 +110,34 @@ test("accepts the audit's same-origin CORS manifest fetch", async () => {
     "sec-fetch-site": "same-origin",
     referer: new URL("/", origin).href,
   };
-  expect(await requestStatus(MANIFEST, headers)).toBe(HTTP_STATUS.ok);
-  expect(await requestStatus(MANIFEST)).toBe(HTTP_STATUS.notFound);
-  expect(await requestStatus(MANIFEST, headers, { method: "POST" })).toBe(
+
+  await expect(requestStatus(MANIFEST, headers)).resolves.toBe(HTTP_STATUS.ok);
+  await expect(requestStatus(MANIFEST)).resolves.toBe(HTTP_STATUS.notFound);
+  await expect(
+    requestStatus(MANIFEST, headers, { method: "POST" }),
+  ).resolves.toBe(HTTP_STATUS.notFound);
+  await expect(requestStatus(PUBLIC_FILE, headers)).resolves.toBe(
     HTTP_STATUS.notFound,
   );
-  expect(await requestStatus(PUBLIC_FILE, headers)).toBe(HTTP_STATUS.notFound);
-  expect(await requestStatus(`${MANIFEST}?probe=1`, headers)).toBe(
+  await expect(requestStatus(`${MANIFEST}?probe=1`, headers)).resolves.toBe(
     HTTP_STATUS.notFound,
   );
-  expect(await requestStatus(MANIFEST, headers, { mode: "no-cors" })).toBe(
-    HTTP_STATUS.notFound,
-  );
-  expect(
-    await requestStatus(MANIFEST, {
+  await expect(
+    requestStatus(MANIFEST, headers, { mode: "no-cors" }),
+  ).resolves.toBe(HTTP_STATUS.notFound);
+  await expect(
+    requestStatus(MANIFEST, {
       ...headers,
       "sec-fetch-site": "same-site",
     }),
-  ).toBe(HTTP_STATUS.notFound);
-  expect(
-    await requestStatus(MANIFEST, { ...headers, referer: "http://localhost/" }),
-  ).toBe(HTTP_STATUS.notFound);
+  ).resolves.toBe(HTTP_STATUS.notFound);
+  await expect(
+    requestStatus(MANIFEST, { ...headers, referer: "http://localhost/" }),
+  ).resolves.toBe(HTTP_STATUS.notFound);
+
   const { referer: _referer, ...noReferer } = headers;
-  expect(await requestStatus(MANIFEST, noReferer)).toBe(HTTP_STATUS.notFound);
+
+  await expect(requestStatus(MANIFEST, noReferer)).resolves.toBe(
+    HTTP_STATUS.notFound,
+  );
 });

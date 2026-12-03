@@ -15,7 +15,6 @@ import {
 // A case can launch the shell several times under load before releasing
 // the checkout lock and checking the next launch.
 const TEST_BUDGET = { name: "system test server launcher", timeout: 15_000 };
-const subprocess = subprocesses(TEST_BUDGET);
 
 const EXECUTABLE = 0o755;
 const SCRIPT = resolve("scripts/test-env/start-system-server.sh");
@@ -38,8 +37,8 @@ beforeEach(async () => {
   checkout = scratchDirectory("buddy-system-server");
   const bin = join(checkout, "bin");
   ensureScratchDirectory(bin);
-  await subprocess.run("git", ["init", "--quiet"], shellOptions());
-  await subprocess.run(
+  await subprocesses().run("git", ["init", "--quiet"], shellOptions());
+  await subprocesses().run(
     "git",
     [
       "-c",
@@ -98,7 +97,7 @@ function calls(): string[] {
 }
 
 function launch(...args: string[]): Promise<SubprocessResult> {
-  return subprocess.run("bash", [SCRIPT, ...args], shellOptions());
+  return subprocesses().run("bash", [SCRIPT, ...args], shellOptions());
 }
 
 test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
@@ -107,11 +106,12 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
   async (signal): Promise<void> => {
     const hold = join(checkout, "hold");
     writeFileSync(hold, "");
-    const first = subprocess.start("bash", [SCRIPT], shellOptions());
+    const first = subprocesses().start("bash", [SCRIPT], shellOptions());
     try {
       await first.whileRunning(once(first.stdout, "data"), "the system server");
       const activeCalls = calls();
-      expect(activeCalls).toEqual(ONE_LAUNCH);
+
+      expect(activeCalls).toStrictEqual(ONE_LAUNCH);
 
       await expect(launch("--audit")).rejects.toMatchObject({
         stderr: expect.stringContaining(
@@ -123,9 +123,10 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
           "A system test or audit is already running in this checkout",
         ),
       });
-      expect(calls()).toEqual(activeCalls);
+      expect(calls()).toStrictEqual(activeCalls);
 
       first.stop(signal);
+
       await expect(first.finished).resolves.toMatchObject({
         status: null,
         signal,
@@ -133,7 +134,8 @@ test.each(["SIGTERM", "SIGKILL"] satisfies NodeJS.Signals[])(
 
       rmSync(hold);
       await launch("--audit");
-      expect(calls()).toEqual([...ONE_LAUNCH, ...ONE_LAUNCH].sort());
+
+      expect(calls()).toStrictEqual([...ONE_LAUNCH, ...ONE_LAUNCH].sort());
     } finally {
       await first.close();
     }
@@ -145,6 +147,7 @@ test("lets the next launch reset and build after a build failure", {
 }, async () => {
   const failure = join(checkout, "fail-build");
   writeFileSync(failure, "");
+
   await expect(launch()).rejects.toMatchObject({
     code: 17,
     stderr: expect.stringContaining(
@@ -152,22 +155,25 @@ test("lets the next launch reset and build after a build failure", {
     ),
   });
   // The failed launch exits only once its reset has stopped.
-  expect(calls()).toEqual(["build", RESET]);
+  expect(calls()).toStrictEqual(["build", RESET]);
+
   rmSync(failure);
 
   await launch();
-  expect(calls()).toEqual(["build", "build", RESET, RESET, "start"]);
+
+  expect(calls()).toStrictEqual(["build", "build", RESET, RESET, "start"]);
 });
 
 test("starts no site after the reset fails", {
   timeout: TEST_BUDGET.timeout,
 }, async () => {
   writeFileSync(join(checkout, "fail-reset"), "");
+
   await expect(launch()).rejects.toMatchObject({
     code: 23,
     stderr: expect.stringContaining(
       `resetting the test database failed (exit 23).\nRERUN: ${RERUN}`,
     ),
   });
-  expect(calls()).toEqual(["build", RESET]);
+  expect(calls()).toStrictEqual(["build", RESET]);
 });

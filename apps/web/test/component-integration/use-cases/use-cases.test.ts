@@ -91,7 +91,7 @@ describe("the use cases", () => {
   });
 
   test("each have exactly one primary lane", () => {
-    expect([...MAPPED].sort()).toEqual([...CASES].sort());
+    expect([...MAPPED].sort()).toStrictEqual([...CASES].sort());
     expect(CASES.length).toBeGreaterThan(0);
   });
 });

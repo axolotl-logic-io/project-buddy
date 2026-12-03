@@ -90,6 +90,7 @@ describe("use_case_split_list_item", () => {
     await render(list([shop]));
 
     const dialog = await openSplit();
+
     await expect.element(dialog.getByText(SHOP)).toBeVisible();
     await expect.element(part(1)).toHaveFocus();
     await expect.element(part(2)).toHaveValue("");
@@ -98,7 +99,9 @@ describe("use_case_split_list_item", () => {
     await part(1).fill("Buy flour");
     await part(2).fill("Buy yeast");
     await dialog.getByRole(...named("button", COPY.addPart)).click();
+
     await expect.element(part(THIRD)).toHaveFocus();
+
     await userEvent.keyboard("Buy salt");
     await dialog.getByRole(...named("button", COPY.submit(THIRD))).click();
 
@@ -123,12 +126,14 @@ describe("use_case_split_list_item", () => {
   }, async () => {
     await render(list([task(SHOP)]));
     const dialog = await openSplit();
+
     await expect
       .element(dialog.getByRole(...named("button", COPY.removePart(2))))
       .not.toBeInTheDocument();
 
     await part(1).fill("Buy flour");
     await dialog.getByRole(...named("button", COPY.submit(2))).click();
+
     expect(changeListItemAction).not.toHaveBeenCalled();
     await expect.element(part(2)).toHaveFocus();
     await expect
@@ -137,6 +142,7 @@ describe("use_case_split_list_item", () => {
 
     await dialog.getByRole(...named("button", COPY.addPart)).click();
     await dialog.getByRole(...named("button", COPY.removePart(THIRD))).click();
+
     await expect.element(part(THIRD)).not.toBeInTheDocument();
     await expect.element(part(2)).toHaveFocus();
   });
@@ -183,6 +189,7 @@ describe("use_case_split_list_item", () => {
   }, async () => {
     await render(list([task(SHOP, { checkedOff: true })]));
     await actions().click();
+
     await expect
       .element(
         page.getByRole(...named("menuitem", LISTS_COPY.removeListItem("task"))),

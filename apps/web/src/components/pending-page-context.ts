@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, use } from "react";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 
 // A page the user has just opened, which shows at once, before the
@@ -19,6 +19,7 @@ interface PendingPages {
 
 // The site layout's pending page (pending-page.tsx).
 const PendingPagesContext = createContext<PendingPages | undefined>(undefined);
+PendingPagesContext.displayName = "Pending Pages";
 
 // Outside the site layout, such as on the first load's shell, no page is
 // ever pending.
@@ -30,12 +31,12 @@ function ignore(): void {
 // called in ends: when the server's page takes its place, or when it is
 // refused and the current page comes back as it was.
 function useShowPage(): (page: PendingPage) => void {
-  return useContext(PendingPagesContext)?.show ?? ignore;
+  return use(PendingPagesContext)?.show ?? ignore;
 }
 
 // The page the user opened that is still on its way, if any.
 function usePendingPage(): PendingPage | undefined {
-  return useContext(PendingPagesContext)?.page;
+  return use(PendingPagesContext)?.page;
 }
 
 // Whether a page the user opened is still on its way, if any.

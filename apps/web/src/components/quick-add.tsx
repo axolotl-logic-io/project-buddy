@@ -189,9 +189,9 @@ function QuickAddForm({
   readonly questId: string;
   readonly saveAction: SaveQuickAdd;
 }): JSX.Element {
-  const [chosenId, setQuestId] = useState(questId);
+  const [chosenId, setChosenId] = useState(questId);
   const [listId, setListId] = useState(
-    quests.find((quest) => quest.id === questId)?.lists[0]?.id ?? "",
+    () => quests.find((quest) => quest.id === questId)?.lists[0]?.id ?? "",
   );
   const { quest: chosen } = chosenOf(quests, chosenId, listId);
   const lists = chosen?.lists ?? [];
@@ -206,7 +206,7 @@ function QuickAddForm({
   const chooseQuest = useCallback(
     (event: ChangeEvent<HTMLSelectElement>): void => {
       const id = event.target.value;
-      setQuestId(id);
+      setChosenId(id);
       setListId(quests.find((each) => each.id === id)?.lists[0]?.id ?? "");
     },
     [quests],

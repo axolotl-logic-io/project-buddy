@@ -7,6 +7,7 @@ import InvalidTimerPage from "@/app/(stream)/(site)/(workspace)/timer/[...invali
 import TimerPage from "@/app/(stream)/(site)/(workspace)/timer/[work]/[break]/[start]/page.tsx";
 import { TimerDisplay } from "@/components/timer/timer-display.tsx";
 import { TimerSetup } from "@/components/timer/timer-setup.tsx";
+import { USER_ID } from "@/ids.ts";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import { parseTimerSchedule, type TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
@@ -30,18 +31,19 @@ import {
 } from "../../../support/timer/timer-test-kit.tsx";
 
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../support/timer/timer-router.ts"),
 );
-vi.mock("@/auth/current-user.ts", () => ({
-  requireUser: vi.fn(() =>
+vi.mock(import("@/auth/current-user.ts"), () => ({
+  requireUser: vi.fn<typeof import("@/auth/current-user.ts").requireUser>(() =>
     Promise.resolve({
-      id: "00000000-0000-4000-8000-000000000001",
+      id: USER_ID.parse("00000000-0000-4000-8000-000000000001"),
       email: "timer@example.test",
       role: "user",
       sessionEpoch: 0,
       name: "Wren",
       accountState: "signed_up",
+      timeZone: "UTC",
     }),
   ),
 }));
@@ -112,8 +114,8 @@ describe("Feature: Visual work and break timer", () => {
 
     await expect.element(workSelect()).toHaveValue(String(WORK));
     await expect.element(breakSelect()).toHaveValue(String(BREAK));
-    expect(offeredMinutes(workSelect())).toEqual(WORK_MENU);
-    expect(offeredMinutes(breakSelect())).toEqual(BREAK_MENU);
+    expect(offeredMinutes(workSelect())).toStrictEqual(WORK_MENU);
+    expect(offeredMinutes(breakSelect())).toStrictEqual(BREAK_MENU);
   });
 
   describe("use_case_timer_follow_cycle", () => {
@@ -123,18 +125,24 @@ describe("Feature: Visual work and break timer", () => {
       const { returnToTabAt } = await renderTimer(FIFTY_TEN);
 
       returnToTabAt(minutesAfter(FIFTY_TEN, WORK));
+
       await expect.element(phaseHeading("Break")).toBeVisible();
       await expect.element(countdown()).toHaveTextContent("10:00");
+
       const status = page
         .getByRole(...named("region", TIMER_COPY.displayLabel))
         .getByRole("status");
+
       await expect.element(status).toHaveTextContent("Break time.");
       expect(progressShown()).toBe(0);
+
       returnToTabAt(minutesAfter(FIFTY_TEN, WORK) + ONE_SECOND_MS);
+
       await expect.element(countdown()).toHaveTextContent("09:59");
       await expect.element(status).toHaveTextContent("Break time.");
 
       returnToTabAt(minutesAfter(FIFTY_TEN, CYCLE));
+
       await expect.element(phaseHeading("Work")).toBeVisible();
       await expect.element(countdown()).toHaveTextContent("50:00");
       await expect.element(status).toHaveTextContent("Work time.");
@@ -146,28 +154,37 @@ describe("Feature: Visual work and break timer", () => {
     }, async () => {
       const played = listenForSounds();
       const { returnToTabAt } = await renderTimer(FIFTY_TEN);
+
       await expect.element(phaseHeading("Work")).toBeVisible();
-      expect(played()).toEqual([]);
+      expect(played()).toStrictEqual([]);
 
       returnToTabAt(minutesAfter(FIFTY_TEN, WORK));
+
       await expect.element(phaseHeading("Break")).toBeVisible();
-      await expect.poll(played).toEqual(effects("break-begins"));
+      await expect.poll(played).toStrictEqual(effects("break-begins"));
+
       returnToTabAt(minutesAfter(FIFTY_TEN, WORK) + ONE_SECOND_MS);
+
       await expect.element(countdown()).toHaveTextContent("09:59");
 
       // A background tab that reads its clock a little late still hears it.
       returnToTabAt(minutesAfter(FIFTY_TEN, CYCLE) + HALF_MINUTE_MS);
+
       await expect.element(phaseHeading("Work")).toBeVisible();
-      await expect.poll(played).toEqual(effects("break-begins", "work-begins"));
+      await expect
+        .poll(played)
+        .toStrictEqual(effects("break-begins", "work-begins"));
     });
 
     test("Scenario: Return after missed periods", {
       tags: ["product-outcome"],
     }, async () => {
       const { returnToTabAt } = await renderTimer(FIFTY_TEN);
+
       await expect.element(phaseHeading("Work")).toBeVisible();
 
       returnToTabAt(minutesAfter(FIFTY_TEN, RESUMED_AT));
+
       await expect.element(phaseHeading("Work")).toBeVisible();
       await expect.element(countdown()).toHaveTextContent("45:00");
       await expect
@@ -180,14 +197,18 @@ describe("Feature: Visual work and break timer", () => {
     }, async () => {
       const played = listenForSounds();
       const { returnToTabAt } = await renderTimer(FIFTY_TEN);
+
       await expect.element(phaseHeading("Work")).toBeVisible();
 
       returnToTabAt(minutesAfter(FIFTY_TEN, RESUMED_AT));
+
       await expect.element(countdown()).toHaveTextContent("45:00");
+
       // Two minutes into a break the tab slept through.
       returnToTabAt(minutesAfter(FIFTY_TEN, CYCLE * 2 + WORK + 2));
+
       await expect.element(countdown()).toHaveTextContent("08:00");
-      expect(played()).toEqual([]);
+      expect(played()).toStrictEqual([]);
     });
   });
 
@@ -198,12 +219,15 @@ describe("Feature: Visual work and break timer", () => {
       FIFTY_TEN,
       minutesAfter(FIFTY_TEN, JOINED_AT),
     );
+
     await expect.element(phaseHeading("Break")).toBeVisible();
     await expect.element(countdown()).toHaveTextContent("05:00");
     expect(progressShown()).toBeCloseTo((JOINED_AT - WORK) / BREAK);
+
     await joined.unmount();
 
     await renderTimer(FIFTY_TEN, minutesAfter(FIFTY_TEN, REFRESHED_AT));
+
     await expect.element(phaseHeading("Break")).toBeVisible();
     await expect.element(countdown()).toHaveTextContent("04:00");
     expect(reportTimerPresenceAction).toHaveBeenLastCalledWith(FIFTY_TEN);
@@ -215,14 +239,16 @@ describe("Feature: Visual work and break timer", () => {
     }, async () => {
       const { returnToTabAt } = await renderSetup();
       const join = page.getByRole(...named("button", TIMER_COPY.joinGlobal));
+
       await expect
         .element(join)
         .toHaveAccessibleDescription(TIMER_COPY.joinGlobalHint);
+
       await join.click();
       returnToTabAt(minutesAfter(FIFTY_TEN, JOINED_AT));
       await page.getByRole(...named("button", TIMER_COPY.joinGlobal)).click();
 
-      expect(timerRouter.push.mock.calls).toEqual([
+      expect(timerRouter.push.mock.calls).toStrictEqual([
         ["/timer/50/10/0"],
         ["/timer/50/10/0"],
       ]);
@@ -230,6 +256,7 @@ describe("Feature: Visual work and break timer", () => {
       await workSelect().selectOptions("30");
       await breakSelect().selectOptions("15");
       await join.click();
+
       expect(timerRouter.push).toHaveBeenLastCalledWith("/timer/30/15/0");
     });
   });
@@ -250,9 +277,8 @@ describe("Feature: Visual work and break timer", () => {
     await expect.element(countdown()).not.toHaveAttribute("aria-live");
     await expect.element(countdown()).toHaveTextContent("02:00:00");
     expect(
-      page.getByRole("status").filter({ hasText: "Work time." }).element()
-        .textContent,
-    ).toBe("Work time.");
+      page.getByRole("status").filter({ hasText: "Work time." }).element(),
+    ).toHaveProperty("textContent", "Work time.");
   });
 
   test("Scenario: Remember settings without changing existing timers", {
@@ -264,15 +290,21 @@ describe("Feature: Visual work and break timer", () => {
     await shown.unmount();
 
     await renderSetup();
+
     await expect.element(workSelect()).toHaveValue("25");
     await expect.element(breakSelect()).toHaveValue("15");
 
     await workSelect().selectOptions("30");
     await breakSelect().selectOptions("10");
     await page.getByRole(...named("button", TIMER_COPY.start)).click();
+
     expect(timerRouter.push).toHaveBeenCalledWith(`/timer/30/10/${T}`);
+
     const [, , work, rest, start] = sharedLink.split("/");
-    expect(parseTimerSchedule({ work, break: rest, start })).toEqual(shared);
+
+    expect(parseTimerSchedule({ work, break: rest, start })).toStrictEqual(
+      shared,
+    );
   });
 
   test("Scenario: Continue through presence failure", {
@@ -282,6 +314,7 @@ describe("Feature: Visual work and break timer", () => {
       new Error("offline"),
     );
     const { returnToTabAt } = await renderTimer(FIFTY_TEN);
+
     await expect
       .element(page.getByText(TIMER_COPY.othersUnavailable))
       .toBeVisible();
@@ -291,6 +324,7 @@ describe("Feature: Visual work and break timer", () => {
       .not.toBeInTheDocument();
 
     returnToTabAt(minutesAfter(FIFTY_TEN, WORK));
+
     await expect.element(phaseHeading("Break")).toBeVisible();
     await expect.element(countdown()).toHaveTextContent("10:00");
 
@@ -299,6 +333,7 @@ describe("Feature: Visual work and break timer", () => {
       others: OTHERS,
     });
     returnToTabAt(minutesAfter(FIFTY_TEN, WORK + 1));
+
     await expect
       .element(page.getByText(TIMER_COPY.others(OTHERS)))
       .toBeVisible();
@@ -360,20 +395,28 @@ describe("Feature: Visual work and break timer", () => {
           <TimerDisplay schedule={FIFTY_TEN} />
         </>,
       );
+
       await expect.element(countdown()).toBeVisible();
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 
       await tabForward();
+
       await expect.element(workSelect()).toHaveFocus();
+
       await tabForward();
+
       await expect.element(breakSelect()).toHaveFocus();
+
       await tabForward();
+
       await expect
         .element(page.getByRole(...named("button", TIMER_COPY.start)))
         .toHaveFocus();
+
       await userEvent.keyboard("{Enter}");
+
       expect(timerRouter.push).toHaveBeenCalledWith(`/timer/50/10/${T}`);
-      expect(animationsOf()).toEqual([]);
+      expect(animationsOf()).toStrictEqual([]);
     },
   );
 });

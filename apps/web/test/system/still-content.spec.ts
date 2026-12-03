@@ -1,4 +1,3 @@
-import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { named } from "../support/stable/named.ts";
 // Content stays still while the user acts and moves between the signed-in
 // pages, in the built site, where only the real App Router and server show
@@ -225,13 +224,6 @@ async function shiftsOf(
   );
 }
 
-async function navigationScope(page: Page, panel?: boolean): Promise<Locator> {
-  if (panel === true) {
-    return await sitePanel.open(page);
-  }
-  return page.getByRole("main");
-}
-
 test.describe("use_case_content_stays_still", () => {
   for (const [profile, device] of Object.entries(VIEWPORTS)) {
     test.describe(`on a ${profile}`, () => {
@@ -259,9 +251,9 @@ test.describe("use_case_content_stays_still", () => {
         }, async ({ page, account, testData }) => {
           const seed = await seedPages(testData);
           const { [name]: target } = auditPages(seed);
-          const { from, panel, link } = target.change;
+          const { from, openScope, link } = target.change;
           await logIn(page, account, from);
-          const scope = await navigationScope(page, panel);
+          const scope = await openScope(page);
 
           expect(
             await shiftsOf(

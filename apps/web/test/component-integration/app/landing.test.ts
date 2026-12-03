@@ -14,6 +14,7 @@ describe("Home landing navigation", () => {
       const response = await middleware(
         new NextRequest(`http://localhost${path}`),
       );
+
       expect(response.headers.get("location")).toBe("http://localhost/login");
     },
   );

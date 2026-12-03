@@ -15,7 +15,7 @@ import {
 } from "../../support/parts/quest-panel/browser.ts";
 import { QuestPage } from "./quest-side-panel-hydration-test-kit.tsx";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST_PANEL_LABELS = {
   label: "Quest panel",
@@ -66,6 +66,7 @@ describe("use_case_open_quest", () => {
     );
     const banner = page.getByRole("banner");
     const serverHeader = banner.element();
+
     // The content hydrates first and puts its control in the slot it
     // moves into the header, while the header waits for its part.
     await expect.poll(controlInSlot).toBe(true);

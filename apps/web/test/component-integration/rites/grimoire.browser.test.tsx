@@ -22,9 +22,12 @@ import { named } from "../../support/stable/named.ts";
 import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
-vi.mock("next/navigation", () => import("../components/router-test-kit.ts"));
 vi.mock(
-  "@/auth/current-user.ts",
+  import("next/navigation"),
+  () => import("../components/router-test-kit.ts"),
+);
+vi.mock(
+  import("@/auth/current-user.ts"),
   () => import("../auth/current-user-test-kit.ts"),
 );
 
@@ -123,6 +126,7 @@ describe("use_case_grimoire_page", () => {
         searchParams: Promise.resolve({ filter: "built-in", q: "capt" }),
       }),
     );
+
     await expect
       .element(page.getByRole(...named("searchbox", GRIMOIRE_COPY.searchLabel)))
       .toHaveValue("capt");
@@ -148,6 +152,7 @@ describe("use_case_grimoire_page", () => {
       }),
     );
     const all = BUILT_IN_RITES.length + 1;
+
     await expect
       .element(page.getByRole(...named("tab", `All ${all}`)))
       .toHaveAttribute("aria-selected", "true");
@@ -163,16 +168,20 @@ describe("use_case_grimoire_page", () => {
         row("Capture").getByText(GRIMOIRE_COPY.builtInTag, { exact: true }),
       )
       .toBeVisible();
+
     const search = page.getByRole(
       ...named("searchbox", GRIMOIRE_COPY.searchLabel),
     );
     await search.fill("plan begins");
+
     await expect.element(row("Plan")).toBeVisible();
     await expect.element(row("Capture")).not.toBeInTheDocument();
     await expect
       .element(page.getByRole(...named("tab", "Built-in 0")))
       .toBeVisible();
+
     await page.getByRole(...named("button", FINDER_COPY.clear)).click();
+
     await expect.element(search).toHaveValue("");
     await expect.element(search).toHaveFocus();
     await expect.element(row("Capture")).toBeVisible();
@@ -188,6 +197,7 @@ describe("use_case_grimoire_page", () => {
         searchParams: Promise.resolve({ q: "capture" }),
       }),
     );
+
     await expect
       .element(row("Capture").getByText("{list}", { exact: true }))
       .toBeVisible();
@@ -204,6 +214,7 @@ describe("use_case_grimoire_page", () => {
       }),
     );
     await page.getByRole(...named("tab", "Yours 0")).click();
+
     await expect
       .element(
         page.getByText("You have no rites of your own yet.", { exact: false }),
@@ -222,6 +233,7 @@ describe("use_case_grimoire_page", () => {
         searchParams: Promise.resolve({}),
       }),
     );
+
     await expect
       .element(page.getByText(GRIMOIRE_COPY.sources["built-in"]))
       .toBeVisible();
@@ -233,9 +245,11 @@ describe("use_case_grimoire_page", () => {
       .element(page.getByRole(...named("button", GRIMOIRE_COPY.forget)))
       .not.toBeInTheDocument();
     expect(page.getByRole("textbox").elements()).toHaveLength(0);
+
     const legend = page.getByRole(
       ...named("region", GRIMOIRE_COPY.placeholders),
     );
+
     await expect.element(legend).toMatchTextContent(LIST_MEANING);
   });
 
@@ -249,6 +263,7 @@ describe("use_case_grimoire_page", () => {
         searchParams: Promise.resolve({}),
       }),
     );
+
     await expect
       .element(page.getByText(GRIMOIRE_COPY.sources.own))
       .toBeVisible();
@@ -258,9 +273,14 @@ describe("use_case_grimoire_page", () => {
     await expect
       .element(page.getByRole(...named("button", GRIMOIRE_COPY.copy)))
       .toBeVisible();
+
     const forget = nextChange();
     await page.getByRole(...named("button", GRIMOIRE_COPY.forget)).click();
-    expect(await forget).toEqual({ id: ACTIVE_PLAN.id, change: "forget" });
+
+    await expect(forget).resolves.toStrictEqual({
+      id: ACTIVE_PLAN.id,
+      change: "forget",
+    });
   });
 });
 
@@ -282,6 +302,7 @@ describe("use_case_reply_order", () => {
       }),
     );
     const replies = page.getByRole(...named("list", GRIMOIRE_COPY.replies));
+
     await expect
       .element(replies.getByText("1.", { exact: true }))
       .toBeVisible();
@@ -292,6 +313,7 @@ describe("use_case_reply_order", () => {
     await page
       .getByRole(...named("combobox", GRIMOIRE_COPY.order))
       .selectOptions("Random, without repeats");
+
     await expect
       .element(replies.getByText("1.", { exact: true }))
       .not.toBeInTheDocument();
@@ -321,6 +343,7 @@ describe("use_case_reply_order", () => {
       .getByRole("list")
       .filter({ has: page.getByText(first ?? "", { exact: true }) })
       .element();
+
     expect(list?.tagName).toBe("OL");
     await expect
       .element(page.getByText(GRIMOIRE_COPY.orders.ordered))
@@ -346,10 +369,13 @@ describe("use_case_reply_order", () => {
     const finalReply = page.getByRole(
       ...named("textbox", GRIMOIRE_COPY.finalReply),
     );
+
     await expect.element(finalReply).not.toBeInTheDocument();
+
     await page
       .getByRole(...named("combobox", GRIMOIRE_COPY.ending))
       .selectOptions("Conclude with a final reply");
+
     await expect.element(finalReply).toBeVisible();
   });
 });
@@ -360,10 +386,18 @@ describe("use_case_view_retirement", () => {
   }, async () => {
     storeHolds([], [PLAN, SKETCH]);
     await renderForgottenTab();
+
     expect(listRites).toHaveBeenCalledWith(SIGNED_IN_USER.id, true);
+
     const names = page.getByRole("tabpanel").getByRole("link").elements();
-    expect(names.map((name) => name.textContent)).toEqual(["Plan", "Sketch"]);
+
+    expect(names.map((name) => name.textContent)).toStrictEqual([
+      "Plan",
+      "Sketch",
+    ]);
+
     const plan = row("Plan");
+
     await expect.element(plan.getByText(PLAN_FORGOTTEN_ON)).toBeVisible();
     await expect
       .element(plan.getByRole(...named("link", "Plan")))
@@ -381,11 +415,14 @@ describe("use_case_view_retirement", () => {
   }, async () => {
     storeHolds([], [PLAN, SKETCH]);
     await renderForgottenTab({ q: "sket" });
+
     await expect.element(row("Sketch")).toBeVisible();
     await expect.element(row("Plan")).not.toBeInTheDocument();
+
     await page
       .getByRole(...named("searchbox", GRIMOIRE_COPY.searchLabel))
       .fill("nothing like it");
+
     await expect.element(page.getByText(GRIMOIRE_COPY.noMatches)).toBeVisible();
   });
 
@@ -394,6 +431,7 @@ describe("use_case_view_retirement", () => {
   }, async () => {
     storeHolds([], []);
     await renderForgottenTab();
+
     await expect.element(page.getByText(EMPTY_FORGOTTEN)).toBeVisible();
     expect(page.getByRole("status").elements()).toHaveLength(0);
     expect(page.getByRole("listitem").elements()).toHaveLength(0);
@@ -409,6 +447,7 @@ describe("use_case_view_retirement", () => {
         searchParams: Promise.resolve({}),
       }),
     );
+
     await expect.element(page.getByText("Plan begins.")).toBeVisible();
     await expect.element(page.getByText("First reply")).toBeVisible();
     expect(page.getByRole("textbox").elements()).toHaveLength(0);
@@ -430,20 +469,26 @@ describe("use_case_view_retirement", () => {
       storeHolds([], [long]);
       vi.mocked(readRite).mockResolvedValue(long);
       await renderForgottenTab({ changed: "forget", rite: PLAN.id });
+
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         NARROWEST_VIEWPORT.width,
       );
+
       const card = await boxOf(row(LONG_NAME));
       const name = boxOfNow(page.getByRole(...named("link", LONG_NAME)));
       const count = boxOfNow(row(LONG_NAME).getByText("1 reply"));
+
       expect(name.right).toBeLessThanOrEqual(count.left);
+
       for (const action of ["Restore", "Delete forever"]) {
         const box = boxOfNow(page.getByRole(...named("button", action)));
+
         expect(box.top).toBeGreaterThanOrEqual(name.bottom);
         expect(box.right).toBeLessThanOrEqual(card.right);
         expect(box.height).toBeGreaterThanOrEqual(MINIMUM_TARGET_PX);
       }
       const notice = boxOfNow(page.getByRole("status"));
+
       expect(notice.right).toBeLessThanOrEqual(NARROWEST_VIEWPORT.width);
     });
   }
@@ -459,13 +504,19 @@ describe("use_case_restore_retired_definition", () => {
     await row("Plan")
       .getByRole(...named("button", GRIMOIRE_COPY.restore))
       .click();
-    expect(await restore).toEqual({ id: PLAN.id, change: "restore" });
+
+    await expect(restore).resolves.toStrictEqual({
+      id: PLAN.id,
+      change: "restore",
+    });
+
     storeHolds([], [SKETCH]);
     vi.mocked(readRite).mockResolvedValue(ACTIVE_PLAN);
     await view.rerender(
       await forgottenTab({ changed: "restore", rite: PLAN.id }),
     );
     const notice = page.getByRole("status");
+
     await expect.element(notice).toMatchTextContent(PLAN_RESTORED);
     await expect.element(notice).toHaveFocus();
     await expect.element(row("Plan")).not.toBeInTheDocument();
@@ -478,6 +529,7 @@ describe("use_case_restore_retired_definition", () => {
     storeHolds([], [SKETCH]);
     vi.mocked(readRite).mockResolvedValue(undefined);
     await renderForgottenTab({ changed: "restore", rite: PLAN.id });
+
     await expect.element(row("Sketch")).toBeVisible();
     expect(page.getByRole("status").elements()).toHaveLength(0);
   });
@@ -495,12 +547,15 @@ describe("use_case_delete_retired_definition", () => {
       .getByRole(...named("button", GRIMOIRE_COPY.delete));
     await trigger.click();
     const dialog = page.getByRole("alertdialog");
+
     await expect
       .element(dialog.getByRole("heading"))
       .toHaveTextContent("Delete “Plan” forever?");
+
     await dialog
       .getByRole(...named("button", GRIMOIRE_COPY.keepForgotten))
       .click();
+
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(trigger).toHaveFocus();
     expect(changeRiteAction).not.toHaveBeenCalled();
@@ -521,12 +576,18 @@ describe("use_case_delete_retired_definition", () => {
       .getByRole("alertdialog")
       .getByRole(...named("button", GRIMOIRE_COPY.delete))
       .click();
-    expect(await deletion).toEqual({ id: PLAN.id, change: "delete" });
+
+    await expect(deletion).resolves.toStrictEqual({
+      id: PLAN.id,
+      change: "delete",
+    });
+
     storeHolds([], [SKETCH]);
     await view.rerender(
       await forgottenTab({ changed: "delete", rite: PLAN.id }),
     );
     const notice = page.getByRole("status");
+
     await expect
       .element(notice)
       .toHaveTextContent(GRIMOIRE_COPY.changed.delete);
@@ -546,21 +607,29 @@ describe("use_case_delete_retired_definition", () => {
     );
     await page.getByRole(...named("button", GRIMOIRE_COPY.delete)).click();
     const dialog = page.getByRole("alertdialog");
+
     await expect
       .element(dialog.getByRole("heading"))
       .toHaveTextContent("Delete “Plan” forever?");
+
     await dialog
       .getByRole(...named("button", GRIMOIRE_COPY.keepForgotten))
       .click();
+
     await expect.element(dialog).not.toBeInTheDocument();
     expect(changeRiteAction).not.toHaveBeenCalled();
+
     const deletion = nextChange();
     await page.getByRole(...named("button", GRIMOIRE_COPY.delete)).click();
     await page
       .getByRole("alertdialog")
       .getByRole(...named("button", GRIMOIRE_COPY.delete))
       .click();
-    expect(await deletion).toEqual({ id: PLAN.id, change: "delete" });
+
+    await expect(deletion).resolves.toStrictEqual({
+      id: PLAN.id,
+      change: "delete",
+    });
   });
 
   test("a refused change says the rite is unavailable", {
@@ -568,6 +637,7 @@ describe("use_case_delete_retired_definition", () => {
   }, async () => {
     storeHolds([], [SKETCH]);
     await renderForgottenTab({ changed: "unavailable" });
+
     await expect
       .element(page.getByRole("status"))
       .toHaveTextContent(GRIMOIRE_COPY.unavailable);

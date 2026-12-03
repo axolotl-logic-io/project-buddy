@@ -20,13 +20,14 @@ test.for([
   },
 ])(
   "$browser certificate options stay in their shared test setup",
-  async ({ option, locations }, { signal, task }) => {
-    const matches = await subprocesses(task).run(
+  async ({ option, locations }, { signal }) => {
+    const matches = await subprocesses().run(
       "git",
       ["grep", "--untracked", "-I", "-l", "-z", "-F", "-e", option],
       { cwd: REPOSITORY, signal },
     );
     const paths = matches.stdout.split("\0").filter(Boolean).sort();
-    expect(paths).toEqual(locations);
+
+    expect(paths).toStrictEqual(locations);
   },
 );

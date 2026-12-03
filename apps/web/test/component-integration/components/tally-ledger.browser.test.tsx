@@ -59,12 +59,14 @@ describe("use_case_home_tallies", () => {
     await expect.element(cell(WORDS, "Mon", "23", "1,500.5")).toBeVisible();
     await expect.element(cell(WORDS, "Sat", "21", "-12")).toBeVisible();
     await expect.element(cell(BOOKS, "Tue", "24", "0")).toBeVisible();
+
     const words = page.getByRole("row").filter({
       has: page.getByRole(...named("rowheader", containing(WORDS))),
     });
     const books = page.getByRole("row").filter({
       has: page.getByRole(...named("rowheader", containing(BOOKS))),
     });
+
     await expect
       .element(
         words.getByRole(
@@ -94,11 +96,13 @@ describe("use_case_home_tallies", () => {
     const field = page.getByRole(
       ...named("spinbutton", TALLIES_COPY.dayTotal(WORDS, "Mon", "23")),
     );
+
     await expect.element(field).toHaveDisplayValue("1500.5");
+
     await field.fill("-3.25");
     await page.getByRole(...named("button", TALLIES_COPY.save)).click();
 
-    expect(await save.called).toEqual([
+    await expect(save.called).resolves.toStrictEqual([
       {
         questId: TALLY_QUEST.quest.id,
         id: WORDS_ID,
@@ -106,8 +110,10 @@ describe("use_case_home_tallies", () => {
         total: "-3.25",
       },
     ]);
-    expect(setTallyDayAction).toHaveBeenCalledOnce();
+    expect(setTallyDayAction).toHaveBeenCalledTimes(1);
+
     save.answer({ kind: "saved" });
+
     await expect.element(field).not.toBeInTheDocument();
     expect(incrementTallyAction).not.toHaveBeenCalled();
   });
@@ -124,14 +130,16 @@ describe("use_case_home_tallies", () => {
     const field = page.getByRole(
       ...named("spinbutton", TALLIES_COPY.incrementBy(WORDS)),
     );
+
     await expect.element(field).toHaveFocus();
+
     await field.fill("0.5");
     await page.getByRole(...named("button", TALLIES_COPY.add)).click();
 
-    expect(await add.called).toEqual([
+    await expect(add.called).resolves.toStrictEqual([
       { questId: TALLY_QUEST.quest.id, id: WORDS_ID, amount: "0.5" },
     ]);
-    expect(incrementTallyAction).toHaveBeenCalledOnce();
+    expect(incrementTallyAction).toHaveBeenCalledTimes(1);
     await expect.element(field).not.toBeInTheDocument();
     await expect.element(cell(WORDS, "Tue", "24", "250.5")).toBeVisible();
     await expect
@@ -140,6 +148,7 @@ describe("use_case_home_tallies", () => {
     await expect.element(page.getByText(TALLIES_COPY.saved)).toBeVisible();
 
     add.answer({ kind: "saved" });
+
     await expect.element(page.getByText(TALLIES_COPY.saved)).toBeVisible();
   });
 
@@ -156,13 +165,17 @@ describe("use_case_home_tallies", () => {
     );
 
     await increment.click();
+
     await expect.element(field).toHaveFocus();
+
     await userEvent.keyboard("{Escape}");
+
     await expect.element(field).not.toBeInTheDocument();
 
     await increment.click();
     await field.fill("1");
     await page.getByRole(...named("button", TALLIES_COPY.add)).click();
+
     await expect.element(cell(WORDS, "Tue", "24", "251")).toBeVisible();
 
     add.answer({ kind: "problem", text: TALLIES_COPY.problems["too-large"] });

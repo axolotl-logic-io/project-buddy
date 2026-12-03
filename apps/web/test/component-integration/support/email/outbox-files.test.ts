@@ -57,15 +57,17 @@ test("a wait finds an entry the site writes after the wait has read the outbox",
 
   await writeWithheldToOutbox(ADDRESS, directory);
 
-  expect(await waiting).toMatchObject([{ kind: "withheld", to: ADDRESS }]);
+  await expect(waiting).resolves.toMatchObject([
+    { kind: "withheld", to: ADDRESS },
+  ]);
 });
 
 test("a wait finds an entry the site wrote before the wait began", async () => {
   await writeWithheldToOutbox(ADDRESS, directory);
 
-  expect(
-    await waitForOutbox(oneEntryToAddress().wait, directory),
-  ).toMatchObject([{ kind: "withheld", to: ADDRESS }]);
+  await expect(
+    waitForOutbox(oneEntryToAddress().wait, directory),
+  ).resolves.toMatchObject([{ kind: "withheld", to: ADDRESS }]);
 });
 
 test("a wait reads a half-written entry again once its writer finishes it", async () => {
@@ -77,7 +79,9 @@ test("a wait reads a half-written entry again once its writer finishes it", asyn
   });
   const path = join(directory, "slow-writer.json");
   await writeFile(path, entry.slice(0, entry.length / 2));
-  expect(await outboxEntriesTo(ADDRESS, directory)).toStrictEqual([]);
+
+  await expect(outboxEntriesTo(ADDRESS, directory)).resolves.toStrictEqual([]);
+
   const { wait, firstRead } = oneEntryToAddress();
   const waiting = waitForOutbox(wait, directory);
   await firstRead;
@@ -85,7 +89,9 @@ test("a wait reads a half-written entry again once its writer finishes it", asyn
   await writeFile(path, entry);
   await appendFile(join(directory, ENTRIES_LOG), "slow-writer.json\n");
 
-  expect(await waiting).toMatchObject([{ kind: "withheld", to: ADDRESS }]);
+  await expect(waiting).resolves.toMatchObject([
+    { kind: "withheld", to: ADDRESS },
+  ]);
 });
 
 test("a wait fails at its deadline, naming what it waited for", async () => {

@@ -10,7 +10,6 @@ import {
   scratchDirectory,
 } from "../support/scratch-directory.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_BUDGET } from "../support/test-timeouts.mts";
 import {
   at,
   isMapping,
@@ -19,8 +18,6 @@ import {
   textAt,
   type YamlMapping,
 } from "./release-config-test-kit.ts";
-
-const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const WORKFLOWS = import.meta.glob<string>(
   "../../../../.github/workflows/ci.yml",
@@ -72,7 +69,7 @@ async function run(
   command: readonly string[],
   allowFailure = false,
 ): Promise<Outcome> {
-  return await subprocess.run(
+  return await subprocesses().run(
     "env",
     [...GIT_SETTINGS, ...settings, ...command],
     {
@@ -342,15 +339,16 @@ describe("the CI migration-upgrade job", () => {
     expect(job.changed).toBe(true);
     expect(job.changes).toBe("apps/web/drizzle/0002_pr.sql");
     expect(job.upgradeBase).toBe(mergedInto);
+
     const script = await upgradeScriptMigrations(
       workspace,
       job.upgradeBase ?? "",
     );
+
     expect(script.status, script.stderr).toBe(0);
-    expect(script.stdout.split("\n").filter((line) => line !== "")).toEqual([
-      "0000_start.sql",
-      "0001_integration.sql",
-    ]);
+    expect(
+      script.stdout.split("\n").filter((line) => line !== ""),
+    ).toStrictEqual(["0000_start.sql", "0001_integration.sql"]);
   });
 
   test("skips the upgrade test when only integration changed migrations", async () => {

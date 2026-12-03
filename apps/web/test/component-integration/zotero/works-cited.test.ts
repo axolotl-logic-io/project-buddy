@@ -23,7 +23,7 @@ describe("entryFromBib", () => {
           "Austen, Jane. <i>Emma</i>. Edited by Fiona Stafford, Penguin, 2003.",
         ),
       ),
-    ).toEqual([
+    ).toStrictEqual([
       { text: "Austen, Jane. ", italic: false },
       { text: "Emma", italic: true },
       { text: ". Edited by Fiona Stafford, Penguin, 2003.", italic: false },
@@ -37,7 +37,7 @@ describe("entryFromBib", () => {
           '<em>Outer <span style="font-style:normal">Inner</span> rest</em> and <span style="font-style: italic">styled</span> <cite>cited</cite>.',
         ),
       ),
-    ).toEqual([
+    ).toStrictEqual([
       { text: "Outer ", italic: true },
       { text: "Inner", italic: false },
       { text: " rest", italic: true },
@@ -63,6 +63,7 @@ describe("entryFromBib", () => {
         ].join(" "),
       ),
     );
+
     expect(plainText(entry)).toBe(
       "Smith & Jones. “Title” — x bold &bogus; &#99999999;",
     );
@@ -70,8 +71,8 @@ describe("entryFromBib", () => {
   });
 
   test("an empty bib makes an empty entry", () => {
-    expect(entryFromBib("")).toEqual([]);
-    expect(entryFromBib(bib(""))).toEqual([]);
+    expect(entryFromBib("")).toStrictEqual([]);
+    expect(entryFromBib(bib(""))).toStrictEqual([]);
   });
 });
 
@@ -93,8 +94,9 @@ describe("inWorksCitedOrder", () => {
       reference("K6", "Article 10 of Something."),
       reference("K7", "Article 9 of Something."),
     ]);
+
     // Numbers sort by value, and "Article" is no article.
-    expect(ordered.map(({ key }) => key)).toEqual([
+    expect(ordered.map(({ key }) => key)).toStrictEqual([
       "K7",
       "K6",
       "K5",
@@ -107,17 +109,19 @@ describe("inWorksCitedOrder", () => {
 
   test("entries that read alike keep one order by key", () => {
     const same = "Baldwin, James. Giovanni's Room.";
+
     expect(
       inWorksCitedOrder([reference("B", same), reference("A", same)]).map(
         ({ key }) => key,
       ),
-    ).toEqual(["A", "B"]);
+    ).toStrictEqual(["A", "B"]);
   });
 });
 
 describe("entryHolds", () => {
   test("matches the entry's text, ignoring case and the search's spaces", () => {
     const entry = entryFromBib(bib("Austen, Jane. <i>Emma</i>. Penguin."));
+
     expect(entryHolds(entry, "  jane. EMMA ")).toBe(true);
     expect(entryHolds(entry, "Beloved")).toBe(false);
   });

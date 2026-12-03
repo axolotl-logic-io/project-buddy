@@ -31,25 +31,30 @@ test("use_case_quick_add", async () => {
   const questId = QUEST_ID.parse(quest.id);
   // The item takes the list's type: a plain item in Ideas, a task in Tasks.
   const ideas = { questId: quest.id, listId: second.id };
-  expect(await saveQuickAdd({ ...ideas, text: "First thought" })).toEqual({
+
+  await expect(
+    saveQuickAdd({ ...ideas, text: "First thought" }),
+  ).resolves.toStrictEqual({
     kind: "saved",
   });
-  expect(
-    await saveQuickAdd({ questId: quest.id, listId: first.id, text: "Fire" }),
-  ).toEqual({ kind: "saved" });
+  await expect(
+    saveQuickAdd({ questId: quest.id, listId: first.id, text: "Fire" }),
+  ).resolves.toStrictEqual({ kind: "saved" });
   // A plain list takes one line only.
-  expect(await saveQuickAdd({ ...ideas, text: "  Clay\nGlaze  " })).toEqual({
+  await expect(
+    saveQuickAdd({ ...ideas, text: "  Clay\nGlaze  " }),
+  ).resolves.toStrictEqual({
     kind: "problem",
     text: QUICK_ADD_COPY.tooLongForList,
   });
-  expect(
-    await readListItemsNow(owner.id, questId, LIST_ID.parse(second.id)),
-  ).toMatchObject([
+  await expect(
+    readListItemsNow(owner.id, questId, LIST_ID.parse(second.id)),
+  ).resolves.toMatchObject([
     { text: "First thought", taskNumber: null, createdAt: expect.any(Date) },
   ]);
-  expect(
-    await readListItemsNow(owner.id, questId, LIST_ID.parse(first.id)),
-  ).toMatchObject([{ text: "Fire", taskNumber: 1 }]);
+  await expect(
+    readListItemsNow(owner.id, questId, LIST_ID.parse(first.id)),
+  ).resolves.toMatchObject([{ text: "Fire", taskNumber: 1 }]);
 });
 
 // A new user, signed in, with one quest of the name and its first list.
@@ -90,7 +95,10 @@ test("use_case_quick_add: Completed and Abandoned quests aren't offered or saved
     }),
   ]);
 
-  expect((await listQuickAddQuests()).map(({ id }) => id)).toEqual([active.id]);
+  expect((await listQuickAddQuests()).map(({ id }) => id)).toStrictEqual([
+    active.id,
+  ]);
+
   // Saving to a closed quest is refused, and its list stays empty.
   async function trySaving(closed: typeof completed): Promise<unknown> {
     const [list] = await readLists(owner.id, closed.id);
@@ -108,10 +116,10 @@ test("use_case_quick_add: Completed and Abandoned quests aren't offered or saved
     { kind: "problem", text: QUICK_ADD_COPY.listUnavailable },
     [],
   ];
-  expect(await Promise.all([completed, abandoned].map(trySaving))).toEqual([
-    refused,
-    refused,
-  ]);
+
+  await expect(
+    Promise.all([completed, abandoned].map(trySaving)),
+  ).resolves.toStrictEqual([refused, refused]);
 });
 
 test("use_case_quick_add: empty or over-long text is refused with its reason", async () => {
@@ -127,25 +135,35 @@ test("use_case_quick_add: empty or over-long text is refused with its reason", a
   const listId = notes.id;
   const target = { questId: quest.id, listId };
 
-  expect(await saveQuickAdd({ ...target, text: " \n\t " })).toEqual({
+  await expect(
+    saveQuickAdd({ ...target, text: " \n\t " }),
+  ).resolves.toStrictEqual({
     kind: "problem",
     text: QUICK_ADD_COPY.problem("empty"),
   });
-  expect(
-    await saveQuickAdd({
+  await expect(
+    saveQuickAdd({
       ...target,
       text: "a".repeat(QUICK_ADD_MAX_LENGTH + 1),
     }),
-  ).toEqual({ kind: "problem", text: QUICK_ADD_COPY.problem("too-long") });
-  expect(await readListItemsNow(owner.id, quest.id, listId)).toEqual([]);
+  ).resolves.toStrictEqual({
+    kind: "problem",
+    text: QUICK_ADD_COPY.problem("too-long"),
+  });
+  await expect(
+    readListItemsNow(owner.id, quest.id, listId),
+  ).resolves.toStrictEqual([]);
 
   const longest = "a".repeat(QUICK_ADD_MAX_LENGTH);
-  expect(await saveQuickAdd({ ...target, text: `  ${longest}  ` })).toEqual({
+
+  await expect(
+    saveQuickAdd({ ...target, text: `  ${longest}  ` }),
+  ).resolves.toStrictEqual({
     kind: "saved",
   });
-  expect(await readListItemsNow(owner.id, quest.id, listId)).toMatchObject([
-    { text: longest },
-  ]);
+  await expect(
+    readListItemsNow(owner.id, quest.id, listId),
+  ).resolves.toMatchObject([{ text: longest }]);
 });
 
 test("use_case_quick_add: a member is offered the shared quest and saves to it", async () => {
@@ -156,15 +174,15 @@ test("use_case_quick_add: a member is offered the shared quest and saves to it",
   await addMember(owner, quest.id, member);
   await signIn(member);
 
-  expect(await listQuickAddQuests()).toMatchObject([
+  await expect(listQuickAddQuests()).resolves.toMatchObject([
     { id: quest.id, sharing: { kind: "joined" } },
   ]);
-  expect(
-    await saveQuickAdd({ questId: quest.id, listId, text: "Buy glaze" }),
-  ).toEqual({ kind: "saved" });
-  expect(await readListItemsNow(owner.id, quest.id, listId)).toMatchObject([
-    { text: "Buy glaze" },
-  ]);
+  await expect(
+    saveQuickAdd({ questId: quest.id, listId, text: "Buy glaze" }),
+  ).resolves.toStrictEqual({ kind: "saved" });
+  await expect(
+    readListItemsNow(owner.id, quest.id, listId),
+  ).resolves.toMatchObject([{ text: "Buy glaze" }]);
 });
 
 test("use_case_quick_add: a date in a Dates list keeps the day chosen, or today", async () => {
@@ -178,33 +196,40 @@ test("use_case_quick_add: a date in a Dates list keeps the day chosen, or today"
     "The Dates list was not saved",
   );
   const [offered] = await listQuickAddQuests();
+
   expect(offered?.lists).toContainEqual({
     id: deadlines.id,
     name: "Deadlines",
     type: "date",
   });
+
   requireTestCondition(offered !== undefined, "The quest was not offered");
   const { today } = offered;
   const deadline = addDays(today, DAYS_UNTIL_DEADLINE);
   const target = { questId: quest.id, listId: deadlines.id };
 
-  expect(
-    await saveQuickAdd({
+  await expect(
+    saveQuickAdd({
       ...target,
       text: "Grant deadline",
       day: deadline,
     }),
-  ).toEqual({ kind: "saved" });
-  expect(await saveQuickAdd({ ...target, text: "Advisor check-in" })).toEqual({
+  ).resolves.toStrictEqual({ kind: "saved" });
+  await expect(
+    saveQuickAdd({ ...target, text: "Advisor check-in" }),
+  ).resolves.toStrictEqual({
     kind: "saved",
   });
   // A date takes one line only.
-  expect(
-    await saveQuickAdd({ ...target, text: "Two\nlines", day: deadline }),
-  ).toEqual({ kind: "problem", text: QUICK_ADD_COPY.tooLongForList });
-  expect(
-    await readListItemsNow(owner.id, quest.id, deadlines.id),
-  ).toMatchObject([
+  await expect(
+    saveQuickAdd({ ...target, text: "Two\nlines", day: deadline }),
+  ).resolves.toStrictEqual({
+    kind: "problem",
+    text: QUICK_ADD_COPY.tooLongForList,
+  });
+  await expect(
+    readListItemsNow(owner.id, quest.id, deadlines.id),
+  ).resolves.toMatchObject([
     { text: "Advisor check-in", day: today },
     { text: "Grant deadline", day: deadline },
   ]);

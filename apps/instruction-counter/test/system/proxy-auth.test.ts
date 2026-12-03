@@ -11,8 +11,9 @@ test("explicitly loads the installed proxy provider while disabling other extens
   const result = await runCounter("Some context.", REPLY, {
     proxyInstalled: true,
   });
+
   expect(result.status).toBe(0);
-  expect(result.invocation).toEqual(
+  expect(result.invocation).toStrictEqual(
     expect.objectContaining({
       args: expect.arrayContaining([
         "--no-extensions",
@@ -30,8 +31,9 @@ test("explicitly loads the installed proxy provider while disabling other extens
 
 test("uses ordinary pi credentials when the proxy extension is not installed", async (): Promise<void> => {
   const result = await runCounter("Some context.", REPLY);
+
   expect(result.status).toBe(0);
-  expect(result.invocation).toEqual(
+  expect(result.invocation).toStrictEqual(
     expect.objectContaining({
       args: expect.not.arrayContaining(["--extension"]),
     }),

@@ -129,7 +129,7 @@ async function turnOn(
 }
 
 test.describe("use_case_filter_zotero_references", () => {
-  test("Hide checked shows Carroll and Dickens, and says 2 are hidden", {
+  test("choosing Hide checked shows Carroll and Dickens, and says 2 are hidden", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
@@ -144,7 +144,7 @@ test.describe("use_case_filter_zotero_references", () => {
     ).toBeVisible();
   });
 
-  test("Only with notes shows Brontë and Carroll", {
+  test("choosing Only with notes shows Brontë and Carroll", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
@@ -155,7 +155,7 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL]);
   });
 
-  test("Hide checked with Only with notes shows Carroll", {
+  test("combining Hide checked with Only with notes shows Carroll", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
@@ -166,7 +166,7 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText([CARROLL]);
   });
 
-  test("Only with notes and a search for Br show Brontë", {
+  test("using Only with notes and a search for Br shows Brontë", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
@@ -253,7 +253,7 @@ test.describe("use_case_filter_zotero_references", () => {
     ]);
   });
 
-  test("Only with notes shows Brontë and Carroll with no reorder handles", {
+  test("choosing Only with notes shows Brontë and Carroll with no reorder handles", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
@@ -282,7 +282,7 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(members)).toHaveText(ALL);
   });
 
-  test("Unchecked or with notes shows Brontë, Carroll and Dickens, and says 1 is hidden", {
+  test("choosing Unchecked or with notes shows Brontë, Carroll and Dickens, and says 1 is hidden", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);
@@ -326,7 +326,7 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText(ALL);
   });
 
-  test("Unchecked or with notes with Hide checked shows Carroll and Dickens", {
+  test("combining Unchecked or with notes with Hide checked shows Carroll and Dickens", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     const quest = await fourBooks(account);

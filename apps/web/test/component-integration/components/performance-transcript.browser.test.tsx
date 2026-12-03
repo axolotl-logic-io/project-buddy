@@ -38,7 +38,7 @@ import { applyTheme } from "../themes/theme-test-kit.ts";
 import { measureTargets, smallTargets } from "../touch-targets-test-kit.ts";
 import { loadCodeHighlighting } from "./code-highlighting-test-kit.ts";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST_ID = questIdFixture();
 const VIEWER = userIdFixture();
@@ -108,6 +108,7 @@ describe("use_case_perform_rite", () => {
     tags: ["discoverability"],
   }, async () => {
     await openPerformance();
+
     await expect
       .element(
         page.getByText("Let’s brainstorm for Bench. What comes to mind first?"),
@@ -121,6 +122,7 @@ describe("use_case_read_formatted_reply", () => {
     tags: ["discoverability"],
   }, async () => {
     await openPerformance();
+
     await expect
       .element(entry.getByRole("emphasis"))
       .toHaveTextContent("rounds");
@@ -132,8 +134,12 @@ describe("use_case_read_formatted_reply", () => {
           .getByText("Ctrl+B"),
       )
       .toHaveStyle({ fontWeight: BOLD });
+
     const lists = entry.getByRole("list").elements();
-    expect(lists.map((list) => [list.tagName, list.children.length])).toEqual([
+
+    expect(
+      lists.map((list) => [list.tagName, list.children.length]),
+    ).toStrictEqual([
       ["OL", 2],
       ["UL", 2],
     ]);
@@ -155,26 +161,31 @@ describe("use_case_read_formatted_reply", () => {
     }, async () => {
       await setViewport(viewport);
       await openPerformance();
+
       await expect.poll(codeColorCount, CODE_COLORED).toBeGreaterThan(1);
+
       const name = entry.getByText(AUTHOR, { exact: true });
       const typed = entry.getByText(TYPED, { exact: true });
       await settled();
+
       expect(boxOfNow(name).bottom).toBeLessThanOrEqual(boxOfNow(typed).top);
       expect(boxOfNow(typed).bottom).toBeLessThanOrEqual(
         boxOfNow(entry.getByRole("heading", { level: 4 })).top,
       );
       // The reply has no head: no picture and no name over it.
-      expect(entry.getByRole("img").elements()).toEqual([]);
+      expect(entry.getByRole("img").elements()).toStrictEqual([]);
       // The reply's text starts where the message's does.
       expect(
         boxOfNow(entry.getByRole("paragraph").filter({ hasText: "hard edge" }))
           .left,
       ).toBe(boxOfNow(typed).left);
+
       // With a draft, every composer button can be used.
       await page
         .getByRole(...named("textbox", PERFORMANCE_COPY.message))
         .fill("And the next edge?");
-      expect(smallTargets(await measureTargets())).toEqual([]);
+
+      expect(smallTargets(await measureTargets())).toStrictEqual([]);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         viewport.width,
       );
@@ -193,6 +204,7 @@ describe("use_case_read_formatted_reply", () => {
     // Reopened, the draft is back, and the reply looks the same.
     await first.unmount();
     const second = await openPerformance();
+
     await expect.element(composer).toHaveValue("Half a thought");
     expect(replyText()).not.toMatch(RAW_MARKDOWN);
 
@@ -200,12 +212,15 @@ describe("use_case_read_formatted_reply", () => {
     // an empty composer.
     await second.unmount();
     const third = await openPerformance(userIdFixture());
+
     await expect.element(composer).toHaveValue("");
+
     await third.unmount();
     await openPerformance(VIEWER, {
       ...PERFORMANCE,
       id: PERFORMANCE_ID.parse(crypto.randomUUID()),
     });
+
     await expect.element(composer).toHaveValue("");
   });
 });

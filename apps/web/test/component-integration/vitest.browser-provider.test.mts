@@ -10,6 +10,7 @@ import { playwrightProvider } from "../../vitest.browser-provider.mts";
 // and the first click after a render can wait seconds for them (#1263).
 test("the browser projects' browsers paint on the CPU and keep this process's environment", () => {
   const { launchOptions } = playwrightProvider().options;
+
   expect(launchOptions?.env).toMatchObject(WEBKIT_CPU_RENDERING);
   expect(launchOptions?.env).toHaveProperty("PATH");
 });
@@ -19,7 +20,8 @@ test("a browser project's own options are kept beside CPU painting", () => {
     launchOptions: { slowMo: 1 },
     contextOptions: { hasTouch: true },
   }).options;
+
   expect(launchOptions?.slowMo).toBe(1);
   expect(launchOptions?.env).toMatchObject(WEBKIT_CPU_RENDERING);
-  expect(contextOptions).toEqual({ hasTouch: true });
+  expect(contextOptions).toStrictEqual({ hasTouch: true });
 });

@@ -13,6 +13,7 @@ test("rejects an appearance texture redirected to sign-in", async () => {
       return Promise.resolve(new Response(null, { status: 503 }));
     },
   );
+
   expect(failures).toContain(
     "GET /textures/ivory-vellum.webp: answered 307, expected 200",
   );
@@ -35,6 +36,7 @@ test.each(["ivory-vellum", "soot-brass", "espresso-leather"])(
         return Promise.resolve(new Response(null, { status: 503 }));
       },
     );
+
     expect(failures).toContain(`GET ${path}: expected a WebP image`);
   },
 );
@@ -46,8 +48,9 @@ test("reads or cancels every response body, so no connection stays open", async 
     responses.push(response);
     return Promise.resolve(response);
   });
+
   expect(responses.length).toBeGreaterThan(0);
-  expect(responses.filter((response) => !response.bodyUsed)).toEqual([]);
+  expect(responses.filter((response) => !response.bodyUsed)).toStrictEqual([]);
 });
 
 test("reports an expired request deadline and continues checking", async () => {
@@ -64,6 +67,7 @@ test("reports an expired request deadline and continues checking", async () => {
         return new Response(null, { status: 503 });
       },
     );
+
     expect(failures).toContain("GET /login: request failed: Deadline expired");
     expect(failures).toContain("GET /api/v1/me: answered 503, expected 401");
   } finally {
