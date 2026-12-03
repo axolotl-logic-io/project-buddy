@@ -29,8 +29,10 @@ test("Next.js validates the quest shell without a URL data error", {
         redirect: "manual",
         signal,
       });
+
       expect(response.ok).toBe(true);
-      expect(await response.text()).toContain(quest.name);
+      await expect(response.text()).resolves.toContain(quest.name);
+
       await validated;
     },
   );

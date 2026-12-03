@@ -170,6 +170,7 @@ test("a two-line quest title keeps the loading header and main content in place"
   );
 
   const title = header.getByRole(...named("heading", LONG_QUEST_NAME));
+
   await expect.element(title).toBeVisible();
   expect(boxOfNow(title).height).toBeGreaterThan(
     Number.parseFloat(getComputedStyle(title.element()).lineHeight),
