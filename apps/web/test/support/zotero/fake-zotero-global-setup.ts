@@ -19,7 +19,9 @@ async function setup(project: TestProject): Promise<void> {
   close = (): Promise<void> =>
     new Promise((resolve) => {
       server.closeAllConnections();
-      server.close(() => resolve());
+      server.close(() => {
+        resolve();
+      });
     });
 }
 

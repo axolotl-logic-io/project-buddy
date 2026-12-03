@@ -1,5 +1,6 @@
 // The stress harness reads what each test did in a lane run from the run's
 // folder, and how often each failed across runs (scripts/stress/results.ts).
+
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -10,6 +11,7 @@ import {
   type RunInfo,
   readRun,
 } from "../../../../scripts/stress/results.ts";
+import { matching } from "../../../support/matchers.mts";
 import {
   ensureScratchDirectory,
   scratchDirectory,
@@ -128,7 +130,7 @@ describe("stress run results", () => {
     });
 
     expect((await readRun(folder, info("r001-c1"))).lines).toStrictEqual([
-      expect.objectContaining({
+      matching.objectContaining({
         test: `${BROWSER_FILE} > passes`,
         project: "browser (webkit)",
         status: "passed",
@@ -136,14 +138,14 @@ describe("stress run results", () => {
         error: null,
         evidence: [],
       }),
-      expect.objectContaining({
+      matching.objectContaining({
         test: `${BROWSER_FILE} > fails`,
         status: "failed",
         error: "expected 1 to be 2",
         stack: STACK,
         evidence: [screenshot],
       }),
-      expect.objectContaining({
+      matching.objectContaining({
         test: `${BROWSER_FILE} > waits`,
         status: "timedOut",
       }),
@@ -168,11 +170,14 @@ describe("stress run results", () => {
     expect(
       (await readRun(folder, { ...info("r001-c1"), lane: "fast" })).lines,
     ).toStrictEqual([
-      expect.objectContaining({
+      matching.objectContaining({
         test: `${BROWSER_FILE} > fails`,
         status: "failed",
       }),
-      expect.objectContaining({ test: "(run) test:scripts", status: "failed" }),
+      matching.objectContaining({
+        test: "(run) test:scripts",
+        status: "failed",
+      }),
     ]);
   });
 
@@ -191,7 +196,7 @@ describe("stress run results", () => {
       runnerFailure: true,
       resultsComplete: false,
       lines: [
-        expect.objectContaining({
+        matching.objectContaining({
           test: "(run) out of memory or killed",
           status: "failed",
           evidence: ["output.log"],
@@ -225,7 +230,7 @@ describe("stress run results", () => {
     });
 
     expect((await readRun(folder, info("r002-c1"))).lines).toStrictEqual([
-      expect.objectContaining({ test: "(run)", status: "timedOut" }),
+      matching.objectContaining({ test: "(run)", status: "timedOut" }),
     ]);
   });
 
@@ -270,7 +275,7 @@ describe("stress run results", () => {
     });
 
     expect((await readRun(folder, info("r001-c3"))).lines).toStrictEqual([
-      expect.objectContaining({
+      matching.objectContaining({
         test: `test/${SYSTEM_FILE} > sign-in > sends a link`,
         project: "webkit",
         status: "timedOut",
@@ -461,7 +466,7 @@ esac
         expect(result.status).toBe(1);
 
         const session = readFileSync(join(folder, "session"), "utf8").trim();
-        const summary = JSON.parse(
+        const summary: unknown = JSON.parse(
           readFileSync(join(session, "summary.json"), "utf8"),
         );
 
@@ -506,7 +511,7 @@ esac
 
           expect(refused).toMatchObject({
             status: 1,
-            stdout: expect.stringContaining(
+            stdout: matching.stringContaining(
               "Another stress session holds the Docker lock",
             ),
           });
@@ -528,7 +533,7 @@ esac
 
             await expect(second.finished).resolves.toMatchObject({
               status: 0,
-              stdout: expect.stringContaining("Complete"),
+              stdout: matching.stringContaining("Complete"),
             });
 
             const allCalls = calls();

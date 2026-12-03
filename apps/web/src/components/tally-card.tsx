@@ -54,17 +54,29 @@ function TallyCard({
     | { readonly form: "increment" | "edit"; readonly amount?: string }
     | undefined
   >();
-  const increment = useCallback((): void => setOpen({ form: "increment" }), []);
-  const edit = useCallback((): void => setOpen({ form: "edit" }), []);
-  const close = useCallback((): void => setOpen(undefined), []);
+  const increment = useCallback((): void => {
+    setOpen({ form: "increment" });
+  }, []);
+  const edit = useCallback((): void => {
+    setOpen({ form: "edit" });
+  }, []);
+  const close = useCallback((): void => {
+    setOpen(undefined);
+  }, []);
   const add = useCallback(
-    (amount: string): void =>
-      changes.increment(amount, () => setOpen({ form: "increment", amount })),
+    (amount: string): void => {
+      changes.increment(amount, () => {
+        setOpen({ form: "increment", amount });
+      });
+    },
     [changes],
   );
   const setToday = useCallback(
-    (total: string): void =>
-      changes.setToday(total, () => setOpen({ form: "edit", amount: total })),
+    (total: string): void => {
+      changes.setToday(total, () => {
+        setOpen({ form: "edit", amount: total });
+      });
+    },
     [changes],
   );
   const days = tallyDays(tally, today, TALLY_DAYS);

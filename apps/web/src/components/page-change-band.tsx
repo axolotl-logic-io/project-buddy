@@ -25,7 +25,9 @@ function subscribeToBusy(notify: () => void): () => void {
     childList: true,
     subtree: true,
   });
-  return (): void => observer.disconnect();
+  return (): void => {
+    observer.disconnect();
+  };
 }
 
 function busyElsewhere(): boolean {
@@ -59,8 +61,14 @@ function PageChangeBand({
     const element = band;
     const root = document.documentElement.style;
     function measure(): void {
-      root.setProperty("--page-header-height", `${element.offsetHeight}px`);
-      root.setProperty("--panel-tab-height", `${element.clientHeight}px`);
+      root.setProperty(
+        "--page-header-height",
+        `${element.offsetHeight.toString(10)}px`,
+      );
+      root.setProperty(
+        "--panel-tab-height",
+        `${element.clientHeight.toString(10)}px`,
+      );
     }
     const observer = new ResizeObserver(measure);
     observer.observe(band, { box: "border-box" });

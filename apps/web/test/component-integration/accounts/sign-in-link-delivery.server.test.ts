@@ -83,7 +83,9 @@ describe("sign in link delivery", () => {
       await requestAndFinish(user.email);
 
       await expect(emailsTo(user.email)).resolves.toStrictEqual([]);
-      expect(errorLog.mock.calls.map(([message]) => message)).toStrictEqual([
+      expect(
+        errorLog.mock.calls.map(([message]: readonly unknown[]) => message),
+      ).toStrictEqual([
         "[app-error] database-unreachable in createSignInLink",
         "[email-error] retryable in send sign-in link",
       ]);

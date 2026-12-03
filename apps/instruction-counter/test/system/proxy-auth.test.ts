@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { matching } from "../../../web/test/support/matchers.mts";
 import { runCounter } from "./cli-test-kit.ts";
 
 const REPLY = JSON.stringify({
@@ -15,11 +16,11 @@ describe("proxy authentication", () => {
 
     expect(result.status).toBe(0);
     expect(result.invocation).toStrictEqual(
-      expect.objectContaining({
-        args: expect.arrayContaining([
+      matching.objectContaining({
+        args: matching.arrayContaining([
           "--no-extensions",
           "--extension",
-          expect.stringContaining(
+          matching.stringContaining(
             "/agent/npm/node_modules/pi-cliproxyapi/index.ts",
           ),
           "--no-tools",
@@ -35,8 +36,8 @@ describe("proxy authentication", () => {
 
     expect(result.status).toBe(0);
     expect(result.invocation).toStrictEqual(
-      expect.objectContaining({
-        args: expect.not.arrayContaining(["--extension"]),
+      matching.objectContaining({
+        args: matching.not.arrayContaining(["--extension"]),
       }),
     );
   });

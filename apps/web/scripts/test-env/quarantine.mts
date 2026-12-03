@@ -55,8 +55,6 @@ const PLAYWRIGHT_TAGGED = /@quarantined(?![\w-])/u;
 const PLAYWRIGHT_UNTAGGED = /^(?![\s\S]*@quarantined(?![\w-]))/u;
 const INTEGRATION = "integration";
 
-const SERVER_TEST = /\.server\.test\.ts$/u;
-const BROWSER_TEST = /\.browser\.test\.tsx$/u;
 const SYSTEM_TEST = /^test\/(?:system|acceptance)\/.+\.spec\.ts$/u;
 // The placeholders Vitest fills in a `test.each` title, such as %s and $name.
 const TITLE_PLACEHOLDER = /%[sdifjoc#$%]|\$[\w.]+/u;
@@ -126,10 +124,10 @@ function playwrightFilter(grep?: RegExp): TitleFilter {
 
 // The gated test task that runs a test file, given from apps/web.
 function laneOf(file: string): UseCaseLane {
-  if (SERVER_TEST.test(file)) {
+  if (file.endsWith(".server.test.ts")) {
     return "server";
   }
-  if (BROWSER_TEST.test(file)) {
+  if (file.endsWith(".browser.test.tsx")) {
     return "browser";
   }
   if (SYSTEM_TEST.test(file)) {
@@ -198,7 +196,7 @@ function reportQuarantine(
   const entries = QUARANTINED_TESTS.filter(({ file }) => inRun(file));
   const lines = entries.map(
     (entry) =>
-      `${entry.file} > ${entry.test}: ${outcome(choice.mode, entry, results)}. #${entry.issue}, quarantined since ${entry.since}.`,
+      `${entry.file} > ${entry.test}: ${outcome(choice.mode, entry, results)}. #${entry.issue.toString(10)}, quarantined since ${entry.since}.`,
   );
   const title = headline(choice, entries.length);
   process.stdout.write(

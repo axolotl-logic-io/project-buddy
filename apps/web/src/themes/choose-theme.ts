@@ -11,10 +11,13 @@ const MS_PER_SECOND = 1000;
 let latestSave = Promise.resolve();
 
 async function persist(choice: ThemeChoice, clock: Clock): Promise<void> {
-  const { cookieStore } = globalThis;
   // Cookie Store writes secure cookies. On HTTP some browsers create a
   // cookie they cannot read or replace through a same-origin HTTP response.
-  if (globalThis.location.protocol === "https:" && cookieStore !== undefined) {
+  if (
+    globalThis.location.protocol === "https:" &&
+    "cookieStore" in globalThis
+  ) {
+    const { cookieStore } = globalThis;
     const { maxAge, ...cookie } = themeChoiceCookie(choice);
     try {
       await cookieStore.set({

@@ -94,7 +94,7 @@ function contains(
   node: ts.Node | undefined,
   checker: ts.TypeChecker,
   match: Match,
-  seen: Set<ts.Node> = new Set(),
+  seen = new Set<ts.Node>(),
 ): boolean {
   if (node === undefined || seen.has(node)) {
     return false;
@@ -164,7 +164,7 @@ function violations(file: ts.SourceFile, checker: ts.TypeChecker): string[] {
   const browser = PLAYWRIGHT.test(file.fileName);
   function report(node: ts.Node, reason: string): void {
     const { line } = file.getLineAndCharacterOfPosition(node.getStart(file));
-    problems.push(`${file.fileName}:${line + 1} ${reason}`);
+    problems.push(`${file.fileName}:${(line + 1).toString(10)} ${reason}`);
   }
   function visit(node: ts.Node): void {
     if (ts.isCallExpression(node)) {

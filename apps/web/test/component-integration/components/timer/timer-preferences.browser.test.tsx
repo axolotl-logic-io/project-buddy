@@ -93,7 +93,9 @@ describe("Timer preferences", () => {
   });
 
   afterEach(async () => {
-    await globalThis.cookieStore?.delete("theme");
+    if ("cookieStore" in globalThis) {
+      await globalThis.cookieStore.delete("theme");
+    }
   });
 
   test("use_case_timer_choose_appearance", {

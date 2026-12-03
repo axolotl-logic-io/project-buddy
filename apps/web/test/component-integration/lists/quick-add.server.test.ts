@@ -10,6 +10,7 @@ import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { createQuest } from "@/quests/store.ts";
 import { addDays } from "@/streaks/streaks.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { matching } from "../../support/matchers.mts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
@@ -67,7 +68,11 @@ describe("Quick Add", () => {
     await expect(
       readListItemsNow(owner.id, questId, LIST_ID.parse(second.id)),
     ).resolves.toMatchObject([
-      { text: "First thought", taskNumber: null, createdAt: expect.any(Date) },
+      {
+        text: "First thought",
+        taskNumber: null,
+        createdAt: matching.any(Date),
+      },
     ]);
     await expect(
       readListItemsNow(owner.id, questId, LIST_ID.parse(first.id)),

@@ -70,8 +70,12 @@ export function LinkRequestForm({
   const [state, formAction, pending] = useActionState(action, IDLE);
   const formRef = useRef<HTMLFormElement>(null);
   const [edited, setEdited] = useState<boolean>(false);
-  const edit = useCallback((): void => setEdited(true), []);
-  const submit = useCallback((): void => setEdited(false), []);
+  const edit = useCallback((): void => {
+    setEdited(true);
+  }, []);
+  const submit = useCallback((): void => {
+    setEdited(false);
+  }, []);
   useEffect(() => {
     if (clearOnSent === true && state.kind === "sent" && !pending) {
       const field = formRef.current?.elements.namedItem("email");

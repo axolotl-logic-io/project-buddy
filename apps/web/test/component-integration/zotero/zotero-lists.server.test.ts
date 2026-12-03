@@ -15,6 +15,7 @@ import { listQuickAddQuests } from "@/lists/quick-add-actions.ts";
 import { startPerformance } from "@/performances/performance-store.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import type { ZoteroReferenceId } from "@/zotero/zotero.ts";
+import { saveZoteroListSettingsAction } from "@/zotero/zotero-actions.ts";
 import {
   beginZoteroConnection,
   disconnectZotero,
@@ -670,6 +671,31 @@ function listIdOf(imported: string): ListId {
 }
 
 describe("use_case_change_zotero_checkmark_tag", () => {
+  test("accepts a checkmark tag named invalid and reads its checkmarks after Sync", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, {
+      items: [
+        { bib: bookBib("Austen, Jane", "Emma"), tags: [{ tag: "invalid" }] },
+      ],
+      tag: READ,
+    });
+    await signIn(owner);
+    const form = new FormData();
+    form.set("questId", quest.questId);
+    form.set("listId", quest.listId);
+    form.set("name", "Reading");
+    form.set("checkable", "on");
+    form.set("tag", "invalid");
+
+    await saveZoteroListSettingsAction({}, form);
+
+    expect((await zoteroListOf(owner, quest)).checkmarkTag).toBe("invalid");
+    await expect(sync(quest)).resolves.toBe("synced");
+    expect(
+      referenceBy(await zoteroListOf(owner, quest), "Austen").checked,
+    ).toBe(true);
+  });
+
   test("changing the tag waits for pending changes and leaves Zotero alone", async () => {
     const owner = await testUser();
     const quest = await zoteroQuest(owner, {

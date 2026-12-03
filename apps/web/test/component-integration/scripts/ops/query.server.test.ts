@@ -49,8 +49,15 @@ async function runQuery(sql: string): Promise<Run> {
 async function noteCount(): Promise<number> {
   const pool = openPool(database.url);
   try {
-    const result = await pool.query("select count(*)::int as n from ops_notes");
-    return result.rows[0].n;
+    const {
+      rows: [count],
+    } = await pool.query<{ readonly n: number }>(
+      "select count(*)::int as n from ops_notes",
+    );
+    if (count === undefined) {
+      throw new Error("The count query returned no row");
+    }
+    return count.n;
   } finally {
     await pool.end();
   }

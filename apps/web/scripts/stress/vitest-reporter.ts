@@ -17,16 +17,19 @@ interface ReportedError {
 // A thrown value as Vitest serialises it.
 function reportedError(error: unknown): ReportedError {
   if (typeof error === "object" && error !== null) {
-    const { message, stack } = {
-      message: undefined,
-      stack: undefined,
-      ...error,
-    };
-    let text: string | null = null;
-    if (typeof stack === "string") {
-      text = stack;
+    let message = String(error);
+    if (
+      "message" in error &&
+      error.message !== undefined &&
+      error.message !== null
+    ) {
+      message = String(error.message);
     }
-    return { message: String(message ?? error), stack: text };
+    let text: string | null = null;
+    if ("stack" in error && typeof error.stack === "string") {
+      text = error.stack;
+    }
+    return { message, stack: text };
   }
   return { message: String(error), stack: null };
 }

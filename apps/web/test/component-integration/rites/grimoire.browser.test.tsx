@@ -157,7 +157,7 @@ describe("Grimoire", () => {
       const all = BUILT_IN_RITES.length + 1;
 
       await expect
-        .element(page.getByRole(...named("tab", `All ${all}`)))
+        .element(page.getByRole(...named("tab", `All ${all.toString(10)}`)))
         .toHaveAttribute("aria-selected", "true");
       await expect
         .element(page.getByRole(...named("tab", "Yours 1")))
@@ -351,7 +351,7 @@ describe("Grimoire", () => {
         .filter({ has: page.getByText(first ?? "", { exact: true }) })
         .element();
 
-      expect(list?.tagName).toBe("OL");
+      expect(list.tagName).toBe("OL");
       await expect
         .element(page.getByText(GRIMOIRE_COPY.orders.ordered))
         .toBeVisible();

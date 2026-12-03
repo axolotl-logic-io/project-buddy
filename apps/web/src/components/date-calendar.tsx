@@ -87,8 +87,12 @@ function DateCalendar({
     },
     [focused, month],
   );
-  const previous = useCallback((): void => showMonth(-1), [showMonth]);
-  const next = useCallback((): void => showMonth(1), [showMonth]);
+  const previous = useCallback((): void => {
+    showMonth(-1);
+  }, [showMonth]);
+  const next = useCallback((): void => {
+    showMonth(1);
+  }, [showMonth]);
   const move = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>): void => {
       const day = movedTo(event.key, focused);

@@ -36,6 +36,7 @@ import {
   periodOf,
   STREAK_TABLE_PERIODS,
 } from "@/streaks/streaks.ts";
+import { matching } from "../../support/matchers.mts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { checkOffAt } from "../../support/test-database/check-off-test-kit.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
@@ -301,7 +302,7 @@ describe("use_case_daily_streaks", () => {
     ).resolves.toStrictEqual({
       today: "2026-03-10",
       timeZone: "UTC",
-      checkOffs: expect.arrayContaining([
+      checkOffs: matching.arrayContaining([
         { number: stretch.taskNumber, dates: ["2026-03-09", "2026-03-10"] },
       ]),
     });
@@ -449,8 +450,8 @@ describe("use_case_home_streaks", () => {
     ]);
     expect(read).toStrictEqual({
       quest: { id: quest.id, name: "Morning" },
-      history: expect.objectContaining({ timeZone: "UTC" }),
-      tasks: [expect.objectContaining({ id: stretch.id, listId: tasks.id })],
+      history: matching.objectContaining({ timeZone: "UTC" }),
+      tasks: [matching.objectContaining({ id: stretch.id, listId: tasks.id })],
     });
     await expect(readStreakQuests(stranger.id, now)).resolves.toStrictEqual([]);
   });

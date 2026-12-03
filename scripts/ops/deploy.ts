@@ -77,8 +77,23 @@ interface Run {
   readonly conclusion: string;
 }
 
+function isRun(value: unknown): value is Run {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "databaseId" in value &&
+    typeof value.databaseId === "number" &&
+    "workflowName" in value &&
+    typeof value.workflowName === "string" &&
+    "status" in value &&
+    typeof value.status === "string" &&
+    "conclusion" in value &&
+    typeof value.conclusion === "string"
+  );
+}
+
 function runsFor(sha: string, filters: readonly string[]): Run[] {
-  const runs: Run[] = JSON.parse(
+  const runs: unknown = JSON.parse(
     output("gh", [
       "run",
       "list",
@@ -91,6 +106,9 @@ function runsFor(sha: string, filters: readonly string[]): Run[] {
       "databaseId,workflowName,status,conclusion",
     ]),
   );
+  if (!(Array.isArray(runs) && runs.every(isRun))) {
+    throw new Stop("GitHub returned an invalid workflow run list.");
+  }
   return runs;
 }
 
@@ -175,7 +193,7 @@ function newMigrations(sha: string): Migration[] {
     const [status, path] = line.split("\t");
     if (status !== "A" || !path) {
       throw new Stop(
-        `Release migrations must be new files, but ${path} is ${status}. Release it by hand.`,
+        `Release migrations must be new files, but ${path ?? "(no path)"} is ${status ?? "(no status)"}. Release it by hand.`,
       );
     }
     const name = path.slice(MIGRATIONS.length + 1).replace(SQL_EXTENSION, "");
@@ -459,7 +477,7 @@ async function deploy(dryRun: boolean): Promise<void> {
     say(`integration moved (${shortSha(sha)} → ${shortSha(next)}).`);
     if (changes === MAX_HEAD_CHANGES) {
       throw new Stop(
-        `Reached the limit of ${MAX_HEAD_CHANGES} integration head changes while waiting for release CI.`,
+        `Reached the limit of ${MAX_HEAD_CHANGES.toString(10)} integration head changes while waiting for release CI.`,
       );
     }
     follow("git", ["fetch", "--quiet", "origin", "main", "integration"]);

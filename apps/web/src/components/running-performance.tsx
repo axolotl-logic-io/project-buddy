@@ -135,7 +135,9 @@ function PerformanceStarts({
         }
         if (problem !== undefined) {
           const why = problem;
-          startTransition(() => refused(why));
+          startTransition(() => {
+            refused(why);
+          });
         }
       });
     },

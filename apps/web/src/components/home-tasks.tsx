@@ -155,7 +155,9 @@ function useUndo(
             showTasks((quests) => without(quests, task.id));
             showCheckedOff(target);
           },
-          keep: (): void => setSettled(target),
+          keep: (): void => {
+            setSettled(target);
+          },
         },
       );
     },
@@ -179,7 +181,9 @@ function useUndo(
           showTasks((quests) => withTask(quests, checkedOff));
           showCheckedOff(undefined);
         },
-        keep: (): void => setSettled(undefined),
+        keep: (): void => {
+          setSettled(undefined);
+        },
       },
     );
   }, [checkedOff, headingRef, start, showTasks, showCheckedOff]);

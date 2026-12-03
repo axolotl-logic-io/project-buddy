@@ -9,7 +9,7 @@ import type { TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { timerPreferences } from "../../../support/parts/timer-preferences/browser.ts";
 import { named } from "../../../support/stable/named.ts";
-import { timerRouter } from "../../../support/timer/timer-router.ts";
+import { pushTimerRoute } from "../../../support/timer/timer-router.ts";
 import {
   countdown,
   minutesAfter,
@@ -47,7 +47,7 @@ function breakSelect(): ReturnType<typeof page.getByRole> {
 describe("Timer", () => {
   beforeEach(() => {
     sessionStorage.clear();
-    timerRouter.push.mockReset();
+    pushTimerRoute.mockReset();
     vi.mocked(reportTimerPresenceAction).mockResolvedValue({
       kind: "count",
       others: 0,
@@ -67,7 +67,7 @@ describe("Timer", () => {
       await breakSelect().selectOptions("15");
       await page.getByRole(...named("button", TIMER_COPY.start)).click();
 
-      expect(timerRouter.push).toHaveBeenCalledWith(`/timer/25/15/${T}`);
+      expect(pushTimerRoute).toHaveBeenCalledWith(`/timer/25/15/${T}`);
     });
 
     test("a new timer shows work with its whole length left and an empty ring", {

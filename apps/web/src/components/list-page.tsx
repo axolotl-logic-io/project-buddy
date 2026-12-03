@@ -53,10 +53,9 @@ function ListPage({
 }): JSX.Element {
   const settingsId = useId();
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
-  const toggleSettings = useCallback(
-    (): void => setSettingsOpen((shown) => !shown),
-    [],
-  );
+  const toggleSettings = useCallback((): void => {
+    setSettingsOpen((shown) => !shown);
+  }, []);
   const size = QUEST_OVERVIEW_COPY.listSize(list.type, {
     total: contents.length,
     open: contents.filter(({ checkedOff }) => !checkedOff).length,

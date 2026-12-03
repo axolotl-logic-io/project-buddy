@@ -86,7 +86,7 @@ type TimerSchedule = z.infer<typeof SCHEDULE>;
 // The durations a schedule is set up with, without its start.
 type TimerDurations = Pick<TimerSchedule, "workMinutes" | "breakMinutes">;
 
-const DURATIONS: z.ZodType<TimerDurations, unknown> = SCHEDULE.pick({
+const DURATIONS: z.ZodType<TimerDurations> = SCHEDULE.pick({
   workMinutes: true,
   breakMinutes: true,
 });
@@ -147,7 +147,7 @@ function timerPath({
   breakMinutes,
   startMs,
 }: TimerSchedule): Route {
-  return `/timer/${workMinutes}/${breakMinutes}/${startMs}`;
+  return `/timer/${workMinutes.toString(10)}/${breakMinutes.toString(10)}/${startMs.toString(10)}`;
 }
 
 // Where schedule is at nowMs. The work period runs from each cycle's start

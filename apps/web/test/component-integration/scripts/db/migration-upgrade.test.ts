@@ -57,8 +57,11 @@ describe("database migration upgrade", () => {
 
       const {
         rows: [base],
-      } = await pool.query(
-        "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS needs_health_reset, now() AS began",
+      } = await pool.query<{
+        readonly began: Date;
+        readonly needsHealthReset: boolean;
+      }>(
+        "SELECT to_regclass('home_fights') IS NULL AND to_regclass('fights') IS NULL AS \"needsHealthReset\", now() AS began",
       );
       await subprocesses().run(
         process.execPath,
@@ -94,7 +97,7 @@ describe("database migration upgrade", () => {
             [
               email,
               base?.began,
-              base?.needs_health_reset,
+              base?.needsHealthReset,
               "2025-01-01T00:00:00Z",
             ],
           )
