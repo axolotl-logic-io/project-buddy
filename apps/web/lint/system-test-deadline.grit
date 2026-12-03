@@ -1,6 +1,12 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
+pattern playwrightFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:@playwright/test|[^'\x22]*/playwright/(?:accessibility-|request-)?fixtures[.]ts)['\x22]$"
+  }))
+}
+
 pattern timeoutOption() {
   JsObjectExpression(members=some or {
     JsPropertyObjectMember(name=r"^['\x22]?timeout['\x22]?$"),
@@ -42,7 +48,9 @@ pattern readinessMatcher() {
 pattern expectCall() { r"(?s)^expect(?:[.]soft)?[(].*[)](?:[.]not)?$" }
 
 or {
-  JsCallExpression(callee=JsStaticMemberExpression(object=expectCall(), member=readinessMatcher()), arguments=JsCallArguments(args=some timeoutOptions())),
+  JsCallExpression(callee=JsStaticMemberExpression(object=$receiver, member=readinessMatcher()), arguments=JsCallArguments(args=some timeoutOptions())) where {
+    $receiver <: expectCall()
+  },
   JsCallExpression(callee=JsStaticMemberExpression(object=`expect`, member=or {
     `configure`,
     `poll`
@@ -52,5 +60,6 @@ or {
     `setDefaultNavigationTimeout`
   })
 } as $site where {
+  $site <: playwrightFile(),
   register_diagnostic(span=$site, message="Use the shared system test deadline for readiness waits.")
 }

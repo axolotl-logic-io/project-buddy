@@ -38,6 +38,7 @@ import {
 import { databaseInstant } from "@/db/database-clock.ts";
 import { moveBefore } from "@/db/move-before.ts";
 import { expireReads, keepRead } from "@/db/read-cache.ts";
+import { essayCitations } from "@/db/tables/essays.ts";
 import { lists } from "@/db/tables/lists.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { users } from "@/db/tables/users.ts";
@@ -133,6 +134,7 @@ interface ZoteroList {
 
 // An item of the collection as a sync leaves it, in Works Cited order.
 interface SyncedReference {
+  readonly defaultCitationText: string | null;
   readonly key: string;
   readonly entry: WorksCitedEntry;
   readonly href: string | undefined;
@@ -388,6 +390,7 @@ function referenceValues(
       position,
       entry: item.entry,
       searchText: plainText(item.entry),
+      defaultCitationText: item.defaultCitationText,
       href: item.href ?? null,
       checked,
     };
@@ -1030,7 +1033,9 @@ function beginZoteroSync(
             eq(zoteroReferences.listId, listId),
             zoteroReferenceOwnedBy(owner),
           ),
-        );
+        )
+        // Send pending changes in Works Cited order, not heap order.
+        .orderBy(zoteroReferences.position, zoteroReferences.id);
       const notes = await tx
         .select()
         .from(zoteroNotes)
@@ -1419,12 +1424,27 @@ async function applySynced(
           position: sql`excluded.position`,
           entry: sql`excluded.entry`,
           searchText: sql`excluded.search_text`,
+          defaultCitationText: sql`excluded.default_citation_text`,
           href: sql`excluded.href`,
           checked: sql`excluded.checked`,
           pending: sql`excluded.pending`,
         },
       });
   }
+  await tx
+    .update(essayCitations)
+    .set({
+      defaultText: sql`coalesce(${zoteroReferences.defaultCitationText}, ${essayCitations.defaultText})`,
+      worksCited: zoteroReferences.entry,
+      referenceHref: zoteroReferences.href,
+    })
+    .from(zoteroReferences)
+    .where(
+      and(
+        eq(zoteroReferences.listId, listId),
+        eq(essayCitations.referenceId, zoteroReferences.id),
+      ),
+    );
   const result: SyncResult = {
     kind: "synced",
     at: end.syncedAt.toISOString(),

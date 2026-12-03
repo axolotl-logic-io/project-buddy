@@ -5,6 +5,7 @@ import {
   listOpenTo,
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
+import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import {
   type Database,
   getDb,
@@ -16,6 +17,7 @@ import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
+import { recordEvents } from "@/experience/experience-store.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import { keepQuestRead } from "@/quests/quest-reads.ts";
 import {
@@ -25,6 +27,7 @@ import {
   type ListId,
   type ListSettings,
   type ListType,
+  type NamedListSettings,
 } from "./list.ts";
 import { LIST_ITEM_COLUMNS } from "./quest-today.ts";
 import { retype } from "./retype.ts";
@@ -96,11 +99,18 @@ async function readList(
 async function saveList(
   user: UserId,
   questId: QuestId,
-  settings: ListSettings,
+  settings: NamedListSettings,
   listId?: ListId,
 ): Promise<List | "invalid-text" | undefined> {
   const saved = await withAppErrors("saveList", () =>
     inTransaction(async (tx) => {
+      if (
+        settings.type === "essay" &&
+        listId === undefined &&
+        !(await lockAccountForWrite(tx, user))
+      ) {
+        return;
+      }
       const [quest] = await tx
         .select({ id: quests.id })
         .from(quests)
@@ -111,7 +121,21 @@ async function saveList(
       }
       if (listId !== undefined) {
         const current = await readList(tx, user, questId, listId);
-        // A Zotero Collection list keeps its settings in src/zotero/.
+        if (settings.type === "essay") {
+          if (current?.type !== "essay") {
+            return;
+          }
+          const [renamed] = await tx
+            .update(lists)
+            .set({ name: settings.name })
+            .where(eq(lists.id, listId))
+            .returning();
+          if (renamed !== undefined) {
+            return toList(renamed);
+          }
+          return;
+        }
+        // Other list types cannot be changed into item list types.
         const from = ITEM_LIST_TYPE.safeParse(current?.type).data;
         if (current === undefined || from === undefined) {
           return;
@@ -163,6 +187,9 @@ async function saveList(
         .returning();
       if (added === undefined) {
         throw new Error("Inserting a list returned no list");
+      }
+      if (settings.type === "essay") {
+        await recordEvents(tx, { user, questId }, "adding", [added.id]);
       }
       return toList(added);
     }),

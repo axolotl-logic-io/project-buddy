@@ -5,16 +5,18 @@ import { nextRenderingUpdate } from "../support/stable/in-page.ts";
 import { click, open, whenHydrated } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
 import { ACTIONS, seedAction } from "./actions.ts";
-import { withAuditBrowser } from "./browser.ts";
+import { withLighthouseBrowser } from "./browser.ts";
 import { ACTION, type ActionName, PROFILE } from "./options.ts";
 import { type Case, keepReport, reportSample, type Sample } from "./results.ts";
-import { auditRun } from "./run-options.ts";
+import { lighthouseRun } from "./run-options.ts";
 
-type AuditBrowser = Parameters<Parameters<typeof withAuditBrowser>[3]>[0];
+type LighthouseBrowser = Parameters<
+  Parameters<typeof withLighthouseBrowser>[3]
+>[0];
 
-const CLICK_MARK = "performance-audit-click";
+const CLICK_MARK = "lighthouse-action-click";
 const INTERACTION_WAIT_MS = 1000;
-const run = auditRun();
+const run = lighthouseRun();
 
 async function measureOutcome(page: Page): Promise<number> {
   // Capture the timestamp in the browser that paints the outcome.
@@ -73,7 +75,7 @@ async function interactionReported(page: Page): Promise<void> {
 }
 
 async function measure(
-  browser: AuditBrowser,
+  browser: LighthouseBrowser,
   sample: Sample,
   result: Case,
   action: ActionName,
@@ -118,7 +120,7 @@ async function measure(
   }
 }
 
-test.describe("action performance audits", () => {
+test.describe("action performance with Lighthouse", () => {
   for (const action of ACTION.options.filter(
     (name) => run.action === undefined || name === run.action,
   )) {
@@ -130,7 +132,7 @@ test.describe("action performance audits", () => {
 
         test(
           `${action} / ${profile} / sample ${index}`,
-          { tag: "@performance-audit" },
+          { tag: "@lighthouse" },
           async ({ testData, clientAddress, baseURL: baseUrl }, testInfo) => {
             const { [action]: scenario } = ACTIONS;
             const result: Case = { name: action, numbers: {}, failures: [] };
@@ -144,14 +146,14 @@ test.describe("action performance audits", () => {
             try {
               requireTestCondition(
                 baseUrl !== undefined,
-                "The audit needs the system server address",
+                "Lighthouse needs the system server address",
               );
               const path = await seedAction(
                 action,
                 testData,
                 testData.account.id,
               );
-              await withAuditBrowser(
+              await withLighthouseBrowser(
                 profile,
                 baseUrl,
                 clientAddress,
@@ -174,7 +176,7 @@ test.describe("action performance audits", () => {
               result.failures.push(String(problem));
             }
             const failures = await reportSample(sample, testInfo);
-            expect(failures, "audit run checks").toStrictEqual([]);
+            expect(failures, "lighthouse run checks").toStrictEqual([]);
           },
         );
       }

@@ -177,6 +177,7 @@ describe("Profile", () => {
       "checking-off",
       "adding",
       "completing-quests",
+      "writing",
       "slaying",
     ] as const;
 
@@ -186,6 +187,14 @@ describe("Profile", () => {
         matching.stringContaining(EXPERIENCE_COPY.events[event]),
       ),
     );
+
+    const writing = events.filter({
+      has: page.getByText(EXPERIENCE_COPY.events.writing, { exact: true }),
+    });
+
+    await expect
+      .element(writing.getByText(EXPERIENCE_COPY.worth(2)))
+      .toBeVisible();
 
     const [most] = order;
 

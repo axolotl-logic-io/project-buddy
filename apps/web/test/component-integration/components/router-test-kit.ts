@@ -25,10 +25,11 @@ function createRouter(overrides: Partial<AppRouter>): AppRouter {
 }
 
 const refresh = vi.fn<AppRouter["refresh"]>();
+const push = vi.fn<AppRouter["push"]>();
 const replace = vi.fn<AppRouter["replace"]>();
 
 function router(): AppRouter {
-  return createRouter({ refresh, replace });
+  return createRouter({ refresh, push, replace });
 }
 
 const usePathname = vi.fn<() => string>(() => "/");
@@ -38,6 +39,7 @@ const useSearchParams = vi.fn<() => ReadonlyURLSearchParams>(
 
 export {
   createRouter,
+  push,
   refresh,
   replace,
   router as useRouter,

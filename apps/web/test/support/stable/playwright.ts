@@ -19,7 +19,7 @@ interface ActionOptions {
 }
 
 interface OpenOptions extends ActionOptions {
-  // Only tests that hold scripts need to read the document at commit.
+  // Use commit for a blank document or when a test holds scripts.
   readonly waitUntil?: "commit";
   // A streamed redirect can arrive after the requested document loads.
   readonly destinationUrl?: string;
@@ -124,6 +124,11 @@ async function fill(
   await expect(target).toHaveValue(text);
 }
 
+async function fillEditable(target: Locator, text: string): Promise<void> {
+  await act(target, () => target.fill(text));
+  await expect(target).toHaveText(text, { useInnerText: true });
+}
+
 async function check(target: Locator, checked = true): Promise<void> {
   await act(target, () => target.setChecked(checked));
 }
@@ -208,7 +213,7 @@ async function scrollToBottom(page: Page): Promise<void> {
   await settled(page);
 }
 
-// Performance audits sample the outcome promptly enough to time it. Ordinary
+// Lighthouse runs sample the outcome promptly enough to time it. Ordinary
 // assertions use Playwright's web-first matchers and their retry intervals.
 async function measureVisibility(
   target: Locator,
@@ -258,6 +263,7 @@ export {
   click,
   drag,
   fill,
+  fillEditable,
   focus,
   measureVisibility,
   open,

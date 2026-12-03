@@ -90,14 +90,14 @@ const OWN_SERVER_LISTENING =
   /BUDDY_SYSTEM_TEST_ORIGIN=(?<buddy_system_test_origin>https:\/\/localhost:\d+) NODE_EXTRA_CA_CERTS=(?<node_extra_ca_certs>[^\n]+)\n/u;
 const FAKE_ZOTERO_LISTENING =
   /ZOTERO_API_ORIGIN=(?<zotero_api_origin>\S+) ZOTERO_OAUTH_ORIGIN=(?<zotero_oauth_origin>\S+)/u;
-// Start the same servers for system tests and audits. Only the site's
-// startup command takes the audit flag.
+// Start the same servers for system tests and Lighthouse runs. Only the site's
+// startup command takes the --lighthouse flag.
 function testWebServers(
-  audit = false,
+  lighthouse = false,
 ): NonNullable<PlaywrightTestConfig["webServer"]> {
   const command = ["bash scripts/test-env/start-system-server.sh"];
-  if (audit) {
-    command.push("--audit");
+  if (lighthouse) {
+    command.push("--lighthouse");
   }
   return [
     // The fake Zotero (test/support/zotero/fake-zotero.ts) starts first.

@@ -3,6 +3,9 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
+import { readEssayOutline } from "@/essays/essay-store.ts";
+import { readEssayTools } from "@/essays/essay-word-store.ts";
+import { essayExportPath } from "@/essays/paragraph.ts";
 import { ITEM_LIST_TYPE, LIST_ID, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
@@ -16,6 +19,7 @@ import { BUILT_IN_RITES } from "@/rites/rite.ts";
 import { listRites } from "@/rites/rite-store.ts";
 import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
 import type { TaskHistory } from "@/streaks/streaks.ts";
+import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
@@ -564,7 +568,7 @@ describe("quest Overview", () => {
         .toBeVisible();
     });
 
-    test("a quest member's New list offers no Zotero Collection", {
+    test("a quest member can choose Essay in New list", {
       tags: ["discoverability"],
     }, async () => {
       await openNewList({
@@ -574,7 +578,8 @@ describe("quest Overview", () => {
 
       await expect
         .element(dialog().getByRole("radio"))
-        .toHaveLength(ITEM_LIST_TYPE.options.length);
+        .toHaveLength(ITEM_LIST_TYPE.options.length + 1);
+      await expect.element(typeChoice("essay")).toBeVisible();
       await expect
         .element(typeChoice("zotero-collection"))
         .not.toBeInTheDocument();
@@ -775,6 +780,79 @@ describe("quest Overview", () => {
     await expect
       .element(status.getByRole(...named("button", QUEST_STATUS_COPY.abandon)))
       .toBeVisible();
+  });
+
+  test("use_case_essay_tools", { tags: ["navigation-context"] }, async () => {
+    await setViewport(NARROWEST_VIEWPORT);
+    vi.mocked(readLists).mockResolvedValue([{ ...LIST, type: "essay" }]);
+    vi.mocked(readEssayOutline).mockResolvedValue({
+      nodes: [],
+      lastEdited: undefined,
+    });
+    const { today } = HISTORY;
+    vi.mocked(readEssayTools).mockResolvedValue({
+      id: LIST.id,
+      title: LIST.name,
+      today,
+      count: 340,
+      days: [{ date: today, total: 140 }],
+      wordsToExperience: 60,
+    });
+    await open(FOX_QUEST, LIST.id);
+    const tools = page.getByRole(...named("button", ESSAY_COPY.tools));
+    const panel = questPanel.dialog();
+    const essay = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.essay));
+    const timer = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.timer));
+    const quest = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.quest));
+    await tools.click();
+
+    await expect.element(essay).toHaveAttribute("aria-selected", "true");
+    await expect.element(panel.getByText("340 words")).toBeVisible();
+    await expect
+      .element(panel.getByText("+140 today · 60 words to the next experience"))
+      .toBeVisible();
+    await expect
+      .element(
+        panel
+          .getByRole(...named("table", ESSAY_COPY.dayTotals))
+          .getByRole(...named("cell", "+140")),
+      )
+      .toBeVisible();
+    await expect
+      .element(panel.getByRole(...named("link", ESSAY_COPY.export)))
+      .toHaveAttribute(
+        "href",
+        essayExportPath({ questId: FOX_QUEST.id, essayId: LIST.id }),
+      );
+
+    await timer.click();
+
+    await expect
+      .element(panel.getByRole(...named("button", TIMER_COPY.start)))
+      .toBeVisible();
+
+    await quest.click();
+
+    await expect
+      .element(panel.getByRole(...named("link", MEMBERS_LINK)))
+      .toBeVisible();
+    await expect
+      .element(panel.getByRole(...named("button", QUEST_STATUS_COPY.complete)))
+      .toBeVisible();
+
+    await questPanel.closeButton().click();
+    await questPanel.open();
+
+    await expect.element(quest).toHaveAttribute("aria-selected", "true");
+
+    await questPanel.closeButton().click();
+    await tools.click();
+
+    await expect.element(essay).toHaveAttribute("aria-selected", "true");
+
+    await setViewport(LAPTOP_VIEWPORT);
+
+    await expect.element(essay).toBeVisible();
   });
 
   test("use_case_quest_panel on Life has no status controls", {

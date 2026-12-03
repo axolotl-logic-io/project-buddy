@@ -11,16 +11,18 @@ import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { useBrowserToday } from "@/components/use-browser-today.ts";
 import { useSettling } from "@/components/use-hydrated.ts";
 import { useQuestAction } from "@/components/use-quest-action.ts";
+import { type EssayWords, signedWords } from "@/essays/essay-words.ts";
+import { essayPath } from "@/essays/paragraph.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
 import { addDays, type LocalDate, sharedDates } from "@/streaks/streaks.ts";
 import {
   formatAmount,
+  type HomeTallyQuest,
   plainAmount,
   TALLY_DAYS,
   type Tally,
   type TallyChange,
-  type TallyQuest,
   tallyDays,
   withTallyChange,
 } from "@/tallies/tally.ts";
@@ -28,6 +30,7 @@ import {
   incrementTallyAction,
   setTallyDayAction,
 } from "@/tallies/tally-actions.ts";
+import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 
 // The field open in the ledger: a tally's total on a date, or an amount to
@@ -46,10 +49,13 @@ interface ShownChange {
 }
 
 function withChange(
-  quests: readonly TallyQuest[],
+  quests: readonly HomeTallyQuest[],
   { id, change }: ShownChange,
-): readonly TallyQuest[] {
-  return quests.map((entry) => withTallyChange(entry, id, change));
+): readonly HomeTallyQuest[] {
+  return quests.map((entry) => ({
+    ...withTallyChange(entry, id, change),
+    essays: entry.essays,
+  }));
 }
 
 interface LedgerActions {
@@ -248,26 +254,73 @@ function TallyRow({
   );
 }
 
+function EssayRow({
+  essay,
+  questId,
+  today,
+  dates,
+  hasTallies,
+}: {
+  readonly essay: EssayWords;
+  readonly questId: QuestId;
+  readonly today: LocalDate;
+  readonly dates: readonly LocalDate[];
+  readonly hasTallies: boolean;
+}): JSX.Element {
+  const { id, title, count, days } = essay;
+  return (
+    <tr className="streak-row">
+      <th className="streak-task" scope="row">
+        <Link className="text-link" href={essayPath({ questId, essayId: id })}>
+          {title}
+        </Link>
+        <span className="block text-muted text-xs">
+          {ESSAY_COPY.words(count)}
+        </span>
+      </th>
+      {dates.map((date) => {
+        const total = days.find((day) => day.date === date)?.total;
+        let shown: string = TALLIES_COPY.noDay;
+        if (total !== undefined) {
+          shown = signedWords(total);
+        }
+        return (
+          <td className="streak-cell" data-current={date === today} key={date}>
+            <span className="tally-cell-value" data-zero={!total}>
+              {shown}
+            </span>
+          </td>
+        );
+      })}
+      {hasTallies === true && <td className="streak-count" />}
+    </tr>
+  );
+}
+
 // One quest's tallies under a link to the quest.
 function QuestRows({
   entry,
   dates,
   actions,
+  hasTallies,
 }: {
-  readonly entry: TallyQuest;
+  readonly entry: HomeTallyQuest;
   readonly dates: readonly LocalDate[];
   readonly actions: LedgerActions;
+  readonly hasTallies: boolean;
 }): JSX.Element {
-  const { quest, today, tallies } = entry;
+  const { quest, today, tallies, essays } = entry;
+  const columns = dates.length + 1 + Number(hasTallies);
   return (
     <tbody>
       <tr className="streak-row streak-quest">
-        <th colSpan={dates.length + 2} scope="rowgroup">
+        <th colSpan={columns} scope="rowgroup">
           <Link className="text-link" href={`/quests/${quest.id}`}>
             {quest.name}
           </Link>{" "}
           <span className="font-normal text-muted text-sm">
-            {TALLIES_COPY.tallyCount(tallies.length)}
+            {tallies.length > 0 && TALLIES_COPY.tallyCount(tallies.length)}
+            {essays.length > 0 && ` ${TALLIES_COPY.essayCount(essays.length)}`}
           </span>
         </th>
       </tr>
@@ -281,6 +334,16 @@ function QuestRows({
           tally={tally}
         />
       ))}
+      {essays.map((essay) => (
+        <EssayRow
+          key={essay.id}
+          essay={essay}
+          hasTallies={hasTallies}
+          questId={quest.id}
+          today={today}
+          dates={dates}
+        />
+      ))}
     </tbody>
   );
 }
@@ -292,7 +355,7 @@ function QuestRows({
 function TallyLedger({
   quests,
 }: {
-  readonly quests: readonly TallyQuest[];
+  readonly quests: readonly HomeTallyQuest[];
 }): JSX.Element {
   const headingId = useId();
   const today = useBrowserToday();
@@ -351,6 +414,8 @@ function TallyLedger({
     TALLY_DAYS,
   );
   const problem = increment.problem ?? set.problem;
+  const hasTallies = shown.some(({ tallies }) => tallies.length > 0);
+  const hasEssays = shown.some(({ essays }) => essays.length > 0);
   const feedback = (
     <>
       {problem !== undefined && <Alert>{problem}</Alert>}
@@ -373,6 +438,7 @@ function TallyLedger({
           <table
             aria-labelledby={headingId}
             className="streak-table tally-ledger"
+            data-read-only={!hasTallies}
           >
             <thead>
               <tr className="streak-row streak-head">
@@ -382,11 +448,13 @@ function TallyLedger({
                 {dates.map((date) => (
                   <DateHeading date={date} key={date} today={today} />
                 ))}
-                <th className="streak-count-head" scope="col">
-                  <span className="sr-only">
-                    {TALLIES_COPY.incrementColumn}
-                  </span>
-                </th>
+                {hasTallies && (
+                  <th className="streak-count-head" scope="col">
+                    <span className="sr-only">
+                      {TALLIES_COPY.incrementColumn}
+                    </span>
+                  </th>
+                )}
               </tr>
             </thead>
             {shown.map((entry) => (
@@ -394,13 +462,18 @@ function TallyLedger({
                 actions={actions}
                 dates={dates}
                 entry={entry}
+                hasTallies={hasTallies}
                 key={entry.quest.id}
               />
             ))}
           </table>
           {feedback}
         </NoticeSlot>
-        <p className="text-muted text-sm">{TALLIES_COPY.legend}</p>
+        <p className="text-muted text-sm">
+          {hasTallies && `${TALLIES_COPY.legend} `}
+          {hasEssays && `${TALLIES_COPY.essayLegend} `}
+          {TALLIES_COPY.questDay}
+        </p>
       </>
     );
   }

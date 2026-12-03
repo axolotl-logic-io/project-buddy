@@ -26,7 +26,7 @@ export const TALLIES_COPY = {
   save: "Save",
   cancel: "Cancel",
   saved: "Tally saved.",
-  tallyColumn: "Tally",
+  tallyColumn: "Tally or essay",
   incrementColumn: "Increment",
   // A quest's line above its tallies, after its name.
   tallyCount: (count: number): string => {
@@ -35,10 +35,17 @@ export const TALLIES_COPY = {
     }
     return `· ${formatCount(count)} tallies`;
   },
+  essayCount: (count: number): string => {
+    if (count === 1) {
+      return "· 1 essay";
+    }
+    return `· ${formatCount(count)} essays`;
+  },
   noTallies:
-    "No tallies yet. To count something every day, such as words written or books read, add a list with the type Tallies to a quest.",
-  legend:
-    "Choose a day’s total to change it, or Increment to add to today’s. Each day starts at midnight in the quest owner’s time zone.",
+    "No tallies yet. To count something every day, such as books read, add a list with the type Tallies to a quest.",
+  legend: "Choose a day’s total to change it, or Increment to add to today’s.",
+  essayLegend: "Essay day totals change when you save your writing.",
+  questDay: "Each day starts at midnight in the quest owner’s time zone.",
   problems: {
     "invalid-amount":
       "Enter a number with at most 12 digits before the decimal point and 6 after it.",

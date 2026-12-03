@@ -4,7 +4,7 @@ import type { TestInfo } from "@playwright/test";
 import type lighthouse from "lighthouse";
 import { z } from "zod";
 import { ACTION, PAGE, PROFILE } from "./options.ts";
-import { auditRun } from "./run-options.ts";
+import { lighthouseRun } from "./run-options.ts";
 
 const PERCENT = 100;
 
@@ -35,6 +35,9 @@ const SAMPLE = z.object({
 
 const METRICS = {
   "largest-contentful-paint": "lcpMs",
+  // Lighthouse no longer scores it, but on a slow phone the page can show
+  // its content seconds before its scripts let it respond.
+  interactive: "ttiMs",
   "interaction-to-next-paint": "inpMs",
   "total-blocking-time": "tbtMs",
   "cumulative-layout-shift": "cls",
@@ -42,6 +45,13 @@ const METRICS = {
   "mainthread-work-breakdown": "mainThreadMs",
   "bootup-time": "jsExecutionMs",
 };
+// The last frame that changed in the real browser's trace. Lighthouse
+// doesn't simulate it, so it shows when the page settled on this machine.
+const OBSERVED = z.object({
+  items: z
+    .tuple([z.object({ observedLastVisualChange: z.number() })])
+    .rest(z.unknown()),
+});
 const DIAGNOSTICS = [
   "unused-javascript",
   "unused-css-rules",
@@ -92,6 +102,14 @@ function lighthouseNumbers(lhr: Result, result: Case): void {
     if (audit?.numericValue !== undefined) {
       result.numbers[name] = audit.numericValue;
     }
+  }
+  const { metrics } = lhr.audits;
+  const observed = OBSERVED.safeParse(metrics?.details);
+  if (observed.success) {
+    const [{ observedLastVisualChange }] = observed.data.items;
+    Object.assign(result.numbers, {
+      lastVisualChangeMs: observedLastVisualChange,
+    });
   }
   const { "long-tasks": longTasks } = lhr.audits;
   if (longTasks?.details?.type === "table") {
@@ -163,7 +181,7 @@ async function keepReport(
   const { lhr } = report;
   result.report = `${sample.page}-${sample.profile}-${sample.sample}-${result.name}.json`;
   await writeFile(
-    join(auditRun().directory, result.report),
+    join(lighthouseRun().directory, result.report),
     JSON.stringify(lhr),
   );
   lighthouseNumbers(lhr, result);
@@ -174,7 +192,7 @@ async function reportSample(
   sample: Sample,
   testInfo: TestInfo,
 ): Promise<string[]> {
-  await testInfo.attach("audit-sample", {
+  await testInfo.attach("lighthouse-sample", {
     body: JSON.stringify(sample),
     contentType: "application/json",
   });

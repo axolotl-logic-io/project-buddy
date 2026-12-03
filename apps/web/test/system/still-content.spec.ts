@@ -17,14 +17,14 @@ import {
 } from "@playwright/test";
 import { z } from "zod";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { ACTIONS, seedAction } from "../audit/actions.ts";
+import { ACTIONS, seedAction } from "../lighthouse/actions.ts";
 import {
   ACTION,
   type ActionName,
   PAGE,
   type PageName,
-} from "../audit/options.ts";
-import { auditPages, seedPages } from "../audit/pages.ts";
+} from "../lighthouse/options.ts";
+import { lighthousePages, seedPages } from "../lighthouse/pages.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { nextRenderingUpdate } from "../support/stable/in-page.ts";
@@ -59,7 +59,7 @@ const ADDS_TO: Partial<Record<ActionName, (page: Page) => Locator>> = {
   "undo-task-check-off": homeTasks,
 };
 
-// The audit's profiles, without the browser type that a describe can't set.
+// The Lighthouse runner's profiles, without the browser type that a describe can't set.
 function profileOf(name: "Desktop Chrome" | "Pixel 7"): Device {
   const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } =
     devices[name];
@@ -250,7 +250,7 @@ test.describe("use_case_content_stays_still", () => {
           tag: "@visual-pointer",
         }, async ({ page, account, testData }) => {
           const seed = await seedPages(testData);
-          const { [name]: target } = auditPages(seed);
+          const { [name]: target } = lighthousePages(seed);
           const { from, openScope, link } = target.change;
           await logIn(page, account, from);
           const scope = await openScope(page);

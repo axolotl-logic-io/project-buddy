@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { TallyLedger } from "@/components/tally-ledger.tsx";
+import { LIST_ID } from "@/lists/list.ts";
 import {
   incrementTallyAction,
   setTallyDayAction,
@@ -85,6 +86,56 @@ describe("tally ledger", () => {
       await expect
         .element(page.getByRole(...named("rowheader", containing(WORDS))))
         .toHaveTextContent(`${WORDS}${TALLIES_COPY.total} 4,738.5`);
+    });
+
+    test("an essay shows signed day totals and has no Increment or editable cells", {
+      tags: ["discoverability"],
+    }, async () => {
+      const title = "Rivers Remembered";
+      const id = LIST_ID.parse(crypto.randomUUID());
+      await render(
+        <TallyLedger
+          quests={[
+            {
+              ...TALLY_QUEST,
+              essays: [
+                {
+                  id,
+                  title,
+                  count: 372,
+                  days: [
+                    { date: "2026-11-23", total: -40 },
+                    { date: TALLY_QUEST.today, total: 412 },
+                  ],
+                },
+              ],
+            },
+          ]}
+        />,
+      );
+      const row = page.getByRole("row").filter({
+        has: page.getByRole(...named("link", title)),
+      });
+
+      await expect
+        .element(
+          row.getByRole("rowheader").getByText("372 words", { exact: true }),
+        )
+        .toBeVisible();
+      await expect
+        .element(row.getByRole(...named("cell", "−40")))
+        .toBeVisible();
+      await expect
+        .element(row.getByRole(...named("cell", "+412")))
+        .toBeVisible();
+      await expect.element(row.getByRole("button")).not.toBeInTheDocument();
+      await expect
+        .element(
+          page.getByRole(
+            ...named("button", `${TALLIES_COPY.increment} ${WORDS}`),
+          ),
+        )
+        .toBeVisible();
     });
 
     test("a day's total opens a field that sets it", {

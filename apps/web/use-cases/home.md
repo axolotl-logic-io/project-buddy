@@ -35,6 +35,7 @@ The user keeps every tally's daily counts up to date in one place.
 - **Variations:**
   - With no tally in an Active quest, Tallies says how to make one.
   - A member sees the shared quest's tallies too, with days in the owner's time zone.
+  - An essay shows in its quest's group like a tally, with its word count under its name and its day totals, read-only and without Increment, as [`use_case_essay_word_count`](essays.md#use_case_essay_word_count) describes.
   - A quest that isn't open to them never shows, and its tallies can't be changed from Home.
 - **Next:**
   - [`use_case_tally_lists`](lists.md#use_case_tally_lists): open a tally list to see each tally's bars.

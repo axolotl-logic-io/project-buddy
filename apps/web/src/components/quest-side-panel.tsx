@@ -14,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { HYDRATED_ATTRIBUTE } from "@/components/header-panel-control-attribute.ts";
 import { slideFromNow } from "@/components/panel-slide.ts";
+import { OpenQuestPanelContext } from "@/components/quest-panel-context.ts";
 import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
@@ -153,14 +154,30 @@ function QuestSidePanel({
       dialog.close();
     };
   }, [open, wide, initiallyOpen]);
+  const openerRef = useRef<HTMLElement>(null);
   const expand = useCallback((): void => {
     slideFromNow(dialogRef.current);
     setChoice({ location, expanded: true });
   }, [location]);
+  const openFromPage = useCallback(
+    (opener: HTMLElement): void => {
+      openerRef.current = opener;
+      expand();
+    },
+    [expand],
+  );
   const collapse = useCallback((): void => {
     slideFromNow(dialogRef.current);
     setChoice({ location, expanded: false });
-    queueMicrotask(() => toggleRef.current?.focus());
+    const opener = openerRef.current;
+    openerRef.current = null;
+    queueMicrotask(() => {
+      if (opener?.checkVisibility()) {
+        opener.focus();
+      } else {
+        toggleRef.current?.focus();
+      }
+    });
   }, [location]);
   const follow = useCallback((): void => {
     if (wide === false) {
@@ -200,7 +217,11 @@ function QuestSidePanel({
       data-sidebar-open={expanded ?? "auto"}
       ref={layoutRef}
     >
-      <div className="quest-main">{children}</div>
+      <div className="quest-main">
+        <OpenQuestPanelContext value={openFromPage}>
+          {children}
+        </OpenQuestPanelContext>
+      </div>
       {expandControl}
       <dialog
         id={panelId}

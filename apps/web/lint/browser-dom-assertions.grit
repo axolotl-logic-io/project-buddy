@@ -1,6 +1,12 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
+pattern vitestBrowserFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:vitest/browser|vitest-browser-react|@vitest/browser(?:/[^'\x22]+)?|[^'\x22]*/stable/browser[.]ts)['\x22]$"
+  }))
+}
+
 pattern domRead() {
   or {
     JsCallExpression(callee=or {
@@ -61,5 +67,6 @@ JsCallExpression(callee=ordinaryMatcher(subject=$subject, method=$method), argum
       $arguments <: JsCallArguments(args=[domReadOrAlias(), ...])
     }
   },
+  $assertion <: vitestBrowserFile(),
   register_diagnostic(span=$assertion, message="Assert on the DOM element with toHaveAttribute, toHaveFocus, or a text matcher. Use toHaveProperty for exact DOM text.")
 }
