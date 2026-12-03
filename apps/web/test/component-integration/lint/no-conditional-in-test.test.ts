@@ -56,7 +56,6 @@ test.beforeEach(() => {
 describe("no conditional in test", () => {
   test("conditional test lint rejects branching in test callbacks and permits it in helpers", async ({
     signal,
-    task,
   }) => {
     await expect(
       checkLintFixture(
@@ -69,7 +68,7 @@ describe("no conditional in test", () => {
             "test/passing.test.ts": [[PASSING]],
           },
         },
-        { signal, task },
+        signal,
       ),
     ).resolves.toStrictEqual([]);
   });

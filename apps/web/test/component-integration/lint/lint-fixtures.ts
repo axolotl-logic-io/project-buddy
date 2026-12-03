@@ -1,7 +1,6 @@
-import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import ts from "typescript";
-import type { TestContext } from "vitest";
 import { z } from "zod";
 import {
   ensureScratchDirectory,
@@ -35,8 +34,8 @@ interface LintFixture {
   readonly samples: Readonly<Record<string, readonly LintExample[]>>;
 }
 
-function writeConfig(app: string, rules: readonly string[]): void {
-  const configPath = join(APP, "biome.jsonc");
+function readPlugins(directory: string): z.infer<typeof CONFIG>["plugins"] {
+  const configPath = join(directory, "biome.jsonc");
   const { config, error } = ts.parseConfigFileTextToJson(
     configPath,
     readFileSync(configPath, "utf8"),
@@ -44,20 +43,28 @@ function writeConfig(app: string, rules: readonly string[]): void {
   if (error !== undefined) {
     throw new Error(ts.flattenDiagnosticMessageText(error.messageText, "\n"));
   }
-  const { plugins } = CONFIG.parse(config);
+  return CONFIG.parse(config).plugins;
+}
+
+function writeConfig(app: string, rules: readonly string[]): void {
+  const configs = [APP, resolve(APP, "../..")].map((directory) => ({
+    directory,
+    plugins: readPlugins(directory),
+  }));
   const selected = rules.map((rule) => {
     const path = `./lint/${rule}.grit`;
-    const plugin = plugins.find((entry) => {
-      if (typeof entry === "string") {
-        return entry === path;
+    for (const { directory, plugins } of configs) {
+      for (const plugin of plugins) {
+        if (
+          plugin === path ||
+          (typeof plugin !== "string" && plugin.path === path)
+        ) {
+          copyFileSync(join(directory, path), join(app, path));
+          return plugin;
+        }
       }
-      return entry.path === path;
-    });
-    if (plugin === undefined) {
-      throw new Error(`${configPath} does not configure ${path}`);
     }
-    cpSync(join(APP, path), join(app, path));
-    return plugin;
+    throw new Error(`No repository Biome config defines ${path}`);
   });
   writeFileSync(join(app, "biome.json"), JSON.stringify({ plugins: selected }));
 }
@@ -111,7 +118,7 @@ function diagnosticMismatches(
 // the plugin scopes from the site's Biome config.
 async function checkLintFixture(
   { rules, samples }: Omit<LintFixture, "name">,
-  { signal, task }: Pick<TestContext, "signal" | "task">,
+  signal: AbortSignal,
 ): Promise<string[]> {
   const fixture = scratchDirectory("grit-lint");
   try {
@@ -124,7 +131,7 @@ async function checkLintFixture(
       ensureScratchDirectory(dirname(path));
       writeFileSync(path, examples.map(([source]) => source).join("\n"));
     }
-    const { status, stderr, stdout } = await subprocesses(task).run(
+    const { status, stderr, stdout } = await subprocesses().run(
       BIOME,
       [
         "lint",

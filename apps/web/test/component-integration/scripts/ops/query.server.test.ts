@@ -15,9 +15,6 @@ import {
 } from "../../../../scripts/db/local-databases.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { SERVER_TEST_BUDGET } from "../../../support/test-timeouts.mts";
-
-const subprocess = subprocesses(SERVER_TEST_BUDGET);
 
 const QUERY = fileURLToPath(
   new URL("../../../../../../scripts/ops/query.ts", import.meta.url),
@@ -38,7 +35,7 @@ async function runQuery(sql: string): Promise<Run> {
   if (opsDir === undefined) {
     throw new Error("The ops query fixture has no environment directory");
   }
-  const run = await subprocess.run(
+  const run = await subprocesses().run(
     process.execPath,
     [QUERY, "production", sql],
     {

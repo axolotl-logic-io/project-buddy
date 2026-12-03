@@ -15,9 +15,6 @@ import {
 } from "../../../../scripts/db/servers.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { SERVER_TEST_BUDGET } from "../../../support/test-timeouts.mts";
-
-const subprocess = subprocesses(SERVER_TEST_BUDGET);
 
 const PINNED_IMAGE = /^\s+image: (?<image>\S+)$/mu;
 const PROJECT_KEY_BYTES = 4;
@@ -49,7 +46,7 @@ async function sparePort(): Promise<number> {
 }
 
 async function docker(...args: string[]): Promise<string> {
-  return (await subprocess.run("docker", args)).stdout;
+  return (await subprocesses().run("docker", args)).stdout;
 }
 
 // A throwaway Compose project's server, whose one service runs command on

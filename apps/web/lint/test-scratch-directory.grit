@@ -1,22 +1,23 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
-pattern directoryMethod() {
-  r"^['\x22]?(?:mkdtemp|mkdtempSync|mkdir|mkdirSync)['\x22]?$"
+pattern fixtureMethod() {
+  r"^['\x22\x60]?(?:mkdtemp|mkdtempSync|mkdir|mkdirSync|cp|cpSync)['\x22\x60]?$"
 }
 
 or {
-  JsNamedImportSpecifier(name=directoryMethod()),
-  JsShorthandNamedImportSpecifier() as $name where {
-    $name <: directoryMethod()
-  },
-  JsCallExpression(callee=directoryMethod()),
-  JsStaticMemberExpression(member=directoryMethod()),
-  JsComputedMemberExpression(member=directoryMethod()),
-  JsObjectBindingPatternProperty(member=directoryMethod()),
+  JsNamedImportSpecifier(name=fixtureMethod()),
+  JsShorthandNamedImportSpecifier() as $name where { $name <: fixtureMethod() },
+  JsCallExpression(callee=fixtureMethod()),
+  JsStaticMemberExpression(member=fixtureMethod()),
+  JsComputedMemberExpression(member=fixtureMethod()),
+  JsObjectBindingPatternProperty(member=or {
+    fixtureMethod(),
+    JsComputedMemberName(expression=fixtureMethod())
+  }),
   JsObjectBindingPatternShorthandProperty() as $binding where {
-    $binding <: directoryMethod()
+    $binding <: fixtureMethod()
   }
 } as $site where {
-  register_diagnostic(span=$site, message="Use scratchDirectory or ensureScratchDirectory from test/support/scratch-directory.mts.")
+  register_diagnostic(span=$site, message="Use scratchDirectory, ensureScratchDirectory or copyScratchTree from test/support/scratch-directory.mts.")
 }

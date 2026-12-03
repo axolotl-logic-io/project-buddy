@@ -4,7 +4,6 @@ import process from "node:process";
 import { describe, expect, test } from "vitest";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
 
 const EXECUTABLE = 0o755;
 const SHA_LENGTH = 40;
@@ -99,7 +98,7 @@ async function simulate(
     writeFileSync(join(root, "head"), `${first.sha}\n`);
     writeFileSync(join(root, "git"), GIT, { mode: EXECUTABLE });
     writeFileSync(join(root, "gh"), GH, { mode: EXECUTABLE });
-    const result = await subprocesses(REPOSITORY_TEST_BUDGET).run(
+    const result = await subprocesses().run(
       process.execPath,
       [resolve("../../scripts/ops/deploy.ts")],
       {

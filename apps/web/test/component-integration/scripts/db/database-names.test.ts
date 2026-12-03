@@ -2,7 +2,7 @@
 // prune's rule for which owners are gone.
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   checkoutOwner,
   type DatabaseOwner,
@@ -13,9 +13,6 @@ import {
 import { isGone } from "../../../../scripts/db/prune.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_BUDGET } from "../../../support/test-timeouts.mts";
-
-const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const MAX_NAME_LENGTH = 63;
 const ROLES = ["dev", "server", "system"] as const;
@@ -96,10 +93,10 @@ describe("pruning", () => {
   let repository: string;
 
   async function git(...args: string[]): Promise<void> {
-    await subprocess.run("git", ["-C", repository, ...args]);
+    await subprocesses().run("git", ["-C", repository, ...args]);
   }
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     repository = scratchDirectory("buddy-prune");
     await git("init", "--quiet", "--initial-branch=kept");
     await git(
@@ -114,7 +111,7 @@ describe("pruning", () => {
     );
   });
 
-  afterAll(() => {
+  afterEach(() => {
     rmSync(repository, { recursive: true, force: true });
   });
 
