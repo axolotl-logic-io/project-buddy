@@ -1,6 +1,12 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
+pattern playwrightFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:@playwright/test|[^'\x22]*/playwright/(?:accessibility-|request-)?fixtures[.]ts)['\x22]$"
+  }))
+}
+
 pattern testBinding() {
   or {
     `test`,
@@ -11,11 +17,10 @@ pattern testBinding() {
 }
 
 or {
-  JsStaticMemberExpression(object=testBinding(), member=or {
-    `setTimeout`,
-    `slow`
-  }),
-  JsComputedMemberExpression(object=testBinding(), member=r"^['\x22](?:setTimeout|slow)['\x22]$")
+  JsStaticMemberExpression(object=$test, member=r"^(?:setTimeout|slow)$"),
+  JsComputedMemberExpression(object=$test, member=r"^['\x22](?:setTimeout|slow)['\x22]$")
 } as $site where {
+  $site <: playwrightFile(),
+  $test <: testBinding(),
   register_diagnostic(span=$site, message="Use the shared system test deadline for readiness waits.")
 }

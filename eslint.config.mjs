@@ -9,17 +9,46 @@ import reactHooks from "eslint-plugin-react-hooks";
 import testingLibrary from "eslint-plugin-testing-library";
 import tseslint from "typescript-eslint";
 
-const playwrightSpecs = [
-  "apps/web/test/{acceptance,lighthouse,system}/**/*.spec.ts",
-  "apps/web/test/component-integration/stable/*.spec.ts",
-];
-const playwrightFiles = [
-  ...playwrightSpecs,
-  "apps/web/test/{acceptance,lighthouse,system}/**/*.{ts,tsx,mts}",
-  "apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
-  "apps/web/test/support/page-problems.ts",
-  "apps/web/test/support/{parts,stable}/**/playwright.{ts,tsx,mts}",
-];
+const WEB_SOURCES = ["apps/web/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"];
+const PLAYWRIGHT_FIXTURES =
+  /^.*\/playwright\/(?:accessibility-|request-)?fixtures\.ts$/u;
+const VITEST_BROWSER_MODULE =
+  /^(?:vitest\/browser|vitest-browser-react|@vitest\/browser(?:\/.+)?|.*\/stable\/browser\.ts)$/u;
+
+// ESLint's file globs cannot inspect imports. Gate the rule visitors using
+// the parsed module so identically named APIs in other files are unaffected.
+function rulesForImports(plugin, matchesImport) {
+  return {
+    ...plugin,
+    rules: Object.fromEntries(
+      Object.entries(plugin.rules).map(([name, rule]) => [
+        name,
+        {
+          ...rule,
+          create(context) {
+            const usesApi = context.sourceCode.ast.body.some(
+              (statement) =>
+                statement.type === "ImportDeclaration" &&
+                matchesImport(statement.source.value),
+            );
+            if (usesApi) {
+              return rule.create(context);
+            }
+            return {};
+          },
+        },
+      ]),
+    ),
+  };
+}
+
+const playwrightByImport = rulesForImports(
+  playwright,
+  (source) => source === "@playwright/test" || PLAYWRIGHT_FIXTURES.test(source),
+);
+const jestDomByImport = rulesForImports(jestDom, (source) =>
+  VITEST_BROWSER_MODULE.test(source),
+);
 
 // Helper modules can assert outcomes and use test.step without declaring tests.
 const playwrightSpecRuleNames = new Set([
@@ -152,8 +181,8 @@ export default defineConfig(
     rules: asErrors(react.configs["all-type-checked"].rules),
   },
   {
-    files: playwrightFiles,
-    plugins: playwright.configs["flat/recommended"].plugins,
+    files: WEB_SOURCES,
+    plugins: { playwright: playwrightByImport },
     rules: {
       ...playwrightRules(false),
       // Biome's useValidTestTitle requires a literal or template. The
@@ -167,7 +196,9 @@ export default defineConfig(
     },
   },
   {
-    files: playwrightSpecs,
+    // The runner discovers test declarations in specs. Helper modules use
+    // Playwright without declaring suites or standalone tests.
+    files: ["apps/web/**/*.spec.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     rules: {
       ...playwrightRules(true),
       // Use case conventions require checking each promised outcome. This
@@ -246,13 +277,8 @@ export default defineConfig(
   },
   {
     // Vitest Browser uses Vitest's retryable fork of the jest-dom matchers.
-    files: [
-      "apps/web/**/*.browser.test.{ts,tsx}",
-      "apps/web/test/**/browser.{ts,tsx}",
-      "apps/web/test/support/{browser,timer}/**/*.{ts,tsx}",
-      "apps/web/test/support/*-test-kit.{ts,tsx}",
-    ],
-    extends: [jestDom.configs["flat/all"]],
+    files: WEB_SOURCES,
+    plugins: { "jest-dom": jestDomByImport },
     rules: asErrors(jestDom.configs["flat/all"].rules),
   },
   {
@@ -416,14 +442,6 @@ export default defineConfig(
       "vitest/prefer-hooks-in-order": "off", // useTestHooksInOrder
       "vitest/prefer-hooks-on-top": "off", // useTestHooksOnTop
       "vitest/valid-title": "off", // useValidTestTitle
-    },
-  },
-  {
-    files: ["apps/web/test/{acceptance,system,support}/**/*.{ts,tsx,mts}"],
-    plugins: playwright.configs["flat/recommended"].plugins,
-    rules: {
-      "playwright/no-unsafe-references": "error",
-      "playwright/prefer-web-first-assertions": "off", // playwright-web-first.grit
     },
   },
   {

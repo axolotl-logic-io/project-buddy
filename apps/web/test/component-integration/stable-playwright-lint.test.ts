@@ -9,7 +9,11 @@ function waitFor(method: string, argument = ""): string {
   return `page.${method}(${argument});`;
 }
 
+const PLAYWRIGHT_IMPORT = 'import type { Page } from "@playwright/test";';
+const BROWSER_IMPORT = 'import { page } from "vitest/browser";';
+
 const VITEST_EXAMPLES: readonly LintExample[] = [
+  [BROWSER_IMPORT],
   ["control.getBoundingClientRect();", "boxOf"],
   ["control?.getBoundingClientRect();", "boxOfNow"],
   ["await vi.waitFor(() => ready());", "waitForCondition"],
@@ -91,6 +95,7 @@ const WEB_FIRST_EXAMPLES: readonly LintExample[] = [
 const BROWSER_SCOPE_MESSAGE =
   "Pass this value as the Playwright call's argument";
 const BROWSER_SCOPE_EXAMPLES: readonly LintExample[] = [
+  [PLAYWRIGHT_IMPORT],
   ['import { label as copy } from "./labels.ts";'],
   ['import type { Mode } from "./mode.ts";'],
   ['const title = "Home";'],
@@ -242,7 +247,7 @@ function configFixtures(): readonly LintFixture[] {
 }
 
 const ACTIONS: readonly LintExample[] = [
-  ['import type { Page } from "@playwright/test";'],
+  [PLAYWRIGHT_IMPORT],
   ["control.boundingBox();", "boxOf"],
   ["page?.boundingBox();", "boxOf"],
   ["control.boundingBox?.();", "boxOf"],
@@ -288,8 +293,9 @@ const fixtures: readonly LintFixture[] = [
     name: "stable Playwright verbs redirect raw page and locator actions",
     rules: ["stable-playwright"],
     samples: {
-      "test/system/stable-reads.ts": ACTIONS,
+      "test/example/stable-reads.ts": ACTIONS,
       "test/support/ordinary.mts": [
+        [PLAYWRIGHT_IMPORT],
         [waitFor("waitForSelector", '"h1"'), "web-first assertion"],
         ["const { waitForLoadState } = page;", "web-first assertion"],
         ["service.reload();"],
@@ -302,17 +308,22 @@ const fixtures: readonly LintFixture[] = [
     name: "stable browser verbs redirect raw reads and tab navigation",
     rules: ["stable-browser"],
     samples: {
-      "test/component-integration/stable-reads.browser.test.tsx":
-        VITEST_EXAMPLES,
+      "test/example/stable-reads.tsx": VITEST_EXAMPLES,
+      "test/example/dom.test.ts": [
+        ['import { test } from "vitest";'],
+        ["control.getBoundingClientRect();"],
+      ],
     },
   },
   {
     name: "locator lint requires unique and accessible locators",
     rules: ["unique-test-locators", "role-test-locators"],
     samples: {
-      "test/acceptance/date-lists.spec.ts": LOCATOR_EXAMPLES,
-      "test/component-integration/components/coming-up.browser.test.tsx":
-        LOCATOR_EXAMPLES,
+      "test/example/date-lists.spec.ts": [
+        [PLAYWRIGHT_IMPORT],
+        ...LOCATOR_EXAMPLES,
+      ],
+      "test/example/coming-up.tsx": [[BROWSER_IMPORT], ...LOCATOR_EXAMPLES],
       "test/support/parts/sample/selectors.ts": [
         [`root.${QUERY}("main");`],
         ['page.locator("main");'],
@@ -331,7 +342,17 @@ const fixtures: readonly LintFixture[] = [
     name: "Playwright reads use web-first assertions",
     rules: ["playwright-web-first"],
     samples: {
-      "test/acceptance/web-first.spec.ts": WEB_FIRST_EXAMPLES,
+      "test/lighthouse/web-first.spec.ts": WEB_FIRST_EXAMPLES,
+      "test/example/ordinary.ts": [
+        ['import { test } from "./fixtures.ts";'],
+        ["store.count();"],
+      ],
+      "test/example/browser.ts": [
+        ['import type { Locator } from "vitest/browser";'],
+        [
+          'function read(locator: Locator) { return locator.getAttribute("title"); }',
+        ],
+      ],
       "test/support/playwright/web-first.ts": [
         ['import type { Locator } from "@playwright/test";'],
         [
@@ -357,8 +378,13 @@ const fixtures: readonly LintFixture[] = [
     name: "Playwright browser callbacks receive values as arguments",
     rules: ["playwright-browser-references", "stable-playwright"],
     samples: {
-      "test/system/browser-scope.spec.ts": BROWSER_SCOPE_EXAMPLES,
-      "test/support/stable/driver.ts": [
+      "test/lighthouse/browser-scope.spec.ts": BROWSER_SCOPE_EXAMPLES,
+      "test/example/ordinary.ts": [
+        ['const value = "Home";'],
+        ["parser.evaluate(() => value);"],
+      ],
+      "test/support/stable/playwright.ts": [
+        [PLAYWRIGHT_IMPORT],
         ['const goal = "Home";'],
         [
           waitFor("waitForFunction", "() => document.title === goal"),
@@ -379,7 +405,8 @@ const fixtures: readonly LintFixture[] = [
     name: "system and stable verbs tests use the shared deadlines",
     rules: ["playwright-test-deadline", "system-test-deadline"],
     samples: {
-      "test/system/deadlines.spec.ts": [
+      "test/lighthouse/deadlines.spec.ts": [
+        ['import { expect, test } from "@playwright/test";'],
         ["await expect(status).toBeVisible();"],
         ["await expect(page).toHaveURL(HOME_PATH);"],
         ["expect(settings).toEqual({ timeout: 1000 });"],
@@ -425,22 +452,45 @@ const fixtures: readonly LintFixture[] = [
         [waitFor("setDefaultTimeout", "limit"), "shared system test deadline"],
       ],
       "test/support/stable/playwright.ts": [
+        [PLAYWRIGHT_IMPORT],
         [
           'const options = { timeout: 5000 };\nawait expect(page).toHaveURL("/home", options);',
           DEADLINE_MESSAGE,
         ],
       ],
-      "test/component-integration/stable/deadline.spec.ts": [
+      "test/example/deadline.spec.ts": [
+        ['import { test } from "../support/playwright/request-fixtures.ts";'],
         ["test.slow();", DEADLINE_MESSAGE],
         ['test("uses the shared deadline", () => {});'],
       ],
+      "test/example/deadline.test.ts": [
+        ['import { expect, test } from "vitest";'],
+        ["test.slow();"],
+        ["await expect(status).toBeVisible({ timeout: 5000 });"],
+      ],
+    },
+  },
+  {
+    name: "tests open extra browser contexts through the newDevice fixture",
+    rules: ["system-test-devices"],
+    samples: {
+      "test/lighthouse/devices.spec.ts": [
+        ["await browser.newContext();", "through newDevice"],
+        ["await browser.newPage();", "through newDevice"],
+        ["await newDevice();"],
+      ],
+      "test/example/devices.ts": [
+        ["await browser.newContext();", "through newDevice"],
+      ],
+      "test/support/playwright/fixtures.ts": [["await browser.newContext();"]],
     },
   },
   {
     name: "Zotero list tests wait for the sync reply through the part kit",
     rules: ["zotero-sync"],
     samples: {
-      "test/acceptance/zotero-sync.spec.ts": [
+      "test/example/zotero-sync.spec.ts": [
+        [PLAYWRIGHT_IMPORT],
         [
           'const sync = page.getByRole(...named("button", COPY.sync));',
           "syncZoteroList",
