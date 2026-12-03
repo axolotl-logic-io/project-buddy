@@ -28,24 +28,6 @@ function quarantined(issue: number): {
   return { file: "test/x.test.ts", test: "flaky", issue, since: "2026-12-01" };
 }
 
-test("passes while every issue is open", async () => {
-  await expect(
-    issueProblems([quarantined(OPEN)], stateOf),
-  ).resolves.toStrictEqual([]);
-});
-
-test("names a closed issue and a missing one", async () => {
-  await expect(
-    issueProblems(
-      [quarantined(OPEN), quarantined(CLOSED), quarantined(MISSING)],
-      stateOf,
-    ),
-  ).resolves.toStrictEqual([
-    "test/x.test.ts > flaky: issue #2 is closed. If its flake is fixed, remove the test's quarantine tag and its entry in test/quarantine.mts; if not, reopen the issue.",
-    "test/x.test.ts > flaky: issue #3 doesn't exist. Give the open issue about its flake.",
-  ]);
-});
-
 describe("GitHub issue lookup", () => {
   beforeEach(() => {
     vi.stubEnv("GITHUB_REPOSITORY", "example/project");
@@ -107,5 +89,25 @@ describe("GitHub issue lookup", () => {
     await expect(gitHubIssueState(OPEN, request)).rejects.toThrow(
       "connection reset",
     );
+  });
+});
+
+describe("quarantine issues", () => {
+  test("passes while every issue is open", async () => {
+    await expect(
+      issueProblems([quarantined(OPEN)], stateOf),
+    ).resolves.toStrictEqual([]);
+  });
+
+  test("names a closed issue and a missing one", async () => {
+    await expect(
+      issueProblems(
+        [quarantined(OPEN), quarantined(CLOSED), quarantined(MISSING)],
+        stateOf,
+      ),
+    ).resolves.toStrictEqual([
+      "test/x.test.ts > flaky: issue #2 is closed. If its flake is fixed, remove the test's quarantine tag and its entry in test/quarantine.mts; if not, reopen the issue.",
+      "test/x.test.ts > flaky: issue #3 doesn't exist. Give the open issue about its flake.",
+    ]);
   });
 });

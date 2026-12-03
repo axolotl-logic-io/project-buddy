@@ -61,7 +61,7 @@ async function tallyOf(user: User, quest: Quest): Promise<Tally | undefined> {
 }
 
 describe("use_case_tally_lists", () => {
-  test("Increment adds to today's total, and the total sums every day", async () => {
+  test("adds to today's total on Increment and sums every day for the overall total", async () => {
     const { owner, quest, words } = await writing();
     const experience = await readExperience(owner.id);
     const read = await readQuestTallies(owner.id, quest.id);
@@ -223,7 +223,7 @@ describe("use_case_tally_lists", () => {
 });
 
 describe("use_case_home_tallies", () => {
-  test("Home lists each Active quest open to the user that has a tally, oldest first", async () => {
+  test("lists each Active quest open to the user with a tally on Home, oldest first", async () => {
     const first = await writing("First");
     const { owner } = first;
     const empty = await testData(owner).quest("No tallies");

@@ -115,7 +115,7 @@ describe("use_case_tally_lists", () => {
       .not.toBeInTheDocument();
   });
 
-  test("Increment gives a number field that adds the amount to today's, shown before the server replies", {
+  test("opens a number field on Increment and shows the new total for today before the server replies", {
     tags: ["product-outcome"],
   }, async () => {
     const increment = holdAction(vi.mocked(incrementTallyAction));
@@ -154,7 +154,7 @@ describe("use_case_tally_lists", () => {
       .toHaveTextContent(TALLIES_COPY.saved);
   });
 
-  test("Edit today gives today's total to change, and a refusal puts it back and opens the field again with the new total", {
+  test("opens today's total on Edit today and restores it and reopens the field after a refusal", {
     tags: ["product-outcome"],
   }, async () => {
     const edit = holdAction(vi.mocked(setTallyDayAction));

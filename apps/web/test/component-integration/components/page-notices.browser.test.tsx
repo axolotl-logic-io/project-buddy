@@ -22,8 +22,9 @@ const FAILED = "Could not save. Try again.";
 const NAME = "Name";
 const REQUIRED = "Enter a name.";
 
-for (const mode of ["light", "dark"]) {
-  describe(`page notices in ${mode} mode`, () => {
+describe.each(["light", "dark"] satisfies readonly ("light" | "dark")[])(
+  "page notices in %s mode",
+  (mode) => {
     beforeEach(async () => {
       applyTheme("parchment", mode);
       await setViewport(NARROWEST_VIEWPORT);
@@ -100,5 +101,5 @@ for (const mode of ["light", "dark"]) {
         Number.parseFloat(getComputedStyle(fieldError.element()).paddingTop),
       ).toBe(0);
     });
-  });
-}
+  },
+);

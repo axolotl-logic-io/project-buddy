@@ -155,7 +155,7 @@ describe("use_case_life", () => {
     await expect(readLife(user.id)).resolves.toBeUndefined();
   });
 
-  test("Life cannot be completed", async () => {
+  test("refuses to complete Life", async () => {
     const user = await testUser();
     const life = await lifeOf(user);
 

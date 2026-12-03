@@ -189,7 +189,7 @@
     {
       "includes": [
         "test/component-integration/app/dev-server.test.ts",
-        "test/component-integration/scripts/db/migration-upgrade.spec.ts",
+        "test/component-integration/scripts/db/migration-upgrade.test.ts",
         "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/ops/deploy.test.ts",
@@ -649,7 +649,7 @@
     {
       "includes": [
         "test/component-integration/app/dev-server.test.ts",
-        "test/component-integration/scripts/db/migration-upgrade.spec.ts",
+        "test/component-integration/scripts/db/migration-upgrade.test.ts",
         "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
         "test/component-integration/scripts/ops/query.server.test.ts",
         "test/component-integration/scripts/release/migrate.server.test.ts"

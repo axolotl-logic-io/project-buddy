@@ -64,7 +64,7 @@ const RUNNING_TRAIL = [
 ];
 
 describe("header breadcrumbs", () => {
-  test("Home is the root", async () => {
+  test("uses Home as the root", async () => {
     await expect(headerBreadcrumbs(MEMBER, [])).resolves.toStrictEqual([
       { label: "Home" },
     ]);
