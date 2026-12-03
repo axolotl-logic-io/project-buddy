@@ -10,7 +10,7 @@ A workspace for something the user wants to learn, make or do, or for their dail
 
 ### Quest panel
 
-The panel beside a quest's pages: a link to the quest's **Members**, the **Fight card**, the quest's status controls, and the Timer. **Fight a monster** in its Fight card links to the [Badlands](#badlands) for that quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
+The panel beside a quest's pages: a link to the quest's **Members**, the **Fight card**, the quest's status controls, and the Timer. Its Fight card offers **Flee** to a fighter, **Join** for an existing fight or **Fight a monster** to open the [Badlands](#badlands) for the quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
 
 ### Life
 
@@ -30,7 +30,7 @@ The account that started the quest. The owner can work in the quest and manage s
 
 ### Quest member
 
-An account that has accepted an invitation to the quest. Members share the quest's lists and performances with the owner and fight its monster together. They can rename the quest, change its status, start or stop a performance, invite others and remove other members. A member's own rites and other quests keep their existing access rules. [Quest member access](../apps/web/use-cases/quest-members.md#use_case_quest_member_access)
+An account that has accepted an invitation to the quest. Members share the quest's lists and performances with the owner and may join its fight. They can rename the quest, change its status, start or stop a performance, invite others and remove other members. A member's own rites and other quests keep their existing access rules. [Quest member access](../apps/web/use-cases/quest-members.md#use_case_quest_member_access)
 
 ### Private and shared quests
 
@@ -136,7 +136,7 @@ A run of consecutive periods of a recurring task's cadence (days, weeks or month
 
 ### Home
 
-The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [Home fight](#home-fight), its Fight card follows the bars. The Today card shows damage and healing on two lines that open the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
+The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. The Today card shows damage and healing on two lines that open the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
 
 ## Rites and performances
 
@@ -190,11 +190,11 @@ The user's level determined by experience. Progress starts at Circle 1, titled I
 
 ### Health
 
-A user's standing from 0 to 100. It starts full. Damage in a fight lowers it, and one-off check-offs heal it. Healing at full health is lost. Reaching 0 takes the user out of each fight they are in. A fight ends in defeat when everyone in it has been defeated. Each read replays health in order from what happened. Nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+A user's standing from 0 to 100. It starts full. Damage in a fight lowers it, and one-off check-offs heal it. Healing at full health is lost. Reaching 0 takes the user out of their fight. A fight ends in defeat when no fighters remain and at least one was defeated. Each read replays health in order from what happened. Nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Damage
 
-What a [monster](#monster) costs the user when a recurring task's period ends unchecked during their fight. Each missed period costs the monster's attack power at the midnight that ends it in the quest owner's time zone. A member takes damage only for periods that end after they joined. A check-off in that period, even when made late, takes back the damage while the fight's result can still change. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+What a [monster](#monster) costs the user when a recurring task's period ends unchecked during their fight. Each missed period costs the monster's attack power at the midnight that ends it in the quest owner's time zone. A fighter takes damage only for periods that end during their time in the fight. A check-off in that period, even when made late, takes back the damage while the fight's result can still change. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Healing
 
@@ -212,7 +212,7 @@ The private Profile count of distinct dates with a qualifying signed-in visit. D
 
 ### Badlands
 
-The page where the user chooses a monster and follows their [Home fight](#home-fight) or a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out**. The Home version also lists the user's quest fights. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+The page where the user chooses a monster and follows their [Home fight](#home-fight) or a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out**. When the user is free to join, it lists open quest fights above **Within reach**. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
 
 ### Monster
 
@@ -220,15 +220,23 @@ A creature from the site's fixed roster with a name, a line about it, an attack 
 
 ### Fight
 
-An encounter with one monster in a Home fight or a quest fight. Missed periods hurt the participants and their recurring check-offs hurt the monster. A fight ends when the monster is slain, everyone in the fight is defeated or someone in the fight flees.
+An encounter with one monster. A user can be in one fight at a time, either a Home fight or a quest fight. Missed periods damage the fighters, and their recurring check-offs hit the monster. The fight ends when the monster is slain or no fighters remain.
+
+### Fighter
+
+A user who starts or joins a fight. Only its fighters take damage, deal hits and earn its Slaying.
+
+### Join
+
+The action that makes the user a fighter in an Active quest's fight. It is available from the quest panel and the Badlands to a user the quest is open to who has health above 0 and no fight in progress. [Join a fight use case](../apps/web/use-cases/fights.md#use_case_join_fight)
 
 ### Home fight
 
-A fight that covers the recurring tasks of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it there or on Home. Starting needs a recurring task in scope and health above 0. One Home fight can be in progress at a time. The latest fight's result can change as the user checks off or unchecks tasks. Starting the next Home fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+A fight that covers the recurring tasks of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it there or on Home. Starting needs a recurring task in scope, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting or joining another fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
 
 ### Quest fight
 
-A fight that covers the recurring tasks of one quest. Anyone the Active quest is open to can use its Fight card to go to the [Badlands](#badlands) and start a fight when they have health above 0 and the quest has a recurring task. They can follow the fight in the quest panel or the Badlands. One quest fight can be in progress per quest. The owner and members fight together, including members who join during the fight. A member who leaves, is removed or is defeated is out of the fight. A quest fight and a Home fight can overlap, so a task in both can hit both monsters or cost damage from both. Starting the next quest fight preserves the earlier result. [Quest fight use case](../apps/web/use-cases/fights.md#use_case_quest_fight)
+A fight that covers the recurring tasks of one quest. Anyone the Active quest is open to can use its Fight card to go to the [Badlands](#badlands) and start its fight if they have health above 0, have no fight in progress and the quest has a recurring task. The user who starts it joins immediately. Others choose Join. One fight can be in progress per quest. Flee takes one fighter out. Leaving the quest, being removed or being defeated also takes a fighter out. [Quest fight use case](../apps/web/use-cases/fights.md#use_case_quest_fight)
 
 ### Attack power
 
@@ -256,7 +264,7 @@ The result when damage brings the user to 0 health during a fight. The user leav
 
 ### Flee
 
-The action that ends a fight immediately. The user can choose Undo to take it back. [Flee use case](../apps/web/use-cases/fights.md#use_case_flee)
+The action that takes the user out of their fight. A quest fight continues for its other fighters. If the last fighter flees, the fight ends as fled, or as defeat if a fighter was defeated. The user can choose Undo to take back Flee while the fight can still be restored. [Flee use case](../apps/web/use-cases/fights.md#use_case_flee)
 
 ## Timer
 
