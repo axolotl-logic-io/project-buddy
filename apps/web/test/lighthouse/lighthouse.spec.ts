@@ -257,7 +257,7 @@ async function signIn(
   ).not.toHaveLength(0);
 }
 
-test.describe("Lighthouse pages", () => {
+test.describe("page measurements with Lighthouse", () => {
   for (const pageName of pages) {
     for (const profile of PROFILE.options.filter(
       (name) => run.profile === undefined || name === run.profile,

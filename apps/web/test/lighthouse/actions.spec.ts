@@ -120,7 +120,7 @@ async function measure(
   }
 }
 
-test.describe("Lighthouse action performance", () => {
+test.describe("action performance with Lighthouse", () => {
   for (const action of ACTION.options.filter(
     (name) => run.action === undefined || name === run.action,
   )) {
