@@ -279,6 +279,8 @@ describe("Zotero Collection list access", () => {
 
 describe("use_case_sync_zotero_collection_list", () => {
   test("a sync picks up additions, edits, removals and renames", async () => {
+    expect.hasAssertions();
+
     const owner = await testUser();
     const importedAt = new Date("2026-11-20T09:00:00Z");
     const syncedAt = new Date("2026-11-20T10:00:00Z");
@@ -906,6 +908,8 @@ describe("use_case_recover_zotero_collection_list", () => {
   });
 
   test("disconnecting, another account or a deleted collection make the list unavailable", async () => {
+    expect.hasAssertions();
+
     const [owner, member] = await Promise.all([testUser(), testUser()]);
     const quest = await zoteroQuest(owner, {
       items: [{ bib: bookBib("Austen, Jane", "Emma") }],

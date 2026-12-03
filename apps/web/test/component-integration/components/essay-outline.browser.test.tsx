@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { EssayPage } from "@/components/essay/essay-page.tsx";
@@ -57,64 +57,68 @@ function shown(nodes = NODES): JSX.Element {
   );
 }
 
-test("use_case_outline_essay", {
-  tags: ["feedback-recovery"],
-}, async () => {
-  const move = holdAction(vi.mocked(changeOutlineAction));
-  const view = await render(shown());
-  const intro = page.getByRole(...named("button", INTRO.name));
-  const outline = page.getByRole(...named("list", ESSAY_COPY.outline));
-  await intro.click();
+describe("essay outline", () => {
+  test("use_case_outline_essay", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    const move = holdAction(vi.mocked(changeOutlineAction));
+    const view = await render(shown());
+    const intro = page.getByRole(...named("button", INTRO.name));
+    const outline = page.getByRole(...named("list", ESSAY_COPY.outline));
+    await intro.click();
 
-  await expect.element(outline).not.toHaveTextContent(FIRST.content);
+    await expect.element(outline).not.toHaveTextContent(FIRST.content);
 
-  await view.unmount();
-  const reopened = await render(shown());
+    await view.unmount();
+    const reopened = await render(shown());
 
-  await expect.element(intro).toHaveAttribute("aria-expanded", "false");
+    await expect.element(intro).toHaveAttribute("aria-expanded", "false");
 
-  await intro.click();
+    await intro.click();
 
-  await expect.element(outline).toMatchTextContent(MARKS_FIRST);
-  await expect
-    .element(page.getByText(ESSAY_COPY.lastEdited))
-    .toBeInTheDocument();
-  await expect.element(outline.getByText("2 ¶", { exact: true })).toBeVisible();
-  await expect
-    .element(outline.getByText(ESSAY_COPY.plan, { exact: true }))
-    .toBeVisible();
+    await expect.element(outline).toMatchTextContent(MARKS_FIRST);
+    await expect
+      .element(page.getByText(ESSAY_COPY.lastEdited))
+      .toBeInTheDocument();
+    await expect
+      .element(outline.getByText("2 ¶", { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(outline.getByText(ESSAY_COPY.plan, { exact: true }))
+      .toBeVisible();
 
-  const handle = page.getByRole(
-    ...named("button", REORDER_COPY.reorder(SECOND.content)),
-  );
-  handle.element().focus();
-  await userEvent.keyboard("{ArrowUp}");
-  await move.called;
+    const handle = page.getByRole(
+      ...named("button", REORDER_COPY.reorder(SECOND.content)),
+    );
+    handle.element().focus();
+    await userEvent.keyboard("{ArrowUp}");
+    await move.called;
 
-  await expect.element(outline).toMatchTextContent(MAPS_FIRST);
+    await expect.element(outline).toMatchTextContent(MAPS_FIRST);
 
-  move.answer({ kind: "destination" });
+    move.answer({ kind: "destination" });
 
-  await expect
-    .element(page.getByRole("alert"))
-    .toMatchTextContent(ESSAY_COPY.destinationMissing);
-  await expect.element(outline).toMatchTextContent(MARKS_FIRST);
-  await expect.element(handle).toHaveFocus();
+    await expect
+      .element(page.getByRole("alert"))
+      .toMatchTextContent(ESSAY_COPY.destinationMissing);
+    await expect.element(outline).toMatchTextContent(MARKS_FIRST);
+    await expect.element(handle).toHaveFocus();
 
-  const drag = holdAction(vi.mocked(changeOutlineAction));
-  await userEvent.dragAndDrop(
-    handle,
-    outline.getByRole("listitem").filter({ hasText: FLOODS.name }),
-  );
-  await drag.called;
+    const drag = holdAction(vi.mocked(changeOutlineAction));
+    await userEvent.dragAndDrop(
+      handle,
+      outline.getByRole("listitem").filter({ hasText: FLOODS.name }),
+    );
+    await drag.called;
 
-  await expect.element(outline).toMatchTextContent(FLOODS_FIRST);
+    await expect.element(outline).toMatchTextContent(FLOODS_FIRST);
 
-  await reopened.rerender(
-    shown([INTRO, FIRST, FLOODS, { ...SECOND, parentId: FLOODS.id }]),
-  );
-  drag.answer({ kind: "saved" });
+    await reopened.rerender(
+      shown([INTRO, FIRST, FLOODS, { ...SECOND, parentId: FLOODS.id }]),
+    );
+    drag.answer({ kind: "saved" });
 
-  await expect.element(page.getByText(ESSAY_COPY.moved)).toBeInTheDocument();
-  await expect.element(handle).toHaveFocus();
+    await expect.element(page.getByText(ESSAY_COPY.moved)).toBeInTheDocument();
+    await expect.element(handle).toHaveFocus();
+  });
 });

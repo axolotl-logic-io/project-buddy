@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { getDb } from "@/db/client.ts";
 import { essayCitations } from "@/db/tables/essays.ts";
 import { citationMarker } from "@/essays/citation.ts";
@@ -18,103 +18,111 @@ import {
 import { saveList } from "@/lists/list-store.ts";
 import { entryFromBib } from "@/zotero/works-cited.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 
-test("use_case_export_essay", async () => {
-  const [owner, member, stranger] = await Promise.all([
-    testUser(),
-    testUser(),
-    testUser(),
-  ]);
-  const quest = await testData(owner).quest();
-  await addMember(owner, quest.id, member);
-  const list = await saveList(owner.id, quest.id, {
-    type: "essay",
-    name: "Rivers Remembered",
-  });
-  if (list === undefined || list === "invalid-text") {
-    throw new Error("Essay not created");
-  }
-  const address = { questId: quest.id, essayId: list.id };
-  await changeOutline(owner.id, address, {
-    kind: "add",
-    node: { kind: "section", name: "Floods" },
-  });
-  await changeOutline(owner.id, address, {
-    kind: "add",
-    node: { kind: "section", name: "Counterarguments" },
-  });
-  const { nodes } = await readEssayOutline(owner.id, quest.id, list.id);
-  const section = nodes.find(
-    (node) => node.kind === "section" && node.name === "Floods",
-  );
-  if (section === undefined) {
-    throw new Error("Section not created");
-  }
+describe("essay export", () => {
+  test("use_case_export_essay", async () => {
+    expect.hasAssertions();
 
-  const saved = await saveParagraph(owner.id, address, {
-    text: "The river rose.",
-  });
-  if (saved.kind !== "saved" || saved.current === undefined) {
-    throw new Error("Paragraph not created");
-  }
-  const { id, version } = saved.current;
-  await changeOutline(owner.id, address, {
-    kind: "move",
-    id,
-    to: { parentId: section.id },
-  });
+    const [owner, member, stranger] = await Promise.all([
+      testUser(),
+      testUser(),
+      testUser(),
+    ]);
+    const quest = await testData(owner).quest();
+    await addMember(owner, quest.id, member);
+    const list = await saveList(owner.id, quest.id, {
+      type: "essay",
+      name: "Rivers Remembered",
+    });
+    requireTestCondition(
+      list !== undefined && list !== "invalid-text",
+      "Essay not created",
+    );
+    const address = { questId: quest.id, essayId: list.id };
+    await changeOutline(owner.id, address, {
+      kind: "add",
+      node: { kind: "section", name: "Floods" },
+    });
+    await changeOutline(owner.id, address, {
+      kind: "add",
+      node: { kind: "section", name: "Counterarguments" },
+    });
+    const { nodes } = await readEssayOutline(owner.id, quest.id, list.id);
+    const section = nodes.find(
+      (node) => node.kind === "section" && node.name === "Floods",
+    );
+    requireTestCondition(section !== undefined, "Section not created");
 
-  const citation = crypto.randomUUID();
-  await getDb()
-    .insert(essayCitations)
-    .values({
-      id: citation,
-      nodeId: id,
-      defaultText: "Barry",
-      ownText: "Barry 112",
-      worksCited: entryFromBib("Barry, John M. <i>Rising Tide</i>, 1997."),
-      workKey: "library:barry",
+    const saved = await saveParagraph(owner.id, address, {
+      text: "The river rose.",
+    });
+    requireTestCondition(
+      saved.kind === "saved" && saved.current !== undefined,
+      "Paragraph not created",
+    );
+    const { id, version } = saved.current;
+    await changeOutline(owner.id, address, {
+      kind: "move",
+      id,
+      to: { parentId: section.id },
     });
 
-  function read(): ReturnType<typeof readEssayExport> {
-    return readEssayExport(member.id, address);
-  }
-  const text = `The river rose. ${citationMarker(citation)}`;
+    const citation = crypto.randomUUID();
+    await getDb()
+      .insert(essayCitations)
+      .values({
+        id: citation,
+        nodeId: id,
+        defaultText: "Barry",
+        ownText: "Barry 112",
+        worksCited: entryFromBib("Barry, John M. <i>Rising Tide</i>, 1997."),
+        workKey: "library:barry",
+      });
 
-  await expect(
-    writeExpiresRead(read, async () => {
-      expect(
-        (await saveParagraph(owner.id, address, { id, version, text })).kind,
-      ).toBe("saved");
-    }),
-  ).resolves.toBe(true);
+    function read(): ReturnType<typeof readEssayExport> {
+      return readEssayExport(member.id, address);
+    }
+    const text = `The river rose. ${citationMarker(citation)}`;
 
-  const before = await readParagraphEditor(owner.id, address, { id });
-  const exported = await read();
-  if (exported === undefined) {
-    throw new Error("Essay export unavailable to a member");
-  }
+    await expect(
+      writeExpiresRead(read, async () => {
+        expect(
+          (await saveParagraph(owner.id, address, { id, version, text })).kind,
+        ).toBe("saved");
+      }),
+    ).resolves.toBe(true);
 
-  expect(exported.omitted).toEqual(["Counterarguments"]);
-  expect(exportPlain(exportBlocks(exported, false))).toBe(
-    "Rivers Remembered\n\nThe river rose (Barry 112).\n\nWorks Cited\n\nBarry, John M. Rising Tide, 1997.",
-  );
-  expect(exportMarkdown(exportBlocks(exported, true))).toBe(
-    "# Rivers Remembered\n\n## Floods\n\nThe river rose (Barry 112).\n\n## Works Cited\n\nBarry, John M. *Rising Tide*, 1997.\n",
-  );
-  await expect(readEssayExport(stranger.id, address)).resolves.toBeUndefined();
-  await expect(readParagraphEditor(owner.id, address, { id })).resolves.toEqual(
-    before,
-  );
-  await expect(
-    getDb()
-      .select()
-      .from(essayCitations)
-      .where(eq(essayCitations.id, citation)),
-  ).resolves.toMatchObject([
-    { referenceId: null, ownText: "Barry 112", defaultText: "Barry" },
-  ]);
+    const before = await readParagraphEditor(owner.id, address, { id });
+    const exported = await read();
+    requireTestCondition(
+      exported !== undefined,
+      "Essay export unavailable to a member",
+    );
+
+    expect(exported.omitted).toStrictEqual(["Counterarguments"]);
+    expect(exportPlain(exportBlocks(exported, false))).toBe(
+      "Rivers Remembered\n\nThe river rose (Barry 112).\n\nWorks Cited\n\nBarry, John M. Rising Tide, 1997.",
+    );
+    expect(exportMarkdown(exportBlocks(exported, true))).toBe(
+      "# Rivers Remembered\n\n## Floods\n\nThe river rose (Barry 112).\n\n## Works Cited\n\nBarry, John M. *Rising Tide*, 1997.\n",
+    );
+    await expect(
+      readEssayExport(stranger.id, address),
+    ).resolves.toBeUndefined();
+    await expect(
+      readParagraphEditor(owner.id, address, { id }),
+    ).resolves.toStrictEqual(before);
+    await expect(
+      getDb()
+        .select()
+        .from(essayCitations)
+        .where(eq(essayCitations.id, citation)),
+    ).resolves.toMatchObject([
+      { referenceId: null, ownText: "Barry 112", defaultText: "Barry" },
+    ]);
+  });
 });
