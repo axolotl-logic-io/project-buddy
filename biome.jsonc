@@ -9,6 +9,10 @@
   "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
   "plugins": [
     {
+      "path": "./lint/deploy-workflow-wait.grit",
+      "includes": ["**/scripts/ops/deploy.ts"]
+    },
+    {
       "path": "./lint/mise-tasks.grit",
       "includes": ["**/package.json"]
     },
