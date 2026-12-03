@@ -32,48 +32,50 @@ const UNREACHABLE = {
 
 const user = unstoredUser();
 
-beforeAll(() => {
-  stubStorageDown();
-});
-
-// Failures are logged; the tests read what each call did instead.
-beforeEach(() => {
-  spyOnErrorLog();
-});
-
-afterAll(() => {
-  restoreStorage();
-});
-
-describe("use_case_storage_unavailable", () => {
-  test("her quests and a quest fail with the storage case", async () => {
-    await signIn(user);
-
-    await Promise.all([
-      expect(
-        QuestsPage({
-          params: Promise.resolve({}),
-          searchParams: Promise.resolve({}),
-        }),
-      ).rejects.toMatchObject(UNREACHABLE),
-      expect(
-        QuestContent({
-          params: Promise.resolve({ questId: crypto.randomUUID() }),
-          searchParams: Promise.resolve({}),
-        }),
-      ).rejects.toMatchObject(UNREACHABLE),
-    ]);
+describe("storage unavailability", () => {
+  beforeAll(() => {
+    stubStorageDown();
   });
 
-  test("starting a quest fails with the storage case", async () => {
-    await signIn(user);
+  // Failures are logged; the tests read what each call did instead.
+  beforeEach(() => {
+    spyOnErrorLog();
+  });
 
-    await expect(
-      startQuestAction({
-        id: crypto.randomUUID(),
-        name: `Unsaved quest ${crypto.randomUUID()}`,
-        motivation: "To see it fail.",
-      }),
-    ).rejects.toMatchObject(UNREACHABLE);
+  afterAll(() => {
+    restoreStorage();
+  });
+
+  describe("use_case_storage_unavailable", () => {
+    test("her quests and a quest fail with the storage case", async () => {
+      await signIn(user);
+
+      await Promise.all([
+        expect(
+          QuestsPage({
+            params: Promise.resolve({}),
+            searchParams: Promise.resolve({}),
+          }),
+        ).rejects.toMatchObject(UNREACHABLE),
+        expect(
+          QuestContent({
+            params: Promise.resolve({ questId: crypto.randomUUID() }),
+            searchParams: Promise.resolve({}),
+          }),
+        ).rejects.toMatchObject(UNREACHABLE),
+      ]);
+    });
+
+    test("starting a quest fails with the storage case", async () => {
+      await signIn(user);
+
+      await expect(
+        startQuestAction({
+          id: crypto.randomUUID(),
+          name: `Unsaved quest ${crypto.randomUUID()}`,
+          motivation: "To see it fail.",
+        }),
+      ).rejects.toMatchObject(UNREACHABLE);
+    });
   });
 });

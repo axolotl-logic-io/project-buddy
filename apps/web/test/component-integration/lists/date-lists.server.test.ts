@@ -5,7 +5,7 @@
 // to the user. The database's clock is real, so each day is counted from
 // the quest's today as the database reads it.
 
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import { saveTimeZone } from "@/accounts/users-store.ts";
 import { readExperience } from "@/experience/experience-store.ts";
@@ -103,324 +103,328 @@ async function datesOf(
   return items.map(({ text, day }) => ({ text, day }));
 }
 
-test("use_case_date_lists: dates sort by day, ties in the order added, and a date without a day is today's", async () => {
-  const setup = await thesis();
-  const { owner, questId, deadlines, today, change } = setup;
-  await addDates(setup, [
-    ["Grant deadline", addDays(today, GRANT)],
-    ["Committee meeting", addDays(today, COMMITTEE)],
-    ["Conference abstract due", addDays(today, ABSTRACT)],
-    ["Advisor check-in", today],
-    ["Room booking", addDays(today, ABSTRACT)],
-  ]);
-  await change({ kind: "add", text: "Print the draft" });
+describe("date lists", () => {
+  test("use_case_date_lists: dates sort by day, ties in the order added, and a date without a day is today's", async () => {
+    const setup = await thesis();
+    const { owner, questId, deadlines, today, change } = setup;
+    await addDates(setup, [
+      ["Grant deadline", addDays(today, GRANT)],
+      ["Committee meeting", addDays(today, COMMITTEE)],
+      ["Conference abstract due", addDays(today, ABSTRACT)],
+      ["Advisor check-in", today],
+      ["Room booking", addDays(today, ABSTRACT)],
+    ]);
+    await change({ kind: "add", text: "Print the draft" });
 
-  await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
-    { text: "Committee meeting", day: addDays(today, COMMITTEE) },
-    { text: "Advisor check-in", day: today },
-    { text: "Print the draft", day: today },
-    { text: "Conference abstract due", day: addDays(today, ABSTRACT) },
-    { text: "Room booking", day: addDays(today, ABSTRACT) },
-    { text: "Grant deadline", day: addDays(today, GRANT) },
-  ]);
-});
-
-test("use_case_date_lists: Change date saves the text and the day together, and Undo puts them back", async () => {
-  const setup = await thesis();
-  const { owner, questId, deadlines, today, change } = setup;
-  await addDates(setup, [
-    ["Abstract due", addDays(today, ABSTRACT)],
-    ["Grant deadline", addDays(today, GRANT)],
-  ]);
-  const [abstract] = await readListItemsNow(owner.id, questId, deadlines.id);
-  requireTestCondition(abstract !== undefined, "The date was not added");
-  const before = (await readExperience(owner.id)).counts.adding;
-
-  const changed = await change({
-    kind: "date",
-    id: abstract.id,
-    text: "Conference abstract due",
-    day: addDays(today, LATER),
+    await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
+      { text: "Committee meeting", day: addDays(today, COMMITTEE) },
+      { text: "Advisor check-in", day: today },
+      { text: "Print the draft", day: today },
+      { text: "Conference abstract due", day: addDays(today, ABSTRACT) },
+      { text: "Room booking", day: addDays(today, ABSTRACT) },
+      { text: "Grant deadline", day: addDays(today, GRANT) },
+    ]);
   });
 
-  expect(changed.result).toBe("saved");
-  await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
-    { text: "Grant deadline", day: addDays(today, GRANT) },
-    { text: "Conference abstract due", day: addDays(today, LATER) },
-  ]);
-  // Changing a date's day earns nothing.
-  expect((await readExperience(owner.id)).counts.adding).toBe(before);
-  // The same text and day change nothing.
-  expect(
-    (
-      await change({
-        kind: "date",
-        id: abstract.id,
-        text: "Conference abstract due",
-        day: addDays(today, LATER),
-      })
-    ).result,
-  ).toBe("unchanged");
-  // A date takes one line of up to 200 characters.
-  expect(
-    (
-      await change({
-        kind: "date",
-        id: abstract.id,
-        text: "x".repeat(LONGEST + 1),
-        day: today,
-      })
-    ).result,
-  ).toBe("invalid-text");
+  test("use_case_date_lists: Change date saves the text and the day together, and Undo puts them back", async () => {
+    const setup = await thesis();
+    const { owner, questId, deadlines, today, change } = setup;
+    await addDates(setup, [
+      ["Abstract due", addDays(today, ABSTRACT)],
+      ["Grant deadline", addDays(today, GRANT)],
+    ]);
+    const [abstract] = await readListItemsNow(owner.id, questId, deadlines.id);
+    requireTestCondition(abstract !== undefined, "The date was not added");
+    const before = (await readExperience(owner.id)).counts.adding;
 
-  const version = changed.list?.version;
-  requireTestCondition(version !== undefined, "Missing change version");
+    const changed = await change({
+      kind: "date",
+      id: abstract.id,
+      text: "Conference abstract due",
+      day: addDays(today, LATER),
+    });
 
-  expect((await change({ kind: "undo", version })).result).toBe("saved");
-  await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
-    { text: "Abstract due", day: addDays(today, ABSTRACT) },
-    { text: "Grant deadline", day: addDays(today, GRANT) },
-  ]);
-});
+    expect(changed.result).toBe("saved");
+    await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
+      { text: "Grant deadline", day: addDays(today, GRANT) },
+      { text: "Conference abstract due", day: addDays(today, LATER) },
+    ]);
+    // Changing a date's day earns nothing.
+    expect((await readExperience(owner.id)).counts.adding).toBe(before);
+    // The same text and day change nothing.
+    expect(
+      (
+        await change({
+          kind: "date",
+          id: abstract.id,
+          text: "Conference abstract due",
+          day: addDays(today, LATER),
+        })
+      ).result,
+    ).toBe("unchanged");
+    // A date takes one line of up to 200 characters.
+    expect(
+      (
+        await change({
+          kind: "date",
+          id: abstract.id,
+          text: "x".repeat(LONGEST + 1),
+          day: today,
+        })
+      ).result,
+    ).toBe("invalid-text");
 
-test("use_case_date_lists: adding a date earns 1 experience", async () => {
-  const setup = await thesis();
-  const before = (await readExperience(setup.owner.id)).counts.adding;
-  await setup.change({ kind: "add", text: "Defense", day: setup.today });
+    const version = changed.list?.version;
+    requireTestCondition(version !== undefined, "Missing change version");
 
-  expect((await readExperience(setup.owner.id)).counts.adding).toBe(before + 1);
-});
-
-test("use_case_date_lists: a list that isn't a Dates list takes no day", async () => {
-  const setup = await thesis();
-  const { owner, questId } = setup;
-  const [tasks] = await readLists(owner.id, questId);
-  requireTestCondition(tasks !== undefined, "The quest has no Tasks list");
-  await writeListContents(owner.id, questId, tasks.id, {
-    kind: "add",
-    text: "Sweep",
-    day: setup.today,
-  });
-  const [sweep] = await readListItemsNow(owner.id, questId, tasks.id);
-  requireTestCondition(sweep !== undefined, "The task was not added");
-
-  expect(sweep.day).toBeNull();
-  expect(
-    (
-      await writeListContents(owner.id, questId, tasks.id, {
-        kind: "date",
-        id: sweep.id,
-        text: "Sweep",
-        day: setup.today,
-      })
-    ).result,
-  ).toBe("unchanged");
-});
-
-test("use_case_date_lists: a split keeps the day, and a move into a Dates list takes the day chosen", async () => {
-  const setup = await thesis();
-  const { owner, questId, deadlines, today, change } = setup;
-  await change({
-    kind: "add",
-    text: "Draft and submit",
-    day: addDays(today, DRAFT),
-  });
-  const [draft] = await readListItemsNow(owner.id, questId, deadlines.id);
-  requireTestCondition(draft !== undefined, "The date was not added");
-  await change({ kind: "split", id: draft.id, texts: ["Draft", "Submit"] });
-
-  await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
-    { text: "Draft", day: addDays(today, DRAFT) },
-    { text: "Submit", day: addDays(today, DRAFT) },
-  ]);
-
-  const [tasks] = await readLists(owner.id, questId);
-  requireTestCondition(tasks !== undefined, "The quest has no Tasks list");
-  await writeListContents(owner.id, questId, tasks.id, {
-    kind: "add",
-    text: "Book the venue",
-  });
-  const [venue] = await readListItemsNow(owner.id, questId, tasks.id);
-  requireTestCondition(venue !== undefined, "The task was not added");
-  const moved = await writeListContents(owner.id, questId, tasks.id, {
-    kind: "move",
-    id: venue.id,
-    destination: deadlines.id,
-    day: addDays(today, VENUE),
+    expect((await change({ kind: "undo", version })).result).toBe("saved");
+    await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
+      { text: "Abstract due", day: addDays(today, ABSTRACT) },
+      { text: "Grant deadline", day: addDays(today, GRANT) },
+    ]);
   });
 
-  expect(moved.result).toBe("saved");
-  await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
-    { text: "Book the venue", day: addDays(today, VENUE) },
-    { text: "Draft", day: addDays(today, DRAFT) },
-    { text: "Submit", day: addDays(today, DRAFT) },
-  ]);
+  test("use_case_date_lists: adding a date earns 1 experience", async () => {
+    const setup = await thesis();
+    const before = (await readExperience(setup.owner.id)).counts.adding;
+    await setup.change({ kind: "add", text: "Defense", day: setup.today });
 
-  // Moved out of the Dates list, it drops its day.
-  const [booked] = await readListItemsNow(owner.id, questId, deadlines.id);
-  requireTestCondition(booked !== undefined, "The date was not moved");
-  await change({ kind: "move", id: booked.id, destination: tasks.id });
-
-  await expect(datesOf(owner, questId, tasks.id)).resolves.toStrictEqual([
-    { text: "Book the venue", day: null },
-  ]);
-});
-
-test("use_case_list_types: a list changed to Dates dates every item today, and changed away drops the days", async () => {
-  const setup = await thesis();
-  const { owner, questId, today } = setup;
-  const someday = saved(
-    await saveList(owner.id, questId, { name: "Someday", type: "plain" }),
-  );
-  await writeListContents(owner.id, questId, someday.id, {
-    kind: "add",
-    text: "Visit Lisbon",
+    expect((await readExperience(setup.owner.id)).counts.adding).toBe(
+      before + 1,
+    );
   });
 
-  saved(
-    await saveList(
-      owner.id,
-      questId,
-      { name: "Someday", type: "date" },
-      someday.id,
-    ),
-  );
+  test("use_case_date_lists: a list that isn't a Dates list takes no day", async () => {
+    const setup = await thesis();
+    const { owner, questId } = setup;
+    const [tasks] = await readLists(owner.id, questId);
+    requireTestCondition(tasks !== undefined, "The quest has no Tasks list");
+    await writeListContents(owner.id, questId, tasks.id, {
+      kind: "add",
+      text: "Sweep",
+      day: setup.today,
+    });
+    const [sweep] = await readListItemsNow(owner.id, questId, tasks.id);
+    requireTestCondition(sweep !== undefined, "The task was not added");
 
-  await expect(datesOf(owner, questId, someday.id)).resolves.toStrictEqual([
-    { text: "Visit Lisbon", day: today },
-  ]);
-
-  saved(
-    await saveList(
-      owner.id,
-      questId,
-      { name: "Someday", type: "plain" },
-      someday.id,
-    ),
-  );
-
-  await expect(datesOf(owner, questId, someday.id)).resolves.toStrictEqual([
-    { text: "Visit Lisbon", day: null },
-  ]);
-});
-
-test("use_case_home_dates: Coming up holds the dates of today or later in Active quests, in day order across quests", async () => {
-  const setup = await thesis();
-  const { owner, today } = setup;
-  await addDates(setup, [
-    ["Committee meeting", addDays(today, COMMITTEE)],
-    ["Advisor check-in", today],
-    ["Grant deadline", addDays(today, GRANT)],
-  ]);
-  const data = testData(owner);
-  const life = await data.quest("Life");
-  const birthdays = saved(
-    await saveList(owner.id, life.id, { name: "Birthdays", type: "date" }),
-  );
-  await writeListContents(owner.id, life.id, birthdays.id, {
-    kind: "add",
-    text: "Mom's birthday",
-    day: addDays(today, BIRTHDAY),
-  });
-  // A Completed quest's dates never show.
-  const done = await data.quest("Done");
-  const old = saved(
-    await saveList(owner.id, done.id, { name: "Old", type: "date" }),
-  );
-  await writeListContents(owner.id, done.id, old.id, {
-    kind: "add",
-    text: "Old deadline",
-    day: addDays(today, TOMORROW),
-  });
-  await changeQuestStatus(owner.id, {
-    questId: done.id,
-    fromStatus: "active",
-    toStatus: "completed",
-    revision: 0,
+    expect(sweep.day).toBeNull();
+    expect(
+      (
+        await writeListContents(owner.id, questId, tasks.id, {
+          kind: "date",
+          id: sweep.id,
+          text: "Sweep",
+          day: setup.today,
+        })
+      ).result,
+    ).toBe("unchanged");
   });
 
-  expect(
-    (await readComingUp(owner.id)).map(({ text, day, quest }) => ({
-      text,
-      day,
-      quest: quest.name,
-    })),
-  ).toStrictEqual([
-    { text: "Advisor check-in", day: today, quest: "Thesis" },
-    { text: "Mom's birthday", day: addDays(today, BIRTHDAY), quest: "Life" },
-    { text: "Grant deadline", day: addDays(today, GRANT), quest: "Thesis" },
-  ]);
-});
+  test("use_case_date_lists: a split keeps the day, and a move into a Dates list takes the day chosen", async () => {
+    const setup = await thesis();
+    const { owner, questId, deadlines, today, change } = setup;
+    await change({
+      kind: "add",
+      text: "Draft and submit",
+      day: addDays(today, DRAFT),
+    });
+    const [draft] = await readListItemsNow(owner.id, questId, deadlines.id);
+    requireTestCondition(draft !== undefined, "The date was not added");
+    await change({ kind: "split", id: draft.id, texts: ["Draft", "Submit"] });
 
-test("use_case_home_dates: with no date of today or later, Coming up is empty", async () => {
-  const setup = await thesis();
-  await setup.change({
-    kind: "add",
-    text: "Committee meeting",
-    day: addDays(setup.today, YESTERDAY),
+    await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
+      { text: "Draft", day: addDays(today, DRAFT) },
+      { text: "Submit", day: addDays(today, DRAFT) },
+    ]);
+
+    const [tasks] = await readLists(owner.id, questId);
+    requireTestCondition(tasks !== undefined, "The quest has no Tasks list");
+    await writeListContents(owner.id, questId, tasks.id, {
+      kind: "add",
+      text: "Book the venue",
+    });
+    const [venue] = await readListItemsNow(owner.id, questId, tasks.id);
+    requireTestCondition(venue !== undefined, "The task was not added");
+    const moved = await writeListContents(owner.id, questId, tasks.id, {
+      kind: "move",
+      id: venue.id,
+      destination: deadlines.id,
+      day: addDays(today, VENUE),
+    });
+
+    expect(moved.result).toBe("saved");
+    await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
+      { text: "Book the venue", day: addDays(today, VENUE) },
+      { text: "Draft", day: addDays(today, DRAFT) },
+      { text: "Submit", day: addDays(today, DRAFT) },
+    ]);
+
+    // Moved out of the Dates list, it drops its day.
+    const [booked] = await readListItemsNow(owner.id, questId, deadlines.id);
+    requireTestCondition(booked !== undefined, "The date was not moved");
+    await change({ kind: "move", id: booked.id, destination: tasks.id });
+
+    await expect(datesOf(owner, questId, tasks.id)).resolves.toStrictEqual([
+      { text: "Book the venue", day: null },
+    ]);
   });
 
-  await expect(readComingUp(setup.owner.id)).resolves.toStrictEqual([]);
-});
+  test("use_case_list_types: a list changed to Dates dates every item today, and changed away drops the days", async () => {
+    const setup = await thesis();
+    const { owner, questId, today } = setup;
+    const someday = saved(
+      await saveList(owner.id, questId, { name: "Someday", type: "plain" }),
+    );
+    await writeListContents(owner.id, questId, someday.id, {
+      kind: "add",
+      text: "Visit Lisbon",
+    });
 
-test("use_case_home_dates: a member sees a shared quest's dates, and a removed member doesn't", async () => {
-  const setup = await thesis();
-  const { owner, questId, today } = setup;
-  const [member, removed] = await Promise.all([testUser(), testUser()]);
-  await addMember(owner, questId, member);
-  await addRemovedMember(owner, questId, removed);
-  await setup.change({ kind: "add", text: "Defense", day: today });
+    saved(
+      await saveList(
+        owner.id,
+        questId,
+        { name: "Someday", type: "date" },
+        someday.id,
+      ),
+    );
 
-  await expect(readComingUp(member.id)).resolves.toMatchObject([
-    { text: "Defense", day: today, today, quest: { id: questId } },
-  ]);
-  await expect(readComingUp(removed.id)).resolves.toStrictEqual([]);
-  await expect(readQuestToday(removed.id, questId)).resolves.toBeUndefined();
-});
+    await expect(datesOf(owner, questId, someday.id)).resolves.toStrictEqual([
+      { text: "Visit Lisbon", day: today },
+    ]);
 
-test("use_case_home_dates: a new date expires the owner's and a member's Coming up", async () => {
-  const setup = await thesis();
-  const { owner, questId, today } = setup;
-  const member = await testUser();
-  await addMember(owner, questId, member);
+    saved(
+      await saveList(
+        owner.id,
+        questId,
+        { name: "Someday", type: "plain" },
+        someday.id,
+      ),
+    );
 
-  await expect(
-    writeExpiresRead(
-      () => Promise.all([readComingUp(owner.id), readComingUp(member.id)]),
-      () => setup.change({ kind: "add", text: "Defense", day: today }),
-    ),
-  ).resolves.toBe(true);
-  await expect(readComingUp(member.id)).resolves.toMatchObject([
-    { text: "Defense" },
-  ]);
-});
+    await expect(datesOf(owner, questId, someday.id)).resolves.toStrictEqual([
+      { text: "Visit Lisbon", day: null },
+    ]);
+  });
 
-test("use_case_date_lists: days follow the owner's time zone, so a time zone past midnight moves today", async () => {
-  const setup = await thesis();
-  const { owner, questId } = setup;
-  // Twenty-six hours apart, so their todays always differ by a day or two.
-  await saveTimeZone(owner.id, "Etc/GMT+12");
-  const west = await readQuestToday(owner.id, questId);
-  requireTestCondition(west !== undefined, "The quest has no today");
-  await setup.change({ kind: "add", text: "Defense", day: west });
+  test("use_case_home_dates: Coming up holds the dates of today or later in Active quests, in day order across quests", async () => {
+    const setup = await thesis();
+    const { owner, today } = setup;
+    await addDates(setup, [
+      ["Committee meeting", addDays(today, COMMITTEE)],
+      ["Advisor check-in", today],
+      ["Grant deadline", addDays(today, GRANT)],
+    ]);
+    const data = testData(owner);
+    const life = await data.quest("Life");
+    const birthdays = saved(
+      await saveList(owner.id, life.id, { name: "Birthdays", type: "date" }),
+    );
+    await writeListContents(owner.id, life.id, birthdays.id, {
+      kind: "add",
+      text: "Mom's birthday",
+      day: addDays(today, BIRTHDAY),
+    });
+    // A Completed quest's dates never show.
+    const done = await data.quest("Done");
+    const old = saved(
+      await saveList(owner.id, done.id, { name: "Old", type: "date" }),
+    );
+    await writeListContents(owner.id, done.id, old.id, {
+      kind: "add",
+      text: "Old deadline",
+      day: addDays(today, TOMORROW),
+    });
+    await changeQuestStatus(owner.id, {
+      questId: done.id,
+      fromStatus: "active",
+      toStatus: "completed",
+      revision: 0,
+    });
 
-  await expect(readComingUp(owner.id)).resolves.toMatchObject([
-    { text: "Defense" },
-  ]);
+    expect(
+      (await readComingUp(owner.id)).map(({ text, day, quest }) => ({
+        text,
+        day,
+        quest: quest.name,
+      })),
+    ).toStrictEqual([
+      { text: "Advisor check-in", day: today, quest: "Thesis" },
+      { text: "Mom's birthday", day: addDays(today, BIRTHDAY), quest: "Life" },
+      { text: "Grant deadline", day: addDays(today, GRANT), quest: "Thesis" },
+    ]);
+  });
 
-  await expect(
-    writeExpiresRead(
-      () => Promise.all([readQuestToday(owner.id, questId)]),
-      () => saveTimeZone(owner.id, "Etc/GMT-14"),
-    ),
-  ).resolves.toBe(true);
+  test("use_case_home_dates: with no date of today or later, Coming up is empty", async () => {
+    const setup = await thesis();
+    await setup.change({
+      kind: "add",
+      text: "Committee meeting",
+      day: addDays(setup.today, YESTERDAY),
+    });
 
-  const east = await readQuestToday(owner.id, questId);
+    await expect(readComingUp(setup.owner.id)).resolves.toStrictEqual([]);
+  });
 
-  expect([
-    addDays(west, TOMORROW),
-    addDays(west, TOMORROW + TOMORROW),
-  ]).toContain(east);
-  // West's today is past in the east, so Home no longer shows it.
-  await expect(readComingUp(owner.id)).resolves.toStrictEqual([]);
+  test("use_case_home_dates: a member sees a shared quest's dates, and a removed member doesn't", async () => {
+    const setup = await thesis();
+    const { owner, questId, today } = setup;
+    const [member, removed] = await Promise.all([testUser(), testUser()]);
+    await addMember(owner, questId, member);
+    await addRemovedMember(owner, questId, removed);
+    await setup.change({ kind: "add", text: "Defense", day: today });
+
+    await expect(readComingUp(member.id)).resolves.toMatchObject([
+      { text: "Defense", day: today, today, quest: { id: questId } },
+    ]);
+    await expect(readComingUp(removed.id)).resolves.toStrictEqual([]);
+    await expect(readQuestToday(removed.id, questId)).resolves.toBeUndefined();
+  });
+
+  test("use_case_home_dates: a new date expires the owner's and a member's Coming up", async () => {
+    const setup = await thesis();
+    const { owner, questId, today } = setup;
+    const member = await testUser();
+    await addMember(owner, questId, member);
+
+    await expect(
+      writeExpiresRead(
+        () => Promise.all([readComingUp(owner.id), readComingUp(member.id)]),
+        () => setup.change({ kind: "add", text: "Defense", day: today }),
+      ),
+    ).resolves.toBe(true);
+    await expect(readComingUp(member.id)).resolves.toMatchObject([
+      { text: "Defense" },
+    ]);
+  });
+
+  test("use_case_date_lists: days follow the owner's time zone, so a time zone past midnight moves today", async () => {
+    const setup = await thesis();
+    const { owner, questId } = setup;
+    // Twenty-six hours apart, so their todays always differ by a day or two.
+    await saveTimeZone(owner.id, "Etc/GMT+12");
+    const west = await readQuestToday(owner.id, questId);
+    requireTestCondition(west !== undefined, "The quest has no today");
+    await setup.change({ kind: "add", text: "Defense", day: west });
+
+    await expect(readComingUp(owner.id)).resolves.toMatchObject([
+      { text: "Defense" },
+    ]);
+
+    await expect(
+      writeExpiresRead(
+        () => Promise.all([readQuestToday(owner.id, questId)]),
+        () => saveTimeZone(owner.id, "Etc/GMT-14"),
+      ),
+    ).resolves.toBe(true);
+
+    const east = await readQuestToday(owner.id, questId);
+
+    expect([
+      addDays(west, TOMORROW),
+      addDays(west, TOMORROW + TOMORROW),
+    ]).toContain(east);
+    // West's today is past in the east, so Home no longer shows it.
+    await expect(readComingUp(owner.id)).resolves.toStrictEqual([]);
+  });
 });

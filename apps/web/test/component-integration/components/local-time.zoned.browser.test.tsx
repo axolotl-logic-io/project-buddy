@@ -153,73 +153,75 @@ function hydrationErrors({
   return [...recoverableErrors, ...consoleErrors];
 }
 
-beforeAll(installThemeFonts);
-
-beforeEach(async () => {
-  zoneTimes();
-  applyTheme(DEFAULT_THEME_CHOICE.theme);
-  await loadFonts();
-});
-
-afterEach(() => {
-  root?.unmount();
-  container?.remove();
-  root = undefined;
-  container = undefined;
-  vi.restoreAllMocks();
-});
-
-describe("use_case_view_retirement", () => {
-  test(`the day a rite was forgotten shows on her day, in ${browserZone()}`, {
-    tags: ["product-outcome"],
-  }, async () => {
-    const hydration = serverRenderThenHydrate(
-      <p>
-        <CopyWithTime
-          dateTime={INSTANT}
-          detail="day"
-          text={GRIMOIRE_COPY.forgottenOn(TIME_SLOT)}
-        />
-      </p>,
-    );
-
-    expect(hydration.serverTime, "the server's time").toStrictEqual(
-      hiddenServerTime("day"),
-    );
-    await expect
-      .element(page.getByRole("paragraph"))
-      .toMatchTextContent(GRIMOIRE_COPY.forgottenOn(zoneTimes().day));
-    expect(hydrationErrors(hydration), "hydration errors").toStrictEqual([]);
-  });
-});
-
-// Times are set in the body face with tabular figures, so the
-// placeholder may differ from the local time by a word's width, such as
-// "AM" and "PM": a few pixels, never the room of a character more.
-test("hydrating a time keeps about its reserved width, in the body face", {
-  tags: ["visual-pointer"],
-}, async () => {
-  const { reservedWidth } = serverRenderThenHydrate(
-    <LocalTime dateTime={INSTANT} detail="minute" />,
-  );
-
-  await expect.element(page.getByText(zoneTimes().minute)).toBeVisible();
-
-  const time = page.getByRole("time").query();
-  requireTestCondition(
-    time !== null && time !== undefined,
-    "No time was rendered",
-  );
-  const look = getComputedStyle(time);
-
-  expect(look.fontFamily).toBe(getComputedStyle(document.body).fontFamily);
-  expect(look.fontVariantNumeric).toBe("tabular-nums");
-  expect(Math.abs((await boxOf(time)).width - reservedWidth)).toBeLessThan(
-    Number.parseFloat(look.fontSize),
-  );
-});
-
 vi.mock(
   import("@/auth/current-user.ts"),
   () => import("../auth/current-user-test-kit.ts"),
 );
+
+describe("local time formatting", () => {
+  beforeAll(installThemeFonts);
+
+  beforeEach(async () => {
+    zoneTimes();
+    applyTheme(DEFAULT_THEME_CHOICE.theme);
+    await loadFonts();
+  });
+
+  afterEach(() => {
+    root?.unmount();
+    container?.remove();
+    root = undefined;
+    container = undefined;
+    vi.restoreAllMocks();
+  });
+
+  describe("use_case_view_retirement", () => {
+    test(`the day a rite was forgotten shows on her day, in ${browserZone()}`, {
+      tags: ["product-outcome"],
+    }, async () => {
+      const hydration = serverRenderThenHydrate(
+        <p>
+          <CopyWithTime
+            dateTime={INSTANT}
+            detail="day"
+            text={GRIMOIRE_COPY.forgottenOn(TIME_SLOT)}
+          />
+        </p>,
+      );
+
+      expect(hydration.serverTime, "the server's time").toStrictEqual(
+        hiddenServerTime("day"),
+      );
+      await expect
+        .element(page.getByRole("paragraph"))
+        .toMatchTextContent(GRIMOIRE_COPY.forgottenOn(zoneTimes().day));
+      expect(hydrationErrors(hydration), "hydration errors").toStrictEqual([]);
+    });
+  });
+
+  // Times are set in the body face with tabular figures, so the
+  // placeholder may differ from the local time by a word's width, such as
+  // "AM" and "PM": a few pixels, never the room of a character more.
+  test("hydrating a time keeps about its reserved width, in the body face", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    const { reservedWidth } = serverRenderThenHydrate(
+      <LocalTime dateTime={INSTANT} detail="minute" />,
+    );
+
+    await expect.element(page.getByText(zoneTimes().minute)).toBeVisible();
+
+    const time = page.getByRole("time").query();
+    requireTestCondition(
+      time !== null && time !== undefined,
+      "No time was rendered",
+    );
+    const look = getComputedStyle(time);
+
+    expect(look.fontFamily).toBe(getComputedStyle(document.body).fontFamily);
+    expect(look.fontVariantNumeric).toBe("tabular-nums");
+    expect(Math.abs((await boxOf(time)).width - reservedWidth)).toBeLessThan(
+      Number.parseFloat(look.fontSize),
+    );
+  });
+});

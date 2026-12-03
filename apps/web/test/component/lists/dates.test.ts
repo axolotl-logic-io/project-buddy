@@ -41,7 +41,7 @@ describe("use_case_date_lists: a date's when-line", () => {
     expect(dayWords(day, TODAY).when).toBe(when);
   });
 
-  test("Home's countdown leaves out the weekday and the year", () => {
+  test("omits the weekday and year in the countdown on Home", () => {
     expect(dayWords("2026-12-03", TODAY).countdown).toBe("in 3 days");
     expect(dayWords("2027-01-15", TODAY).countdown).toBe("in 7 weeks");
   });
@@ -94,7 +94,7 @@ describe("use_case_date_lists: the calendar", () => {
     expect(monthWeeks("2027-02-14")).toHaveLength(FEBRUARY_WEEKS);
   });
 
-  test("Page Up and Page Down keep the day of the month, or the month's last", () => {
+  test("keeps the day of the month or uses its last day on Page Up and Page Down", () => {
     expect(addMonths("2026-12-03", 1)).toBe("2027-01-03");
     expect(addMonths("2026-12-03", -1)).toBe("2026-11-03");
     expect(addMonths("2027-01-31", 1)).toBe("2027-02-28");

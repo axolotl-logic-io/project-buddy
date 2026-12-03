@@ -2,7 +2,13 @@
 // writes into it (src/email/outbox.ts).
 import { appendFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { test as baseTest, expect, type TestContext, vi } from "vitest";
+import {
+  test as baseTest,
+  describe,
+  expect,
+  type TestContext,
+  vi,
+} from "vitest";
 import { ENTRIES_LOG, writeWithheldToOutbox } from "@/email/outbox.ts";
 import {
   entriesTo,
@@ -53,67 +59,71 @@ function oneEntryToAddress(): {
   };
 }
 
-test("a wait finds an entry the site writes after the wait has read the outbox", async ({
-  directory,
-}) => {
-  const { wait, firstRead } = oneEntryToAddress();
-  const waiting = waitForOutbox(wait, directory);
-  await firstRead;
+describe("outbox files", () => {
+  test("a wait finds an entry the site writes after the wait has read the outbox", async ({
+    directory,
+  }) => {
+    const { wait, firstRead } = oneEntryToAddress();
+    const waiting = waitForOutbox(wait, directory);
+    await firstRead;
 
-  await writeWithheldToOutbox(ADDRESS, directory);
+    await writeWithheldToOutbox(ADDRESS, directory);
 
-  await expect(waiting).resolves.toMatchObject([
-    { kind: "withheld", to: ADDRESS },
-  ]);
-});
-
-test("a wait finds an entry the site wrote before the wait began", async ({
-  directory,
-}) => {
-  await writeWithheldToOutbox(ADDRESS, directory);
-
-  await expect(
-    waitForOutbox(oneEntryToAddress().wait, directory),
-  ).resolves.toMatchObject([{ kind: "withheld", to: ADDRESS }]);
-});
-
-test("a wait reads a half-written entry again once its writer finishes it", async ({
-  directory,
-}) => {
-  const entry = JSON.stringify({
-    kind: "withheld",
-    sequence: 1,
-    to: ADDRESS,
-    withheldAt: new Date().toISOString(),
+    await expect(waiting).resolves.toMatchObject([
+      { kind: "withheld", to: ADDRESS },
+    ]);
   });
-  const path = join(directory, "slow-writer.json");
-  await writeFile(path, entry.slice(0, entry.length / 2));
 
-  await expect(outboxEntriesTo(ADDRESS, directory)).resolves.toStrictEqual([]);
+  test("a wait finds an entry the site wrote before the wait began", async ({
+    directory,
+  }) => {
+    await writeWithheldToOutbox(ADDRESS, directory);
 
-  const { wait, firstRead } = oneEntryToAddress();
-  const waiting = waitForOutbox(wait, directory);
-  await firstRead;
+    await expect(
+      waitForOutbox(oneEntryToAddress().wait, directory),
+    ).resolves.toMatchObject([{ kind: "withheld", to: ADDRESS }]);
+  });
 
-  await writeFile(path, entry);
-  await appendFile(join(directory, ENTRIES_LOG), "slow-writer.json\n");
+  test("a wait reads a half-written entry again once its writer finishes it", async ({
+    directory,
+  }) => {
+    const entry = JSON.stringify({
+      kind: "withheld",
+      sequence: 1,
+      to: ADDRESS,
+      withheldAt: new Date().toISOString(),
+    });
+    const path = join(directory, "slow-writer.json");
+    await writeFile(path, entry.slice(0, entry.length / 2));
 
-  await expect(waiting).resolves.toMatchObject([
-    { kind: "withheld", to: ADDRESS },
-  ]);
-});
+    await expect(outboxEntriesTo(ADDRESS, directory)).resolves.toStrictEqual(
+      [],
+    );
 
-test("a wait fails at its deadline, naming what it waited for", async ({
-  directory,
-}) => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const { wait, firstRead } = oneEntryToAddress();
-  const waiting = waitForOutbox(wait, directory);
-  await firstRead;
+    const { wait, firstRead } = oneEntryToAddress();
+    const waiting = waitForOutbox(wait, directory);
+    await firstRead;
 
-  vi.advanceTimersByTime(DEADLINE_MS);
+    await writeFile(path, entry);
+    await appendFile(join(directory, ENTRIES_LOG), "slow-writer.json\n");
 
-  await expect(waiting).rejects.toThrow(
-    `Waited ${DEADLINE_MS} ms for 1 outbox entries to ${ADDRESS}, and the outbox held 0`,
-  );
+    await expect(waiting).resolves.toMatchObject([
+      { kind: "withheld", to: ADDRESS },
+    ]);
+  });
+
+  test("a wait fails at its deadline, naming what it waited for", async ({
+    directory,
+  }) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { wait, firstRead } = oneEntryToAddress();
+    const waiting = waitForOutbox(wait, directory);
+    await firstRead;
+
+    vi.advanceTimersByTime(DEADLINE_MS);
+
+    await expect(waiting).rejects.toThrow(
+      `Waited ${DEADLINE_MS} ms for 1 outbox entries to ${ADDRESS}, and the outbox held 0`,
+    );
+  });
 });

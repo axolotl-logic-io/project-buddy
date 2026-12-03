@@ -91,50 +91,53 @@ async function serverWith(
   return { server, errors };
 }
 
-afterEach(async () => {
-  await Promise.all(servers.splice(0).map((server) => server.close()));
-});
-
-describe("a served module that does not parse", () => {
-  test("is reported with its position and the lines around it", async () => {
-    const { server, errors } = await serverWith("broken", [
-      servedModule(),
-      servedSyntaxCheck(),
-      breaksServedModule(),
-    ]);
-
-    await server.environments.client.transformRequest(MODULE_URL);
-
-    const report = errors.join("\n");
-
-    expect(report).toContain(BROKEN_POSITION);
-    expect(report).toContain(BEFORE_LINE);
-    expect(report).toContain(BROKEN_LINE);
-    expect(report).toContain(AFTER_LINE);
+describe("Vitest browser syntax", () => {
+  afterEach(async () => {
+    await Promise.all(servers.splice(0).map((server) => server.close()));
   });
 
-  test("is still served as transformed", async () => {
-    const { server } = await serverWith("served", [
+  describe("a served module that does not parse", () => {
+    test("is reported with its position and the lines around it", async () => {
+      const { server, errors } = await serverWith("broken", [
+        servedModule(),
+        servedSyntaxCheck(),
+        breaksServedModule(),
+      ]);
+
+      await server.environments.client.transformRequest(MODULE_URL);
+
+      const report = errors.join("\n");
+
+      expect(report).toContain(BROKEN_POSITION);
+      expect(report).toContain(BEFORE_LINE);
+      expect(report).toContain(BROKEN_LINE);
+      expect(report).toContain(AFTER_LINE);
+    });
+
+    test("is still served as transformed", async () => {
+      const { server } = await serverWith("served", [
+        servedModule(),
+        servedSyntaxCheck(),
+        breaksServedModule(),
+      ]);
+
+      const served =
+        await server.environments.client.transformRequest(MODULE_URL);
+
+      expect(served?.code).toContain(BROKEN_LINE);
+    });
+  });
+
+  test("a served module that parses is not reported", async () => {
+    const { server, errors } = await serverWith("parses", [
       servedModule(),
       servedSyntaxCheck(),
-      breaksServedModule(),
     ]);
 
     const served =
       await server.environments.client.transformRequest(MODULE_URL);
 
-    expect(served?.code).toContain(BROKEN_LINE);
+    expect(served?.code).toContain(BEFORE_LINE);
+    expect(errors).toStrictEqual([]);
   });
-});
-
-test("a served module that parses is not reported", async () => {
-  const { server, errors } = await serverWith("parses", [
-    servedModule(),
-    servedSyntaxCheck(),
-  ]);
-
-  const served = await server.environments.client.transformRequest(MODULE_URL);
-
-  expect(served?.code).toContain(BEFORE_LINE);
-  expect(errors).toStrictEqual([]);
 });

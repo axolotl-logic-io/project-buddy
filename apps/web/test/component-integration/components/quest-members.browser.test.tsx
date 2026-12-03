@@ -81,11 +81,6 @@ const QUEST_ID = questIdFixture();
 const invite = vi.mocked(inviteToQuestAction);
 const remove = vi.mocked(removeFromQuestAction);
 
-beforeEach(() => {
-  invite.mockResolvedValue({ kind: "saved" });
-  remove.mockResolvedValue({ kind: "saved" });
-});
-
 function members(viewer = OWNER.id): JSX.Element {
   return (
     <QuestMembers
@@ -136,507 +131,490 @@ function invitations(
   return <PendingQuests answer={answer} quests={quests} />;
 }
 
-describe("a quest's Members tab", () => {
-  test("lists the owner, members and invitations by address, and invites by email with the keyboard", {
-    tags: ["keyboard-focus"],
-  }, async () => {
-    invite.mockResolvedValue({
-      kind: "saved",
-      message: QUEST_MEMBERS_COPY.invitationResult.invited("ash@example.test"),
-    });
-    await render(members());
-    const list = page.getByRole(...named("list", QUEST_MEMBERS_COPY.listLabel));
-
-    await expect.element(list.getByText("Morgan (you)")).toBeVisible();
-    await expect
-      .element(list.getByText(QUEST_MEMBERS_COPY.owner))
-      .toBeVisible();
-    await expect.element(list.getByText("Rae")).toBeVisible();
-    await expect.element(list.getByText(INVITEE.displayName)).toBeVisible();
-    await expect
-      .element(list.getByText(QUEST_MEMBERS_COPY.invited))
-      .toBeVisible();
-    await expect
-      .element(
-        page.getByRole(
-          ...named(
-            "button",
-            QUEST_MEMBERS_COPY.withdrawLabel(INVITEE.displayName),
-          ),
-        ),
-      )
-      .toBeVisible();
-    await expect
-      .element(page.getByRole(...named("button", REMOVE_OWNER)))
-      .not.toBeInTheDocument();
-
-    const email = page.getByRole(
-      ...named("textbox", QUEST_MEMBERS_COPY.emailLabel),
-    );
-    await settled();
-
-    expect(boxOfNow(email).bottom).toBeLessThan(boxOfNow(list).top);
-
-    const [owner, member, invited] = list.getByRole("listitem").elements();
-
-    expect(owner).toHaveProperty(
-      "textContent",
-      expect.stringContaining("Morgan (you)"),
-    );
-    expect(member).toHaveProperty(
-      "textContent",
-      expect.stringContaining("Rae"),
-    );
-    expect(invited).toHaveProperty(
-      "textContent",
-      expect.stringContaining(INVITEE.displayName),
-    );
-
-    await email.fill("ash@example.test");
-    await userEvent.keyboard("{Enter}");
-
-    await expect
-      .element(
-        page.getByText(
-          QUEST_MEMBERS_COPY.invitationResult.invited("ash@example.test"),
-        ),
-      )
-      .toBeVisible();
-    await expect.element(email).toHaveValue("");
-    expect(invite).toHaveBeenCalledWith({
-      questId: QUEST_ID,
-      email: "ash@example.test",
-    });
-  });
-
-  test("after Invite is clicked, focus returns to the address, which a refused invitation keeps", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    invite.mockResolvedValue({
-      kind: "problem",
-      text: QUEST_MEMBERS_COPY.limited,
-    });
-    await render(members());
-    const email = page.getByRole(
-      ...named("textbox", QUEST_MEMBERS_COPY.emailLabel),
-    );
-    await email.fill("ash@example.test");
-    await page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)).click();
-
-    await expect
-      .element(page.getByRole("alert"))
-      .toHaveTextContent(QUEST_MEMBERS_COPY.limited);
-    await expect.element(email).toHaveValue("ash@example.test");
-    await expect.element(email).toHaveFocus();
-
-    invite.mockResolvedValue({
-      kind: "problem",
-      text: QUEST_MEMBERS_COPY.inQuest("rae@example.test"),
-    });
-    await email.fill("rae@example.test");
-    await page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)).click();
-
-    await expect
-      .element(page.getByText(QUEST_MEMBERS_COPY.inQuest("rae@example.test")))
-      .toBeVisible();
-    await expect.element(email).toHaveValue("rae@example.test");
-    await expect.element(email).toHaveFocus();
-
-    invite.mockResolvedValue({
-      kind: "saved",
-      message: QUEST_MEMBERS_COPY.invitationResult.invited("rae@example.test"),
-    });
-    await page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)).click();
-
-    await expect
-      .element(
-        page.getByText(
-          QUEST_MEMBERS_COPY.invitationResult.invited("rae@example.test"),
-        ),
-      )
-      .toBeVisible();
-    await expect.element(email).toHaveValue("");
-    await expect.element(email).toHaveFocus();
-  });
-
-  test("removing a member asks first and reports success", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    remove.mockResolvedValue({
-      kind: "saved",
-      message: QUEST_MEMBERS_COPY.removed,
-    });
-    await render(members());
-    await page
-      .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
-      .click();
-
-    await expect
-      .element(
-        page
-          .getByRole("alertdialog")
-          .getByText(QUEST_MEMBERS_COPY.removeConfirm("Rae")),
-      )
-      .toBeVisible();
-    expect(remove).not.toHaveBeenCalled();
-
-    await page
-      .getByRole("alertdialog")
-      .getByRole(...named("button", QUEST_MEMBERS_COPY.remove))
-      .click();
-
-    await expect
-      .element(page.getByText(QUEST_MEMBERS_COPY.removed))
-      .toBeVisible();
-    expect(remove).toHaveBeenCalledWith({
-      questId: QUEST_ID,
-      person: MEMBER.id,
-    });
-  });
-
-  test("a member may withdraw an invitation without confirming, and focus stays in the tab", {
-    tags: ["keyboard-focus"],
-  }, async () => {
-    remove.mockResolvedValue({
-      kind: "saved",
-      message: QUEST_MEMBERS_COPY.removed,
-    });
-    await render(members(MEMBER.id));
-
-    await expect
-      .element(page.getByRole(...named("button", QUEST_MEMBERS_COPY.leave)))
-      .toBeVisible();
-
-    await page
-      .getByRole(
-        ...named(
-          "button",
-          QUEST_MEMBERS_COPY.withdrawLabel(INVITEE.displayName),
-        ),
-      )
-      .click();
-
-    await expect
-      .element(page.getByText(QUEST_MEMBERS_COPY.removed))
-      .toBeVisible();
-    expect(remove).toHaveBeenCalledWith({
-      questId: QUEST_ID,
-      person: INVITEE.id,
-    });
-    await expect
-      .element(page.getByText(QUEST_MEMBERS_COPY.heading))
-      .toHaveFocus();
-  });
-});
-
-describe("member management inside a drawer", () => {
-  test.for([
-    NARROWEST_VIEWPORT,
-    SMALL_PHONE_VIEWPORT,
-    PHONE_VIEWPORT,
-    TABLET_VIEWPORT,
-  ])(
-    "at $width px, Remove asks above the drawer, keeps focus in its question, and Cancel and Remove work by touch and keyboard",
-    {
-      tags: ["keyboard-focus"],
-    },
-    async (viewport) => {
-      remove.mockResolvedValue({
-        kind: "saved",
-        message: QUEST_MEMBERS_COPY.removed,
-      });
-      await setViewport(viewport);
-      await render(sidebarMembers());
-      const drawer = page.getByRole(
-        ...named("dialog", MEMBERS_PANEL_LABELS.label),
-      );
-
-      await expect.element(drawer).toBeVisible();
-
-      await drawer
-        .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
-        .click();
-      const question = page.getByRole("alertdialog");
-
-      await expect.element(question).toBeVisible();
-
-      const cancel = question.getByRole(
-        ...named("button", QUEST_MEMBERS_COPY.removeCancel),
-      );
-      const confirm = question.getByRole(
-        ...named("button", QUEST_MEMBERS_COPY.remove),
-      );
-      // Shown above the drawer: a tap at its buttons reaches them.
-      await animationsDone();
-
-      expect(hitAtMiddle(cancel.element())).toBe(cancel.element());
-      expect(hitAtMiddle(confirm.element())).toBe(confirm.element());
-      await expect.element(cancel).toHaveFocus();
-
-      // Three presses from Cancel end on Remove only if focus wraps
-      // within the question, never reaching the drawer behind it.
-      await tabForward();
-      await tabForward();
-      await tabForward();
-
-      await expect.element(confirm).toHaveFocus();
-
-      await cancel.click();
-
-      await expect.element(question).not.toBeInTheDocument();
-      await expect.element(drawer).toBeVisible();
-      expect(remove).not.toHaveBeenCalled();
-
-      await drawer
-        .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
-        .click();
-
-      await expect.element(cancel).toHaveFocus();
-
-      await tabForward();
-
-      await expect.element(confirm).toHaveFocus();
-
-      await userEvent.keyboard("{Enter}");
-
-      await expect
-        .element(drawer.getByText(QUEST_MEMBERS_COPY.removed))
-        .toBeVisible();
-      expect(remove).toHaveBeenCalledWith({
-        questId: QUEST_ID,
-        person: MEMBER.id,
-      });
-    },
-  );
-
-  test("at 390 px, Escape and Stay in quest cancel Leave without closing the drawer, and Leave quest leaves", {
-    tags: ["keyboard-focus"],
-  }, async () => {
-    await setViewport(PHONE_VIEWPORT);
-    await render(sidebarMembers(MEMBER.id));
-    const drawer = page.getByRole(
-      ...named("dialog", MEMBERS_PANEL_LABELS.label),
-    );
-    const leave = drawer.getByRole(
-      ...named("button", QUEST_MEMBERS_COPY.leave),
-    );
-    const question = page.getByRole("alertdialog");
-
-    await leave.click();
-
-    await expect.element(question).toBeVisible();
-
-    await userEvent.keyboard("{Escape}");
-
-    await expect.element(question).not.toBeInTheDocument();
-    await expect.element(drawer).toBeVisible();
-
-    await leave.click();
-    const stay = question.getByRole(
-      ...named("button", QUEST_MEMBERS_COPY.leaveCancel),
-    );
-    await animationsDone();
-
-    expect(hitAtMiddle(stay.element())).toBe(stay.element());
-
-    await stay.click();
-
-    await expect.element(question).not.toBeInTheDocument();
-    expect(remove).not.toHaveBeenCalled();
-
-    await leave.click();
-    const confirm = question.getByRole(
-      ...named("button", QUEST_MEMBERS_COPY.leaveConfirmButton),
-    );
-    await animationsDone();
-
-    expect(hitAtMiddle(confirm.element())).toBe(confirm.element());
-
-    const leaving = holdAction(remove);
-    await confirm.click();
-
-    await expect(leaving.called).resolves.toStrictEqual([
-      { questId: QUEST_ID, person: MEMBER.id },
-    ]);
-
-    leaving.answer({ kind: "saved" });
-  });
-
-  test("at 1280 px the sidebar is no drawer, and Remove still asks first", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    remove.mockResolvedValue({
-      kind: "saved",
-      message: QUEST_MEMBERS_COPY.removed,
-    });
-    await setViewport(LAPTOP_VIEWPORT);
-    await render(sidebarMembers());
-    await page
-      .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
-      .click();
-    const confirm = page
-      .getByRole("alertdialog")
-      .getByRole(...named("button", QUEST_MEMBERS_COPY.remove));
-    await animationsDone();
-
-    expect(hitAtMiddle(confirm.element())).toBe(confirm.element());
-
-    await confirm.click();
-
-    await expect
-      .element(page.getByText(QUEST_MEMBERS_COPY.removed))
-      .toBeVisible();
-  });
-});
-
 // A seal's width, the least a name sits from its row's start, and the most
 // a row's control sits from its end.
 const SEAL_WIDTH = 32;
 const ROW_INSET = 16;
 
-describe("Members rows", () => {
-  test.for([SMALL_PHONE_VIEWPORT, TABLET_VIEWPORT, LAPTOP_VIEWPORT])(
-    "keep each name beside its seal, with the control at the row's end, at $width px",
-    {
-      tags: ["visual-pointer"],
-    },
-    async (viewport) => {
-      await setViewport(viewport);
-      applyTheme("parchment");
+describe("quest members", () => {
+  beforeEach(() => {
+    invite.mockResolvedValue({ kind: "saved" });
+    remove.mockResolvedValue({ kind: "saved" });
+  });
+
+  describe("a quest's Members tab", () => {
+    test("lists the owner, members and invitations by address, and invites by email with the keyboard", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      invite.mockResolvedValue({
+        kind: "saved",
+        message:
+          QUEST_MEMBERS_COPY.invitationResult.invited("ash@example.test"),
+      });
       await render(members());
+      const list = page.getByRole(
+        ...named("list", QUEST_MEMBERS_COPY.listLabel),
+      );
+
+      await expect.element(list.getByText("Morgan (you)")).toBeVisible();
+      await expect
+        .element(list.getByText(QUEST_MEMBERS_COPY.owner))
+        .toBeVisible();
+      await expect.element(list.getByText("Rae")).toBeVisible();
+      await expect.element(list.getByText(INVITEE.displayName)).toBeVisible();
+      await expect
+        .element(list.getByText(QUEST_MEMBERS_COPY.invited))
+        .toBeVisible();
+      await expect
+        .element(
+          page.getByRole(
+            ...named(
+              "button",
+              QUEST_MEMBERS_COPY.withdrawLabel(INVITEE.displayName),
+            ),
+          ),
+        )
+        .toBeVisible();
+      await expect
+        .element(page.getByRole(...named("button", REMOVE_OWNER)))
+        .not.toBeInTheDocument();
+
+      const email = page.getByRole(
+        ...named("textbox", QUEST_MEMBERS_COPY.emailLabel),
+      );
       await settled();
-      const row = boxOfNow(
-        page
-          .getByRole(...named("list", QUEST_MEMBERS_COPY.listLabel))
-          .getByRole("listitem")
-          .filter({ hasText: "Rae" }),
+
+      expect(boxOfNow(email).bottom).toBeLessThan(boxOfNow(list).top);
+
+      const [owner, member, invited] = list.getByRole("listitem").elements();
+
+      expect(owner).toHaveProperty(
+        "textContent",
+        expect.stringContaining("Morgan (you)"),
       );
-      const nameBox = boxOfNow(page.getByText("Rae", { exact: true }));
-      const removeBox = boxOfNow(
-        page.getByRole(
-          ...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")),
-        ),
+      expect(member).toHaveProperty(
+        "textContent",
+        expect.stringContaining("Rae"),
+      );
+      expect(invited).toHaveProperty(
+        "textContent",
+        expect.stringContaining(INVITEE.displayName),
       );
 
-      // The seal sits between the row's start and the name.
-      expect(nameBox.left - row.left).toBeGreaterThan(SEAL_WIDTH);
-      expect(removeBox.left).toBeGreaterThan(nameBox.right);
-      expect(row.right - removeBox.right).toBeGreaterThanOrEqual(0);
-      expect(row.right - removeBox.right).toBeLessThanOrEqual(ROW_INSET);
-      expect(removeBox.top).toBeLessThan(nameBox.bottom);
-    },
-  );
-});
+      await email.fill("ash@example.test");
+      await userEvent.keyboard("{Enter}");
 
-describe("invitations on Quests", () => {
-  test("accepting one invitation with the keyboard says where the quest is now and leaves the other pending", {
-    tags: ["keyboard-focus"],
-  }, async () => {
-    const answer = vi.fn<AnswerInvitation>(
-      async (): Promise<MembershipResult> => ({ kind: "done" }),
-    );
-    await render(invitations([QUEST_A, QUEST_B], answer));
+      await expect
+        .element(
+          page.getByText(
+            QUEST_MEMBERS_COPY.invitationResult.invited("ash@example.test"),
+          ),
+        )
+        .toBeVisible();
+      await expect.element(email).toHaveValue("");
+      expect(invite).toHaveBeenCalledWith({
+        questId: QUEST_ID,
+        email: "ash@example.test",
+      });
+    });
 
-    await expect
-      .element(page.getByRole(...named("list", PENDING_COPY.label)))
-      .toBeVisible();
-    expect(
-      page
-        .getByRole(...named("list", PENDING_COPY.label))
-        .getByRole("listitem")
-        .elements(),
-    ).toHaveLength(2);
-    await expect.element(page.getByText(INVITED_BY_MORGAN)).toBeVisible();
+    test("after Invite is clicked, focus returns to the address, which a refused invitation keeps", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      invite.mockResolvedValue({
+        kind: "problem",
+        text: QUEST_MEMBERS_COPY.limited,
+      });
+      await render(members());
+      const email = page.getByRole(
+        ...named("textbox", QUEST_MEMBERS_COPY.emailLabel),
+      );
+      await email.fill("ash@example.test");
+      await page
+        .getByRole(...named("button", QUEST_MEMBERS_COPY.invite))
+        .click();
 
-    page
-      .getByRole(...named("button", PENDING_COPY.acceptLabel(QUEST_A.name)))
-      .element()
-      .focus();
-    await userEvent.keyboard("{Enter}");
+      await expect
+        .element(page.getByRole("alert"))
+        .toHaveTextContent(QUEST_MEMBERS_COPY.limited);
+      await expect.element(email).toHaveValue("ash@example.test");
+      await expect.element(email).toHaveFocus();
 
-    const accepted = PENDING_COPY.accepted(
-      QUEST_A.name,
-      QUEST_STATUS_COPY.labels.active,
-    );
+      invite.mockResolvedValue({
+        kind: "problem",
+        text: QUEST_MEMBERS_COPY.inQuest("rae@example.test"),
+      });
+      await email.fill("rae@example.test");
+      await page
+        .getByRole(...named("button", QUEST_MEMBERS_COPY.invite))
+        .click();
 
-    await expect
-      .element(page.getByRole("status").filter({ hasText: accepted }))
-      .toBeVisible();
-    expect(accepted).toContain("Active");
-    await expect
-      .element(page.getByRole(...named("link", PENDING_COPY.open)))
-      .toHaveAttribute("href", `/quests/${QUEST_A.questId}`);
-    await expect
-      .element(
-        page.getByRole(
-          ...named("button", PENDING_COPY.acceptLabel(QUEST_B.name)),
-        ),
-      )
-      .toBeVisible();
-    expect(page.getByRole("listitem").elements()).toHaveLength(1);
-    await expect
-      .element(page.getByRole("listitem").getByText(QUEST_B.name))
-      .toBeVisible();
-    expect(answer).toHaveBeenCalledWith({
-      questId: QUEST_A.questId,
-      accept: true,
+      await expect
+        .element(page.getByText(QUEST_MEMBERS_COPY.inQuest("rae@example.test")))
+        .toBeVisible();
+      await expect.element(email).toHaveValue("rae@example.test");
+      await expect.element(email).toHaveFocus();
+
+      invite.mockResolvedValue({
+        kind: "saved",
+        message:
+          QUEST_MEMBERS_COPY.invitationResult.invited("rae@example.test"),
+      });
+      await page
+        .getByRole(...named("button", QUEST_MEMBERS_COPY.invite))
+        .click();
+
+      await expect
+        .element(
+          page.getByText(
+            QUEST_MEMBERS_COPY.invitationResult.invited("rae@example.test"),
+          ),
+        )
+        .toBeVisible();
+      await expect.element(email).toHaveValue("");
+      await expect.element(email).toHaveFocus();
+    });
+
+    test("removing a member asks first and reports success", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      remove.mockResolvedValue({
+        kind: "saved",
+        message: QUEST_MEMBERS_COPY.removed,
+      });
+      await render(members());
+      await page
+        .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
+        .click();
+
+      await expect
+        .element(
+          page
+            .getByRole("alertdialog")
+            .getByText(QUEST_MEMBERS_COPY.removeConfirm("Rae")),
+        )
+        .toBeVisible();
+      expect(remove).not.toHaveBeenCalled();
+
+      await page
+        .getByRole("alertdialog")
+        .getByRole(...named("button", QUEST_MEMBERS_COPY.remove))
+        .click();
+
+      await expect
+        .element(page.getByText(QUEST_MEMBERS_COPY.removed))
+        .toBeVisible();
+      expect(remove).toHaveBeenCalledWith({
+        questId: QUEST_ID,
+        person: MEMBER.id,
+      });
+    });
+
+    test("a member may withdraw an invitation without confirming, and focus stays in the tab", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      remove.mockResolvedValue({
+        kind: "saved",
+        message: QUEST_MEMBERS_COPY.removed,
+      });
+      await render(members(MEMBER.id));
+
+      await expect
+        .element(page.getByRole(...named("button", QUEST_MEMBERS_COPY.leave)))
+        .toBeVisible();
+
+      await page
+        .getByRole(
+          ...named(
+            "button",
+            QUEST_MEMBERS_COPY.withdrawLabel(INVITEE.displayName),
+          ),
+        )
+        .click();
+
+      await expect
+        .element(page.getByText(QUEST_MEMBERS_COPY.removed))
+        .toBeVisible();
+      expect(remove).toHaveBeenCalledWith({
+        questId: QUEST_ID,
+        person: INVITEE.id,
+      });
+      await expect
+        .element(page.getByText(QUEST_MEMBERS_COPY.heading))
+        .toHaveFocus();
     });
   });
 
-  test("an invitation already answered elsewhere says so, and leaves the list at once", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    const answer = vi.fn<AnswerInvitation>(
-      async (): Promise<MembershipResult> => ({ kind: "failed" }),
+  describe("member management inside a drawer", () => {
+    test.for([
+      NARROWEST_VIEWPORT,
+      SMALL_PHONE_VIEWPORT,
+      PHONE_VIEWPORT,
+      TABLET_VIEWPORT,
+    ])(
+      "at $width px, Remove asks above the drawer, keeps focus in its question, and Cancel and Remove work by touch and keyboard",
+      {
+        tags: ["keyboard-focus"],
+      },
+      async (viewport) => {
+        remove.mockResolvedValue({
+          kind: "saved",
+          message: QUEST_MEMBERS_COPY.removed,
+        });
+        await setViewport(viewport);
+        await render(sidebarMembers());
+        const drawer = page.getByRole(
+          ...named("dialog", MEMBERS_PANEL_LABELS.label),
+        );
+
+        await expect.element(drawer).toBeVisible();
+
+        await drawer
+          .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
+          .click();
+        const question = page.getByRole("alertdialog");
+
+        await expect.element(question).toBeVisible();
+
+        const cancel = question.getByRole(
+          ...named("button", QUEST_MEMBERS_COPY.removeCancel),
+        );
+        const confirm = question.getByRole(
+          ...named("button", QUEST_MEMBERS_COPY.remove),
+        );
+        // Shown above the drawer: a tap at its buttons reaches them.
+        await animationsDone();
+
+        expect(hitAtMiddle(cancel.element())).toBe(cancel.element());
+        expect(hitAtMiddle(confirm.element())).toBe(confirm.element());
+        await expect.element(cancel).toHaveFocus();
+
+        // Three presses from Cancel end on Remove only if focus wraps
+        // within the question, never reaching the drawer behind it.
+        await tabForward();
+        await tabForward();
+        await tabForward();
+
+        await expect.element(confirm).toHaveFocus();
+
+        await cancel.click();
+
+        await expect.element(question).not.toBeInTheDocument();
+        await expect.element(drawer).toBeVisible();
+        expect(remove).not.toHaveBeenCalled();
+
+        await drawer
+          .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
+          .click();
+
+        await expect.element(cancel).toHaveFocus();
+
+        await tabForward();
+
+        await expect.element(confirm).toHaveFocus();
+
+        await userEvent.keyboard("{Enter}");
+
+        await expect
+          .element(drawer.getByText(QUEST_MEMBERS_COPY.removed))
+          .toBeVisible();
+        expect(remove).toHaveBeenCalledWith({
+          questId: QUEST_ID,
+          person: MEMBER.id,
+        });
+      },
     );
-    await render(invitations([QUEST_A, QUEST_B], answer));
-    await page
-      .getByRole(...named("button", PENDING_COPY.declineLabel(QUEST_B.name)))
-      .click();
 
-    await expect
-      .element(page.getByRole("alert"))
-      .toHaveTextContent(PENDING_COPY.failed);
-    await expect
-      .element(
-        page.getByRole(
-          ...named("button", PENDING_COPY.acceptLabel(QUEST_B.name)),
-        ),
-      )
-      .not.toBeInTheDocument();
-    await expect
-      .element(
-        page.getByRole(
-          ...named("button", PENDING_COPY.acceptLabel(QUEST_A.name)),
-        ),
-      )
-      .toBeVisible();
-  });
-});
+    test("at 390 px, Escape and Stay in quest cancel Leave without closing the drawer, and Leave quest leaves", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      await setViewport(PHONE_VIEWPORT);
+      await render(sidebarMembers(MEMBER.id));
+      const drawer = page.getByRole(
+        ...named("dialog", MEMBERS_PANEL_LABELS.label),
+      );
+      const leave = drawer.getByRole(
+        ...named("button", QUEST_MEMBERS_COPY.leave),
+      );
+      const question = page.getByRole("alertdialog");
 
-describe("members and invitations on phones", () => {
-  const cases = [NARROWEST_VIEWPORT, PHONE_VIEWPORT].flatMap((viewport) =>
-    THEME_MODES.map((mode) => ({ viewport, mode })),
-  );
+      await leave.click();
 
-  test.for(cases)(
-    "fit $viewport.width px in $mode",
-    {
+      await expect.element(question).toBeVisible();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(question).not.toBeInTheDocument();
+      await expect.element(drawer).toBeVisible();
+
+      await leave.click();
+      const stay = question.getByRole(
+        ...named("button", QUEST_MEMBERS_COPY.leaveCancel),
+      );
+      await animationsDone();
+
+      expect(hitAtMiddle(stay.element())).toBe(stay.element());
+
+      await stay.click();
+
+      await expect.element(question).not.toBeInTheDocument();
+      expect(remove).not.toHaveBeenCalled();
+
+      await leave.click();
+      const confirm = question.getByRole(
+        ...named("button", QUEST_MEMBERS_COPY.leaveConfirmButton),
+      );
+      await animationsDone();
+
+      expect(hitAtMiddle(confirm.element())).toBe(confirm.element());
+
+      const leaving = holdAction(remove);
+      await confirm.click();
+
+      await expect(leaving.called).resolves.toStrictEqual([
+        { questId: QUEST_ID, person: MEMBER.id },
+      ]);
+
+      leaving.answer({ kind: "saved" });
+    });
+
+    test("at 1280 px the sidebar is no drawer, and Remove still asks first", {
       tags: ["visual-pointer"],
-    },
-    async ({ viewport, mode }) => {
-      applyTheme("parchment", mode);
-      await setViewport(viewport);
-      const view = await render(members(MEMBER.id));
+    }, async () => {
+      remove.mockResolvedValue({
+        kind: "saved",
+        message: QUEST_MEMBERS_COPY.removed,
+      });
+      await setViewport(LAPTOP_VIEWPORT);
+      await render(sidebarMembers());
+      await page
+        .getByRole(...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")))
+        .click();
+      const confirm = page
+        .getByRole("alertdialog")
+        .getByRole(...named("button", QUEST_MEMBERS_COPY.remove));
+      await animationsDone();
+
+      expect(hitAtMiddle(confirm.element())).toBe(confirm.element());
+
+      await confirm.click();
 
       await expect
-        .element(page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)))
+        .element(page.getByText(QUEST_MEMBERS_COPY.removed))
         .toBeVisible();
-      expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
-      expect(smallTargets(await measureTargets())).toStrictEqual([]);
+    });
+  });
 
-      await view.rerender(invitations([QUEST_A, QUEST_B]));
+  describe("Members rows", () => {
+    test.for([SMALL_PHONE_VIEWPORT, TABLET_VIEWPORT, LAPTOP_VIEWPORT])(
+      "keep each name beside its seal, with the control at the row's end, at $width px",
+      {
+        tags: ["visual-pointer"],
+      },
+      async (viewport) => {
+        await setViewport(viewport);
+        applyTheme("parchment");
+        await render(members());
+        await settled();
+        const row = boxOfNow(
+          page
+            .getByRole(...named("list", QUEST_MEMBERS_COPY.listLabel))
+            .getByRole("listitem")
+            .filter({ hasText: "Rae" }),
+        );
+        const nameBox = boxOfNow(page.getByText("Rae", { exact: true }));
+        const removeBox = boxOfNow(
+          page.getByRole(
+            ...named("button", QUEST_MEMBERS_COPY.removeLabel("Rae")),
+          ),
+        );
 
+        // The seal sits between the row's start and the name.
+        expect(nameBox.left - row.left).toBeGreaterThan(SEAL_WIDTH);
+        expect(removeBox.left).toBeGreaterThan(nameBox.right);
+        expect(row.right - removeBox.right).toBeGreaterThanOrEqual(0);
+        expect(row.right - removeBox.right).toBeLessThanOrEqual(ROW_INSET);
+        expect(removeBox.top).toBeLessThan(nameBox.bottom);
+      },
+    );
+  });
+
+  describe("invitations on Quests", () => {
+    test("accepting one invitation with the keyboard says where the quest is now and leaves the other pending", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      const answer = vi.fn<AnswerInvitation>(
+        async (): Promise<MembershipResult> => ({ kind: "done" }),
+      );
+      await render(invitations([QUEST_A, QUEST_B], answer));
+
+      await expect
+        .element(page.getByRole(...named("list", PENDING_COPY.label)))
+        .toBeVisible();
+      expect(
+        page
+          .getByRole(...named("list", PENDING_COPY.label))
+          .getByRole("listitem")
+          .elements(),
+      ).toHaveLength(2);
+      await expect.element(page.getByText(INVITED_BY_MORGAN)).toBeVisible();
+
+      page
+        .getByRole(...named("button", PENDING_COPY.acceptLabel(QUEST_A.name)))
+        .element()
+        .focus();
+      await userEvent.keyboard("{Enter}");
+
+      const accepted = PENDING_COPY.accepted(
+        QUEST_A.name,
+        QUEST_STATUS_COPY.labels.active,
+      );
+
+      await expect
+        .element(page.getByRole("status").filter({ hasText: accepted }))
+        .toBeVisible();
+      expect(accepted).toContain("Active");
+      await expect
+        .element(page.getByRole(...named("link", PENDING_COPY.open)))
+        .toHaveAttribute("href", `/quests/${QUEST_A.questId}`);
+      await expect
+        .element(
+          page.getByRole(
+            ...named("button", PENDING_COPY.acceptLabel(QUEST_B.name)),
+          ),
+        )
+        .toBeVisible();
+      expect(page.getByRole("listitem").elements()).toHaveLength(1);
+      await expect
+        .element(page.getByRole("listitem").getByText(QUEST_B.name))
+        .toBeVisible();
+      expect(answer).toHaveBeenCalledWith({
+        questId: QUEST_A.questId,
+        accept: true,
+      });
+    });
+
+    test("an invitation already answered elsewhere says so, and leaves the list at once", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      const answer = vi.fn<AnswerInvitation>(
+        async (): Promise<MembershipResult> => ({ kind: "failed" }),
+      );
+      await render(invitations([QUEST_A, QUEST_B], answer));
+      await page
+        .getByRole(...named("button", PENDING_COPY.declineLabel(QUEST_B.name)))
+        .click();
+
+      await expect
+        .element(page.getByRole("alert"))
+        .toHaveTextContent(PENDING_COPY.failed);
+      await expect
+        .element(
+          page.getByRole(
+            ...named("button", PENDING_COPY.acceptLabel(QUEST_B.name)),
+          ),
+        )
+        .not.toBeInTheDocument();
       await expect
         .element(
           page.getByRole(
@@ -644,68 +622,106 @@ describe("members and invitations on phones", () => {
           ),
         )
         .toBeVisible();
-      expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
-      expect(smallTargets(await measureTargets())).toStrictEqual([]);
-    },
-  );
+    });
+  });
 
-  test.for([NARROWEST_VIEWPORT, SMALL_PHONE_VIEWPORT])(
-    "at $width px an invitation puts Accept and Decline beneath an unbroken name",
-    {
+  describe("members and invitations on phones", () => {
+    const cases = [NARROWEST_VIEWPORT, PHONE_VIEWPORT].flatMap((viewport) =>
+      THEME_MODES.map((mode) => ({ viewport, mode })),
+    );
+
+    test.for(cases)(
+      "fit $viewport.width px in $mode",
+      {
+        tags: ["visual-pointer"],
+      },
+      async ({ viewport, mode }) => {
+        applyTheme("parchment", mode);
+        await setViewport(viewport);
+        const view = await render(members(MEMBER.id));
+
+        await expect
+          .element(
+            page.getByRole(...named("button", QUEST_MEMBERS_COPY.invite)),
+          )
+          .toBeVisible();
+        expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
+        expect(smallTargets(await measureTargets())).toStrictEqual([]);
+
+        await view.rerender(invitations([QUEST_A, QUEST_B]));
+
+        await expect
+          .element(
+            page.getByRole(
+              ...named("button", PENDING_COPY.acceptLabel(QUEST_A.name)),
+            ),
+          )
+          .toBeVisible();
+        expect(pageScrollWidth()).toBeLessThanOrEqual(viewport.width);
+        expect(smallTargets(await measureTargets())).toStrictEqual([]);
+      },
+    );
+
+    test.for([NARROWEST_VIEWPORT, SMALL_PHONE_VIEWPORT])(
+      "at $width px an invitation puts Accept and Decline beneath an unbroken name",
+      {
+        tags: ["visual-pointer"],
+      },
+      async (viewport) => {
+        await setViewport(viewport);
+        await render(invitations([{ ...QUEST_A, name: WORD_BREAK_NAME }]));
+        const title = page.getByText(WORD_BREAK_NAME).element();
+        await settled();
+        const accept = boxOfNow(
+          page.getByRole(
+            ...named("button", PENDING_COPY.acceptLabel(WORD_BREAK_NAME)),
+          ),
+        );
+
+        expect(accept.top).toBeGreaterThanOrEqual(boxOfNow(title).bottom);
+
+        // Each word of the name fits on a line: none is split.
+        const range = document.createRange();
+        range.selectNodeContents(title);
+        const lines = new Set(
+          [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+        );
+
+        expect(lines.size).toBeLessThanOrEqual(
+          WORD_BREAK_NAME.split(" ").length,
+        );
+
+        for (const word of WORD_BREAK_NAME.split(" ")) {
+          const start = WORD_BREAK_NAME.indexOf(word);
+          const node = title.firstChild;
+          requireTestCondition(node !== null, "The name has no text");
+          const wordRange = document.createRange();
+          wordRange.setStart(node, start);
+          wordRange.setEnd(node, start + word.length);
+          const tops = new Set(
+            [...wordRange.getClientRects()].map((rect) => Math.round(rect.top)),
+          );
+
+          expect(tops.size, word).toBe(1);
+        }
+      },
+    );
+
+    test("at 768 px an invitation keeps Accept and Decline beside the name", {
       tags: ["visual-pointer"],
-    },
-    async (viewport) => {
-      await setViewport(viewport);
-      await render(invitations([{ ...QUEST_A, name: WORD_BREAK_NAME }]));
-      const title = page.getByText(WORD_BREAK_NAME).element();
+    }, async () => {
+      await setViewport(TABLET_VIEWPORT);
+      await render(invitations([QUEST_A]));
       await settled();
+      const title = boxOfNow(page.getByText(QUEST_A.name));
       const accept = boxOfNow(
         page.getByRole(
-          ...named("button", PENDING_COPY.acceptLabel(WORD_BREAK_NAME)),
+          ...named("button", PENDING_COPY.acceptLabel(QUEST_A.name)),
         ),
       );
 
-      expect(accept.top).toBeGreaterThanOrEqual(boxOfNow(title).bottom);
-
-      // Each word of the name fits on a line: none is split.
-      const range = document.createRange();
-      range.selectNodeContents(title);
-      const lines = new Set(
-        [...range.getClientRects()].map((rect) => Math.round(rect.top)),
-      );
-
-      expect(lines.size).toBeLessThanOrEqual(WORD_BREAK_NAME.split(" ").length);
-
-      for (const word of WORD_BREAK_NAME.split(" ")) {
-        const start = WORD_BREAK_NAME.indexOf(word);
-        const node = title.firstChild;
-        requireTestCondition(node !== null, "The name has no text");
-        const wordRange = document.createRange();
-        wordRange.setStart(node, start);
-        wordRange.setEnd(node, start + word.length);
-        const tops = new Set(
-          [...wordRange.getClientRects()].map((rect) => Math.round(rect.top)),
-        );
-
-        expect(tops.size, word).toBe(1);
-      }
-    },
-  );
-
-  test("at 768 px an invitation keeps Accept and Decline beside the name", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    await setViewport(TABLET_VIEWPORT);
-    await render(invitations([QUEST_A]));
-    await settled();
-    const title = boxOfNow(page.getByText(QUEST_A.name));
-    const accept = boxOfNow(
-      page.getByRole(
-        ...named("button", PENDING_COPY.acceptLabel(QUEST_A.name)),
-      ),
-    );
-
-    expect(accept.top).toBeLessThan(title.bottom);
-    expect(accept.left).toBeGreaterThan(title.right);
+      expect(accept.top).toBeLessThan(title.bottom);
+      expect(accept.left).toBeGreaterThan(title.right);
+    });
   });
 });
