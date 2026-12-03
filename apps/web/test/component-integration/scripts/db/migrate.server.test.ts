@@ -19,14 +19,15 @@ test("preparing a database resets a migration applied at its old journal timesta
         UPDATE drizzle.__drizzle_migrations SET created_at = created_at - 1
         WHERE created_at = (SELECT max(created_at) FROM drizzle.__drizzle_migrations)
       `);
+
       expect(rowCount).toBe(1);
     } finally {
       await pool.end();
     }
 
-    expect(await migrationState(database.url)).toBe("diverged");
-    expect(await prepareDatabase(database)).toBe(true);
-    expect(await migrationState(database.url)).toBe("current");
+    await expect(migrationState(database.url)).resolves.toBe("diverged");
+    await expect(prepareDatabase(database)).resolves.toBe(true);
+    await expect(migrationState(database.url)).resolves.toBe("current");
   } finally {
     await dropDatabase(database);
   }
