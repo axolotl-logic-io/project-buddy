@@ -1,4 +1,5 @@
 import type { Event, RecordedEventKind } from "@/experience/experience.ts";
+import { formatCount } from "./count.ts";
 
 // Home's experience strip and Profile's experience card and Events:
 // the user's circle and its title, their experience, and their event counts.
@@ -6,16 +7,18 @@ export const EXPERIENCE_COPY = {
   // The experience card's accessible name.
   heading: "Experience",
   circle: (circle: number, title: string): string =>
-    `Circle ${circle} · ${title}`,
+    `Circle ${formatCount(circle)} · ${title}`,
   // The card's ring says "Circle" above the circle's number.
   circleLabel: "Circle",
-  experience: (experience: number): string => `${experience} experience`,
+  experience: (experience: number): string =>
+    `${formatCount(experience)} experience`,
   toNext: (needed: number, next: number): string =>
-    `${needed} to circle ${next}`,
+    `${formatCount(needed)} to circle ${formatCount(next)}`,
   // The card's progress bar, by its accessible name.
-  progressLabel: (next: number): string => `Progress to circle ${next}`,
+  progressLabel: (next: number): string =>
+    `Progress to circle ${formatCount(next)}`,
   nextTitle: (title: string, circle: number): string =>
-    `${title} awaits at circle ${circle}`,
+    `${title} awaits at circle ${formatCount(circle)}`,
   eventsLabel: "Events",
   events: {
     adding: "Adding",
@@ -30,7 +33,8 @@ export const EXPERIENCE_COPY = {
     return "events";
   },
   // The experience an event's counts are worth, on its tile.
-  worth: (experience: number): string => `+${experience} experience`,
+  worth: (experience: number): string =>
+    `+${formatCount(experience)} experience`,
   // The first thing to do in each event, for an untried event's tile.
   firstSteps: {
     adding: "Add your first list item",
@@ -42,5 +46,5 @@ export const EXPERIENCE_COPY = {
   // What an event with no counts says: its first step (from firstSteps)
   // and what that first event is worth.
   untried: (firstStep: string, worth: number): string =>
-    `Not yet tried. ${firstStep} for +${worth}.`,
+    `Not yet tried. ${firstStep} for +${formatCount(worth)}.`,
 } as const;

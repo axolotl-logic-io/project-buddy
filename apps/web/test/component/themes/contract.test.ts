@@ -27,13 +27,16 @@ const THEME_SET_TOKENS = themeSetTokens();
 describe("themes.css", () => {
   test("loads every stylesheet in src/themes", () => {
     const loaded = loadedStylesheets();
+
     expect(
       THEME_STYLESHEET_NAMES.filter((name) => !loaded.has(name)),
       "stylesheets in src/themes that themes.css never imports, directly or through another stylesheet",
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   test("imports each registered theme, and only those, into the themes layer", () => {
+    expect.hasAssertions();
+
     const themeLayerImports = [...themeImports()]
       .filter(([, layer]) => layer === THEMES_LAYER)
       .map(([name]) => name);
@@ -41,20 +44,21 @@ describe("themes.css", () => {
       expect(
         themeLayerImports.filter((name) => namedFor(themeId, name)),
         `themes.css imports a stylesheet named for ${themeId} into layer(${THEMES_LAYER})`,
-      ).not.toEqual([]);
+      ).not.toStrictEqual([]);
     }
+
     expect(
       themeLayerImports.filter(
         (name) => !THEME_IDS.some((themeId) => namedFor(themeId, name)),
       ),
       "stylesheets in the themes layer that no registered theme is named for (register the theme in src/themes/themes.ts)",
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 });
 
 describe("contract.css", () => {
   test("reads tokens that the themes set, including the spacing unit and heading sizes", () => {
-    expect(THEME_SET_TOKENS).toEqual(
+    expect(THEME_SET_TOKENS).toStrictEqual(
       expect.arrayContaining([
         "space-unit",
         "control-radius",
@@ -67,10 +71,11 @@ describe("contract.css", () => {
 
   test("gives every colour utility a token rather than a colour of its own", () => {
     const utilities = [...colorUtilities()];
+
     expect(utilities.length).toBeGreaterThan(0);
     expect(
       utilities.filter(([, value]) => !TOKEN_READ.test(value)),
       "colour utilities that don't read a single token with var(--token)",
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 });

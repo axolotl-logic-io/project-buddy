@@ -25,7 +25,9 @@ function subscribeToBusy(notify: () => void): () => void {
     childList: true,
     subtree: true,
   });
-  return (): void => observer.disconnect();
+  return (): void => {
+    observer.disconnect();
+  };
 }
 
 function busyElsewhere(): boolean {

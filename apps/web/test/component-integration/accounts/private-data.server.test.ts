@@ -82,6 +82,7 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   addInvitee,
   addMember,
@@ -97,10 +98,10 @@ import { twoUsers } from "../test-database/two-users-test-kit.ts";
 
 // Quests' finder searches through the router, which a page rendered to
 // HTML here has none of.
-vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: (): { readonly replace: () => void } => ({ replace: vi.fn() }),
-}));
+vi.mock(import("next/navigation"), async (importOriginal) => {
+  const { useRouter } = await import("../components/router-test-kit.ts");
+  return { ...(await importOriginal()), useRouter };
+});
 
 // What a page component is called with: its route's params, and no search
 // parameters.
@@ -148,7 +149,8 @@ describe("use_case_private_data", () => {
     await expectQuestNotFound(hers.id);
 
     await signIn(her);
-    expect(await questPageHtml(hers.id)).toContain(hers.name);
+
+    await expect(questPageHtml(hers.id)).resolves.toContain(hers.name);
   });
 
   test("each sees only their own quests", async () => {
@@ -159,9 +161,11 @@ describe("use_case_private_data", () => {
     ];
     const [hers, theirs] = both.map(({ name }) => name);
 
-    expect(questsIn(await questsHtml(), both)).toEqual([hers]);
+    expect(questsIn(await questsHtml(), both)).toStrictEqual([hers]);
+
     await signIn(other);
-    expect(questsIn(await questsHtml(), both)).toEqual([theirs]);
+
+    expect(questsIn(await questsHtml(), both)).toStrictEqual([theirs]);
   });
 });
 
@@ -494,28 +498,27 @@ describe("use_case_quest_member_access", () => {
     const probes = predicateProbes(shared);
     const reach = Object.fromEntries(
       await Promise.all(
-        Object.entries(probes).map(async ([name, probe]) => {
-          const opened = await Promise.all(
-            ROLES.map(async (role) => ({
-              role,
-              open: await probe(shared.users[role].id),
-            })),
-          );
-          return [
-            name,
-            opened.filter(({ open }) => open).map(({ role }) => role),
-          ];
-        }),
+        Object.entries(probes).map(
+          async ([name, probe]): Promise<readonly [string, Role[]]> => {
+            const opened = await Promise.all(
+              ROLES.map(async (role) => ({
+                role,
+                open: await probe(shared.users[role].id),
+              })),
+            );
+            return [
+              name,
+              opened.filter(({ open }) => open).map(({ role }) => role),
+            ];
+          },
+        ),
       ),
     );
 
-    expect(reach).toEqual(EXPECTED_REACH);
-    expect(
-      await readPerformanceMessages(
-        shared.users.owner.id,
-        shared.performanceId,
-      ),
-    ).toMatchObject([{ text: "Bisque first", added: 1 }]);
+    expect(reach).toStrictEqual(EXPECTED_REACH);
+    await expect(
+      readPerformanceMessages(shared.users.owner.id, shared.performanceId),
+    ).resolves.toMatchObject([{ text: "Bisque first", added: 1 }]);
   });
 
   test.each(OUTSIDERS)(
@@ -528,8 +531,8 @@ describe("use_case_quest_member_access", () => {
       const before = await ownerView(shared);
       await signIn(outsider);
 
-      expect(
-        await Promise.all([
+      await expect(
+        Promise.all([
           listQuests(outsider.id),
           getQuest(outsider.id, quest.id),
           readLists(outsider.id, quest.id),
@@ -546,7 +549,7 @@ describe("use_case_quest_member_access", () => {
           readQuestToday(outsider.id, quest.id),
           readComingUp(outsider.id),
         ]),
-      ).toEqual([
+      ).resolves.toStrictEqual([
         [],
         undefined,
         [],
@@ -563,53 +566,58 @@ describe("use_case_quest_member_access", () => {
         undefined,
         [],
       ]);
-      expect(
-        await markTaskPeriodAction({
+      await expect(
+        markTaskPeriodAction({
           questId: quest.id,
           localDate: localDate(await testDatabaseTime(-1), "UTC"),
           number: 1,
           done: true,
         }),
-      ).toEqual({ kind: "problem", text: HOME_COPY.markUnavailable });
+      ).resolves.toStrictEqual({
+        kind: "problem",
+        text: HOME_COPY.markUnavailable,
+      });
+
       const tallyMissing = {
         kind: "problem",
         text: TALLIES_COPY.problems.missing,
       };
-      expect(
-        await incrementTallyAction({
+
+      await expect(
+        incrementTallyAction({
           questId: quest.id,
           id: first.id,
           amount: "1",
         }),
-      ).toEqual(tallyMissing);
-      expect(
-        await setTallyDayAction({
+      ).resolves.toStrictEqual(tallyMissing);
+      await expect(
+        setTallyDayAction({
           questId: quest.id,
           id: first.id,
           date: localDate(await testDatabaseTime(-1), "UTC"),
           total: "1",
         }),
-      ).toEqual(tallyMissing);
+      ).resolves.toStrictEqual(tallyMissing);
 
-      expect(
-        await startPerformanceAction({
+      await expect(
+        startPerformanceAction({
           id: newPerformanceId(),
           questId: quest.id,
           listId: tasks.id,
           riteId: "capture",
         }),
-      ).toBe(PERFORMANCE_COPY.unavailable);
-      expect(
-        await stopPerformanceAction({ questId: quest.id, performanceId }),
-      ).toBe(PERFORMANCE_COPY.unavailable);
-      expect(
-        await sendMessageAction({
+      ).resolves.toBe(PERFORMANCE_COPY.unavailable);
+      await expect(
+        stopPerformanceAction({ questId: quest.id, performanceId }),
+      ).resolves.toBe(PERFORMANCE_COPY.unavailable);
+      await expect(
+        sendMessageAction({
           questId: quest.id,
           performanceId,
           id: crypto.randomUUID(),
           text: "Glaze it blue",
         }),
-      ).toBe(PERFORMANCE_COPY.required);
+      ).resolves.toBe(PERFORMANCE_COPY.required);
 
       const changes: readonly ListItemChange[] = [
         { kind: "add", text: "Sweep the studio" },
@@ -621,8 +629,9 @@ describe("use_case_quest_member_access", () => {
         { kind: "remove", id: second.id },
         { kind: "undo", version },
       ];
-      expect(
-        await Promise.all(
+
+      await expect(
+        Promise.all(
           changes.map((change) =>
             changeListItemAction({
               questId: quest.id,
@@ -631,31 +640,34 @@ describe("use_case_quest_member_access", () => {
             }),
           ),
         ),
-      ).toEqual(
+      ).resolves.toStrictEqual(
         changes.map(() => ({
           kind: "problem",
           text: LISTS_COPY.changeProblems.missing,
         })),
       );
 
-      expect(
-        await Promise.all([
+      await expect(
+        Promise.all([
           saveListAction({}, listForm(shared)),
           saveListAction({}, listForm(shared, tasks.id)),
         ]),
-      ).toMatchObject([
+      ).resolves.toMatchObject([
         { error: LISTS_COPY.unavailable },
         { error: LISTS_COPY.unavailable },
       ]);
-      expect(
-        await saveQuickAdd({
+      await expect(
+        saveQuickAdd({
           questId: quest.id,
           listId: tasks.id,
           text: "Order more cones",
         }),
-      ).toEqual({ kind: "problem", text: QUICK_ADD_COPY.listUnavailable });
+      ).resolves.toStrictEqual({
+        kind: "problem",
+        text: QUICK_ADD_COPY.listUnavailable,
+      });
 
-      expect(await ownerView(shared)).toEqual(before);
+      await expect(ownerView(shared)).resolves.toStrictEqual(before);
     },
   );
 
@@ -670,40 +682,42 @@ describe("use_case_quest_member_access", () => {
       expect((await listQuests(user.id)).map(({ id }) => id)).toContain(
         quest.id,
       );
-      expect(
-        await startPerformanceAction({
+      await expect(
+        startPerformanceAction({
           id: newPerformanceId(),
           questId: quest.id,
           listId: ideas.id,
           riteId: "capture",
         }),
-      ).toBeUndefined();
+      ).resolves.toBeUndefined();
+
       const [active, stopped] = await listPerformances(user.id, quest.id);
       requireTestCondition(
         active !== undefined,
         "The performance was not listed",
       );
+
       expect([active, stopped]).toMatchObject([
         { listId: ideas.id, endedAt: null },
-        { id: shared.performanceId, endedAt: expect.any(Date) },
+        { id: shared.performanceId, endedAt: matching.any(Date) },
       ]);
-      expect(
-        await sendMessageAction({
+      await expect(
+        sendMessageAction({
           questId: quest.id,
           performanceId: active.id,
           id: crypto.randomUUID(),
           text: "Glaze it blue",
         }),
-      ).toBeUndefined();
-      expect(await readPerformanceMessages(user.id, active.id)).toMatchObject([
-        { text: "Glaze it blue", added: 1 },
-      ]);
-      expect(
-        await stopPerformanceAction({
+      ).resolves.toBeUndefined();
+      await expect(
+        readPerformanceMessages(user.id, active.id),
+      ).resolves.toMatchObject([{ text: "Glaze it blue", added: 1 }]);
+      await expect(
+        stopPerformanceAction({
           questId: quest.id,
           performanceId: active.id,
         }),
-      ).toBeUndefined();
+      ).resolves.toBeUndefined();
 
       function change(
         body: ListItemChange,
@@ -715,12 +729,14 @@ describe("use_case_quest_member_access", () => {
         });
       }
       const saved = { kind: "saved" };
-      expect(
-        await change({ kind: "edit", id: first.id, text: "Wedge porcelain" }),
-      ).toMatchObject(saved);
-      expect(
-        await change({ kind: "place", id: first.id, before: undefined }),
-      ).toMatchObject(saved);
+
+      await expect(
+        change({ kind: "edit", id: first.id, text: "Wedge porcelain" }),
+      ).resolves.toMatchObject(saved);
+      await expect(
+        change({ kind: "place", id: first.id, before: undefined }),
+      ).resolves.toMatchObject(saved);
+
       const moved = await change({
         kind: "move",
         id: second.id,
@@ -730,24 +746,27 @@ describe("use_case_quest_member_access", () => {
         moved.kind === "saved" && moved.undoVersion !== undefined,
         "The move offered no Undo",
       );
-      expect(
-        await change({ kind: "undo", version: moved.undoVersion }),
-      ).toMatchObject(saved);
-      expect(await readListItemsNow(user.id, quest.id, tasks.id)).toMatchObject(
-        [
-          { id: second.id, taskNumber: second.taskNumber },
-          { id: first.id, text: "Wedge porcelain" },
-        ],
-      );
 
-      expect(await saveListAction({}, listForm(shared))).toEqual({
-        saved: true,
-      });
+      await expect(
+        change({ kind: "undo", version: moved.undoVersion }),
+      ).resolves.toMatchObject(saved);
+      await expect(
+        readListItemsNow(user.id, quest.id, tasks.id),
+      ).resolves.toMatchObject([
+        { id: second.id, taskNumber: second.taskNumber },
+        { id: first.id, text: "Wedge porcelain" },
+      ]);
+
+      await expect(saveListAction({}, listForm(shared))).resolves.toStrictEqual(
+        {
+          saved: true,
+        },
+      );
       expect(
         (await readLists(shared.users.owner.id, quest.id)).map(
           ({ name }) => name,
         ),
-      ).toEqual(["Tasks", "Ideas", "Firings"]);
+      ).toStrictEqual(["Tasks", "Ideas", "Firings"]);
     },
   );
 });

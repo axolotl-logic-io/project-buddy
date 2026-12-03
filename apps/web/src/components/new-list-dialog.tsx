@@ -27,6 +27,7 @@ import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
 import { LIST_TYPE, type ListId, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
@@ -88,7 +89,7 @@ function StepMarks({ step }: { readonly step: Step }): JSX.Element {
         return (
           <li key={each} className="new-list-step" aria-current={current}>
             <span className="new-list-step-number" aria-hidden="true">
-              {index + 1}
+              {formatCount(index + 1)}
             </span>
             {name}
           </li>
@@ -209,8 +210,9 @@ function ItemListForm({
     status = COPY.creating;
   }
   const submitNewList = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void =>
-      reportAsyncEventFailure(make(event)),
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(make(event));
+    },
     [make],
   );
   return (

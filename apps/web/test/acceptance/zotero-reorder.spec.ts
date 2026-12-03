@@ -95,7 +95,7 @@ async function leaves(quest: ZoteroQuest, author: RegExp): Promise<void> {
   const index = THREE_BOOKS.findIndex(({ bib }) => author.test(bib));
   const key = quest.itemKeys[index];
   if (key === undefined) {
-    throw new Error(`No book by ${author}`);
+    throw new Error(`No book by ${author.toString()}`);
   }
   await editZoteroItem(fakeZoteroOrigin(), quest.account.zoteroUserId, key, {
     collections: [],
@@ -107,7 +107,7 @@ function idBy(zotero: ZoteroList, author: RegExp): ZoteroReferenceId {
     author.test(plainText(entry)),
   );
   if (reference === undefined) {
-    throw new Error(`No reference by ${author}`);
+    throw new Error(`No reference by ${author.toString()}`);
   }
   return reference.id;
 }

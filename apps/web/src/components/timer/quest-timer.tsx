@@ -6,13 +6,13 @@ import { TimerSettings } from "@/components/timer/timer-setup.tsx";
 import type { TimerSchedule } from "@/timer/schedule.ts";
 
 function QuestTimer(): JSX.Element {
-  const [schedule, start] = useState<TimerSchedule>();
+  const [schedule, setSchedule] = useState<TimerSchedule>();
   return (
     <div className="quest-timer">
       {schedule !== undefined && (
         <TimerDisplay schedule={schedule} showNextDuration={true} />
       )}
-      <TimerSettings onStart={start} running={schedule !== undefined} />
+      <TimerSettings onStart={setSchedule} running={schedule !== undefined} />
     </div>
   );
 }

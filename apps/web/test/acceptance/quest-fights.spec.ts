@@ -48,6 +48,22 @@ async function openLog(page: Page): Promise<void> {
   await click(page.getByRole(...named("link", HEALTH_COPY.logLink)));
 }
 
+async function expectSharedSlayingInActivityLogs(
+  viewers: readonly Page[],
+): Promise<void> {
+  await Promise.all(
+    viewers.map(async (viewer) => {
+      await openLog(viewer);
+      const slaying = viewer
+        .getByRole("row")
+        .filter({ hasText: ACTIVITY_LOG_COPY.slain });
+      await expect(slaying).toContainText(CANDLE_MOTH.name);
+      await expect(slaying.getByRole(...named("link", QUEST))).toBeVisible();
+      await expect(slaying.getByRole(...named("cell", "+10"))).toBeVisible();
+    }),
+  );
+}
+
 async function nearDefeat(setup: Thesis, data: TestData): Promise<void> {
   const { member, quest, timeZone } = setup;
   await seedFight(member, CANDLE_MOTH.id, daysAgo(setup, WOUND_DAYS + 2), {
@@ -86,7 +102,8 @@ async function nearDefeat(setup: Thesis, data: TestData): Promise<void> {
 
 test.describe("use_case_quest_fight", () => {
   test.use({ viewport: PHONE });
-  test("Starting a quest fight from the quest panel", {
+
+  test("starting a quest fight from the quest panel", {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, newDevice, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
@@ -111,7 +128,7 @@ test.describe("use_case_quest_fight", () => {
     await expect(meter(member, CANDLE_MOTH)).toHaveAttribute("value", "10");
   });
 
-  test("Members' check-offs hit the same monster", {
+  test("members' check-offs hit the same monster", {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, newDevice, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
@@ -129,7 +146,7 @@ test.describe("use_case_quest_fight", () => {
     await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "9");
   });
 
-  test("A missed day damages everyone in the fight", {
+  test("a missed day damages everyone in the fight", {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, newDevice, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
@@ -141,7 +158,7 @@ test.describe("use_case_quest_fight", () => {
     await expect(health(member)).toHaveAttribute("value", "94");
   });
 
-  test("A task in two fights hits both monsters", {
+  test("a task in two fights hits both monsters", {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
@@ -156,7 +173,7 @@ test.describe("use_case_quest_fight", () => {
     await expect(meter(page, INK_IMP)).toHaveAttribute("value", "6");
   });
 
-  test("A task in two fights takes damage from both", {
+  test("a task in two fights takes damage from both", {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
@@ -166,7 +183,7 @@ test.describe("use_case_quest_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "91");
   });
 
-  test("Slaying together", { tag: "@product-outcome" }, async ({
+  test("slaying together", { tag: "@product-outcome" }, async ({
     account,
     otherAccount,
     page,
@@ -186,20 +203,10 @@ test.describe("use_case_quest_fight", () => {
     await logIn(owner, account);
     await questPanel.close(page);
     await open(page, HOME_PATH);
-    await Promise.all(
-      [page, owner].map(async (viewer) => {
-        await openLog(viewer);
-        const slaying = viewer
-          .getByRole("row")
-          .filter({ hasText: ACTIVITY_LOG_COPY.slain });
-        await expect(slaying).toContainText(CANDLE_MOTH.name);
-        await expect(slaying.getByRole(...named("link", QUEST))).toBeVisible();
-        await expect(slaying.getByRole(...named("cell", "+10"))).toBeVisible();
-      }),
-    );
+    await expectSharedSlayingInActivityLogs([page, owner]);
   });
 
-  test("A defeated member is out of the fight", {
+  test("a defeated member is out of the fight", {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, newDevice, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
@@ -220,7 +227,7 @@ test.describe("use_case_quest_fight", () => {
     ).toBeVisible();
   });
 
-  test("Abandoning the quest ends its fight", {
+  test("abandoning the quest ends its fight", {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
@@ -259,7 +266,7 @@ test.describe("use_case_quest_fight", () => {
     await expect(fled.getByRole(...named("link", QUEST))).toBeVisible();
   });
 
-  test("Home lists quest fights", { tag: "@product-outcome" }, async ({
+  test("quest fights appear on Home", { tag: "@product-outcome" }, async ({
     account,
     otherAccount,
     page,

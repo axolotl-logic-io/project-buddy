@@ -74,124 +74,139 @@ function part(number: number): ReturnType<typeof page.getByRole> {
   return page.getByRole(...named("textbox", COPY.part(number)));
 }
 
-afterEach(() => {
-  vi.mocked(changeListItemAction).mockReset();
-});
+describe("list split", () => {
+  afterEach(() => {
+    vi.mocked(changeListItemAction).mockReset();
+  });
 
-describe("use_case_split_list_item", () => {
-  test("Split shows the task, takes a part for each new task and saves them", {
-    tags: ["product-outcome"],
-  }, async () => {
-    vi.mocked(changeListItemAction).mockResolvedValue({
-      kind: "saved",
-      undoVersion: LIST.version + 1,
+  describe("use_case_split_list_item", () => {
+    test("shows the task on Split, takes a part for each new task and saves them", {
+      tags: ["product-outcome"],
+    }, async () => {
+      vi.mocked(changeListItemAction).mockResolvedValue({
+        kind: "saved",
+        undoVersion: LIST.version + 1,
+      });
+      const shop = task(SHOP);
+      await render(list([shop]));
+
+      const dialog = await openSplit();
+
+      await expect.element(dialog.getByText(SHOP)).toBeVisible();
+      await expect.element(part(1)).toHaveFocus();
+      await expect.element(part(2)).toHaveValue("");
+      await expect.element(part(THIRD)).not.toBeInTheDocument();
+
+      await part(1).fill("Buy flour");
+      await part(2).fill("Buy yeast");
+      await dialog.getByRole(...named("button", COPY.addPart)).click();
+
+      await expect.element(part(THIRD)).toHaveFocus();
+
+      await userEvent.keyboard("Buy salt");
+      await dialog.getByRole(...named("button", COPY.submit(THIRD))).click();
+
+      expect(changeListItemAction).toHaveBeenCalledWith({
+        questId: QUEST_ID,
+        listId: LIST.id,
+        change: {
+          kind: "split",
+          id: shop.id,
+          texts: ["Buy flour", "Buy yeast", "Buy salt"],
+        },
+      });
+      await expect.element(dialog).not.toBeInTheDocument();
+      await expect.element(actions()).toHaveFocus();
+      await expect
+        .element(page.getByRole("status"))
+        .toHaveTextContent(LISTS_COPY.splitDone("task", THIRD));
     });
-    const shop = task(SHOP);
-    await render(list([shop]));
 
-    const dialog = await openSplit();
-    await expect.element(dialog.getByText(SHOP)).toBeVisible();
-    await expect.element(part(1)).toHaveFocus();
-    await expect.element(part(2)).toHaveValue("");
-    await expect.element(part(THIRD)).not.toBeInTheDocument();
+    test("an empty part is refused with the reason, and a part beyond two can go", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await render(list([task(SHOP)]));
+      const dialog = await openSplit();
 
-    await part(1).fill("Buy flour");
-    await part(2).fill("Buy yeast");
-    await dialog.getByRole(...named("button", COPY.addPart)).click();
-    await expect.element(part(THIRD)).toHaveFocus();
-    await userEvent.keyboard("Buy salt");
-    await dialog.getByRole(...named("button", COPY.submit(THIRD))).click();
+      await expect
+        .element(dialog.getByRole(...named("button", COPY.removePart(2))))
+        .not.toBeInTheDocument();
 
-    expect(changeListItemAction).toHaveBeenCalledWith({
-      questId: QUEST_ID,
-      listId: LIST.id,
-      change: {
-        kind: "split",
-        id: shop.id,
-        texts: ["Buy flour", "Buy yeast", "Buy salt"],
-      },
+      await part(1).fill("Buy flour");
+      await dialog.getByRole(...named("button", COPY.submit(2))).click();
+
+      expect(changeListItemAction).not.toHaveBeenCalled();
+      await expect.element(part(2)).toHaveFocus();
+      await expect
+        .element(part(2))
+        .toHaveAccessibleDescription(LISTS_COPY.changeProblems["invalid-text"]);
+
+      await dialog.getByRole(...named("button", COPY.addPart)).click();
+      await dialog
+        .getByRole(...named("button", COPY.removePart(THIRD)))
+        .click();
+
+      await expect.element(part(THIRD)).not.toBeInTheDocument();
+      await expect.element(part(2)).toHaveFocus();
     });
-    await expect.element(dialog).not.toBeInTheDocument();
-    await expect.element(actions()).toHaveFocus();
-    await expect
-      .element(page.getByRole("status"))
-      .toHaveTextContent(LISTS_COPY.splitDone("task", THIRD));
-  });
 
-  test("an empty part is refused with the reason, and a part beyond two can go", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    await render(list([task(SHOP)]));
-    const dialog = await openSplit();
-    await expect
-      .element(dialog.getByRole(...named("button", COPY.removePart(2))))
-      .not.toBeInTheDocument();
+    test("pasting several lines into a part makes a task of each", {
+      tags: ["product-outcome"],
+    }, async () => {
+      await render(list([task(SHOP)]));
+      await openSplit();
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", "Buy flour\nBuy yeast\n\nBuy salt\n");
+      part(1)
+        .element()
+        .dispatchEvent(
+          new ClipboardEvent("paste", {
+            clipboardData,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
 
-    await part(1).fill("Buy flour");
-    await dialog.getByRole(...named("button", COPY.submit(2))).click();
-    expect(changeListItemAction).not.toHaveBeenCalled();
-    await expect.element(part(2)).toHaveFocus();
-    await expect
-      .element(part(2))
-      .toHaveAccessibleDescription(LISTS_COPY.changeProblems["invalid-text"]);
+      await expect.element(part(1)).toHaveValue("Buy flour");
+      await expect.element(part(2)).toHaveValue("Buy yeast");
+      await expect.element(part(THIRD)).toHaveValue("Buy salt");
+      await expect.element(part(FOURTH)).not.toBeInTheDocument();
+      await expect.element(part(THIRD)).toHaveFocus();
+    });
 
-    await dialog.getByRole(...named("button", COPY.addPart)).click();
-    await dialog.getByRole(...named("button", COPY.removePart(THIRD))).click();
-    await expect.element(part(THIRD)).not.toBeInTheDocument();
-    await expect.element(part(2)).toHaveFocus();
-  });
+    test("closes the dialog on Escape without a change and returns focus", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      await render(list([task(SHOP)]));
+      const dialog = await openSplit();
+      await part(1).fill("Buy flour");
+      await userEvent.keyboard("{Escape}");
 
-  test("pasting several lines into a part makes a task of each", {
-    tags: ["product-outcome"],
-  }, async () => {
-    await render(list([task(SHOP)]));
-    await openSplit();
-    const clipboardData = new DataTransfer();
-    clipboardData.setData("text/plain", "Buy flour\nBuy yeast\n\nBuy salt\n");
-    part(1)
-      .element()
-      .dispatchEvent(
-        new ClipboardEvent("paste", {
-          clipboardData,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      await expect.element(dialog).not.toBeInTheDocument();
+      await expect.element(actions()).toHaveFocus();
+      expect(changeListItemAction).not.toHaveBeenCalled();
+    });
 
-    await expect.element(part(1)).toHaveValue("Buy flour");
-    await expect.element(part(2)).toHaveValue("Buy yeast");
-    await expect.element(part(THIRD)).toHaveValue("Buy salt");
-    await expect.element(part(FOURTH)).not.toBeInTheDocument();
-    await expect.element(part(THIRD)).toHaveFocus();
-  });
+    test("a checked-off task offers no Split", {
+      tags: ["discoverability"],
+    }, async () => {
+      await render(list([task(SHOP, { checkedOff: true })]));
+      await actions().click();
 
-  test("Escape closes the dialog without a change and returns focus", {
-    tags: ["keyboard-focus"],
-  }, async () => {
-    await render(list([task(SHOP)]));
-    const dialog = await openSplit();
-    await part(1).fill("Buy flour");
-    await userEvent.keyboard("{Escape}");
-
-    await expect.element(dialog).not.toBeInTheDocument();
-    await expect.element(actions()).toHaveFocus();
-    expect(changeListItemAction).not.toHaveBeenCalled();
-  });
-
-  test("a checked-off task offers no Split", {
-    tags: ["discoverability"],
-  }, async () => {
-    await render(list([task(SHOP, { checkedOff: true })]));
-    await actions().click();
-    await expect
-      .element(
-        page.getByRole(...named("menuitem", LISTS_COPY.removeListItem("task"))),
-      )
-      .toBeVisible();
-    await expect
-      .element(
-        page.getByRole(...named("menuitem", LISTS_COPY.splitListItem("task"))),
-      )
-      .not.toBeInTheDocument();
+      await expect
+        .element(
+          page.getByRole(
+            ...named("menuitem", LISTS_COPY.removeListItem("task")),
+          ),
+        )
+        .toBeVisible();
+      await expect
+        .element(
+          page.getByRole(
+            ...named("menuitem", LISTS_COPY.splitListItem("task")),
+          ),
+        )
+        .not.toBeInTheDocument();
+    });
   });
 });

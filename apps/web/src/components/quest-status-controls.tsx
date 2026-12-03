@@ -3,8 +3,8 @@
 import {
   type JSX,
   type ReactNode,
+  use,
   useActionState,
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -41,7 +41,7 @@ function QuestStatusFeedback({
 }: {
   readonly children: ReactNode;
 }): JSX.Element {
-  const [state, publish] = useState<StatusActionState>(IDLE);
+  const [state, setState] = useState<StatusActionState>(IDLE);
   const resultRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (state.kind !== "idle") {
@@ -49,7 +49,7 @@ function QuestStatusFeedback({
     }
   }, [state]);
   return (
-    <StatusFeedbackContext.Provider value={publish}>
+    <StatusFeedbackContext value={setState}>
       {children}
       <div className="quest-status-feedback">
         <Notice role="status" tabIndex={-1} ref={resultRef}>
@@ -62,7 +62,7 @@ function QuestStatusFeedback({
           />
         )}
       </div>
-    </StatusFeedbackContext.Provider>
+    </StatusFeedbackContext>
   );
 }
 
@@ -71,7 +71,7 @@ function FormUndoControl({
 }: {
   readonly change: StatusChange;
 }): JSX.Element | null {
-  const publish = useContext(StatusFeedbackContext);
+  const publish = use(StatusFeedbackContext);
   const [state, action, pending] = useActionState(
     changeWithFeedback.bind(null, publish, false),
     IDLE,
@@ -102,7 +102,7 @@ function FormStatusControls({
 }: {
   readonly quest: Pick<Quest, "id" | "status" | "statusRevision">;
 }): JSX.Element {
-  const publish = useContext(StatusFeedbackContext);
+  const publish = use(StatusFeedbackContext);
   const [, action, pending] = useActionState(
     changeWithFeedback.bind(null, publish, true),
     IDLE,
@@ -154,7 +154,7 @@ function FormStatusControls({
 function QuestStatusControls(
   props: Parameters<typeof FormStatusControls>[0],
 ): JSX.Element {
-  const publish = useContext(StatusFeedbackContext);
+  const publish = use(StatusFeedbackContext);
   if (publish === undefined) {
     return (
       <QuestStatusFeedback>
@@ -168,7 +168,7 @@ function QuestStatusControls(
 function UndoStatusChange(
   props: Parameters<typeof FormUndoControl>[0],
 ): JSX.Element {
-  const publish = useContext(StatusFeedbackContext);
+  const publish = use(StatusFeedbackContext);
   if (publish === undefined) {
     return (
       <QuestStatusFeedback>

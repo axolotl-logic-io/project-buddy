@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 const COPY_MODULES = import.meta.glob<Record<string, unknown>>(
   "/src/ui/copy/*.ts",
@@ -117,28 +117,36 @@ function literals(expression: ts.Expression): readonly ts.StringLiteralLike[] {
   return [];
 }
 
-test("test lookups and assertions reference product copy by name", () => {
-  const names = copyNames();
-  const diagnostics: string[] = [];
-  for (const [file, source] of Object.entries(SPECS)) {
-    const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-    function visit(node: ts.Node): void {
-      if (ts.isCallExpression(node)) {
-        for (const literal of copyArguments(node).flatMap(literals)) {
-          const matches = names.get(literal.text);
-          if (matches !== undefined) {
-            const { line } = ast.getLineAndCharacterOfPosition(
-              literal.getStart(ast),
-            );
-            diagnostics.push(
-              `${file}:${line + 1}: replace ${JSON.stringify(literal.text)} with ${matches.join(" or ")}`,
-            );
+describe("UI copy", () => {
+  test("test lookups and assertions reference product copy by name", () => {
+    const names = copyNames();
+    const diagnostics: string[] = [];
+    for (const [file, source] of Object.entries(SPECS)) {
+      const ast = ts.createSourceFile(
+        file,
+        source,
+        ts.ScriptTarget.Latest,
+        true,
+      );
+      function visit(node: ts.Node): void {
+        if (ts.isCallExpression(node)) {
+          for (const literal of copyArguments(node).flatMap(literals)) {
+            const matches = names.get(literal.text);
+            if (matches !== undefined) {
+              const { line } = ast.getLineAndCharacterOfPosition(
+                literal.getStart(ast),
+              );
+              diagnostics.push(
+                `${file}:${line + 1}: replace ${JSON.stringify(literal.text)} with ${matches.join(" or ")}`,
+              );
+            }
           }
         }
+        ts.forEachChild(node, visit);
       }
-      ts.forEachChild(node, visit);
+      visit(ast);
     }
-    visit(ast);
-  }
-  expect(diagnostics.join("\n")).toBe("");
+
+    expect(diagnostics.join("\n")).toBe("");
+  });
 });

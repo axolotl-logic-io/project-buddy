@@ -82,4 +82,8 @@ function PageHeader({
   );
 }
 
-export { AccountLinks, PageHeader };
+function LoadingHeader(): JSX.Element {
+  return <PageHeader loading={true} panel={null} />;
+}
+
+export { AccountLinks, LoadingHeader, PageHeader };

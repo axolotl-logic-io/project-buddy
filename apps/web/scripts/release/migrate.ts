@@ -1,5 +1,7 @@
 // Run after the candidate owns the production domain behind its closed gate.
+
 import process from "node:process";
+import { processSetting } from "../../../../scripts/node-environment.ts";
 import { readDatabaseUrlForTooling } from "../../src/env.ts";
 import { applyMigrations, migrationState } from "../db/migrations.ts";
 
@@ -23,8 +25,8 @@ async function migrateRelease(): Promise<void> {
     throw new Error("The applied migration history differs from this release.");
   }
 
-  const { PRODUCTION_DATABASE_ISOLATED } = process.env;
-  if (PRODUCTION_DATABASE_ISOLATED !== "true") {
+  const isolated = processSetting("productionDatabaseIsolated");
+  if (isolated !== "true") {
     throw new Error(
       "Isolate production database access before running a gated migration.",
     );

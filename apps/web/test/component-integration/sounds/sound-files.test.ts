@@ -19,12 +19,13 @@ const PLAYED: readonly string[] = Object.values(SOUNDS).map(({ file }) => file);
 
 describe("the sound effects", () => {
   test("are the files in public/sounds/, each played", () => {
-    expect([...FILES].sort()).toEqual([...new Set(PLAYED)].sort());
+    expect([...FILES].sort()).toStrictEqual([...new Set(PLAYED)].sort());
   });
 
   test("are each named in the licence notice", () => {
     const unnamed = PLAYED.filter((file) => !LICENSE.includes(file));
-    expect(unnamed).toEqual([]);
+
+    expect(unnamed).toStrictEqual([]);
     expect(LICENSE).toContain("https://creativecommons.org/licenses/by/4.0/");
   });
 });

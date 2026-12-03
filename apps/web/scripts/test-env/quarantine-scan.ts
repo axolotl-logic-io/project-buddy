@@ -239,7 +239,9 @@ function scanSource(file: string, source: string): TagScan {
     } else if (mentionsTag(node) && !placed.has(node)) {
       problems.push(`${where(node.getStart(root))}: ${misplaced}`);
     }
-    ts.forEachChild(node, (child) => visit(child, childGroups, tags));
+    ts.forEachChild(node, (child) => {
+      visit(child, childGroups, tags);
+    });
   }
   visit(root, [], []);
   return { tagged, useCaseTests, problems };

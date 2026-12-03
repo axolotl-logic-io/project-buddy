@@ -86,7 +86,9 @@ async function watchPageProblems(
   for (const page of context.pages()) {
     watchForProblems(page, problems, leaving);
   }
-  context.on("page", (page) => watchForProblems(page, problems, leaving));
+  context.on("page", (page) => {
+    watchForProblems(page, problems, leaving);
+  });
   return problems;
 }
 

@@ -46,8 +46,9 @@ async function openDialog(shown: JSX.Element): Promise<Element> {
   return await confirm.findElement();
 }
 
-for (const mode of ["light", "dark"]) {
-  describe(`a confirm dialog in ${mode} mode`, () => {
+describe.each(["light", "dark"] satisfies readonly ("light" | "dark")[])(
+  "a confirm dialog in %s mode",
+  (mode) => {
     beforeEach(() => {
       applyTheme("parchment", mode);
     });
@@ -55,7 +56,7 @@ for (const mode of ["light", "dark"]) {
     test("confirms with the primary button by default", {
       tags: ["discoverability"],
     }, async () => {
-      expect(paintOf(await openDialog(dialog()))).toEqual({
+      expect(paintOf(await openDialog(dialog()))).toStrictEqual({
         fill: tokenColor("action-fill"),
         text: tokenColor("on-action"),
       });
@@ -64,10 +65,10 @@ for (const mode of ["light", "dark"]) {
     test("confirms a removal in the danger colour", {
       tags: ["visual-pointer"],
     }, async () => {
-      expect(paintOf(await openDialog(dialog("danger")))).toEqual({
+      expect(paintOf(await openDialog(dialog("danger")))).toStrictEqual({
         fill: tokenColor("danger"),
         text: tokenColor("on-danger"),
       });
     });
-  });
-}
+  },
+);

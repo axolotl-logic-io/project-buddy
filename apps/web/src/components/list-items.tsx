@@ -55,6 +55,7 @@ import {
 } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -88,10 +89,9 @@ function ListChangeNotices({
   readonly changes: ListChanges;
   readonly other?: string | undefined;
 }): JSX.Element {
-  const undoChange = useCallback(
-    (): void => reportAsyncEventFailure(undo?.()),
-    [undo],
-  );
+  const undoChange = useCallback((): void => {
+    reportAsyncEventFailure(undo?.());
+  }, [undo]);
   return (
     <>
       <FormStatus>{status ?? other}</FormStatus>
@@ -235,14 +235,12 @@ function ListItemRow({
       />
     );
   }
-  const makeOneOff = useCallback(
-    (): void => reportAsyncEventFailure(oneOff()),
-    [oneOff],
-  );
-  const removeItem = useCallback(
-    (): void => reportAsyncEventFailure(remove()),
-    [remove],
-  );
+  const makeOneOff = useCallback((): void => {
+    reportAsyncEventFailure(oneOff());
+  }, [oneOff]);
+  const removeItem = useCallback((): void => {
+    reportAsyncEventFailure(remove());
+  }, [remove]);
   return (
     <EditableListRow
       id={id}
@@ -313,10 +311,9 @@ function RepeatAction({
   const repeat = useCallback(async (): Promise<void> => {
     await run({ kind: "recurring", id, cadence });
   }, [cadence, id, run]);
-  const setRepeat = useCallback(
-    (): void => reportAsyncEventFailure(repeat()),
-    [repeat],
-  );
+  const setRepeat = useCallback((): void => {
+    reportAsyncEventFailure(repeat());
+  }, [repeat]);
   return (
     <MenuAction icon="repeat" onSelect={setRepeat}>
       {CADENCE_COPY.repeat(cadence)}
@@ -347,10 +344,9 @@ function MoveAction({
     }
     await run({ kind: "move", id, destination: listId });
   }, [destination, id, item, listId, moveToDate, run]);
-  const moveItem = useCallback(
-    (): void => reportAsyncEventFailure(move()),
-    [move],
-  );
+  const moveItem = useCallback((): void => {
+    reportAsyncEventFailure(move());
+  }, [move]);
   return (
     <MenuAction
       icon="chevron-right"
@@ -403,7 +399,9 @@ function ListItems({
   const { runOn, busy } = changes;
   const [said, setSaid] = useState<string | undefined>();
   // A move into a Dates list says so in its own status.
-  const unsay = useCallback((): void => setSaid(undefined), []);
+  const unsay = useCallback((): void => {
+    setSaid(undefined);
+  }, []);
   const dates = useDateDialogs({
     list,
     contents,
@@ -512,8 +510,9 @@ function ListItems({
   }
   const { move: moveDate } = dates;
   const moveToDate = useCallback(
-    (item: ListItem, destination: List): void =>
-      moveDate(item, destination, inputRef.current),
+    (item: ListItem, destination: List): void => {
+      moveDate(item, destination, inputRef.current);
+    },
     [inputRef, moveDate],
   );
   function row(item: ListItem): JSX.Element {
@@ -540,8 +539,9 @@ function ListItems({
   }
   const field = LIST_PAGE_COPY.searchIn(list.type, list.name);
   const submitEntry = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void =>
-      reportAsyncEventFailure(submit(event)),
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(submit(event));
+    },
     [submit],
   );
   return (
@@ -593,7 +593,7 @@ function ListItems({
               {LISTS_COPY.done}
               <span className="list-section-size">
                 <span aria-hidden={true} className="list-section-dot" />{" "}
-                {done.length}
+                {formatCount(done.length)}
               </span>
             </h3>
             <EditableList label={LISTS_COPY.done}>{done.map(row)}</EditableList>

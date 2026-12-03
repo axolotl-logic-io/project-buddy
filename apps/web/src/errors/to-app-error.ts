@@ -13,7 +13,7 @@ import {
 const MAX_CAUSE_DEPTH = 5;
 
 // Errors already logged, so that each is logged once even if more than one caller handles it.
-const loggedErrors: WeakSet<object> = new WeakSet();
+const loggedErrors = new WeakSet<object>();
 
 function classifyError(error: unknown): AppErrorCase {
   return databaseErrorCase(error) ?? "unknown";

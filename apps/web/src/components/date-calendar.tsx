@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { addMonths, monthStart, monthWeeks } from "@/lists/dates.ts";
 import { addDays, type LocalDate } from "@/streaks/streaks.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 
 const COPY: typeof DATES_COPY.dialog = DATES_COPY.dialog;
@@ -67,7 +68,7 @@ function DateCalendar({
   const keysId = useId();
   const gridRef = useRef<HTMLTableElement>(null);
   const [focused, setFocused] = useState<LocalDate>(chosen);
-  const [month, setMonth] = useState<LocalDate>(monthStart(chosen));
+  const [month, setMonth] = useState<LocalDate>(() => monthStart(chosen));
   // Whether the focused day takes focus once it shows.
   const movedRef = useRef<boolean>(false);
   useEffect(() => {
@@ -87,8 +88,12 @@ function DateCalendar({
     },
     [focused, month],
   );
-  const previous = useCallback((): void => showMonth(-1), [showMonth]);
-  const next = useCallback((): void => showMonth(1), [showMonth]);
+  const previous = useCallback((): void => {
+    showMonth(-1);
+  }, [showMonth]);
+  const next = useCallback((): void => {
+    showMonth(1);
+  }, [showMonth]);
   const move = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>): void => {
       const day = movedTo(event.key, focused);
@@ -188,7 +193,7 @@ function DateCalendar({
                         onClick={choose}
                         onKeyDown={move}
                       >
-                        {Number(day.slice(-2))}
+                        {formatCount(Number(day.slice(-2)))}
                       </button>
                     </td>
                   );

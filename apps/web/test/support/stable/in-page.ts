@@ -10,7 +10,9 @@ interface SettleOptions {
 async function nextRenderingUpdate(): Promise<number> {
   return await new Promise<number>((resolve) => {
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => resolve(performance.now()));
+      requestAnimationFrame(() => {
+        resolve(performance.now());
+      });
     });
   });
 }
@@ -99,8 +101,13 @@ async function settle(options: SettleOptions = {}): Promise<void> {
   }
 
   async function render(): Promise<void> {
+    if (lifetime.signal.aborted) {
+      return;
+    }
     await new Promise<void>((resolve) => {
-      frame = requestAnimationFrame(() => resolve());
+      frame = requestAnimationFrame(() => {
+        resolve();
+      });
     });
   }
 
@@ -140,10 +147,8 @@ async function settle(options: SettleOptions = {}): Promise<void> {
     } else {
       quiet = quietFrames + 1;
     }
-    if (!lifetime.signal.aborted) {
-      await render();
-      await finish(quiet);
-    }
+    await render();
+    await finish(quiet);
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined;

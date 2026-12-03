@@ -5,7 +5,7 @@
 // site left it, then applies the rest as a release does.
 import { copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { openPool } from "@/db/client.ts";
 import { scratchDatabase } from "../../../scripts/db/database-names.ts";
@@ -81,7 +81,7 @@ async function migrated(
   const pool = openPool(database.url);
   const old: OldDatabase = {
     query: async (sql: string): Promise<unknown[]> =>
-      (await pool.query(sql)).rows,
+      (await pool.query<Record<string, unknown>>(sql)).rows,
   };
   try {
     await migrationsBefore(folder);
@@ -118,11 +118,14 @@ async function lifeLists(database: OldDatabase): Promise<LifeList[]> {
   return z.array(LIFE_LIST).parse(rows);
 }
 
-test("an existing Life gains a Dates list", async () => {
-  await migrated(
-    async (database) => {
-      await database.query(
-        `WITH account AS (
+describe("life dates list", () => {
+  test("an existing Life gains a Dates list", async () => {
+    expect.hasAssertions();
+
+    await migrated(
+      async (database) => {
+        await database.query(
+          `WITH account AS (
           INSERT INTO users (email, name, time_zone)
           VALUES ('mabel@example.test', 'Mabel', 'UTC') RETURNING id
         ), life AS (
@@ -139,39 +142,56 @@ test("an existing Life gains a Dates list", async () => {
         SELECT quest_id, id, 0, 'Call the bank', 1 FROM made WHERE name = 'Tasks'
         UNION ALL
         SELECT quest_id, id, 0, 'Oat milk', null FROM made WHERE name = 'Groceries'`,
-      );
-      // A Life with no lists at all gets Dates as its first.
-      await database.query(
-        `WITH account AS (
+        );
+        // A Life with no lists at all gets Dates as its first.
+        await database.query(
+          `WITH account AS (
           INSERT INTO users (email, name, time_zone)
           VALUES ('ada@example.test', 'Ada', 'UTC') RETURNING id
         )
         INSERT INTO quests (user_id, name, life)
         SELECT id, 'Life', true FROM account`,
-      );
-    },
-    async (database) => {
-      expect(await lifeLists(database)).toEqual([
-        { email: "ada@example.test", name: "Dates", type: "date", items: 0 },
-        { email: "mabel@example.test", name: "Tasks", type: "task", items: 1 },
-        { email: "mabel@example.test", name: "Ideas", type: "plain", items: 0 },
-        {
-          email: "mabel@example.test",
-          name: "Groceries",
-          type: "plain",
-          items: 1,
-        },
-        { email: "mabel@example.test", name: "Dates", type: "date", items: 0 },
-      ]);
-    },
-  );
-});
+        );
+      },
+      async (database) => {
+        await expect(lifeLists(database)).resolves.toStrictEqual([
+          { email: "ada@example.test", name: "Dates", type: "date", items: 0 },
+          {
+            email: "mabel@example.test",
+            name: "Tasks",
+            type: "task",
+            items: 1,
+          },
+          {
+            email: "mabel@example.test",
+            name: "Ideas",
+            type: "plain",
+            items: 0,
+          },
+          {
+            email: "mabel@example.test",
+            name: "Groceries",
+            type: "plain",
+            items: 1,
+          },
+          {
+            email: "mabel@example.test",
+            name: "Dates",
+            type: "date",
+            items: 0,
+          },
+        ]);
+      },
+    );
+  });
 
-test("a Life that has a Dates list is left alone", async () => {
-  await migrated(
-    async (database) => {
-      await database.query(
-        `WITH account AS (
+  test("a Life that has a Dates list is left alone", async () => {
+    expect.hasAssertions();
+
+    await migrated(
+      async (database) => {
+        await database.query(
+          `WITH account AS (
           INSERT INTO users (email, name, time_zone)
           VALUES ('mabel@example.test', 'Mabel', 'UTC') RETURNING id
         ), life AS (
@@ -185,24 +205,30 @@ test("a Life that has a Dates list is left alone", async () => {
         SELECT id, 0, 'Tasks', 'task' FROM life
         UNION ALL SELECT id, 1, 'Birthdays', 'date' FROM life
         UNION ALL SELECT id, 0, 'Tasks', 'task' FROM garden`,
-      );
-    },
-    async (database) => {
-      expect(await lifeLists(database)).toEqual([
-        { email: "mabel@example.test", name: "Tasks", type: "task", items: 0 },
-        {
-          email: "mabel@example.test",
-          name: "Birthdays",
-          type: "date",
-          items: 0,
-        },
-      ]);
-      // The other quest gains no list either.
-      expect(
-        await database.query(
-          "SELECT l.name FROM lists l JOIN quests q ON q.id = l.quest_id WHERE NOT q.life AND q.name = 'Garden'",
-        ),
-      ).toEqual([{ name: "Tasks" }]);
-    },
-  );
+        );
+      },
+      async (database) => {
+        await expect(lifeLists(database)).resolves.toStrictEqual([
+          {
+            email: "mabel@example.test",
+            name: "Tasks",
+            type: "task",
+            items: 0,
+          },
+          {
+            email: "mabel@example.test",
+            name: "Birthdays",
+            type: "date",
+            items: 0,
+          },
+        ]);
+        // The other quest gains no list either.
+        await expect(
+          database.query(
+            "SELECT l.name FROM lists l JOIN quests q ON q.id = l.quest_id WHERE NOT q.life AND q.name = 'Garden'",
+          ),
+        ).resolves.toStrictEqual([{ name: "Tasks" }]);
+      },
+    );
+  });
 });

@@ -7,8 +7,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  use,
   useCallback,
-  useContext,
   useLayoutEffect,
   useRef,
   useState,
@@ -28,6 +28,7 @@ interface Reorder {
 }
 
 const ReorderContext = createContext<Reorder | undefined>(undefined);
+ReorderContext.displayName = "Reorder";
 
 // The id of each item in the list element, in the order it shows them.
 function itemIds(list: HTMLUListElement | null): string[] {
@@ -113,7 +114,9 @@ function ReorderableList({
             setAnnouncement(REORDER_COPY.reordered);
           }
         })
-        .catch(() => setAnnouncement(REORDER_COPY.failed));
+        .catch(() => {
+          setAnnouncement(REORDER_COPY.failed);
+        });
     },
     [onMove],
   );
@@ -170,7 +173,7 @@ function ReorderableList({
     context = { dragging, before, start, move, drop, cancel, keyboard };
   }
   return (
-    <ReorderContext.Provider value={context}>
+    <ReorderContext value={context}>
       <ul
         ref={listRef}
         aria-label={label}
@@ -185,7 +188,7 @@ function ReorderableList({
       <span className="sr-only" aria-live="polite">
         {announcement}
       </span>
-    </ReorderContext.Provider>
+    </ReorderContext>
   );
 }
 
@@ -199,7 +202,7 @@ function ReorderableItem({
   readonly id: string;
   readonly children: ReactNode;
 }): JSX.Element {
-  const reorder = useContext(ReorderContext);
+  const reorder = use(ReorderContext);
   return (
     <li
       {...attributes}
@@ -225,7 +228,7 @@ function ReorderHandle({
   readonly text: string;
   readonly disabled?: boolean;
 }): JSX.Element | null {
-  const reorder = useContext(ReorderContext);
+  const reorder = use(ReorderContext);
   const pointerDown = useCallback(
     (event: PointerEvent<HTMLButtonElement>): void => {
       if (event.button !== 0) {

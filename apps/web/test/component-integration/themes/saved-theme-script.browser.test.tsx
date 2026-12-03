@@ -1,7 +1,7 @@
 // The script a streamed page's <head> runs before its first paint applies
 // the saved appearance to <html> as a complete page renders it
 // (theme-layout.server.test.ts): an unknown theme or mode keeps the default.
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   DEFAULT_THEME_ATTRIBUTES,
   MODE_ATTRIBUTE,
@@ -32,24 +32,27 @@ function runScript(saved: string | undefined): void {
   script.remove();
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+describe("saved theme script", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
-test.each([
-  { saved: undefined, mode: "light" },
-  { saved: "parchment.light", mode: "light" },
-  { saved: "parchment.dark", mode: "dark" },
-  { saved: "parchment.soot-brass", mode: "soot-brass" },
-  { saved: "parchment.system", mode: "light" },
-  { saved: "unknown.unknown", mode: "light" },
-  { saved: "gravy-falls.dark", mode: "dark" },
-])(
-  "applies $saved before the first paint",
-  { tags: ["visual-pointer"] },
-  ({ saved, mode }) => {
-    runScript(saved);
-    expect(readAppliedTheme()).toBe("parchment");
-    expect(readAppliedMode()).toBe(mode);
-  },
-);
+  test.each([
+    { saved: undefined, mode: "light" },
+    { saved: "parchment.light", mode: "light" },
+    { saved: "parchment.dark", mode: "dark" },
+    { saved: "parchment.soot-brass", mode: "soot-brass" },
+    { saved: "parchment.system", mode: "light" },
+    { saved: "unknown.unknown", mode: "light" },
+    { saved: "gravy-falls.dark", mode: "dark" },
+  ])(
+    "applies $saved before the first paint",
+    { tags: ["visual-pointer"] },
+    ({ saved, mode }) => {
+      runScript(saved);
+
+      expect(readAppliedTheme()).toBe("parchment");
+      expect(readAppliedMode()).toBe(mode);
+    },
+  );
+});

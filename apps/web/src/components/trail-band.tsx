@@ -15,8 +15,10 @@ function isLink(item: Breadcrumb): item is Breadcrumb & { href: Route } {
 // The last item is the current page; an empty trail draws no content.
 function TrailBand({
   items,
+  compactTitle = false,
 }: {
   readonly items: readonly Breadcrumb[];
+  readonly compactTitle?: boolean;
 }): JSX.Element | null {
   const current = items.at(-1);
   if (current === undefined) {
@@ -24,7 +26,7 @@ function TrailBand({
   }
   const parents = items.slice(0, -1).filter(isLink);
   return (
-    <div className="trail-content">
+    <div className="trail-content" data-compact-title={compactTitle}>
       {parents.length > 0 && (
         <nav aria-label={SITE_COPY.breadcrumbs} className="trail-parents">
           <ol>

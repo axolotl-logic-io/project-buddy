@@ -67,9 +67,14 @@ function estimatedSavings(
     }
   }
   if (audit.details?.type === "opportunity") {
-    const { overallSavingsMs, overallSavingsBytes } = audit.details;
-    if (overallSavingsMs !== undefined) {
-      Object.assign(savings, { savingsMs: overallSavingsMs });
+    const { overallSavingsBytes } = audit.details;
+    const { LCP } = audit.metricSavings ?? {};
+    let savingsMs = LCP;
+    if (savingsMs === undefined && audit.numericUnit === "millisecond") {
+      savingsMs = audit.numericValue;
+    }
+    if (savingsMs !== undefined) {
+      Object.assign(savings, { savingsMs });
     }
     if (overallSavingsBytes !== undefined) {
       Object.assign(savings, { savingsBytes: overallSavingsBytes });

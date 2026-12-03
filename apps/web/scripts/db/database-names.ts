@@ -8,6 +8,7 @@
 // import.meta either: Playwright loads its config as CommonJS.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { GIT_METADATA_BUDGET } from "../../../../scripts/subprocess-budgets.ts";
 
 // What a database is for. The development database keeps its data on
 // compose.dev-db.yml's server; the server and system test databases are
@@ -64,7 +65,11 @@ function checkoutOwner(): DatabaseOwner {
         "HEAD",
         "--show-toplevel",
       ],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+      {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "inherit"],
+        timeout: GIT_METADATA_BUDGET.timeout,
+      },
     ).split("\n");
     let branch: string | null = head;
     if (head === "HEAD") {

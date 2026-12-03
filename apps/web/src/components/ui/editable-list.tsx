@@ -6,8 +6,8 @@ import {
   type JSX,
   type KeyboardEvent,
   type ReactNode,
+  use,
   useCallback,
-  useContext,
   useEffect,
   useEffectEvent,
   useId,
@@ -88,6 +88,7 @@ function createSaveQueue(): SaveQueue {
 }
 
 const SaveQueueContext = createContext<SaveQueue | undefined>(undefined);
+SaveQueueContext.displayName = "Save Queue";
 
 // Add and row editors in the same list share one ordered stream of saves.
 // Other list actions can temporarily block that stream.
@@ -103,11 +104,7 @@ function EditableListScope({
     queue.setBlocked(blocked);
   }, [blocked, queue]);
   useEffect(() => queue.cancelWaiting, [queue]);
-  return (
-    <SaveQueueContext.Provider value={queue}>
-      {children}
-    </SaveQueueContext.Provider>
-  );
+  return <SaveQueueContext value={queue}>{children}</SaveQueueContext>;
 }
 
 // A list of editable rows, which people may reorder when onMove is given
@@ -158,7 +155,7 @@ function TextEditor({
   const savingRef = useRef<Promise<boolean> | undefined>(undefined);
   const resubmittingRef = useRef<boolean>(false);
   const clickedAwayRef = useRef<boolean>(false);
-  const queue = useContext(SaveQueueContext);
+  const queue = use(SaveQueueContext);
   const saveRef = useRef(onSave);
   useLayoutEffect(() => {
     saveRef.current = onSave;
@@ -200,12 +197,15 @@ function TextEditor({
         return Promise.resolve(false);
       }
       const { text: savedText } = checked;
+      function mounted(): boolean {
+        return formRef.current !== null;
+      }
       async function persist(): Promise<boolean> {
         try {
-          if (formRef.current === null || !(await saveRef.current(savedText))) {
+          if (!(mounted() && (await saveRef.current(savedText)))) {
             return false;
           }
-          if (formRef.current === null) {
+          if (!mounted()) {
             return true;
           }
           if (dismiss || clickedAwayRef.current) {
@@ -252,7 +252,9 @@ function TextEditor({
         }
         resubmittingRef.current = false;
       })
-      .catch(() => setProblem(EDITABLE_LIST_COPY.saveFailed));
+      .catch(() => {
+        setProblem(EDITABLE_LIST_COPY.saveFailed);
+      });
   });
   useEffect(() => {
     const fieldset = formRef.current;
@@ -267,7 +269,9 @@ function TextEditor({
       submitParent(event);
     }
     parent.addEventListener("submit", submitOuter, true);
-    return (): void => parent.removeEventListener("submit", submitOuter, true);
+    return (): void => {
+      parent.removeEventListener("submit", submitOuter, true);
+    };
   }, []);
   const submit = useCallback(async (): Promise<void> => {
     await save(false);
@@ -289,17 +293,19 @@ function TextEditor({
     [editor.multiline, onCancel, save],
   );
   const editWithKey = useCallback(
-    (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): void =>
-      reportAsyncEventFailure(keyDown(event)),
+    (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): void => {
+      reportAsyncEventFailure(keyDown(event));
+    },
     [keyDown],
   );
-  const submitEdit = useCallback(
-    (): void => reportAsyncEventFailure(submit()),
-    [submit],
-  );
+  const submitEdit = useCallback((): void => {
+    reportAsyncEventFailure(submit());
+  }, [submit]);
   const dismissOnClick = useEffectEvent((): void => {
     clickedAwayRef.current = true;
-    save(true).catch(() => setProblem(EDITABLE_LIST_COPY.saveFailed));
+    save(true).catch(() => {
+      setProblem(EDITABLE_LIST_COPY.saveFailed);
+    });
   });
   useEffect(() => {
     // Let the clicked control activate before a save disables the list.
@@ -450,7 +456,9 @@ function EditableListRow({
   const [splitting, setSplitting] = useState(false);
   const editRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
-  const startSplitting = useCallback((): void => setSplitting(true), []);
+  const startSplitting = useCallback((): void => {
+    setSplitting(true);
+  }, []);
   // The dialog takes focus from the closing menu, and gives it back to the
   // menu's button.
   const keepFocusForSplit = useCallback(
@@ -465,16 +473,19 @@ function EditableListRow({
     event.preventDefault();
     moreRef.current?.focus();
   }, []);
-  const startEditing = useCallback((): void => setEditing(true), []);
-  const dismissEditing = useCallback((): void => setEditing(false), []);
+  const startEditing = useCallback((): void => {
+    setEditing(true);
+  }, []);
+  const dismissEditing = useCallback((): void => {
+    setEditing(false);
+  }, []);
   const stopEditing = useCallback((): void => {
     dismissEditing();
     queueMicrotask(() => editRef.current?.focus());
   }, [dismissEditing]);
-  const toggleItem = useCallback(
-    (): void => reportAsyncEventFailure(onToggle?.()),
-    [onToggle],
-  );
+  const toggleItem = useCallback((): void => {
+    reportAsyncEventFailure(onToggle?.());
+  }, [onToggle]);
   let toggle: (() => void) | undefined;
   if (onToggle !== undefined) {
     toggle = toggleItem;
@@ -597,8 +608,12 @@ function AddListItem({
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const expand = useCallback((): void => setOpen(true), []);
-  const dismiss = useCallback((): void => setOpen(false), []);
+  const expand = useCallback((): void => {
+    setOpen(true);
+  }, []);
+  const dismiss = useCallback((): void => {
+    setOpen(false);
+  }, []);
   const collapse = useCallback((): void => {
     dismiss();
     queueMicrotask(() => triggerRef.current?.focus());

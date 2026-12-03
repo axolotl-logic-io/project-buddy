@@ -20,8 +20,16 @@ import {
   signOut,
 } from "../test-database/session-test-kit.ts";
 
-vi.mock("next/font/local", () => ({
-  default: (): { variable: string } => ({ variable: "" }),
+vi.mock(import("next/font/local"), () => ({
+  default: (): {
+    className: string;
+    style: { fontFamily: string };
+    variable: string;
+  } => ({
+    className: "",
+    style: { fontFamily: "sans-serif" },
+    variable: "",
+  }),
 }));
 
 const SITE = "http://localhost";
@@ -50,7 +58,7 @@ describe("use_case_choose_theme", () => {
 
     expect(
       parseThemeChoiceCookie((await cookies()).get(THEME_COOKIE_NAME)?.value),
-    ).toEqual({
+    ).toStrictEqual({
       theme: DEFAULT_THEME_CHOICE.theme,
       mode,
     });
@@ -58,7 +66,7 @@ describe("use_case_choose_theme", () => {
     expect((await visit("/quests")).headers.get("location")).toBe(
       `${SITE}/login`,
     );
-    expect(await completePageHtml()).toContain(`data-mode="${mode}"`);
+    await expect(completePageHtml()).resolves.toContain(`data-mode="${mode}"`);
     expect((await visit("/login")).headers.get("link") ?? "").not.toMatch(
       FONT_PRELOAD,
     );
@@ -76,37 +84,43 @@ async function completePageHtml(): Promise<string> {
   );
 }
 
-test("uses the default appearance without a cookie", async () => {
-  expect(await completePageHtml()).toMatch(
-    '<html data-theme="parchment" data-mode="light"',
-  );
-});
-
-test.each([
-  { value: "parchment.light", mode: "light" },
-  { value: "parchment.dark", mode: "dark" },
-  { value: "parchment.soot-brass", mode: "soot-brass" },
-  { value: "parchment.system", mode: "light" },
-  { value: "unknown.unknown", mode: "light" },
-  { value: "gravy-falls.dark", mode: "dark" },
-  { value: "ghost-hasslers.dark", mode: "dark" },
-  { value: "ay-liens.dark", mode: "dark" },
-])(
-  "renders $value in a complete page's first HTML",
-  async ({ value, mode }) => {
-    (await cookies()).set({ name: THEME_COOKIE_NAME, value });
-    expect(await completePageHtml()).toMatch(
-      `<html data-theme="parchment" data-mode="${mode}"`,
+describe("theme layout", () => {
+  test("uses the default appearance without a cookie", async () => {
+    await expect(completePageHtml()).resolves.toMatch(
+      '<html data-theme="parchment" data-mode="light"',
     );
-  },
-);
+  });
 
-test("a streamed page's root layout reads no cookie, and applies the saved appearance before its first paint", async () => {
-  (await cookies()).set({ name: THEME_COOKIE_NAME, value: "parchment.dark" });
-  const html = renderToStaticMarkup(
-    StreamLayout({ children: createElement("p") }),
+  test.each([
+    { value: "parchment.light", mode: "light" },
+    { value: "parchment.dark", mode: "dark" },
+    { value: "parchment.soot-brass", mode: "soot-brass" },
+    { value: "parchment.system", mode: "light" },
+    { value: "unknown.unknown", mode: "light" },
+    { value: "gravy-falls.dark", mode: "dark" },
+    { value: "ghost-hasslers.dark", mode: "dark" },
+    { value: "ay-liens.dark", mode: "dark" },
+  ])(
+    "renders $value in a complete page's first HTML",
+    async ({ value, mode }) => {
+      (await cookies()).set({ name: THEME_COOKIE_NAME, value });
+
+      await expect(completePageHtml()).resolves.toMatch(
+        `<html data-theme="parchment" data-mode="${mode}"`,
+      );
+    },
   );
-  expect(html).toMatch('<html data-theme="parchment" data-mode="light"');
-  const head = html.slice(0, html.indexOf("<body"));
-  expect(head).toContain(`<script>${SAVED_THEME_SCRIPT}</script>`);
+
+  test("a streamed page's root layout reads no cookie, and applies the saved appearance before its first paint", async () => {
+    (await cookies()).set({ name: THEME_COOKIE_NAME, value: "parchment.dark" });
+    const html = renderToStaticMarkup(
+      StreamLayout({ children: createElement("p") }),
+    );
+
+    expect(html).toMatch('<html data-theme="parchment" data-mode="light"');
+
+    const head = html.slice(0, html.indexOf("<body"));
+
+    expect(head).toContain(`<script>${SAVED_THEME_SCRIPT}</script>`);
+  });
 });

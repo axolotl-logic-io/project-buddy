@@ -8,10 +8,12 @@ import { twoUsers } from "../../../../test-database/two-users-test-kit.ts";
 
 // The page renders here outside Next's App Router, which New list's dialog
 // navigates with; notFound and the rest stay Next's own.
-vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: (): { replace: () => void } => ({ replace: vi.fn() }),
-}));
+vi.mock(import("next/navigation"), async (importOriginal) => {
+  const { useRouter } = await import(
+    "../../../../components/router-test-kit.ts"
+  );
+  return { ...(await importOriginal()), useRouter };
+});
 
 // The quest's page, as the signed-in user sees it.
 async function pageHtml(questId: string): Promise<string> {
@@ -32,7 +34,7 @@ describe("quest without a performance", () => {
 
     expect(html).toContain(quest.name);
     expect(html).not.toContain(PERFORMANCE_COPY.message);
-    expect(await listPerformances(her.id, quest.id)).toEqual([]);
+    await expect(listPerformances(her.id, quest.id)).resolves.toStrictEqual([]);
   });
 });
 
@@ -42,7 +44,12 @@ describe("use_case_open_quest", () => {
     const foreign = await otherData.quest("Private den");
 
     await expectQuestNotFound(foreign.id);
-    expect(await listPerformances(her.id, foreign.id)).toEqual([]);
-    expect(await listPerformances(other.id, foreign.id)).toEqual([]);
+
+    await expect(listPerformances(her.id, foreign.id)).resolves.toStrictEqual(
+      [],
+    );
+    await expect(listPerformances(other.id, foreign.id)).resolves.toStrictEqual(
+      [],
+    );
   });
 });

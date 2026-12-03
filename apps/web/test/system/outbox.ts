@@ -51,7 +51,9 @@ function waitForOutboxEntriesTo(
 function signInLinkIn(email: OutboxEmail | undefined): string {
   const [link] = SIGN_IN_LINK.exec(email?.text ?? "") ?? [];
   if (link === undefined) {
-    throw new Error(`No sign-in link in the email "${email?.subject}"`);
+    throw new Error(
+      `No sign-in link in the email "${email?.subject ?? "(no email)"}"`,
+    );
   }
   return link;
 }

@@ -88,11 +88,11 @@ async function overviewOf({
   }
   const [contents, nextTasks, rites, tallies] = await Promise.all([
     Promise.all(
-      lists.map(({ id, type }) => {
+      lists.map(async ({ id, type }) => {
         if (type === "zotero-collection") {
           return [];
         }
-        return readListItemsNow(user, quest.id, id);
+        return await readListItemsNow(user, quest.id, id);
       }),
     ),
     readNextTasks(user, quest.id, 1),

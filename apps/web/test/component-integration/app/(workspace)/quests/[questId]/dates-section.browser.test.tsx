@@ -42,12 +42,14 @@ import { inWorkspace } from "../../../workspace-test-kit.tsx";
 import { FOX_QUEST } from "../../page-fixtures.ts";
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../../../auth/current-user-test-kit.ts"),
 );
-vi.mock("@/quests/store.ts", () => ({ getQuest: vi.fn() }));
+vi.mock(import("@/quests/store.ts"), () => ({
+  getQuest: vi.fn<typeof import("@/quests/store.ts").getQuest>(),
+}));
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../../components/router-test-kit.ts"),
 );
 
@@ -104,130 +106,145 @@ async function openThesis(): Promise<void> {
   );
 }
 
-beforeEach(async () => {
-  await setViewport(LAPTOP_VIEWPORT);
-  signInAs(SIGNED_IN_USER);
-  mockQuestOverview();
-  vi.mocked(listQuestPeople).mockResolvedValue(undefined);
-  vi.mocked(listPerformances).mockResolvedValue([]);
-  vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES, DEADLINES]);
-  const others = vi.mocked(readListItemsNow).getMockImplementation();
-  vi.mocked(readListItemsNow).mockImplementation((user, quest, listId) => {
-    if (listId === DEADLINES.id) {
-      return Promise.resolve(DATES);
-    }
-    return others?.(user, quest, listId) ?? Promise.resolve([]);
+describe("dates section", () => {
+  beforeEach(async () => {
+    await setViewport(LAPTOP_VIEWPORT);
+    signInAs(SIGNED_IN_USER);
+    mockQuestOverview();
+    vi.mocked(listQuestPeople).mockResolvedValue(undefined);
+    vi.mocked(listPerformances).mockResolvedValue([]);
+    vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES, DEADLINES]);
+    const others = vi.mocked(readListItemsNow).getMockImplementation();
+    vi.mocked(readListItemsNow).mockImplementation((user, quest, listId) => {
+      if (listId === DEADLINES.id) {
+        return Promise.resolve(DATES);
+      }
+      return others?.(user, quest, listId) ?? Promise.resolve([]);
+    });
+    vi.mocked(changeListItemAction).mockReset();
   });
-  vi.mocked(changeListItemAction).mockReset();
-});
 
-describe("use_case_date_lists: on the quest's overview", () => {
-  test("a Dates list's section shows its dates of today and later, each with its leaf", {
-    tags: ["product-outcome"],
-  }, async () => {
-    await openThesis();
-    await expect.element(section).toBeVisible();
-    const texts = section
-      .getByRole("listitem")
-      .elements()
-      .map((each) => each.textContent ?? "");
-    expect(texts).toHaveLength(2);
-    expect(texts[0]).toContain("Advisor check-in");
-    expect(texts[1]).toContain("Conference abstract due");
-    await expect
-      .element(section.getByText("Committee meeting"))
-      .not.toBeInTheDocument();
-    await expect
-      .element(
-        section.getByRole(
-          ...named(
-            "button",
-            DATES_COPY.changeDay(
-              "Conference abstract due",
-              dayWords("2026-12-03", TODAY).name,
+  describe("use_case_date_lists: on the quest's overview", () => {
+    test("a Dates list's section shows its dates of today and later, each with its leaf", {
+      tags: ["product-outcome"],
+    }, async () => {
+      await openThesis();
+
+      await expect.element(section).toBeVisible();
+
+      const texts = section
+        .getByRole("listitem")
+        .elements()
+        .map((each) => each.textContent);
+
+      expect(texts).toHaveLength(2);
+      expect(texts[0]).toContain("Advisor check-in");
+      expect(texts[1]).toContain("Conference abstract due");
+      await expect
+        .element(section.getByText("Committee meeting"))
+        .not.toBeInTheDocument();
+      await expect
+        .element(
+          section.getByRole(
+            ...named(
+              "button",
+              DATES_COPY.changeDay(
+                "Conference abstract due",
+                dayWords("2026-12-03", TODAY).name,
+              ),
             ),
           ),
-        ),
-      )
-      .toBeVisible();
+        )
+        .toBeVisible();
+    });
+
+    test("the add box, with the Dates list chosen, opens the Add a date dialog on its text", {
+      tags: ["product-outcome"],
+    }, async () => {
+      await openThesis();
+      await addBox.getByRole(...named("radio", DEADLINES.name)).click();
+      const field = addBox.getByRole(
+        ...named("searchbox", LIST_PAGE_COPY.searchIn("date", DEADLINES.name)),
+      );
+      await field.fill("Abstract due");
+      await userEvent.keyboard("{Enter}");
+
+      await expect.element(dialog).toBeVisible();
+      await expect
+        .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
+        .toHaveValue("Abstract due");
+      await expect.element(dayButton(TODAY)).toHaveFocus();
+
+      await dayButton("2026-12-03").click();
+      const add = holdAction(vi.mocked(changeListItemAction));
+      await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
+
+      await expect(add.called).resolves.toStrictEqual([
+        {
+          questId: FOX_QUEST.id,
+          listId: DEADLINES.id,
+          change: { kind: "add", text: "Abstract due", day: "2026-12-03" },
+        },
+      ]);
+
+      add.answer({ kind: "saved", undoVersion: DEADLINES.version + 1 });
+
+      await expect.element(dialog).not.toBeInTheDocument();
+      await expect.element(field).toHaveValue("");
+      await expect.element(field).toHaveFocus();
+    });
+
+    test("closes the dialog on Escape, adds nothing and keeps the add box's text", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await openThesis();
+      await addBox.getByRole(...named("radio", DEADLINES.name)).click();
+      const field = addBox.getByRole(
+        ...named("searchbox", LIST_PAGE_COPY.searchIn("date", DEADLINES.name)),
+      );
+      await field.fill("Abstract due");
+      await userEvent.keyboard("{Enter}");
+
+      await expect.element(dialog).toBeVisible();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(dialog).not.toBeInTheDocument();
+      expect(changeListItemAction).not.toHaveBeenCalled();
+      await expect.element(field).toHaveValue("Abstract due");
+    });
+
+    test("a Dates list's section's Add opens the Add a date dialog", {
+      tags: ["discoverability"],
+    }, async () => {
+      await openThesis();
+      await section
+        .getByRole(
+          ...named("button", QUEST_OVERVIEW_COPY.addTo("date", DEADLINES.name)),
+        )
+        .click();
+
+      await expect.element(dialog).toBeVisible();
+      await expect
+        .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
+        .toHaveValue("");
+    });
   });
 
-  test("the add box, with the Dates list chosen, opens the Add a date dialog on its text", {
-    tags: ["product-outcome"],
-  }, async () => {
-    await openThesis();
-    await addBox.getByRole(...named("radio", DEADLINES.name)).click();
-    const field = addBox.getByRole(
-      ...named("searchbox", LIST_PAGE_COPY.searchIn("date", DEADLINES.name)),
-    );
-    await field.fill("Abstract due");
-    await userEvent.keyboard("{Enter}");
-    await expect.element(dialog).toBeVisible();
-    await expect
-      .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
-      .toHaveValue("Abstract due");
-    await expect.element(dayButton(TODAY)).toHaveFocus();
-    await dayButton("2026-12-03").click();
-    const add = holdAction(vi.mocked(changeListItemAction));
-    await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
-    expect(await add.called).toEqual([
-      {
-        questId: FOX_QUEST.id,
-        listId: DEADLINES.id,
-        change: { kind: "add", text: "Abstract due", day: "2026-12-03" },
-      },
-    ]);
-    add.answer({ kind: "saved", undoVersion: DEADLINES.version + 1 });
-    await expect.element(dialog).not.toBeInTheDocument();
-    await expect.element(field).toHaveValue("");
-    await expect.element(field).toHaveFocus();
-  });
+  describe("use_case_set_up_list: New list", () => {
+    test("offers Dates among the kinds of list", {
+      tags: ["discoverability"],
+    }, async () => {
+      await openThesis();
+      await addBox.getByRole(...named("button", AddBox.newList)).click();
 
-  test("Escape closes the dialog, adds nothing and keeps the add box's text", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    await openThesis();
-    await addBox.getByRole(...named("radio", DEADLINES.name)).click();
-    const field = addBox.getByRole(
-      ...named("searchbox", LIST_PAGE_COPY.searchIn("date", DEADLINES.name)),
-    );
-    await field.fill("Abstract due");
-    await userEvent.keyboard("{Enter}");
-    await expect.element(dialog).toBeVisible();
-    await userEvent.keyboard("{Escape}");
-    await expect.element(dialog).not.toBeInTheDocument();
-    expect(changeListItemAction).not.toHaveBeenCalled();
-    await expect.element(field).toHaveValue("Abstract due");
-  });
-
-  test("a Dates list's section's Add opens the Add a date dialog", {
-    tags: ["discoverability"],
-  }, async () => {
-    await openThesis();
-    await section
-      .getByRole(
-        ...named("button", QUEST_OVERVIEW_COPY.addTo("date", DEADLINES.name)),
-      )
-      .click();
-    await expect.element(dialog).toBeVisible();
-    await expect
-      .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
-      .toHaveValue("");
-  });
-});
-
-describe("use_case_set_up_list: New list", () => {
-  test("offers Dates among the kinds of list", {
-    tags: ["discoverability"],
-  }, async () => {
-    await openThesis();
-    await addBox.getByRole(...named("button", AddBox.newList)).click();
-    await expect
-      .element(
-        page
-          .getByRole(...named("dialog", QUEST_OVERVIEW_COPY.newList.title))
-          .getByRole(...named("radio", newListKindName("date"))),
-      )
-      .toBeVisible();
+      await expect
+        .element(
+          page
+            .getByRole(...named("dialog", QUEST_OVERVIEW_COPY.newList.title))
+            .getByRole(...named("radio", newListKindName("date"))),
+        )
+        .toBeVisible();
+    });
   });
 });

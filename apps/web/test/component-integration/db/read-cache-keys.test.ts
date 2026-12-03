@@ -3,7 +3,7 @@
 // (src/db/read-cache.ts), so a cached store read that took no reader could
 // serve one user another's rows. Every one takes the acting user first;
 // the session check, kept per browser ("use cache: private"), takes none.
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 // Every source file in src/, by path relative to src/db/.
 const SOURCES: Readonly<Record<string, string>> = import.meta.glob<string>(
@@ -31,10 +31,13 @@ function sharedCachedFunctions(): { name: string; parameters: string }[] {
   );
 }
 
-test("every cached store read takes its reader first", () => {
-  const cached = sharedCachedFunctions();
-  expect(cached.map(({ name }) => name)).toContain("readQuestEntries");
-  expect(
-    cached.filter(({ parameters }) => !READER_FIRST.test(parameters)),
-  ).toEqual([]);
+describe("read cache keys", () => {
+  test("every cached store read takes its reader first", () => {
+    const cached = sharedCachedFunctions();
+
+    expect(cached.map(({ name }) => name)).toContain("readQuestEntries");
+    expect(
+      cached.filter(({ parameters }) => !READER_FIRST.test(parameters)),
+    ).toStrictEqual([]);
+  });
 });

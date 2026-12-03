@@ -27,10 +27,10 @@ mise run test
 ```
 
 `mise run lint` checks workflows with actionlint and zizmor, shell scripts with
-ShellCheck, and repository and app code with Biome and TypeScript. It also
-checks whether the site's tables need a migration. To
-generate one, run `mise run //apps/web:db:generate` and include its output in
-the PR. GitHub also reviews dependency changes against the PR base.
+ShellCheck, and repository and app code with Biome, ESLint, and TypeScript. It
+also checks whether the site's tables need a migration. To generate one, run
+`mise run //apps/web:db:generate` and include its output in the PR. GitHub also
+reviews dependency changes against the PR base.
 
 The **Dependency audit** workflow checks the npm lockfile daily and on lockfile
 changes pushed to `integration` or `main`. It opens or updates an issue when

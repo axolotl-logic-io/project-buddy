@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { NO_EVENTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { newPerformanceId } from "@/ids.ts";
@@ -36,130 +36,137 @@ async function ownQuest(): Promise<{
   return { owner, quest, tasks, ideas };
 }
 
-test("use_case_experience", async () => {
-  const [owner, member] = await Promise.all([testUser(), testUser()]);
-  const quest = await testData(owner).quest();
-  await addMember(owner, quest.id, member);
-  const [list] = await readLists(member.id, quest.id);
-  requireTestCondition(list !== undefined, "Missing list");
-  const added = await writeListContents(member.id, quest.id, list.id, {
-    kind: "add",
-    text: "Pack lunch",
-  });
-  const task = added.list?.listItems[0];
-  requireTestCondition(task !== undefined, "Missing task");
-  await writeListContents(owner.id, quest.id, list.id, {
-    kind: "check",
-    id: task.id,
-    checkedOff: true,
-  });
-  await changeQuestStatus(member.id, {
-    questId: quest.id,
-    fromStatus: "active",
-    toStatus: "completed",
-    revision: 0,
-  });
-  expect((await readExperience(member.id)).counts).toMatchObject({
-    adding: 1,
-    "completing-quests": 1,
-  });
-  expect((await readExperience(owner.id)).counts["checking-off"]).toBe(1);
-  const unchecked = await writeListContents(member.id, quest.id, list.id, {
-    kind: "check",
-    id: task.id,
-    checkedOff: false,
-  });
-  await changeQuestStatus(owner.id, {
-    questId: quest.id,
-    fromStatus: "completed",
-    toStatus: "active",
-    revision: 1,
-  });
-  expect((await readExperience(member.id)).experience).toBe(1);
-  expect((await readExperience(owner.id)).experience).toBe(0);
-
-  const version = unchecked.list?.version;
-  requireTestCondition(version !== undefined, "Missing version to undo");
-  expect(
-    await writeListContents(member.id, quest.id, list.id, {
-      kind: "undo",
-      version,
-    }),
-  ).toMatchObject({
-    result: "saved",
-    list: { listItems: [{ checkedOff: true }] },
-  });
-  expect((await readExperience(owner.id)).counts["checking-off"]).toBe(1);
-  expect((await readExperience(member.id)).counts["checking-off"]).toBe(0);
-});
-
-test("use_case_experience: a new user starts at Circle 1 · Initiate with no events", async () => {
-  const user = await testUser();
-
-  expect(await readExperience(user.id)).toEqual({
-    counts: NO_EVENTS,
-    experience: 0,
-    slayingExperience: 0,
-    circle: 1,
-    title: "Initiate",
-    circleStart: 0,
-    nextCircleStart: SECOND_CIRCLE_START,
-  });
-});
-
-test("use_case_experience: removing a list item keeps its event", async () => {
-  const { owner, quest, tasks } = await ownQuest();
-  const added = await writeListContents(owner.id, quest.id, tasks.id, {
-    kind: "add",
-    text: "Sweep the studio",
-  });
-  const [listItem] = added.list?.listItems ?? [];
-  requireTestCondition(listItem !== undefined, "Missing list item");
-
-  expect(
-    await writeListContents(owner.id, quest.id, tasks.id, {
-      kind: "remove",
-      id: listItem.id,
-    }),
-  ).toMatchObject({ result: "saved", list: { listItems: [] } });
-  expect((await readExperience(owner.id)).counts.adding).toBe(1);
-});
-
-test("use_case_experience: Quick Add and a message each earn Adding", async () => {
-  const { owner, quest, tasks, ideas } = await ownQuest();
-  await signIn(owner);
-
-  expect(
-    await saveQuickAdd({
+describe("experience", () => {
+  test("use_case_experience", async () => {
+    const [owner, member] = await Promise.all([testUser(), testUser()]);
+    const quest = await testData(owner).quest();
+    await addMember(owner, quest.id, member);
+    const [list] = await readLists(member.id, quest.id);
+    requireTestCondition(list !== undefined, "Missing list");
+    const added = await writeListContents(member.id, quest.id, list.id, {
+      kind: "add",
+      text: "Pack lunch",
+    });
+    const task = added.list?.listItems[0];
+    requireTestCondition(task !== undefined, "Missing task");
+    await writeListContents(owner.id, quest.id, list.id, {
+      kind: "check",
+      id: task.id,
+      checkedOff: true,
+    });
+    await changeQuestStatus(member.id, {
       questId: quest.id,
-      listId: tasks.id,
-      text: "Order cones",
-    }),
-  ).toEqual({ kind: "saved" });
-  expect((await readExperience(owner.id)).counts.adding).toBe(1);
+      fromStatus: "active",
+      toStatus: "completed",
+      revision: 0,
+    });
 
-  const performance = await startPerformance(owner.id, quest.id, {
-    id: newPerformanceId(),
-    listId: ideas.id,
-    riteId: "capture",
-  });
-  requireTestCondition(
-    performance !== undefined,
-    "The performance did not start",
-  );
-  expect(
-    await sendMessage(
-      owner.id,
-      quest.id,
-      PERFORMANCE_MESSAGE.parse({
-        id: crypto.randomUUID(),
-        performanceId: performance.id,
-        text: "Try a celadon glaze",
+    expect((await readExperience(member.id)).counts).toMatchObject({
+      adding: 1,
+      "completing-quests": 1,
+    });
+    expect((await readExperience(owner.id)).counts["checking-off"]).toBe(1);
+
+    const unchecked = await writeListContents(member.id, quest.id, list.id, {
+      kind: "check",
+      id: task.id,
+      checkedOff: false,
+    });
+    await changeQuestStatus(owner.id, {
+      questId: quest.id,
+      fromStatus: "completed",
+      toStatus: "active",
+      revision: 1,
+    });
+
+    expect((await readExperience(member.id)).experience).toBe(1);
+    expect((await readExperience(owner.id)).experience).toBe(0);
+
+    const version = unchecked.list?.version;
+    requireTestCondition(version !== undefined, "Missing version to undo");
+
+    await expect(
+      writeListContents(member.id, quest.id, list.id, {
+        kind: "undo",
+        version,
       }),
-    ),
-  ).toMatchObject({ added: 1 });
-  expect((await readExperience(owner.id)).counts).toEqual({
-    ...NO_EVENTS,
-    adding: 2,
+    ).resolves.toMatchObject({
+      result: "saved",
+      list: { listItems: [{ checkedOff: true }] },
+    });
+    expect((await readExperience(owner.id)).counts["checking-off"]).toBe(1);
+    expect((await readExperience(member.id)).counts["checking-off"]).toBe(0);
+  });
+
+  test("use_case_experience: a new user starts at Circle 1 · Initiate with no events", async () => {
+    const user = await testUser();
+
+    await expect(readExperience(user.id)).resolves.toStrictEqual({
+      counts: NO_EVENTS,
+      experience: 0,
+      slayingExperience: 0,
+      circle: 1,
+      title: "Initiate",
+      circleStart: 0,
+      nextCircleStart: SECOND_CIRCLE_START,
+    });
+  });
+
+  test("use_case_experience: removing a list item keeps its event", async () => {
+    const { owner, quest, tasks } = await ownQuest();
+    const added = await writeListContents(owner.id, quest.id, tasks.id, {
+      kind: "add",
+      text: "Sweep the studio",
+    });
+    const [listItem] = added.list?.listItems ?? [];
+    requireTestCondition(listItem !== undefined, "Missing list item");
+
+    await expect(
+      writeListContents(owner.id, quest.id, tasks.id, {
+        kind: "remove",
+        id: listItem.id,
+      }),
+    ).resolves.toMatchObject({ result: "saved", list: { listItems: [] } });
+    expect((await readExperience(owner.id)).counts.adding).toBe(1);
+  });
+
+  test("use_case_experience: Quick Add and a message each earn Adding", async () => {
+    const { owner, quest, tasks, ideas } = await ownQuest();
+    await signIn(owner);
+
+    await expect(
+      saveQuickAdd({
+        questId: quest.id,
+        listId: tasks.id,
+        text: "Order cones",
+      }),
+    ).resolves.toStrictEqual({ kind: "saved" });
+    expect((await readExperience(owner.id)).counts.adding).toBe(1);
+
+    const performance = await startPerformance(owner.id, quest.id, {
+      id: newPerformanceId(),
+      listId: ideas.id,
+      riteId: "capture",
+    });
+    requireTestCondition(
+      performance !== undefined,
+      "The performance did not start",
+    );
+
+    await expect(
+      sendMessage(
+        owner.id,
+        quest.id,
+        PERFORMANCE_MESSAGE.parse({
+          id: crypto.randomUUID(),
+          performanceId: performance.id,
+          text: "Try a celadon glaze",
+        }),
+      ),
+    ).resolves.toMatchObject({ added: 1 });
+    expect((await readExperience(owner.id)).counts).toStrictEqual({
+      ...NO_EVENTS,
+      adding: 2,
+    });
   });
 });

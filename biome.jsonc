@@ -88,6 +88,11 @@
   // A rule group can be a severity or a rule map, not both, so rule-level
   // settings live in an override that applies to every file.
   "overrides": [
+    // ESLint loads its flat configuration from this default export.
+    {
+      "includes": ["eslint.config.mjs"],
+      "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    },
     // Tests and their kits use the shared subprocess runner for deadlines
     // and process diagnostics.
     {
@@ -264,21 +269,26 @@
       }
     },
 
+    // Standalone commands share this Node environment boundary.
+    {
+      "includes": ["scripts/node-environment.ts"],
+      "linter": {
+        "rules": {
+          "correctness": { "noNodejsModules": "off" },
+          "style": { "noProcessEnv": "off" }
+        }
+      }
+    },
+
     // The production query is a standalone Node command. It reads pulled
     // settings outside the checkout and reports results on the terminal, so
-    // it needs Node modules, process settings and console output. Its one
-    // import from outside the root, the type of the pg client, comes from
-    // apps/web/package.json.
+    // it needs Node modules, process settings and console output.
     {
       "includes": ["scripts/ops/query.ts"],
       "linter": {
         "rules": {
           "correctness": {
-            "noNodejsModules": "off",
-            "noUndeclaredDependencies": "off"
-          },
-          "style": {
-            "noProcessEnv": "off"
+            "noNodejsModules": "off"
           },
           "suspicious": {
             "noConsole": "off"

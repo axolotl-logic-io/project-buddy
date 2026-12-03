@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 const WEB = fileURLToPath(new URL("../../../../", import.meta.url));
 const CALENDAR_DATE = /\b\d{4}-\d{2}-\d{2}(?:\b|T)/u;
@@ -94,7 +94,7 @@ function contains(
   node: ts.Node | undefined,
   checker: ts.TypeChecker,
   match: Match,
-  seen: Set<ts.Node> = new Set(),
+  seen = new Set<ts.Node>(),
 ): boolean {
   if (node === undefined || seen.has(node)) {
     return false;
@@ -237,52 +237,56 @@ const OPTIONS: ts.CompilerOptions = {
   target: ts.ScriptTarget.ESNext,
 };
 
-test("live-clock test inputs and rows use the clock that reads them", () => {
-  const roots = globSync("test/**/*.{ts,tsx,mts}", { cwd: WEB })
-    .map((file) => `${WEB}${file}`)
-    .filter((file) => {
-      const source = readFileSync(file, "utf8");
-      return (
-        CALENDAR_DATE.test(source) ||
-        CLOCK_EXPRESSION.test(source) ||
-        SQL_NOW.test(source)
-      );
-    });
-  const program = ts.createProgram(roots, OPTIONS);
-  const checker = program.getTypeChecker();
-  const problems = program
-    .getSourceFiles()
-    .flatMap((file) => violations(file, checker));
-  expect(problems).toEqual([]);
-});
+describe("test clock", () => {
+  test("live-clock test inputs and rows use the clock that reads them", () => {
+    const roots = globSync("test/**/*.{ts,tsx,mts}", { cwd: WEB })
+      .map((file) => `${WEB}${file}`)
+      .filter((file) => {
+        const source = readFileSync(file, "utf8");
+        return (
+          CALENDAR_DATE.test(source) ||
+          CLOCK_EXPRESSION.test(source) ||
+          SQL_NOW.test(source)
+        );
+      });
+    const program = ts.createProgram(roots, OPTIONS);
+    const checker = program.getTypeChecker();
+    const problems = program
+      .getSourceFiles()
+      .flatMap((file) => violations(file, checker));
 
-test("the clock guard rejects the expired Start Day fixture and a runner-stamped row", () => {
-  const path = "/test-clock-sample.ts";
-  const source = ts.createSourceFile(
-    path,
-    [
-      'const day = "2026-11-14";',
-      'runCommand(chat.id, "/start-day", day);',
-      "db.update(listItems).set({ createdAt: new Date() });",
-      'runCommand(chat.id, "/start-day", day, () => new Date("2026-11-15T12:00:00Z"));',
-      'dayWords(day, "2026-11-15");',
-      "db.update(listItems).set({ createdAt: await testDatabaseTime(-1) });",
-      'const today = localDate(await testDatabaseTime(), "UTC");',
-      "runCommand(chat, cmd, today);",
-    ].join("\n"),
-    ts.ScriptTarget.ESNext,
-    true,
-  );
-  const host = ts.createCompilerHost(OPTIONS);
-  host.getSourceFile = (name: string): ts.SourceFile | undefined => {
-    if (name === path) {
-      return source;
-    }
-    return undefined;
-  };
-  const program = ts.createProgram([path], OPTIONS, host);
-  expect(violations(source, program.getTypeChecker())).toEqual([
-    `${path}:2 Derive the date passed to runCommand from its clock`,
-    `${path}:3 Stamp fixtures with testDatabaseTime`,
-  ]);
+    expect(problems).toStrictEqual([]);
+  });
+
+  test("the clock guard rejects the expired Start Day fixture and a runner-stamped row", () => {
+    const path = "/test-clock-sample.ts";
+    const source = ts.createSourceFile(
+      path,
+      [
+        'const day = "2026-11-14";',
+        'runCommand(chat.id, "/start-day", day);',
+        "db.update(listItems).set({ createdAt: new Date() });",
+        'runCommand(chat.id, "/start-day", day, () => new Date("2026-11-15T12:00:00Z"));',
+        'dayWords(day, "2026-11-15");',
+        "db.update(listItems).set({ createdAt: await testDatabaseTime(-1) });",
+        'const today = localDate(await testDatabaseTime(), "UTC");',
+        "runCommand(chat, cmd, today);",
+      ].join("\n"),
+      ts.ScriptTarget.ESNext,
+      true,
+    );
+    const host = ts.createCompilerHost(OPTIONS);
+    host.getSourceFile = (name: string): ts.SourceFile | undefined => {
+      if (name === path) {
+        return source;
+      }
+      return undefined;
+    };
+    const program = ts.createProgram([path], OPTIONS, host);
+
+    expect(violations(source, program.getTypeChecker())).toStrictEqual([
+      `${path}:2 Derive the date passed to runCommand from its clock`,
+      `${path}:3 Stamp fixtures with testDatabaseTime`,
+    ]);
+  });
 });

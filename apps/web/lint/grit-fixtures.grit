@@ -1,0 +1,76 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern pathBuilder() {
+  or {
+    `join`,
+    `resolve`,
+    JsStaticMemberExpression(member=or {
+      `join`,
+      `resolve`
+    })
+  }
+}
+
+pattern variable($name, $value) {
+  JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$value))))
+}
+
+pattern valueOf($value) {
+  or {
+    JsStringLiteralExpression() as $value,
+    JsTemplateExpression() as $value,
+    JsCallExpression(callee=pathBuilder()) as $value,
+    JsIdentifierExpression() as $reference where {
+      $reference <: within or {
+        JsModule(items=some variable(name=$reference, value=$value)),
+        JsFunctionBody(statements=some variable(name=$reference, value=$value)),
+        JsBlockStatement(statements=some variable(name=$reference, value=$value))
+      }
+    }
+  }
+}
+
+pattern onlyFlag() {
+  valueOf(value=$flag) where { $flag <: r"^['\x22\x60]--only['\x22\x60]$" }
+}
+
+pattern pluginCategory() {
+  valueOf(value=$category) where {
+    $category <: r"^['\x22\x60]plugin['\x22\x60]$"
+  }
+}
+
+pattern binPath() { r"^['\x22\x60](?:[^'\x22\x60]*/)?[.]bin/?['\x22\x60]$" }
+
+pattern binSegment() {
+  valueOf(value=$segment) where {
+    $segment <: or {
+      binPath(),
+      JsCallExpression(callee=pathBuilder(), arguments=JsCallArguments(args=[
+        ..., binPath()
+      ]))
+    }
+  }
+}
+
+pattern biomeSegment() {
+  valueOf(value=$segment) where { $segment <: r"^['\x22\x60]biome['\x22\x60]$" }
+}
+
+// Match argument arrays and executable expressions at their declarations as
+// well as inline in the subprocess invocation.
+or {
+  or {
+    JsStringLiteralExpression(),
+    JsTemplateExpression()
+  } as $literal where {
+    $literal <: r"^['\x22\x60](?:--only=plugin|(?:[^'\x22\x60]*/)?[.]bin/biome)['\x22\x60]$"
+  },
+  JsArrayExpression(elements=[..., onlyFlag(), pluginCategory(), ...]),
+  JsCallExpression(callee=pathBuilder(), arguments=JsCallArguments(args=[
+    ..., binSegment(), biomeSegment()
+  ]))
+} as $site where {
+  register_diagnostic(span=$site, message="Use checkLintFixture to run Grit fixtures in one Biome invocation per test.")
+}

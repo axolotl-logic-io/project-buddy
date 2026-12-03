@@ -10,7 +10,7 @@ interface Box {
 async function boxOfNow(target: Locator): Promise<Box> {
   const box = await target.boundingBox();
   if (box === null) {
-    throw new Error(`No visible box for ${target}`);
+    throw new Error(`No visible box for ${target.toString()}`);
   }
   return box;
 }

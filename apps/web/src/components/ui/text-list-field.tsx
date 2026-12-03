@@ -73,7 +73,9 @@ function TextRowEditor({
     (text: string): Promise<boolean> => edit(row.id, text),
     [edit, row.id],
   );
-  const drop = useCallback((): void => remove(row.id), [remove, row.id]);
+  const drop = useCallback((): void => {
+    remove(row.id);
+  }, [remove, row.id]);
   return (
     <EditableListRow
       id={row.id}

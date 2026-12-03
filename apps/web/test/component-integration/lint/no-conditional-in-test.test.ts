@@ -1,20 +1,13 @@
-import { copyFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { expect, test } from "vitest";
-import { scratchDirectory } from "../../support/scratch-directory.mts";
-import { subprocesses } from "../../support/subprocess-test-kit.mts";
+import { describe, expect, test } from "vitest";
+import { checkLintFixture, type LintExample } from "./lint-fixtures.ts";
 
-const BIOME = fileURLToPath(
-  new URL("../../../../../node_modules/.bin/biome", import.meta.url),
-);
-const RULE = fileURLToPath(
-  new URL("../../../lint/no-conditional-in-test.grit", import.meta.url),
-);
 const MESSAGE =
-  /Split this into separate tests, pass cases as test data, or use a named and tested helper\./gu;
+  "Split this into separate tests, pass cases as test data, or use a named and tested helper.";
 
 const FAILING = [
+  'import { test as scenario } from "../support/playwright/fixtures.ts";\nscenario("alias", () => { if (ready) prepare(); });',
+  'scenario("step alias", async () => { await scenario.step("prepare", () => { if (ready) prepare(); }); });',
+  'test("conditional call", () => { const result = ready && prepare(); check(result); });',
   'test("if", () => { if (enabled) run(); });',
   'it("switch", function () { switch (mode) { case "off": turnOff(); break; } });',
   `test.each(["on"])("case", (value) =>
@@ -63,36 +56,23 @@ test.beforeEach(() => {
 });
 `;
 
-test("conditional test lint rejects branching in test callbacks and permits it in helpers", async ({
-  signal,
-  task,
-}) => {
-  const fixture = scratchDirectory("conditional-test-lint");
-  try {
-    await Promise.all([
-      copyFile(RULE, join(fixture, "no-conditional-in-test.grit")),
-      writeFile(
-        join(fixture, "biome.json"),
-        JSON.stringify({ plugins: ["./no-conditional-in-test.grit"] }),
+describe("no conditional in test", () => {
+  test("conditional test lint rejects branching in test callbacks and permits it in helpers", async ({
+    signal,
+  }) => {
+    await expect(
+      checkLintFixture(
+        {
+          rules: ["no-conditional-in-test"],
+          samples: {
+            "test/failing.test.ts": FAILING.map(
+              (source): LintExample => [source, MESSAGE],
+            ),
+            "test/passing.test.ts": [[PASSING]],
+          },
+        },
+        signal,
       ),
-      writeFile(join(fixture, "failing.test.ts"), FAILING.join("\n")),
-      writeFile(join(fixture, "passing.test.ts"), PASSING),
-    ]);
-    const lint = subprocesses(task);
-    const failing = await lint.run(
-      BIOME,
-      ["lint", "--only=plugin", "failing.test.ts"],
-      { allowFailure: true, cwd: fixture, signal },
-    );
-    expect(failing.status).toBe(1);
-    expect([...failing.stderr.matchAll(MESSAGE)]).toHaveLength(FAILING.length);
-    const passing = await lint.run(
-      BIOME,
-      ["lint", "--only=plugin", "passing.test.ts"],
-      { cwd: fixture, signal },
-    );
-    expect(passing.stderr).toBe("");
-  } finally {
-    await rm(fixture, { recursive: true, force: true });
-  }
+    ).resolves.toStrictEqual([]);
+  });
 });

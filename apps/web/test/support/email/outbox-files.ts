@@ -47,7 +47,6 @@ type OutboxEntry = z.infer<typeof OUTBOX_ENTRY>;
 
 // An entry's file. src/email/outbox.ts writes each under another name first,
 // and keeps the entries log beside them.
-const ENTRY_FILE = /\.json$/u;
 
 // What one read of the outbox found.
 interface OutboxRead {
@@ -135,7 +134,7 @@ async function readOutbox(directory: string): Promise<OutboxRead> {
   });
   const read = await Promise.all(
     names
-      .filter((name) => ENTRY_FILE.test(name))
+      .filter((name) => name.endsWith(".json"))
       .map((name) => entryIn(join(directory, name))),
   );
   const entries = read.filter((entry) => entry !== undefined);

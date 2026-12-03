@@ -6,8 +6,8 @@ import { Tabs } from "radix-ui";
 import {
   type ChangeEvent,
   type JSX,
+  use,
   useCallback,
-  useContext,
   useEffect,
   useId,
   useOptimistic,
@@ -36,6 +36,7 @@ import {
 } from "@/quests/quest-status.ts";
 import type { FoundTask } from "@/tasks/task-search-store.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import {
   QUEST_MEMBERS_COPY,
@@ -200,7 +201,7 @@ function QuestRow({ entry }: { readonly entry: FinderQuest }): JSX.Element {
         <p className="quest-finder-meta">{entry.activity}</p>
       </div>
       <p className="quest-finder-open">
-        <strong>{entry.openTasks}</strong> {QUEST_FINDER_COPY.open}
+        <strong>{formatCount(entry.openTasks)}</strong> {QUEST_FINDER_COPY.open}
       </p>
       <Icon className="text-muted" name="chevron-right" />
       {quest.status !== "active" && (
@@ -239,10 +240,9 @@ function QuestBrowser({
   const [sharedOnly, setSharedOnly] = useState<boolean>(false);
   const [sort, setSort] = useState<Sort>("activity");
   const sortId = useId();
-  const onStatus = useCallback(
-    (value: string): void => selectStatus(setStatus, value),
-    [],
-  );
+  const onStatus = useCallback((value: string): void => {
+    selectStatus(setStatus, value);
+  }, []);
   const toggleShared = useCallback((): void => {
     setSharedOnly((before) => !before);
   }, []);
@@ -283,7 +283,9 @@ function QuestBrowser({
             >
               {QUEST_STATUS_COPY.labels[choice]}{" "}
               <span className="quest-finder-count">
-                {listed.filter(({ quest }) => quest.status === choice).length}
+                {formatCount(
+                  listed.filter(({ quest }) => quest.status === choice).length,
+                )}
               </span>
             </Tabs.Trigger>
           ))}
@@ -443,7 +445,9 @@ function TaskHits({
         { questId: task.quest.id, listId: task.listId, change: check },
         {
           status: LISTS_COPY.changed(check, "task"),
-          show: (): void => showCheck(change),
+          show: (): void => {
+            showCheck(change);
+          },
         },
       );
     },
@@ -527,7 +531,7 @@ function SearchResults({
           <span className="quests-label">
             {QUEST_FINDER_COPY.questsHeading}
           </span>{" "}
-          <small>{hits.length}</small>
+          <small>{formatCount(hits.length)}</small>
         </h2>
         {hits.length === 0 && (
           <p className="quest-finder-empty">{QUEST_FINDER_COPY.noQuests}</p>
@@ -548,7 +552,7 @@ function SearchResults({
 // Names, once, the quest the user just left, in the status line Quests
 // keeps for its feedback, which takes focus.
 function LeftQuestStatus(): null {
-  const publish = useContext(StatusFeedbackContext);
+  const publish = use(StatusFeedbackContext);
   useEffect(() => {
     const name = takeLeftQuest();
     if (name !== undefined) {
@@ -593,7 +597,9 @@ function QuestFinder({
         router.replace(`${url.pathname}${url.search}`, { scroll: false });
       });
     }, SEARCH_DELAY_MS);
-    return (): void => clearTimeout(timer);
+    return (): void => {
+      clearTimeout(timer);
+    };
   }, [router, search, trimmed]);
   return (
     <QuestStatusFeedback>

@@ -21,6 +21,7 @@ import type {
 } from "@/components/ui/editable-list-contract.ts";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { formatCount } from "@/ui/copy/count.ts";
 
 const LINE_BREAK = /\r?\n/u;
 
@@ -67,8 +68,9 @@ function SplitPart({
   const problemId = useId();
   const { key } = part;
   const change = useCallback(
-    (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void =>
-      onChange(key, event.currentTarget.value),
+    (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void => {
+      onChange(key, event.currentTarget.value);
+    },
     [key, onChange],
   );
   const paste = useCallback(
@@ -102,7 +104,9 @@ function SplitPart({
     },
     [editor.multiline],
   );
-  const remove = useCallback((): void => onRemove(key), [key, onRemove]);
+  const remove = useCallback((): void => {
+    onRemove(key);
+  }, [key, onRemove]);
   let describedBy: string | undefined;
   if (part.problem !== undefined) {
     describedBy = problemId;
@@ -114,7 +118,7 @@ function SplitPart({
   return (
     <li className="split-part">
       <span className="split-part-number" aria-hidden="true">
-        <span className="split-part-seal">{number}</span>
+        <span className="split-part-seal">{formatCount(number)}</span>
       </span>
       <label className="sr-only" htmlFor={inputId}>
         {copy.part(number)}
@@ -288,8 +292,9 @@ function SplitForm({
     hint = <p className="field-hint">{copy.pasteHint}</p>;
   }
   const submitSplit = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void =>
-      reportAsyncEventFailure(submit(event)),
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(submit(event));
+    },
     [submit],
   );
   return (
@@ -386,7 +391,9 @@ function SplitDialog({
   readonly onCloseAutoFocus: (event: Event) => void;
 }): JSX.Element {
   const contentRef = useRef<HTMLDivElement>(null);
-  const done = useCallback((): void => onOpenChange(false), [onOpenChange]);
+  const done = useCallback((): void => {
+    onOpenChange(false);
+  }, [onOpenChange]);
   // The first part takes focus, ready to write in.
   const focusFirstPart = useCallback((event: Event): void => {
     event.preventDefault();

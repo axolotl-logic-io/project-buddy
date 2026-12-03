@@ -20,24 +20,29 @@ describe("the pinned server version check", () => {
     const testServer = databaseServers().find(
       ({ composeFile }) => composeFile === "compose.test-db.yml",
     );
+
     expect(problem).toContain(`127.0.0.1:${new URL(url).port}`);
     expect(problem).toContain(`PostgreSQL ${STAND_IN_VERSION}`);
-    expect(problem).toContain(`runs ${testServer?.version}`);
+    expect(problem).toContain(`runs ${testServer?.version ?? "(unknown)"}`);
     expect(problem).toContain("mise run doctor");
   });
 
   test("refuses a development server of another version too", () => {
     const { url } = localDatabase("dev");
+
     expect(pinnedVersionProblem(url, STAND_IN_VERSION)).toContain(
       "development database server",
     );
   });
 
   test("accepts each Compose server at its image's version", () => {
+    expect.hasAssertions();
+
     for (const role of ROLES) {
       const { url } = localDatabase(role);
       const port = Number(new URL(url).port);
       const server = databaseServers().find((each) => each.port === port);
+
       expect(server).toBeDefined();
       expect(pinnedVersionProblem(url, server?.version ?? "")).toBeUndefined();
     }

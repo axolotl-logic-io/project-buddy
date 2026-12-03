@@ -15,13 +15,14 @@ describe("noteHtml and noteFromHtml", () => {
   test("a plain note goes to Zotero as paragraphs and comes back the same", () => {
     const text = 'Irony & "free" <indirect>\n\nspeech';
     const html = noteHtml(text);
+
     expect(html).toBe(
       "<p>Irony &amp; &quot;free&quot; &lt;indirect&gt;</p><p></p><p>speech</p>",
     );
-    expect(noteFromHtml(html)).toEqual({ text, plain: true });
+    expect(noteFromHtml(html)).toStrictEqual({ text, plain: true });
   });
 
-  test("Zotero's schema wrapper leaves a note plain", () => {
+  test("leaves a note plain when it has a Zotero schema wrapper", () => {
     expect(
       noteFromHtml(
         [
@@ -30,7 +31,7 @@ describe("noteHtml and noteFromHtml", () => {
           "</div>",
         ].join(""),
       ),
-    ).toEqual({ text: "One\nTwo", plain: true });
+    ).toStrictEqual({ text: "One\nTwo", plain: true });
   });
 
   test("a note with formatting reads as its text and isn't plain", () => {
@@ -38,6 +39,6 @@ describe("noteHtml and noteFromHtml", () => {
       noteFromHtml(
         "<h1>Title</h1><p>Some <b>bold</b><br>words</p><ul><li>a</li></ul>",
       ),
-    ).toEqual({ text: "Title\nSome bold\nwords\na", plain: false });
+    ).toStrictEqual({ text: "Title\nSome bold\nwords\na", plain: false });
   });
 });

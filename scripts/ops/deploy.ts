@@ -12,6 +12,8 @@
 //    lists its changes and release checks.
 // 5. Waits for the PR's required checks, merges it, and follows the Release
 //    workflow, which closes production for migration and verification.
+//    If a new integration head supersedes a cancelled PR run, repeats the checks
+//    for that head before merging.
 //
 // `mise run deploy --dry-run` stops after step 3 and prints the PR it would open.
 // Needs `gh auth login` with rights to merge into main.
@@ -38,6 +40,7 @@ const SHORT_SHA_LENGTH = 8;
 // How long to wait for GitHub to list the checks or runs a push starts.
 const APPEAR_TRIES = 30;
 const APPEAR_PAUSE_MS = 10_000;
+const MAX_HEAD_CHANGES = 3;
 
 class Stop extends Error {}
 
@@ -74,36 +77,80 @@ interface Run {
   readonly conclusion: string;
 }
 
-function runsFor(sha: string, workflow?: string): Run[] {
-  const args = ["run", "list", "--commit", sha, "--limit", "20"];
-  if (workflow !== undefined) {
-    args.push("--workflow", workflow);
+function isRun(value: unknown): value is Run {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "databaseId" in value &&
+    typeof value.databaseId === "number" &&
+    "workflowName" in value &&
+    typeof value.workflowName === "string" &&
+    "status" in value &&
+    typeof value.status === "string" &&
+    "conclusion" in value &&
+    typeof value.conclusion === "string"
+  );
+}
+
+function runsFor(sha: string, filters: readonly string[]): Run[] {
+  const runs: unknown = JSON.parse(
+    output("gh", [
+      "run",
+      "list",
+      "--commit",
+      sha,
+      "--limit",
+      "20",
+      ...filters,
+      "--json",
+      "databaseId,workflowName,status,conclusion",
+    ]),
+  );
+  if (!(Array.isArray(runs) && runs.every(isRun))) {
+    throw new Stop("GitHub returned an invalid workflow run list.");
   }
-  args.push("--json", "databaseId,workflowName,status,conclusion");
-  const runs: Run[] = JSON.parse(output("gh", args));
   return runs;
+}
+
+// A nonzero watch exit can mean cancellation, failure or a CLI error.
+function watchConclusion(id: string, what: string): string {
+  say(`Waiting for ${what}...`);
+  if (succeeds("gh", ["run", "watch", id, "--exit-status"])) {
+    return "success";
+  }
+  const conclusion = output("gh", [
+    "run",
+    "view",
+    id,
+    "--json",
+    "conclusion",
+    "--jq",
+    ".conclusion // empty",
+  ]);
+  if (!conclusion) {
+    throw new Stop(`Could not watch ${what}. See: gh run view ${id}`);
+  }
+  return conclusion;
+}
+
+function requireSuccess(conclusion: string, id: string, what: string): void {
+  if (conclusion !== "success") {
+    throw new Stop(`${what} ended ${conclusion}. See: gh run view ${id}`);
+  }
 }
 
 // Waits for a workflow run to finish, and stops unless it passed.
 function awaitRun(run: Run, what: string): void {
+  const id = String(run.databaseId);
+  let { conclusion } = run;
   if (run.status !== "completed") {
-    say(`Waiting for ${what}...`);
-    if (
-      !succeeds("gh", ["run", "watch", String(run.databaseId), "--exit-status"])
-    ) {
-      throw new Stop(`${what} failed. See: gh run view ${run.databaseId}`);
-    }
-    return;
+    conclusion = watchConclusion(id, what);
   }
-  if (run.conclusion !== "success") {
-    throw new Stop(
-      `${what} ended ${run.conclusion}. See: gh run view ${run.databaseId}`,
-    );
-  }
+  requireSuccess(conclusion, id, what);
 }
 
-function checkDivergence(): void {
-  const base = output("git", ["merge-base", MAIN, INTEGRATION]);
+function checkDivergence(sha: string): void {
+  const base = output("git", ["merge-base", MAIN, sha]);
   if (!succeeds("git", ["diff", "--quiet", base, MAIN])) {
     throw new Stop(
       "main holds content integration lacks. Merge main into integration first.",
@@ -111,24 +158,33 @@ function checkDivergence(): void {
   }
 }
 
-function checkIntegration(sha: string): void {
-  // gh lists the newest run first; only each workflow's newest run counts.
-  const runs = runsFor(sha);
-  for (const workflow of INTEGRATION_WORKFLOWS) {
-    const run = runs.find((candidate) => candidate.workflowName === workflow);
-    if (!run) {
-      throw new Stop(`${workflow} has no run on integration's head ${sha}.`);
+async function checkIntegration(sha: string): Promise<void> {
+  // gh lists the newest run first. The push CI and the release PR CI share a
+  // head SHA, but both must pass.
+  for (let tries = 0; tries < APPEAR_TRIES; tries += 1) {
+    const runs = runsFor(sha, ["--event", "push"]);
+    const required = INTEGRATION_WORKFLOWS.map((workflow) =>
+      runs.find((run) => run.workflowName === workflow),
+    );
+    if (required.every((run) => run !== undefined)) {
+      for (const run of required) {
+        awaitRun(run, `${run.workflowName} on integration`);
+      }
+      return;
     }
-    awaitRun(run, `${workflow} on integration`);
+    await sleep(APPEAR_PAUSE_MS);
   }
+  throw new Stop(
+    `GitHub never listed all integration workflows on ${sha}: ${INTEGRATION_WORKFLOWS.join(", ")}.`,
+  );
 }
 
-function newMigrations(): Migration[] {
+function newMigrations(sha: string): Migration[] {
   const changed = output("git", [
     "diff",
     "--name-status",
     MAIN,
-    INTEGRATION,
+    sha,
     "--",
     `${MIGRATIONS}/*.sql`,
   ]);
@@ -137,13 +193,13 @@ function newMigrations(): Migration[] {
     const [status, path] = line.split("\t");
     if (status !== "A" || !path) {
       throw new Stop(
-        `Release migrations must be new files, but ${path} is ${status}. Release it by hand.`,
+        `Release migrations must be new files, but ${path ?? "(no path)"} is ${status ?? "(no status)"}. Release it by hand.`,
       );
     }
     const name = path.slice(MIGRATIONS.length + 1).replace(SQL_EXTENSION, "");
     migrations.push({
       name,
-      sql: output("git", ["show", `${INTEGRATION}:${path}`]),
+      sql: output("git", ["show", `${sha}:${path}`]),
     });
   }
   return migrations;
@@ -164,13 +220,13 @@ function migrationLines(migrations: readonly Migration[]): string[] {
 
 // The release's changes: each first-parent commit on integration since main,
 // named by its PR's title when it came from one.
-function changeLines(): string[] {
+function changeLines(sha: string): string[] {
   const subjects = output("git", [
     "log",
     "--first-parent",
     "--reverse",
     "--format=%s",
-    `${MAIN}..${INTEGRATION}`,
+    `${MAIN}..${sha}`,
   ]);
   return subjects
     .split("\n")
@@ -203,7 +259,7 @@ function releaseBody(
     "",
     "## Changes",
     "",
-    ...changeLines(),
+    ...changeLines(sha),
     "",
     "## Release checks",
     "",
@@ -316,15 +372,43 @@ function releasePullRequestRun(
   return undefined;
 }
 
-async function awaitRequiredChecks(pr: string, sha: string): Promise<void> {
+// Returns a replacement head only when cancellation superseded the run.
+async function awaitReleaseCi(
+  pr: string,
+  sha: string,
+): Promise<string | undefined> {
+  for (let tries = 0; tries < APPEAR_TRIES; tries += 1) {
+    const run = releasePullRequestRun(pr, sha);
+    if (run !== undefined) {
+      const what = `CI on release PR #${pr} at ${shortSha(sha)}`;
+      const conclusion = watchConclusion(run, what);
+      if (conclusion === "cancelled") {
+        const head = output("gh", [
+          "pr",
+          "view",
+          pr,
+          "--json",
+          "headRefOid",
+          "--jq",
+          ".headRefOid",
+        ]);
+        if (head && head !== sha) {
+          return head;
+        }
+      }
+      requireSuccess(conclusion, run, what);
+      return undefined;
+    }
+    await sleep(APPEAR_PAUSE_MS);
+  }
+  throw new Stop(`GitHub never listed CI on release PR #${pr} at ${sha}.`);
+}
+
+async function awaitRequiredChecks(pr: string): Promise<void> {
   say(`Waiting for the required checks on #${pr}...`);
   const names = requiredCheckNames();
   for (let tries = 0; tries < APPEAR_TRIES; tries += 1) {
-    const run = releasePullRequestRun(pr, sha);
-    if (run !== undefined && listsRequiredChecks(pr, names)) {
-      if (!succeeds("gh", ["run", "watch", run, "--exit-status"])) {
-        throw new Stop(`#${pr}'s CI did not pass. See: gh run view ${run}`);
-      }
+    if (listsRequiredChecks(pr, names)) {
       const args = ["pr", "checks", pr, "--required", "--watch", "--fail-fast"];
       if (succeeds("gh", args)) {
         return;
@@ -342,7 +426,7 @@ async function awaitRequiredChecks(pr: string, sha: string): Promise<void> {
 
 async function followRelease(mergeSha: string): Promise<void> {
   for (let tries = 0; tries < APPEAR_TRIES; tries += 1) {
-    const [run] = runsFor(mergeSha, RELEASE_WORKFLOW);
+    const [run] = runsFor(mergeSha, ["--workflow", RELEASE_WORKFLOW]);
     if (run) {
       awaitRun(run, "the production release");
       return;
@@ -356,35 +440,49 @@ async function followRelease(mergeSha: string): Promise<void> {
 
 async function deploy(dryRun: boolean): Promise<void> {
   follow("git", ["fetch", "--quiet", "origin", "main", "integration"]);
-  checkDivergence();
-  if (succeeds("git", ["diff", "--quiet", MAIN, INTEGRATION])) {
-    say("Nothing to release: main already holds integration's content.");
-    return;
-  }
-  const sha = output("git", ["rev-parse", INTEGRATION]);
-  checkIntegration(sha);
-  const migrations = migrationLines(newMigrations());
+  let sha = output("git", ["rev-parse", INTEGRATION]);
   const title = `Release ${new Date().toISOString().slice(0, 10)}`;
-  const quarantine = quarantineLines(await quarantinedTestsAt(sha));
-  const body = releaseBody(sha, migrations, quarantine);
-  if (dryRun) {
-    say(`${title}\n\n${body}`);
-    return;
+  for (let changes = 0; changes <= MAX_HEAD_CHANGES; changes += 1) {
+    checkDivergence(sha);
+    if (succeeds("git", ["diff", "--quiet", MAIN, sha])) {
+      say("Nothing to release: main already holds integration's content.");
+      return;
+    }
+    await checkIntegration(sha);
+    const migrations = migrationLines(newMigrations(sha));
+    const quarantine = quarantineLines(await quarantinedTestsAt(sha));
+    const body = releaseBody(sha, migrations, quarantine);
+    if (dryRun) {
+      say(`${title}\n\n${body}`);
+      return;
+    }
+    const pr = openReleasePr(title, body);
+    const next = await awaitReleaseCi(pr, sha);
+    if (next === undefined) {
+      await awaitRequiredChecks(pr);
+      follow("gh", ["pr", "merge", pr, "--merge", "--match-head-commit", sha]);
+      const mergeSha = output("gh", [
+        "pr",
+        "view",
+        pr,
+        "--json",
+        "mergeCommit",
+        "--jq",
+        ".mergeCommit.oid",
+      ]);
+      await followRelease(mergeSha);
+      say(`Released ${shortSha(sha)} to ${PRODUCTION_URL}`);
+      return;
+    }
+    say(`integration moved (${shortSha(sha)} → ${shortSha(next)}).`);
+    if (changes === MAX_HEAD_CHANGES) {
+      throw new Stop(
+        `Reached the limit of ${MAX_HEAD_CHANGES} integration head changes while waiting for release CI.`,
+      );
+    }
+    follow("git", ["fetch", "--quiet", "origin", "main", "integration"]);
+    sha = next;
   }
-  const pr = openReleasePr(title, body);
-  await awaitRequiredChecks(pr, sha);
-  follow("gh", ["pr", "merge", pr, "--merge", "--match-head-commit", sha]);
-  const mergeSha = output("gh", [
-    "pr",
-    "view",
-    pr,
-    "--json",
-    "mergeCommit",
-    "--jq",
-    ".mergeCommit.oid",
-  ]);
-  await followRelease(mergeSha);
-  say(`Released ${shortSha(sha)} to ${PRODUCTION_URL}`);
 }
 
 // The arguments, which may only be --dry-run. Anything else stops before any
@@ -403,9 +501,10 @@ if (import.meta.main) {
   } catch (error) {
     if (error instanceof Stop) {
       process.stderr.write(`mise run deploy stopped: ${error.message}\n`);
-      process.exit(1);
+      process.exitCode = 1;
+    } else {
+      throw error;
     }
-    throw error;
   }
 }
 

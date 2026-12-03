@@ -23,6 +23,13 @@
       ]
     },
     {
+      "path": "./lint/grit-fixtures.grit",
+      "includes": [
+        "**/apps/web/test/**",
+        "!**/apps/web/test/component-integration/lint/lint-fixtures.ts"
+      ]
+    },
+    {
       "path": "./lint/unique-test-locators.grit",
       "includes": [
         "**/apps/web/test/**/*.spec.{ts,tsx}",
@@ -41,6 +48,16 @@
     {
       "path": "./lint/stable-playwright.grit",
       "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
+    },
+    {
+      "path": "./lint/playwright-assertion-helpers.grit",
+      "includes": [
+        "**/apps/web/test/{acceptance,audit,system}/**/*.{ts,tsx,mts}",
+        "**/apps/web/test/component-integration/stable/*.spec.ts",
+        "**/apps/web/test/support/playwright/**/*.{ts,tsx,mts}",
+        "**/apps/web/test/support/page-problems.ts",
+        "**/apps/web/test/support/{parts,stable}/**/playwright.{ts,tsx,mts}"
+      ]
     },
     {
       "path": "./lint/playwright-web-first.grit",
@@ -63,17 +80,25 @@
       "includes": [
         "**/apps/web/test/{acceptance,system}/**",
         "**/apps/web/test/component-integration/stable/*.spec.ts",
-        "**/apps/web/test/support/playwright/**",
-        "**/apps/web/test/support/parts/**/playwright.ts"
+        "**/apps/web/test/support/**"
       ]
     },
     {
       "path": "./lint/system-test-deadline.grit",
+      "includes": ["**/apps/web/test/{acceptance,system,support}/**"]
+    },
+    {
+      "path": "./lint/browser-dom-assertions.grit",
       "includes": [
-        "**/apps/web/test/{acceptance,system}/**",
-        "**/apps/web/test/support/playwright/**",
-        "**/apps/web/test/support/parts/**/playwright.ts"
+        "**/apps/web/**/*.browser.test.{ts,tsx}",
+        "**/apps/web/test/**/browser.{ts,tsx}",
+        "**/apps/web/test/support/{browser,timer}/**/*.{ts,tsx}",
+        "**/apps/web/test/support/*-test-kit.{ts,tsx}"
       ]
+    },
+    {
+      "path": "./lint/react-context-aliases.grit",
+      "includes": ["**/apps/web/**/*.{ts,tsx,mts}"]
     },
     {
       "path": "./lint/stable-browser.grit",
@@ -163,10 +188,11 @@
     // Subprocess fixtures use the platform's environment variable names.
     {
       "includes": [
-        "test/component-integration/app/dev-server.test.ts",
-        "test/component-integration/scripts/db/migration-upgrade.spec.ts",
+        "test/component-integration/app/dev-server-test-kit.ts",
+        "test/component-integration/scripts/db/migration-upgrade.test.ts",
         "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
+        "test/component-integration/scripts/ops/deploy.test.ts",
         "test/component-integration/scripts/release/migrate.server.test.ts",
         "test/component-integration/scripts/test-env/start-system-server.test.ts"
       ],
@@ -179,7 +205,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "PATH|NODE_NO_WARNINGS|NODE_ENV|NEXT_TELEMETRY_DISABLED|NEXT_PRIVATE_DEBUG_CACHE|DATABASE_URL|DEPLOYMENT_ID|DEPLOYMENT_URL|GITHUB_OUTPUT|LOCAL_VERCEL|MISE_TRUSTED_CONFIG_PATHS|PRODUCTION_(?:HOST|DATABASE_ISOLATED)|RELEASE_GATE_(?:DRAIN_PADDING_SECONDS|POLL_ATTEMPTS|POLL_DELAY_SECONDS)|VERCEL_(?:AUTOMATION_BYPASS_SECRET|ORG_ID|RELEASE_CONFIG_ID|RELEASE_CONFIG_TOKEN|TOKEN)|(.+)"
+                    "match": "PATH|NODE_NO_WARNINGS|NODE_ENV|NEXT_TELEMETRY_DISABLED|NEXT_PRIVATE_DEBUG_CACHE|__NEXT_TEST_MODE|NEXT_TEST_LOG_VALIDATION|DATABASE_URL|DEPLOYMENT_ID|DEPLOYMENT_URL|GITHUB_OUTPUT|LOCAL_VERCEL|MISE_TRUSTED_CONFIG_PATHS|PRODUCTION_(?:HOST|DATABASE_ISOLATED)|RELEASE_GATE_(?:DRAIN_PADDING_SECONDS|POLL_ATTEMPTS|POLL_DELAY_SECONDS)|VERCEL_(?:AUTOMATION_BYPASS_SECRET|ORG_ID|RELEASE_CONFIG_ID|RELEASE_CONFIG_TOKEN|TOKEN)|(.+)"
                   }
                 ]
               }
@@ -596,12 +622,11 @@
       "includes": [
         "test/component-integration/ci-config.test.ts",
         "test/component-integration/ci-migration-upgrade.test.ts",
-        "test/component-integration/stable-playwright-lint.test.ts",
         "test/component-integration/drizzle/*.test.ts",
-        "test/component-integration/lint/no-conditional-in-test.test.ts",
-        "test/component-integration/lint/route-loading.test.ts",
+        "test/component-integration/lint/lint-fixtures.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",
+        "test/component-integration/scripts/ops/deploy.test.ts",
         "test/component-integration/scripts/stress/results.test.ts",
         "test/component-integration/scripts/test-env/browser-certificate-policy.test.ts",
         "test/component-integration/scripts/test-env/start-system-server.test.ts",
@@ -623,8 +648,8 @@
     // the development server's.
     {
       "includes": [
-        "test/component-integration/app/dev-server.test.ts",
-        "test/component-integration/scripts/db/migration-upgrade.spec.ts",
+        "test/component-integration/app/dev-server-test-kit.ts",
+        "test/component-integration/scripts/db/migration-upgrade.test.ts",
         "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
         "test/component-integration/scripts/ops/query.server.test.ts",
         "test/component-integration/scripts/release/migrate.server.test.ts"

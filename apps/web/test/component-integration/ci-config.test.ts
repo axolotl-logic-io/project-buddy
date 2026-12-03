@@ -1,9 +1,10 @@
 // Guard the CI workflow's isolation: it runs PR code with a test database on
 // the runner, so it holds no secret and can write nothing.
+
 import { describe, expect, test } from "vitest";
+import { matching } from "../support/matchers.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
 import { requireTestCondition } from "../support/test-condition.ts";
-import { REPOSITORY_TEST_BUDGET } from "../support/test-timeouts.mts";
 import {
   at,
   isMapping,
@@ -12,8 +13,6 @@ import {
   stepsOf,
   textAt,
 } from "./release-config-test-kit.ts";
-
-const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const WORKFLOWS = import.meta.glob<string>(
   [
@@ -88,7 +87,7 @@ async function runGate(
   needs: string,
 ): Promise<{ status: number | null; stderr: string }> {
   const step = stepOf(WORKFLOW, "test", "name", "Check required job results");
-  return await subprocess.run(
+  return await subprocesses().run(
     "env",
     [
       `GITHUB_EVENT_NAME=${event}`,
@@ -108,6 +107,7 @@ describe("the CI workflow", () => {
       .split("\n")
       .filter((line) => !COMMENT_LINE.test(line))
       .join("\n");
+
     expect(code).not.toBe("");
     expect(code).not.toMatch(SECRET_REFERENCE);
     expect(textAt(WORKFLOW, "permissions", "contents")).toBe("read");
@@ -116,8 +116,10 @@ describe("the CI workflow", () => {
   test("test is evaluated for all required jobs regardless of their results", () => {
     expect(textAt(WORKFLOW, "jobs", "test", "name")).toBe("test");
     expect(textAt(WORKFLOW, "jobs", "test", "if")).toBe("always()");
-    expect(at(WORKFLOW, "jobs", "test", "needs")).toEqual(REQUIRED_JOBS);
+    expect(at(WORKFLOW, "jobs", "test", "needs")).toStrictEqual(REQUIRED_JOBS);
+
     const step = stepOf(WORKFLOW, "test", "name", "Check required job results");
+
     expect(textAt(step, "if")).toBe("always()");
     expect(textAt(step, "env", "CI_NEEDS")).toContain("toJSON(needs)");
   });
@@ -126,6 +128,7 @@ describe("the CI workflow", () => {
     "passes a successful %s run",
     async (event) => {
       const { status, stderr } = await requiredResults(event);
+
       expect(status, stderr).toBe(0);
     },
   );
@@ -133,12 +136,15 @@ describe("the CI workflow", () => {
   test.each(REQUIRED_JOBS)(
     "rejects a non-success result from %s on a PR",
     async (job) => {
+      expect.hasAssertions();
+
       await Promise.all(
         ["failure", "cancelled", "skipped", undefined].map(async (result) => {
           const outcome = await requiredResults("pull_request", {
             job,
             result,
           });
+
           expect(outcome.status).toBe(1);
           expect(outcome.stderr).toContain(`${job}: ${result ?? "missing"}`);
         }),
@@ -151,12 +157,15 @@ describe("the CI workflow", () => {
       job: "test-system",
       result: "skipped",
     });
+
     expect(outcome.status).toBe(1);
     expect(outcome.stderr).toContain("test-system: skipped");
     expect(outcome.stderr).not.toContain("migration-upgrade");
   });
 
   test("rejects invalid or incomplete job results", async () => {
+    expect.hasAssertions();
+
     const results = await Promise.all(
       ["", "{", "{}"].map((input) => runGate("pull_request", input)),
     );
@@ -172,7 +181,7 @@ describe("the CI workflow's quarantine", () => {
   });
 
   test("starts a new run when a pull request is retargeted", () => {
-    expect(at(WORKFLOW, "on", "pull_request", "types")).toEqual([
+    expect(at(WORKFLOW, "on", "pull_request", "types")).toStrictEqual([
       "opened",
       "synchronize",
       "reopened",
@@ -182,23 +191,26 @@ describe("the CI workflow's quarantine", () => {
 
   test("lets an edit that keeps the base finish beside the PR's own run", () => {
     const group = textAt(WORKFLOW, "concurrency", "group");
+
     expect(group).toContain(
       "github.event.action == 'edited' && !github.event.changes.base && github.run_id",
     );
   });
 
   test("checks the quarantined tests' issues with a token that only reads", () => {
-    expect(at(WORKFLOW, "jobs", "test", "permissions")).toEqual({
+    expect(at(WORKFLOW, "jobs", "test", "permissions")).toStrictEqual({
       contents: "read",
       issues: "read",
       "pull-requests": "read",
     });
+
     const step = stepOf(
       WORKFLOW,
       "test",
       "name",
       "Check the quarantined tests' issues",
     );
+
     expect(textAt(step, "env", "GITHUB_TOKEN")).toContain("github.token");
     expect(textAt(step, "run")).toContain(
       "scripts/test-env/quarantine-issues.ts",
@@ -206,26 +218,31 @@ describe("the CI workflow's quarantine", () => {
   });
 
   test("runs each quarantine lane on a separate runner that can't fail the run", () => {
+    expect.hasAssertions();
     expect(
       textAt(WORKFLOW, "jobs", "test-quarantined", "continue-on-error"),
     ).toBe("true");
     expect(at(WORKFLOW, "jobs", "test", "needs")).not.toContain(
       "test-quarantined",
     );
+
     const listing = stepOf(
       WORKFLOW,
       "test-quarantined",
       "name",
       "List the quarantined tests",
     );
+
     expect(textAt(listing, "run")).toContain(
       "scripts/test-env/quarantined-files.ts",
     );
     expect(
       at(WORKFLOW, "jobs", "test-quarantined", "strategy", "matrix", "lane"),
-    ).toEqual(QUARANTINE_LANES);
+    ).toStrictEqual(QUARANTINE_LANES);
+
     for (const lane of QUARANTINE_LANES) {
       const step = stepOf(WORKFLOW, "test-quarantined", "id", lane);
+
       expect(textAt(step, "env", "PB_QUARANTINE")).toBe("only");
       expect(textAt(step, "if")).toBe(
         `matrix.lane == '${lane}' && steps.quarantined.outputs.${lane} != ''`,
@@ -237,6 +254,8 @@ describe("the CI workflow's quarantine", () => {
 
 describe("CI resilience", () => {
   test("runs at most one browser or system suite on any runner", () => {
+    expect.hasAssertions();
+
     const jobs = at(WORKFLOW, "jobs");
     requireTestCondition(isMapping(jobs), "CI has no jobs");
     for (const job of Object.keys(jobs)) {
@@ -257,6 +276,7 @@ describe("CI resilience", () => {
             );
           })
           .flatMap((step) => textAt(step, "run").match(BROWSER_SUITE) ?? []);
+
         expect(
           suites.length,
           `${job} ${lane}: ${suites.join(", ")}`,
@@ -266,6 +286,8 @@ describe("CI resilience", () => {
   });
 
   test("gives every tool install a token while keeping CI permissions read-only", () => {
+    expect.hasAssertions();
+
     const jobs = at(WORKFLOW, "jobs");
     requireTestCondition(isMapping(jobs), "CI has no jobs");
     const workflowPermissions = at(WORKFLOW, "permissions");
@@ -275,10 +297,12 @@ describe("CI resilience", () => {
     const permissions = [workflowPermissions, ...jobPermissions].filter(
       isMapping,
     );
+
     expect(jobPermissions).not.toContain("write-all");
     expect(permissions.flatMap((entry) => Object.values(entry))).not.toContain(
       "write",
     );
+
     const installs = Object.keys(jobs)
       .flatMap((job) => stepsOf(WORKFLOW, job))
       .filter(
@@ -286,7 +310,9 @@ describe("CI resilience", () => {
           textAt(step, "uses").startsWith("jdx/mise-action@") ||
           textAt(step, "run") === "mise run lint",
       );
+
     expect(installs.length).toBeGreaterThan(0);
+
     for (const step of installs) {
       expect(textAt(step, "env", "MISE_GITHUB_TOKEN")).toContain(
         "github.token",
@@ -314,19 +340,23 @@ describe("CI resilience", () => {
         "name",
         "Cache Playwright system packages",
       );
+
       expect(textAt(browsers, "with", "path")).toBe("~/.cache/ms-playwright");
       expect(textAt(browsers, "with", "key")).toContain("outputs.browsers");
       expect(textAt(packages, "with", "path")).toContain("/playwright-debs");
       expect(textAt(packages, "with", "key")).toContain("outputs.packages");
+
       const installBrowsers = stepOf(
         workflow,
         job,
         "name",
         "Install Playwright browsers",
       );
+
       expect(textAt(installBrowsers, "if")).toContain(
         "outputs.cache-hit != 'true'",
       );
+
       const installPackages = stepOf(
         workflow,
         job,
@@ -334,14 +364,19 @@ describe("CI resilience", () => {
         "Install Playwright system packages",
       );
       const browserMinutes = Number(textAt(installBrowsers, "timeout-minutes"));
+
       expect(browserMinutes).toBeGreaterThan(0);
       expect(browserMinutes).toBeLessThanOrEqual(MAX_BROWSER_INSTALL_MINUTES);
+
       const packageMinutes = Number(textAt(installPackages, "timeout-minutes"));
+
       expect(packageMinutes).toBeGreaterThanOrEqual(MIN_PACKAGE_STEP_MINUTES);
       expect(packageMinutes).toBeLessThanOrEqual(MAX_PACKAGE_STEP_MINUTES);
+
       const jobMinutes = Number(
         textAt(workflow, "jobs", job, "timeout-minutes"),
       );
+
       expect(
         jobMinutes - browserMinutes - packageMinutes,
       ).toBeGreaterThanOrEqual(minutesForRestOfJob);
@@ -352,6 +387,7 @@ describe("CI resilience", () => {
     "%s uploads use-case evidence after failures for 30 days",
     (job) => {
       const step = stepOf(WORKFLOW, job, "name", "Upload use-case evidence");
+
       expect(textAt(step, "if")).toBe("always()");
       expect(textAt(step, "with", "retention-days")).toBe("30");
       expect(textAt(step, "with", "if-no-files-found")).toBe("error");
@@ -359,25 +395,31 @@ describe("CI resilience", () => {
   );
 
   test("preserves failure attachments from the two browser runners", () => {
+    expect.hasAssertions();
+
     const vitest = stepOf(
       WORKFLOW,
       "test-browser",
       "name",
       "Upload Vitest browser attachments",
     );
+
     expect(textAt(vitest, "if")).toBe("failure()");
     expect(textAt(vitest, "with", "path")).toBe(
       "apps/web/.vitest/attachments/",
     );
     expect(textAt(vitest, "with", "include-hidden-files")).toBe("true");
+
     const playwright = stepOf(
       WORKFLOW,
       "test-system",
       "name",
       "Upload the Playwright report",
     );
+
     expect(textAt(playwright, "if")).toBe("failure()");
     expect(textAt(playwright, "with", "path")).toContain("/results/");
+
     for (const step of [vitest, playwright]) {
       expect(textAt(step, "with", "retention-days")).toBe("30");
     }
@@ -394,10 +436,14 @@ describe("CI resilience", () => {
   ])(
     "$job uploads JSON timings for completed test commands regardless of result",
     ({ job, count }) => {
+      expect.hasAssertions();
+
       const uploads = stepsOf(WORKFLOW, job).filter((step) =>
         textAt(step, "with", "name").startsWith("test-timings-"),
       );
+
       expect(uploads).toHaveLength(count);
+
       for (const step of uploads) {
         expect(textAt(step, "if")).toContain("always()");
         expect(textAt(step, "if")).toContain('"success","failure"');
@@ -414,6 +460,7 @@ describe("CI resilience", () => {
       "name",
       "Review dependency changes",
     );
+
     expect(textAt(review, "if")).toBe("github.event_name == 'pull_request'");
     expect(textAt(review, "uses")).toContain(
       "actions/dependency-review-action@",
@@ -432,6 +479,7 @@ describe("CI resilience", () => {
       "name",
       "Audit runtime dependencies for high and critical advisories",
     );
+
     expect(textAt(audit, "if")).toBe("github.event_name == 'pull_request'");
     expect(textAt(audit, "run")).toBe(
       "npm audit --omit=dev --audit-level=high",
@@ -444,15 +492,19 @@ describe("CI resilience", () => {
     expect(MISE).not.toMatch(AUDIT_LINT_DEPENDENCY);
     expect(at(AUDIT, "on", "pull_request")).toBeUndefined();
     expect(at(AUDIT, "on", "pull_request_target")).toBeUndefined();
-    expect(at(AUDIT, "on", "push", "paths")).toEqual(["package-lock.json"]);
-    expect(at(AUDIT, "on", "push", "branches")).toEqual([
+    expect(at(AUDIT, "on", "push", "paths")).toStrictEqual([
+      "package-lock.json",
+    ]);
+    expect(at(AUDIT, "on", "push", "branches")).toStrictEqual([
       "integration",
       "main",
     ]);
-    expect(at(AUDIT, "on", "schedule")).toEqual([
-      expect.objectContaining({ cron: expect.any(String) }),
+    expect(at(AUDIT, "on", "schedule")).toStrictEqual([
+      matching.objectContaining({ cron: matching.any(String) }),
     ]);
+
     const report = stepOf(AUDIT, "npm-audit", "name", "File advisories");
+
     expect(textAt(report, "if")).toBe("steps.audit.outputs.findings == 'true'");
     expect(textAt(AUDIT, "jobs", "npm-audit", "permissions", "issues")).toBe(
       "write",
@@ -462,22 +514,26 @@ describe("CI resilience", () => {
   test("starts stress testing on demand and uploads results even on failure", () => {
     expect(
       at(STRESS, "on", "workflow_dispatch", "inputs", "browser", "options"),
-    ).toEqual(["webkit", "chromium"]);
+    ).toStrictEqual(["webkit", "chromium"]);
+
     const run = stepOf(
       STRESS,
       "browser-stress",
       "name",
       "Run the file under CPU load",
     );
+
     expect(textAt(run, "env", "REPETITIONS")).toContain("inputs.repetitions");
     expect(textAt(run, "env", "TEST_FILE")).toContain("inputs.file");
     expect(textAt(run, "run")).toContain("browser-stress.sh");
+
     const upload = stepOf(
       STRESS,
       "browser-stress",
       "name",
       "Upload stress results",
     );
+
     expect(textAt(upload, "if")).toBe("always()");
     expect(textAt(upload, "with", "retention-days")).toBe("30");
   });
