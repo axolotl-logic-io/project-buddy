@@ -121,22 +121,22 @@ async function headingSizes(): Promise<{ page: number; reply: number }> {
   };
 }
 
-beforeAll(async () => {
-  installThemeFonts();
-  await loadCodeHighlighting("python");
-});
+describe("signed in pages", () => {
+  beforeAll(async () => {
+    installThemeFonts();
+    await loadCodeHighlighting("python");
+  });
 
-beforeEach(async () => {
-  document.documentElement.classList.add("h-full");
-  document.body.classList.add("flex", "min-h-full", "flex-col");
-  signInAs(SIGNED_IN_USER);
-  await setViewport(LAPTOP_VIEWPORT);
-});
+  beforeEach(async () => {
+    document.documentElement.classList.add("h-full");
+    document.body.classList.add("flex", "min-h-full", "flex-col");
+    signInAs(SIGNED_IN_USER);
+    await setViewport(LAPTOP_VIEWPORT);
+  });
 
-// One set of tests per theme, under the use case's slug.
-describe("use_case_choose_theme", () => {
-  for (const id of THEME_IDS) {
-    describe(`the ${id} theme, signed in`, () => {
+  // One set of tests per theme, under the use case's slug.
+  describe("use_case_choose_theme", () => {
+    describe.each(THEME_IDS)("the %s theme, signed in", (id) => {
       beforeEach(() => {
         applyTheme(id);
       });
@@ -155,5 +155,5 @@ describe("use_case_choose_theme", () => {
         expect(sizes.reply).toBeLessThan(sizes.page);
       });
     });
-  }
+  });
 });

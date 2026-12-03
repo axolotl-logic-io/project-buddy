@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { Markdown } from "@/components/markdown.tsx";
@@ -7,8 +7,6 @@ import {
   isHighlighted,
 } from "../../support/parts/highlighting/browser.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
-
-afterEach(cleanup);
 
 // Resolves when the code block in container shows its highlighting, on the
 // DOM change that brings it. It has no clock: the test's own deadline fails
@@ -27,20 +25,24 @@ function highlighting(container: HTMLElement): Promise<void> {
   return highlighted.promise;
 }
 
-test("the first code block becomes highlighted without preloading the engine", {
-  tags: ["visual-pointer"],
-}, async () => {
-  applyTheme("parchment");
-  const { container } = await render(
-    <Markdown
-      text={["```python", "print(1)", "```"].join("\n")}
-      running={false}
-    />,
-  );
+describe("code highlighting", () => {
+  afterEach(cleanup);
 
-  await expect.element(page.getByText("print(1)")).toBeVisible();
+  test("the first code block becomes highlighted without preloading the engine", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    applyTheme("parchment");
+    const { container } = await render(
+      <Markdown
+        text={["```python", "print(1)", "```"].join("\n")}
+        running={false}
+      />,
+    );
 
-  await highlighting(container);
+    await expect.element(page.getByText("print(1)")).toBeVisible();
 
-  expect(codeColors(document)).toBeGreaterThan(1);
+    await highlighting(container);
+
+    expect(codeColors(document)).toBeGreaterThan(1);
+  });
 });

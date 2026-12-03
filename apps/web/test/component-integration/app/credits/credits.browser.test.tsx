@@ -72,98 +72,102 @@ function stayOnThisPage(event: MouseEvent): void {
   event.preventDefault();
 }
 
-beforeEach(() => {
-  applyTheme("parchment");
-});
+describe("Credits", () => {
+  beforeEach(() => {
+    applyTheme("parchment");
+  });
 
-describe("use_case_see_icon_credit", () => {
-  for (const { name, setSession, content } of PAGES) {
-    test(`the site panel on ${name} links to Credits, and following it closes the panel`, {
-      tags: ["navigation-context"],
+  describe("use_case_see_icon_credit", () => {
+    test.for(PAGES)(
+      "the site panel on $name links to Credits, and following it closes the panel",
+      {
+        tags: ["navigation-context"],
+      },
+      async ({ setSession, content }) => {
+        setSession();
+        await render(await inSiteFrame(await content()));
+
+        expect(page.getByRole("contentinfo").query()).toBeNull();
+
+        await openPanel();
+        const credits = page
+          .getByRole("dialog")
+          .getByRole(...named("link", CREDITS_COPY.panelLink));
+
+        await expect.element(credits).toBeVisible();
+        await expect.element(credits).toHaveAttribute("href", "/credits");
+
+        // Stop the browser's navigation after React handles the click.
+        globalThis.addEventListener("click", stayOnThisPage);
+        try {
+          await credits.click();
+
+          await expect.poll(() => page.getByRole("dialog").query()).toBeNull();
+        } finally {
+          globalThis.removeEventListener("click", stayOnThisPage);
+        }
+      },
+    );
+
+    test("credits icons and sounds for signed-out visitors", {
+      tags: ["discoverability"],
     }, async () => {
-      setSession();
-      await render(await inSiteFrame(await content()));
+      signOut();
+      await render(await inSiteFrame(<CreditsPage />));
 
-      expect(page.getByRole("contentinfo").query()).toBeNull();
+      await expect
+        .element(page.getByRole(...named("heading", CREDITS_COPY.heading)))
+        .toBeVisible();
+      await expect
+        .element(page.getByRole(...named("link", CREDITS_COPY.iconLibrary)))
+        .toHaveAttribute("href", "https://lucide.dev");
 
-      await openPanel();
-      const credits = page
-        .getByRole("dialog")
-        .getByRole(...named("link", CREDITS_COPY.panelLink));
+      const iconLicense = page.getByRole(
+        ...named("link", CREDITS_COPY.iconLicense),
+      );
 
-      await expect.element(credits).toBeVisible();
-      await expect.element(credits).toHaveAttribute("href", "/credits");
+      await expect
+        .element(iconLicense)
+        .toHaveAttribute("href", "/licenses/lucide.txt");
+      await expect.element(iconLicense).toHaveAttribute("rel", "license");
 
-      // Stop the browser's navigation after React handles the click.
-      globalThis.addEventListener("click", stayOnThisPage);
-      try {
-        await credits.click();
-
-        await expect.poll(() => page.getByRole("dialog").query()).toBeNull();
-      } finally {
-        globalThis.removeEventListener("click", stayOnThisPage);
-      }
-    });
-  }
-
-  test("Credits preserves attribution for icons and sounds for a signed-out visitor", {
-    tags: ["discoverability"],
-  }, async () => {
-    signOut();
-    await render(await inSiteFrame(<CreditsPage />));
-
-    await expect
-      .element(page.getByRole(...named("heading", CREDITS_COPY.heading)))
-      .toBeVisible();
-    await expect
-      .element(page.getByRole(...named("link", CREDITS_COPY.iconLibrary)))
-      .toHaveAttribute("href", "https://lucide.dev");
-
-    const iconLicense = page.getByRole(
-      ...named("link", CREDITS_COPY.iconLicense),
-    );
-
-    await expect
-      .element(iconLicense)
-      .toHaveAttribute("href", "/licenses/lucide.txt");
-    await expect.element(iconLicense).toHaveAttribute("rel", "license");
-
-    page
-      .getByRole(...named("link", CREDITS_COPY.iconLibrary))
-      .element()
-      .focus();
-    await tabForward();
-
-    await expect.element(iconLicense).toHaveFocus();
-
-    const soundLicense = page.getByRole(
-      ...named("link", CREDITS_COPY.soundLicense),
-    );
-
-    await expect
-      .element(soundLicense)
-      .toHaveAttribute("href", "/licenses/sound-effects.txt");
-
-    const packLinks = CREDITS_COPY.soundPacks.map(({ title }) =>
       page
-        .getByRole(...named("link", title))
+        .getByRole(...named("link", CREDITS_COPY.iconLibrary))
         .element()
-        .getAttribute("href"),
-    );
+        .focus();
+      await tabForward();
 
-    expect(packLinks).toStrictEqual(
-      CREDITS_COPY.soundPacks.map(({ href }) => href),
-    );
+      await expect.element(iconLicense).toHaveFocus();
 
-    const soundCredit = page
-      .getByRole("paragraph")
-      .filter({ has: soundLicense })
-      .element().textContent;
-    const uncredited = CREDITS_COPY.soundPacks.filter(
-      ({ title, author }) => !soundCredit.includes(`${title} by ${author}`),
-    );
+      const soundLicense = page.getByRole(
+        ...named("link", CREDITS_COPY.soundLicense),
+      );
 
-    expect(uncredited).toStrictEqual([]);
-    await expect.element(soundLicense).toHaveAttribute("rel", "license");
+      await expect
+        .element(soundLicense)
+        .toHaveAttribute("href", "/licenses/sound-effects.txt");
+
+      const packLinks = CREDITS_COPY.soundPacks.map(({ title }) =>
+        page
+          .getByRole(...named("link", title))
+          .element()
+          .getAttribute("href"),
+      );
+
+      expect(packLinks).toStrictEqual(
+        CREDITS_COPY.soundPacks.map(({ href }) => href),
+      );
+
+      const soundCredit = page
+        .getByRole("paragraph")
+        .filter({ has: soundLicense })
+        .element().textContent;
+      const uncredited = CREDITS_COPY.soundPacks.filter(
+        ({ title, author }) => !soundCredit.includes(`${title} by ${author}`),
+      );
+
+      expect(uncredited).toStrictEqual([]);
+      await expect.element(soundLicense).toHaveAttribute("rel", "license");
+    });
   });
 });

@@ -1,7 +1,7 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import process from "node:process";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 
@@ -115,72 +115,74 @@ async function simulate(
 
 const superseded: Head = { sha: OLD_HEAD, releaseCi: "cancelled" };
 
-test("a cancelled release run follows the new head and merges only after its checks pass", async () => {
-  const result = await simulate(superseded, {
-    sha: NEW_HEAD,
-    releaseCi: "success",
-  });
-
-  expect(result.stderr).toBe("");
-  expect(result.status).toBe(0);
-  expect(result.stdout).toContain("integration moved (aaaaaaaa → bbbbbbbb)");
-  expect(result.gh).toContain("pr checks 49 --required --watch --fail-fast");
-  expect(result.gh.match(MERGES)).toStrictEqual([
-    `pr merge 49 --merge --match-head-commit ${NEW_HEAD}`,
-  ]);
-});
-
-test("cancellation at the same head stops the release", async () => {
-  const result = await simulate(superseded);
-
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain("ended cancelled. See: gh run view 1");
-  expect(result.gh).not.toContain("pr merge");
-});
-
-test("a failed release run stops even when integration advances", async () => {
-  const result = await simulate(
-    { sha: OLD_HEAD, releaseCi: "failure" },
-    { sha: NEW_HEAD, releaseCi: "success" },
-  );
-
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain("ended failure. See: gh run view 1");
-  expect(result.gh).not.toContain("pr merge");
-});
-
-test.each([
-  [{ pushCi: "failure" }, "CI on integration ended failure"],
-  [
-    { preview: "cancelled" },
-    "Integration preview on integration ended cancelled",
-  ],
-  [{ releaseCi: "timed_out" }, "ended timed_out. See: gh run view 2"],
-])(
-  "a non-successful check on the replacement head stops the release (%s)",
-  async (checks, reason) => {
+describe("deployment", () => {
+  test("a cancelled release run follows the new head and merges only after its checks pass", async () => {
     const result = await simulate(superseded, {
       sha: NEW_HEAD,
       releaseCi: "success",
-      ...checks,
     });
 
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("integration moved (aaaaaaaa → bbbbbbbb)");
+    expect(result.gh).toContain("pr checks 49 --required --watch --fail-fast");
+    expect(result.gh.match(MERGES)).toStrictEqual([
+      `pr merge 49 --merge --match-head-commit ${NEW_HEAD}`,
+    ]);
+  });
+
+  test("cancellation at the same head stops the release", async () => {
+    const result = await simulate(superseded);
+
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain(reason);
+    expect(result.stderr).toContain("ended cancelled. See: gh run view 1");
     expect(result.gh).not.toContain("pr merge");
-  },
-);
+  });
 
-test("too many successive integration head changes stop the release", async () => {
-  const replacements = ["b", "c", "d", "e", "f"].map((digit) => ({
-    sha: digit.repeat(SHA_LENGTH),
-    releaseCi: "cancelled",
-  }));
-  const result = await simulate(superseded, ...replacements);
+  test("a failed release run stops even when integration advances", async () => {
+    const result = await simulate(
+      { sha: OLD_HEAD, releaseCi: "failure" },
+      { sha: NEW_HEAD, releaseCi: "success" },
+    );
 
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain(
-    "Reached the limit of 3 integration head changes",
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("ended failure. See: gh run view 1");
+    expect(result.gh).not.toContain("pr merge");
+  });
+
+  test.each([
+    [{ pushCi: "failure" }, "CI on integration ended failure"],
+    [
+      { preview: "cancelled" },
+      "Integration preview on integration ended cancelled",
+    ],
+    [{ releaseCi: "timed_out" }, "ended timed_out. See: gh run view 2"],
+  ])(
+    "a non-successful check on the replacement head stops the release (%s)",
+    async (checks, reason) => {
+      const result = await simulate(superseded, {
+        sha: NEW_HEAD,
+        releaseCi: "success",
+        ...checks,
+      });
+
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(reason);
+      expect(result.gh).not.toContain("pr merge");
+    },
   );
-  expect(result.gh).not.toContain("pr merge");
+
+  test("too many successive integration head changes stop the release", async () => {
+    const replacements = ["b", "c", "d", "e", "f"].map((digit) => ({
+      sha: digit.repeat(SHA_LENGTH),
+      releaseCi: "cancelled",
+    }));
+    const result = await simulate(superseded, ...replacements);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "Reached the limit of 3 integration head changes",
+    );
+    expect(result.gh).not.toContain("pr merge");
+  });
 });

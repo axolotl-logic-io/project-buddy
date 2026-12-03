@@ -157,7 +157,6 @@ export default defineConfig(
   {
     files: [
       "apps/**/*.{test,bench}.{ts,tsx,mts}",
-      "apps/web/test/component-integration/scripts/db/migration-upgrade.spec.ts",
       "apps/web/vitest.*setup.{ts,mts}",
     ],
     extends: [vitest.configs.all],
@@ -166,6 +165,44 @@ export default defineConfig(
       ...asErrors(vitest.configs.all.rules),
       // Vitest accepts an optional diagnostic message as its second argument.
       "vitest/valid-expect": ["error", { maxArgs: 2 }],
+      // docs/project-practices-tests.md#product-test-categories permits supporting
+      // assertions across categories when they establish one primary outcome.
+      // A Zotero sync test checks the reference, its notes, and its checkmarks together.
+      "vitest/max-expects": "off",
+      // docs/project-practices-tests.md#mock-setup uses beforeEach for per-test
+      // setup. The browser and server setup files also register lane-wide hooks.
+      "vitest/no-hooks": "off",
+      // docs/project-practices.md#patterns-the-rules-force names suites for behavior
+      // or commands. The rule also flags product copy calls with a fixture name.
+      "vitest/prefer-describe-function-title": "off",
+      // Extended test fixtures already import test from their kit. Importing the
+      // Vitest base test would drop their fixtures.
+      // TODO: Enable this rule once the pinned version includes the import-binding fix.
+      // https://github.com/vitest-dev/eslint-plugin-vitest/pull/977
+      "vitest/prefer-importing-vitest-globals": "off",
+      // Suite titles name their subject and can begin with a glossary name.
+      "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }],
+      // Callbacks may never run and loops may have no rows. Use a runtime
+      // assertion-presence check there. The typed promise checks, awaited
+      // browser assertions, useExpect, and no-conditional-in-test cover direct
+      // assertions, including when the test awaits setup or its subject.
+      "vitest/prefer-expect-assertions": [
+        "error",
+        {
+          onlyFunctionsWithExpectInCallback: true,
+          onlyFunctionsWithExpectInLoop: true,
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      "apps/web/vitest.browser-setup.ts",
+      "apps/web/vitest.server-setup.ts",
+    ],
+    rules: {
+      // These Vitest setup files register hooks for every test file in their lane.
+      "vitest/require-top-level-describe": "off",
     },
   },
   {
@@ -379,18 +416,6 @@ export default defineConfig(
       // https://github.com/eslint-community/eslint-plugin-n/blob/master/docs/rules/no-top-level-await.md
       "n/no-top-level-await": "off",
       "n/shebang": "off", // Deprecated alias that reports the same fixture (#198).
-
-      "vitest/consistent-test-filename": "off",
-      "vitest/max-expects": "off",
-      "vitest/no-hooks": "off",
-      "vitest/prefer-describe-function-title": "off",
-      "vitest/prefer-each": "off",
-      "vitest/prefer-expect-assertions": "off",
-      "vitest/prefer-importing-vitest-globals": "off",
-      "vitest/prefer-lowercase-title": "off",
-      "vitest/require-hook": "off",
-      "vitest/require-top-level-describe": "off",
-      "vitest/unbound-method": "off",
     },
   },
 );

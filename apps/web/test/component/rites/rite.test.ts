@@ -98,14 +98,16 @@ describe("use_case_reply_order", () => {
   });
 });
 
-test("use_case_conclude_rite", () => {
-  const rite: RiteDefinition = { ...RITE, loop: false, finalReply: "Done." };
+describe("rite definitions and replies", () => {
+  test("use_case_conclude_rite", () => {
+    const rite: RiteDefinition = { ...RITE, loop: false, finalReply: "Done." };
 
-  expect(indexes(run(rite, ROUND + 1))).toStrictEqual([...PLACES, "final"]);
+    expect(indexes(run(rite, ROUND + 1))).toStrictEqual([...PLACES, "final"]);
 
-  const shuffled = indexes(
-    run({ ...rite, order: "random-no-repeats" }, ROUND + 1, seededRandom()),
-  );
+    const shuffled = indexes(
+      run({ ...rite, order: "random-no-repeats" }, ROUND + 1, seededRandom()),
+    );
 
-  expect(shuffled.at(-1)).toBe("final");
+    expect(shuffled.at(-1)).toBe("final");
+  });
 });

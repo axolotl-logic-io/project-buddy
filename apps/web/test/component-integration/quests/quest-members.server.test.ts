@@ -153,6 +153,8 @@ describe("use_case_invite_to_quest", () => {
   });
 
   test("a failed email keeps the invitation pending, logs the failure and resends on the next invite", async () => {
+    expect.hasAssertions();
+
     const [{ owner, first }, user] = await Promise.all([
       ownerWithTwoQuests(),
       testUser(),
@@ -523,6 +525,8 @@ describe("use_case_accept_pending_quest", () => {
   });
 
   test("answering an invitation withdrawn meanwhile fails and refreshes the invitations", async () => {
+    expect.hasAssertions();
+
     const [{ owner, first }, user] = await Promise.all([
       ownerWithTwoQuests(),
       testUser(),
@@ -568,41 +572,6 @@ describe("use_case_accept_pending_quest", () => {
     await expect(listQuestPeople(user.id, first.id)).resolves.toBeUndefined();
     await expect(listQuests(user.id)).resolves.toStrictEqual([]);
   });
-});
-
-test("use_case_quest_member_powers", async () => {
-  const [{ owner, first }, member, other] = await Promise.all([
-    ownerWithTwoQuests(),
-    testUser(),
-    testUser(),
-  ]);
-  await addMember(owner, first.id, member);
-  await addMember(owner, first.id, other);
-  const name = QUEST_NAME.parse("Shared work");
-
-  await expect(renameQuest(member.id, first.id, name)).resolves.toBe(true);
-  await expect(
-    changeQuestStatus(member.id, {
-      questId: first.id,
-      fromStatus: "active",
-      toStatus: "completed",
-      revision: first.statusRevision,
-    }),
-  ).resolves.toBeDefined();
-  await expect(getQuest(owner.id, first.id)).resolves.toMatchObject({
-    name,
-    status: "completed",
-  });
-  await expect(invite(member, first.id, testAddress())).resolves.toStrictEqual({
-    kind: "invited",
-  });
-  await expect(
-    removeFromQuest(member.id, { questId: first.id, person: owner.id }),
-  ).resolves.toBe(false);
-  await expect(
-    removeFromQuest(member.id, { questId: first.id, person: other.id }),
-  ).resolves.toBe(true);
-  await expect(getQuest(other.id, first.id)).resolves.toBeUndefined();
 });
 
 describe("use_case_remove_quest_member", () => {
@@ -693,5 +662,44 @@ describe("removal and sign-out leave no stuck state", () => {
     await expect(listPendingQuests(user.id)).resolves.toMatchObject([
       { questId: first.id },
     ]);
+  });
+});
+
+describe("quest members", () => {
+  test("use_case_quest_member_powers", async () => {
+    const [{ owner, first }, member, other] = await Promise.all([
+      ownerWithTwoQuests(),
+      testUser(),
+      testUser(),
+    ]);
+    await addMember(owner, first.id, member);
+    await addMember(owner, first.id, other);
+    const name = QUEST_NAME.parse("Shared work");
+
+    await expect(renameQuest(member.id, first.id, name)).resolves.toBe(true);
+    await expect(
+      changeQuestStatus(member.id, {
+        questId: first.id,
+        fromStatus: "active",
+        toStatus: "completed",
+        revision: first.statusRevision,
+      }),
+    ).resolves.toBeDefined();
+    await expect(getQuest(owner.id, first.id)).resolves.toMatchObject({
+      name,
+      status: "completed",
+    });
+    await expect(
+      invite(member, first.id, testAddress()),
+    ).resolves.toStrictEqual({
+      kind: "invited",
+    });
+    await expect(
+      removeFromQuest(member.id, { questId: first.id, person: owner.id }),
+    ).resolves.toBe(false);
+    await expect(
+      removeFromQuest(member.id, { questId: first.id, person: other.id }),
+    ).resolves.toBe(true);
+    await expect(getQuest(other.id, first.id)).resolves.toBeUndefined();
   });
 });

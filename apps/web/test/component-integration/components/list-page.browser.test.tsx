@@ -232,7 +232,7 @@ describe("use_case_quest_lists", () => {
     await expect.element(handle).toHaveFocus();
   });
 
-  test("Enter adds the text as a new task and empties the box", {
+  test("adds the text as a new task on Enter and empties the box", {
     tags: ["product-outcome"],
   }, async () => {
     const add = holdAction(vi.mocked(changeListItemAction));
@@ -282,7 +282,7 @@ describe("use_case_quest_lists", () => {
     expect(changeListItemAction).not.toHaveBeenCalled();
   });
 
-  test("Escape empties the box and shows the whole list again", {
+  test("empties the box on Escape and shows the whole list again", {
     tags: ["keyboard-focus"],
   }, async () => {
     await renderPage();

@@ -128,32 +128,42 @@ function topmostAtCentre(element: Element): boolean {
   return topmost !== null && element.contains(topmost);
 }
 
-beforeEach(() => {
-  applyTheme("parchment");
-  // The root layouts' page and body (src/app/site-document.tsx); the theme kit
-  // restores them after each test.
-  document.documentElement.classList.add("h-full");
-  document.body.classList.add("flex", "min-h-full", "flex-col");
-  signInAs(SIGNED_IN_USER);
-  vi.mocked(readLists).mockResolvedValue([]);
-  vi.mocked(listQuestPeople).mockResolvedValue(undefined);
-  vi.mocked(listPerformances).mockResolvedValue([PERFORMANCE]);
-  vi.mocked(readPerformanceMessages).mockResolvedValue(ENTRIES);
-});
+describe("long performance", () => {
+  beforeEach(() => {
+    applyTheme("parchment");
+    // The root layouts' page and body (src/app/site-document.tsx); the theme kit
+    // restores them after each test.
+    document.documentElement.classList.add("h-full");
+    document.body.classList.add("flex", "min-h-full", "flex-col");
+    signInAs(SIGNED_IN_USER);
+    vi.mocked(readLists).mockResolvedValue([]);
+    vi.mocked(listQuestPeople).mockResolvedValue(undefined);
+    vi.mocked(listPerformances).mockResolvedValue([PERFORMANCE]);
+    vi.mocked(readPerformanceMessages).mockResolvedValue(ENTRIES);
+  });
 
-afterEach(async () => {
-  window.scrollTo(0, 0);
-  vi.mocked(listPerformances).mockResolvedValue([]);
-  vi.mocked(readPerformanceMessages).mockResolvedValue([]);
-  await setViewport(LAPTOP_VIEWPORT);
-});
+  afterEach(async () => {
+    window.scrollTo(0, 0);
+    vi.mocked(listPerformances).mockResolvedValue([]);
+    vi.mocked(readPerformanceMessages).mockResolvedValue([]);
+    await setViewport(LAPTOP_VIEWPORT);
+  });
 
-describe("use_case_breadcrumbs_in_long_performance", () => {
-  for (const { viewport, bandBudget } of SCREENS) {
-    for (const name of [FOX_QUEST.name, LONG_QUEST_NAME]) {
-      test(`${viewport.width.toString(10)} px wide, for ${name}`, {
+  describe("use_case_breadcrumbs_in_long_performance", () => {
+    const cases = SCREENS.flatMap(({ viewport, bandBudget }) =>
+      [FOX_QUEST.name, LONG_QUEST_NAME].map((name) => ({
+        viewport,
+        bandBudget,
+        name,
+      })),
+    );
+
+    test.for(cases)(
+      "$viewport.width px wide, for $name",
+      {
         tags: ["visual-pointer"],
-      }, async () => {
+      },
+      async ({ viewport, bandBudget, name }) => {
         vi.mocked(getQuest).mockResolvedValue({ ...FOX_QUEST, name });
         await setViewport(viewport);
         await render(await questPage());
@@ -224,7 +234,7 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
         );
 
         await expect.element(backLink).toHaveAttribute("href", "/quests");
-      });
-    }
-  }
+      },
+    );
+  });
 });

@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { setNameAction } from "@/app/(stream)/(site)/(workspace)/profile/actions.ts";
@@ -63,206 +63,212 @@ function nameField(): ReturnType<typeof page.getByRole> {
   return page.getByRole(...named("textbox", ACCOUNT_COPY.nameLabel));
 }
 
-test("Profile keeps a refused name's draft and feedback visible beside experience", {
-  tags: ["feedback-recovery"],
-}, async () => {
-  actions.setNameAction.mockResolvedValue({
-    kind: "invalid",
-    message: ACCOUNT_COPY.nameMultiLine,
-  });
-  await renderProfile();
-  await renameButton().click();
-  const name = nameField();
-
-  await expect.element(name).toHaveFocus();
-  await expect.element(name).toHaveValue("Mabel");
-
-  await name.fill("Mabel draft");
-  await page.getByRole(...named("button", ACCOUNT_COPY.saveName)).click();
-
-  await expect
-    .element(page.getByText(ACCOUNT_COPY.nameMultiLine))
-    .toBeVisible();
-  await expect.element(name).toHaveValue("Mabel draft");
-  await expect
-    .element(page.getByRole(...named("region", EXPERIENCE_COPY.heading)))
-    .toBeVisible();
-});
-
-test("Profile closes the name's form once the name is saved", {
-  tags: ["product-outcome"],
-}, async () => {
-  actions.setNameAction.mockResolvedValue({ kind: "saved" });
-  await renderProfile();
-
-  await expect
-    .element(page.getByRole(...named("heading", "Mabel")))
-    .toBeVisible();
-
-  await renameButton().click();
-  await nameField().fill("Mabel Rose");
-  await page.getByRole(...named("button", ACCOUNT_COPY.saveName)).click();
-
-  await expect.element(page.getByText(ACCOUNT_COPY.nameSaved)).toBeVisible();
-  await expect.element(nameField()).not.toBeInTheDocument();
-  await expect.element(renameButton()).toHaveFocus();
-});
-
-test("Profile's Cancel closes the name's form and drops the draft", {
-  tags: ["product-outcome"],
-}, async () => {
-  await renderProfile();
-  await renameButton().click();
-  await nameField().fill("Someone else");
-  await page.getByRole(...named("button", ACCOUNT_COPY.cancelRename)).click();
-
-  await expect.element(nameField()).not.toBeInTheDocument();
-  await expect.element(renameButton()).toHaveFocus();
-
-  await renameButton().click();
-
-  await expect.element(nameField()).toHaveValue("Mabel");
-  expect(actions.setNameAction).not.toHaveBeenCalled();
-});
-
-test("Profile's card shows the user's circle, title, the experience the next circle needs and the next title", {
-  tags: ["discoverability"],
-}, async () => {
-  await renderProfile();
-  const { circle, title, experience, nextCircleStart } = MABEL_EXPERIENCE;
-  const card = page.getByRole(...named("region", EXPERIENCE_COPY.heading));
-
-  await expect
-    .element(
-      card.getByText(`${EXPERIENCE_COPY.circleLabel} ${circle.toString(10)}`),
-    )
-    .toBeVisible();
-  await expect.element(card.getByText(title, { exact: true })).toBeVisible();
-  await expect
-    .element(card.getByRole("progressbar"))
-    .toHaveAccessibleName(EXPERIENCE_COPY.progressLabel(circle + 1));
-  await expect
-    .element(card.getByText(EXPERIENCE_COPY.experience(experience)))
-    .toBeVisible();
-  await expect
-    .element(
-      card.getByText(
-        EXPERIENCE_COPY.toNext(nextCircleStart - experience, circle + 1),
-      ),
-    )
-    .toBeVisible();
-
-  const next = nextTitleOf(circle) ?? { title: "none", circle: 0 };
-
-  await expect
-    .element(card.getByText(EXPERIENCE_COPY.nextTitle(next.title, next.circle)))
-    .toBeVisible();
-});
-
-test("Profile lists events by the experience they earned", {
-  tags: ["discoverability"],
-}, async () => {
-  await renderProfile();
-  const events = page
-    .getByRole(...named("region", EXPERIENCE_COPY.eventsLabel))
-    .getByRole("listitem");
-  // Mabel earned 21 for checking off tasks, 17 for adding and 9 for completing quests.
-  const order = [
-    "checking-off",
-    "adding",
-    "completing-quests",
-    "slaying",
-  ] as const;
-
-  await expect.element(events).toHaveLength(order.length);
-  expect(events.elements().map((tile) => tile.textContent)).toStrictEqual(
-    order.map((event) =>
-      matching.stringContaining(EXPERIENCE_COPY.events[event]),
-    ),
-  );
-
-  const [most] = order;
-
-  await expect
-    .element(
-      events
-        .filter({
-          has: page.getByText(EXPERIENCE_COPY.events[most], { exact: true }),
-        })
-        .getByText(
-          EXPERIENCE_COPY.worth(
-            MABEL_EXPERIENCE.counts[most] * EVENT_KIND_WEIGHTS[most],
-          ),
-        ),
-    )
-    .toBeVisible();
-  await expect
-    .element(page.getByText("Most experience", { exact: true }))
-    .not.toBeInTheDocument();
-});
-
-test("Profile says what an untried event's first point is worth", {
-  tags: ["discoverability"],
-}, async () => {
-  readActivityNow.mockResolvedValueOnce({
-    ...MABEL_ACTIVITY,
-    experience: experienceOf({ ...MABEL_EXPERIENCE.counts, adding: 0 }),
-  });
-  await renderProfile();
-  const adding = page
-    .getByRole("listitem")
-    .filter({ hasText: EXPERIENCE_COPY.events.adding });
-
-  await expect
-    .element(
-      adding.getByText(
-        EXPERIENCE_COPY.untried(
-          EXPERIENCE_COPY.firstSteps.adding,
-          EVENT_KIND_WEIGHTS.adding,
-        ),
-      ),
-    )
-    .toBeVisible();
-  await expect
-    .element(adding.getByText(EXPERIENCE_COPY.worth(0)))
-    .not.toBeInTheDocument();
-});
-
 vi.mock(
   import("@/visits/signed-in-days-store.ts"),
   () => import("../../../visits/signed-in-days-store-test-kit.ts"),
 );
 
-test.each([
-  { total: 0, trackedSince: null },
-  { total: 1, trackedSince: "2026-10-20" },
-  { total: 24, trackedSince: "2026-10-20" },
-])(
-  "Profile shows $total days in its own card with the honest tracking start",
-  { tags: ["product-outcome"] },
-  async ({ total, trackedSince }) => {
-    readSignedInDays.mockResolvedValueOnce({
-      total,
-      trackedSince,
-      lastDay: trackedSince,
+describe("Profile", () => {
+  test("keeps a refused name's draft and feedback visible beside experience", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    actions.setNameAction.mockResolvedValue({
+      kind: "invalid",
+      message: ACCOUNT_COPY.nameMultiLine,
     });
     await renderProfile();
-    const card = page.getByRole(...named("region", PROFILE_COPY.daysHeading));
-    const label = `${total.toString(10)} ${PROFILE_COPY.daysUnit(total)}`;
+    await renameButton().click();
+    const name = nameField();
 
-    await expect.element(card.getByText(label, { exact: true })).toBeVisible();
+    await expect.element(name).toHaveFocus();
+    await expect.element(name).toHaveValue("Mabel");
+
+    await name.fill("Mabel draft");
+    await page.getByRole(...named("button", ACCOUNT_COPY.saveName)).click();
+
     await expect
-      .element(card.getByText(PROFILE_COPY.daysExplanation))
+      .element(page.getByText(ACCOUNT_COPY.nameMultiLine))
+      .toBeVisible();
+    await expect.element(name).toHaveValue("Mabel draft");
+    await expect
+      .element(page.getByRole(...named("region", EXPERIENCE_COPY.heading)))
+      .toBeVisible();
+  });
+
+  test("closes the name form once the name is saved", {
+    tags: ["product-outcome"],
+  }, async () => {
+    actions.setNameAction.mockResolvedValue({ kind: "saved" });
+    await renderProfile();
+
+    await expect
+      .element(page.getByRole(...named("heading", "Mabel")))
       .toBeVisible();
 
-    const tracking = PROFILE_COPY.daysTracking(trackedSince);
+    await renameButton().click();
+    await nameField().fill("Mabel Rose");
+    await page.getByRole(...named("button", ACCOUNT_COPY.saveName)).click();
 
-    await expect.element(card.getByText(tracking)).toBeVisible();
-    expect(
-      page
-        .getByRole(...named("region", EXPERIENCE_COPY.heading))
-        .element()
-        .contains(card.element()),
-    ).toBe(false);
-  },
-);
+    await expect.element(page.getByText(ACCOUNT_COPY.nameSaved)).toBeVisible();
+    await expect.element(nameField()).not.toBeInTheDocument();
+    await expect.element(renameButton()).toHaveFocus();
+  });
+
+  test("closes the name form and drops the draft when the user chooses Cancel", {
+    tags: ["product-outcome"],
+  }, async () => {
+    await renderProfile();
+    await renameButton().click();
+    await nameField().fill("Someone else");
+    await page.getByRole(...named("button", ACCOUNT_COPY.cancelRename)).click();
+
+    await expect.element(nameField()).not.toBeInTheDocument();
+    await expect.element(renameButton()).toHaveFocus();
+
+    await renameButton().click();
+
+    await expect.element(nameField()).toHaveValue("Mabel");
+    expect(actions.setNameAction).not.toHaveBeenCalled();
+  });
+
+  test("shows the user's circle, title, and the experience and title for the next circle", {
+    tags: ["discoverability"],
+  }, async () => {
+    await renderProfile();
+    const { circle, title, experience, nextCircleStart } = MABEL_EXPERIENCE;
+    const card = page.getByRole(...named("region", EXPERIENCE_COPY.heading));
+
+    await expect
+      .element(
+        card.getByText(`${EXPERIENCE_COPY.circleLabel} ${circle.toString(10)}`),
+      )
+      .toBeVisible();
+    await expect.element(card.getByText(title, { exact: true })).toBeVisible();
+    await expect
+      .element(card.getByRole("progressbar"))
+      .toHaveAccessibleName(EXPERIENCE_COPY.progressLabel(circle + 1));
+    await expect
+      .element(card.getByText(EXPERIENCE_COPY.experience(experience)))
+      .toBeVisible();
+    await expect
+      .element(
+        card.getByText(
+          EXPERIENCE_COPY.toNext(nextCircleStart - experience, circle + 1),
+        ),
+      )
+      .toBeVisible();
+
+    const next = nextTitleOf(circle) ?? { title: "none", circle: 0 };
+
+    await expect
+      .element(
+        card.getByText(EXPERIENCE_COPY.nextTitle(next.title, next.circle)),
+      )
+      .toBeVisible();
+  });
+
+  test("lists events by the experience they earned", {
+    tags: ["discoverability"],
+  }, async () => {
+    await renderProfile();
+    const events = page
+      .getByRole(...named("region", EXPERIENCE_COPY.eventsLabel))
+      .getByRole("listitem");
+    // Mabel earned 21 for checking off tasks, 17 for adding and 9 for completing quests.
+    const order = [
+      "checking-off",
+      "adding",
+      "completing-quests",
+      "slaying",
+    ] as const;
+
+    await expect.element(events).toHaveLength(order.length);
+    expect(events.elements().map((tile) => tile.textContent)).toStrictEqual(
+      order.map((event) =>
+        matching.stringContaining(EXPERIENCE_COPY.events[event]),
+      ),
+    );
+
+    const [most] = order;
+
+    await expect
+      .element(
+        events
+          .filter({
+            has: page.getByText(EXPERIENCE_COPY.events[most], { exact: true }),
+          })
+          .getByText(
+            EXPERIENCE_COPY.worth(
+              MABEL_EXPERIENCE.counts[most] * EVENT_KIND_WEIGHTS[most],
+            ),
+          ),
+      )
+      .toBeVisible();
+    await expect
+      .element(page.getByText("Most experience", { exact: true }))
+      .not.toBeInTheDocument();
+  });
+
+  test("shows what an untried event's first point is worth", {
+    tags: ["discoverability"],
+  }, async () => {
+    readActivityNow.mockResolvedValueOnce({
+      ...MABEL_ACTIVITY,
+      experience: experienceOf({ ...MABEL_EXPERIENCE.counts, adding: 0 }),
+    });
+    await renderProfile();
+    const adding = page
+      .getByRole("listitem")
+      .filter({ hasText: EXPERIENCE_COPY.events.adding });
+
+    await expect
+      .element(
+        adding.getByText(
+          EXPERIENCE_COPY.untried(
+            EXPERIENCE_COPY.firstSteps.adding,
+            EVENT_KIND_WEIGHTS.adding,
+          ),
+        ),
+      )
+      .toBeVisible();
+    await expect
+      .element(adding.getByText(EXPERIENCE_COPY.worth(0)))
+      .not.toBeInTheDocument();
+  });
+
+  test.each([
+    { total: 0, trackedSince: null },
+    { total: 1, trackedSince: "2026-10-20" },
+    { total: 24, trackedSince: "2026-10-20" },
+  ])(
+    "shows $total days in their own card with the tracking start",
+    { tags: ["product-outcome"] },
+    async ({ total, trackedSince }) => {
+      readSignedInDays.mockResolvedValueOnce({
+        total,
+        trackedSince,
+        lastDay: trackedSince,
+      });
+      await renderProfile();
+      const card = page.getByRole(...named("region", PROFILE_COPY.daysHeading));
+      const label = `${total.toString(10)} ${PROFILE_COPY.daysUnit(total)}`;
+
+      await expect
+        .element(card.getByText(label, { exact: true }))
+        .toBeVisible();
+      await expect
+        .element(card.getByText(PROFILE_COPY.daysExplanation))
+        .toBeVisible();
+
+      const tracking = PROFILE_COPY.daysTracking(trackedSince);
+
+      await expect.element(card.getByText(tracking)).toBeVisible();
+      expect(
+        page
+          .getByRole(...named("region", EXPERIENCE_COPY.heading))
+          .element()
+          .contains(card.element()),
+      ).toBe(false);
+    },
+  );
+});
