@@ -202,6 +202,9 @@ export default defineConfig(
     extends: [node.configs["flat/all"]],
     settings: { node: { version: "^24.10.0" } },
     rules: {
+      // Explicit imports identify the Node process and timers used by scripts.
+      "n/prefer-global/process": ["error", "never"],
+      "n/prefer-global/timers": ["error", "never"],
       // The scripts use Node 24 APIs such as import.meta.main and node:sqlite.
       "n/no-unsupported-features/node-builtins": [
         "error",
@@ -380,16 +383,19 @@ export default defineConfig(
       "@typescript-eslint/restrict-template-expressions": "off",
       "@typescript-eslint/unbound-method": "off",
 
+      // hashbang assumes npm bin metadata. The counter system test dispatches
+      // its executable fixture through PATH, which needs the interpreter line.
+      // https://github.com/eslint-community/eslint-plugin-n/blob/master/docs/rules/hashbang.md#-rule-details
       "n/hashbang": "off",
-      "n/no-extraneous-import": "off",
-      "n/no-process-env": "off",
-      "n/no-process-exit": "off",
+      // Remaining calls are synchronous module/config loading or serial CLI
+      // setup, reads and subprocesses. The stress runner's live I/O is async.
+      // docs/project-practices.md#tasks and eslint-plugin-n no-sync introduction.
       "n/no-sync": "off",
+      // Reports private mise entry points as published. These packages declare
+      // `private: true`, and entry points must finish before import returns.
+      // https://github.com/eslint-community/eslint-plugin-n/blob/master/docs/rules/no-top-level-await.md
       "n/no-top-level-await": "off",
-      "n/prefer-global/process": "off",
-      "n/prefer-global/timers": "off",
-      "n/require-child-process-timeout": "off",
-      "n/shebang": "off",
+      "n/shebang": "off", // Deprecated alias that reports the same fixture (#198).
 
       "vitest/consistent-test-filename": "off",
       "vitest/max-expects": "off",

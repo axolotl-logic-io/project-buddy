@@ -13,7 +13,8 @@
 // Playwright Linux image at 4 CPUs, the @webkit system tests ran in
 // 38.4-42.7 s that way and 29.1-30.4 s with it (#1275). Chromium and macOS
 // WebKit don't read the variable.
-import process from "node:process";
+
+import { inheritedEnvironment } from "../../../../scripts/node-environment.ts";
 
 // The variable that has WebKit paint with Skia's CPU rasterizer.
 const WEBKIT_CPU_RENDERING = { WEBKIT_SKIA_ENABLE_CPU_RENDERING: "1" };
@@ -21,7 +22,7 @@ const WEBKIT_CPU_RENDERING = { WEBKIT_SKIA_ENABLE_CPU_RENDERING: "1" };
 // This process's environment, with WebKit painting on the CPU. A browser
 // launched with env sees only env, so it keeps this process's too.
 function cpuRenderingEnvironment(): NodeJS.ProcessEnv {
-  return { ...process.env, ...WEBKIT_CPU_RENDERING };
+  return { ...inheritedEnvironment(), ...WEBKIT_CPU_RENDERING };
 }
 
 export { cpuRenderingEnvironment, WEBKIT_CPU_RENDERING };

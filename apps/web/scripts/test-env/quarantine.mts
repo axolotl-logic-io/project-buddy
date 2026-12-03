@@ -12,9 +12,14 @@
 // summary too on GitHub Actions.
 //
 // No import.meta: Playwright loads its config and reporters as CommonJS.
+
 import { appendFileSync } from "node:fs";
 import process from "node:process";
 import type { TestUserConfig } from "vitest/node";
+import {
+  processSetting,
+  quarantineSetting,
+} from "../../../../scripts/node-environment.ts";
 import {
   QUARANTINED_TESTS,
   type QuarantinedTest,
@@ -43,7 +48,6 @@ interface TitleFilter {
   grepInvert?: RegExp;
 }
 
-const MODES = ["run", "skip", "only"] as const;
 const QUARANTINE_TAG = "quarantined";
 const PLAYWRIGHT_QUARANTINE_TAG = `@${QUARANTINE_TAG}`;
 // Playwright matches these against a test's titles followed by its tags.
@@ -58,11 +62,9 @@ const SYSTEM_TEST = /^test\/(?:system|acceptance)\/.+\.spec\.ts$/u;
 const TITLE_PLACEHOLDER = /%[sdifjoc#$%]|\$[\w.]+/u;
 
 function ciChoice(): QuarantineChoice {
-  const {
-    GITHUB_EVENT_NAME: event = "",
-    GITHUB_BASE_REF: base = "",
-    GITHUB_REF_NAME: ref = "",
-  } = process.env;
+  const event = processSetting("githubEventName") ?? "";
+  const base = processSetting("githubBaseRef") ?? "";
+  const ref = processSetting("githubRefName") ?? "";
   if (event === "pull_request") {
     let mode: QuarantineMode = "run";
     if (base === INTEGRATION) {
@@ -79,21 +81,15 @@ function ciChoice(): QuarantineChoice {
 // The run's mode from PB_QUARANTINE. Throws on a value it doesn't know, so
 // a mistyped mode never runs or skips tests unnoticed.
 function quarantineChoice(): QuarantineChoice {
-  const { PB_QUARANTINE: setting = "" } = process.env;
-  if (setting === "") {
+  const setting = quarantineSetting();
+  if (setting === undefined) {
     return { mode: "run", reason: "PB_QUARANTINE is unset" };
   }
   if (setting === "ci") {
     const { mode, reason } = ciChoice();
     return { mode, reason: `PB_QUARANTINE=ci, for ${reason}` };
   }
-  const mode = MODES.find((candidate) => candidate === setting);
-  if (mode === undefined) {
-    throw new Error(
-      `PB_QUARANTINE must be run, skip, only or ci, not ${JSON.stringify(setting)}`,
-    );
-  }
-  return { mode, reason: `PB_QUARANTINE=${mode}` };
+  return { mode: setting, reason: `PB_QUARANTINE=${setting}` };
 }
 
 // Vitest's tagsFilter for the run's mode, to spread into a root config's
@@ -208,7 +204,7 @@ function reportQuarantine(
   process.stdout.write(
     `${[title, ...lines.map((line) => `  ${line}`)].join("\n")}\n`,
   );
-  const { GITHUB_STEP_SUMMARY: summary } = process.env;
+  const summary = processSetting("githubStepSummary");
   if (summary !== undefined && summary !== "" && entries.length > 0) {
     const items = lines.map((line) => `- ${line}`);
     appendFileSync(summary, `${[title, "", ...items, ""].join("\n")}\n`);
