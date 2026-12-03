@@ -4,8 +4,8 @@ import {
   createContext,
   type JSX,
   type ReactNode,
+  use,
   useCallback,
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -30,6 +30,7 @@ const GAIN_DISPLAY_MS = 2500;
 const ExperienceContext = createContext<
   ((snapshot: ExperienceSnapshot | undefined) => void) | undefined
 >(undefined);
+ExperienceContext.displayName = "Experience";
 
 // Keep the previous total in the shared site layout so replacing a route's header
 // preserves the baseline. The first total for each account sets that baseline.
@@ -64,8 +65,12 @@ function ExperienceFeedback({
     if (gain === undefined) {
       return;
     }
-    const timeout = setTimeout(() => setGain(undefined), GAIN_DISPLAY_MS);
-    return (): void => clearTimeout(timeout);
+    const timeout = setTimeout(() => {
+      setGain(undefined);
+    }, GAIN_DISPLAY_MS);
+    return (): void => {
+      clearTimeout(timeout);
+    };
   }, [gain]);
 
   return (
@@ -95,7 +100,7 @@ function ReportExperienceTotal({
 }: {
   readonly snapshot?: ExperienceSnapshot;
 }): null {
-  const report = useContext(ExperienceContext);
+  const report = use(ExperienceContext);
   useEffect(() => {
     report?.(snapshot);
   }, [report, snapshot]);

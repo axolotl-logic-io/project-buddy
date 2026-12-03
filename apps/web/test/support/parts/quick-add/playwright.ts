@@ -29,8 +29,8 @@ function quest(panel: Locator): Locator {
 }
 
 async function open(page: Page, fromPanel?: Locator): Promise<Locator> {
+  const panel = fromPanel ?? (await sitePanel.open(page));
   return await test.step("quickAdd.open", async () => {
-    const panel = fromPanel ?? (await sitePanel.open(page));
     await click(trigger(panel));
     const form = dialog(page);
     await expect(form).toBeVisible();
@@ -43,12 +43,12 @@ async function prepare(
   value: string,
   listName?: string,
 ): Promise<void> {
-  await test.step("quickAdd.prepare", async () => {
-    if (listName !== undefined) {
-      await select(list(panel), { label: listName });
-    }
-    await fill(text(panel), value);
-  });
+  if (listName !== undefined) {
+    await test.step("quickAdd.selectList", () =>
+      select(list(panel), { label: listName }));
+  }
+
+  await test.step("quickAdd.prepare", () => fill(text(panel), value));
 }
 
 async function add(

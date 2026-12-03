@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   type JSX,
   type KeyboardEvent,
+  type SubmitEvent,
   useCallback,
   useEffect,
   useId,
@@ -12,6 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DatedRow } from "@/components/dated.ts";
@@ -127,8 +129,14 @@ function ListAdder({
       </p>
     );
   }
+  const submitEntry = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(submit(event));
+    },
+    [submit],
+  );
   return (
-    <form className="list-adder" aria-label={label} onSubmit={submit}>
+    <form className="list-adder" aria-label={label} onSubmit={submitEntry}>
       <input
         ref={inputRef}
         className="input-field"
@@ -225,7 +233,11 @@ function QuestListSection({
       if (change.checkedOff && item?.recurring === false) {
         keepFocus(sectionRef.current, openRef.current);
       }
-      return runOn(list, change, { show: () => showCheck(change) });
+      return runOn(list, change, {
+        show: () => {
+          showCheck(change);
+        },
+      });
     },
     [list, runHere, runOn, showCheck, shown],
   );

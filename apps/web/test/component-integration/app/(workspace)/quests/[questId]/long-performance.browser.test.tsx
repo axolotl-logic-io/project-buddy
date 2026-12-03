@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import Loading from "@/app/(stream)/(site)/@header/quests/[questId]/loading.tsx";
 import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { readLists } from "@/lists/list-store.ts";
@@ -29,6 +30,7 @@ import {
   waitForCondition,
 } from "../../../../../support/stable/browser.ts";
 import { named } from "../../../../../support/stable/named.ts";
+import { requireTestCondition } from "../../../../../support/test-condition.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -45,22 +47,24 @@ import { inWorkspace } from "../../../workspace-test-kit.tsx";
 import { FOX_QUEST } from "../../page-fixtures.ts";
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../../../auth/current-user-test-kit.ts"),
 );
-vi.mock("@/quests/store.ts", () => ({ getQuest: vi.fn() }));
+vi.mock(import("@/quests/store.ts"), () => ({
+  getQuest: vi.fn<typeof import("@/quests/store.ts").getQuest>(),
+}));
 // The header reads the experience total for feedback after saves.
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../../../../experience/experience-store-test-kit.ts"),
 );
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../../components/router-test-kit.ts"),
 );
 // A timer link's trail in the header waits for the request, which a
 // browser test has none of.
-vi.mock("next/server", () => ({
+vi.mock(import("next/server"), () => ({
   connection: (): Promise<void> => Promise.resolve(),
 }));
 
@@ -73,6 +77,7 @@ const SCREENS = [
 ] as const;
 // A quest's name that takes the band's heading to two lines on a phone.
 const LONG_QUEST_NAME = "One layer up: interface, associativity explorer";
+const TABLET_VIEWPORT = { width: 544, height: 720 };
 // The Python block that ends each reply, shown once the reply is laid out.
 const REPLY_END = "bpy.ops.mesh.bevel(offset=0.1)";
 // Three replies fill a laptop's screen several times over.
@@ -125,32 +130,71 @@ function topmostAtCentre(element: Element): boolean {
   return topmost !== null && element.contains(topmost);
 }
 
-beforeEach(() => {
-  applyTheme("parchment");
-  // The root layouts' page and body (src/app/site-document.tsx); the theme kit
-  // restores them after each test.
-  document.documentElement.classList.add("h-full");
-  document.body.classList.add("flex", "min-h-full", "flex-col");
-  signInAs(SIGNED_IN_USER);
-  vi.mocked(readLists).mockResolvedValue([]);
-  vi.mocked(listQuestPeople).mockResolvedValue(undefined);
-  vi.mocked(listPerformances).mockResolvedValue([PERFORMANCE]);
-  vi.mocked(readPerformanceMessages).mockResolvedValue(ENTRIES);
-});
+describe("long performance", () => {
+  beforeEach(() => {
+    applyTheme("parchment");
+    // The root layouts' page and body (src/app/site-document.tsx); the theme kit
+    // restores them after each test.
+    document.documentElement.classList.add("h-full");
+    document.body.classList.add("flex", "min-h-full", "flex-col");
+    signInAs(SIGNED_IN_USER);
+    vi.mocked(readLists).mockResolvedValue([]);
+    vi.mocked(listQuestPeople).mockResolvedValue(undefined);
+    vi.mocked(listPerformances).mockResolvedValue([PERFORMANCE]);
+    vi.mocked(readPerformanceMessages).mockResolvedValue(ENTRIES);
+  });
 
-afterEach(async () => {
-  window.scrollTo(0, 0);
-  vi.mocked(listPerformances).mockResolvedValue([]);
-  vi.mocked(readPerformanceMessages).mockResolvedValue([]);
-  await setViewport(LAPTOP_VIEWPORT);
-});
+  afterEach(async () => {
+    window.scrollTo(0, 0);
+    vi.mocked(listPerformances).mockResolvedValue([]);
+    vi.mocked(readPerformanceMessages).mockResolvedValue([]);
+    await setViewport(LAPTOP_VIEWPORT);
+  });
 
-describe("use_case_breadcrumbs_in_long_performance", () => {
-  for (const { viewport, bandBudget } of SCREENS) {
-    for (const name of [FOX_QUEST.name, LONG_QUEST_NAME]) {
-      test(`${viewport.width} px wide, for ${name}`, {
+  test("a two-line quest title keeps the loading header and main content in place", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    vi.mocked(getQuest).mockResolvedValue({
+      ...FOX_QUEST,
+      name: LONG_QUEST_NAME,
+    });
+    await setViewport(TABLET_VIEWPORT);
+    const content = <p>{LONG_QUEST_NAME}</p>;
+    const screen = await render(await inSiteFrame(content, <Loading />));
+    const header = page.getByRole("banner");
+    const main = page.getByRole("main");
+    const loadingHeight = boxOfNow(header).height;
+    const mainTop = boxOfNow(main).top;
+
+    await screen.rerender(
+      await inSiteFrame(content, await siteHeaderAt(["quests", FOX_QUEST.id])),
+    );
+
+    const title = header.getByRole(...named("heading", LONG_QUEST_NAME));
+
+    await expect.element(title).toBeVisible();
+    expect(boxOfNow(title).height).toBeGreaterThan(
+      Number.parseFloat(getComputedStyle(title.element()).lineHeight),
+    );
+    expect(boxOfNow(header).height).toBe(loadingHeight);
+    expect(boxOfNow(main).top).toBe(mainTop);
+  });
+
+  describe("use_case_breadcrumbs_in_long_performance", () => {
+    const cases = SCREENS.flatMap(({ viewport, bandBudget }) =>
+      [FOX_QUEST.name, LONG_QUEST_NAME].map((name) => ({
+        viewport,
+        bandBudget,
+        name,
+      })),
+    );
+
+    test.for(cases)(
+      "$viewport.width px wide, for $name",
+      {
         tags: ["visual-pointer"],
-      }, async () => {
+      },
+      async ({ viewport, bandBudget, name }) => {
         vi.mocked(getQuest).mockResolvedValue({ ...FOX_QUEST, name });
         await setViewport(viewport);
         await render(await questPage());
@@ -158,6 +202,7 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
           .getByRole(...named("region", PERFORMANCE.rite.name))
           .getByRole("list")
           .filter({ hasText: REPLY_END });
+
         await expect
           .poll(() => transcript.element().textContent)
           .toContain(REPLY_END);
@@ -166,20 +211,25 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
         const trails = page.getByRole(
           ...named("navigation", SITE_COPY.breadcrumbs),
         );
+
         expect(trails.elements()).toHaveLength(1);
         await expect.element(trails).toBeInViewport({ ratio: 1 });
+
         const band = page.getByRole("banner").filter({ has: trails });
         // The quest's name is the page's one heading, in the same band.
         const heading = page.getByRole("heading", { level: 1 });
+
         expect(heading.elements()).toHaveLength(1);
         await expect.element(heading).toHaveTextContent(name);
         await expect.element(heading).toBeInViewport({ ratio: 1 });
         await expect
           .element(band.getByRole("heading", { level: 1 }))
           .toHaveTextContent(name);
+
         const bandBox = boxOfNow(band);
+
         expect(
-          bandBox.bottom - Math.max(0, bandBox?.top ?? 0),
+          bandBox.bottom - Math.max(0, bandBox.top),
           "the trail band stays within its budget",
         ).toBeLessThanOrEqual(bandBudget);
 
@@ -193,29 +243,29 @@ describe("use_case_breadcrumbs_in_long_performance", () => {
           page.getByRole(...named("textbox", PERFORMANCE_COPY.message)),
         ];
         await Promise.all(
-          targets.map((target) =>
-            expect.element(target).toBeInViewport({ ratio: 1 }),
-          ),
+          targets.map(async (target) => {
+            await expect.element(target).toBeInViewport({ ratio: 1 });
+          }),
         );
+
         expect(
           targets.map((target) => topmostAtCentre(target.element())),
-        ).toEqual([true, true]);
+        ).toStrictEqual([true, true]);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
           viewport.width,
         );
 
         // Jumping to a message shows it below the trail band.
         const first = transcript.element().firstElementChild;
-        if (first === null) {
-          throw new Error("The transcript is empty");
-        }
+        requireTestCondition(first !== null, "The transcript is empty");
         first.scrollIntoView({ block: "start" });
+
         expect(boxOfNow(first).top).toBeGreaterThanOrEqual(
           boxOfNow(band).bottom,
         );
 
         await expect.element(backLink).toHaveAttribute("href", "/quests");
-      });
-    }
-  }
+      },
+    );
+  });
 });

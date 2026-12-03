@@ -74,61 +74,73 @@ async function moveToDeadlines(): Promise<void> {
     .click();
 }
 
-afterEach(() => {
-  vi.mocked(changeListItemAction).mockReset();
-});
-
-describe("use_case_date_lists: moving into a Dates list", () => {
-  test("Move to a Dates list asks for the day, today first, and moves the item with it", {
-    tags: ["product-outcome"],
-  }, async () => {
-    await moveToDeadlines();
-    await expect.element(dialog).toBeVisible();
-    await expect.element(dialog.getByText(ABSTRACT.text)).toBeVisible();
-    await expect
-      .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
-      .not.toBeInTheDocument();
-    await expect.element(dayButton(TODAY)).toHaveFocus();
-    await dayButton("2026-12-03").click();
-    const move = holdAction(vi.mocked(changeListItemAction));
-    await dialog.getByRole(...named("button", DATES_COPY.dialog.save)).click();
-    expect(await move.called).toEqual([
-      {
-        questId: QUEST_ID,
-        listId: IDEAS.id,
-        change: {
-          kind: "move",
-          id: ABSTRACT.id,
-          destination: DEADLINES.id,
-          day: "2026-12-03",
-        },
-      },
-    ]);
-    move.answer({ kind: "saved", undoVersion: IDEAS.version + 1 });
-    await expect.element(dialog).not.toBeInTheDocument();
-    await expect
-      .element(page.getByRole("status"))
-      .toHaveTextContent(
-        DATES_COPY.moved(
-          ABSTRACT.text,
-          DEADLINES.name,
-          dayWords("2026-12-03", TODAY).inStatus,
-        ),
-      );
+describe("date move", () => {
+  afterEach(() => {
+    vi.mocked(changeListItemAction).mockReset();
   });
 
-  test("Cancel moves nothing", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    await moveToDeadlines();
-    await expect.element(dialog).toBeVisible();
-    await dialog
-      .getByRole(...named("button", DATES_COPY.dialog.cancel))
-      .click();
-    await expect.element(dialog).not.toBeInTheDocument();
-    expect(changeListItemAction).not.toHaveBeenCalled();
-    await expect
-      .element(page.getByRole("listitem").filter({ hasText: ABSTRACT.text }))
-      .toBeVisible();
+  describe("use_case_date_lists: moving into a Dates list", () => {
+    test("asks for the day when moving to a Dates list, offers today first and moves the list item with the chosen day", {
+      tags: ["product-outcome"],
+    }, async () => {
+      await moveToDeadlines();
+
+      await expect.element(dialog).toBeVisible();
+      await expect.element(dialog.getByText(ABSTRACT.text)).toBeVisible();
+      await expect
+        .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
+        .not.toBeInTheDocument();
+      await expect.element(dayButton(TODAY)).toHaveFocus();
+
+      await dayButton("2026-12-03").click();
+      const move = holdAction(vi.mocked(changeListItemAction));
+      await dialog
+        .getByRole(...named("button", DATES_COPY.dialog.save))
+        .click();
+
+      await expect(move.called).resolves.toStrictEqual([
+        {
+          questId: QUEST_ID,
+          listId: IDEAS.id,
+          change: {
+            kind: "move",
+            id: ABSTRACT.id,
+            destination: DEADLINES.id,
+            day: "2026-12-03",
+          },
+        },
+      ]);
+
+      move.answer({ kind: "saved", undoVersion: IDEAS.version + 1 });
+
+      await expect.element(dialog).not.toBeInTheDocument();
+      await expect
+        .element(page.getByRole("status"))
+        .toHaveTextContent(
+          DATES_COPY.moved(
+            ABSTRACT.text,
+            DEADLINES.name,
+            dayWords("2026-12-03", TODAY).inStatus,
+          ),
+        );
+    });
+
+    test("leaves the list item in place on Cancel", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await moveToDeadlines();
+
+      await expect.element(dialog).toBeVisible();
+
+      await dialog
+        .getByRole(...named("button", DATES_COPY.dialog.cancel))
+        .click();
+
+      await expect.element(dialog).not.toBeInTheDocument();
+      expect(changeListItemAction).not.toHaveBeenCalled();
+      await expect
+        .element(page.getByRole("listitem").filter({ hasText: ABSTRACT.text }))
+        .toBeVisible();
+    });
   });
 });

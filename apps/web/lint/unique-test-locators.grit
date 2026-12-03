@@ -1,6 +1,18 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
+pattern playwrightFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:@playwright/test|[^'\x22]*/playwright/(?:accessibility-|request-)?fixtures[.]ts)['\x22]$"
+  }))
+}
+
+pattern vitestBrowserFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:vitest/browser|vitest-browser-react|@vitest/browser(?:/[^'\x22]+)?|[^'\x22]*/stable/browser[.]ts)['\x22]$"
+  }))
+}
+
 pattern positionalLocator($method) {
   or {
     JsStaticMemberExpression(member=$method),
@@ -12,5 +24,9 @@ pattern positionalLocator($method) {
 
 positionalLocator(method=$method) as $site where {
   $method <: r"^['\x22]?(?:first|last|nth)['\x22]?$",
+  $site <: or {
+    playwrightFile(),
+    vitestBrowserFile()
+  },
   register_diagnostic(span=$site, message="Scope to a unique locator with named or a part kit. For order use toHaveText([...]) or an ARIA snapshot.")
 }

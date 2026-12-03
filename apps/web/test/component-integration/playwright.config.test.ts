@@ -4,9 +4,10 @@ import {
   type PlaywrightWorkerOptions,
   type Project,
 } from "@playwright/test";
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import config from "../../playwright.config.ts";
 import { WEBKIT_CPU_RENDERING } from "../../scripts/test-env/webkit-cpu-rendering.mts";
+import { matching } from "../support/matchers.mts";
 
 function project(
   name: string,
@@ -14,31 +15,35 @@ function project(
   return config.projects?.find((candidate) => candidate.name === name);
 }
 
-// With no GPU, Linux WebKit's frames wait on painting through software
-// OpenGL, and a click after a render can wait seconds for them (#1275).
-test("the system tests' WebKit paints on the CPU and keeps this process's environment", () => {
-  const webkit = project("webkit");
-  expect(webkit?.use).toMatchObject(devices["Desktop Safari"]);
-  expect(webkit?.use?.launchOptions?.env).toMatchObject(WEBKIT_CPU_RENDERING);
-  expect(webkit?.use?.launchOptions?.env).toHaveProperty("PATH");
-});
-
-test("the system tests' Chromium launches as it did", () => {
-  expect(project("chromium")?.use).toEqual(devices["Desktop Chrome"]);
-});
-
 const TIMING_REPORT = /^playwright-runs\/[^/]+\/timings\.json$/u;
 
-test("each CI system run writes a per-test JSON report beside its diagnostics", async () => {
-  vi.stubEnv("CI", "true");
-  vi.resetModules();
-  try {
-    const { default: ci } = await import("../../playwright.config.ts");
-    expect(ci.reporter).toContainEqual([
-      "json",
-      { outputFile: expect.stringMatching(TIMING_REPORT) },
-    ]);
-  } finally {
-    vi.unstubAllEnvs();
-  }
+describe("Playwright configuration", () => {
+  // With no GPU, Linux WebKit's frames wait on painting through software
+  // OpenGL, and a click after a render can wait seconds for them (#1275).
+  test("the system tests' WebKit paints on the CPU and keeps this process's environment", () => {
+    const webkit = project("webkit");
+
+    expect(webkit?.use).toMatchObject(devices["Desktop Safari"]);
+    expect(webkit?.use?.launchOptions?.env).toMatchObject(WEBKIT_CPU_RENDERING);
+    expect(webkit?.use?.launchOptions?.env).toHaveProperty("PATH");
+  });
+
+  test("the system tests' Chromium launches as it did", () => {
+    expect(project("chromium")?.use).toStrictEqual(devices["Desktop Chrome"]);
+  });
+
+  test("each CI system run writes a per-test JSON report beside its diagnostics", async () => {
+    vi.stubEnv("CI", "true");
+    vi.resetModules();
+    try {
+      const { default: ci } = await import("../../playwright.config.ts");
+
+      expect(ci.reporter).toContainEqual([
+        "json",
+        { outputFile: matching.stringMatching(TIMING_REPORT) },
+      ]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

@@ -7,6 +7,10 @@
   // Biome 2.5 matches plugin globs against the full file path.
   "plugins": [
     {
+      "path": "./lint/no-conditional-in-test.grit",
+      "includes": ["**/apps/web/test/**", "**/apps/web/**/*.test.{ts,tsx}"]
+    },
+    {
       "path": "./lint/test-fixture-scope.grit",
       "includes": ["**/apps/web/test/**"]
     },
@@ -19,25 +23,51 @@
       ]
     },
     {
-      "path": "./lint/unique-test-locators.grit",
+      "path": "./lint/grit-fixtures.grit",
       "includes": [
-        "**/apps/web/test/**/*.spec.{ts,tsx}",
-        "**/apps/web/test/**/*.browser.test.{ts,tsx}",
-        "**/apps/web/test/audit/*.ts"
+        "**/apps/web/test/**",
+        "!**/apps/web/test/component-integration/lint/lint-fixtures.ts"
       ]
     },
+    "./lint/unique-test-locators.grit",
     {
       "path": "./lint/role-test-locators.grit",
       "includes": [
-        "**/apps/web/test/**/*.spec.{ts,tsx}",
-        "**/apps/web/test/**/*.browser.test.{ts,tsx}",
-        "**/apps/web/test/audit/*.ts"
+        "**",
+        // The touch target audit enumerates controls across all roles.
+        "!**/apps/web/test/component-integration/touch-targets-test-kit.ts",
+        // The date mark is a visual wrapper without a role.
+        "!**/apps/web/test/support/parts/date-list/browser.ts",
+        // The frame observer reads the DOM synchronously during navigation.
+        "!**/apps/web/test/support/parts/page-change/playwright.ts",
+        // The kit measures the closed frame and the portal slot without roles.
+        "!**/apps/web/test/support/parts/quest-panel/browser.ts",
+        // The motion test measures the closed dialog before it has a role.
+        "!**/apps/web/test/support/parts/site-panel/browser.ts",
+        // The kit reads detached HTML and React's hidden streaming boundary.
+        "!**/apps/web/test/support/parts/streamed-page/playwright.ts",
+        // The progress arc is identified by the dashed stroke it draws.
+        "!**/apps/web/test/support/progress-arc-test-kit.ts",
+        // The hydration helper finds the document marker and intersects locators.
+        "!**/apps/web/test/support/stable/playwright.ts",
+        // The timer kit measures unlabelled SVG shapes and their clip paths.
+        "!**/apps/web/test/support/timer/timer-test-kit.tsx"
       ]
     },
     {
       "path": "./lint/stable-playwright.grit",
-      "includes": ["**/apps/web/test/**", "!**/apps/web/test/support/stable/**"]
+      "includes": [
+        "**",
+        // The measurement primitive implements boxOfNow with boundingBox.
+        "!**/apps/web/test/support/stable/box.mts",
+        // These verbs implement the stable Playwright API using the raw API.
+        "!**/apps/web/test/support/stable/playwright.ts"
+      ]
     },
+    "./lint/playwright-assertion-helpers.grit",
+    "./lint/playwright-web-first.grit",
+    "./lint/playwright-browser-references.grit",
+    // These rules validate the system runner configuration itself.
     {
       "path": "./lint/playwright-worker-count.grit",
       "includes": ["**/apps/web/playwright.config.ts"]
@@ -46,26 +76,33 @@
       "path": "./lint/playwright-system-budget.grit",
       "includes": ["**/apps/web/playwright.config.ts"]
     },
+    "./lint/playwright-test-deadline.grit",
     {
       "path": "./lint/system-test-deadline.grit",
       "includes": [
-        "**/apps/web/test/{acceptance,system}/**",
-        "**/apps/web/test/support/playwright/**",
-        "**/apps/web/test/support/parts/**/playwright.ts"
+        "**",
+        // Negative contract tests need readiness to fail before the test deadline.
+        "!**/apps/web/test/component-integration/stable/stable-playwright.spec.ts"
       ]
+    },
+    "./lint/browser-dom-assertions.grit",
+    {
+      "path": "./lint/react-context-aliases.grit",
+      "includes": ["**/apps/web/**/*.{ts,tsx,mts}"]
     },
     {
       "path": "./lint/stable-browser.grit",
       "includes": [
-        "**/apps/web/test/**/*.browser.test.tsx",
-        "**/apps/web/test/component-integration/app/phone-pages-test-kit.tsx",
-        "**/apps/web/test/component-integration/touch-targets-test-kit.ts",
-        "**/apps/web/test/support/parts/**/browser.ts",
-        "**/apps/web/test/support/timer/timer-test-kit.tsx",
-        "**/apps/web/test/support/progress-arc-test-kit.ts",
-        "!**/apps/web/test/component-integration/stable/in-page.browser.test.tsx"
+        "**",
+        // The in-page contract test drives the native rendering APIs directly.
+        "!**/apps/web/test/component-integration/stable/in-page.browser.test.tsx",
+        // The font kit explicitly registers and verifies each theme's test fonts.
+        "!**/apps/web/test/component-integration/themes/theme-fonts-test-kit.ts",
+        // These verbs implement the stable browser API using the raw API.
+        "!**/apps/web/test/support/stable/browser.ts"
       ]
     },
+    // Part kits must use their runner's stable API for actions.
     {
       "path": "./lint/stable-parts.grit",
       "includes": ["**/apps/web/test/support/parts/**"]
@@ -93,19 +130,19 @@
       "path": "./lint/session-cookies.grit",
       "includes": ["**", "!**/apps/web/test/support/playwright/log-in.ts"]
     },
-    // System and acceptance specs open another browser only through the
-    // newDevice fixture.
     {
       "path": "./lint/system-test-devices.grit",
       "includes": [
-        "**/apps/web/test/system/**/*.ts",
-        "**/apps/web/test/acceptance/**/*.ts"
+        "**/apps/web/test/**",
+        // The newDevice fixture owns context creation and cleanup.
+        "!**/apps/web/test/support/playwright/fixtures.ts"
       ]
     },
     {
       "path": "./lint/zotero-sync.grit",
       "includes": [
-        "**/apps/web/test/{acceptance,system,support}/**/*.ts",
+        "**/apps/web/test/**",
+        // The Zotero part kit owns the Sync action and the wait for its reply.
         "!**/apps/web/test/support/parts/zotero/playwright.ts"
       ]
     }
@@ -142,10 +179,11 @@
     // Subprocess fixtures use the platform's environment variable names.
     {
       "includes": [
-        "test/component-integration/app/dev-server.test.ts",
-        "test/component-integration/scripts/db/migration-upgrade.spec.ts",
+        "test/component-integration/app/dev-server-test-kit.ts",
+        "test/component-integration/scripts/db/migration-upgrade.test.ts",
         "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
         "test/component-integration/scripts/development/*.test.ts",
+        "test/component-integration/scripts/ops/deploy.test.ts",
         "test/component-integration/scripts/release/migrate.server.test.ts",
         "test/component-integration/scripts/test-env/start-system-server.test.ts"
       ],
@@ -158,7 +196,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "PATH|NODE_NO_WARNINGS|NODE_ENV|NEXT_TELEMETRY_DISABLED|NEXT_PRIVATE_DEBUG_CACHE|DATABASE_URL|DEPLOYMENT_ID|DEPLOYMENT_URL|GITHUB_OUTPUT|LOCAL_VERCEL|MISE_TRUSTED_CONFIG_PATHS|PRODUCTION_(?:HOST|DATABASE_ISOLATED)|RELEASE_GATE_(?:DRAIN_PADDING_SECONDS|POLL_ATTEMPTS|POLL_DELAY_SECONDS)|VERCEL_(?:AUTOMATION_BYPASS_SECRET|ORG_ID|RELEASE_CONFIG_ID|RELEASE_CONFIG_TOKEN|TOKEN)|(.+)"
+                    "match": "PATH|NODE_NO_WARNINGS|NODE_ENV|NEXT_TELEMETRY_DISABLED|NEXT_PRIVATE_DEBUG_CACHE|__NEXT_TEST_MODE|NEXT_TEST_LOG_VALIDATION|DATABASE_URL|DEPLOYMENT_ID|DEPLOYMENT_URL|GITHUB_OUTPUT|LOCAL_VERCEL|MISE_TRUSTED_CONFIG_PATHS|PRODUCTION_(?:HOST|DATABASE_ISOLATED)|RELEASE_GATE_(?:DRAIN_PADDING_SECONDS|POLL_ATTEMPTS|POLL_DELAY_SECONDS)|VERCEL_(?:AUTOMATION_BYPASS_SECRET|ORG_ID|RELEASE_CONFIG_ID|RELEASE_CONFIG_TOKEN|TOKEN)|(.+)"
                   }
                 ]
               }
@@ -262,8 +300,8 @@
     {
       "includes": [
         "playwright.config.ts",
-        "playwright.audit.config.ts",
-        "test/audit/browser.ts"
+        "playwright.lighthouse.config.ts",
+        "test/lighthouse/browser.ts"
       ],
       "linter": {
         "rules": {
@@ -284,16 +322,16 @@
       }
     },
 
-    // The audit's Node entry point, reporter and browser use local files and
+    // The Lighthouse runner's Node entry point, reporter and browser use local files and
     // the command's process environment. Playwright loads the reporter by
     // its default export.
     {
       "includes": [
-        "test/audit/browser.ts",
-        "test/audit/command.ts",
-        "test/audit/results.ts",
-        "test/audit/reporter.ts",
-        "test/audit/run-options.ts"
+        "test/lighthouse/browser.ts",
+        "test/lighthouse/command.ts",
+        "test/lighthouse/results.ts",
+        "test/lighthouse/reporter.ts",
+        "test/lighthouse/run-options.ts"
       ],
       "linter": {
         "rules": {
@@ -302,7 +340,10 @@
       }
     },
     {
-      "includes": ["test/audit/command.ts", "test/audit/run-options.ts"],
+      "includes": [
+        "test/lighthouse/command.ts",
+        "test/lighthouse/run-options.ts"
+      ],
       "linter": {
         "rules": {
           "style": { "noProcessEnv": "off" }
@@ -310,7 +351,7 @@
       }
     },
     {
-      "includes": ["test/audit/reporter.ts"],
+      "includes": ["test/lighthouse/reporter.ts"],
       "linter": {
         "rules": {
           "style": { "noDefaultExport": "off" }
@@ -357,7 +398,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "NODE_ENV|CI|BUDDY_AUDIT|PATH|(.+)"
+                    "match": "NODE_ENV|CI|BUDDY_LIGHTHOUSE|PATH|(.+)"
                   }
                 ]
               }
@@ -370,7 +411,7 @@
     // Chromium's active debugging port filename triggers the entropy
     // heuristic. This boundary reads the browser-generated filename.
     {
-      "includes": ["test/audit/browser.ts"],
+      "includes": ["test/lighthouse/browser.ts"],
       "linter": {
         "rules": {
           "security": {
@@ -393,7 +434,7 @@
     },
     // The CLI passes validated options to the Playwright worker environment.
     {
-      "includes": ["test/audit/command.ts"],
+      "includes": ["test/lighthouse/command.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -403,7 +444,7 @@
                 "conventions": [
                   {
                     "selector": { "kind": "objectLiteralProperty" },
-                    "match": "BUDDY_AUDIT|(.+)"
+                    "match": "BUDDY_LIGHTHOUSE|(.+)"
                   }
                 ]
               }
@@ -575,11 +616,11 @@
       "includes": [
         "test/component-integration/ci-config.test.ts",
         "test/component-integration/ci-migration-upgrade.test.ts",
-        "test/component-integration/stable-playwright-lint.test.ts",
         "test/component-integration/drizzle/*.test.ts",
-        "test/component-integration/lint/route-loading.test.ts",
+        "test/component-integration/lint/lint-fixtures.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",
+        "test/component-integration/scripts/ops/deploy.test.ts",
         "test/component-integration/scripts/stress/results.test.ts",
         "test/component-integration/scripts/test-env/browser-certificate-policy.test.ts",
         "test/component-integration/scripts/test-env/start-system-server.test.ts",
@@ -601,8 +642,8 @@
     // the development server's.
     {
       "includes": [
-        "test/component-integration/app/dev-server.test.ts",
-        "test/component-integration/scripts/db/migration-upgrade.spec.ts",
+        "test/component-integration/app/dev-server-test-kit.ts",
+        "test/component-integration/scripts/db/migration-upgrade.test.ts",
         "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
         "test/component-integration/scripts/ops/query.server.test.ts",
         "test/component-integration/scripts/release/migrate.server.test.ts"

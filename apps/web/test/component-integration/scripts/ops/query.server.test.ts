@@ -6,7 +6,7 @@ import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { openPool } from "@/db/client.ts";
 import { scratchDatabase } from "../../../../scripts/db/database-names.ts";
 import {
@@ -15,9 +15,6 @@ import {
 } from "../../../../scripts/db/local-databases.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { SERVER_TEST_BUDGET } from "../../../support/test-timeouts.mts";
-
-const subprocess = subprocesses(SERVER_TEST_BUDGET);
 
 const QUERY = fileURLToPath(
   new URL("../../../../../../scripts/ops/query.ts", import.meta.url),
@@ -25,7 +22,7 @@ const QUERY = fileURLToPath(
 // The setting scripts/ops/query.ts reads its env file's directory from.
 const OPS_DIR_SETTING = "PROJECT_BUDDY_OPS_DIR";
 const database = scratchDatabase("ops_query");
-let opsDir = "";
+let opsDir: string | undefined;
 
 // One run of the command, as `mise run ops:query production "<sql>"`.
 interface Run {
@@ -35,7 +32,10 @@ interface Run {
 }
 
 async function runQuery(sql: string): Promise<Run> {
-  const run = await subprocess.run(
+  if (opsDir === undefined) {
+    throw new Error("The ops query fixture has no environment directory");
+  }
+  const run = await subprocesses().run(
     process.execPath,
     [QUERY, "production", sql],
     {
@@ -49,58 +49,72 @@ async function runQuery(sql: string): Promise<Run> {
 async function noteCount(): Promise<number> {
   const pool = openPool(database.url);
   try {
-    const result = await pool.query("select count(*)::int as n from ops_notes");
-    return result.rows[0].n;
+    const {
+      rows: [count],
+    } = await pool.query<{ readonly n: number }>(
+      "select count(*)::int as n from ops_notes",
+    );
+    if (count === undefined) {
+      throw new Error("The count query returned no row");
+    }
+    return count.n;
   } finally {
     await pool.end();
   }
 }
 
-beforeAll(async () => {
-  await dropDatabase(database);
-  await resetDatabase(database);
-  const pool = openPool(database.url);
-  try {
-    await pool.query("create table ops_notes (body text)");
-    await pool.query("insert into ops_notes values ('kept')");
-  } finally {
-    await pool.end();
-  }
-  opsDir = scratchDirectory("pb-ops-query");
-  await writeFile(
-    join(opsDir, "production.env"),
-    `DATABASE_URL_UNPOOLED=${database.url}\n`,
-    { mode: 0o600 },
-  );
-});
+describe("ops query", () => {
+  beforeAll(async () => {
+    await dropDatabase(database);
+    await resetDatabase(database);
+    const pool = openPool(database.url);
+    try {
+      await pool.query("create table ops_notes (body text)");
+      await pool.query("insert into ops_notes values ('kept')");
+    } finally {
+      await pool.end();
+    }
+    opsDir = scratchDirectory("pb-ops-query");
+    await writeFile(
+      join(opsDir, "production.env"),
+      `DATABASE_URL_UNPOOLED=${database.url}\n`,
+      { mode: 0o600 },
+    );
+  });
 
-afterAll(async () => {
-  await rm(opsDir, { recursive: true, force: true });
-  await dropDatabase(database);
-});
+  afterAll(async () => {
+    if (opsDir !== undefined) {
+      await rm(opsDir, { recursive: true, force: true });
+    }
+    await dropDatabase(database);
+  });
 
-test("prints the rows of one statement as JSON", async () => {
-  const run = await runQuery("select body from ops_notes");
-  expect(run.stderr).toBe("");
-  expect(run.status).toBe(0);
-  expect(JSON.parse(run.stdout)).toEqual([{ body: "kept" }]);
-});
+  test("prints the rows of one statement as JSON", async () => {
+    const run = await runQuery("select body from ops_notes");
 
-test.each([
-  ["a write", "delete from ops_notes"],
-  ["a commit, then a write", "commit; delete from ops_notes"],
-  [
-    "a read-write transaction",
-    "set transaction read write; delete from ops_notes; commit",
-  ],
-])("refuses %s and changes nothing", async (_name, sql) => {
-  const run = await runQuery(sql);
-  expect(run.status).not.toBe(0);
-  expect(await noteCount()).toBe(1);
-});
+    expect(run.stderr).toBe("");
+    expect(run.status).toBe(0);
+    expect(JSON.parse(run.stdout)).toStrictEqual([{ body: "kept" }]);
+  });
 
-test("refuses a string of several statements, such as one lifting the timeout", async () => {
-  const run = await runQuery("set statement_timeout = 0; select 1");
-  expect(run.status).not.toBe(0);
-  expect(run.stderr).toContain("cannot insert multiple commands");
+  test.each([
+    ["a write", "delete from ops_notes"],
+    ["a commit, then a write", "commit; delete from ops_notes"],
+    [
+      "a read-write transaction",
+      "set transaction read write; delete from ops_notes; commit",
+    ],
+  ])("refuses %s and changes nothing", async (_name, sql) => {
+    const run = await runQuery(sql);
+
+    expect(run.status).not.toBe(0);
+    await expect(noteCount()).resolves.toBe(1);
+  });
+
+  test("refuses a string of several statements, such as one lifting the timeout", async () => {
+    const run = await runQuery("set statement_timeout = 0; select 1");
+
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain("cannot insert multiple commands");
+  });
 });

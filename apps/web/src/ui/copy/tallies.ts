@@ -1,3 +1,5 @@
+import { formatCount } from "./count.ts";
+
 // Tallies: the counter cards of a tally list in a quest, and Home's ledger
 // of every tally across the user's Active quests.
 export const TALLIES_COPY = {
@@ -31,7 +33,7 @@ export const TALLIES_COPY = {
     if (count === 1) {
       return "· 1 tally";
     }
-    return `· ${count} tallies`;
+    return `· ${formatCount(count)} tallies`;
   },
   essayCount: (count: number): string => {
     if (count === 1) {

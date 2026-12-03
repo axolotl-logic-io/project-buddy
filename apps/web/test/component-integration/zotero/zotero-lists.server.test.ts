@@ -17,6 +17,7 @@ import { listQuickAddQuests } from "@/lists/quick-add-actions.ts";
 import { startPerformance } from "@/performances/performance-store.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import type { ZoteroReferenceId } from "@/zotero/zotero.ts";
+import { saveZoteroListSettingsAction } from "@/zotero/zotero-actions.ts";
 import {
   beginZoteroConnection,
   disconnectZotero,
@@ -43,6 +44,7 @@ import {
   addMember,
   addRemovedMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addZoteroCollection,
@@ -110,9 +112,10 @@ async function citedParagraph(
     type: "essay",
     name: "Floods and memory",
   });
-  if (essay === undefined || essay === "invalid-text") {
-    throw new Error("Essay was not created");
-  }
+  requireTestCondition(
+    essay !== undefined && essay !== "invalid-text",
+    "Essay was not created",
+  );
   const address = { questId, essayId: essay.id };
   const citations = references.map(({ id, ownText }) => ({
     id: crypto.randomUUID(),
@@ -123,9 +126,10 @@ async function citedParagraph(
     text: `Water rose. ${citations.map(({ id }) => citationMarker(id)).join(" ")}`,
     citations,
   });
-  if (result.kind !== "saved" || result.current === undefined) {
-    throw new Error("Paragraph was not saved");
-  }
+  requireTestCondition(
+    result.kind === "saved" && result.current !== undefined,
+    "Paragraph was not saved",
+  );
   const { id: paragraphId } = result.current;
   return () => readParagraphEditor(owner.id, address, { id: paragraphId });
 }
@@ -166,224 +170,10 @@ const THREE_BOOKS = [
   { bib: bookBib("Morrison, Toni", "Beloved") },
 ];
 
-test("use_case_connect_zotero", async () => {
-  const owner = await testUser();
-  const account = await zoteroAccount();
-  const origin = fakeZoteroOrigin();
-  expect(await readZoteroSetup(owner.id)).toEqual({ kind: "not-connected" });
-
-  // Declining on Zotero's page returns to setup, which offers Connect again.
-  const started = await beginZoteroConnection(owner.id, {
-    origin: SITE,
-    returnTo: "/quests/a-quest?section=zotero",
-    write: false,
-  });
-  if (started.kind !== "authorize") {
-    throw new Error(started.kind);
-  }
-  const declined = await answerZoteroAuthorization(
-    started.url,
-    account.username,
-    "deny",
-  );
-  expect(declined.origin + declined.pathname).toBe(
-    `${SITE}/api/zotero/callback`,
-  );
-  await signIn(owner);
-  const back = await zoteroCallback(requestWithSession(declined.toString()));
-  expect(back.status).toBe(HTTP_STATUS.seeOther);
-  const returned = new URL(back.headers.get("location") ?? "");
-  expect(returned.pathname).toBe("/quests/a-quest");
-  expect(returned.searchParams.get("section")).toBe("zotero");
-  expect(returned.searchParams.get("zotero")).toBe("failed");
-  expect(await readZoteroConnection(owner.id)).toBeUndefined();
-
-  // Accepting connects the account and lists its collections, nested.
-  const first = await connectZotero(owner, account, false);
-  expect(await readZoteroConnection(owner.id)).toEqual({
-    username: account.username,
-    writeAccess: false,
-  });
-  const parent = await addZoteroCollection(
-    origin,
-    account.zoteroUserId,
-    "Sources",
-  );
-  await addZoteroCollection(origin, account.zoteroUserId, "Primary", parent);
-  await addZoteroCollection(origin, account.zoteroUserId, "Articles");
-  expect(await readZoteroSetup(owner.id)).toMatchObject({
-    kind: "connected",
-    connection: { username: account.username, writeAccess: false },
-    collections: [
-      { name: "Articles", children: [] },
-      { name: "Sources", children: [{ name: "Primary", children: [] }] },
-    ],
-  });
-
-  // Connecting again for write access revokes the earlier key at Zotero.
-  const second = await connectZotero(owner, account, true);
-  expect(await zoteroKeyLive(origin, first)).toBe(false);
-  expect(await readZoteroConnection(owner.id)).toMatchObject({
-    writeAccess: true,
-  });
-
-  // Disconnecting revokes the key too.
-  await disconnectZotero(owner.id);
-  expect(await zoteroKeyLive(origin, second)).toBe(false);
-  expect(await readZoteroSetup(owner.id)).toEqual({ kind: "not-connected" });
-});
-
-test("the Zotero callback sends a signed-out visitor to sign in", async () => {
-  const response = await zoteroCallback(
-    new Request("http://localhost/api/zotero/callback?oauth_token=abc"),
-  );
-  expect(response.status).toBe(HTTP_STATUS.seeOther);
-  expect(new URL(response.headers.get("location") ?? "").pathname).toBe(
-    "/login",
-  );
-});
-
-test("use_case_create_zotero_collection_list", async () => {
-  const owner = await testUser();
-  const quest = await zoteroQuest(owner, {
-    items: [
-      ...THREE_BOOKS,
-      { bib: "A note", itemType: "note" },
-      { bib: "An attachment", itemType: "attachment" },
-    ],
-  });
-  const zotero = await zoteroListOf(owner, quest);
-  expect(zotero.list).toMatchObject({
-    name: "Reading",
-    type: "zotero-collection",
-  });
-  // One entry per bibliographic item, in Works Cited order, with italics.
-  expect(entriesOf(zotero)).toEqual([
-    "Austen, Jane. Emma. Example Press, 2020.",
-    "Morrison, Toni. Beloved. Example Press, 2020.",
-    "Zola, Émile. Germinal. Example Press, 2020.",
-  ]);
-  expect(zotero.references[0]?.entry).toContainEqual({
-    text: "Emma",
-    italic: true,
-  });
-  expect(zotero.references[0]?.href).toMatch(ITEM_PAGE);
-  expect(zotero).toMatchObject({
-    checkmarkTag: undefined,
-    checkmarksShown: false,
-    markable: false,
-    pending: 0,
-    unavailable: undefined,
-  });
-  const lists = await readLists(owner.id, quest.questId);
-  expect(lists.at(-1)?.id).toBe(quest.listId);
-
-  // The list takes no list items, Quick Add or performances.
-  expect(
-    (
-      await writeListContents(owner.id, quest.questId, quest.listId, {
-        kind: "add",
-        text: "A new task",
-      })
-    ).result,
-  ).toBe("missing");
-  await signIn(owner);
-  const [target] = (await listQuickAddQuests()).filter(
-    ({ id }) => id === quest.questId,
-  );
-  expect(target?.lists.map(({ id }) => id)).not.toContain(quest.listId);
-  expect(
-    await startPerformance(owner.id, quest.questId, {
-      id: newPerformanceId(),
-      listId: quest.listId,
-      riteId: "capture",
-    }),
-  ).toBeUndefined();
-
-  // An empty collection makes an empty list; a subcollection its own list.
-  const origin = fakeZoteroOrigin();
-  const { zoteroUserId } = quest.account;
-  const empty = await addZoteroCollection(origin, zoteroUserId, "Later");
-  const nested = await addZoteroCollection(
-    origin,
-    zoteroUserId,
-    "Chapter 1",
-    quest.collectionKey,
-  );
-  await addZoteroItem(origin, zoteroUserId, {
-    collections: [nested],
-    bib: bookBib("Baldwin, James", "Giovanni's Room"),
-  });
-  const emptyList = LIST_ID.parse(
-    await importZoteroCollection(owner.id, quest.questId, {
-      collectionKey: empty,
-      checkmarkTag: undefined,
-    }),
-  );
-  const nestedList = LIST_ID.parse(
-    await importZoteroCollection(owner.id, quest.questId, {
-      collectionKey: nested,
-      checkmarkTag: undefined,
-    }),
-  );
-  const [, , ...added] = await readLists(owner.id, quest.questId);
-  expect(added.map(({ name }) => name)).toEqual([
-    "Reading",
-    "Later",
-    "Chapter 1",
-  ]);
-  expect(
-    entriesOf(
-      await zoteroListOf(owner, { questId: quest.questId, listId: nestedList }),
-    ),
-  ).toEqual(["Baldwin, James. Giovanni's Room. Example Press, 2020."]);
-  expect(
-    (await zoteroListOf(owner, { questId: quest.questId, listId: emptyList }))
-      .references,
-  ).toEqual([]);
-
-  // A checkable list needs write access, and a missing collection fails.
-  await connectZotero(owner, quest.account, false);
-  expect(
-    await importZoteroCollection(owner.id, quest.questId, {
-      collectionKey: empty,
-      checkmarkTag: READ,
-    }),
-  ).toBe("no-write-access");
-  expect(
-    await importZoteroCollection(owner.id, quest.questId, {
-      collectionKey: "ZZZZZZZZ",
-      checkmarkTag: undefined,
-    }),
-  ).toBe("collection-missing");
-  expect(await readLists(owner.id, quest.questId)).toHaveLength(
-    lists.length + 2,
-  );
-});
-
-test("a checkable list reads Zotero's checkmarks when imported", async () => {
-  const owner = await testUser();
-  const quest = await zoteroQuest(owner, {
-    items: [
-      { bib: bookBib("Austen, Jane", "Emma"), tags: [{ tag: READ }] },
-      { bib: bookBib("Zola, Émile", "Germinal"), tags: [{ tag: "novel" }] },
-    ],
-    tag: READ,
-  });
-  const zotero = await zoteroListOf(owner, quest);
-  expect(zotero).toMatchObject({
-    checkmarkTag: READ,
-    checkmarksShown: true,
-    markable: true,
-  });
-  expect(zotero.references.map(({ checked }) => checked)).toEqual([
-    true,
-    false,
-  ]);
-});
-
 describe("Zotero Collection list access", () => {
   test("the quest's members share marks; only the owner configures and syncs", async () => {
+    expect.hasAssertions();
+
     const [owner, member, invitee, removed, stranger] = await Promise.all([
       testUser(),
       testUser(),
@@ -398,34 +188,42 @@ describe("Zotero Collection list access", () => {
     const where = { questId: quest.questId, listId: quest.listId };
     const emma = referenceBy(await zoteroListOf(owner, quest), "Austen");
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => zoteroListOf(owner, quest),
         async () => {
-          expect(await mark(member, quest, emma.id, true)).toBe("saved");
+          await expect(mark(member, quest, emma.id, true)).resolves.toBe(
+            "saved",
+          );
         },
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
+
     const seen = await zoteroListOf(owner, quest);
+
     expect(referenceBy(seen, "Austen").pending).toBe(true);
     expect(
       referenceBy(await zoteroListOf(member, quest), "Austen").pending,
     ).toBe(true);
 
     const outsiders = [invitee, removed, stranger];
-    expect(
-      await Promise.all(
+
+    await expect(
+      Promise.all(
         outsiders.map(async (outsider) => ({
           list: await readZoteroList(outsider.id, quest.questId, quest.listId),
           mark: await mark(outsider, quest, emma.id, false),
         })),
       ),
-    ).toEqual(outsiders.map(() => ({ list: undefined, mark: "missing" })));
+    ).resolves.toStrictEqual(
+      outsiders.map(() => ({ list: undefined, mark: "missing" })),
+    );
 
     // A member may mark but not sync, set up, discard or remove the list.
     const others = [member, ...outsiders];
-    expect(
-      await Promise.all(
+
+    await expect(
+      Promise.all(
         others.map(async (user) => ({
           sync: await syncZoteroList(user.id, quest.questId, quest.listId),
           settings: await saveZoteroListSettings(user.id, where, {
@@ -444,7 +242,7 @@ describe("Zotero Collection list access", () => {
           }),
         })),
       ),
-    ).toEqual(
+    ).resolves.toStrictEqual(
       others.map(() => ({
         sync: "missing",
         settings: "missing",
@@ -454,19 +252,20 @@ describe("Zotero Collection list access", () => {
         import: "access-ended",
       })),
     );
-    expect(
-      await zoteroTagWrites(fakeZoteroOrigin(), quest.account.zoteroUserId),
-    ).toEqual([]);
+    await expect(
+      zoteroTagWrites(fakeZoteroOrigin(), quest.account.zoteroUserId),
+    ).resolves.toStrictEqual([]);
     expect((await zoteroListOf(owner, quest)).pending).toBe(1);
 
     // A member's own Zotero connection imports nothing into the quest.
     const theirs = await zoteroAccount();
     await connectZotero(member, theirs, false);
+
     expect((await readZoteroKey(member.id))?.zoteroUserId).toBe(
       theirs.zoteroUserId,
     );
-    expect(
-      await importZoteroCollection(member.id, quest.questId, {
+    await expect(
+      importZoteroCollection(member.id, quest.questId, {
         collectionKey: await addZoteroCollection(
           fakeZoteroOrigin(),
           theirs.zoteroUserId,
@@ -474,7 +273,7 @@ describe("Zotero Collection list access", () => {
         ),
         checkmarkTag: undefined,
       }),
-    ).toBe("missing");
+    ).resolves.toBe("missing");
   });
 });
 
@@ -491,7 +290,9 @@ describe("use_case_sync_zotero_collection_list", () => {
     const { zoteroUserId } = quest.account;
     const [zola, austen, morrison] = quest.itemKeys;
     const before = await zoteroListOf(owner, quest);
-    expect(before.syncedAt).toEqual(importedAt);
+
+    expect(before.syncedAt).toStrictEqual(importedAt);
+
     const emma = referenceBy(before, "Austen");
     const beloved = referenceBy(before, "Morrison");
     const readEssay = await citedParagraph(quest, [
@@ -499,7 +300,8 @@ describe("use_case_sync_zotero_collection_list", () => {
       { id: emma.id, ownText: "Austen 112" },
       { id: beloved.id, ownText: "Morrison 12" },
     ]);
-    expect((await readEssay())?.current?.citations).toEqual(
+
+    expect((await readEssay())?.current?.citations).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({ text: "Austen", referenceId: emma.id }),
         expect.objectContaining({
@@ -531,19 +333,22 @@ describe("use_case_sync_zotero_collection_list", () => {
       quest.collectionKey,
       "Reading list",
     );
-    expect(
-      await writeExpiresRead(readEssay, async () => {
-        expect(await sync(quest, () => syncedAt)).toBe("synced");
+
+    await expect(
+      writeExpiresRead(readEssay, async () => {
+        await expect(sync(quest, () => syncedAt)).resolves.toBe("synced");
       }),
-    ).toBe(true);
+    ).resolves.toBe(true);
+
     const essay = await readEssay();
     const refreshed = "Emma & Austen (ed.)";
+
     expect(
       essay?.collections.flatMap(({ references }) => references),
     ).toContainEqual(
       expect.objectContaining({ id: emma.id, defaultText: refreshed }),
     );
-    expect(essay?.current?.citations).toEqual(
+    expect(essay?.current?.citations).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           text: refreshed,
@@ -564,7 +369,8 @@ describe("use_case_sync_zotero_collection_list", () => {
     );
 
     const after = await zoteroListOf(owner, quest);
-    expect(entriesOf(after)).toEqual([
+
+    expect(entriesOf(after)).toStrictEqual([
       "Austen, Jane. Emma: A Novel. Example Press, 2020.",
       "Baldwin, James. Giovanni's Room. Example Press, 2020.",
       "Baldwin, James. Giovanni's Room. Example Press, 2020.",
@@ -583,30 +389,34 @@ describe("use_case_sync_zotero_collection_list", () => {
       skipped: [],
       waiting: 0,
     });
-    expect(after.syncedAt).toEqual(syncedAt);
+    expect(after.syncedAt).toStrictEqual(syncedAt);
     expect(zola).toBeDefined();
 
     // A custom name stays through later renames.
-    expect(
-      await saveZoteroListSettings(
+    await expect(
+      saveZoteroListSettings(
         owner.id,
         { questId: quest.questId, listId: quest.listId },
         { name: "Thesis sources", checkmarkTag: undefined },
       ),
-    ).toBe("saved");
+    ).resolves.toBe("saved");
+
     await renameZoteroCollection(
       origin,
       zoteroUserId,
       quest.collectionKey,
       "Old reading",
     );
-    expect(await sync(quest)).toBe("synced");
+
+    await expect(sync(quest)).resolves.toBe("synced");
+
     const renamed = await zoteroListOf(owner, quest);
+
     expect(renamed.list.name).toBe("Thesis sources");
     expect(renamed.collectionName).toBe("Old reading");
   });
 
-  test("Sync sends pending checkmarks and keeps the item's other tags", async () => {
+  test("sends pending checkmarks on Sync and keeps the reference's other tags", async () => {
     const owner = await testUser();
     const quest = await zoteroQuest(owner, {
       items: [
@@ -620,26 +430,35 @@ describe("use_case_sync_zotero_collection_list", () => {
     });
     const [austen, zola] = quest.itemKeys;
     const zotero = await zoteroListOf(owner, quest);
-    expect(
-      await mark(owner, quest, referenceBy(zotero, "Austen").id, true),
-    ).toBe("saved");
-    expect(
-      await mark(owner, quest, referenceBy(zotero, "Zola").id, false),
-    ).toBe("saved");
+
+    await expect(
+      mark(owner, quest, referenceBy(zotero, "Austen").id, true),
+    ).resolves.toBe("saved");
+    await expect(
+      mark(owner, quest, referenceBy(zotero, "Zola").id, false),
+    ).resolves.toBe("saved");
     expect((await zoteroListOf(owner, quest)).pending).toBe(2);
 
-    expect(await sync(quest)).toBe("synced");
-    expect(await tagsOf(quest, austen ?? "")).toEqual(["novel", "auto", READ]);
-    expect(await tagsOf(quest, zola ?? "")).toEqual([]);
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(tagsOf(quest, austen ?? "")).resolves.toStrictEqual([
+      "novel",
+      "auto",
+      READ,
+    ]);
+    await expect(tagsOf(quest, zola ?? "")).resolves.toStrictEqual([]);
+
     const item = await zoteroItemNow(
       fakeZoteroOrigin(),
       quest.account.zoteroUserId,
       austen ?? "",
     );
+
     expect(item?.title).toBe("A work");
+
     const after = await zoteroListOf(owner, quest);
+
     expect(after.pending).toBe(0);
-    expect(after.references.map(({ checked }) => checked)).toEqual([
+    expect(after.references.map(({ checked }) => checked)).toStrictEqual([
       true,
       false,
     ]);
@@ -662,11 +481,16 @@ describe("use_case_sync_zotero_collection_list", () => {
       { tags: [{ tag: "added in Zotero" }] },
     );
 
-    expect(await sync(quest)).toBe("synced");
-    expect(await tagsOf(quest, austen)).toEqual(["added in Zotero", READ]);
-    expect(
-      await zoteroTagWrites(fakeZoteroOrigin(), quest.account.zoteroUserId),
-    ).toEqual([{ itemKey: austen, tags: ["added in Zotero", READ] }]);
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(tagsOf(quest, austen)).resolves.toStrictEqual([
+      "added in Zotero",
+      READ,
+    ]);
+    await expect(
+      zoteroTagWrites(fakeZoteroOrigin(), quest.account.zoteroUserId),
+    ).resolves.toStrictEqual([
+      { itemKey: austen, tags: ["added in Zotero", READ] },
+    ]);
   });
 
   test("an item that left the collection is skipped and left alone", async () => {
@@ -690,10 +514,12 @@ describe("use_case_sync_zotero_collection_list", () => {
       },
     );
 
-    expect(await sync(quest)).toBe("synced");
-    expect(await tagsOf(quest, austen)).toEqual([]);
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(tagsOf(quest, austen)).resolves.toStrictEqual([]);
+
     const after = await zoteroListOf(owner, quest);
-    expect(entriesOf(after)).toEqual([
+
+    expect(entriesOf(after)).toStrictEqual([
       "Zola, Émile. Germinal. Example Press, 2020.",
     ]);
     expect(after.lastSync).toMatchObject({
@@ -732,14 +558,18 @@ describe("use_case_sync_zotero_collection_list", () => {
     await holdZoteroItems(origin, zoteroUserId);
     const running = sync(quest);
     await zoteroItemsHeld(origin, zoteroUserId);
-    expect(await sync(quest)).toBe("already-syncing");
-    expect(await mark(member, quest, austen.id, false)).toBe("saved");
-    expect(await mark(member, quest, beloved.id, true)).toBe("saved");
-    expect(await mark(member, quest, zola.id, true)).toBe("saved");
+
+    await expect(sync(quest)).resolves.toBe("already-syncing");
+    await expect(mark(member, quest, austen.id, false)).resolves.toBe("saved");
+    await expect(mark(member, quest, beloved.id, true)).resolves.toBe("saved");
+    await expect(mark(member, quest, zola.id, true)).resolves.toBe("saved");
+
     await releaseZoteroItems(origin, zoteroUserId);
-    expect(await running).toBe("synced");
+
+    await expect(running).resolves.toBe("synced");
 
     const after = await zoteroListOf(owner, quest);
+
     // The sync sent Emma's checkmark; the member's later uncheck waits.
     expect(referenceBy(after, "Austen")).toMatchObject({
       checked: true,
@@ -782,10 +612,12 @@ describe("use_case_sync_zotero_collection_list", () => {
     });
     await failZoteroAfter(origin, zoteroUserId, 1);
 
-    expect(await sync(quest)).toBe("zotero-unavailable");
+    await expect(sync(quest)).resolves.toBe("zotero-unavailable");
+
     const failed = await zoteroListOf(owner, quest);
-    expect(entriesOf(failed)).toEqual(entriesOf(zotero));
-    expect(failed.syncedAt).toEqual(zotero.syncedAt);
+
+    expect(entriesOf(failed)).toStrictEqual(entriesOf(zotero));
+    expect(failed.syncedAt).toStrictEqual(zotero.syncedAt);
     expect(failed.lastSync).toMatchObject({
       kind: "failed",
       problem: "zotero-unavailable",
@@ -802,8 +634,11 @@ describe("use_case_sync_zotero_collection_list", () => {
 
     // Sync again sends the rest once Zotero answers.
     await recoverZotero(origin, zoteroUserId);
-    expect(await sync(quest)).toBe("synced");
+
+    await expect(sync(quest)).resolves.toBe("synced");
+
     const after = await zoteroListOf(owner, quest);
+
     expect(after.pending).toBe(0);
     expect(after.references).toHaveLength(zotero.references.length + 1);
     expect(after.lastSync).toMatchObject({ kind: "synced", sent: 1 });
@@ -819,8 +654,10 @@ describe("use_case_sync_zotero_collection_list", () => {
     await mark(owner, quest, referenceBy(zotero, "Austen").id, true);
     await connectZotero(owner, quest.account, false);
 
-    expect(await sync(quest)).toBe("no-write-access");
+    await expect(sync(quest)).resolves.toBe("no-write-access");
+
     const after = await zoteroListOf(owner, quest);
+
     expect(after.pending).toBe(1);
     expect(after.lastSync).toMatchObject({
       kind: "failed",
@@ -842,18 +679,21 @@ describe("use_case_check_zotero_reference", () => {
 
     await mark(owner, quest, id, true);
     await mark(member, quest, id, false);
+
     expect(
       referenceBy(await zoteroListOf(owner, quest), "Austen"),
     ).toMatchObject({ checked: false, pending: undefined });
+
     await mark(member, quest, id, true);
+
     expect(
       referenceBy(await zoteroListOf(member, quest), "Austen").pending,
     ).toBe(true);
     expect((await readExperience(owner.id)).experience).toBe(experience);
     expect((await readExperience(member.id)).experience).toBe(0);
-    expect(
-      await zoteroTagWrites(fakeZoteroOrigin(), quest.account.zoteroUserId),
-    ).toEqual([]);
+    await expect(
+      zoteroTagWrites(fakeZoteroOrigin(), quest.account.zoteroUserId),
+    ).resolves.toStrictEqual([]);
   });
 
   test("lists that share a tag each apply their own changes", async () => {
@@ -882,22 +722,24 @@ describe("use_case_check_zotero_reference", () => {
     };
     const first = referenceBy(await zoteroListOf(owner, quest), "Austen");
     const twin = referenceBy(await zoteroListOf(owner, second), "Austen");
-    expect([first.checked, twin.checked]).toEqual([true, false]);
+
+    expect([first.checked, twin.checked]).toStrictEqual([true, false]);
 
     // Opposing changes: each sync applies its own list's, and the latest
     // one sets the tag.
     await mark(owner, quest, first.id, false);
     await mark(owner, second, twin.id, true);
-    expect(await sync(second)).toBe("synced");
-    expect(await tagsOf(quest, austen)).toEqual([READ]);
-    expect(await sync(quest)).toBe("synced");
-    expect(await tagsOf(quest, austen)).toEqual([]);
+
+    await expect(sync(second)).resolves.toBe("synced");
+    await expect(tagsOf(quest, austen)).resolves.toStrictEqual([READ]);
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(tagsOf(quest, austen)).resolves.toStrictEqual([]);
 
     // The list with no change waiting picks up the tag on its next sync.
     expect(
       referenceBy(await zoteroListOf(owner, second), "Austen").checked,
     ).toBe(true);
-    expect(await sync(second)).toBe("synced");
+    await expect(sync(second)).resolves.toBe("synced");
     expect(
       referenceBy(await zoteroListOf(owner, second), "Austen"),
     ).toMatchObject({ checked: false, pending: undefined });
@@ -913,6 +755,31 @@ function listIdOf(imported: string): ListId {
 }
 
 describe("use_case_change_zotero_checkmark_tag", () => {
+  test("accepts a checkmark tag named invalid and reads its checkmarks after Sync", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, {
+      items: [
+        { bib: bookBib("Austen, Jane", "Emma"), tags: [{ tag: "invalid" }] },
+      ],
+      tag: READ,
+    });
+    await signIn(owner);
+    const form = new FormData();
+    form.set("questId", quest.questId);
+    form.set("listId", quest.listId);
+    form.set("name", "Reading");
+    form.set("checkable", "on");
+    form.set("tag", "invalid");
+
+    await saveZoteroListSettingsAction({}, form);
+
+    expect((await zoteroListOf(owner, quest)).checkmarkTag).toBe("invalid");
+    await expect(sync(quest)).resolves.toBe("synced");
+    expect(
+      referenceBy(await zoteroListOf(owner, quest), "Austen").checked,
+    ).toBe(true);
+  });
+
   test("changing the tag waits for pending changes and leaves Zotero alone", async () => {
     const owner = await testUser();
     const quest = await zoteroQuest(owner, {
@@ -926,65 +793,71 @@ describe("use_case_change_zotero_checkmark_tag", () => {
     const zotero = await zoteroListOf(owner, quest);
     await mark(owner, quest, referenceBy(zotero, "Zola").id, true);
 
-    expect(
-      await saveZoteroListSettings(owner.id, where, {
+    await expect(
+      saveZoteroListSettings(owner.id, where, {
         name: "Reading",
         checkmarkTag: "cited",
       }),
-    ).toBe("pending");
-    expect(
-      await discardZoteroChanges(owner.id, quest.questId, quest.listId),
-    ).toBe(true);
+    ).resolves.toBe("pending");
+    await expect(
+      discardZoteroChanges(owner.id, quest.questId, quest.listId),
+    ).resolves.toBe(true);
     expect((await zoteroListOf(owner, quest)).pending).toBe(0);
-    expect(
-      await saveZoteroListSettings(owner.id, where, {
+    await expect(
+      saveZoteroListSettings(owner.id, where, {
         name: "Reading",
         checkmarkTag: "cited",
       }),
-    ).toBe("saved");
+    ).resolves.toBe("saved");
 
     // Until a sync reads the new tag, the list shows no checkmarks.
     const saved = await zoteroListOf(owner, quest);
+
     expect(saved).toMatchObject({
       checkmarkTag: "cited",
       checkmarksShown: false,
       markable: false,
     });
-    expect(await mark(owner, quest, referenceBy(saved, "Zola").id, false)).toBe(
-      "closed",
-    );
-    expect(
-      await zoteroTagWrites(fakeZoteroOrigin(), quest.account.zoteroUserId),
-    ).toEqual([]);
-    expect(await sync(quest)).toBe("synced");
+    await expect(
+      mark(owner, quest, referenceBy(saved, "Zola").id, false),
+    ).resolves.toBe("closed");
+    await expect(
+      zoteroTagWrites(fakeZoteroOrigin(), quest.account.zoteroUserId),
+    ).resolves.toStrictEqual([]);
+    await expect(sync(quest)).resolves.toBe("synced");
+
     const read = await zoteroListOf(owner, quest);
+
     expect(read.markable).toBe(true);
-    expect(read.references.map(({ checked }) => checked)).toEqual([
+    expect(read.references.map(({ checked }) => checked)).toStrictEqual([
       false,
       true,
     ]);
 
     // Turning Checkable off removes the checkmarks.
-    expect(
-      await saveZoteroListSettings(owner.id, where, {
+    await expect(
+      saveZoteroListSettings(owner.id, where, {
         name: "Reading",
         checkmarkTag: undefined,
       }),
-    ).toBe("saved");
-    expect(await zoteroListOf(owner, quest)).toMatchObject({
+    ).resolves.toBe("saved");
+    await expect(zoteroListOf(owner, quest)).resolves.toMatchObject({
       checkmarkTag: undefined,
       checkmarksShown: false,
     });
-    expect(await tagsOf(quest, quest.itemKeys[1] ?? "")).toEqual(["cited"]);
+    await expect(tagsOf(quest, quest.itemKeys[1] ?? "")).resolves.toStrictEqual(
+      ["cited"],
+    );
 
     // A tag needs a connection that may change the library.
     await connectZotero(owner, quest.account, false);
-    expect(
-      await saveZoteroListSettings(owner.id, where, {
+
+    await expect(
+      saveZoteroListSettings(owner.id, where, {
         name: "Reading",
         checkmarkTag: READ,
       }),
-    ).toBe("needs-write");
+    ).resolves.toBe("needs-write");
   });
 });
 
@@ -1003,28 +876,33 @@ describe("use_case_recover_zotero_collection_list", () => {
     await mark(owner, quest, emma.id, true);
     await revokeZoteroKey(fakeZoteroOrigin(), quest.apiKey);
 
-    expect(await sync(quest)).toBe("access-ended");
-    expect(await readZoteroConnection(owner.id)).toBeUndefined();
+    await expect(sync(quest)).resolves.toBe("access-ended");
+    await expect(readZoteroConnection(owner.id)).resolves.toBeUndefined();
+
     const closed = await zoteroListOf(owner, quest);
+
     expect(closed).toMatchObject({
       unavailable: "access-ended",
       checkmarksShown: true,
       markable: false,
       pending: 1,
     });
-    expect(entriesOf(closed)).toEqual(entriesOf(zotero));
-    expect(await mark(owner, quest, referenceBy(closed, "Zola").id, true)).toBe(
-      "closed",
-    );
+    expect(entriesOf(closed)).toStrictEqual(entriesOf(zotero));
+    await expect(
+      mark(owner, quest, referenceBy(closed, "Zola").id, true),
+    ).resolves.toBe("closed");
 
     await connectZotero(owner, quest.account, true);
-    expect(await sync(quest)).toBe("synced");
+
+    await expect(sync(quest)).resolves.toBe("synced");
+
     const restored = await zoteroListOf(owner, quest);
+
     expect(restored).toMatchObject({ unavailable: undefined, markable: true });
     expect(referenceBy(restored, "Austen").checked).toBe(true);
-    expect(
-      await mark(owner, quest, referenceBy(restored, "Zola").id, true),
-    ).toBe("saved");
+    await expect(
+      mark(owner, quest, referenceBy(restored, "Zola").id, true),
+    ).resolves.toBe("saved");
   });
 
   test("disconnecting, another account or a deleted collection make the list unavailable", async () => {
@@ -1041,19 +919,20 @@ describe("use_case_recover_zotero_collection_list", () => {
     await mark(owner, quest, emma.id, true);
     await addMember(owner, quest.questId, member);
 
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => zoteroListOf(member, quest),
         () => disconnectZotero(owner.id),
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
     expect((await zoteroListOf(member, quest)).unavailable).toBe(
       "access-ended",
     );
-    expect(await sync(quest)).toBe("access-ended");
+    await expect(sync(quest)).resolves.toBe("access-ended");
 
     await connectZotero(owner, await zoteroAccount(), true);
-    expect(await sync(quest)).toBe("other-account");
+
+    await expect(sync(quest)).resolves.toBe("other-account");
     expect((await zoteroListOf(owner, quest)).unavailable).toBe(
       "other-account",
     );
@@ -1064,35 +943,285 @@ describe("use_case_recover_zotero_collection_list", () => {
       quest.account.zoteroUserId,
       quest.collectionKey,
     );
-    expect(await sync(quest)).toBe("collection-missing");
+
+    await expect(sync(quest)).resolves.toBe("collection-missing");
+
     const missing = await zoteroListOf(owner, quest);
+
     expect(missing).toMatchObject({
       unavailable: "collection-missing",
       pending: 1,
     });
-    expect(entriesOf(missing)).toEqual([
+    expect(entriesOf(missing)).toStrictEqual([
       "Austen, Jane. Emma. Example Press, 2020.",
     ]);
 
     // Removing the list drops its pending change and leaves Zotero alone.
-    expect(
-      await writeExpiresRead(readEssay, async () => {
-        expect(
-          await removeZoteroList(owner.id, quest.questId, quest.listId),
-        ).toBe(true);
+    await expect(
+      writeExpiresRead(readEssay, async () => {
+        await expect(
+          removeZoteroList(owner.id, quest.questId, quest.listId),
+        ).resolves.toBe(true);
       }),
-    ).toBe(true);
+    ).resolves.toBe(true);
+
     const essay = await readEssay();
-    expect(essay?.collections).toEqual([]);
+
+    expect(essay?.collections).toStrictEqual([]);
     expect(essay?.current?.citations).toMatchObject([
       { referenceId: null, text: "Austen 7", entry: emma.entry },
     ]);
     expect(
       (await readLists(owner.id, quest.questId)).map(({ id }) => id),
     ).not.toContain(quest.listId);
-    expect(await zoteroTagWrites(origin, quest.account.zoteroUserId)).toEqual(
+    await expect(
+      zoteroTagWrites(origin, quest.account.zoteroUserId),
+    ).resolves.toStrictEqual([]);
+    await expect(tagsOf(quest, quest.itemKeys[0] ?? "")).resolves.toStrictEqual(
       [],
     );
-    expect(await tagsOf(quest, quest.itemKeys[0] ?? "")).toEqual([]);
+  });
+});
+
+describe("Zotero Collection lists", () => {
+  test("use_case_connect_zotero", async () => {
+    const owner = await testUser();
+    const account = await zoteroAccount();
+    const origin = fakeZoteroOrigin();
+
+    await expect(readZoteroSetup(owner.id)).resolves.toStrictEqual({
+      kind: "not-connected",
+    });
+
+    // Declining on Zotero's page returns to setup, which offers Connect again.
+    const started = await beginZoteroConnection(owner.id, {
+      origin: SITE,
+      returnTo: "/quests/a-quest?section=zotero",
+      write: false,
+    });
+    requireTestCondition(started.kind === "authorize", started.kind);
+    const declined = await answerZoteroAuthorization(
+      started.url,
+      account.username,
+      "deny",
+    );
+
+    expect(declined.origin + declined.pathname).toBe(
+      `${SITE}/api/zotero/callback`,
+    );
+
+    await signIn(owner);
+    const back = await zoteroCallback(requestWithSession(declined.toString()));
+
+    expect(back.status).toBe(HTTP_STATUS.seeOther);
+
+    const returned = new URL(back.headers.get("location") ?? "");
+
+    expect(returned.pathname).toBe("/quests/a-quest");
+    expect(returned.searchParams.get("section")).toBe("zotero");
+    expect(returned.searchParams.get("zotero")).toBe("failed");
+    await expect(readZoteroConnection(owner.id)).resolves.toBeUndefined();
+
+    // Accepting connects the account and lists its collections, nested.
+    const first = await connectZotero(owner, account, false);
+
+    await expect(readZoteroConnection(owner.id)).resolves.toStrictEqual({
+      username: account.username,
+      writeAccess: false,
+    });
+
+    const parent = await addZoteroCollection(
+      origin,
+      account.zoteroUserId,
+      "Sources",
+    );
+    await addZoteroCollection(origin, account.zoteroUserId, "Primary", parent);
+    await addZoteroCollection(origin, account.zoteroUserId, "Articles");
+
+    await expect(readZoteroSetup(owner.id)).resolves.toMatchObject({
+      kind: "connected",
+      connection: { username: account.username, writeAccess: false },
+      collections: [
+        { name: "Articles", children: [] },
+        { name: "Sources", children: [{ name: "Primary", children: [] }] },
+      ],
+    });
+
+    // Connecting again for write access revokes the earlier key at Zotero.
+    const second = await connectZotero(owner, account, true);
+
+    await expect(zoteroKeyLive(origin, first)).resolves.toBe(false);
+    await expect(readZoteroConnection(owner.id)).resolves.toMatchObject({
+      writeAccess: true,
+    });
+
+    // Disconnecting revokes the key too.
+    await disconnectZotero(owner.id);
+
+    await expect(zoteroKeyLive(origin, second)).resolves.toBe(false);
+    await expect(readZoteroSetup(owner.id)).resolves.toStrictEqual({
+      kind: "not-connected",
+    });
+  });
+
+  test("the Zotero callback sends a signed-out visitor to sign in", async () => {
+    const response = await zoteroCallback(
+      new Request("http://localhost/api/zotero/callback?oauth_token=abc"),
+    );
+
+    expect(response.status).toBe(HTTP_STATUS.seeOther);
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe(
+      "/login",
+    );
+  });
+
+  test("use_case_create_zotero_collection_list", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, {
+      items: [
+        ...THREE_BOOKS,
+        { bib: "A note", itemType: "note" },
+        { bib: "An attachment", itemType: "attachment" },
+      ],
+    });
+    const zotero = await zoteroListOf(owner, quest);
+
+    expect(zotero.list).toMatchObject({
+      name: "Reading",
+      type: "zotero-collection",
+    });
+    // One entry per bibliographic item, in Works Cited order, with italics.
+    expect(entriesOf(zotero)).toStrictEqual([
+      "Austen, Jane. Emma. Example Press, 2020.",
+      "Morrison, Toni. Beloved. Example Press, 2020.",
+      "Zola, Émile. Germinal. Example Press, 2020.",
+    ]);
+    expect(zotero.references[0]?.entry).toContainEqual({
+      text: "Emma",
+      italic: true,
+    });
+    expect(zotero.references[0]?.href).toMatch(ITEM_PAGE);
+    expect(zotero).toMatchObject({
+      checkmarkTag: undefined,
+      checkmarksShown: false,
+      markable: false,
+      pending: 0,
+      unavailable: undefined,
+    });
+
+    const lists = await readLists(owner.id, quest.questId);
+
+    expect(lists.at(-1)?.id).toBe(quest.listId);
+
+    // The list takes no list items, Quick Add or performances.
+    expect(
+      (
+        await writeListContents(owner.id, quest.questId, quest.listId, {
+          kind: "add",
+          text: "A new task",
+        })
+      ).result,
+    ).toBe("missing");
+
+    await signIn(owner);
+    const [target] = (await listQuickAddQuests()).filter(
+      ({ id }) => id === quest.questId,
+    );
+
+    expect(target?.lists.map(({ id }) => id)).not.toContain(quest.listId);
+    await expect(
+      startPerformance(owner.id, quest.questId, {
+        id: newPerformanceId(),
+        listId: quest.listId,
+        riteId: "capture",
+      }),
+    ).resolves.toBeUndefined();
+
+    // An empty collection makes an empty list; a subcollection its own list.
+    const origin = fakeZoteroOrigin();
+    const { zoteroUserId } = quest.account;
+    const empty = await addZoteroCollection(origin, zoteroUserId, "Later");
+    const nested = await addZoteroCollection(
+      origin,
+      zoteroUserId,
+      "Chapter 1",
+      quest.collectionKey,
+    );
+    await addZoteroItem(origin, zoteroUserId, {
+      collections: [nested],
+      bib: bookBib("Baldwin, James", "Giovanni's Room"),
+    });
+    const emptyList = LIST_ID.parse(
+      await importZoteroCollection(owner.id, quest.questId, {
+        collectionKey: empty,
+        checkmarkTag: undefined,
+      }),
+    );
+    const nestedList = LIST_ID.parse(
+      await importZoteroCollection(owner.id, quest.questId, {
+        collectionKey: nested,
+        checkmarkTag: undefined,
+      }),
+    );
+    const [, , ...added] = await readLists(owner.id, quest.questId);
+
+    expect(added.map(({ name }) => name)).toStrictEqual([
+      "Reading",
+      "Later",
+      "Chapter 1",
+    ]);
+    expect(
+      entriesOf(
+        await zoteroListOf(owner, {
+          questId: quest.questId,
+          listId: nestedList,
+        }),
+      ),
+    ).toStrictEqual(["Baldwin, James. Giovanni's Room. Example Press, 2020."]);
+    expect(
+      (await zoteroListOf(owner, { questId: quest.questId, listId: emptyList }))
+        .references,
+    ).toStrictEqual([]);
+
+    // A checkable list needs write access, and a missing collection fails.
+    await connectZotero(owner, quest.account, false);
+
+    await expect(
+      importZoteroCollection(owner.id, quest.questId, {
+        collectionKey: empty,
+        checkmarkTag: READ,
+      }),
+    ).resolves.toBe("no-write-access");
+    await expect(
+      importZoteroCollection(owner.id, quest.questId, {
+        collectionKey: "ZZZZZZZZ",
+        checkmarkTag: undefined,
+      }),
+    ).resolves.toBe("collection-missing");
+    await expect(readLists(owner.id, quest.questId)).resolves.toHaveLength(
+      lists.length + 2,
+    );
+  });
+
+  test("a checkable list reads Zotero's checkmarks when imported", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, {
+      items: [
+        { bib: bookBib("Austen, Jane", "Emma"), tags: [{ tag: READ }] },
+        { bib: bookBib("Zola, Émile", "Germinal"), tags: [{ tag: "novel" }] },
+      ],
+      tag: READ,
+    });
+    const zotero = await zoteroListOf(owner, quest);
+
+    expect(zotero).toMatchObject({
+      checkmarkTag: READ,
+      checkmarksShown: true,
+      markable: true,
+    });
+    expect(zotero.references.map(({ checked }) => checked)).toStrictEqual([
+      true,
+      false,
+    ]);
   });
 });

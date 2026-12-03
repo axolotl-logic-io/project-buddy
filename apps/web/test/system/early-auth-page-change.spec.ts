@@ -69,10 +69,9 @@ test.describe("use_case_change_auth_page", () => {
     await holdPageResponse(
       page,
       SIGNUP_REQUEST,
-      async ({ requested, release }) => {
+      async ({ start: startNavigation }) => {
         await open(page, "/login", { state: "pending" });
-        await click(signUp, { noWaitAfter: true, state: "pending" });
-        await requested;
+        await startNavigation(() => click(signUp, { state: "pending" }));
         await revealHeader();
 
         await expect(page.getByText(LOGIN_COPY.intro)).toBeVisible();
@@ -88,11 +87,9 @@ test.describe("use_case_change_auth_page", () => {
         await press(closePanel, "Enter");
         await expect(panel).toBeHidden();
         await expect(openPanel).toBeFocused();
-
-        release();
-        await expect(page.getByText(SIGNUP_COPY.intro)).toBeVisible();
-        await expect(band).not.toHaveAttribute("aria-busy");
       },
     );
+    await expect(page.getByText(SIGNUP_COPY.intro)).toBeVisible();
+    await expect(band).not.toHaveAttribute("aria-busy");
   });
 });

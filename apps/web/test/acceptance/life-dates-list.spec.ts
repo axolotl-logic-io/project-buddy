@@ -28,6 +28,7 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
 import { click, fill, open as openPage } from "../support/stable/playwright.ts";
+import { requireTestCondition } from "../support/test-condition.ts";
 import { newSignInLink, signInByLink } from "../system/sign-in-pages.ts";
 
 // How many days from the quest's today Mom's birthday is.
@@ -66,9 +67,7 @@ test.describe("use_case_life", () => {
     await click(page.getByRole(...named("button", LINK_PAGE_COPY.continue)));
     await expect(page).toHaveURL(HOME_PATH);
     const user = await findUserByEmail(newAddress);
-    if (user === undefined) {
-      throw new Error("No account was made");
-    }
+    requireTestCondition(user !== undefined, "No account was made");
     const life = await lifeOf(user.id);
 
     await openPage(page, `/quests/${life}`);
@@ -82,7 +81,7 @@ test.describe("use_case_life", () => {
         name,
         type,
       })),
-    ).toEqual([
+    ).toStrictEqual([
       { name: "Tasks", type: "task" },
       { name: "Ideas", type: "plain" },
       { name: "Dates", type: "date" },
@@ -104,14 +103,14 @@ test.describe("use_case_life", () => {
     await openPage(page, `/quests/${life}`);
 
     await expect(listHeadings(page)).toHaveText([TASKS, IDEAS]);
-    expect((await readLists(account.id, life)).map(({ name }) => name)).toEqual(
-      ["Tasks", "Ideas"],
-    );
+    expect(
+      (await readLists(account.id, life)).map(({ name }) => name),
+    ).toStrictEqual(["Tasks", "Ideas"]);
   });
 });
 
 test.describe("use_case_home_dates", () => {
-  test("Life's dates show on Home", {
+  test("dates from Life show on Home", {
     tag: "@product-outcome",
   }, async ({ account, page }) => {
     await ensureLife(account.id);
@@ -120,9 +119,10 @@ test.describe("use_case_home_dates", () => {
       ({ name }) => name === "Dates",
     );
     const today = await readQuestToday(account.id, life);
-    if (dates === undefined || today === undefined) {
-      throw new Error("Life has no Dates list");
-    }
+    requireTestCondition(
+      dates !== undefined && today !== undefined,
+      "Life has no Dates list",
+    );
     await writeListContents(account.id, life, dates.id, {
       kind: "add",
       text: "Mom's birthday",

@@ -20,23 +20,42 @@ For a stacked pull request, use its target branch in place of
 `origin/integration`. Update the fixture for any intended data transformation.
 The seed SQL must work with the base revision's schema.
 
-### Run the Lighthouse audit
+### Run Lighthouse
 
 With the [test database server](compose.test-db.yml)
-running and Playwright Chromium installed, run the opt-in Lighthouse audit.
+running and Playwright Chromium installed, run Lighthouse against the built site.
 
 ```sh
-mise run //apps/web:audit
-mise run //apps/web:audit --page quests --samples 1
+mise run //apps/web:lighthouse
+mise run //apps/web:lighthouse --page quests --samples 1
 ```
 
-Playwright system tests and audits share the checkout's system test database
+Playwright system tests and Lighthouse runs share the checkout's system test database
 and build. Their launcher uses Perl to hold a lock while it resets the database,
 builds the site, and serves it. If another launch reports that a run is already
 active, retry after that run stops.
 
+The full run measures performance, accessibility, best practices, and search
+engine optimization (SEO). To select one category, use its task.
+
+```sh
+mise run //apps/web:lighthouse:performance
+mise run //apps/web:lighthouse:accessibility --page login
+mise run //apps/web:lighthouse:best-practices --page quests
+mise run //apps/web:lighthouse:seo
+```
+
+SEO runs on the signed-out pages `login`, `signup`, and `credits`. The SEO
+task rejects any other page. Page runs cover cold and warm loads, a
+client-side page change, and a snapshot of the loaded page or an open dialog.
+Lighthouse scores accessibility and SEO on loads and snapshots. Those category
+tasks still record local page-change timings and layout shifts. The performance
+task skips snapshots and also measures actions when no page is specified.
+
 Use `--profile phone|desktop` to select one device profile and `--samples N` to
-change the default of three samples per page and profile. The command prints
+change the sample count per page and profile. The default is three for the
+full run and one for the performance task. The other category tasks default
+to three. The command prints
 medians and min–max ranges and writes `summary.json` and Lighthouse JSON reports
 to the temporary directory it names. Use `--compare DIR` with a previous run's
 directory to see changes against that run. Changes smaller than the previous
@@ -48,10 +67,10 @@ With the same test database server and Chromium, run this command for a
 performance summary:
 
 ```sh
-mise run //apps/web:audit:performance
+mise run //apps/web:lighthouse:performance
 ```
 
-The command measures each audited page and action once on phone and desktop
+The command measures each page and action once on phone and desktop
 profiles. It reports Largest Contentful Paint (LCP) on cold and warm page loads,
 Interaction to Next Paint (INP) on clicks, and Cumulative Layout Shift (CLS).
 Navigation rows include the time until the destination content appears.
@@ -61,14 +80,14 @@ The measurements come from a local Chromium run.
 
 To shorten an optimization loop, select a page or action and one device
 profile. For a baseline, collect more samples and keep the path printed under
-`Audit JSON`. Pass that directory to `--compare` on a later run with the same
+`Lighthouse JSON`. Pass that directory to `--compare` on a later run with the same
 filters.
 
 ```sh
-mise run //apps/web:audit:performance --page quests --profile phone
-mise run //apps/web:audit:performance --action start-performance --profile phone --samples 3
-mise run //apps/web:audit:performance --action start-performance --profile phone --samples 3 --compare BASELINE_DIR
-mise run //apps/web:audit:performance --help
+mise run //apps/web:lighthouse:performance --page quests --profile phone
+mise run //apps/web:lighthouse:performance --action start-performance --profile phone --samples 3
+mise run //apps/web:lighthouse:performance --action start-performance --profile phone --samples 3 --compare BASELINE_DIR
+mise run //apps/web:lighthouse:performance --help
 ```
 
 `BASELINE_DIR` is the directory from the earlier run. Each run writes
@@ -77,11 +96,11 @@ reports.
 
 ## Test output
 
-Each Playwright system test or audit run keeps its diagnostics under
+Each Playwright system test or Lighthouse run keeps its diagnostics under
 `apps/web/playwright-runs/<run-id>/results/`, including a trace of each
 failing system test. On CI, the system tests also
 write an HTML report in the same run's `report/` folder. CI uploads both
-folders when the test job fails. Each server test, system test, or audit run
+folders when the test job fails. Each server test, system test, or Lighthouse run
 starts with a fresh outbox under `apps/web/test-email-outbox/`. CI's
 diagnostic upload excludes that directory.
 

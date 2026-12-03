@@ -12,6 +12,8 @@ import {
 } from "@/app/api/v1/quests/route.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { ensureLife } from "@/quests/store.ts";
+import { matching } from "../../support/matchers.mts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { signIn, signOut } from "../test-database/session-test-kit.ts";
 import { twoUsers } from "../test-database/two-users-test-kit.ts";
 import { callApi, dataOf, itemsOf } from "./api-test-kit.ts";
@@ -26,10 +28,11 @@ describe("use_case_api_quests", () => {
   test("a request without a session answers 401 with a problem, never a redirect", async () => {
     signOut();
     const answer = await callApi(listQuests, { params: {} });
-    expect(answer).toEqual({
+
+    expect(answer).toStrictEqual({
       status: HTTP_STATUS.unauthorized,
       body: {
-        error: expect.objectContaining({
+        error: matching.objectContaining({
           code: "authorization_required",
           retryable: false,
         }),
@@ -41,7 +44,8 @@ describe("use_case_api_quests", () => {
     const { her } = await twoUsers();
     await signIn(her);
     const answer = await callApi(getMe, { params: {} });
-    expect(answer.body).toEqual({
+
+    expect(answer.body).toStrictEqual({
       data: { id: her.id, name: her.name ?? null, email: her.email },
     });
   });
@@ -55,10 +59,11 @@ describe("use_case_api_quests", () => {
       params: {},
       query: "status=active",
     });
-    expect(listed.body).toEqual({
+
+    expect(listed.body).toStrictEqual({
       items: [
-        expect.objectContaining({ name: "Life", life: true }),
-        expect.objectContaining({
+        matching.objectContaining({ name: "Life", life: true }),
+        matching.objectContaining({
           id: quest.id,
           name: "Prototype",
           life: false,
@@ -67,8 +72,9 @@ describe("use_case_api_quests", () => {
     });
 
     const read = await callApi(getQuest, { params: { questId: quest.id } });
-    expect(read.body).toEqual({
-      data: expect.objectContaining({
+
+    expect(read.body).toStrictEqual({
+      data: matching.objectContaining({
         id: quest.id,
         status: "active",
         revision: 0,
@@ -80,8 +86,9 @@ describe("use_case_api_quests", () => {
       method: "PATCH",
       body: { name: "  First prototype " },
     });
-    expect(renamed.body).toEqual({
-      data: expect.objectContaining({ name: "First prototype" }),
+
+    expect(renamed.body).toStrictEqual({
+      data: matching.objectContaining({ name: "First prototype" }),
     });
 
     const unnamed = await callApi(renameQuest, {
@@ -89,6 +96,7 @@ describe("use_case_api_quests", () => {
       method: "PATCH",
       body: { name: " " },
     });
+
     expect(unnamed).toMatchObject({
       status: HTTP_STATUS.badRequest,
       body: { error: { code: "invalid_input", field: "name" } },
@@ -98,24 +106,28 @@ describe("use_case_api_quests", () => {
       params: { questId: quest.id },
       body: { status: "completed", revision: 0 },
     });
-    expect(completed.body).toEqual({
-      data: expect.objectContaining({ status: "completed", revision: 1 }),
+
+    expect(completed.body).toStrictEqual({
+      data: matching.objectContaining({ status: "completed", revision: 1 }),
     });
 
     const stale = await callApi(changeStatus, {
       params: { questId: quest.id },
       body: { status: "active", revision: 0 },
     });
+
     expect(stale).toMatchObject({
       status: HTTP_STATUS.conflict,
       body: { error: { code: "conflict", retryable: false } },
     });
     expect(
       (await callApi(listQuests, { params: {}, query: "status=active" })).body,
-    ).toEqual({ items: [expect.objectContaining({ name: "Life" })] });
+    ).toStrictEqual({ items: [matching.objectContaining({ name: "Life" })] });
   });
 
   test("another user's quest is not found, whatever the request", async () => {
+    expect.hasAssertions();
+
     const { herData, other } = await twoUsers();
     const quest = await herData.quest("Hers");
     await signInWithLife(other);
@@ -135,8 +147,9 @@ describe("use_case_api_quests", () => {
         body: { error: { code: "not_found" } },
       });
     }
-    expect((await callApi(listQuests, { params: {} })).body).toEqual({
-      items: [expect.objectContaining({ name: "Life", life: true })],
+
+    expect((await callApi(listQuests, { params: {} })).body).toStrictEqual({
+      items: [matching.objectContaining({ name: "Life", life: true })],
     });
   });
 
@@ -144,8 +157,8 @@ describe("use_case_api_quests", () => {
     const { her } = await twoUsers();
     await signInWithLife(her);
 
-    expect((await callApi(listQuests, { params: {} })).body).toEqual({
-      items: [expect.objectContaining({ name: "Life", life: true })],
+    expect((await callApi(listQuests, { params: {} })).body).toStrictEqual({
+      items: [matching.objectContaining({ name: "Life", life: true })],
     });
   });
 
@@ -155,9 +168,7 @@ describe("use_case_api_quests", () => {
     const listed = await callApi(listQuests, { params: {} });
     const [life] = itemsOf(listed);
     const { id: questId } = life ?? {};
-    if (typeof questId !== "string") {
-      throw new Error("No Life was made");
-    }
+    requireTestCondition(typeof questId === "string", "No Life was made");
 
     const completed = await callApi(changeStatus, {
       params: { questId },
@@ -165,8 +176,10 @@ describe("use_case_api_quests", () => {
     });
 
     expect(completed.status).not.toBe(HTTP_STATUS.ok);
-    expect((await callApi(getQuest, { params: { questId } })).body).toEqual({
-      data: expect.objectContaining({ status: "active" }),
+    expect(
+      (await callApi(getQuest, { params: { questId } })).body,
+    ).toStrictEqual({
+      data: matching.objectContaining({ status: "active" }),
     });
   });
 
@@ -178,20 +191,23 @@ describe("use_case_api_quests", () => {
     const first = await callApi(startQuest, { params: {}, body });
     const again = await callApi(startQuest, { params: {}, body });
 
-    expect(first.body).toEqual({
-      data: expect.objectContaining({
+    expect(first.body).toStrictEqual({
+      data: matching.objectContaining({
         name: "Prototype",
         status: "active",
         life: false,
       }),
     });
+
     const { id } = dataOf(first);
+
     expect(dataOf(again)).not.toMatchObject({ id });
 
     const unnamed = await callApi(startQuest, {
       params: {},
       body: { why: "No name" },
     });
+
     expect(unnamed).toMatchObject({
       status: HTTP_STATUS.badRequest,
       body: { error: { code: "invalid_input", field: "name" } },

@@ -1,6 +1,7 @@
 import type { ListType } from "@/lists/list.ts";
 import type { StreakChain } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "./cadence.ts";
+import { formatCount } from "./count.ts";
 import { LISTS_COPY } from "./lists.ts";
 
 // Under each type's name in the New list dialog.
@@ -43,7 +44,8 @@ const QUEST_OVERVIEW_COPY = {
     return `${length} · keep it going`;
   },
   // A list section's link to the list, past the items it shows.
-  more: (count: number, list: string): string => `${count} more in ${list}`,
+  more: (count: number, list: string): string =>
+    `${formatCount(count)} more in ${list}`,
   // A list section's button that opens its editor for new list items, and
   // the editor's field, named for its list.
   addTo: (type: ListType, list: string): string =>
@@ -107,7 +109,7 @@ const QUEST_OVERVIEW_COPY = {
     if (count === 1) {
       return "Just you. Invite others by email.";
     }
-    return `${count} in this quest`;
+    return `${formatCount(count)} in this quest`;
   },
   // The panel beside the quest: Members, the quest's status, and the Timer.
   panel: {
@@ -122,13 +124,13 @@ const QUEST_OVERVIEW_COPY = {
     { total, open }: { readonly total: number; readonly open: number },
   ): string => {
     if (type === "task") {
-      return `${open} open`;
+      return `${formatCount(open)} open`;
     }
     const { one, many } = LISTS_COPY.nouns(type);
     if (total === 1) {
       return `1 ${one}`;
     }
-    return `${total} ${many}`;
+    return `${formatCount(total)} ${many}`;
   },
 };
 

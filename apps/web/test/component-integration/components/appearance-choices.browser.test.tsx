@@ -47,6 +47,7 @@ import {
   waitForCondition,
 } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import {
   ALL_FONTS_LOADED,
   fontsLoaded,
@@ -273,301 +274,364 @@ function lineCount(element: Element): number {
   );
 }
 
-beforeAll(async () => {
-  await commands.serveAppearancePreference();
-  installThemeFonts();
-});
-
-beforeEach(async () => {
-  for (const [name, value] of Object.entries(DEFAULT_THEME_ATTRIBUTES)) {
-    document.documentElement.setAttribute(name, value);
-  }
-  await renderSignInPage();
-});
-
-afterEach(async () => {
-  await commands.emulateColorScheme("light");
-  await resize(VITEST_VIEWPORT);
-});
-
-afterEach(async () => {
-  await globalThis.cookieStore?.delete("theme");
-});
-
-describe("use_case_choose_theme", () => {
-  test("offers only the three named texture swatches", {
-    tags: ["discoverability"],
-  }, async () => {
-    await openPanel();
-    expect(page.getByRole("dialog").getByRole("radio").all()).toHaveLength(
-      MODE_COUNT,
-    );
-    expect(appliedColors()).toBe(DEFAULT_THEME_CHOICE.mode);
-    await Promise.all(
-      THEME_MODES.map((mode) =>
-        expect
-          .element(choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]))
-          .toBeInTheDocument(),
-      ),
-    );
-    await Promise.all(
-      ["Light", "Dark", "System"].map((name) =>
-        expect
-          .element(page.getByRole(...named("radio", name)))
-          .not.toBeInTheDocument(),
-      ),
-    );
+describe("appearance choices", () => {
+  beforeAll(async () => {
+    await commands.serveAppearancePreference();
+    installThemeFonts();
   });
 
-  test.each(THEME_MODES)(
-    "%s has a tooltip with no caption or content over the texture",
-    { tags: ["visual-pointer"] },
-    async (mode) => {
-      await openPanel();
-      const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
-      const label = swatchLabel(radio.element());
-      // The texture carries no caption, and whatever the swatch draws besides
-      // its radio and tooltip, such as ornament, is hidden from assistive
-      // technology, so the radio's name is all it announces.
-      const texture = material(THEME_COPY.modes[mode]);
-      expect(texture.textContent?.trim()).toBe("");
-      expect(isDecorativeSwatch(texture)).toBe(true);
-      const tooltip = page.getByRole(
-        ...named("tooltip", THEME_COPY.modes[mode]),
-      );
-      await expect.element(tooltip).not.toBeInTheDocument();
-      await radio.hover();
-      await expect.element(tooltip).toBeVisible();
-      await tooltip.hover();
-      await expect.element(tooltip).toBeVisible();
-      await userEvent.keyboard("{Escape}");
-      await expect.element(tooltip).not.toBeInTheDocument();
-      await page.getByText(THEME_COPY.modeLabel, { exact: true }).hover();
-      await radio.hover();
-      await expect.element(tooltip).toBeVisible();
-      await page.getByText(THEME_COPY.modeLabel, { exact: true }).hover();
-      await expect.element(tooltip).not.toBeInTheDocument();
-      expect(label.textContent?.trim()).toBe(THEME_COPY.modes[mode]);
-    },
-  );
-
-  test("Escape dismisses a focused name without changing the choice or closing the panel", {
-    tags: ["keyboard-focus"],
-  }, async () => {
-    await openPanel();
-    await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
-    const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
-    const tooltip = page.getByRole(...named("tooltip", THEME_COPY.modes.dark));
-    await expect.element(tooltip).toBeVisible();
-    await userEvent.keyboard("{Escape}");
-    await expect.element(tooltip).not.toBeInTheDocument();
-    await expect.element(radio).toHaveFocus();
-    await expect.element(radio).toBeChecked();
-    await expect.element(page.getByRole("dialog")).toBeVisible();
-    await userEvent.keyboard("{ArrowLeft}");
-    await expect
-      .element(
-        page.getByRole(...named("tooltip", THEME_COPY.modes["soot-brass"])),
-      )
-      .toBeVisible();
-  });
-
-  test.each([LAPTOP_VIEWPORT, NARROWEST_VIEWPORT])(
-    "Settings keeps compact swatches and tooltips clear of the legend at $width px",
-    { tags: ["visual-pointer"] },
-    async (viewport) => {
-      await resize(viewport);
-      await render(<AppearanceChoices settings={true} />);
-      const group = page.getByRole(...named("group", THEME_COPY.modeLabel));
-      const first = group.getByRole(...named("radio", THEME_COPY.modes.light));
-      const last = group.getByRole(...named("radio", THEME_COPY.modes.dark));
-      await settled();
-      const rowWidth = boxOfNow(last).right - boxOfNow(first).left;
-      expect(rowWidth).toBeLessThanOrEqual(COMPACT_ROW_MAX_WIDTH);
-      await first.hover();
-      const tooltip = page.getByRole(
-        ...named("tooltip", THEME_COPY.modes.light),
-      );
-      await settled();
-      await expect.element(tooltip).toBeVisible();
-      const legend = group.getByText(THEME_COPY.modeLabel, { exact: true });
-      expect(boxOfNow(tooltip).top).toBeGreaterThanOrEqual(
-        boxOfNow(legend).bottom,
-      );
-    },
-  );
-
-  test.each(THEME_MODES)(
-    "%s tooltip never tints the rendered material",
-    { tags: ["visual-pointer"] },
-    async (mode) => {
-      await render(<AppearanceChoices settings={true} />);
-      const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
-      await radio.click();
-      await page.getByRole(...named("heading", SITE_COPY.name)).hover();
-      await userEvent.keyboard("{Escape}");
-      const texture = material(THEME_COPY.modes[mode]);
-      await decodePaint(getComputedStyle(texture).backgroundImage);
-      const { selector } = page.elementLocator(texture);
-      await ornamentsPainted([selector]);
-      const [uncovered] = await commands.materialPixels([selector]);
-      await radio.hover();
-      await expect
-        .element(page.getByRole(...named("tooltip", THEME_COPY.modes[mode])))
-        .toBeVisible();
-      const [covered] = await commands.materialPixels([selector]);
-      if (uncovered === undefined || covered === undefined) {
-        throw new Error("The swatch disappeared while showing its tooltip");
-      }
-      const change = materialChange(uncovered, covered);
-      expect(
-        change.largest,
-        changeMessage(THEME_COPY.modes[mode], change),
-      ).toBeLessThanOrEqual(MATERIAL_CHANNEL_TOLERANCE);
-    },
-  );
-
-  test.each(
-    THEME_MODES.flatMap((mode) => [
-      { mode, settings: true },
-      { mode, settings: false },
-    ]),
-  )(
-    "$mode keeps every material unchanged when settings=$settings",
-    { tags: ["visual-pointer"] },
-    async ({ mode, settings }) => {
-      if (settings) {
-        await render(<AppearanceChoices settings={true} />);
-      } else {
-        await openPanel();
-      }
-      const materials = THEME_MODES.map((swatchMode) =>
-        material(THEME_COPY.modes[swatchMode]),
-      );
-      await Promise.all(
-        materials.map((texture) =>
-          decodePaint(getComputedStyle(texture).backgroundImage),
-        ),
-      );
-      const selectors = materials.map(
-        (texture) => page.elementLocator(texture).selector,
-      );
-      await ornamentsPainted(selectors);
-      const before = await commands.materialPixels(selectors);
-      await choose(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
-      await userEvent.keyboard("{Escape}");
-      const after = await commands.materialPixels(selectors);
-      for (const [index, swatchMode] of THEME_MODES.entries()) {
-        const previous = before[index];
-        const next = after[index];
-        if (previous === undefined || next === undefined) {
-          throw new Error("A swatch disappeared after changing appearance");
-        }
-        const change = materialChange(previous, next);
-        expect(
-          change.largest,
-          changeMessage(THEME_COPY.modes[swatchMode], change),
-        ).toBeLessThanOrEqual(MATERIAL_CHANNEL_TOLERANCE);
-      }
-    },
-  );
-
-  test("choosing Espresso Leather applies it at once", {
-    tags: ["product-outcome"],
-  }, async () => {
-    await openPanel();
-    await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
-    await closePanel();
-
-    expect(appliedChoice()).toStrictEqual({
-      theme: DEFAULT_THEME_CHOICE.theme,
-      mode: "dark",
-    });
-    expect(appliedColors()).toBe("dark");
-  });
-
-  test.each(THEME_MODES)(
-    "%s applies, saves and ignores operating system changes",
-    { tags: ["product-outcome"] },
-    async (mode) => {
-      await openPanel();
-      await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
-      await choose(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
-      expect(appliedChoice().mode).toBe(mode);
-      await expect
-        .poll(() => document.cookie.split("; "))
-        .toContain(`theme=parchment.${mode}`);
-      expect(appliedColors()).toBe(mode);
-      const texture = pageTexture();
-      expect(texture, "the page shows a texture image").toMatch(PAINT_URL);
-      await decodePaint(texture);
-      await commands.emulateColorScheme("dark");
-      expect(pageTexture()).toBe(texture);
-      await commands.emulateColorScheme("light");
-      expect(pageTexture()).toBe(texture);
-      await closePanel();
-    },
-  );
-
-  test("arrow keys choose the next swatch with visible focus", {
-    tags: ["keyboard-focus"],
-  }, async () => {
-    await openPanel();
-    const first = choice(
-      THEME_COPY.modeLabel,
-      THEME_COPY.modes.light,
-    ).element();
-    if (!(first instanceof HTMLInputElement)) {
-      throw new Error("The swatch has no native radio");
+  beforeEach(async () => {
+    for (const [name, value] of Object.entries(DEFAULT_THEME_ATTRIBUTES)) {
+      document.documentElement.setAttribute(name, value);
     }
-    await userEvent.keyboard("{Shift}");
-    first.focus();
-    await userEvent.keyboard("{ArrowRight}");
-    await expect
-      .element(choice(THEME_COPY.modeLabel, THEME_COPY.modes["soot-brass"]))
-      .toBeChecked();
-    expect(appliedChoice().mode).toBe("soot-brass");
-    const label = swatchLabel(document.activeElement);
-    await expect
-      .poll(() => getComputedStyle(label).outlineStyle)
-      .toBe("dashed");
+    await renderSignInPage();
   });
 
-  test.each([NARROWEST_VIEWPORT, PHONE_VIEWPORT])(
-    "the swatches fit at $width px with 44 px targets",
-    { tags: ["visual-pointer"] },
-    async (viewport) => {
-      await resize(viewport);
-      await openPanel();
-      const dialog = page.getByRole("dialog").element();
-      expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
-      for (const mode of THEME_MODES) {
-        const radio = choice(
-          THEME_COPY.modeLabel,
-          THEME_COPY.modes[mode],
-        ).element();
-        const { width: targetWidth, height } = boxOfNow(radio);
-        expect(targetWidth).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
-        expect(height).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
+  afterEach(async () => {
+    try {
+      if ("cookieStore" in globalThis) {
+        await globalThis.cookieStore.delete("theme");
       }
-    },
-  );
+    } finally {
+      await commands.emulateColorScheme("light");
+      await resize(VITEST_VIEWPORT);
+    }
+  });
 
-  for (const id of THEME_IDS) {
-    test(`the ${id} theme: its own fonts, and the site's name on one line, wide and on a phone`, {
-      tags: ["visual-pointer"],
+  describe("use_case_choose_theme", () => {
+    test("offers only the three named texture swatches", {
+      tags: ["discoverability"],
     }, async () => {
       await openPanel();
-      await closePanel();
-      expect(appliedChoice().theme).toBe(id);
 
-      expect(await fontsLoaded()).toStrictEqual(ALL_FONTS_LOADED);
-      await loadFonts();
+      expect(page.getByRole("dialog").getByRole("radio").all()).toHaveLength(
+        MODE_COUNT,
+      );
+      expect(appliedColors()).toBe(DEFAULT_THEME_CHOICE.mode);
 
-      await resize(LAPTOP_VIEWPORT);
-      expect(lineCount(siteTitle.element()), "wide").toBe(1);
-      await resize(PHONE_VIEWPORT);
-      expect(lineCount(siteTitle.element()), "on a phone").toBe(1);
+      await Promise.all(
+        THEME_MODES.map(async (mode) => {
+          await expect
+            .element(choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]))
+            .toBeInTheDocument();
+        }),
+      );
+      await Promise.all(
+        ["Light", "Dark", "System"].map(async (name) => {
+          await expect
+            .element(page.getByRole(...named("radio", name)))
+            .not.toBeInTheDocument();
+        }),
+      );
     });
-  }
+
+    test.each(THEME_MODES)(
+      "%s has a tooltip with no caption or content over the texture",
+      { tags: ["visual-pointer"] },
+      async (mode) => {
+        await openPanel();
+        const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
+        const label = swatchLabel(radio.element());
+        // The texture carries no caption, and whatever the swatch draws besides
+        // its radio and tooltip, such as ornament, is hidden from assistive
+        // technology, so the radio's name is all it announces.
+        const texture = material(THEME_COPY.modes[mode]);
+
+        expect(texture).toHaveProperty("textContent", "");
+        expect(isDecorativeSwatch(texture)).toBe(true);
+
+        const tooltip = page.getByRole(
+          ...named("tooltip", THEME_COPY.modes[mode]),
+        );
+
+        await expect.element(tooltip).not.toBeInTheDocument();
+
+        await radio.hover();
+
+        await expect.element(tooltip).toBeVisible();
+
+        await tooltip.hover();
+
+        await expect.element(tooltip).toBeVisible();
+
+        await userEvent.keyboard("{Escape}");
+
+        await expect.element(tooltip).not.toBeInTheDocument();
+
+        await page.getByText(THEME_COPY.modeLabel, { exact: true }).hover();
+        await radio.hover();
+
+        await expect.element(tooltip).toBeVisible();
+
+        await page.getByText(THEME_COPY.modeLabel, { exact: true }).hover();
+
+        await expect.element(tooltip).not.toBeInTheDocument();
+        expect(label).toHaveProperty("textContent", THEME_COPY.modes[mode]);
+      },
+    );
+
+    test("dismisses a focused name on Escape without changing the choice or closing the panel", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      await openPanel();
+      await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
+      const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
+      const tooltip = page.getByRole(
+        ...named("tooltip", THEME_COPY.modes.dark),
+      );
+
+      await expect.element(tooltip).toBeVisible();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(tooltip).not.toBeInTheDocument();
+      await expect.element(radio).toHaveFocus();
+      await expect.element(radio).toBeChecked();
+      await expect.element(page.getByRole("dialog")).toBeVisible();
+
+      await userEvent.keyboard("{ArrowLeft}");
+
+      await expect
+        .element(
+          page.getByRole(...named("tooltip", THEME_COPY.modes["soot-brass"])),
+        )
+        .toBeVisible();
+    });
+
+    test.each([LAPTOP_VIEWPORT, NARROWEST_VIEWPORT])(
+      "keeps compact swatches and tooltips clear of the legend in Settings at $width px",
+      { tags: ["visual-pointer"] },
+      async (viewport) => {
+        await resize(viewport);
+        await render(<AppearanceChoices settings={true} />);
+        const group = page.getByRole(...named("group", THEME_COPY.modeLabel));
+        const first = group.getByRole(
+          ...named("radio", THEME_COPY.modes.light),
+        );
+        const last = group.getByRole(...named("radio", THEME_COPY.modes.dark));
+        await settled();
+        const rowWidth = boxOfNow(last).right - boxOfNow(first).left;
+
+        expect(rowWidth).toBeLessThanOrEqual(COMPACT_ROW_MAX_WIDTH);
+
+        await first.hover();
+        const tooltip = page.getByRole(
+          ...named("tooltip", THEME_COPY.modes.light),
+        );
+        await settled();
+
+        await expect.element(tooltip).toBeVisible();
+
+        const legend = group.getByText(THEME_COPY.modeLabel, { exact: true });
+
+        expect(boxOfNow(tooltip).top).toBeGreaterThanOrEqual(
+          boxOfNow(legend).bottom,
+        );
+      },
+    );
+
+    test.each(THEME_MODES)(
+      "%s tooltip never tints the rendered material",
+      { tags: ["visual-pointer"] },
+      async (mode) => {
+        await render(<AppearanceChoices settings={true} />);
+        const radio = choice(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
+        await radio.click();
+        await page.getByRole(...named("heading", SITE_COPY.name)).hover();
+        await userEvent.keyboard("{Escape}");
+        const texture = material(THEME_COPY.modes[mode]);
+        await decodePaint(getComputedStyle(texture).backgroundImage);
+        const { selector } = page.elementLocator(texture);
+        await ornamentsPainted([selector]);
+        const [uncovered] = await commands.materialPixels([selector]);
+        await radio.hover();
+
+        await expect
+          .element(page.getByRole(...named("tooltip", THEME_COPY.modes[mode])))
+          .toBeVisible();
+
+        const [covered] = await commands.materialPixels([selector]);
+        requireTestCondition(
+          uncovered !== undefined && covered !== undefined,
+          "The swatch disappeared while showing its tooltip",
+        );
+        const change = materialChange(uncovered, covered);
+
+        expect(
+          change.largest,
+          changeMessage(THEME_COPY.modes[mode], change),
+        ).toBeLessThanOrEqual(MATERIAL_CHANNEL_TOLERANCE);
+      },
+    );
+
+    test.each(
+      THEME_MODES.flatMap((mode) => [
+        {
+          mode,
+          surface: "Settings",
+          show: async (): Promise<void> => {
+            await render(<AppearanceChoices settings={true} />);
+          },
+        },
+        { mode, surface: "site panel", show: openPanel },
+      ]),
+    )(
+      "$mode keeps every material unchanged in $surface",
+      { tags: ["visual-pointer"] },
+      async ({ mode, show }) => {
+        await show();
+        const materials = THEME_MODES.map((swatchMode) =>
+          material(THEME_COPY.modes[swatchMode]),
+        );
+        await Promise.all(
+          materials.map((texture) =>
+            decodePaint(getComputedStyle(texture).backgroundImage),
+          ),
+        );
+        const selectors = materials.map(
+          (texture) => page.elementLocator(texture).selector,
+        );
+        await ornamentsPainted(selectors);
+        const before = await commands.materialPixels(selectors);
+        await choose(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
+        await userEvent.keyboard("{Escape}");
+        const after = await commands.materialPixels(selectors);
+        for (const [index, swatchMode] of THEME_MODES.entries()) {
+          const previous = before[index];
+          const next = after[index];
+          requireTestCondition(
+            previous !== undefined && next !== undefined,
+            "A swatch disappeared after changing appearance",
+          );
+          const change = materialChange(previous, next);
+
+          expect(
+            change.largest,
+            changeMessage(THEME_COPY.modes[swatchMode], change),
+          ).toBeLessThanOrEqual(MATERIAL_CHANNEL_TOLERANCE);
+        }
+      },
+    );
+
+    test("choosing Espresso Leather applies it at once", {
+      tags: ["product-outcome"],
+    }, async () => {
+      await openPanel();
+      await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
+      await closePanel();
+
+      expect(appliedChoice()).toStrictEqual({
+        theme: DEFAULT_THEME_CHOICE.theme,
+        mode: "dark",
+      });
+      expect(appliedColors()).toBe("dark");
+    });
+
+    test.each(THEME_MODES)(
+      "%s applies, saves and ignores operating system changes",
+      { tags: ["product-outcome"] },
+      async (mode) => {
+        await openPanel();
+        await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
+        await choose(THEME_COPY.modeLabel, THEME_COPY.modes[mode]);
+
+        expect(appliedChoice().mode).toBe(mode);
+        await expect
+          .poll(() => document.cookie.split("; "))
+          .toContain(`theme=parchment.${mode}`);
+        expect(appliedColors()).toBe(mode);
+
+        const texture = pageTexture();
+
+        expect(texture, "the page shows a texture image").toMatch(PAINT_URL);
+
+        await decodePaint(texture);
+        await commands.emulateColorScheme("dark");
+
+        expect(pageTexture()).toBe(texture);
+
+        await commands.emulateColorScheme("light");
+
+        expect(pageTexture()).toBe(texture);
+
+        await closePanel();
+      },
+    );
+
+    test("arrow keys choose the next swatch with visible focus", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      await openPanel();
+      const first = choice(
+        THEME_COPY.modeLabel,
+        THEME_COPY.modes.light,
+      ).element();
+      requireTestCondition(
+        first instanceof HTMLInputElement,
+        "The swatch has no native radio",
+      );
+      await userEvent.keyboard("{Shift}");
+      first.focus();
+      await userEvent.keyboard("{ArrowRight}");
+
+      await expect
+        .element(choice(THEME_COPY.modeLabel, THEME_COPY.modes["soot-brass"]))
+        .toBeChecked();
+      expect(appliedChoice().mode).toBe("soot-brass");
+
+      const label = swatchLabel(document.activeElement);
+
+      await expect
+        .poll(() => getComputedStyle(label).outlineStyle)
+        .toBe("dashed");
+    });
+
+    test.each([NARROWEST_VIEWPORT, PHONE_VIEWPORT])(
+      "the swatches fit at $width px with 44 px targets",
+      { tags: ["visual-pointer"] },
+      async (viewport) => {
+        await resize(viewport);
+        await openPanel();
+        const dialog = page.getByRole("dialog").element();
+
+        expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+
+        for (const mode of THEME_MODES) {
+          const radio = choice(
+            THEME_COPY.modeLabel,
+            THEME_COPY.modes[mode],
+          ).element();
+          const { width: targetWidth, height } = boxOfNow(radio);
+
+          expect(targetWidth).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
+          expect(height).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
+        }
+      },
+    );
+
+    test.for(THEME_IDS)(
+      "the %s theme: its own fonts, and the site's name on one line, wide and on a phone",
+      {
+        tags: ["visual-pointer"],
+      },
+      async (id) => {
+        await openPanel();
+        await closePanel();
+
+        expect(appliedChoice().theme).toBe(id);
+
+        await expect(fontsLoaded()).resolves.toStrictEqual(ALL_FONTS_LOADED);
+
+        await loadFonts();
+
+        await resize(LAPTOP_VIEWPORT);
+
+        expect(lineCount(siteTitle.element()), "wide").toBe(1);
+
+        await resize(PHONE_VIEWPORT);
+
+        expect(lineCount(siteTitle.element()), "on a phone").toBe(1);
+      },
+    );
+  });
 });

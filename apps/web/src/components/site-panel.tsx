@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
 import {
   type JSX,
   type KeyboardEvent,
@@ -20,6 +19,7 @@ import { slideFromNow, slideOnCancel } from "@/components/panel-slide.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
+import { usePanelLocation } from "@/components/use-panel-location.ts";
 import { useWideScreen } from "@/components/use-wide-screen.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
@@ -324,8 +324,9 @@ function SidePanel({
       close();
     }
     document.addEventListener("pointerdown", closeFromBeside, true);
-    return (): void =>
+    return (): void => {
       document.removeEventListener("pointerdown", closeFromBeside, true);
+    };
   }, [close, panelOpen, storageKey, wide]);
   // Where the browser doesn't support closedby, a click beside the drawer
   // closes it all the same.
@@ -372,6 +373,9 @@ function SidePanel({
         ref={dialogRef}
       >
         <div className="site-panel-heading">
+          <h2 className="header-title" id={titleId}>
+            {title}
+          </h2>
           <Button
             aria-controls={panelId}
             aria-expanded={panelOpen}
@@ -384,9 +388,6 @@ function SidePanel({
           >
             <Icon name={icon} />
           </Button>
-          <h2 className="header-title" id={titleId}>
-            {title}
-          </h2>
         </div>
         {children}
       </dialog>
@@ -419,9 +420,8 @@ function SitePanelShell({
 // Pages whose header can persist across addresses close the panel when the
 // address changes. The sign-in App Shell can render without reading the query.
 function SitePanel({ links }: { readonly links: ReactNode }): JSX.Element {
-  const pathname = usePathname();
-  const search = useSearchParams();
-  return <SitePanelShell links={links} location={`${pathname}?${search}`} />;
+  const location = usePanelLocation();
+  return <SitePanelShell links={links} location={location} />;
 }
 
 export { PanelLink, SidePanel, SitePanel, SitePanelShell };

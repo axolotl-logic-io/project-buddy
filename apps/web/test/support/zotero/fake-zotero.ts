@@ -138,7 +138,10 @@ function signedRight(
 async function bodyOf(request: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) {
-    chunks.push(Buffer.from(chunk));
+    if (!Buffer.isBuffer(chunk)) {
+      throw new Error("Expected a buffer from the request");
+    }
+    chunks.push(chunk);
   }
   return Buffer.concat(chunks).toString("utf8");
 }

@@ -1,11 +1,38 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
+pattern playwrightFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:@playwright/test|[^'\x22]*/playwright/(?:accessibility-|request-)?fixtures[.]ts)['\x22]$"
+  }))
+}
+
 pattern timeoutOption() {
   JsObjectExpression(members=some or {
     JsPropertyObjectMember(name=r"^['\x22]?timeout['\x22]?$"),
-    JsShorthandPropertyObjectMember(name=`timeout`)
+    JsShorthandPropertyObjectMember(name=`timeout`),
+    JsSpread(argument=timeoutOptions())
   })
+}
+
+// Look in the option reference's enclosing scopes, including file scope.
+pattern optionBinding($name) {
+  JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=timeoutOptions()))))
+}
+
+pattern timeoutOptions() {
+  or {
+    timeoutOption(),
+    JsParenthesizedExpression(expression=timeoutOptions()),
+    TsSatisfiesExpression(expression=timeoutOptions()),
+    JsIdentifierExpression(name=$name) as $option where {
+      $option <: within or {
+        JsModule(items=some optionBinding(name=$name)),
+        JsFunctionBody(statements=some optionBinding(name=$name)),
+        JsBlockStatement(statements=some optionBinding(name=$name))
+      }
+    }
+  }
 }
 
 // Value assertions can legitimately compare an object with a timeout field.
@@ -21,19 +48,18 @@ pattern readinessMatcher() {
 pattern expectCall() { r"(?s)^expect(?:[.]soft)?[(].*[)](?:[.]not)?$" }
 
 or {
-  JsCallExpression(callee=JsStaticMemberExpression(object=expectCall(), member=readinessMatcher()), arguments=JsCallArguments(args=some timeoutOption())),
+  JsCallExpression(callee=JsStaticMemberExpression(object=$receiver, member=readinessMatcher()), arguments=JsCallArguments(args=some timeoutOptions())) where {
+    $receiver <: expectCall()
+  },
   JsCallExpression(callee=JsStaticMemberExpression(object=`expect`, member=or {
     `configure`,
     `poll`
-  }), arguments=JsCallArguments(args=some timeoutOption())),
-  JsStaticMemberExpression(object=`test`, member=or {
-    `setTimeout`,
-    `slow`
-  }),
+  }), arguments=JsCallArguments(args=some timeoutOptions())),
   JsStaticMemberExpression(member=or {
     `setDefaultTimeout`,
     `setDefaultNavigationTimeout`
   })
 } as $site where {
+  $site <: playwrightFile(),
   register_diagnostic(span=$site, message="Use the shared system test deadline for readiness waits.")
 }

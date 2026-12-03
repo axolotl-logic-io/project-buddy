@@ -83,7 +83,9 @@ function Cell({
 }): JSX.Element {
   const { id } = tally;
   const { open } = actions;
-  const change = useCallback((): void => open({ id, date }), [open, id, date]);
+  const change = useCallback((): void => {
+    open({ id, date });
+  }, [open, id, date]);
   const editable =
     date <= questToday && date > addDays(questToday, -TALLY_DAYS);
   let shown = (
@@ -140,7 +142,9 @@ function OpenedField({
 }): JSX.Element {
   const { save } = actions;
   const submit = useCallback(
-    (amount: string): void => save(questId, opened, amount),
+    (amount: string): void => {
+      save(questId, opened, amount);
+    },
     [save, questId, opened],
   );
   let field = (
@@ -193,7 +197,9 @@ function TallyRow({
 }): JSX.Element {
   const { id } = tally;
   const { open, opened } = actions;
-  const increment = useCallback((): void => open({ id }), [open, id]);
+  const increment = useCallback((): void => {
+    open({ id });
+  }, [open, id]);
   const totals = new Map(
     tallyDays(tally, questToday, TALLY_DAYS).map(({ date, total }) => [
       date,
@@ -360,21 +366,26 @@ function TallyLedger({
   const { start: startIncrement, ...increment } =
     useQuestAction(incrementTallyAction);
   const { start: startSet, ...set } = useQuestAction(setTallyDayAction);
-  const close = useCallback((): void => setOpened(undefined), []);
+  const close = useCallback((): void => {
+    setOpened(undefined);
+  }, []);
   const save = useCallback(
     (questId: QuestId, field: Opened, amount: string): void => {
       const { id, date } = field;
       const outcome = {
         status: TALLIES_COPY.saved,
-        refused: (): void => setOpened({ ...field, amount }),
+        refused: (): void => {
+          setOpened({ ...field, amount });
+        },
       };
       if (date === undefined) {
         startIncrement(
           { questId, id, amount },
           {
             ...outcome,
-            show: (): void =>
-              showChange({ id, change: { kind: "increment", amount } }),
+            show: (): void => {
+              showChange({ id, change: { kind: "increment", amount } });
+            },
           },
         );
         return;
@@ -383,8 +394,9 @@ function TallyLedger({
         { questId, id, date, total: amount },
         {
           ...outcome,
-          show: (): void =>
-            showChange({ id, change: { kind: "set", date, total: amount } }),
+          show: (): void => {
+            showChange({ id, change: { kind: "set", date, total: amount } });
+          },
         },
       );
     },

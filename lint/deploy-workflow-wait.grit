@@ -1,0 +1,23 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern sharedWait() {
+  JsFunctionDeclaration(id=contains JsIdentifierBinding() as $name where {
+    $name <: `waitForWorkflow`
+  })
+}
+
+pattern directWatch($args) {
+  or {
+    JsArrayExpression(elements=[`"run"`, `"watch"`, ...]) as $args where {
+      $args <: not within sharedWait()
+    },
+    JsArrayExpression(elements=[
+      `"pr"`, `"checks"`, ..., `"--watch"`, ...
+    ]) as $args
+  }
+}
+
+directWatch(args=$args) where {
+  register_diagnostic(span=$args, message="Use waitForWorkflow so deploy checks can follow a replacement head.")
+}

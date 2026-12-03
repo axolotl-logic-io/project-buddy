@@ -234,6 +234,7 @@ export default defineConfig({
             "test/acceptance/**",
             BROWSER_TESTS,
             SERVER_TESTS,
+            "test/component-integration/scripts/db/migration-upgrade.test.ts",
             ...VITE_INTEGRATION_TESTS,
           ],
         },

@@ -90,6 +90,10 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 
 ## Site tests
 
+Use separate tests or pass explicit cases for different paths through a test.
+If a test needs a prerequisite to continue, assert it with
+`requireTestCondition` from `test/support/test-condition.ts`.
+
 See [Project Buddy test practices](project-practices-tests.md) for local test runs, product test categories, mock assertions, and the audit checklist.
 
 - Give each use case a primary test in the lane that can observe its risk. Use the repository lane for behavior a component can establish on its own, browser tests for rendering and interaction, Playwright system tests for outcomes that depend on the built site and its router, and server tests for real server or database behavior that needs no page.
@@ -104,6 +108,7 @@ See [Project Buddy test practices](project-practices-tests.md) for local test ru
 - Production serves <https://buddy.axolotl-logic.io>. The release workflow's `PRODUCTION_HOST` and `scripts/ops/deploy.ts` name that domain.
 - Production needs exclusive access to its Neon database. Use separate database access for Preview and Development. Keep test data out of production. Keep Claude available during smoke tests.
 - Run `mise run deploy` to release. The workflow builds, shows the upgrade page, puts the new build live behind it, applies pending migrations, and verifies the applied migration history. The site reopens after the schema and smoke checks pass. A retry checks the database even when the candidate already owns the production domain.
+- If `integration` advances while a check is queued, in progress, or cancelled, deploy reports the head change and waits for the new head's integration and release checks. Deploy follows up to three head changes and merges only the commit whose checks passed. A failed check or a cancellation at the current head stops the release.
 
 ### Production maintenance setup
 

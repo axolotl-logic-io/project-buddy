@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Mockup: Bestiary mastery meter</title>
+<style>
+:root{--bg:rgb(246 229 194);--surface:rgb(251 237 205);--field:rgb(252 241 214);--ink:rgb(52 32 18);--muted:rgb(98 68 40);--line:rgb(134 96 50);--primary:rgb(92 55 22);--serif:"Source Serif 4",Georgia,serif;--round:Nunito,ui-rounded,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#2a2622;font-family:var(--round);color:var(--ink);font-size:14px}
+.cap{font:600 12px var(--round);color:#e8dcc6;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
+.row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.frame{background:var(--bg);border-radius:14px;padding:16px}
+.phone{width:390px}.wide{width:760px}
+.card{background:var(--field);border:2px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px}
+h2{font-family:var(--serif);font-size:20px;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;color:var(--ink)}
+h2 small{font:14px var(--round)}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:1fr;gap:6px 16px;align-items:center;border-top:1px solid color-mix(in oklab,var(--line) 45%,transparent);padding:10px}
+.wide li{grid-template-columns:3fr 2fr}
+h3{font-family:var(--serif);font-size:16px;margin:0}
+.line{font-family:var(--serif);font-style:italic;color:var(--muted);margin:2px 0 6px;font-size:13px}
+.stats{display:flex;gap:12px;font-size:12px;color:var(--muted)}
+.result{font-size:13px}
+.wide .result{text-align:end}
+.result b{font-family:var(--serif)}
+.latest{color:var(--muted);margin:2px 0 0}
+.latest a{color:var(--primary)}
+.mastery{margin-top:8px}
+.mastery-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:3px}
+.meter{height:8px;border-radius:99px;background:color-mix(in oklab,var(--primary) 14%,transparent);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--primary);border-radius:99px}
+.mastered .mastery-meta{color:var(--primary);font-weight:700}
+.locked{color:var(--muted);background:color-mix(in oklab,var(--muted) 6%,var(--surface))}
+.locked .line,.locked .stats{color:inherit}
+.note{color:#e8dcc6;max-width:330px;font-size:13px;line-height:1.5}
+</style></head><body>
+<div class="row">
+<div>
+<p class="cap">Profile · Bestiary, phone (390 px)</p>
+<div class="frame phone"><section class="card">
+ <h2><span>Bestiary</span><small>15 monsters slain</small></h2>
+ <ul>
+  <li class="mastered"><div><h3>Ink Imp</h3><p class="line">A blot that spreads when a page sits untouched.</p><div class="stats"><span>⚔ Attack 3</span><span>♥ 7 hit points</span></div></div>
+   <div class="result"><b>Slain 12 times</b><p class="latest">Latest Dec 2, 2026 at <a href="#">Home</a></p>
+    <div class="mastery"><div class="mastery-meta"><span>★ Mastered</span><span>10 of 10</span></div><div class="meter"><i style="width:100%"></i></div></div></div></li>
+  <li><div><h3>Candle Moth</h3><p class="line">It eats the evening you meant to use.</p><div class="stats"><span>⚔ Attack 6</span><span>♥ 10 hit points</span></div></div>
+   <div class="result"><b>Slain 3 times</b><p class="latest">Latest Nov 30, 2026 at <a href="#">Thesis</a></p>
+    <div class="mastery"><div class="mastery-meta"><span>Mastery</span><span>3 of 10</span></div><div class="meter"><i style="width:30%"></i></div></div></div></li>
+  <li><div><h3>Dust Wraith</h3><p class="line">It settles on whatever you left for tomorrow.</p><div class="stats"><span>⚔ Attack 6</span><span>♥ 21 hit points</span></div></div>
+   <div class="result"><b>Not yet slain</b>
+    <div class="mastery"><div class="mastery-meta"><span>Mastery</span><span>0 of 10</span></div><div class="meter"><i style="width:0"></i></div></div></div></li>
+  <li class="locked"><div><h3>Margin Gremlin</h3><p class="line">It fills the margins with things for later.</p><div class="stats"><span>⚔ Attack 9</span><span>♥ 30 hit points</span></div></div>
+   <div class="result"><b>Not yet slain</b><p class="latest">🔒 Circle 6</p></div></li>
+ </ul>
+</section></div>
+</div>
+<div>
+<p class="cap">Profile · Bestiary, wide (1280 px, shown narrower)</p>
+<div class="frame wide"><section class="card">
+ <h2><span>Bestiary</span><small>15 monsters slain</small></h2>
+ <ul>
+  <li class="mastered"><div><h3>Ink Imp</h3><p class="line">A blot that spreads when a page sits untouched.</p><div class="stats"><span>⚔ Attack 3</span><span>♥ 7 hit points</span></div></div>
+   <div class="result"><b>Slain 12 times</b><p class="latest">Latest Dec 2, 2026 at <a href="#">Home</a></p>
+    <div class="mastery"><div class="mastery-meta"><span>★ Mastered</span><span>10 of 10</span></div><div class="meter"><i style="width:100%"></i></div></div></div></li>
+  <li><div><h3>Candle Moth</h3><p class="line">It eats the evening you meant to use.</p><div class="stats"><span>⚔ Attack 6</span><span>♥ 10 hit points</span></div></div>
+   <div class="result"><b>Slain 3 times</b><p class="latest">Latest Nov 30, 2026 at <a href="#">Thesis</a></p>
+    <div class="mastery"><div class="mastery-meta"><span>Mastery</span><span>3 of 10</span></div><div class="meter"><i style="width:30%"></i></div></div></div></li>
+  <li class="locked"><div><h3>Margin Gremlin</h3><p class="line">It fills the margins with things for later.</p><div class="stats"><span>⚔ Attack 9</span><span>♥ 30 hit points</span></div></div>
+   <div class="result"><b>Not yet slain</b><p class="latest">🔒 Circle 6</p></div></li>
+ </ul>
+</section></div>
+<p class="note" style="margin-top:14px">Each unlocked monster gets a Mastery meter under its slain count. It fills by one per slaying and reads “★ Mastered” at 10. The slain count keeps going past 10. Locked monsters show no meter.</p>
+</div>
+</div>
+</body></html>

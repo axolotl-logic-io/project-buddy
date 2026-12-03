@@ -41,7 +41,7 @@ describe("use_case_date_lists: a date's when-line", () => {
     expect(dayWords(day, TODAY).when).toBe(when);
   });
 
-  test("Home's countdown leaves out the weekday and the year", () => {
+  test("omits the weekday and year in the countdown on Home", () => {
     expect(dayWords("2026-12-03", TODAY).countdown).toBe("in 3 days");
     expect(dayWords("2027-01-15", TODAY).countdown).toBe("in 7 weeks");
   });
@@ -68,7 +68,7 @@ describe("use_case_date_lists: a date's when-line", () => {
   test("the distance in days crosses months and years", () => {
     expect(daysBetween(TODAY, "2027-03-02")).toBe(TO_DEFENSE);
     expect(daysBetween(TODAY, "2026-11-18")).toBe(FROM_COMMITTEE);
-    expect(distance("2027-03-02", TODAY)).toEqual({
+    expect(distance("2027-03-02", TODAY)).toStrictEqual({
       kind: "months",
       months: 3,
     });
@@ -78,8 +78,9 @@ describe("use_case_date_lists: a date's when-line", () => {
 describe("use_case_date_lists: the calendar", () => {
   test("a month's weeks start on Monday and fill out with the days around it", () => {
     const weeks = monthWeeks("2026-12-03");
+
     expect(weeks).toHaveLength(DECEMBER_WEEKS);
-    expect(weeks[0]).toEqual([
+    expect(weeks[0]).toStrictEqual([
       "2026-11-30",
       "2026-12-01",
       "2026-12-02",
@@ -93,7 +94,7 @@ describe("use_case_date_lists: the calendar", () => {
     expect(monthWeeks("2027-02-14")).toHaveLength(FEBRUARY_WEEKS);
   });
 
-  test("Page Up and Page Down keep the day of the month, or the month's last", () => {
+  test("keeps the day of the month or uses its last day on Page Up and Page Down", () => {
     expect(addMonths("2026-12-03", 1)).toBe("2027-01-03");
     expect(addMonths("2026-12-03", -1)).toBe("2026-11-03");
     expect(addMonths("2027-01-31", 1)).toBe("2027-02-28");
@@ -109,7 +110,8 @@ describe("use_case_date_lists: the Past fold", () => {
       { text: "Advisor check-in", day: TODAY },
       { text: "Conference abstract due", day: "2026-12-03" },
     ];
-    expect(splitPast(dates, TODAY)).toEqual({
+
+    expect(splitPast(dates, TODAY)).toStrictEqual({
       past: dates.slice(0, 2),
       coming: dates.slice(2),
     });

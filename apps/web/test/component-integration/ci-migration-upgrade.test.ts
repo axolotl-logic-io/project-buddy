@@ -10,7 +10,6 @@ import {
   scratchDirectory,
 } from "../support/scratch-directory.mts";
 import { subprocesses } from "../support/subprocess-test-kit.mts";
-import { REPOSITORY_TEST_BUDGET } from "../support/test-timeouts.mts";
 import {
   at,
   isMapping,
@@ -19,8 +18,6 @@ import {
   textAt,
   type YamlMapping,
 } from "./release-config-test-kit.ts";
-
-const subprocess = subprocesses(REPOSITORY_TEST_BUDGET);
 
 const WORKFLOWS = import.meta.glob<string>(
   "../../../../.github/workflows/ci.yml",
@@ -72,7 +69,7 @@ async function run(
   command: readonly string[],
   allowFailure = false,
 ): Promise<Outcome> {
-  return await subprocess.run(
+  return await subprocesses().run(
     "env",
     [...GIT_SETTINGS, ...settings, ...command],
     {
@@ -318,67 +315,70 @@ ls "$MIGRATION_BASE_FOLDER"
   );
 }
 
-beforeEach(() => {
-  root = scratchDirectory("buddy-migration-upgrade");
-});
-
-afterEach(() => {
-  rmSync(root, { recursive: true, force: true });
-});
-
-describe("the CI migration-upgrade job", () => {
-  test("upgrades from the integration commit the PR merges into after integration moved", async () => {
-    const { origin, opened, mergedInto } = await pullRequest({
-      pr: ["apps/web/drizzle/0002_pr.sql"],
-      integration: ["apps/web/drizzle/0001_integration.sql"],
-    });
-    const workspace = await checkout(origin, PULL_REF);
-
-    const job = await runJob(workspace, opened);
-
-    expect(job.failure).toBeUndefined();
-    expect(job.log).toContain("Migration base");
-    expect(job.log).toContain(mergedInto);
-    expect(job.changed).toBe(true);
-    expect(job.changes).toBe("apps/web/drizzle/0002_pr.sql");
-    expect(job.upgradeBase).toBe(mergedInto);
-    const script = await upgradeScriptMigrations(
-      workspace,
-      job.upgradeBase ?? "",
-    );
-    expect(script.status, script.stderr).toBe(0);
-    expect(script.stdout.split("\n").filter((line) => line !== "")).toEqual([
-      "0000_start.sql",
-      "0001_integration.sql",
-    ]);
+describe("CI migration upgrade", () => {
+  beforeEach(() => {
+    root = scratchDirectory("buddy-migration-upgrade");
   });
 
-  test("skips the upgrade test when only integration changed migrations", async () => {
-    const { origin, opened, mergedInto } = await pullRequest({
-      pr: ["README.md"],
-      integration: ["apps/web/drizzle/0001_integration.sql"],
-    });
-
-    const job = await runJob(await checkout(origin, PULL_REF), opened);
-
-    expect(job.failure).toBeUndefined();
-    expect(job.log).toContain(mergedInto);
-    expect(job.changed).toBe(false);
-    expect(job.changes).toBe("");
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
   });
 
-  test("fails, rather than skip the upgrade test, without a PR merge checkout", async () => {
-    const { origin, mergedInto } = await pullRequest({
-      pr: ["apps/web/drizzle/0002_pr.sql"],
-      integration: ["README.md"],
+  describe("the CI migration-upgrade job", () => {
+    test("upgrades from the integration commit the PR merges into after integration moved", async () => {
+      const { origin, opened, mergedInto } = await pullRequest({
+        pr: ["apps/web/drizzle/0002_pr.sql"],
+        integration: ["apps/web/drizzle/0001_integration.sql"],
+      });
+      const workspace = await checkout(origin, PULL_REF);
+
+      const job = await runJob(workspace, opened);
+
+      expect(job.failure).toBeUndefined();
+      expect(job.log).toContain("Migration base");
+      expect(job.log).toContain(mergedInto);
+      expect(job.changed).toBe(true);
+      expect(job.changes).toBe("apps/web/drizzle/0002_pr.sql");
+      expect(job.upgradeBase).toBe(mergedInto);
+
+      const script = await upgradeScriptMigrations(
+        workspace,
+        job.upgradeBase ?? "",
+      );
+
+      expect(script.status, script.stderr).toBe(0);
+      expect(
+        script.stdout.split("\n").filter((line) => line !== ""),
+      ).toStrictEqual(["0000_start.sql", "0001_integration.sql"]);
     });
 
-    const job = await runJob(
-      await checkout(origin, "refs/heads/pr"),
-      mergedInto,
-    );
+    test("skips the upgrade test when only integration changed migrations", async () => {
+      const { origin, opened, mergedInto } = await pullRequest({
+        pr: ["README.md"],
+        integration: ["apps/web/drizzle/0001_integration.sql"],
+      });
 
-    expect(job.failure).toContain("HEAD is not a PR merge commit");
-    expect(job.changed).toBe(false);
+      const job = await runJob(await checkout(origin, PULL_REF), opened);
+
+      expect(job.failure).toBeUndefined();
+      expect(job.log).toContain(mergedInto);
+      expect(job.changed).toBe(false);
+      expect(job.changes).toBe("");
+    });
+
+    test("fails, rather than skip the upgrade test, without a PR merge checkout", async () => {
+      const { origin, mergedInto } = await pullRequest({
+        pr: ["apps/web/drizzle/0002_pr.sql"],
+        integration: ["README.md"],
+      });
+
+      const job = await runJob(
+        await checkout(origin, "refs/heads/pr"),
+        mergedInto,
+      );
+
+      expect(job.failure).toContain("HEAD is not a PR merge commit");
+      expect(job.changed).toBe(false);
+    });
   });
 });

@@ -11,6 +11,7 @@ import { sendMessageAction } from "@/performances/performance-actions.ts";
 import type { PerformanceMessage } from "@/performances/performance-store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
+import { matching } from "../../support/matchers.mts";
 import {
   boxOfNow,
   LAPTOP_VIEWPORT,
@@ -26,7 +27,7 @@ import {
   sentMessage,
 } from "../performances/performance-test-kit.tsx";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST_ID = questIdFixture();
 const VIEWER = userIdFixture();
@@ -126,436 +127,573 @@ function stubVisualViewport(height: number): EventTarget & {
   return viewport;
 }
 
-afterEach(async () => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  vi.mocked(sendMessageAction).mockReset();
-  await setViewport(LAPTOP_VIEWPORT);
-});
+describe("use performance scroll", () => {
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.mocked(sendMessageAction).mockReset();
+    await setViewport(LAPTOP_VIEWPORT);
+  });
 
-describe("use_case_follow_latest_messages", () => {
-  for (const size of [LAPTOP_VIEWPORT, PHONE_VIEWPORT]) {
-    test(`opens at the latest reply, follows a message and its reply, and keeps an earlier reading place at ${size.width}px`, {
-      tags: ["visual-pointer"],
+  describe("use_case_follow_latest_messages", () => {
+    test.for([LAPTOP_VIEWPORT, PHONE_VIEWPORT])(
+      "opens at the latest reply, follows a message and its reply, and keeps an earlier reading place at $width px",
+      {
+        tags: ["visual-pointer"],
+      },
+      async (size) => {
+        await setViewport(size);
+        const reply = Promise.withResolvers<string | undefined>();
+        vi.mocked(sendMessageAction).mockReturnValueOnce(reply.promise);
+        const screen = await openPerformance();
+
+        await expect.element(firstParagraph).toBeInTheDocument();
+        await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+        expect(window.scrollY).toBeGreaterThan(0);
+
+        // Sending a message from an earlier place brings the message into view.
+        await composer.fill(MESSAGE);
+        await readEarlier();
+        await page.getByRole(...named("button", PERFORMANCE_COPY.send)).click();
+
+        await expect
+          .element(page.getByText(MESSAGE, { exact: true }))
+          .toBeVisible();
+        await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+        // The reply arrives with the page's refresh, and comes into view.
+        const answered = [
+          ...HISTORY,
+          sentMessage(MESSAGE, `First reply.\n\n${LONG_TEXT}`),
+        ];
+        reply.resolve(undefined);
+        await screen.rerender(view(answered));
+
+        await expect
+          .element(page.getByText("First reply.", { exact: true }))
+          .toBeInTheDocument();
+        await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+        // Reading earlier, a later reply doesn't move the reader.
+        const readingY = await readEarlier();
+        await screen.rerender(
+          view([
+            ...answered,
+            sentMessage("More", `Second reply.\n\n${LONG_TEXT}`, "Sam"),
+          ]),
+        );
+
+        await expect
+          .element(page.getByText("Second reply.", { exact: true }))
+          .toBeInTheDocument();
+
+        await nextRenderingUpdate();
+
+        expect(window.scrollY).toBe(readingY);
+
+        // Back at the end, following resumes.
+        const atEnd = scrolled();
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: "instant",
+        });
+        await atEnd;
+        grow();
+        await nextRenderingUpdate();
+
+        expect(bottomGap()).toBeLessThanOrEqual(1);
+      },
+    );
+
+    test("content shrinking at the end keeps following later growth", {
+      tags: ["discoverability"],
     }, async () => {
-      await setViewport(size);
-      const reply = Promise.withResolvers<string | undefined>();
-      vi.mocked(sendMessageAction).mockReturnValueOnce(reply.promise);
-      const screen = await openPerformance();
+      await openPerformance();
+
       await expect.element(firstParagraph).toBeInTheDocument();
       await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-      expect(window.scrollY).toBeGreaterThan(0);
 
-      // Sending a message from an earlier place brings the message into view.
-      await composer.fill(MESSAGE);
-      await readEarlier();
-      await page.getByRole(...named("button", PERFORMANCE_COPY.send)).click();
-      await expect
-        .element(page.getByText(MESSAGE, { exact: true }))
-        .toBeVisible();
-      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-
-      // The reply arrives with the page's refresh, and comes into view.
-      const answered = [
-        ...HISTORY,
-        sentMessage(MESSAGE, `First reply.\n\n${LONG_TEXT}`),
-      ];
-      reply.resolve(undefined);
-      await screen.rerender(view(answered));
-      await expect
-        .element(page.getByText("First reply.", { exact: true }))
-        .toBeInTheDocument();
-      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-
-      // Reading earlier, a later reply doesn't move the reader.
-      const readingY = await readEarlier();
-      await screen.rerender(
-        view([
-          ...answered,
-          sentMessage("More", `Second reply.\n\n${LONG_TEXT}`, "Sam"),
-        ]),
-      );
-      await expect
-        .element(page.getByText("Second reply.", { exact: true }))
-        .toBeInTheDocument();
       await nextRenderingUpdate();
-      expect(window.scrollY).toBe(readingY);
-
-      // Back at the end, following resumes.
-      const atEnd = scrolled();
-      window.scrollTo({
-        top: document.documentElement.scrollHeight,
-        behavior: "instant",
+      const extra = Object.assign(document.createElement("div"), {
+        textContent: LONG_TEXT,
       });
-      await atEnd;
-      grow();
+      transcript().append(extra);
       await nextRenderingUpdate();
+
+      expect(bottomGap()).toBeLessThanOrEqual(1);
+
+      const expandedY = window.scrollY;
+      extra.remove();
+      await nextRenderingUpdate();
+
+      expect(window.scrollY).toBeLessThan(expandedY);
+      expect(bottomGap()).toBeLessThanOrEqual(1);
+
+      transcript().append(extra);
+      await nextRenderingUpdate();
+
       expect(bottomGap()).toBeLessThanOrEqual(1);
     });
-  }
 
-  test("content shrinking at the end keeps following later growth", {
-    tags: ["discoverability"],
-  }, async () => {
-    await openPerformance();
-    await expect.element(firstParagraph).toBeInTheDocument();
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    await nextRenderingUpdate();
-    const extra = Object.assign(document.createElement("div"), {
-      textContent: LONG_TEXT,
+    test("content that shrinks and regrows before a frame keeps following", {
+      tags: ["discoverability"],
+    }, async () => {
+      await openPerformance();
+
+      await expect.element(firstParagraph).toBeInTheDocument();
+      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+      const extra = Object.assign(document.createElement("div"), {
+        textContent: LONG_TEXT,
+      });
+      transcript().append(extra);
+      await nextRenderingUpdate();
+
+      expect(bottomGap()).toBeLessThanOrEqual(1);
+
+      // A sent message gives way to its reply: the page shrinks, the browser
+      // clamps the reader upward on a layout read, and the reply grows the
+      // page again before the clamp's scroll event arrives.
+      extra.remove();
+
+      expect(bottomGap()).toBeLessThanOrEqual(1);
+
+      grow();
+      await nextRenderingUpdate();
+
+      expect(bottomGap()).toBeLessThanOrEqual(1);
     });
-    transcript().append(extra);
-    await nextRenderingUpdate();
-    expect(bottomGap()).toBeLessThanOrEqual(1);
-    const expandedY = window.scrollY;
-    extra.remove();
-    await nextRenderingUpdate();
-    expect(window.scrollY).toBeLessThan(expandedY);
-    expect(bottomGap()).toBeLessThanOrEqual(1);
-    transcript().append(extra);
-    await nextRenderingUpdate();
-    expect(bottomGap()).toBeLessThanOrEqual(1);
-  });
 
-  test("content that shrinks and regrows before a frame keeps following", {
-    tags: ["discoverability"],
-  }, async () => {
-    await openPerformance();
-    await expect.element(firstParagraph).toBeInTheDocument();
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    const extra = Object.assign(document.createElement("div"), {
-      textContent: LONG_TEXT,
+    const keyboards = [
+      {
+        keyboard: "visual",
+        prepare: () => {
+          const viewport = stubVisualViewport(PHONE_VIEWPORT.height);
+          return async (focusScroll: () => void): Promise<void> => {
+            viewport.height = KEYBOARD_HEIGHT;
+            viewport.dispatchEvent(new Event("resize"));
+            focusScroll();
+            await nextRenderingUpdate();
+          };
+        },
+      },
+      {
+        keyboard: "layout",
+        prepare:
+          () =>
+          async (focusScroll: () => void): Promise<void> => {
+            window.addEventListener("resize", focusScroll, { once: true });
+            await setViewport({
+              width: PHONE_VIEWPORT.width,
+              height: KEYBOARD_HEIGHT,
+            });
+            await nextRenderingUpdate();
+          },
+      },
+    ];
+
+    test.for(keyboards)(
+      "composer focus keeps the reading place through $keyboard keyboard resizing and growth",
+      {
+        tags: ["discoverability"],
+      },
+      async ({ prepare }) => {
+        await setViewport(PHONE_VIEWPORT);
+        await nextRenderingUpdate();
+        const openKeyboard = prepare();
+        await openPerformance();
+
+        await expect.element(firstParagraph).toBeInTheDocument();
+        await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+        await nextRenderingUpdate();
+        const readingY = await readEarlier();
+        composer.element().focus({ preventScroll: true });
+        // The browser's own focus scrolling as the keyboard opens, before
+        // the reading place is restored.
+        function focusScroll(): void {
+          window.scrollTo({
+            top: readingY + READING_STEP,
+            behavior: "instant",
+          });
+        }
+        await openKeyboard(focusScroll);
+
+        expect(window.scrollY).toBe(readingY);
+
+        grow();
+        await nextRenderingUpdate();
+
+        expect(window.scrollY).toBe(readingY);
+
+        globalThis.dispatchEvent(
+          new WheelEvent("wheel", { deltaY: WHEEL_STEP }),
+        );
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: "instant",
+        });
+        await nextRenderingUpdate();
+        grow();
+        await nextRenderingUpdate();
+
+        expect(bottomGap()).toBeLessThanOrEqual(1);
+      },
+    );
+
+    test("upward input on a short performance doesn't stop later following", {
+      tags: ["discoverability"],
+    }, async () => {
+      await openPerformance([]);
+      await nextRenderingUpdate();
+
+      expect(window.scrollY).toBe(0);
+
+      globalThis.dispatchEvent(
+        new WheelEvent("wheel", { deltaY: -WHEEL_STEP }),
+      );
+      const growth = document.createElement("div");
+      // Late media taller than the screen, even a wide one.
+      growth.style.height = `${window.innerHeight * 2}px`;
+      transcript().append(growth);
+      await nextRenderingUpdate();
+
+      expect(window.scrollY).toBeGreaterThan(0);
+      expect(bottomGap()).toBeLessThanOrEqual(1);
     });
-    transcript().append(extra);
-    await nextRenderingUpdate();
-    expect(bottomGap()).toBeLessThanOrEqual(1);
-    // A sent message gives way to its reply: the page shrinks, the browser
-    // clamps the reader upward on a layout read, and the reply grows the
-    // page again before the clamp's scroll event arrives.
-    extra.remove();
-    expect(bottomGap()).toBeLessThanOrEqual(1);
-    grow();
-    await nextRenderingUpdate();
-    expect(bottomGap()).toBeLessThanOrEqual(1);
-  });
 
-  for (const keyboard of ["visual", "layout"]) {
-    test(`composer focus keeps the reading place through ${keyboard} keyboard resizing and growth`, {
+    const navigations = [
+      {
+        navigation: "scrollbar",
+        navigate: (): void => {
+          document.documentElement.dispatchEvent(
+            new PointerEvent("pointerdown", { bubbles: true }),
+          );
+        },
+      },
+      {
+        navigation: "link",
+        navigate: (): void => {
+          const link = document.createElement("a");
+          link.href = "#latest";
+          document.body.append(link);
+          link.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+          link.remove();
+        },
+      },
+    ];
+
+    test.for(navigations)(
+      "$navigation back to the end after composer focus resumes following",
+      {
+        tags: ["navigation-context"],
+      },
+      async ({ navigate }) => {
+        await openPerformance();
+
+        await expect.element(firstParagraph).toBeInTheDocument();
+        await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+        await readEarlier();
+        composer.element().focus({ preventScroll: true });
+        navigate();
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: "instant",
+        });
+        await nextRenderingUpdate();
+        grow();
+        await nextRenderingUpdate();
+
+        expect(bottomGap()).toBeLessThanOrEqual(1);
+      },
+    );
+
+    const gestures = [
+      {
+        input: "wheel",
+        start: (): void => {
+          globalThis.dispatchEvent(
+            new WheelEvent("wheel", { deltaY: -WHEEL_STEP }),
+          );
+        },
+      },
+      {
+        input: "touch",
+        start: (): void => {
+          globalThis.dispatchEvent(
+            Object.assign(new Event("touchstart"), {
+              touches: [{ clientY: TOUCH_START_Y }],
+            }),
+          );
+          globalThis.dispatchEvent(
+            Object.assign(new Event("touchmove"), {
+              touches: [{ clientY: TOUCH_MOVE_Y }],
+            }),
+          );
+        },
+      },
+      {
+        input: "keyboard",
+        start: (): void => {
+          globalThis.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "PageUp" }),
+          );
+        },
+      },
+    ];
+
+    test.for(gestures)(
+      "$input pauses following before its scroll event and a queued viewport update",
+      {
+        tags: ["visual-pointer"],
+      },
+      async ({ start }) => {
+        const viewport = stubVisualViewport(window.innerHeight);
+        await openPerformance();
+
+        await expect.element(firstParagraph).toBeInTheDocument();
+        await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+        await nextRenderingUpdate();
+        const y = window.scrollY;
+        // Queue a keyboard restoration, then start upward navigation in the
+        // same task, with no document scroll event yet.
+        viewport.height -= VIEWPORT_STEP;
+        viewport.dispatchEvent(new Event("resize"));
+        start();
+        // Late growth while the gesture has begun but its scroll hasn't
+        // arrived neither pulls the page down nor restores the old place.
+        grow();
+        await nextRenderingUpdate();
+
+        expect(window.scrollY).toBe(y);
+
+        const readingY = y - READING_STEP;
+        window.scrollTo({ top: readingY, behavior: "instant" });
+        viewport.height -= VIEWPORT_STEP;
+        viewport.dispatchEvent(new Event("resize"));
+        globalThis.dispatchEvent(
+          new WheelEvent("wheel", { deltaY: -WHEEL_STEP }),
+        );
+        await nextRenderingUpdate();
+
+        expect(window.scrollY).toBe(readingY);
+      },
+    );
+
+    test("the browser's own PageUp survives growth and composer focus", {
+      tags: ["discoverability"],
+    }, async () => {
+      await openPerformance();
+
+      await expect.element(firstParagraph).toBeInTheDocument();
+      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+      await nextRenderingUpdate();
+      const bottom = window.scrollY;
+      const ended = new Promise<void>((resolve) => {
+        window.addEventListener(
+          "scrollend",
+          () => {
+            resolve();
+          },
+          { once: true },
+        );
+      });
+      await userEvent.keyboard("{PageUp}");
+      await ended;
+      await finishBrowserScroll();
+
+      await expect.poll(() => window.scrollY).toBeLessThan(bottom);
+
+      await nextRenderingUpdate();
+      const readingY = window.scrollY;
+      grow();
+      await nextRenderingUpdate();
+
+      expect(window.scrollY).toBe(readingY);
+
+      composer.element().focus();
+      await nextRenderingUpdate();
+
+      expect(window.scrollY).toBe(readingY);
+    });
+
+    test("the browser's own wheel survives growth and composer focus", {
+      tags: ["discoverability"],
+    }, async () => {
+      // Recording tools can add a sibling iframe outside the test surface.
+      const auxiliary = document.createElement("iframe");
+      window.parent.document.body.append(auxiliary);
+      onTestFinished(() => {
+        auxiliary.remove();
+      });
+      await openPerformance();
+
+      await expect.element(firstParagraph).toBeInTheDocument();
+      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+      await nextRenderingUpdate();
+      const bottom = window.scrollY;
+      const ended = new Promise<void>((resolve) => {
+        window.addEventListener(
+          "scrollend",
+          () => {
+            resolve();
+          },
+          { once: true },
+        );
+      });
+      await commands.wheelUp();
+      await ended;
+
+      await expect.poll(() => window.scrollY).toBeLessThan(bottom);
+
+      await nextRenderingUpdate();
+      const readingY = window.scrollY;
+      grow();
+      await nextRenderingUpdate();
+
+      // WebKit can carry on upward after scrollend between wheel segments.
+      // The browser's own scrolling must not pull the reader down.
+      expect(window.scrollY).toBeLessThanOrEqual(readingY);
+
+      composer.element().focus();
+      await nextRenderingUpdate();
+
+      expect(window.scrollY).toBeLessThanOrEqual(readingY);
+    });
+
+    test("the phone keyboard keeps the composer above it, following at the end and keeping an earlier place", {
       tags: ["discoverability"],
     }, async () => {
       await setViewport(PHONE_VIEWPORT);
       await nextRenderingUpdate();
-      const viewport = Object.assign(new EventTarget(), {
+      await openPerformance();
+
+      await expect.element(firstParagraph).toBeInTheDocument();
+      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+      expect(window.scrollY).toBeGreaterThan(0);
+
+      await composer.click();
+      await setViewport({
+        width: PHONE_VIEWPORT.width,
+        height: KEYBOARD_HEIGHT,
+      });
+
+      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+      await expect.element(composer).toBeInViewport({ ratio: 1 });
+
+      await setViewport({
+        width: PHONE_VIEWPORT.width,
         height: PHONE_VIEWPORT.height,
-        offsetTop: 0,
       });
-      if (keyboard === "visual") {
-        vi.stubGlobal("visualViewport", viewport);
-      }
-      await openPerformance();
-      await expect.element(firstParagraph).toBeInTheDocument();
-      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
       await nextRenderingUpdate();
+
+      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+      grow();
+      await nextRenderingUpdate();
+
+      expect(bottomGap()).toBeLessThanOrEqual(1);
+
       const readingY = await readEarlier();
-      composer.element().focus({ preventScroll: true });
-      // The browser's own focus scrolling as the keyboard opens, before
-      // the reading place is restored.
-      function focusScroll(): void {
-        window.scrollTo({ top: readingY + READING_STEP, behavior: "instant" });
-      }
-      if (keyboard === "visual") {
-        viewport.height = KEYBOARD_HEIGHT;
-        viewport.dispatchEvent(new Event("resize"));
-        focusScroll();
-      } else {
-        window.addEventListener("resize", focusScroll, { once: true });
-        await setViewport({
-          width: PHONE_VIEWPORT.width,
-          height: KEYBOARD_HEIGHT,
-        });
-      }
-      await nextRenderingUpdate();
-      expect(window.scrollY).toBe(readingY);
-      grow();
-      await nextRenderingUpdate();
-      expect(window.scrollY).toBe(readingY);
-      globalThis.dispatchEvent(new WheelEvent("wheel", { deltaY: WHEEL_STEP }));
-      window.scrollTo({
-        top: document.documentElement.scrollHeight,
-        behavior: "instant",
+      await setViewport({
+        width: PHONE_VIEWPORT.width,
+        height: KEYBOARD_HEIGHT,
       });
       await nextRenderingUpdate();
-      grow();
-      await nextRenderingUpdate();
-      expect(bottomGap()).toBeLessThanOrEqual(1);
+
+      expect(window.scrollY).toBe(readingY);
     });
-  }
 
-  test("upward input on a short performance doesn't stop later following", {
-    tags: ["discoverability"],
-  }, async () => {
-    await openPerformance([]);
-    await nextRenderingUpdate();
-    expect(window.scrollY).toBe(0);
-    globalThis.dispatchEvent(new WheelEvent("wheel", { deltaY: -WHEEL_STEP }));
-    const growth = document.createElement("div");
-    // Late media taller than the screen, even a wide one.
-    growth.style.height = `${window.innerHeight * 2}px`;
-    transcript().append(growth);
-    await nextRenderingUpdate();
-    expect(window.scrollY).toBeGreaterThan(0);
-    expect(bottomGap()).toBeLessThanOrEqual(1);
-  });
-
-  for (const navigation of ["scrollbar", "link"]) {
-    test(`${navigation} back to the end after composer focus resumes following`, {
-      tags: ["navigation-context"],
-    }, async () => {
-      await openPerformance();
-      await expect.element(firstParagraph).toBeInTheDocument();
-      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-      await readEarlier();
-      composer.element().focus({ preventScroll: true });
-      if (navigation === "scrollbar") {
-        document.documentElement.dispatchEvent(
-          new PointerEvent("pointerdown", { bubbles: true }),
-        );
-      } else {
-        const link = document.createElement("a");
-        link.href = "#latest";
-        document.body.append(link);
-        link.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-        link.remove();
-      }
-      window.scrollTo({
-        top: document.documentElement.scrollHeight,
-        behavior: "instant",
-      });
-      await nextRenderingUpdate();
-      grow();
-      await nextRenderingUpdate();
-      expect(bottomGap()).toBeLessThanOrEqual(1);
-    });
-  }
-
-  for (const input of ["wheel", "touch", "keyboard"]) {
-    test(`${input} pauses following before its scroll event and a queued viewport update`, {
+    test("a keyboard that shrinks only the visual viewport raises the composer, with instant scrolling", {
       tags: ["visual-pointer"],
     }, async () => {
-      const viewport = stubVisualViewport(window.innerHeight);
+      await setViewport(PHONE_VIEWPORT);
+      await nextRenderingUpdate();
+      const viewport = stubVisualViewport(PHONE_VIEWPORT.height);
+      const scroll = vi.spyOn(globalThis, "scrollTo");
       await openPerformance();
+
       await expect.element(firstParagraph).toBeInTheDocument();
       await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-      await nextRenderingUpdate();
-      const y = window.scrollY;
-      // Queue a keyboard restoration, then start upward navigation in the
-      // same task, with no document scroll event yet.
-      viewport.height -= VIEWPORT_STEP;
+
+      await composer.click();
+      viewport.height = KEYBOARD_HEIGHT;
       viewport.dispatchEvent(new Event("resize"));
-      if (input === "wheel") {
-        globalThis.dispatchEvent(
-          new WheelEvent("wheel", { deltaY: -WHEEL_STEP }),
-        );
-      } else if (input === "touch") {
-        globalThis.dispatchEvent(
-          Object.assign(new Event("touchstart"), {
-            touches: [{ clientY: TOUCH_START_Y }],
-          }),
-        );
-        globalThis.dispatchEvent(
-          Object.assign(new Event("touchmove"), {
-            touches: [{ clientY: TOUCH_MOVE_Y }],
-          }),
-        );
-      } else {
-        globalThis.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "PageUp" }),
-        );
-      }
-      // Late growth while the gesture has begun but its scroll hasn't
-      // arrived neither pulls the page down nor restores the old place.
-      grow();
       await nextRenderingUpdate();
-      expect(window.scrollY).toBe(y);
-      const readingY = y - READING_STEP;
-      window.scrollTo({ top: readingY, behavior: "instant" });
-      viewport.height -= VIEWPORT_STEP;
+
+      await expect
+        .poll(() => boxOfNow(composer).bottom)
+        .toBeLessThanOrEqual(KEYBOARD_HEIGHT);
+      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+      expect(scroll).toHaveBeenCalledWith({
+        top: document.documentElement.scrollHeight,
+        behavior: "instant",
+      });
+
+      viewport.height = PHONE_VIEWPORT.height;
       viewport.dispatchEvent(new Event("resize"));
-      globalThis.dispatchEvent(
-        new WheelEvent("wheel", { deltaY: -WHEEL_STEP }),
-      );
       await nextRenderingUpdate();
+
+      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+      const readingY = await readEarlier();
+      viewport.height = KEYBOARD_HEIGHT;
+      viewport.dispatchEvent(new Event("resize"));
+      await nextRenderingUpdate();
+
       expect(window.scrollY).toBe(readingY);
     });
-  }
 
-  test("the browser's own PageUp survives growth and composer focus", {
-    tags: ["discoverability"],
-  }, async () => {
-    await openPerformance();
-    await expect.element(firstParagraph).toBeInTheDocument();
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    await nextRenderingUpdate();
-    const bottom = window.scrollY;
-    const ended = new Promise<void>((resolve) => {
-      window.addEventListener(
-        "scrollend",
-        () => {
-          resolve();
-        },
-        { once: true },
+    test("a sub-pixel visual viewport scroll leaves wheel scrolling alone", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      const viewport = stubVisualViewport(LAPTOP_VIEWPORT.height);
+      await openPerformance();
+
+      await expect.element(firstParagraph).toBeInTheDocument();
+      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+      await nextRenderingUpdate();
+      // Firefox's wheel scrolling: the visual viewport's scroll, a fraction
+      // of a pixel off, arrives before the window's own scroll event.
+      const y = Math.floor(window.scrollY / 2);
+      const moved = scrolled();
+      window.scrollTo({ top: y, behavior: "instant" });
+      viewport.offsetTop = VIEWPORT_JITTER;
+      viewport.dispatchEvent(new Event("scroll"));
+      await moved;
+      await nextRenderingUpdate();
+
+      expect(window.scrollY).toBe(y);
+    });
+
+    test("with reduced motion, following still scrolls instantly", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await reduceMotion(true);
+      onTestFinished(async () => {
+        await reduceMotion(false);
+      });
+      const scroll = vi.spyOn(globalThis, "scrollTo");
+      await openPerformance();
+
+      await expect.poll(bottomGap).toBeLessThanOrEqual(1);
+
+      grow();
+      await nextRenderingUpdate();
+
+      expect(bottomGap()).toBeLessThanOrEqual(1);
+
+      const calls: readonly unknown[][] = scroll.mock.calls;
+
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls).toStrictEqual(
+        calls.map(() => [matching.objectContaining({ behavior: "instant" })]),
       );
     });
-    await userEvent.keyboard("{PageUp}");
-    await ended;
-    await finishBrowserScroll();
-    await expect.poll(() => window.scrollY).toBeLessThan(bottom);
-    await nextRenderingUpdate();
-    const readingY = window.scrollY;
-    grow();
-    await nextRenderingUpdate();
-    expect(window.scrollY).toBe(readingY);
-    composer.element().focus();
-    await nextRenderingUpdate();
-    expect(window.scrollY).toBe(readingY);
-  });
-
-  test("the browser's own wheel survives growth and composer focus", {
-    tags: ["discoverability"],
-  }, async () => {
-    // Recording tools can add a sibling iframe outside the test surface.
-    const auxiliary = document.createElement("iframe");
-    window.parent.document.body.append(auxiliary);
-    onTestFinished(() => {
-      auxiliary.remove();
-    });
-    await openPerformance();
-    await expect.element(firstParagraph).toBeInTheDocument();
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    await nextRenderingUpdate();
-    const bottom = window.scrollY;
-    const ended = new Promise<void>((resolve) => {
-      window.addEventListener(
-        "scrollend",
-        () => {
-          resolve();
-        },
-        { once: true },
-      );
-    });
-    await commands.wheelUp();
-    await ended;
-    await expect.poll(() => window.scrollY).toBeLessThan(bottom);
-    await nextRenderingUpdate();
-    const readingY = window.scrollY;
-    grow();
-    await nextRenderingUpdate();
-    // WebKit can carry on upward after scrollend between wheel segments.
-    // The browser's own scrolling must not pull the reader down.
-    expect(window.scrollY).toBeLessThanOrEqual(readingY);
-    composer.element().focus();
-    await nextRenderingUpdate();
-    expect(window.scrollY).toBeLessThanOrEqual(readingY);
-  });
-
-  test("the phone keyboard keeps the composer above it, following at the end and keeping an earlier place", {
-    tags: ["discoverability"],
-  }, async () => {
-    await setViewport(PHONE_VIEWPORT);
-    await nextRenderingUpdate();
-    await openPerformance();
-    await expect.element(firstParagraph).toBeInTheDocument();
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    expect(window.scrollY).toBeGreaterThan(0);
-    await composer.click();
-    await setViewport({ width: PHONE_VIEWPORT.width, height: KEYBOARD_HEIGHT });
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    await expect.element(composer).toBeInViewport({ ratio: 1 });
-    await setViewport({
-      width: PHONE_VIEWPORT.width,
-      height: PHONE_VIEWPORT.height,
-    });
-    await nextRenderingUpdate();
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    grow();
-    await nextRenderingUpdate();
-    expect(bottomGap()).toBeLessThanOrEqual(1);
-    const readingY = await readEarlier();
-    await setViewport({ width: PHONE_VIEWPORT.width, height: KEYBOARD_HEIGHT });
-    await nextRenderingUpdate();
-    expect(window.scrollY).toBe(readingY);
-  });
-
-  test("a keyboard that shrinks only the visual viewport raises the composer, with instant scrolling", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    await setViewport(PHONE_VIEWPORT);
-    await nextRenderingUpdate();
-    const viewport = stubVisualViewport(PHONE_VIEWPORT.height);
-    const scroll = vi.spyOn(globalThis, "scrollTo");
-    await openPerformance();
-    await expect.element(firstParagraph).toBeInTheDocument();
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    await composer.click();
-    viewport.height = KEYBOARD_HEIGHT;
-    viewport.dispatchEvent(new Event("resize"));
-    await nextRenderingUpdate();
-    await expect
-      .poll(() => boxOfNow(composer).bottom)
-      .toBeLessThanOrEqual(KEYBOARD_HEIGHT);
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    expect(scroll).toHaveBeenCalledWith({
-      top: document.documentElement.scrollHeight,
-      behavior: "instant",
-    });
-    viewport.height = PHONE_VIEWPORT.height;
-    viewport.dispatchEvent(new Event("resize"));
-    await nextRenderingUpdate();
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    const readingY = await readEarlier();
-    viewport.height = KEYBOARD_HEIGHT;
-    viewport.dispatchEvent(new Event("resize"));
-    await nextRenderingUpdate();
-    expect(window.scrollY).toBe(readingY);
-  });
-
-  test("a sub-pixel visual viewport scroll leaves wheel scrolling alone", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    const viewport = stubVisualViewport(LAPTOP_VIEWPORT.height);
-    await openPerformance();
-    await expect.element(firstParagraph).toBeInTheDocument();
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    await nextRenderingUpdate();
-    // Firefox's wheel scrolling: the visual viewport's scroll, a fraction
-    // of a pixel off, arrives before the window's own scroll event.
-    const y = Math.floor(window.scrollY / 2);
-    const moved = scrolled();
-    window.scrollTo({ top: y, behavior: "instant" });
-    viewport.offsetTop = VIEWPORT_JITTER;
-    viewport.dispatchEvent(new Event("scroll"));
-    await moved;
-    await nextRenderingUpdate();
-    expect(window.scrollY).toBe(y);
-  });
-
-  test("with reduced motion, following still scrolls instantly", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    await reduceMotion(true);
-    onTestFinished(async () => {
-      await reduceMotion(false);
-    });
-    const scroll = vi.spyOn(globalThis, "scrollTo");
-    await openPerformance();
-    await expect.poll(bottomGap).toBeLessThanOrEqual(1);
-    grow();
-    await nextRenderingUpdate();
-    expect(bottomGap()).toBeLessThanOrEqual(1);
-    const calls: readonly unknown[][] = scroll.mock.calls;
-    expect(calls.length).toBeGreaterThan(0);
-    expect(calls).toEqual(
-      calls.map(() => [expect.objectContaining({ behavior: "instant" })]),
-    );
   });
 });

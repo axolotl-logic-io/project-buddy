@@ -1,0 +1,72 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern vitestBrowserFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:vitest/browser|vitest-browser-react|@vitest/browser(?:/[^'\x22]+)?|[^'\x22]*/stable/browser[.]ts)['\x22]$"
+  }))
+}
+
+pattern domRead() {
+  or {
+    JsCallExpression(callee=or {
+      JsStaticMemberExpression(member=r"^(?:getAttribute|hasAttribute)$"),
+      JsComputedMemberExpression(member=r"^['\x22](?:getAttribute|hasAttribute)['\x22]$")
+    }),
+    JsStaticMemberExpression(member=`textContent`),
+    JsComputedMemberExpression(member=r"^['\x22]textContent['\x22]$"),
+    JsStaticMemberExpression(object=`document`, member=`activeElement`),
+    JsComputedMemberExpression(object=`document`, member=r"^['\x22]activeElement['\x22]$")
+  }
+}
+
+pattern binding($name) {
+  JsIdentifierBinding() as $binding where { $binding <: $name }
+}
+
+pattern aliasDeclaration($name) {
+  JsVariableStatement(declaration=JsVariableDeclaration(declarators=some JsVariableDeclarator(id=binding(name=$name), initializer=JsInitializerClause(expression=domRead())))) as $declaration where {
+    $declaration <: r"(?s)^const[[:space:]].*$"
+  }
+}
+
+pattern domReadOrAlias() {
+  or {
+    domRead(),
+    JsIdentifierExpression() as $name where {
+      $name <: within or {
+        JsModule(items=some aliasDeclaration(name=$name)),
+        JsBlockStatement(statements=some aliasDeclaration(name=$name)),
+        JsFunctionBody(statements=some aliasDeclaration(name=$name))
+      }
+    }
+  }
+}
+
+pattern expectCall($subject) {
+  JsCallExpression(callee=`expect`, arguments=JsCallArguments(args=[
+    $subject, ...
+  ]))
+}
+
+pattern ordinaryMatcher($subject, $method) {
+  JsStaticMemberExpression(object=or {
+    expectCall(subject=$subject),
+    JsStaticMemberExpression(object=expectCall(subject=$subject), member=`not`)
+  }, member=$method)
+}
+
+JsCallExpression(callee=ordinaryMatcher(subject=$subject, method=$method), arguments=$arguments) as $assertion where {
+  or {
+    and {
+      $method <: r"^to(?:Be|Equal|StrictEqual|Contain|Match|BeTruthy|BeFalsy|BeNull|BeUndefined|BeDefined)$",
+      $subject <: domReadOrAlias()
+    },
+    and {
+      $method <: r"^to(?:Be|Equal|StrictEqual)$",
+      $arguments <: JsCallArguments(args=[domReadOrAlias(), ...])
+    }
+  },
+  $assertion <: vitestBrowserFile(),
+  register_diagnostic(span=$assertion, message="Assert on the DOM element with toHaveAttribute, toHaveFocus, or a text matcher. Use toHaveProperty for exact DOM text.")
+}

@@ -15,9 +15,7 @@ function readShell(documentHtml: string | undefined): {
   const main = initial.querySelector("main");
   const header = initial.querySelector("header");
   const busyBand = header?.querySelector('[aria-busy="true"]');
-  const status = Array.from(busyBand?.querySelectorAll("[role]") ?? []).find(
-    (element) => element.getAttribute("role") === "status",
-  );
+  const status = busyBand?.querySelector("[role=status]");
   const questStatus = initial.querySelector(
     'main [role="status"][aria-busy="true"]',
   );

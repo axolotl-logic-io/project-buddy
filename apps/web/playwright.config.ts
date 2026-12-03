@@ -28,6 +28,7 @@ import { SYSTEM_TEST_TIMEOUT_MS } from "./test/support/test-timeouts.mts";
 
 const CPUS_PER_WORKER = 2;
 const SERVER_START_TIMEOUT_MS = 180_000;
+const ALL_TESTS = /.*/u;
 const WEBKIT_TESTS = /@webkit/u;
 // Playwright clears test output before starting web servers and replaces
 // HTML output when writing the report. Both directories belong to this run.
@@ -89,14 +90,14 @@ const OWN_SERVER_LISTENING =
   /BUDDY_SYSTEM_TEST_ORIGIN=(?<buddy_system_test_origin>https:\/\/localhost:\d+) NODE_EXTRA_CA_CERTS=(?<node_extra_ca_certs>[^\n]+)\n/u;
 const FAKE_ZOTERO_LISTENING =
   /ZOTERO_API_ORIGIN=(?<zotero_api_origin>\S+) ZOTERO_OAUTH_ORIGIN=(?<zotero_oauth_origin>\S+)/u;
-// Start the same servers for system tests and audits. Only the site's
-// startup command takes the audit flag.
+// Start the same servers for system tests and Lighthouse runs. Only the site's
+// startup command takes the --lighthouse flag.
 function testWebServers(
-  audit = false,
+  lighthouse = false,
 ): NonNullable<PlaywrightTestConfig["webServer"]> {
   const command = ["bash scripts/test-env/start-system-server.sh"];
-  if (audit) {
-    command.push("--audit");
+  if (lighthouse) {
+    command.push("--lighthouse");
   }
   return [
     // The fake Zotero (test/support/zotero/fake-zotero.ts) starts first.
@@ -126,6 +127,9 @@ function testWebServers(
   ];
 }
 
+const chromium = playwrightFilter();
+const webkit = webkitFilter();
+
 export default defineConfig({
   testDir: "./test",
   testMatch: [
@@ -153,7 +157,6 @@ export default defineConfig({
   expect: { timeout: SYSTEM_TEST_TIMEOUT_MS },
   use: {
     baseURL: playwrightSiteOrigin(),
-    ignoreHTTPSErrors: true,
     extraHTTPHeaders: testRequestHeaders(runId),
     // Every run keeps a failing test's trace, in its run's results.
     trace: "retain-on-failure",
@@ -163,7 +166,8 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      ...playwrightFilter(),
+      grep: chromium.grep ?? ALL_TESTS,
+      grepInvert: chromium.grepInvert ?? [],
       use: { ...devices["Desktop Chrome"] },
     },
     // Only the tests tagged @webkit run in WebKit too: Back and Forward,
@@ -174,9 +178,11 @@ export default defineConfig({
     // page to paint (scripts/test-env/webkit-cpu-rendering.mts, #1275).
     {
       name: "webkit",
-      ...webkitFilter(),
+      grep: webkit.grep ?? ALL_TESTS,
+      grepInvert: webkit.grepInvert ?? [],
       use: {
         ...devices["Desktop Safari"],
+        ignoreHTTPSErrors: true,
         launchOptions: { env: cpuRenderingEnvironment() },
       },
     },

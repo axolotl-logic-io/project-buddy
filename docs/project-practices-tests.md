@@ -4,7 +4,7 @@ Use this guide to plan and audit browser and system tests for the site. The [tes
 
 ## Local test runs
 
-`mise run test`, the individual test tasks, and the audit tasks share one
+`mise run test`, the individual test tasks, and the Lighthouse tasks share one
 lock across this user's Project Buddy checkouts on the machine. The lock
 covers runs filtered to a file, too. A second run waits and prints the task,
 process ID, checkout, and start time in UTC of the run holding the lock.
@@ -53,16 +53,17 @@ fixture in cleanup. Fixtures live in the operating system's temporary
 directory by default. When a tool needs to resolve the checkout's
 dependencies or Git metadata, pass `{ inCheckout: true }` to use the
 ignored `.test-scratch/` directory at the repository root. It sits above
-the site's test discovery and source globs.
+the site's test discovery and source globs. Use `copyScratchTree` to copy a
+directory tree into a scratch directory.
 
 ### Subprocess deadlines
 
-Pass the Vitest `task` to `subprocesses` in
-`test/support/subprocess-test-kit.mts`. A helper shared across tests can use
-the named budget that also configures their suite or lane. The kit applies
-the full budget to each subprocess and names the budget when the deadline
-expires. Pass the test's `signal` to stop the process if Vitest cancels the
-test or reaches its own deadline.
+Call `subprocesses()` from a Vitest test or its per-test helper in
+`test/support/subprocess-test-kit.mts`. The kit reads the current test's
+budget and applies it in full to each subprocess. The deadline error names
+the test and its budget. Pass the test's `signal` to stop the process if
+Vitest cancels the test or reaches its own deadline. The Lighthouse command uses the
+budget shared with its Playwright configuration.
 
 The repository lane's `repository` and `vite-integration` projects use the
 same budget. The Vite guards start their servers in the test process, so
@@ -76,7 +77,7 @@ unique to the run. Reject requests without it before they reach application
 routes, fake service state, or test measurements. The Playwright site and
 Vitest browser server use a header. The site also accepts Chromium's unmarked
 manifest GET when its referrer and fetch metadata identify the same test
-origin. The audit can issue this request with a fetch destination of
+origin. Lighthouse can issue this request with a fetch destination of
 `empty` and mode `cors`. The Zotero and Vercel fakes and the Next cache
 regression fixture use private URL paths. Playwright gets its servers'
 addresses from their startup output after they bind.
@@ -89,19 +90,20 @@ The Compose PostgreSQL test server keeps its shared port so checkout tasks can
 find it. PostgreSQL uses its own wire protocol. The database collision test
 deliberately occupies a known port with a bare TCP socket. The `next dev`
 startup test uses a random port and exercises Next's own CLI and exact public
-and page URLs. The audit browser's DevTools listener also uses a random port.
-Chromium owns that listener and Puppeteer uses its DevTools protocol.
+and page URLs. The Lighthouse browser's DevTools listener also
+uses a random port. Chromium owns that listener and Puppeteer uses its DevTools protocol.
 
 ### Test run isolation
 
 Each Playwright run generates a fresh self-signed localhost certificate
 and private key with OpenSSL. The public certificate stays beside the
 test results in the run's ignored `playwright-runs` directory. The
-server removes the private key file after reading it. The Playwright
-configs allow the test browsers to use the certificate. Node workers
-trust it through `NODE_EXTRA_CA_CERTS`. Next.js trusts the same certificate
-when it fetches its own redirects. The Lighthouse browser accepts the
-certificate's public key for that audit run.
+server removes the private key file after reading it. Chromium system tests
+and Lighthouse runs use the run's public-key pin so Chromium can accept
+the certificate during the TLS handshake. WebKit uses Playwright's project
+setting to accept the certificate. Node workers trust it through
+`NODE_EXTRA_CA_CERTS`. Next.js trusts the same certificate when it fetches
+its own redirects.
 
 ## Product test categories
 
@@ -118,7 +120,7 @@ Give each test one primary category. Choose it by asking which regression would 
 
 For product flows, locate controls through their accessible roles, names, labels, or exposed text. Use keyboard input when reachability, activation, or focus is the behavior under test. Verify outcomes through exposed content, values, states, focus, or status messages. Use layout or pointer measurements when the behavior depends on them.
 
-Keep automated axe-core scans as accessibility audits of built pages and interactive states. Use a real screen reader when the behavior depends on what it announces or when it announces it. Test runner guards, broad accessibility scans, and performance audits have their own purpose. Review those against the risk they cover.
+Keep automated axe-core scans as accessibility audits of built pages and interactive states. Use a real screen reader when the behavior depends on what it announces or when it announces it. Test runner guards, broad accessibility scans, and Lighthouse runs have their own purpose. Review those against the risk they cover.
 
 ## Mocks and observable outcomes
 
@@ -153,7 +155,7 @@ Use the verbs in `apps/web/test/support/stable/playwright.ts` to open a page and
 
 Use `boxOf` and `scrollOf` when the test measures a finished layout. Use `boxOfNow` only when the test measures motion. Before reading a finished page through another API, such as an axe scan, use `settled`. Supply the expected title when a navigation changes it, and a destination locator for routes that share a title. This lets the scan wait for the destination even while Next.js replaces its metadata. A scan without an expected title can report a missing document title.
 
-When a test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`. In that state, `open` waits for the complete document when the site refreshes a streamed page without JavaScript. Pass `waitUntil: "commit"` to inspect the first document before it finishes loading.
+When a test holds a response or measures an intermediate state, pass `state: "pending"` to the action that starts it. When a test works with server HTML before or without hydration, pass `state: "server"`. In that state, `open` waits for the main content to become visible, including when a browser without JavaScript refreshes a streamed page. Pass `waitUntil: "commit"` to inspect the first document before it finishes loading.
 
 For readiness that has no event or observable DOM state, such as ornament masks painting, use `waitForCondition` from `apps/web/test/support/stable/playwright.ts` in Playwright, or from `apps/web/test/support/stable/browser.ts` in Vitest browser tests. In Playwright, the predicate runs in Node and can use `page.evaluate` to observe the page. Name the condition and set its limit below the test's timeout. The error names the condition that never appeared. For a rendering update alone, use `nextRenderingUpdate`.
 

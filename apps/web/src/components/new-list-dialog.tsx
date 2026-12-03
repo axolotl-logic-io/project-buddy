@@ -15,6 +15,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { NewListBackContext } from "@/components/new-list-back-context.ts";
 import { NewListFoot } from "@/components/new-list-foot.tsx";
@@ -26,6 +27,7 @@ import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
 import { LIST_TYPE, type ListId, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -89,7 +91,7 @@ function StepMarks({ step }: { readonly step: Step }): JSX.Element {
         return (
           <li key={each} className="new-list-step" aria-current={current}>
             <span className="new-list-step-number" aria-hidden="true">
-              {index + 1}
+              {formatCount(index + 1)}
             </span>
             {name}
           </li>
@@ -223,8 +225,14 @@ function NamedListForm({
   if (making) {
     status = COPY.creating;
   }
+  const submitNewList = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(make(event));
+    },
+    [make],
+  );
   return (
-    <form className="new-list-form" onSubmit={make}>
+    <form className="new-list-form" onSubmit={submitNewList}>
       <TextField
         autoComplete="off"
         label={label}

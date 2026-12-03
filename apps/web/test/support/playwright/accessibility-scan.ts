@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 import axeCore, { type RunOptions } from "axe-core";
 import { type PageReadiness, settled } from "../stable/playwright.ts";
 
+type BrowserAxe = Pick<typeof axeCore, "run">;
+
 const AXE_TAGS = [
   "wcag2a",
   "wcag2aa",
@@ -35,7 +37,7 @@ async function scanAccessibility(
   await settled(page, readiness);
   return page.evaluate(async (options) => {
     // The axe-core script above defines axe on the page's global object.
-    function isAxe(value: unknown): value is typeof axeCore {
+    function isAxe(value: unknown): value is BrowserAxe {
       return typeof value === "object" && value !== null && "run" in value;
     }
     const axe: unknown = Reflect.get(globalThis, "axe");

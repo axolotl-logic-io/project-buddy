@@ -1,4 +1,5 @@
 import type { ListType } from "@/lists/list.ts";
+import { formatCount } from "./count.ts";
 import { LISTS_COPY } from "./lists.ts";
 
 const VOWEL_START = /^[aeiou]/u;
@@ -35,7 +36,7 @@ const LIST_PAGE_COPY = {
     if (count === 1) {
       return `1 match. ${adds}`;
     }
-    return `${count} matches. ${adds}`;
+    return `${formatCount(count)} matches. ${adds}`;
   },
   // Under the field while it holds an item's text exactly, which Enter
   // won't add again.

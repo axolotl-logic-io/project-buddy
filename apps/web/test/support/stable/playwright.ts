@@ -19,7 +19,7 @@ interface ActionOptions {
 }
 
 interface OpenOptions extends ActionOptions {
-  // Only tests that hold scripts need to read the document at commit.
+  // Use commit for a blank document or when a test holds scripts.
   readonly waitUntil?: "commit";
   // A streamed redirect can arrive after the requested document loads.
   readonly destinationUrl?: string;
@@ -93,11 +93,9 @@ async function open(
     await page.waitForURL(destinationUrl);
   }
   if (state === "server" && navigation.waitUntil !== "commit") {
-    // A no-script refresh can replace the document after its load event,
-    // even when the complete page has the same URL.
-    await page.locator("noscript > meta[data-complete-page-refresh]").waitFor({
-      state: "detached",
-    });
+    // The site hides the streamed main content when a no-script refresh
+    // will replace it. The complete document makes the content visible.
+    await page.getByRole("main").waitFor({ state: "visible" });
     await page.waitForLoadState();
   }
   if (state !== "server") {
@@ -209,13 +207,13 @@ async function scrollOf(page: Page): Promise<Scroll> {
 }
 
 async function scrollToBottom(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    window.scrollTo(0, document.documentElement.scrollHeight),
-  );
+  await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
   await settled(page);
 }
 
-// Performance audits sample the outcome promptly enough to time it. Ordinary
+// Lighthouse runs sample the outcome promptly enough to time it. Ordinary
 // assertions use Playwright's web-first matchers and their retry intervals.
 async function measureVisibility(
   target: Locator,

@@ -56,8 +56,9 @@ function NoteEditor({
     fieldRef.current?.focus();
   }, []);
   const change = useCallback(
-    (event: ChangeEvent<HTMLTextAreaElement>): void =>
-      setText(event.target.value),
+    (event: ChangeEvent<HTMLTextAreaElement>): void => {
+      setText(event.target.value);
+    },
     [],
   );
   const save = useCallback((): void => {
@@ -167,8 +168,12 @@ function ReferenceNotes({
   readonly open: boolean;
 }): JSX.Element | null {
   const [editing, setEditing] = useState<ZoteroNoteId | "new" | undefined>();
-  const stop = useCallback((): void => setEditing(undefined), []);
-  const add = useCallback((): void => setEditing("new"), []);
+  const stop = useCallback((): void => {
+    setEditing(undefined);
+  }, []);
+  const add = useCallback((): void => {
+    setEditing("new");
+  }, []);
   let onEdit: ((id: ZoteroNoteId) => void) | undefined;
   if (open) {
     onEdit = setEditing;

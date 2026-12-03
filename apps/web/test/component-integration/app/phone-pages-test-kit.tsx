@@ -1,3 +1,5 @@
+import BadlandsLayout from "@/app/(stream)/(site)/(workspace)/badlands/layout.tsx";
+import BadlandsPage from "@/app/(stream)/(site)/(workspace)/badlands/page.tsx";
 import { questPanel } from "../../support/parts/quest-panel/browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "./(workspace)/page-fixtures.ts";
@@ -56,7 +58,6 @@ import { listRites, readRite } from "@/rites/rite-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 import { readTaskQuests } from "@/tasks/task-store.ts";
 
-import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY, QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 
@@ -156,7 +157,7 @@ const OWN_RITE: Rite = {
 // A workspace page, signed in, once the stores answer as setUp makes them.
 function workspacePage(
   setUp: () => void,
-  content: () => Promise<JSX.Element>,
+  content: () => JSX.Element | Promise<JSX.Element>,
 ): () => Promise<JSX.Element> {
   return async (): Promise<JSX.Element> => {
     signInAs(SIGNED_IN_USER);
@@ -219,9 +220,17 @@ const questsPage = workspacePage(
 // A quest's page, as its owner sees it.
 function questPageFor(
   section = "overview",
-  setup = noData,
-  paragraph?: string,
-  exporting?: string,
+  {
+    taskCount = 0,
+    setup = noData,
+    paragraph,
+    exporting,
+  }: {
+    readonly taskCount?: number;
+    readonly setup?: () => void;
+    readonly paragraph?: string;
+    readonly exporting?: string;
+  } = {},
 ): () => Promise<JSX.Element> {
   return workspacePage(
     () => {
@@ -231,6 +240,10 @@ function questPageFor(
       });
       vi.mocked(listQuests).mockResolvedValue([FOX_QUEST]);
       vi.mocked(listQuestPeople).mockResolvedValue(QUEST_PEOPLE);
+      vi.mocked(readActivityNow).mockResolvedValue({
+        ...MABEL_ACTIVITY,
+        questFightTasks: new Map([[FOX_QUEST.id, taskCount]]),
+      });
       mockQuestOverview();
       setup();
     },
@@ -300,8 +313,8 @@ const PHONE_PAGES: readonly PhonePage[] = [
     ),
   },
   {
-    name: "Home, with the monster roster open",
-    path: [],
+    name: "the Badlands, with monsters within reach",
+    path: ["badlands"],
     render: workspacePage(
       () => {
         vi.mocked(readActivityNow).mockResolvedValue({
@@ -310,14 +323,12 @@ const PHONE_PAGES: readonly PhonePage[] = [
           atStake: [],
         });
       },
-      () => HomePage(),
+      async () => (
+        <BadlandsLayout>
+          {await BadlandsPage({ params: NO_PARAMS, searchParams: NO_PARAMS })}
+        </BadlandsLayout>
+      ),
     ),
-    open: async (): Promise<void> => {
-      await page.getByRole(...named("button", FIGHTS_COPY.choose)).click();
-      await page
-        .getByRole(...named("dialog", FIGHTS_COPY.choose))
-        .findElement();
-    },
   },
   {
     name: "the Grimoire",
@@ -397,27 +408,28 @@ const PHONE_PAGES: readonly PhonePage[] = [
   {
     name: "an essay with an outline",
     path: QUEST_PATH,
-    render: questPageFor(ESSAY.id, () => {
-      vi.mocked(readLists).mockResolvedValue([ESSAY]);
-      vi.mocked(readEssayOutline).mockResolvedValue({
-        nodes: [
-          {
-            id: NODE_ID.parse(crypto.randomUUID()),
-            parentId: null,
-            kind: "section",
-            name: LONG_QUEST_NAME,
-          },
-        ],
-        lastEdited: undefined,
-      });
+    render: questPageFor(ESSAY.id, {
+      setup: () => {
+        vi.mocked(readLists).mockResolvedValue([ESSAY]);
+        vi.mocked(readEssayOutline).mockResolvedValue({
+          nodes: [
+            {
+              id: NODE_ID.parse(crypto.randomUUID()),
+              parentId: null,
+              kind: "section",
+              name: LONG_QUEST_NAME,
+            },
+          ],
+          lastEdited: undefined,
+        });
+      },
     }),
   },
   {
     name: "an essay's paragraph editor",
     path: QUEST_PATH,
-    render: questPageFor(
-      ESSAY.id,
-      () => {
+    render: questPageFor(ESSAY.id, {
+      setup: () => {
         vi.mocked(readLists).mockResolvedValue([ESSAY]);
         const current = {
           id: PARAGRAPH,
@@ -435,15 +447,14 @@ const PHONE_PAGES: readonly PhonePage[] = [
           collections: [],
         });
       },
-      PARAGRAPH,
-    ),
+      paragraph: PARAGRAPH,
+    }),
   },
   {
     name: "an essay's Export page",
     path: QUEST_PATH,
-    render: questPageFor(
-      ESSAY.id,
-      () => {
+    render: questPageFor(ESSAY.id, {
+      setup: () => {
         vi.mocked(readLists).mockResolvedValue([ESSAY]);
         vi.mocked(readEssayExport).mockResolvedValue({
           title: LONG_QUEST_NAME,
@@ -452,9 +463,8 @@ const PHONE_PAGES: readonly PhonePage[] = [
           worksCited: [],
         });
       },
-      undefined,
-      "1",
-    ),
+      exporting: "1",
+    }),
   },
   {
     name: "a quest with its panel open",
@@ -463,6 +473,14 @@ const PHONE_PAGES: readonly PhonePage[] = [
     open: async (): Promise<void> => {
       await questPanel.open();
       await page.getByRole(...named("button", TIMER_COPY.start)).click();
+    },
+  },
+  {
+    name: "a quest with Fight a monster in its panel",
+    path: QUEST_PATH,
+    render: questPageFor("overview", { taskCount: 1 }),
+    open: async (): Promise<void> => {
+      await questPanel.open();
     },
   },
   {
@@ -499,8 +517,8 @@ const PHONE_PAGES: readonly PhonePage[] = [
   {
     name: "the Timer's setup",
     path: ["timer"],
-    render: workspacePage(noData, async () =>
-      TimerLayout({ children: await TimerSetupPage() }),
+    render: workspacePage(noData, () =>
+      TimerLayout({ children: TimerSetupPage() }),
     ),
   },
   {

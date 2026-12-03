@@ -15,7 +15,7 @@ import {
 } from "../../support/parts/quest-panel/browser.ts";
 import { QuestPage } from "./quest-side-panel-hydration-test-kit.tsx";
 
-vi.mock("next/navigation", () => import("./router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST_PANEL_LABELS = {
   label: "Quest panel",
@@ -35,53 +35,56 @@ function headerMeasured(): boolean {
 let root: Root | undefined;
 let container: HTMLElement | undefined;
 
-afterEach(() => {
-  root?.unmount();
-  container?.remove();
-  root = undefined;
-  container = undefined;
-  document.documentElement.style.removeProperty(HEADER_HEIGHT);
-});
+describe("quest side panel hydration", () => {
+  afterEach(() => {
+    root?.unmount();
+    container?.remove();
+    root = undefined;
+    container = undefined;
+    document.documentElement.style.removeProperty(HEADER_HEIGHT);
+  });
 
-describe("use_case_open_quest", () => {
-  test("the quest panel's control moves into the header without a hydration error, when the content hydrates first", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    const { promise: headerArrives, resolve: headerArrived } =
-      Promise.withResolvers<void>();
-    const recoverableErrors: unknown[] = [];
-    container = document.createElement("div");
-    container.innerHTML = renderToString(
-      <QuestPage labels={QUEST_PANEL_LABELS} />,
-    );
-    document.body.append(container);
-    root = hydrateRoot(
-      container,
-      <QuestPage headerArrives={headerArrives} labels={QUEST_PANEL_LABELS} />,
-      {
-        onRecoverableError: (error: unknown): void => {
-          recoverableErrors.push(error);
+  describe("use_case_open_quest", () => {
+    test("the quest panel's control moves into the header without a hydration error, when the content hydrates first", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      const { promise: headerArrives, resolve: headerArrived } =
+        Promise.withResolvers<void>();
+      const recoverableErrors: unknown[] = [];
+      container = document.createElement("div");
+      container.innerHTML = renderToString(
+        <QuestPage labels={QUEST_PANEL_LABELS} />,
+      );
+      document.body.append(container);
+      root = hydrateRoot(
+        container,
+        <QuestPage headerArrives={headerArrives} labels={QUEST_PANEL_LABELS} />,
+        {
+          onRecoverableError: (error: unknown): void => {
+            recoverableErrors.push(error);
+          },
         },
-      },
-    );
-    const banner = page.getByRole("banner");
-    const serverHeader = banner.element();
-    // The content hydrates first and puts its control in the slot it
-    // moves into the header, while the header waits for its part.
-    await expect.poll(controlInSlot).toBe(true);
+      );
+      const banner = page.getByRole("banner");
+      const serverHeader = banner.element();
 
-    headerArrived();
+      // The content hydrates first and puts its control in the slot it
+      // moves into the header, while the header waits for its part.
+      await expect.poll(controlInSlot).toBe(true);
 
-    // The header's band measures itself once React has hydrated the
-    // header, or thrown it away and rendered it again. React reports a
-    // hydration error only after that, so the header itself shows which.
-    await expect.poll(headerMeasured).toBe(true);
-    expect(banner.element(), "the server's header, hydrated").toBe(
-      serverHeader,
-    );
-    expect(recoverableErrors, "hydration errors").toStrictEqual([]);
-    await expect
-      .element(questPanel.trigger(QUEST_PANEL_LABELS.expand, banner))
-      .toBeInTheDocument();
+      headerArrived();
+
+      // The header's band measures itself once React has hydrated the
+      // header, or thrown it away and rendered it again. React reports a
+      // hydration error only after that, so the header itself shows which.
+      await expect.poll(headerMeasured).toBe(true);
+      expect(banner.element(), "the server's header, hydrated").toBe(
+        serverHeader,
+      );
+      expect(recoverableErrors, "hydration errors").toStrictEqual([]);
+      await expect
+        .element(questPanel.trigger(QUEST_PANEL_LABELS.expand, banner))
+        .toBeInTheDocument();
+    });
   });
 });

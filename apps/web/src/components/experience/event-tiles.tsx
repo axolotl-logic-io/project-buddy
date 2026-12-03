@@ -7,6 +7,7 @@ import {
   type Experience,
   eventsByExperience,
 } from "@/experience/experience.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 
 const EVENTS_HEADING_ID = "events-heading";
@@ -47,7 +48,7 @@ function EventTile({
       </span>
       <span className="event-name">{EXPERIENCE_COPY.events[event]}</span>{" "}
       <span className="event-count">
-        <span className="event-number">{counts}</span>{" "}
+        <span className="event-number">{formatCount(counts)}</span>{" "}
         {EXPERIENCE_COPY.eventUnit(counts)}
       </span>{" "}
       {counts === 0 && <span className="event-hint">{hint}</span>}

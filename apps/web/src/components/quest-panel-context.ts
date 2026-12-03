@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, use } from "react";
 
 type OpenQuestPanel = (opener: HTMLElement) => void;
 
@@ -7,7 +7,7 @@ const OpenQuestPanelContext = createContext<OpenQuestPanel | undefined>(
 );
 
 function useOpenQuestPanel(): OpenQuestPanel | undefined {
-  return useContext(OpenQuestPanelContext);
+  return use(OpenQuestPanelContext);
 }
 
 export { OpenQuestPanelContext, useOpenQuestPanel };

@@ -10,6 +10,7 @@ import { type LogDay, type LogRow, logDayId } from "@/health/activity-log.ts";
 import type { AtStake, QuestRef, Standing } from "@/health/health.ts";
 import type { LocalDate } from "@/streaks/streaks.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 
 const MONTH = new Intl.DateTimeFormat("en", {
@@ -168,7 +169,7 @@ function Row({
     when = ACTIVITY_LOG_COPY.midnight;
     cell = (
       <EventCell
-        lead={ACTIVITY_LOG_COPY.attacked(entry.monster.name)}
+        lead={ACTIVITY_LOG_COPY.attacked(entry.monster.name, entry.questFight)}
         named={HEALTH_COPY.taskList(entry.tasks)}
         note={ACTIVITY_LOG_COPY.missedEach(
           entry.cadence,
@@ -183,8 +184,8 @@ function Row({
     if (entry.madeOn !== undefined) {
       note = ACTIVITY_LOG_COPY.madeOn(periodName("daily", entry.madeOn));
     }
-    if (entry.monster !== undefined) {
-      note = `${note} ${ACTIVITY_LOG_COPY.separator} ${ACTIVITY_LOG_COPY.hit(entry.monster.name)}`;
+    for (const { monster, quest } of entry.hits) {
+      note = `${note} ${ACTIVITY_LOG_COPY.separator} ${ACTIVITY_LOG_COPY.hit(monster.name, quest?.name)}`;
     }
     cell = (
       <EventCell
@@ -223,19 +224,25 @@ function Row({
         lead = ACTIVITY_LOG_COPY.slain;
         break;
       case "defeated":
-        when = ACTIVITY_LOG_COPY.midnight;
+        if (entry.midnight) {
+          when = ACTIVITY_LOG_COPY.midnight;
+        }
         trail = ACTIVITY_LOG_COPY.defeated;
         break;
       default:
         lead = ACTIVITY_LOG_COPY.fled;
         break;
     }
+    let quest: QuestRef | undefined | "named" = "named";
+    if (entry.questFight) {
+      ({ quest } = entry);
+    }
     cell = (
       <EventCell
         lead={lead}
         named={entry.monster.name}
-        note={undefined}
-        quest="named"
+        note={entry.actor}
+        quest={quest}
         trail={trail}
       />
     );
@@ -282,8 +289,8 @@ function StandingRow({
     <tr data-kind={kind}>
       <td className="log-time" />
       <td>{label}</td>
-      <td className="log-number">{standing.health}</td>
-      <td className="log-number">{standing.experience}</td>
+      <td className="log-number">{formatCount(standing.health)}</td>
+      <td className="log-number">{formatCount(standing.experience)}</td>
     </tr>
   );
 }
@@ -388,7 +395,10 @@ function ActivityLogDay({
           ))}
           {isToday &&
             atStake.map((stake) => (
-              <AtStakeRow key={stake.quest.id} stake={stake} />
+              <AtStakeRow
+                key={`${stake.quest.id} ${stake.fightId}`}
+                stake={stake}
+              />
             ))}
         </tbody>
         <tfoot>
@@ -411,12 +421,15 @@ function rowKey(row: LogRow): string {
     } else if (entry.kind === "writing") {
       named = entry.eventId;
     }
-    return `${entry.kind} ${entry.at.getTime()} ${entry.quest?.id} ${named}`;
+    if ("fightId" in entry) {
+      named = `${entry.fightId} ${named}`;
+    }
+    return `${entry.kind} ${entry.at.getTime()} ${entry.quest?.id ?? ""} ${named}`;
   }
   if (row.kind === "circle") {
     return `circle ${row.circle}`;
   }
-  return `added ${row.at.getTime()} ${row.quest?.id} ${row.list}`;
+  return `added ${row.at.getTime()} ${row.quest?.id ?? ""} ${row.list ?? ""}`;
 }
 
 export { ActivityLogDay };

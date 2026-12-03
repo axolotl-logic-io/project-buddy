@@ -22,8 +22,9 @@ const FAILED = "Could not save. Try again.";
 const NAME = "Name";
 const REQUIRED = "Enter a name.";
 
-for (const mode of ["light", "dark"]) {
-  describe(`page notices in ${mode} mode`, () => {
+describe.each(["light", "dark"] satisfies readonly ("light" | "dark")[])(
+  "page notices in %s mode",
+  (mode) => {
     beforeEach(async () => {
       applyTheme("parchment", mode);
       await setViewport(NARROWEST_VIEWPORT);
@@ -38,12 +39,17 @@ for (const mode of ["light", "dark"]) {
           <a href="#restore">{RESTORE}</a>
         </Notice>,
       );
+
       expect(page.getByRole("status").elements()).toHaveLength(0);
       expect(page.getByRole("alert").elements()).toHaveLength(0);
+
       const link = page.getByRole(...named("link", "Restore this quest"));
       await tabForward();
+
       await expect.element(link).toHaveFocus();
+
       const look = getComputedStyle(link.element());
+
       expect(look.outlineStyle).not.toBe("none");
       expect((await boxOf(link)).height).toBeGreaterThanOrEqual(
         MINIMUM_TARGET_PX,
@@ -58,8 +64,11 @@ for (const mode of ["light", "dark"]) {
     }, async () => {
       const view = await render(<FormStatus />);
       const element = page.getByRole("status").element();
+
       expect(Number.parseFloat(getComputedStyle(element).paddingTop)).toBe(0);
+
       await view.rerender(<FormStatus>{SAVED}</FormStatus>);
+
       await expect.element(page.getByRole("status")).toHaveTextContent(SAVED);
       expect(page.getByRole("status").element()).toBe(element);
       expect(
@@ -77,11 +86,14 @@ for (const mode of ["light", "dark"]) {
         </>,
       );
       const errors = page.getByRole("alert");
+
       await expect
         .poll(() => errors.elements().map((error) => error.textContent))
-        .toEqual([FAILED, REQUIRED]);
+        .toStrictEqual([FAILED, REQUIRED]);
+
       const notice = errors.filter({ hasText: FAILED });
       const fieldError = errors.filter({ hasText: REQUIRED });
+
       expect(
         Number.parseFloat(getComputedStyle(notice.element()).borderTopWidth),
       ).toBeGreaterThan(0);
@@ -89,5 +101,5 @@ for (const mode of ["light", "dark"]) {
         Number.parseFloat(getComputedStyle(fieldError.element()).paddingTop),
       ).toBe(0);
     });
-  });
-}
+  },
+);

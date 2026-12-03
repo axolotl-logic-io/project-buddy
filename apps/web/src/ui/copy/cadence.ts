@@ -1,4 +1,5 @@
 import type { Cadence } from "@/streaks/streaks.ts";
+import { formatCount } from "./count.ts";
 
 interface CadenceWords {
   // The cadence on its own, as in "Repeats weekly" or "2 weekly".
@@ -47,13 +48,13 @@ const CADENCE_COPY = {
   periods: (cadence: Cadence, count: number): string => {
     const { one, many } = WORDS[cadence];
     if (count === 1) {
-      return `${count} ${one}`;
+      return `${formatCount(count)} ${one}`;
     }
-    return `${count} ${many}`;
+    return `${formatCount(count)} ${many}`;
   },
   // A streak's length as a modifier: "3-week streak".
   streak: (cadence: Cadence, count: number): string =>
-    `${count}-${WORDS[cadence].one} streak`,
+    `${formatCount(count)}-${WORDS[cadence].one} streak`,
   // A week by its Monday, for screen readers and labels.
   weekOf: (monday: string): string => `week of ${monday}`,
 } as const;

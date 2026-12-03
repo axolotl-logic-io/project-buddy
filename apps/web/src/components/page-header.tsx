@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from "react";
 import { HeaderPanelControl } from "@/components/header-panel-control.tsx";
 import { PageChangeBand } from "@/components/page-change-band.tsx";
 import { PanelLink, SitePanel } from "@/components/site-panel.tsx";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -40,6 +41,9 @@ function AccountLinks({
         </li>
         <li>
           <PanelLink href="/timer">{TIMER_COPY.panelLink}</PanelLink>
+        </li>
+        <li>
+          <PanelLink href="/badlands">{FIGHTS_COPY.badlands}</PanelLink>
         </li>
       </ul>
       <hr className="panel-rule" />
@@ -85,4 +89,8 @@ function PageHeader({
   );
 }
 
-export { AccountLinks, PageHeader };
+function LoadingHeader(): JSX.Element {
+  return <PageHeader loading={true} panel={null} />;
+}
+
+export { AccountLinks, LoadingHeader, PageHeader };

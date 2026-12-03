@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import type { JSX } from "react";
 import { requireUser } from "@/auth/current-user.ts";
 import { ComingUp } from "@/components/coming-up.tsx";
+import { FightCard } from "@/components/fight-card.tsx";
 import { TodayCard, Vitals } from "@/components/health/vitals.tsx";
-import { FightCard } from "@/components/home-fight.tsx";
 import { HomePlaces } from "@/components/home-places.tsx";
 import { HomeTasks } from "@/components/home-tasks.tsx";
 import { PageWorkspace } from "@/components/page-workspace.tsx";
@@ -11,6 +11,7 @@ import { StreakTable } from "@/components/streak-table.tsx";
 import { TallyLedger } from "@/components/tally-ledger.tsx";
 import { PageFrame } from "@/components/ui/page-frame.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
+import { fightView } from "@/fights/fight-view.ts";
 import { todayTotals } from "@/health/health.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import { readComingUp } from "@/lists/date-store.ts";
@@ -26,7 +27,7 @@ export const metadata: Metadata = { title: HOME_COPY.title };
 export const instant = true;
 
 // Home, where a signed-in user lands: a ribbon of links to Quests, the
-// Grimoire and the Timer, then their health and experience as two bars
+// Grimoire and the Timer and the Badlands, then their health and experience as two bars
 // over today's damage and healing, which open the Activity Log, then the
 // streaks of their recurring tasks, the day ledger of their tallies,
 // their one-off tasks and their dates coming up, across their Active
@@ -49,13 +50,7 @@ export default async function HomePage(): Promise<JSX.Element> {
           <HomePlaces />
           <section aria-label={HEALTH_COPY.heading} className="home-vitals">
             <Vitals experience={experience} health={activity.health} />
-            <FightCard
-              atStake={activity.atStake}
-              circle={experience.circle}
-              fight={activity.fight}
-              health={activity.health}
-              recurringTasks={activity.recurringTasks}
-            />
+            <FightCard onHome={true} view={fightView(activity)} />
             <TodayCard today={activity.today} totals={todayTotals(activity)} />
           </section>
           <StreakTable quests={quests} />

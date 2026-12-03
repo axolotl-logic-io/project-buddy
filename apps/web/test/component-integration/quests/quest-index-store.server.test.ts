@@ -24,6 +24,7 @@ import {
 import type { Cadence } from "@/streaks/streaks.ts";
 import { searchTasks } from "@/tasks/task-search-store.ts";
 import { QUEST_FINDER_COPY } from "@/ui/copy/quests.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
@@ -93,19 +94,20 @@ describe("use_case_life", () => {
     await ensureLife(user.id);
 
     const quests = await listQuests(user.id);
+
     expect(quests).toMatchObject([
       { name: LIFE_NAME, life: true, status: "active" },
     ]);
+
     const [life] = quests;
-    if (life === undefined) {
-      throw new Error("No Life was made");
-    }
+    requireTestCondition(life !== undefined, "No Life was made");
+
     expect(
       (await readLists(user.id, life.id)).map(({ name, type }) => ({
         name,
         type,
       })),
-    ).toEqual([
+    ).toStrictEqual([
       { name: "Tasks", type: "task" },
       { name: "Ideas", type: "plain" },
       { name: "Dates", type: "date" },
@@ -139,7 +141,7 @@ describe("use_case_life", () => {
     const stretch = await addTask(user, life, "Stretch", "monthly");
     await checkOff(user, life, stretch);
 
-    expect(await readLife(user.id)).toMatchObject({
+    await expect(readLife(user.id)).resolves.toMatchObject({
       recurring: 1,
       doneNow: 1,
       waiting: [],
@@ -150,21 +152,21 @@ describe("use_case_life", () => {
   test("a user without a Life has none to read", async () => {
     const user = await testUser();
 
-    expect(await readLife(user.id)).toBeUndefined();
+    await expect(readLife(user.id)).resolves.toBeUndefined();
   });
 
-  test("Life cannot be completed", async () => {
+  test("refuses to complete Life", async () => {
     const user = await testUser();
     const life = await lifeOf(user);
 
-    expect(
-      await changeQuestStatus(user.id, {
+    await expect(
+      changeQuestStatus(user.id, {
         questId: life.id,
         fromStatus: "active",
         toStatus: "completed",
         revision: life.statusRevision,
       }),
-    ).toBeUndefined();
+    ).resolves.toBeUndefined();
     expect((await lifeOf(user)).status).toBe("active");
   });
 });
@@ -182,13 +184,13 @@ describe("use_case_view_quests", () => {
 
     expect(
       entries.map(({ quest, openTasks }) => ({ id: quest.id, openTasks })),
-    ).toEqual([
+    ).toStrictEqual([
       { id: older.id, openTasks: 1 },
       { id: newer.id, openTasks: 0 },
     ]);
     expect(
       finderQuests(entries, await testDatabaseTime()).map(({ seal }) => seal),
-    ).toEqual(["O", "N"]);
+    ).toStrictEqual(["O", "N"]);
   });
 
   test("counts each quest's check-offs this week, but not one taken back", async () => {
@@ -216,7 +218,7 @@ describe("use_case_view_quests", () => {
         id: quest.id,
         doneThisWeek,
       })),
-    ).toEqual(
+    ).toStrictEqual(
       expect.arrayContaining([
         { id: busy.id, doneThisWeek: 1 },
         { id: idle.id, doneThisWeek: 0 },
@@ -249,7 +251,7 @@ describe("use_case_find_quest", () => {
     const found = await searchTasks(user.id, "bed");
 
     expect(found).toHaveLength(2);
-    expect(found).toEqual(
+    expect(found).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: weed.id,
@@ -270,10 +272,10 @@ describe("use_case_find_quest", () => {
     await addTask(user, quest, "Save 100 of pay");
     await addTask(stranger, theirs, "Save 10% too");
 
-    expect((await searchTasks(user.id, "10%")).map(({ id }) => id)).toEqual([
-      percent.id,
-    ]);
-    expect(await searchTasks(user.id, "_")).toEqual([]);
+    expect(
+      (await searchTasks(user.id, "10%")).map(({ id }) => id),
+    ).toStrictEqual([percent.id]);
+    await expect(searchTasks(user.id, "_")).resolves.toStrictEqual([]);
   });
 
   test("a one-off task checked off is done, and not yet earlier", async () => {
@@ -282,7 +284,7 @@ describe("use_case_find_quest", () => {
     const task = await addTask(user, quest, "Buy seeds");
     await checkOff(user, quest, task);
 
-    expect(await searchTasks(user.id, "seeds")).toMatchObject([
+    await expect(searchTasks(user.id, "seeds")).resolves.toMatchObject([
       { id: task.id, done: true, earlier: false },
     ]);
   });

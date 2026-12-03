@@ -33,7 +33,10 @@ async function saveListAction(
   const input = LIST_FORM.safeParse(draft);
   if (!input.success) {
     const [issue] = input.error.issues;
-    return { draft, error: `${issue?.path.join(".")} — ${issue?.message}` };
+    if (issue === undefined) {
+      return { draft, error: LISTS_COPY.unavailable };
+    }
+    return { draft, error: `${issue.path.join(".")} — ${issue.message}` };
   }
   try {
     const { questId, listId, ...settings } = input.data;

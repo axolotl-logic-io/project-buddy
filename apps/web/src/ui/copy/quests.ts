@@ -1,5 +1,7 @@
 // The text of Quests, the New quest form and a quest's overview page.
+
 import { pageTitle } from "@/ui/copy/site.ts";
+import { formatCount } from "./count.ts";
 
 export const QUESTS_COPY = {
   title: pageTitle("Quests"),
@@ -8,7 +10,7 @@ export const QUESTS_COPY = {
   none: "No quests with this status.",
   needsName: "A quest needs a name.",
   nameTooLong: (maxLength: number): string =>
-    `Use a shorter name, of at most ${maxLength} characters.`,
+    `Use a shorter name, of at most ${formatCount(maxLength)} characters.`,
   motivationLabel: "Why do you want to complete this quest?",
   motivationHint: "Optional. Say what makes this quest matter to you.",
 } as const;
@@ -48,9 +50,9 @@ export const LIFE_COPY = {
       return "No recurring tasks yet";
     }
     if (done === total) {
-      return `All ${total} recurring done today`;
+      return `All ${formatCount(total)} recurring done today`;
     }
-    return `${done} of ${total} recurring done today`;
+    return `${formatCount(done)} of ${formatCount(total)} recurring done today`;
   },
   suggested: "Suggested",
 } as const;
@@ -71,20 +73,22 @@ export const QUEST_FINDER_COPY = {
   justNow: "just now",
   resting: "Resting",
   active: (when: string): string => `active ${when}`,
-  restingFor: (days: number): string => `no activity for ${days} days`,
-  doneThisWeek: (count: number): string => `${count} done this week`,
+  restingFor: (days: number): string =>
+    `no activity for ${formatCount(days)} days`,
+  doneThisWeek: (count: number): string =>
+    `${formatCount(count)} done this week`,
   // After a quest's count of open tasks, set apart from it.
   open: "open",
   openTasks: (count: number): string => {
     if (count === 1) {
       return "1 open task";
     }
-    return `${count} open tasks`;
+    return `${formatCount(count)} open tasks`;
   },
   questsHeading: "Quests",
   tasksHeading: "Tasks",
   taskCounts: (open: number, doneNow: number): string =>
-    `${open} open · ${doneNow} done today`,
+    `${formatCount(open)} open · ${formatCount(doneNow)} done today`,
   noQuests: "No quests match.",
   noTasks: "No tasks match.",
   noneShared: "No shared quests with this status.",
@@ -92,7 +96,7 @@ export const QUEST_FINDER_COPY = {
     if (count === 1) {
       return "Show 1 task checked off earlier";
     }
-    return `Show ${count} tasks checked off earlier`;
+    return `Show ${formatCount(count)} tasks checked off earlier`;
   },
   hideEarlier: "Hide tasks checked off earlier",
   openTask: "Open",

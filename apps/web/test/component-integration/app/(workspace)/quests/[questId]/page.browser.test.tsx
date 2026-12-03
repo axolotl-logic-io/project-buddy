@@ -30,6 +30,7 @@ import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
+import { matching } from "../../../../../support/matchers.mts";
 import { newListKindName } from "../../../../../support/parts/new-list/names.ts";
 import { questPanel } from "../../../../../support/parts/quest-panel/browser.ts";
 import {
@@ -65,12 +66,14 @@ import { inWorkspace } from "../../../workspace-test-kit.tsx";
 import { FOX_QUEST } from "../../page-fixtures.ts";
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../../../auth/current-user-test-kit.ts"),
 );
-vi.mock("@/quests/store.ts", () => ({ getQuest: vi.fn() }));
+vi.mock(import("@/quests/store.ts"), () => ({
+  getQuest: vi.fn<typeof import("@/quests/store.ts").getQuest>(),
+}));
 vi.mock(
-  "next/navigation",
+  import("next/navigation"),
   () => import("../../../../components/router-test-kit.ts"),
 );
 
@@ -81,21 +84,6 @@ const LIST: List = {
   type: "task",
   version: 0,
 };
-
-beforeEach(async () => {
-  await setViewport(LAPTOP_VIEWPORT);
-  signInAs(SIGNED_IN_USER);
-  vi.mocked(readLists).mockResolvedValue([LIST]);
-  vi.mocked(listQuestPeople).mockResolvedValue(undefined);
-  vi.mocked(listPerformances).mockResolvedValue([]);
-  vi.mocked(readTaskHistoryNow).mockResolvedValue(HISTORY);
-  vi.mocked(readNextTasks).mockResolvedValue([]);
-  vi.mocked(listRites).mockResolvedValue([]);
-});
-
-afterEach(async () => {
-  await setViewport(LAPTOP_VIEWPORT);
-});
 
 // A quest's check-offs of its stretch: a day missed on 2026-11-14 and
 // 2026-11-16, and today, 2026-11-18, with the stretch not done yet.
@@ -137,455 +125,13 @@ const MEMBERS_LINK = new RegExp(`^${QUEST_MEMBERS_COPY.heading}`, "u");
 // The section for the list Tasks, named and then sized.
 const TASKS_SECTION = new RegExp(`^${TASKS.name} `, "u");
 
-test("use_case_open_quest", { tags: ["discoverability"] }, async () => {
-  vi.mocked(listRites).mockResolvedValue([...BUILT_IN_RITES]);
-  await open(FOX_QUEST);
-  await expect
-    .element(page.getByRole(...named("link", `${LIST.name} 0 open`)))
-    .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=${LIST.id}`);
-  await expect
-    .element(
-      page.getByRole(
-        ...named("button", QUEST_OVERVIEW_COPY.performRiteOn(LIST.name)),
-      ),
-    )
-    .toBeVisible();
-  await expect
-    .element(page.getByRole(...named("link", MEMBERS_LINK)))
-    .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=members`);
-  await expect
-    .element(page.getByRole(...named("textbox", PERFORMANCE_COPY.message)))
-    .not.toBeInTheDocument();
-});
-
-test("use_case_open_quest: a list section checks off its next task and hides it", {
-  tags: ["product-outcome"],
-}, async () => {
-  mockQuestOverview();
-  const checkOff = holdAction(vi.mocked(changeListItemAction));
-  await open(FOX_QUEST);
-  const section = page.getByRole(...named("region", TASKS_SECTION));
-  await expect.element(section.getByText("5 open")).toBeVisible();
-  await expect
-    .element(
-      section
-        .getByRole("listitem")
-        .filter({ hasText: NEXT_TASK.text })
-        .getByRole(...named("img", QUEST_SIDEBAR_COPY.nextTask)),
-    )
-    .toBeVisible();
-  await expect
-    .element(section.getByText(DONE_TASK.text))
-    .not.toBeInTheDocument();
-  await expect
-    .element(section.getByText(FOURTH_TASK.text))
-    .not.toBeInTheDocument();
-  await expect
-    .element(
-      section.getByRole(
-        ...named("link", QUEST_OVERVIEW_COPY.more(1, TASKS.name)),
-      ),
-    )
-    .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=${TASKS.id}`);
-  await section
-    .getByRole("listitem")
-    .filter({ hasText: NEXT_TASK.text })
-    .getByRole(...named("checkbox", LISTS_COPY.checkOff))
-    .click();
-  // Until the saved check-off comes back with the page without the task.
-  await expect
-    .element(section.getByText(NEXT_TASK.text))
-    .not.toBeInTheDocument();
-  await expect.element(section.getByText(FOURTH_TASK.text)).toBeVisible();
-  await expect.element(section.getByText("4 open")).toBeVisible();
-  expect(await checkOff.called).toEqual([
-    {
-      questId: FOX_QUEST.id,
-      listId: TASKS.id,
-      change: { kind: "check", id: NEXT_TASK.id, checkedOff: true },
-    },
-  ]);
-  checkOff.answer({ kind: "saved" });
-});
-
 // The heading the overview no longer has: recurring tasks show in their lists.
 const TODAY_HEADING = /^Today/u;
 // The stretch's streak: done today, after a day missed on 2026-11-20.
 const STRETCH_STREAK = "4-day streak";
 
-test("use_case_open_quest: a list section checks off recurring tasks in place, with their streaks", {
-  tags: ["product-outcome"],
-}, async () => {
-  mockQuestOverview();
-  const checkOff = holdAction(vi.mocked(changeListItemAction));
-  await open(FOX_QUEST);
-  await expect
-    .element(page.getByRole(...named("heading", TODAY_HEADING)))
-    .not.toBeInTheDocument();
-  const section = page.getByRole(...named("region", TASKS_SECTION));
-  await expect.element(section.getByText(STRETCH_STREAK)).toBeVisible();
-  const sketch = section.getByRole("listitem").filter({ hasText: SKETCH });
-  await sketch.getByRole(...named("checkbox", LISTS_COPY.checkOff)).click();
-  await expect
-    .element(sketch.getByRole(...named("checkbox", LISTS_COPY.uncheck)))
-    .toBeChecked();
-  await expect.element(section.getByText("4 open")).toBeVisible();
-  expect(await checkOff.called).toEqual([
-    {
-      questId: FOX_QUEST.id,
-      listId: TASKS.id,
-      change: { kind: "check", id: SKETCH_ID, checkedOff: true },
-    },
-  ]);
-  checkOff.answer({ kind: "saved" });
-});
-
-describe("use_case_open_quest: the add box", () => {
-  const AddBox = QUEST_OVERVIEW_COPY.addBox;
-
-  function addBox(): ReturnType<typeof page.getByRole> {
-    return page.getByRole(...named("form", AddBox.label));
-  }
-
-  beforeEach(() => {
-    mockQuestOverview();
-    vi.mocked(changeListItemAction)
-      .mockReset()
-      .mockResolvedValue({ kind: "saved" });
-  });
-
-  test("adds to the first task list and stays ready for the next", {
-    tags: ["product-outcome"],
-  }, async () => {
-    await open(FOX_QUEST);
-    const field = addBox().getByRole(
-      ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
-    );
-    await expect
-      .element(addBox().getByRole(...named("radio", TASKS.name)))
-      .toBeChecked();
-    await field.fill("Order the textbook");
-    await userEvent.keyboard("{Enter}");
-    expect(changeListItemAction).toHaveBeenLastCalledWith({
-      questId: FOX_QUEST.id,
-      listId: TASKS.id,
-      change: { kind: "add", text: "Order the textbook" },
-    });
-    await expect.element(field).toHaveValue("");
-    await expect.element(field).toHaveFocus();
-    await expect
-      .element(
-        addBox().getByText(AddBox.added("Order the textbook", TASKS.name)),
-      )
-      .toBeVisible();
-  });
-
-  test("adds to the list chosen under it", {
-    tags: ["product-outcome"],
-  }, async () => {
-    await open(FOX_QUEST);
-    await addBox()
-      .getByRole(...named("radio", PHRASES.name))
-      .click();
-    const field = addBox().getByRole(
-      ...named(
-        "searchbox",
-        LIST_PAGE_COPY.searchIn("quick-note", PHRASES.name),
-      ),
-    );
-    await expect.element(field).toHaveFocus();
-    await expect
-      .element(
-        page.getByRole(
-          ...named("region", new RegExp(`^${PHRASES.name} `, "u")),
-        ),
-      )
-      .toHaveAttribute("data-target", "true");
-    await field.fill("¿Dónde está la estación?");
-    await userEvent.keyboard("{Enter}");
-    expect(changeListItemAction).toHaveBeenLastCalledWith({
-      questId: FOX_QUEST.id,
-      listId: PHRASES.id,
-      change: { kind: "add", text: "¿Dónde está la estación?" },
-    });
-  });
-
-  test("searches every list's section as it is typed in, and Escape clears it", {
-    tags: ["product-outcome"],
-  }, async () => {
-    await open(FOX_QUEST);
-    const field = addBox().getByRole(
-      ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
-    );
-    await expect
-      .element(addBox().getByText(LIST_PAGE_COPY.hint("task")))
-      .toBeVisible();
-    const tasks = page.getByRole(...named("region", TASKS_SECTION));
-    const phrases = page.getByRole(
-      ...named("region", new RegExp(`^${PHRASES.name} `, "u")),
-    );
-    await field.fill("SUBTITLES");
-    await expect
-      .element(
-        tasks.getByRole("listitem").filter({ hasText: FOURTH_TASK.text }),
-      )
-      .toBeVisible();
-    await expect
-      .element(tasks.getByText("subtitles", { exact: true }))
-      .toHaveClass("editable-match");
-    await expect
-      .element(tasks.getByText(NEXT_TASK.text))
-      .not.toBeInTheDocument();
-    await expect
-      .element(
-        tasks.getByRole(
-          ...named("link", QUEST_OVERVIEW_COPY.more(1, TASKS.name)),
-        ),
-      )
-      .not.toBeInTheDocument();
-    await expect
-      .element(
-        phrases.getByText(LIST_PAGE_COPY.noMatch("quick-note", "SUBTITLES")),
-      )
-      .toBeVisible();
-    await expect
-      .element(
-        addBox().getByText(LIST_PAGE_COPY.matches("task", 1, "SUBTITLES")),
-      )
-      .toBeVisible();
-    await userEvent.keyboard("{Escape}");
-    await expect.element(field).toHaveValue("");
-    await expect.element(tasks.getByText(NEXT_TASK.text)).toBeVisible();
-    await expect
-      .element(tasks.getByText(FOURTH_TASK.text))
-      .not.toBeInTheDocument();
-  });
-
-  test("won't add a task its list already has", {
-    tags: ["product-outcome"],
-  }, async () => {
-    await open(FOX_QUEST);
-    const field = addBox().getByRole(
-      ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
-    );
-    await field.fill(DONE_TASK.text.toUpperCase());
-    await expect
-      .element(addBox().getByText(LIST_PAGE_COPY.already(DONE_TASK.text, true)))
-      .toBeVisible();
-    await userEvent.keyboard("{Enter}");
-    expect(changeListItemAction).not.toHaveBeenCalled();
-    await expect.element(field).toHaveValue(DONE_TASK.text.toUpperCase());
-  });
-});
-
 // The New list dialog's title on either step.
 const NEW_LIST_TITLE = /^New /u;
-
-describe("use_case_set_up_list: New list", () => {
-  const dialogCopy = QUEST_OVERVIEW_COPY.newList;
-
-  // The dialog, named New list on its first step and for the kind chosen
-  // on its second.
-  function dialog(): ReturnType<typeof page.getByRole> {
-    return page.getByRole(...named("dialog", NEW_LIST_TITLE));
-  }
-
-  async function openNewList(quest: Quest): Promise<void> {
-    await open(quest);
-    await page
-      .getByRole(...named("form", QUEST_OVERVIEW_COPY.addBox.label))
-      .getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList))
-      .click();
-    await dialog().findElement();
-  }
-
-  // A kind's tile, named for the kind and then what it is for.
-  function typeChoice(type: ListType): ReturnType<typeof page.getByRole> {
-    return dialog().getByRole(...named("radio", newListKindName(type)));
-  }
-
-  // Chooses the kind on the first step, then goes on with Next.
-  async function chooseKind(type: ListType): Promise<void> {
-    await typeChoice(type).click();
-    await dialog()
-      .getByRole(...named("button", dialogCopy.next))
-      .click();
-  }
-
-  // The step the dialog is on, as its step marks say.
-  function currentStep(): string | undefined {
-    const steps = dialog()
-      .getByRole(...named("list", dialogCopy.steps))
-      .getByRole("listitem")
-      .elements();
-    return steps.find((step) => step.getAttribute("aria-current") === "step")
-      ?.textContent;
-  }
-
-  beforeEach(() => {
-    mockQuestOverview();
-    vi.mocked(replace).mockReset();
-  });
-
-  test("makes a list of the chosen kind, and the add box moves to it", {
-    tags: ["product-outcome"],
-  }, async () => {
-    vi.mocked(saveListAction).mockReset().mockResolvedValue({ saved: true });
-    await openNewList(FOX_QUEST);
-    await expect
-      .element(page.getByRole(...named("dialog", dialogCopy.title)))
-      .toBeVisible();
-    await expect.poll(currentStep).toContain(dialogCopy.kind);
-    await expect.element(typeChoice("task")).toBeChecked();
-    await chooseKind("tally");
-    await expect
-      .element(page.getByRole(...named("dialog", dialogCopy.titleOf("tally"))))
-      .toBeVisible();
-    await expect.poll(currentStep).toContain(dialogCopy.details);
-    const name = dialog().getByRole(
-      ...named("textbox", LISTS_COPY.fields.name),
-    );
-    await expect.element(name).toHaveFocus();
-    await name.fill("Words");
-    await dialog()
-      .getByRole(...named("button", dialogCopy.create))
-      .click();
-    const form = vi.mocked(saveListAction).mock.lastCall?.[1];
-    expect(form?.get("questId")).toBe(FOX_QUEST.id);
-    expect(form?.get("name")).toBe("Words");
-    expect(form?.get("type")).toBe("tally");
-    expect(changeListItemAction).not.toHaveBeenCalled();
-    await expect.element(dialog()).not.toBeInTheDocument();
-    await expect
-      .element(page.getByText(QUEST_OVERVIEW_COPY.addBox.made("Words")))
-      .toBeVisible();
-  });
-
-  test("Back returns to the kinds with the chosen kind still chosen", {
-    tags: ["navigation-context"],
-  }, async () => {
-    await openNewList(FOX_QUEST);
-    await chooseKind("plain");
-    await dialog()
-      .getByRole(...named("button", dialogCopy.back))
-      .click();
-    await expect.poll(currentStep).toContain(dialogCopy.kind);
-    await expect.element(typeChoice("plain")).toBeChecked();
-    await expect.element(typeChoice("plain")).toHaveFocus();
-  });
-
-  test("a refused name keeps the dialog open with the reason", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    vi.mocked(saveListAction)
-      .mockReset()
-      .mockResolvedValue({ error: LISTS_COPY.unavailable });
-    await openNewList(FOX_QUEST);
-    await chooseKind("task");
-    await dialog()
-      .getByRole(...named("textbox", LISTS_COPY.fields.name))
-      .fill("Reading");
-    await dialog()
-      .getByRole(...named("button", dialogCopy.create))
-      .click();
-    await expect
-      .element(dialog().getByRole("alert"))
-      .toHaveTextContent(LISTS_COPY.unavailable);
-    await expect
-      .element(dialog().getByRole(...named("textbox", LISTS_COPY.fields.name)))
-      .toHaveValue("Reading");
-  });
-
-  test("Zotero Collection opens Zotero setup, for the quest's owner alone", {
-    tags: ["discoverability"],
-  }, async () => {
-    await openNewList(FOX_QUEST);
-    await chooseKind("zotero-collection");
-    expect(replace).toHaveBeenCalledWith(
-      `/quests/${FOX_QUEST.id}?section=zotero`,
-      { scroll: false },
-    );
-    await expect
-      .element(
-        page.getByRole(
-          ...named("dialog", dialogCopy.titleOf("zotero-collection")),
-        ),
-      )
-      .toBeVisible();
-    await expect
-      .element(dialog().getByText(dialogCopy.loadingZotero))
-      .toBeVisible();
-  });
-
-  test("a quest member can choose Essay in New list", {
-    tags: ["discoverability"],
-  }, async () => {
-    await openNewList({
-      ...FOX_QUEST,
-      sharing: { kind: "joined", owner: "Rowan Owner" },
-    });
-    await expect
-      .element(dialog().getByRole("radio"))
-      .toHaveLength(ITEM_LIST_TYPE.options.length + 1);
-    await expect.element(typeChoice("essay")).toBeVisible();
-    await expect
-      .element(typeChoice("zotero-collection"))
-      .not.toBeInTheDocument();
-  });
-
-  test("Zotero's return opens the dialog on its setup, and closing leaves it", {
-    tags: ["navigation-context"],
-  }, async () => {
-    await open(FOX_QUEST, "zotero");
-    await expect
-      .element(
-        page.getByRole(
-          ...named("dialog", dialogCopy.titleOf("zotero-collection")),
-        ),
-      )
-      .toBeVisible();
-    await expect.poll(currentStep).toContain(dialogCopy.details);
-    await expect
-      .element(
-        dialog().getByRole(...named("button", ZOTERO_COPY.setup.connect)),
-      )
-      .toBeVisible();
-    await dialog()
-      .getByRole(...named("button", dialogCopy.close))
-      .click();
-    expect(replace).toHaveBeenCalledWith(`/quests/${FOX_QUEST.id}`, {
-      scroll: false,
-    });
-  });
-});
-
-test("use_case_open_quest: a list section's Add opens an editor under its items", {
-  tags: ["product-outcome"],
-}, async () => {
-  mockQuestOverview();
-  vi.mocked(changeListItemAction)
-    .mockReset()
-    .mockResolvedValue({ kind: "saved" });
-  await open(FOX_QUEST);
-  const section = page.getByRole(...named("region", TASKS_SECTION));
-  const label = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
-  const opener = section.getByRole(...named("button", label));
-  await opener.click();
-  const field = section.getByRole(...named("textbox", label));
-  await expect.element(field).toHaveFocus();
-  await field.fill("Read a chapter aloud");
-  await userEvent.keyboard("{Enter}");
-  expect(changeListItemAction).toHaveBeenLastCalledWith({
-    questId: FOX_QUEST.id,
-    listId: TASKS.id,
-    change: { kind: "add", text: "Read a chapter aloud" },
-  });
-  await expect.element(field).toHaveValue("");
-  await expect.element(field).toHaveFocus();
-  await userEvent.keyboard("{Escape}");
-  await expect.element(field).not.toBeInTheDocument();
-  await expect.element(opener).toHaveFocus();
-});
 
 // The rite dialog's choices, named for the rite and then its first message.
 const OWN_RITE_CHOICE = new RegExp(`^${OWN_RITE.name}`, "u");
@@ -593,314 +139,865 @@ const BRAINSTORM_CHOICE = /^Brainstorm/u;
 const UUID =
   /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u;
 
-describe("use_case_perform_rite", () => {
-  function riteDialog(): ReturnType<typeof page.getByRole> {
-    return page.getByRole(...named("dialog", QUEST_OVERVIEW_COPY.performRite));
-  }
-
-  async function openRiteDialog(): Promise<void> {
-    mockQuestOverview();
-    await open(FOX_QUEST);
-    await page
-      .getByRole(
-        ...named("button", QUEST_OVERVIEW_COPY.performRiteOn(TASKS.name)),
-      )
-      .click();
-    await riteDialog().findElement();
-  }
-
-  // Holds the next performance's start unanswered until the returned
-  // function answers it, with why the server refused it, if it did.
-  type StartAnswer = Awaited<ReturnType<typeof startPerformanceAction>>;
-  function holdStart(): (problem?: StartAnswer) => void {
-    let answer: (problem: StartAnswer) => void = () => undefined;
-    vi.mocked(startPerformanceAction)
-      .mockReset()
-      .mockImplementationOnce(
-        () =>
-          new Promise<StartAnswer>((resolve) => {
-            answer = resolve;
-          }),
-      );
-    return (problem?: StartAnswer): void => answer(problem);
-  }
-
-  function composer(): ReturnType<typeof page.getByRole> {
-    return page.getByRole(...named("textbox", PERFORMANCE_COPY.message));
-  }
-
-  test("performs the chosen rite on the section's list, showing it before the server replies", {
-    tags: ["product-outcome"],
-  }, async () => {
-    const answer = holdStart();
-    await openRiteDialog();
-    const dialog = riteDialog();
-    await expect
-      .element(dialog.getByText(QUEST_OVERVIEW_COPY.rite.on(TASKS.name)))
-      .toBeVisible();
-    await expect
-      .element(
-        dialog
-          .getByRole(...named("group", QUEST_OVERVIEW_COPY.rite.own))
-          .getByRole(...named("radio", OWN_RITE_CHOICE)),
-      )
-      .toBeVisible();
-    await dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)).click();
-    await dialog.getByRole(...named("button", PERFORMANCE_COPY.start)).click();
-
-    expect(startPerformanceAction).toHaveBeenLastCalledWith({
-      id: expect.stringMatching(UUID),
-      questId: FOX_QUEST.id,
-      riteId: "brainstorm",
-      listId: TASKS.id,
-    });
-    await expect.element(dialog).not.toBeInTheDocument();
-    await expect.element(composer()).toBeVisible();
-    await expect
-      .element(page.getByRole(...named("heading", "Brainstorm", { level: 2 })))
-      .toHaveFocus();
-
-    answer();
-    await expect.element(composer()).toBeVisible();
-  });
-
-  test("takes the performance away, reopens the dialog with its rite and says why when the server refuses it", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    const answer = holdStart();
-    await openRiteDialog();
-    const dialog = riteDialog();
-    await dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)).click();
-    await dialog.getByRole(...named("button", PERFORMANCE_COPY.start)).click();
-    await expect.element(composer()).toBeVisible();
-
-    answer(PERFORMANCE_COPY.unavailable);
-
-    await expect.element(composer()).not.toBeInTheDocument();
-    await expect
-      .element(dialog.getByRole("alert"))
-      .toHaveTextContent(PERFORMANCE_COPY.unavailable);
-    await expect
-      .element(dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)))
-      .toBeChecked();
-    await dialog
-      .getByRole(...named("button", QUEST_OVERVIEW_COPY.rite.cancel))
-      .click();
-    await expect.element(dialog).not.toBeInTheDocument();
-    expect(startPerformanceAction).toHaveBeenCalledOnce();
-  });
-});
-
-test("use_case_quest_panel", { tags: ["discoverability"] }, async () => {
-  await open(FOX_QUEST);
-  await expect
-    .element(page.getByRole(...named("link", MEMBERS_LINK)))
-    .toHaveTextContent(
-      `${QUEST_MEMBERS_COPY.heading} ${QUEST_OVERVIEW_COPY.membersHint(1)}`,
-    );
-  const status = page.getByRole(...named("region", QUEST_OVERVIEW_COPY.status));
-  await expect
-    .element(status.getByRole(...named("button", QUEST_STATUS_COPY.complete)))
-    .toBeVisible();
-  await expect
-    .element(status.getByRole(...named("button", QUEST_STATUS_COPY.abandon)))
-    .toBeVisible();
-});
-
-test("use_case_essay_tools", { tags: ["navigation-context"] }, async () => {
-  await setViewport(NARROWEST_VIEWPORT);
-  vi.mocked(readLists).mockResolvedValue([{ ...LIST, type: "essay" }]);
-  vi.mocked(readEssayOutline).mockResolvedValue({
-    nodes: [],
-    lastEdited: undefined,
-  });
-  const { today } = HISTORY;
-  vi.mocked(readEssayTools).mockResolvedValue({
-    id: LIST.id,
-    title: LIST.name,
-    today,
-    count: 340,
-    days: [{ date: today, total: 140 }],
-    wordsToExperience: 60,
-  });
-  await open(FOX_QUEST, LIST.id);
-  const tools = page.getByRole(...named("button", ESSAY_COPY.tools));
-  const panel = questPanel.dialog();
-  const essay = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.essay));
-  const timer = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.timer));
-  const quest = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.quest));
-  await tools.click();
-  await expect.element(essay).toHaveAttribute("aria-selected", "true");
-  await expect.element(panel.getByText("340 words")).toBeVisible();
-  await expect
-    .element(panel.getByText("+140 today · 60 words to the next experience"))
-    .toBeVisible();
-  await expect
-    .element(
-      panel
-        .getByRole(...named("table", ESSAY_COPY.dayTotals))
-        .getByRole(...named("cell", "+140")),
-    )
-    .toBeVisible();
-  await expect
-    .element(panel.getByRole(...named("link", ESSAY_COPY.export)))
-    .toHaveAttribute(
-      "href",
-      essayExportPath({ questId: FOX_QUEST.id, essayId: LIST.id }),
-    );
-
-  await timer.click();
-  await expect
-    .element(panel.getByRole(...named("button", TIMER_COPY.start)))
-    .toBeVisible();
-  await quest.click();
-  await expect
-    .element(panel.getByRole(...named("link", MEMBERS_LINK)))
-    .toBeVisible();
-  await expect
-    .element(panel.getByRole(...named("button", QUEST_STATUS_COPY.complete)))
-    .toBeVisible();
-  await questPanel.closeButton().click();
-  await questPanel.open();
-  await expect.element(quest).toHaveAttribute("aria-selected", "true");
-  await questPanel.closeButton().click();
-  await tools.click();
-  await expect.element(essay).toHaveAttribute("aria-selected", "true");
-  await setViewport(LAPTOP_VIEWPORT);
-  await expect.element(essay).toBeVisible();
-});
-
-test("use_case_quest_panel on Life has no status controls", {
-  tags: ["discoverability"],
-}, async () => {
-  await open({ ...FOX_QUEST, life: true });
-  await expect
-    .element(page.getByRole(...named("link", MEMBERS_LINK)))
-    .toBeVisible();
-  await expect
-    .element(page.getByRole(...named("region", QUEST_OVERVIEW_COPY.status)))
-    .not.toBeInTheDocument();
-});
-
-test("use_case_tailored_quest_overviews", {
-  tags: ["discoverability"],
-}, async () => {
-  await open({ ...FOX_QUEST, name: "Morning", status: "completed" });
-  await expect
-    .element(page.getByRole(...named("button", "Start Day")))
-    .not.toBeInTheDocument();
-  await expect
-    .element(page.getByRole(...named("button", QUEST_STATUS_COPY.restore)))
-    .toBeVisible();
-});
-
-test("use_case_tasks_panel", { tags: ["discoverability"] }, async () => {
-  await open(FOX_QUEST, LIST.id);
-  await expect
-    .element(page.getByRole(...named("heading", "Bench")))
-    .toBeVisible();
-  await expect
-    .element(
-      page.getByRole(...named("searchbox", "Search or add a task to Bench")),
-    )
-    .toBeVisible();
-  await expect
-    .element(page.getByRole(...named("link", `Back to ${FOX_QUEST.name}`)))
-    .toHaveAttribute("href", `/quests/${FOX_QUEST.id}`);
-});
-
-describe("use_case_timer_quest_panel", () => {
+describe("quest Overview", () => {
   beforeEach(async () => {
-    // The side panel slide tests cover motion with real pointer input.
-    await reduceMotion();
-    applyTheme("parchment", "dark");
+    await setViewport(LAPTOP_VIEWPORT);
+    signInAs(SIGNED_IN_USER);
+    vi.mocked(readLists).mockResolvedValue([LIST]);
+    vi.mocked(listQuestPeople).mockResolvedValue(undefined);
+    vi.mocked(listPerformances).mockResolvedValue([]);
+    vi.mocked(readTaskHistoryNow).mockResolvedValue(HISTORY);
+    vi.mocked(readNextTasks).mockResolvedValue([]);
+    vi.mocked(listRites).mockResolvedValue([]);
   });
 
   afterEach(async () => {
-    await reduceMotion(false);
+    await setViewport(LAPTOP_VIEWPORT);
   });
 
-  const panel = questPanel.dialog();
-  const expand = questPanel.trigger();
-  const start = panel.getByRole(...named("button", TIMER_COPY.start));
-  const composer = page.getByRole(
-    ...named("textbox", PERFORMANCE_COPY.message),
-  );
-  const countdown = panel.getByRole(
-    ...named("timer", TIMER_COPY.remainingLabel),
-  );
-
-  test("keeps the Timer schedule and active performance when the dock closes and reopens by keyboard", {
-    tags: ["keyboard-focus"],
-  }, async ({ onTestFinished }) => {
-    vi.mocked(listPerformances).mockResolvedValue([PERFORMANCE]);
+  test("use_case_open_quest", { tags: ["discoverability"] }, async () => {
+    vi.mocked(listRites).mockResolvedValue([...BUILT_IN_RITES]);
     await open(FOX_QUEST);
-    await expect.element(composer).toBeVisible();
-    await panel.getByLabelText(TIMER_COPY.workLabel).selectOptions("25");
-    await panel
-      .getByLabelText(TIMER_COPY.breakLabel)
-      .selectOptions(String(CHOSEN_BREAK_MINUTES));
 
-    const startedAt = Date.now();
-    const clock = vi.spyOn(Date, "now").mockReturnValue(startedAt);
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    onTestFinished(() => {
-      vi.useRealTimers();
-      clock.mockRestore();
-    });
-    start.element().focus();
-    await userEvent.keyboard("{Enter}");
-    await expect.element(countdown).toHaveTextContent("25:00");
-
-    const dialog = panel.element();
-    questPanel.closeButton().element().focus();
-    await userEvent.keyboard("{Enter}");
-    await expect.element(dialog).not.toBeVisible();
-    await expect.element(expand).toHaveFocus();
-    expect(expand.element()).toHaveAttribute("aria-expanded", "false");
-    await expect.element(composer).toBeVisible();
-
-    clock.mockReturnValue(startedAt + ONE_SECOND_MS);
-    await vi.advanceTimersByTimeAsync(ONE_SECOND_MS);
-    await userEvent.keyboard("{Enter}");
-    await expect.element(countdown).toHaveTextContent("24:59");
+    await expect
+      .element(page.getByRole(...named("link", `${LIST.name} 0 open`)))
+      .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=${LIST.id}`);
     await expect
       .element(
-        panel.getByText(
-          TIMER_COPY.nextWithMinutes(
-            TIMER_COPY.next("break"),
-            CHOSEN_BREAK_MINUTES,
-          ),
+        page.getByRole(
+          ...named("button", QUEST_OVERVIEW_COPY.performRiteOn(LIST.name)),
         ),
       )
       .toBeVisible();
-    await expect.element(composer).toBeVisible();
+    await expect
+      .element(page.getByRole(...named("link", MEMBERS_LINK)))
+      .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=members`);
+    await expect
+      .element(page.getByRole(...named("textbox", PERFORMANCE_COPY.message)))
+      .not.toBeInTheDocument();
   });
 
-  test("starts by pointer in the 320 px drawer without an active performance", {
-    tags: ["visual-pointer"],
+  test("use_case_open_quest: a list section checks off its next task and hides it", {
+    tags: ["product-outcome"],
   }, async () => {
-    await setViewport(NARROWEST_VIEWPORT);
+    mockQuestOverview();
+    const checkOff = holdAction(vi.mocked(changeListItemAction));
     await open(FOX_QUEST);
-    expect(composer.elements()).toHaveLength(0);
+    const section = page.getByRole(...named("region", TASKS_SECTION));
 
-    await questPanel.open();
-    await start.click();
+    await expect.element(section.getByText("5 open")).toBeVisible();
     await expect
-      .element(panel.getByRole(...named("heading", TIMER_COPY.phase("work"))))
+      .element(
+        section
+          .getByRole("listitem")
+          .filter({ hasText: NEXT_TASK.text })
+          .getByRole(...named("img", QUEST_SIDEBAR_COPY.nextTask)),
+      )
       .toBeVisible();
-    await expect.element(countdown).toBeVisible();
+    await expect
+      .element(section.getByText(DONE_TASK.text))
+      .not.toBeInTheDocument();
+    await expect
+      .element(section.getByText(FOURTH_TASK.text))
+      .not.toBeInTheDocument();
+    await expect
+      .element(
+        section.getByRole(
+          ...named("link", QUEST_OVERVIEW_COPY.more(1, TASKS.name)),
+        ),
+      )
+      .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=${TASKS.id}`);
 
-    const nextBreak = panel.getByText(
-      TIMER_COPY.nextWithMinutes(TIMER_COPY.next("break"), 10),
+    await section
+      .getByRole("listitem")
+      .filter({ hasText: NEXT_TASK.text })
+      .getByRole(...named("checkbox", LISTS_COPY.checkOff))
+      .click();
+
+    // Until the saved check-off comes back with the page without the task.
+    await expect
+      .element(section.getByText(NEXT_TASK.text))
+      .not.toBeInTheDocument();
+    await expect.element(section.getByText(FOURTH_TASK.text)).toBeVisible();
+    await expect.element(section.getByText("4 open")).toBeVisible();
+    await expect(checkOff.called).resolves.toStrictEqual([
+      {
+        questId: FOX_QUEST.id,
+        listId: TASKS.id,
+        change: { kind: "check", id: NEXT_TASK.id, checkedOff: true },
+      },
+    ]);
+
+    checkOff.answer({ kind: "saved" });
+  });
+
+  test("use_case_open_quest: a list section checks off recurring tasks in place, with their streaks", {
+    tags: ["product-outcome"],
+  }, async () => {
+    mockQuestOverview();
+    const checkOff = holdAction(vi.mocked(changeListItemAction));
+    await open(FOX_QUEST);
+
+    await expect
+      .element(page.getByRole(...named("heading", TODAY_HEADING)))
+      .not.toBeInTheDocument();
+
+    const section = page.getByRole(...named("region", TASKS_SECTION));
+
+    await expect.element(section.getByText(STRETCH_STREAK)).toBeVisible();
+
+    const sketch = section.getByRole("listitem").filter({ hasText: SKETCH });
+    await sketch.getByRole(...named("checkbox", LISTS_COPY.checkOff)).click();
+
+    await expect
+      .element(sketch.getByRole(...named("checkbox", LISTS_COPY.uncheck)))
+      .toBeChecked();
+    await expect.element(section.getByText("4 open")).toBeVisible();
+    await expect(checkOff.called).resolves.toStrictEqual([
+      {
+        questId: FOX_QUEST.id,
+        listId: TASKS.id,
+        change: { kind: "check", id: SKETCH_ID, checkedOff: true },
+      },
+    ]);
+
+    checkOff.answer({ kind: "saved" });
+  });
+
+  describe("use_case_open_quest: the add box", () => {
+    const AddBox = QUEST_OVERVIEW_COPY.addBox;
+
+    function addBox(): ReturnType<typeof page.getByRole> {
+      return page.getByRole(...named("form", AddBox.label));
+    }
+
+    beforeEach(() => {
+      mockQuestOverview();
+      vi.mocked(changeListItemAction)
+        .mockReset()
+        .mockResolvedValue({ kind: "saved" });
+    });
+
+    test("adds to the first task list and stays ready for the next", {
+      tags: ["product-outcome"],
+    }, async () => {
+      await open(FOX_QUEST);
+      const field = addBox().getByRole(
+        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
+      );
+
+      await expect
+        .element(addBox().getByRole(...named("radio", TASKS.name)))
+        .toBeChecked();
+
+      await field.fill("Order the textbook");
+      await userEvent.keyboard("{Enter}");
+
+      expect(changeListItemAction).toHaveBeenLastCalledWith({
+        questId: FOX_QUEST.id,
+        listId: TASKS.id,
+        change: { kind: "add", text: "Order the textbook" },
+      });
+      await expect.element(field).toHaveValue("");
+      await expect.element(field).toHaveFocus();
+      await expect
+        .element(
+          addBox().getByText(AddBox.added("Order the textbook", TASKS.name)),
+        )
+        .toBeVisible();
+    });
+
+    test("adds to the list chosen under it", {
+      tags: ["product-outcome"],
+    }, async () => {
+      await open(FOX_QUEST);
+      await addBox()
+        .getByRole(...named("radio", PHRASES.name))
+        .click();
+      const field = addBox().getByRole(
+        ...named(
+          "searchbox",
+          LIST_PAGE_COPY.searchIn("quick-note", PHRASES.name),
+        ),
+      );
+
+      await expect.element(field).toHaveFocus();
+      await expect
+        .element(
+          page.getByRole(
+            ...named("region", new RegExp(`^${PHRASES.name} `, "u")),
+          ),
+        )
+        .toHaveAttribute("data-target", "true");
+
+      await field.fill("¿Dónde está la estación?");
+      await userEvent.keyboard("{Enter}");
+
+      expect(changeListItemAction).toHaveBeenLastCalledWith({
+        questId: FOX_QUEST.id,
+        listId: PHRASES.id,
+        change: { kind: "add", text: "¿Dónde está la estación?" },
+      });
+    });
+
+    test("searches every list's section as it is typed in, and Escape clears it", {
+      tags: ["product-outcome"],
+    }, async () => {
+      await open(FOX_QUEST);
+      const field = addBox().getByRole(
+        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
+      );
+
+      await expect
+        .element(addBox().getByText(LIST_PAGE_COPY.hint("task")))
+        .toBeVisible();
+
+      const tasks = page.getByRole(...named("region", TASKS_SECTION));
+      const phrases = page.getByRole(
+        ...named("region", new RegExp(`^${PHRASES.name} `, "u")),
+      );
+      await field.fill("SUBTITLES");
+
+      await expect
+        .element(
+          tasks.getByRole("listitem").filter({ hasText: FOURTH_TASK.text }),
+        )
+        .toBeVisible();
+      await expect
+        .element(tasks.getByText("subtitles", { exact: true }))
+        .toHaveClass("editable-match");
+      await expect
+        .element(tasks.getByText(NEXT_TASK.text))
+        .not.toBeInTheDocument();
+      await expect
+        .element(
+          tasks.getByRole(
+            ...named("link", QUEST_OVERVIEW_COPY.more(1, TASKS.name)),
+          ),
+        )
+        .not.toBeInTheDocument();
+      await expect
+        .element(
+          phrases.getByText(LIST_PAGE_COPY.noMatch("quick-note", "SUBTITLES")),
+        )
+        .toBeVisible();
+      await expect
+        .element(
+          addBox().getByText(LIST_PAGE_COPY.matches("task", 1, "SUBTITLES")),
+        )
+        .toBeVisible();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(field).toHaveValue("");
+      await expect.element(tasks.getByText(NEXT_TASK.text)).toBeVisible();
+      await expect
+        .element(tasks.getByText(FOURTH_TASK.text))
+        .not.toBeInTheDocument();
+    });
+
+    test("won't add a task its list already has", {
+      tags: ["product-outcome"],
+    }, async () => {
+      await open(FOX_QUEST);
+      const field = addBox().getByRole(
+        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
+      );
+      await field.fill(DONE_TASK.text.toUpperCase());
+
+      await expect
+        .element(
+          addBox().getByText(LIST_PAGE_COPY.already(DONE_TASK.text, true)),
+        )
+        .toBeVisible();
+
+      await userEvent.keyboard("{Enter}");
+
+      expect(changeListItemAction).not.toHaveBeenCalled();
+      await expect.element(field).toHaveValue(DONE_TASK.text.toUpperCase());
+    });
+  });
+
+  describe("use_case_set_up_list: New list", () => {
+    const dialogCopy = QUEST_OVERVIEW_COPY.newList;
+
+    // The dialog, named New list on its first step and for the kind chosen
+    // on its second.
+    function dialog(): ReturnType<typeof page.getByRole> {
+      return page.getByRole(...named("dialog", NEW_LIST_TITLE));
+    }
+
+    async function openNewList(quest: Quest): Promise<void> {
+      await open(quest);
+      await page
+        .getByRole(...named("form", QUEST_OVERVIEW_COPY.addBox.label))
+        .getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList))
+        .click();
+      await dialog().findElement();
+    }
+
+    // A kind's tile, named for the kind and then what it is for.
+    function typeChoice(type: ListType): ReturnType<typeof page.getByRole> {
+      return dialog().getByRole(...named("radio", newListKindName(type)));
+    }
+
+    // Chooses the kind on the first step, then goes on with Next.
+    async function chooseKind(type: ListType): Promise<void> {
+      await typeChoice(type).click();
+      await dialog()
+        .getByRole(...named("button", dialogCopy.next))
+        .click();
+    }
+
+    // The step the dialog is on, as its step marks say.
+    function currentStep(): string | undefined {
+      const steps = dialog()
+        .getByRole(...named("list", dialogCopy.steps))
+        .getByRole("listitem")
+        .elements();
+      return steps.find((step) => step.getAttribute("aria-current") === "step")
+        ?.textContent;
+    }
+
+    beforeEach(() => {
+      mockQuestOverview();
+      vi.mocked(replace).mockReset();
+    });
+
+    test("makes a list of the chosen kind, and the add box moves to it", {
+      tags: ["product-outcome"],
+    }, async () => {
+      vi.mocked(saveListAction).mockReset().mockResolvedValue({ saved: true });
+      await openNewList(FOX_QUEST);
+
+      await expect
+        .element(page.getByRole(...named("dialog", dialogCopy.title)))
+        .toBeVisible();
+      await expect.poll(currentStep).toContain(dialogCopy.kind);
+      await expect.element(typeChoice("task")).toBeChecked();
+
+      await chooseKind("tally");
+
+      await expect
+        .element(
+          page.getByRole(...named("dialog", dialogCopy.titleOf("tally"))),
+        )
+        .toBeVisible();
+      await expect.poll(currentStep).toContain(dialogCopy.details);
+
+      const name = dialog().getByRole(
+        ...named("textbox", LISTS_COPY.fields.name),
+      );
+
+      await expect.element(name).toHaveFocus();
+
+      await name.fill("Words");
+      await dialog()
+        .getByRole(...named("button", dialogCopy.create))
+        .click();
+      const form = vi.mocked(saveListAction).mock.lastCall?.[1];
+
+      expect(form?.get("questId")).toBe(FOX_QUEST.id);
+      expect(form?.get("name")).toBe("Words");
+      expect(form?.get("type")).toBe("tally");
+      expect(changeListItemAction).not.toHaveBeenCalled();
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await expect
+        .element(page.getByText(QUEST_OVERVIEW_COPY.addBox.made("Words")))
+        .toBeVisible();
+    });
+
+    test("returns to the list types on Back with the chosen type still selected", {
+      tags: ["navigation-context"],
+    }, async () => {
+      await openNewList(FOX_QUEST);
+      await chooseKind("plain");
+      await dialog()
+        .getByRole(...named("button", dialogCopy.back))
+        .click();
+
+      await expect.poll(currentStep).toContain(dialogCopy.kind);
+      await expect.element(typeChoice("plain")).toBeChecked();
+      await expect.element(typeChoice("plain")).toHaveFocus();
+    });
+
+    test("a refused name keeps the dialog open with the reason", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      vi.mocked(saveListAction)
+        .mockReset()
+        .mockResolvedValue({ error: LISTS_COPY.unavailable });
+      await openNewList(FOX_QUEST);
+      await chooseKind("task");
+      await dialog()
+        .getByRole(...named("textbox", LISTS_COPY.fields.name))
+        .fill("Reading");
+      await dialog()
+        .getByRole(...named("button", dialogCopy.create))
+        .click();
+
+      await expect
+        .element(dialog().getByRole("alert"))
+        .toHaveTextContent(LISTS_COPY.unavailable);
+      await expect
+        .element(
+          dialog().getByRole(...named("textbox", LISTS_COPY.fields.name)),
+        )
+        .toHaveValue("Reading");
+    });
+
+    test("opens Zotero setup for a Zotero Collection list only for the quest owner", {
+      tags: ["discoverability"],
+    }, async () => {
+      await openNewList(FOX_QUEST);
+      await chooseKind("zotero-collection");
+
+      expect(replace).toHaveBeenCalledWith(
+        `/quests/${FOX_QUEST.id}?section=zotero`,
+        { scroll: false },
+      );
+      await expect
+        .element(
+          page.getByRole(
+            ...named("dialog", dialogCopy.titleOf("zotero-collection")),
+          ),
+        )
+        .toBeVisible();
+      await expect
+        .element(dialog().getByText(dialogCopy.loadingZotero))
+        .toBeVisible();
+    });
+
+    test("a quest member can choose Essay in New list", {
+      tags: ["discoverability"],
+    }, async () => {
+      await openNewList({
+        ...FOX_QUEST,
+        sharing: { kind: "joined", owner: "Rowan Owner" },
+      });
+
+      await expect
+        .element(dialog().getByRole("radio"))
+        .toHaveLength(ITEM_LIST_TYPE.options.length + 1);
+      await expect.element(typeChoice("essay")).toBeVisible();
+      await expect
+        .element(typeChoice("zotero-collection"))
+        .not.toBeInTheDocument();
+    });
+
+    test("opens the setup dialog on return from Zotero and leaves it on close", {
+      tags: ["navigation-context"],
+    }, async () => {
+      await open(FOX_QUEST, "zotero");
+
+      await expect
+        .element(
+          page.getByRole(
+            ...named("dialog", dialogCopy.titleOf("zotero-collection")),
+          ),
+        )
+        .toBeVisible();
+      await expect.poll(currentStep).toContain(dialogCopy.details);
+      await expect
+        .element(
+          dialog().getByRole(...named("button", ZOTERO_COPY.setup.connect)),
+        )
+        .toBeVisible();
+
+      await dialog()
+        .getByRole(...named("button", dialogCopy.close))
+        .click();
+
+      expect(replace).toHaveBeenCalledWith(`/quests/${FOX_QUEST.id}`, {
+        scroll: false,
+      });
+    });
+  });
+
+  test("use_case_open_quest: a list section's Add opens an editor under its items", {
+    tags: ["product-outcome"],
+  }, async () => {
+    mockQuestOverview();
+    vi.mocked(changeListItemAction)
+      .mockReset()
+      .mockResolvedValue({ kind: "saved" });
+    await open(FOX_QUEST);
+    const section = page.getByRole(...named("region", TASKS_SECTION));
+    const label = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
+    const opener = section.getByRole(...named("button", label));
+    await opener.click();
+    const field = section.getByRole(...named("textbox", label));
+
+    await expect.element(field).toHaveFocus();
+
+    await field.fill("Read a chapter aloud");
+    await userEvent.keyboard("{Enter}");
+
+    expect(changeListItemAction).toHaveBeenLastCalledWith({
+      questId: FOX_QUEST.id,
+      listId: TASKS.id,
+      change: { kind: "add", text: "Read a chapter aloud" },
+    });
+    await expect.element(field).toHaveValue("");
+    await expect.element(field).toHaveFocus();
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(field).not.toBeInTheDocument();
+    await expect.element(opener).toHaveFocus();
+  });
+
+  describe("use_case_perform_rite", () => {
+    function riteDialog(): ReturnType<typeof page.getByRole> {
+      return page.getByRole(
+        ...named("dialog", QUEST_OVERVIEW_COPY.performRite),
+      );
+    }
+
+    async function openRiteDialog(): Promise<void> {
+      mockQuestOverview();
+      await open(FOX_QUEST);
+      await page
+        .getByRole(
+          ...named("button", QUEST_OVERVIEW_COPY.performRiteOn(TASKS.name)),
+        )
+        .click();
+      await riteDialog().findElement();
+    }
+
+    // Holds the next performance's start unanswered until the returned
+    // function answers it, with why the server refused it, if it did.
+    type StartAnswer = Awaited<ReturnType<typeof startPerformanceAction>>;
+    function holdStart(): (problem?: StartAnswer) => void {
+      let answer: (problem: StartAnswer) => void = () => undefined;
+      vi.mocked(startPerformanceAction)
+        .mockReset()
+        .mockImplementationOnce(
+          () =>
+            new Promise<StartAnswer>((resolve) => {
+              answer = resolve;
+            }),
+        );
+      return (problem?: StartAnswer): void => {
+        answer(problem);
+      };
+    }
+
+    function composer(): ReturnType<typeof page.getByRole> {
+      return page.getByRole(...named("textbox", PERFORMANCE_COPY.message));
+    }
+
+    test("performs the chosen rite on the section's list, showing it before the server replies", {
+      tags: ["product-outcome"],
+    }, async () => {
+      const answer = holdStart();
+      await openRiteDialog();
+      const dialog = riteDialog();
+
+      await expect
+        .element(dialog.getByText(QUEST_OVERVIEW_COPY.rite.on(TASKS.name)))
+        .toBeVisible();
+      await expect
+        .element(
+          dialog
+            .getByRole(...named("group", QUEST_OVERVIEW_COPY.rite.own))
+            .getByRole(...named("radio", OWN_RITE_CHOICE)),
+        )
+        .toBeVisible();
+
+      await dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)).click();
+      await dialog
+        .getByRole(...named("button", PERFORMANCE_COPY.start))
+        .click();
+
+      expect(startPerformanceAction).toHaveBeenLastCalledWith({
+        id: matching.stringMatching(UUID),
+        questId: FOX_QUEST.id,
+        riteId: "brainstorm",
+        listId: TASKS.id,
+      });
+      await expect.element(dialog).not.toBeInTheDocument();
+      await expect.element(composer()).toBeVisible();
+      await expect
+        .element(
+          page.getByRole(...named("heading", "Brainstorm", { level: 2 })),
+        )
+        .toHaveFocus();
+
+      answer();
+
+      await expect.element(composer()).toBeVisible();
+    });
+
+    test("takes the performance away, reopens the dialog with its rite and says why when the server refuses it", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      const answer = holdStart();
+      await openRiteDialog();
+      const dialog = riteDialog();
+      await dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)).click();
+      await dialog
+        .getByRole(...named("button", PERFORMANCE_COPY.start))
+        .click();
+
+      await expect.element(composer()).toBeVisible();
+
+      answer(PERFORMANCE_COPY.unavailable);
+
+      await expect.element(composer()).not.toBeInTheDocument();
+      await expect
+        .element(dialog.getByRole("alert"))
+        .toHaveTextContent(PERFORMANCE_COPY.unavailable);
+      await expect
+        .element(dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)))
+        .toBeChecked();
+
+      await dialog
+        .getByRole(...named("button", QUEST_OVERVIEW_COPY.rite.cancel))
+        .click();
+
+      await expect.element(dialog).not.toBeInTheDocument();
+      expect(startPerformanceAction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  test("use_case_quest_panel", { tags: ["discoverability"] }, async () => {
+    await open(FOX_QUEST);
+
+    await expect
+      .element(page.getByRole(...named("link", MEMBERS_LINK)))
+      .toHaveTextContent(
+        `${QUEST_MEMBERS_COPY.heading} ${QUEST_OVERVIEW_COPY.membersHint(1)}`,
+      );
+
+    const status = page.getByRole(
+      ...named("region", QUEST_OVERVIEW_COPY.status),
     );
-    const nextPhase = await boxOf(nextBreak);
-    const reset = boxOfNow(
-      panel.getByRole(...named("button", TIMER_COPY.startAgain)),
+
+    await expect
+      .element(status.getByRole(...named("button", QUEST_STATUS_COPY.complete)))
+      .toBeVisible();
+    await expect
+      .element(status.getByRole(...named("button", QUEST_STATUS_COPY.abandon)))
+      .toBeVisible();
+  });
+
+  test("use_case_essay_tools", { tags: ["navigation-context"] }, async () => {
+    await setViewport(NARROWEST_VIEWPORT);
+    vi.mocked(readLists).mockResolvedValue([{ ...LIST, type: "essay" }]);
+    vi.mocked(readEssayOutline).mockResolvedValue({
+      nodes: [],
+      lastEdited: undefined,
+    });
+    const { today } = HISTORY;
+    vi.mocked(readEssayTools).mockResolvedValue({
+      id: LIST.id,
+      title: LIST.name,
+      today,
+      count: 340,
+      days: [{ date: today, total: 140 }],
+      wordsToExperience: 60,
+    });
+    await open(FOX_QUEST, LIST.id);
+    const tools = page.getByRole(...named("button", ESSAY_COPY.tools));
+    const panel = questPanel.dialog();
+    const essay = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.essay));
+    const timer = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.timer));
+    const quest = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.quest));
+    await tools.click();
+
+    await expect.element(essay).toHaveAttribute("aria-selected", "true");
+    await expect.element(panel.getByText("340 words")).toBeVisible();
+    await expect
+      .element(panel.getByText("+140 today · 60 words to the next experience"))
+      .toBeVisible();
+    await expect
+      .element(
+        panel
+          .getByRole(...named("table", ESSAY_COPY.dayTotals))
+          .getByRole(...named("cell", "+140")),
+      )
+      .toBeVisible();
+    await expect
+      .element(panel.getByRole(...named("link", ESSAY_COPY.export)))
+      .toHaveAttribute(
+        "href",
+        essayExportPath({ questId: FOX_QUEST.id, essayId: LIST.id }),
+      );
+
+    await timer.click();
+
+    await expect
+      .element(panel.getByRole(...named("button", TIMER_COPY.start)))
+      .toBeVisible();
+
+    await quest.click();
+
+    await expect
+      .element(panel.getByRole(...named("link", MEMBERS_LINK)))
+      .toBeVisible();
+    await expect
+      .element(panel.getByRole(...named("button", QUEST_STATUS_COPY.complete)))
+      .toBeVisible();
+
+    await questPanel.closeButton().click();
+    await questPanel.open();
+
+    await expect.element(quest).toHaveAttribute("aria-selected", "true");
+
+    await questPanel.closeButton().click();
+    await tools.click();
+
+    await expect.element(essay).toHaveAttribute("aria-selected", "true");
+
+    await setViewport(LAPTOP_VIEWPORT);
+
+    await expect.element(essay).toBeVisible();
+  });
+
+  test("use_case_quest_panel on Life has no status controls", {
+    tags: ["discoverability"],
+  }, async () => {
+    await open({ ...FOX_QUEST, life: true });
+
+    await expect
+      .element(page.getByRole(...named("link", MEMBERS_LINK)))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole(...named("region", QUEST_OVERVIEW_COPY.status)))
+      .not.toBeInTheDocument();
+  });
+
+  test("use_case_tailored_quest_overviews", {
+    tags: ["discoverability"],
+  }, async () => {
+    await open({ ...FOX_QUEST, name: "Morning", status: "completed" });
+
+    await expect
+      .element(page.getByRole(...named("button", "Start Day")))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole(...named("button", QUEST_STATUS_COPY.restore)))
+      .toBeVisible();
+  });
+
+  test("use_case_tasks_panel", { tags: ["discoverability"] }, async () => {
+    await open(FOX_QUEST, LIST.id);
+
+    await expect
+      .element(page.getByRole(...named("heading", "Bench")))
+      .toBeVisible();
+    await expect
+      .element(
+        page.getByRole(...named("searchbox", "Search or add a task to Bench")),
+      )
+      .toBeVisible();
+    await expect
+      .element(page.getByRole(...named("link", `Back to ${FOX_QUEST.name}`)))
+      .toHaveAttribute("href", `/quests/${FOX_QUEST.id}`);
+  });
+
+  describe("use_case_timer_quest_panel", () => {
+    beforeEach(async () => {
+      // The side panel slide tests cover motion with real pointer input.
+      await reduceMotion();
+      applyTheme("parchment", "dark");
+    });
+
+    afterEach(async () => {
+      await reduceMotion(false);
+    });
+
+    const panel = questPanel.dialog();
+    const expand = questPanel.trigger();
+    const start = panel.getByRole(...named("button", TIMER_COPY.start));
+    const composer = page.getByRole(
+      ...named("textbox", PERFORMANCE_COPY.message),
     );
-    expect(nextPhase.bottom).toBeLessThanOrEqual(reset.top);
-    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
-      NARROWEST_VIEWPORT.width,
+    const countdown = panel.getByRole(
+      ...named("timer", TIMER_COPY.remainingLabel),
     );
+
+    test("keeps the Timer schedule and active performance when the dock closes and reopens by keyboard", {
+      tags: ["keyboard-focus"],
+    }, async ({ onTestFinished }) => {
+      vi.mocked(listPerformances).mockResolvedValue([PERFORMANCE]);
+      await open(FOX_QUEST);
+
+      await expect.element(composer).toBeVisible();
+
+      await panel.getByLabelText(TIMER_COPY.workLabel).selectOptions("25");
+      await panel
+        .getByLabelText(TIMER_COPY.breakLabel)
+        .selectOptions(String(CHOSEN_BREAK_MINUTES));
+
+      const startedAt = Date.now();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(startedAt);
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      onTestFinished(() => {
+        vi.useRealTimers();
+        clock.mockRestore();
+      });
+      start.element().focus();
+      await userEvent.keyboard("{Enter}");
+
+      await expect.element(countdown).toHaveTextContent("25:00");
+
+      const dialog = panel.element();
+      questPanel.closeButton().element().focus();
+      await userEvent.keyboard("{Enter}");
+
+      await expect.element(dialog).not.toBeVisible();
+      await expect.element(expand).toHaveFocus();
+      expect(expand.element()).toHaveAttribute("aria-expanded", "false");
+      await expect.element(composer).toBeVisible();
+
+      clock.mockReturnValue(startedAt + ONE_SECOND_MS);
+      await vi.advanceTimersByTimeAsync(ONE_SECOND_MS);
+      await userEvent.keyboard("{Enter}");
+
+      await expect.element(countdown).toHaveTextContent("24:59");
+      await expect
+        .element(
+          panel.getByText(
+            TIMER_COPY.nextWithMinutes(
+              TIMER_COPY.next("break"),
+              CHOSEN_BREAK_MINUTES,
+            ),
+          ),
+        )
+        .toBeVisible();
+      await expect.element(composer).toBeVisible();
+    });
+
+    test("starts by pointer in the 320 px drawer without an active performance", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await setViewport(NARROWEST_VIEWPORT);
+      await open(FOX_QUEST);
+
+      expect(composer.elements()).toHaveLength(0);
+
+      await questPanel.open();
+      await start.click();
+
+      await expect
+        .element(panel.getByRole(...named("heading", TIMER_COPY.phase("work"))))
+        .toBeVisible();
+      await expect.element(countdown).toBeVisible();
+
+      const nextBreak = panel.getByText(
+        TIMER_COPY.nextWithMinutes(TIMER_COPY.next("break"), 10),
+      );
+      const nextPhase = await boxOf(nextBreak);
+      const reset = boxOfNow(
+        panel.getByRole(...named("button", TIMER_COPY.startAgain)),
+      );
+
+      expect(nextPhase.bottom).toBeLessThanOrEqual(reset.top);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+        NARROWEST_VIEWPORT.width,
+      );
+    });
   });
 });

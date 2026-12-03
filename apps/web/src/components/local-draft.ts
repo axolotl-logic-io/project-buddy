@@ -54,7 +54,9 @@ function subscribeToLocalDraft(key: string, changed: () => void): () => void {
     }
   }
   globalThis.addEventListener("storage", onStorage);
-  return (): void => globalThis.removeEventListener("storage", onStorage);
+  return (): void => {
+    globalThis.removeEventListener("storage", onStorage);
+  };
 }
 
 // Keeps draft under key, or forgets the draft under key when draft is

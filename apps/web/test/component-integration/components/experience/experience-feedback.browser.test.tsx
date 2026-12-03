@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ExperienceFeedback } from "@/components/experience/experience-feedback.tsx";
@@ -23,14 +23,14 @@ import {
 import { readExperience } from "../../experience/experience-store-test-kit.ts";
 
 vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../../auth/current-user-test-kit.ts"),
 );
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../../experience/experience-store-test-kit.ts"),
 );
-vi.mock("next/navigation", () => import("../router-test-kit.ts"));
+vi.mock(import("next/navigation"), () => import("../router-test-kit.ts"));
 
 const BEFORE = experienceOf({
   adding: 2,
@@ -58,77 +58,101 @@ async function frame(
   );
 }
 
-test("use_case_experience_feedback", {
-  tags: ["discoverability"],
-}, async () => {
-  await reduceMotion(false);
-  signInAs(SIGNED_IN_USER);
-  await setViewport(NARROWEST_VIEWPORT);
-  const screen = await render(await frame(BEFORE));
-  const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
-  expect(status.element()).toBeEmptyDOMElement();
+describe("experience feedback", () => {
+  test("use_case_experience_feedback", {
+    tags: ["discoverability"],
+  }, async () => {
+    await reduceMotion(false);
+    signInAs(SIGNED_IN_USER);
+    await setViewport(NARROWEST_VIEWPORT);
+    const screen = await render(await frame(BEFORE));
+    const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
 
-  await screen.rerender(await frame(AFTER, "Quest overview"));
-  const message = status.getByText("+3 experience");
-  await expect.element(message).toBeInViewport({ ratio: 1 });
-  const notice = status.element().firstElementChild;
-  expect(notice).toBeInstanceOf(HTMLElement);
-  expect(notice && getComputedStyle(notice).animationName).not.toBe("none");
-  const header = page.getByRole("banner").element();
-  expect(boxOfNow(message).top).toBeGreaterThan(boxOfNow(header).bottom);
+    expect(status.element()).toBeEmptyDOMElement();
 
-  await screen.rerender(await frame(BEFORE));
-  expect(status.element()).toBeEmptyDOMElement();
-});
+    await screen.rerender(await frame(AFTER, "Quest overview"));
+    const message = status.getByText("+3 experience");
 
-test("shows a still gain with reduced motion and starts fresh after sign-out", {
-  tags: ["visual-pointer"],
-}, async () => {
-  await reduceMotion();
-  signInAs(SIGNED_IN_USER);
-  const screen = await render(await frame(BEFORE));
-  await screen.rerender(await frame(AFTER));
-  const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
-  await expect.element(status.getByText("+3 experience")).toBeVisible();
-  const notice = status.element().firstElementChild;
-  expect(notice && getComputedStyle(notice).animationName).toBe("none");
+    await expect.element(message).toBeInViewport({ ratio: 1 });
 
-  signOut();
-  await screen.rerender(
-    <ExperienceFeedback>{await SignedInHeader()}</ExperienceFeedback>,
-  );
-  expect(status.element()).toBeEmptyDOMElement();
-  signInAs(SIGNED_IN_USER);
-  await screen.rerender(await frame(AFTER));
-  expect(status.element()).toBeEmptyDOMElement();
-});
+    const notice = status.element().firstElementChild;
 
-test("plays a chime for a gain, a swell for a new circle, and nothing until switched on", {
-  tags: ["product-outcome"],
-}, async () => {
-  const played = listenForSounds();
-  signInAs(SIGNED_IN_USER);
-  const screen = await render(await frame(BEFORE));
-  const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
+    expect(notice).toBeInstanceOf(HTMLElement);
+    expect(notice && getComputedStyle(notice).animationName).not.toBe("none");
 
-  await screen.rerender(await frame(AFTER));
-  await expect.element(status.getByText("+3 experience")).toBeVisible();
-  expect(played()).toEqual([]);
+    const header = page.getByRole("banner").element();
 
-  chooseSound("experience", true);
-  await screen.rerender(await frame(BEFORE));
-  await screen.rerender(await frame(AFTER));
-  await expect.poll(played).toEqual(effects("circle-reached"));
-  await screen.rerender(await frame(LATER));
-  await expect.poll(played).toEqual(effects("circle-reached", "middle-gain"));
-  await screen.rerender(await frame(LATEST));
-  await expect
-    .poll(played)
-    .toEqual(effects("circle-reached", "middle-gain", "small-gain"));
+    expect(boxOfNow(message).top).toBeGreaterThan(boxOfNow(header).bottom);
 
-  // Experience taken back plays nothing.
-  await screen.rerender(await frame(LATER));
-  expect(played()).toEqual(
-    effects("circle-reached", "middle-gain", "small-gain"),
-  );
+    await screen.rerender(await frame(BEFORE));
+
+    expect(status.element()).toBeEmptyDOMElement();
+  });
+
+  test("shows a still gain with reduced motion and starts fresh after sign-out", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    await reduceMotion();
+    signInAs(SIGNED_IN_USER);
+    const screen = await render(await frame(BEFORE));
+    await screen.rerender(await frame(AFTER));
+    const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
+
+    await expect.element(status.getByText("+3 experience")).toBeVisible();
+
+    const notice = status.element().firstElementChild;
+
+    expect(notice && getComputedStyle(notice).animationName).toBe("none");
+
+    signOut();
+    await screen.rerender(
+      <ExperienceFeedback>{await SignedInHeader()}</ExperienceFeedback>,
+    );
+
+    expect(status.element()).toBeEmptyDOMElement();
+
+    signInAs(SIGNED_IN_USER);
+    await screen.rerender(await frame(AFTER));
+
+    expect(status.element()).toBeEmptyDOMElement();
+  });
+
+  test("plays a chime for a gain, a swell for a new circle, and nothing until switched on", {
+    tags: ["product-outcome"],
+  }, async () => {
+    const played = listenForSounds();
+    signInAs(SIGNED_IN_USER);
+    const screen = await render(await frame(BEFORE));
+    const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
+
+    await screen.rerender(await frame(AFTER));
+
+    await expect.element(status.getByText("+3 experience")).toBeVisible();
+    expect(played()).toStrictEqual([]);
+
+    chooseSound("experience", true);
+    await screen.rerender(await frame(BEFORE));
+    await screen.rerender(await frame(AFTER));
+
+    await expect.poll(played).toStrictEqual(effects("circle-reached"));
+
+    await screen.rerender(await frame(LATER));
+
+    await expect
+      .poll(played)
+      .toStrictEqual(effects("circle-reached", "middle-gain"));
+
+    await screen.rerender(await frame(LATEST));
+
+    await expect
+      .poll(played)
+      .toStrictEqual(effects("circle-reached", "middle-gain", "small-gain"));
+
+    // Experience taken back plays nothing.
+    await screen.rerender(await frame(LATER));
+
+    expect(played()).toStrictEqual(
+      effects("circle-reached", "middle-gain", "small-gain"),
+    );
+  });
 });

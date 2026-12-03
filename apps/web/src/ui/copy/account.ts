@@ -1,3 +1,5 @@
+import { formatCount } from "./count.ts";
+
 // The name form in Profile, the time zone field at sign-up and in Settings,
 // and the security forms in Settings.
 export const ACCOUNT_COPY = {
@@ -11,7 +13,7 @@ export const ACCOUNT_COPY = {
   nameSaved: "Saved",
   nameMultiLine: "A name is one line. Take out the line break.",
   nameTooLong: (maxLength: number): string =>
-    `A name is at most ${maxLength} characters.`,
+    `A name is at most ${formatCount(maxLength)} characters.`,
   nameBraces: "A name can't hold { or }.",
   timeZoneHeading: "Time zone",
   timeZoneLabel: "Time zone",

@@ -1,0 +1,95 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern testName() {
+  $name where {
+    $name <: within JsModule(items=some JsImport(import_clause=contains JsNamedImportSpecifier(name=r"^(?:test|it)$", local_name=$name)))
+  }
+}
+
+pattern testModifier() {
+  r"^['\x22]?(?:only|skip|fixme|fail|fails|concurrent|sequential|skipIf|runIf|step|each|for)['\x22]?$"
+}
+
+pattern testCallee() {
+  or {
+    JsIdentifierExpression(name=or {
+      r"^(?:test|it)$",
+      testName()
+    }),
+    JsStaticMemberExpression(object=testCallee(), member=testModifier()),
+    JsComputedMemberExpression(object=testCallee(), member=testModifier()),
+    JsCallExpression(callee=testCallee()),
+    JsTemplateExpression(tag=testCallee())
+  }
+}
+
+pattern testCallback() {
+  or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression()
+  } as $callback where {
+    $callback <: within JsCallExpression(callee=testCallee(), arguments=JsCallArguments(args=some $callback))
+  }
+}
+
+pattern functionBoundary() {
+  or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression(),
+    JsFunctionBody()
+  }
+}
+
+// Short-circuit statements and conditional effects are branching. Logical
+// expressions that only compute values, such as a fallback label, are useful.
+pattern shortCircuit() {
+  JsLogicalExpression() as $expression where {
+    or {
+      $expression <: within JsExpressionStatement() until not or {
+        JsParenthesizedExpression(),
+        JsLogicalExpression(),
+        JsAwaitExpression(),
+        JsUnaryExpression()
+      },
+      $expression <: within testCallback() until not or {
+        JsParenthesizedExpression(),
+        JsLogicalExpression(),
+        JsAwaitExpression()
+      },
+      $expression <: JsLogicalExpression(right=effect())
+    }
+  }
+}
+
+pattern effect() {
+  or {
+    JsAwaitExpression(),
+    JsCallExpression(),
+    JsAssignmentExpression(),
+    JsPreUpdateExpression(),
+    JsPostUpdateExpression(),
+    JsParenthesizedExpression(expression=effect())
+  }
+}
+
+// An inner function has its own control flow unless it is itself a test step.
+pattern helperBoundary() {
+  and { functionBoundary(),
+  not or {
+    JsFunctionBody() as $body where {
+      $body <: within testCallback() until functionBoundary()
+    },
+    testCallback()
+  } }
+}
+
+or {
+  JsIfStatement(),
+  JsSwitchStatement(),
+  JsConditionalExpression(),
+  shortCircuit()
+} as $branch where {
+  $branch <: within testCallback() until helperBoundary(),
+  register_diagnostic(span=$branch, message="Split this into separate tests, pass cases as test data, or use a named and tested helper.")
+}

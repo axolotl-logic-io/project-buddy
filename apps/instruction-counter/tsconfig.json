@@ -22,5 +22,5 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["src/**/*.ts", "test/**/*.ts"]
+  "include": ["**/*.ts", "**/*.mts"]
 }

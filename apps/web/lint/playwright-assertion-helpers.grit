@@ -1,0 +1,56 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern playwrightFile() {
+  within JsModule(items=some JsImport(import_clause=contains JsModuleSource() as $source where {
+    $source <: r"^['\x22](?:@playwright/test|[^'\x22]*/playwright/(?:accessibility-|request-)?fixtures[.]ts)['\x22]$"
+  }))
+}
+
+pattern helperName() { r"^expect[A-Z].*$" }
+
+pattern functionValue($body) {
+  or {
+    JsArrowFunctionExpression(body=$body),
+    JsFunctionExpression(body=$body)
+  }
+}
+
+// A declaration inside the helper does not execute its own body. Inline
+// callbacks can assert outcomes, for example in a step or a Promise.all.
+pattern detachedFunction() {
+  or {
+    JsFunctionDeclaration(),
+    JsVariableDeclarator(initializer=JsInitializerClause(expression=functionValue())),
+    JsMethodObjectMember(),
+    JsMethodClassMember(),
+    JsPropertyObjectMember(value=functionValue())
+  }
+}
+
+pattern assertionCall($name, $body) {
+  JsCallExpression(callee=or {
+    `expect`,
+    `expect.soft`,
+    `expect.poll`,
+    and { JsIdentifierExpression(),
+    helperName(),
+    not $name },
+    JsStaticMemberExpression(member=and { helperName(),
+    not $name })
+  }) as $call where { not $call <: within detachedFunction() until $body }
+}
+
+or {
+  JsFunctionDeclaration(id=$name, body=$body),
+  JsFunctionExpression(id=$name, body=$body),
+  JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=functionValue(body=$body))),
+  JsMethodObjectMember(name=$name, body=$body),
+  JsPropertyObjectMember(name=$name, value=functionValue(body=$body)),
+  JsMethodClassMember(name=$name, body=$body)
+} as $helper where {
+  $name <: helperName(),
+  $helper <: playwrightFile(),
+  not $body <: contains assertionCall(name=$name, body=$body),
+  register_diagnostic(span=$name, message="An expect-prefixed Playwright helper must make an assertion or call another assertion helper.")
+}

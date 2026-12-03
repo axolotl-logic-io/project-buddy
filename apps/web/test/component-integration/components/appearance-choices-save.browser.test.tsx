@@ -35,49 +35,52 @@ const PARCHMENT_DARK: ThemeChoice = {
   mode: "dark",
 };
 
-beforeAll(() => {
-  for (const owner of COOKIE_STORE_OWNERS) {
-    Reflect.deleteProperty(owner, COOKIE_STORE);
-  }
-  for (const [name, value] of Object.entries(DEFAULT_THEME_ATTRIBUTES)) {
-    document.documentElement.setAttribute(name, value);
-  }
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
-afterAll(() => {
-  COOKIE_STORE_OWNERS.forEach((owner, index) => {
-    const definition = savedDefinitions[index];
-    if (definition !== undefined) {
-      Object.defineProperty(owner, COOKIE_STORE, definition);
+describe("appearance choices save", () => {
+  beforeAll(() => {
+    for (const owner of COOKIE_STORE_OWNERS) {
+      Reflect.deleteProperty(owner, COOKIE_STORE);
+    }
+    for (const [name, value] of Object.entries(DEFAULT_THEME_ATTRIBUTES)) {
+      document.documentElement.setAttribute(name, value);
     }
   });
-});
 
-describe("use_case_choose_theme", () => {
-  test("saves the choice without the Cookie Store API", {
-    tags: ["product-outcome"],
-  }, async () => {
-    expect(COOKIE_STORE in globalThis).toBe(false);
-    const request = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response(null, { status: 204 }));
-    vi.stubGlobal("fetch", request);
-    await render(<SitePanel links={null} />);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
-    await openPanel();
-    await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
-    await closePanel();
+  afterAll(() => {
+    COOKIE_STORE_OWNERS.forEach((owner, index) => {
+      const definition = savedDefinitions[index];
+      if (definition !== undefined) {
+        Object.defineProperty(owner, COOKIE_STORE, definition);
+      }
+    });
+  });
 
-    expect(appliedChoice()).toStrictEqual(PARCHMENT_DARK);
-    expect(request).toHaveBeenCalledWith("/api/appearance", {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(PARCHMENT_DARK),
-      keepalive: true,
+  describe("use_case_choose_theme", () => {
+    test("saves the choice without the Cookie Store API", {
+      tags: ["product-outcome"],
+    }, async () => {
+      expect(COOKIE_STORE in globalThis).toBe(false);
+
+      const request = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response(null, { status: 204 }));
+      vi.stubGlobal("fetch", request);
+      await render(<SitePanel links={null} />);
+
+      await openPanel();
+      await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
+      await closePanel();
+
+      expect(appliedChoice()).toStrictEqual(PARCHMENT_DARK);
+      expect(request).toHaveBeenCalledWith("/api/appearance", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(PARCHMENT_DARK),
+        keepalive: true,
+      });
     });
   });
 });

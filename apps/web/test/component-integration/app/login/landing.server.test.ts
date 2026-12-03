@@ -10,18 +10,19 @@ import { emailedLoginToken } from "../../test-database/sign-in-link-test-kit.ts"
 
 describe("sign-in landing destination", () => {
   test.each([
-    undefined,
-    "https://example.test",
-    "//example.test",
-    "/../account",
-  ])("opens Home when the return destination is %s", async (destination) => {
+    { name: "missing", fields: {} },
+    { name: "an external URL", fields: { next: "https://example.test" } },
+    { name: "a protocol-relative URL", fields: { next: "//example.test" } },
+    { name: "a path with parent traversal", fields: { next: "/../account" } },
+  ])("opens Home when the return destination is $name", async ({ fields }) => {
     const user = await testUser();
     const form = new FormData();
-    form.set("token", await emailedLoginToken(user));
-    if (destination !== undefined) {
-      form.set("next", destination);
+    for (const [key, value] of Object.entries(fields)) {
+      form.set(key, value);
     }
+    form.set("token", await emailedLoginToken(user));
     await expectRedirect(() => continueSignInAction(form), HOME_PATH);
+
     expect((await currentUser())?.id).toBe(user.id);
   });
 
@@ -33,6 +34,7 @@ describe("sign-in landing destination", () => {
     form.set("token", await emailedLoginToken(user));
     form.set("next", destination);
     await expectRedirect(() => continueSignInAction(form), destination);
+
     expect((await currentUser())?.id).toBe(user.id);
   });
 
@@ -45,7 +47,8 @@ describe("sign-in landing destination", () => {
       await expectRedirect(() => continueSignInAction(form), "/login/link", {
         token,
       });
-      expect(await currentUser()).toBeUndefined();
+
+      await expect(currentUser()).resolves.toBeUndefined();
     },
   );
 });

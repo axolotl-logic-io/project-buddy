@@ -87,206 +87,235 @@ async function openMenu(text: string): Promise<void> {
     .click();
 }
 
-afterEach(() => {
-  vi.mocked(changeListItemAction).mockReset();
-});
+describe("list items", () => {
+  afterEach(() => {
+    vi.mocked(changeListItemAction).mockReset();
+  });
 
-describe("use_case_recurring_tasks", () => {
-  test("a task's menu makes it recurring, with Undo, and back to one-off", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    vi.mocked(changeListItemAction).mockResolvedValue({
-      kind: "saved",
-      undoVersion: LIST.version + 1,
+  describe("use_case_recurring_tasks", () => {
+    test("a task's menu makes it recurring, with Undo, and back to one-off", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      vi.mocked(changeListItemAction).mockResolvedValue({
+        kind: "saved",
+        undoVersion: LIST.version + 1,
+      });
+      const stretch = task(STRETCH, 1);
+      const screen = await render(list([stretch, task(WATER, 2)], history()));
+
+      await expect
+        .element(
+          row(STRETCH).getByRole(
+            ...named("img", CADENCE_COPY.repeats("daily")),
+          ),
+        )
+        .not.toBeInTheDocument();
+
+      await openMenu(STRETCH);
+
+      await expect
+        .element(page.getByRole(...named("menuitem", LISTS_COPY.makeOneOff)))
+        .not.toBeInTheDocument();
+
+      await page
+        .getByRole(...named("menuitem", CADENCE_COPY.repeat("daily")))
+        .click();
+
+      expect(changeListItemAction).toHaveBeenCalledWith({
+        questId: QUEST_ID,
+        listId: LIST.id,
+        change: { kind: "recurring", id: stretch.id, cadence: "daily" },
+      });
+      await expect
+        .element(page.getByRole("status"))
+        .toHaveTextContent(LISTS_COPY.savedChange);
+      await expect
+        .element(page.getByRole(...named("button", LISTS_COPY.undo)))
+        .toBeVisible();
+
+      // The server refreshes the page with the saved task.
+      await screen.rerender(
+        list([{ ...stretch, recurring: true }, task(WATER, 2)], history()),
+      );
+
+      await expect
+        .element(
+          row(STRETCH).getByRole(
+            ...named("img", CADENCE_COPY.repeats("daily")),
+          ),
+        )
+        .toBeVisible();
+      await expect
+        .element(
+          row(WATER).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
+        )
+        .not.toBeInTheDocument();
+
+      // A daily task offers the other cadences and one-off, not daily again.
+      await openMenu(STRETCH);
+
+      await expect
+        .element(
+          page.getByRole(...named("menuitem", CADENCE_COPY.repeat("daily"))),
+        )
+        .not.toBeInTheDocument();
+
+      await page
+        .getByRole(...named("menuitem", CADENCE_COPY.repeat("weekly")))
+        .click();
+
+      expect(changeListItemAction).toHaveBeenLastCalledWith({
+        questId: QUEST_ID,
+        listId: LIST.id,
+        change: { kind: "recurring", id: stretch.id, cadence: "weekly" },
+      });
+
+      await openMenu(STRETCH);
+      await page.getByRole(...named("menuitem", LISTS_COPY.makeOneOff)).click();
+
+      expect(changeListItemAction).toHaveBeenLastCalledWith({
+        questId: QUEST_ID,
+        listId: LIST.id,
+        change: { kind: "recurring", id: stretch.id, cadence: null },
+      });
     });
-    const stretch = task(STRETCH, 1);
-    const screen = await render(list([stretch, task(WATER, 2)], history()));
-    await expect
-      .element(
-        row(STRETCH).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
-      )
-      .not.toBeInTheDocument();
 
-    await openMenu(STRETCH);
-    await expect
-      .element(page.getByRole(...named("menuitem", LISTS_COPY.makeOneOff)))
-      .not.toBeInTheDocument();
-    await page
-      .getByRole(...named("menuitem", CADENCE_COPY.repeat("daily")))
-      .click();
+    test("a weekly task's icon and streak count weeks", {
+      tags: ["product-outcome"],
+    }, async () => {
+      const call = task("Call grandma", 1, {
+        recurring: true,
+        cadence: "weekly",
+      });
+      // Today, Friday 20 November, is in the week from Monday the 16th.
+      await render(list([call], history(["2026-11-04", "2026-11-13"])));
 
-    expect(changeListItemAction).toHaveBeenCalledWith({
-      questId: QUEST_ID,
-      listId: LIST.id,
-      change: { kind: "recurring", id: stretch.id, cadence: "daily" },
-    });
-    await expect
-      .element(page.getByRole("status"))
-      .toHaveTextContent(LISTS_COPY.savedChange);
-    await expect
-      .element(page.getByRole(...named("button", LISTS_COPY.undo)))
-      .toBeVisible();
-
-    // The server refreshes the page with the saved task.
-    await screen.rerender(
-      list([{ ...stretch, recurring: true }, task(WATER, 2)], history()),
-    );
-    await expect
-      .element(
-        row(STRETCH).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
-      )
-      .toBeVisible();
-    await expect
-      .element(
-        row(WATER).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
-      )
-      .not.toBeInTheDocument();
-
-    // A daily task offers the other cadences and one-off, not daily again.
-    await openMenu(STRETCH);
-    await expect
-      .element(
-        page.getByRole(...named("menuitem", CADENCE_COPY.repeat("daily"))),
-      )
-      .not.toBeInTheDocument();
-    await page
-      .getByRole(...named("menuitem", CADENCE_COPY.repeat("weekly")))
-      .click();
-    expect(changeListItemAction).toHaveBeenLastCalledWith({
-      questId: QUEST_ID,
-      listId: LIST.id,
-      change: { kind: "recurring", id: stretch.id, cadence: "weekly" },
+      await expect
+        .element(
+          row("Call grandma").getByRole(
+            ...named("img", CADENCE_COPY.repeats("weekly")),
+          ),
+        )
+        .toBeVisible();
+      await expect
+        .element(
+          row("Call grandma").getByText(
+            "2-week streak. Check it off to make it 3.",
+          ),
+        )
+        .toBeVisible();
     });
 
-    await openMenu(STRETCH);
-    await page.getByRole(...named("menuitem", LISTS_COPY.makeOneOff)).click();
-    expect(changeListItemAction).toHaveBeenLastCalledWith({
-      questId: QUEST_ID,
-      listId: LIST.id,
-      change: { kind: "recurring", id: stretch.id, cadence: null },
+    test("a list other than a task list has no Repeat choices", {
+      tags: ["discoverability"],
+    }, async () => {
+      await render(
+        list([task(STRETCH, 1, { taskNumber: null })], undefined, {
+          ...LIST,
+          type: "plain",
+        }),
+      );
+      await row(STRETCH)
+        .getByRole(...named("button", LISTS_COPY.actions("plain")))
+        .click();
+
+      await expect
+        .element(
+          page.getByRole(
+            ...named("menuitem", LISTS_COPY.removeListItem("plain")),
+          ),
+        )
+        .toBeVisible();
+      await expect
+        .element(
+          page.getByRole(...named("menuitem", CADENCE_COPY.repeat("daily"))),
+        )
+        .not.toBeInTheDocument();
     });
   });
 
-  test("a weekly task's icon and streak count weeks", {
-    tags: ["product-outcome"],
-  }, async () => {
-    const call = task("Call grandma", 1, {
-      recurring: true,
-      cadence: "weekly",
-    });
-    // Today, Friday 20 November, is in the week from Monday the 16th.
-    await render(list([call], history(["2026-11-04", "2026-11-13"])));
-    await expect
-      .element(
-        row("Call grandma").getByRole(
-          ...named("img", CADENCE_COPY.repeats("weekly")),
+  describe("use_case_daily_streaks", () => {
+    test("a recurring task's streak shows under its text and says what checking it off does", {
+      tags: ["discoverability"],
+    }, async () => {
+      const stretch = task(STRETCH, 1, { recurring: true });
+      const days = history([
+        "2026-11-16",
+        "2026-11-17",
+        "2026-11-18",
+        "2026-11-19",
+      ]);
+      const screen = await render(list([stretch, task(WATER, 2)], days));
+      const note = row(STRETCH).getByText(
+        "4-day streak. Check it off to make it 5.",
+      );
+
+      await expect.element(note).toBeVisible();
+
+      const text = row(STRETCH).getByRole(
+        ...named(
+          "button",
+          EDITABLE_LIST_COPY.edit(LISTS_COPY.editListItem(LIST.type), STRETCH),
         ),
-      )
-      .toBeVisible();
-    await expect
-      .element(
-        row("Call grandma").getByText(
-          "2-week streak. Check it off to make it 3.",
-        ),
-      )
-      .toBeVisible();
-  });
+      );
 
-  test("a list other than a task list has no Repeat choices", {
-    tags: ["discoverability"],
-  }, async () => {
-    await render(
-      list([task(STRETCH, 1, { taskNumber: null })], undefined, {
-        ...LIST,
-        type: "plain",
-      }),
-    );
-    await row(STRETCH)
-      .getByRole(...named("button", LISTS_COPY.actions("plain")))
-      .click();
-    await expect
-      .element(
-        page.getByRole(
-          ...named("menuitem", LISTS_COPY.removeListItem("plain")),
-        ),
-      )
-      .toBeVisible();
-    await expect
-      .element(
-        page.getByRole(...named("menuitem", CADENCE_COPY.repeat("daily"))),
-      )
-      .not.toBeInTheDocument();
-  });
-});
+      expect((await boxOf(note)).top).toBeGreaterThanOrEqual(
+        boxOfNow(text).bottom,
+      );
+      // A one-off task has no streak.
+      expect(row(WATER).element()).not.toMatchTextContent("streak", {
+        normalizeWhitespace: false,
+      });
 
-describe("use_case_daily_streaks", () => {
-  test("a recurring task's streak shows under its text and says what checking it off does", {
-    tags: ["discoverability"],
-  }, async () => {
-    const stretch = task(STRETCH, 1, { recurring: true });
-    const days = history([
-      "2026-11-16",
-      "2026-11-17",
-      "2026-11-18",
-      "2026-11-19",
-    ]);
-    const screen = await render(list([stretch, task(WATER, 2)], days));
-    const note = row(STRETCH).getByText(
-      "4-day streak. Check it off to make it 5.",
-    );
-    await expect.element(note).toBeVisible();
-    const text = row(STRETCH).getByRole(
-      ...named(
-        "button",
-        EDITABLE_LIST_COPY.edit(LISTS_COPY.editListItem(LIST.type), STRETCH),
-      ),
-    );
-    expect((await boxOf(note)).top).toBeGreaterThanOrEqual(
-      boxOfNow(text).bottom,
-    );
-    // A one-off task has no streak.
-    expect(row(WATER).element().textContent).not.toContain("streak");
+      // Checked off, the current day counts.
+      await screen.rerender(
+        list([{ ...stretch, checkedOff: true }, task(WATER, 2)], days),
+      );
 
-    // Checked off, the current day counts.
-    await screen.rerender(
-      list([{ ...stretch, checkedOff: true }, task(WATER, 2)], days),
-    );
-    await expect
-      .element(row(STRETCH).getByText("5-day streak.", { exact: true }))
-      .toBeVisible();
-  });
+      await expect
+        .element(row(STRETCH).getByText("5-day streak.", { exact: true }))
+        .toBeVisible();
+    });
 
-  test("a missed day ends the streak, which starts again from today", {
-    tags: ["product-outcome"],
-  }, async () => {
-    const stretch = task(STRETCH, 1, { recurring: true });
-    await render(list([stretch], history(["2026-11-17", "2026-11-18"])));
-    await expect
-      .element(row(STRETCH).getByText("Check it off to start a streak."))
-      .toBeVisible();
-  });
+    test("a missed day ends the streak, which starts again from today", {
+      tags: ["product-outcome"],
+    }, async () => {
+      const stretch = task(STRETCH, 1, { recurring: true });
+      await render(list([stretch], history(["2026-11-17", "2026-11-18"])));
 
-  test("checked off yesterday, the streak counts it until today's is done", {
-    tags: ["product-outcome"],
-  }, async () => {
-    const stretch = task(STRETCH, 1, { recurring: true });
-    await render(list([stretch], history(["2026-11-18", "2026-11-19"])));
-    await expect
-      .element(
-        row(STRETCH).getByText("2-day streak. Check it off to make it 3."),
-      )
-      .toBeVisible();
-  });
+      await expect
+        .element(row(STRETCH).getByText("Check it off to start a streak."))
+        .toBeVisible();
+    });
 
-  test("without a history, a recurring task shows its repeat icon alone", {
-    tags: ["discoverability"],
-  }, async () => {
-    await render(list([task(STRETCH, 1, { recurring: true })]));
-    await expect
-      .element(
-        row(STRETCH).getByRole(...named("img", CADENCE_COPY.repeats("daily"))),
-      )
-      .toBeVisible();
-    expect(row(STRETCH).element().textContent).not.toContain("streak");
+    test("checked off yesterday, the streak counts it until today's is done", {
+      tags: ["product-outcome"],
+    }, async () => {
+      const stretch = task(STRETCH, 1, { recurring: true });
+      await render(list([stretch], history(["2026-11-18", "2026-11-19"])));
+
+      await expect
+        .element(
+          row(STRETCH).getByText("2-day streak. Check it off to make it 3."),
+        )
+        .toBeVisible();
+    });
+
+    test("without a history, a recurring task shows its repeat icon alone", {
+      tags: ["discoverability"],
+    }, async () => {
+      await render(list([task(STRETCH, 1, { recurring: true })]));
+
+      await expect
+        .element(
+          row(STRETCH).getByRole(
+            ...named("img", CADENCE_COPY.repeats("daily")),
+          ),
+        )
+        .toBeVisible();
+      expect(row(STRETCH).element()).not.toMatchTextContent("streak", {
+        normalizeWhitespace: false,
+      });
+    });
   });
 });

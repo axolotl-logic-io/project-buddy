@@ -138,7 +138,7 @@ The user signs out of every browser and device at once, for example after signin
 - **Prerequisites:** `use_case_sign_in_by_link`, in two browsers.
 - **Steps:**
   - On Settings in one browser, the user chooses Sign out everywhere.
-  - The site asks them to confirm. The user confirms.
+  - If JavaScript is available, the site asks them to confirm. The user confirms. Otherwise the button submits directly.
   - The site shows the sign-in page.
   - In the other browser, the user opens a page.
 - **Outcome:** this browser and every other one are signed out: the other browser shows the sign-in page when it next opens a page that requires sign-in, and a performance left open there says the user has been signed out when the user next sends a message ([`use_case_session_expired_in_performance`](access.md#use_case_session_expired_in_performance)). Every sign-in link sent before no longer signs them in, even within its 30 minutes. If the user cancels instead of confirming, nothing changes and the user stays signed in everywhere. A new link signs them in as usual.

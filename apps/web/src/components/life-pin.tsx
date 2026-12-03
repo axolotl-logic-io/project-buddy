@@ -31,7 +31,9 @@ function Suggestion({
   readonly done: boolean;
   readonly onCheck: (task: SuggestedTask) => void;
 }): JSX.Element {
-  const check = useCallback((): void => onCheck(task), [onCheck, task]);
+  const check = useCallback((): void => {
+    onCheck(task);
+  }, [onCheck, task]);
   const checkId = useId();
   let className = "life-pin-suggestion";
   if (done) {
@@ -87,7 +89,9 @@ function LifePin({ life }: { readonly life: LifeSummary }): JSX.Element {
         },
         {
           status: LISTS_COPY.checkedOff,
-          show: (): void => showChecked(task.id),
+          show: (): void => {
+            showChecked(task.id);
+          },
         },
       );
     },

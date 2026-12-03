@@ -15,13 +15,18 @@ function closeButton(page: Page): Locator {
 }
 
 async function open(page: Page, { docked = false } = {}): Promise<void> {
-  await test.step("questPanel.open", async () => {
-    // The wide layout opens the dock after hydration.
-    if (docked) {
+  // The wide layout opens the dock after hydration.
+  if (docked) {
+    await test.step("questPanel.waitForDock", async () => {
       await settled(page);
-    } else {
-      await click(trigger(page));
-    }
+      await expect(closeButton(page)).toBeVisible();
+    });
+
+    return;
+  }
+
+  await test.step("questPanel.open", async () => {
+    await click(trigger(page));
     await expect(closeButton(page)).toBeVisible();
   });
 }

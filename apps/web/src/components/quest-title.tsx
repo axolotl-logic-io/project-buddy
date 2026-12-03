@@ -65,7 +65,9 @@ function TitleEditor({
     input?.focus();
     input?.select();
   }, []);
-  const cancel = useCallback((): void => onClose(), [onClose]);
+  const cancel = useCallback((): void => {
+    onClose();
+  }, [onClose]);
   const cancelOnEscape = useCallback(
     (event: KeyboardEvent<HTMLElement>): void => {
       if (event.key === "Escape" && !pending) {

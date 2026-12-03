@@ -53,16 +53,6 @@
     --trail-end: calc(var(--panel-tab-width) + var(--header-gutter));
   }
 
-  @media (width < 32rem) {
-    .trail-content:has(.quest-title) {
-      @apply gap-0;
-    }
-
-    .trail-content:has(.quest-title) .trail-heading {
-      @apply block truncate text-base;
-    }
-  }
-
   /* Docked panels cover the row's ends, not its breadcrumb actions. */
   @media (width >= 64rem) {
     /* A panel leaving for a link keeps the room until that page shows. */
@@ -137,6 +127,22 @@
     font-family: var(--display-font);
     font-weight: var(--display-weight);
     letter-spacing: var(--display-tracking);
+  }
+
+  /* Both lines of a detail title fit in the row the loading band uses. */
+  .trail-content[data-compact-title="true"] .trail-heading {
+    font-size: var(--section-heading-size);
+    line-height: calc(var(--target-size) / 2);
+  }
+
+  @media (width < 32rem) {
+    .trail-content:has(.quest-title) {
+      @apply gap-0;
+    }
+
+    .trail-content:has(.quest-title) .trail-heading {
+      @apply block truncate text-base;
+    }
   }
 
   .header-timer {

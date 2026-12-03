@@ -23,45 +23,50 @@ import { applyTheme } from "../themes/theme-test-kit.ts";
 // removed Extras switches, which must hide nothing.
 const SAVED_COOKIES = "theme=parchment.dark; hidden-extras=page-decorations";
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-describe("use_case_open_missing_page", () => {
-  test("an address the site doesn't have says the page can't be found", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    await render(<NotFound />);
-    await expect
-      .element(page.getByText(PROBLEMS_COPY.pageNotFound))
-      .toBeVisible();
-    await expect
-      .element(page.getByRole(...named("link", PROBLEMS_COPY.questsLink)))
-      .toHaveAttribute("href", "/quests");
+describe("not found", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  test("a missing quest says the quest can't be found", {
-    tags: ["feedback-recovery"],
-  }, async () => {
-    await render(<QuestNotFound />);
-    await expect
-      .element(page.getByText(userMessage("not-found")))
-      .toBeVisible();
+  describe("use_case_open_missing_page", () => {
+    test("an address the site doesn't have says the page can't be found", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await render(<NotFound />);
+
+      await expect
+        .element(page.getByText(PROBLEMS_COPY.pageNotFound))
+        .toBeVisible();
+      await expect
+        .element(page.getByRole(...named("link", PROBLEMS_COPY.questsLink)))
+        .toHaveAttribute("href", "/quests");
+    });
+
+    test("a missing quest says the quest can't be found", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await render(<QuestNotFound />);
+
+      await expect
+        .element(page.getByText(userMessage("not-found")))
+        .toBeVisible();
+    });
   });
-});
 
-describe("use_case_choose_theme", () => {
-  test("a page that isn't found keeps the saved mode and hides nothing", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    vi.spyOn(Document.prototype, "cookie", "get").mockReturnValue(
-      SAVED_COOKIES,
-    );
-    applyTheme(DEFAULT_THEME_ATTRIBUTES[THEME_ATTRIBUTE]);
-    await render(<NotFound />);
+  describe("use_case_choose_theme", () => {
+    test("a page that isn't found keeps the saved mode and hides nothing", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      vi.spyOn(Document.prototype, "cookie", "get").mockReturnValue(
+        SAVED_COOKIES,
+      );
+      applyTheme(DEFAULT_THEME_ATTRIBUTES[THEME_ATTRIBUTE]);
+      await render(<NotFound />);
 
-    const root = document.documentElement;
-    expect(root.getAttribute(MODE_ATTRIBUTE)).toBe("dark");
-    expect(root.hasAttribute("data-hide")).toBe(false);
+      const root = document.documentElement;
+
+      expect(root).toHaveAttribute(MODE_ATTRIBUTE, "dark");
+      expect(root).not.toHaveAttribute("data-hide");
+    });
   });
 });

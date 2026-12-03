@@ -1,9 +1,16 @@
-import { FIGHT_ID, type Fight } from "@/fights/home-fight.ts";
+import { FIGHT_ID, FIGHTER_ID, type Fight } from "@/fights/fight.ts";
 import {
   type Monster,
   type MonsterId,
   monsterById,
 } from "@/fights/monsters.ts";
+
+import {
+  type Activity,
+  type ActivityFacts,
+  replayActivity,
+} from "@/health/health.ts";
+import { userIdFixture } from "./id-fixtures.ts";
 
 function fixtureMonster(id: MonsterId): Monster {
   const monster = monsterById(id);
@@ -11,6 +18,11 @@ function fixtureMonster(id: MonsterId): Monster {
     throw new Error(`Missing monster ${id}`);
   }
   return monster;
+}
+
+function fixtureActivity(facts: ActivityFacts): Activity {
+  const user = userIdFixture();
+  return replayActivity(user, new Map([[user, facts]])).activity;
 }
 
 const INK_IMP = fixtureMonster("ink-imp");
@@ -24,7 +36,16 @@ function fixtureFight(startedAt: Date): Fight {
     startedAt,
     fledAt: null,
     settled: undefined,
+    fighters: [
+      {
+        id: FIGHTER_ID.parse(EXAMPLE_FIGHT_ID),
+        joinedAt: startedAt,
+        leftAt: null,
+        reason: null,
+        history: undefined,
+      },
+    ],
   };
 }
 
-export { CANDLE_MOTH, fixtureFight, INK_IMP };
+export { CANDLE_MOTH, fixtureActivity, fixtureFight, fixtureMonster, INK_IMP };

@@ -189,9 +189,9 @@ function QuickAddForm({
   readonly questId: string;
   readonly saveAction: SaveQuickAdd;
 }): JSX.Element {
-  const [chosenId, setQuestId] = useState(questId);
+  const [chosenId, setChosenId] = useState(questId);
   const [listId, setListId] = useState(
-    quests.find((quest) => quest.id === questId)?.lists[0]?.id ?? "",
+    () => quests.find((quest) => quest.id === questId)?.lists[0]?.id ?? "",
   );
   const { quest: chosen } = chosenOf(quests, chosenId, listId);
   const lists = chosen?.lists ?? [];
@@ -206,7 +206,7 @@ function QuickAddForm({
   const chooseQuest = useCallback(
     (event: ChangeEvent<HTMLSelectElement>): void => {
       const id = event.target.value;
-      setQuestId(id);
+      setChosenId(id);
       setListId(quests.find((each) => each.id === id)?.lists[0]?.id ?? "");
     },
     [quests],
@@ -218,8 +218,9 @@ function QuickAddForm({
     [],
   );
   const changeText = useCallback(
-    (event: ChangeEvent<HTMLTextAreaElement>): void =>
-      setText(event.target.value),
+    (event: ChangeEvent<HTMLTextAreaElement>): void => {
+      setText(event.target.value);
+    },
     [],
   );
   // Leaving the Date step, by Back or by Add date, focuses the text, as
@@ -473,8 +474,12 @@ function QuickAdd({
       }
       setLoading(true);
       loadAction()
-        .then((offered) => show(offered, undefined))
-        .catch(() => show(undefined, QUICK_ADD_COPY.failed));
+        .then((offered) => {
+          show(offered, undefined);
+        })
+        .catch(() => {
+          show(undefined, QUICK_ADD_COPY.failed);
+        });
     },
     [loadAction, loading, pathname],
   );
@@ -482,7 +487,9 @@ function QuickAdd({
     event.preventDefault();
     returnFocusRef.current?.focus();
   }, []);
-  const closeDialog = useCallback((): void => setOpen(false), []);
+  const closeDialog = useCallback((): void => {
+    setOpen(false);
+  }, []);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>

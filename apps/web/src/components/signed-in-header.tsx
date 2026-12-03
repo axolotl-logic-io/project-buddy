@@ -46,13 +46,15 @@ async function readHeaderAccount(): Promise<HeaderAccount> {
 // Attach the page trail and the Site panel for the current session.
 async function SignedInHeader({
   breadcrumbs,
+  compactTitle = false,
 }: {
   readonly breadcrumbs?: readonly Breadcrumb[];
+  readonly compactTitle?: boolean;
 } = {}): Promise<JSX.Element> {
   const { links, feedback, timer } = await readHeaderAccount();
   let trail: ReactNode;
   if (breadcrumbs !== undefined) {
-    trail = <Trail items={breadcrumbs} />;
+    trail = <Trail items={breadcrumbs} compactTitle={compactTitle} />;
   }
   return (
     <>

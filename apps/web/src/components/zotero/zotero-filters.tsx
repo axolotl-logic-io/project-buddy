@@ -4,6 +4,7 @@ import { DropdownMenu } from "radix-ui";
 import { type JSX, type ReactNode, useCallback } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { formatCount } from "@/ui/copy/count.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import {
   filtersOn,
@@ -32,7 +33,9 @@ function FilterItem({
   readonly children: ReactNode;
 }): JSX.Element {
   const change = useCallback(
-    (checked: boolean): void => onChange({ ...filters, [name]: checked }),
+    (checked: boolean): void => {
+      onChange({ ...filters, [name]: checked });
+    },
     [filters, name, onChange],
   );
   return (
@@ -65,7 +68,9 @@ function ZoteroFilterMenu({
   readonly onChange: (filters: ReferenceFilters) => void;
 }): JSX.Element {
   const on = filtersOn(filters);
-  const clear = useCallback((): void => onChange(NO_FILTERS), [onChange]);
+  const clear = useCallback((): void => {
+    onChange(NO_FILTERS);
+  }, [onChange]);
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild={true}>
@@ -80,7 +85,7 @@ function ZoteroFilterMenu({
           <span className="zotero-filter-label">{COPY.open}</span>
           {on > 0 && (
             <span className="zotero-filter-count" aria-hidden="true">
-              {on}
+              {formatCount(on)}
             </span>
           )}
         </Button>

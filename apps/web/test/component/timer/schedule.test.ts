@@ -41,7 +41,7 @@ function at(
 
 describe("a timer's phase", () => {
   test("starts with the whole work period", () => {
-    expect(at(0)).toEqual({
+    expect(at(0)).toStrictEqual({
       kind: "work",
       remainingMs: WORK * MS_PER_MINUTE,
       elapsedFraction: 0,
@@ -49,7 +49,7 @@ describe("a timer's phase", () => {
   });
 
   test("enters a full break at exactly the end of work", () => {
-    expect(at(WORK)).toEqual({
+    expect(at(WORK)).toStrictEqual({
       kind: "break",
       remainingMs: BREAK * MS_PER_MINUTE,
       elapsedFraction: 0,
@@ -60,7 +60,7 @@ describe("a timer's phase", () => {
   });
 
   test("enters a full work period at exactly the end of each cycle", () => {
-    expect(at(CYCLE)).toEqual({
+    expect(at(CYCLE)).toStrictEqual({
       kind: "work",
       remainingMs: WORK * MS_PER_MINUTE,
       elapsedFraction: 0,
@@ -86,18 +86,19 @@ describe("a timer's phase", () => {
   test("of the global timer is aligned to the epoch for its durations", () => {
     const global = { workMinutes: 25, breakMinutes: 15, startMs: 0 } as const;
     const globalCycle = global.workMinutes + global.breakMinutes;
+
     expect(at(global.workMinutes + PARTWAY, global)).toMatchObject({
       kind: "break",
       remainingMs: (global.breakMinutes - PARTWAY) * MS_PER_MINUTE,
     });
-    expect(timerPhaseAt(global, T)).toEqual(
+    expect(timerPhaseAt(global, T)).toStrictEqual(
       timerPhaseAt(global, T + globalCycle * MS_PER_MINUTE),
     );
   });
 
   test("counts a start a little ahead of the clock as now, and one further ahead as not started", () => {
-    expect(timerPhaseAt(FIFTY_TEN, T - HALF_MINUTE_MS)).toEqual(at(0));
-    expect(timerPhaseAt(FIFTY_TEN, T - 2 * MS_PER_MINUTE)).toEqual({
+    expect(timerPhaseAt(FIFTY_TEN, T - HALF_MINUTE_MS)).toStrictEqual(at(0));
+    expect(timerPhaseAt(FIFTY_TEN, T - 2 * MS_PER_MINUTE)).toStrictEqual({
       kind: "not-started",
     });
   });
@@ -128,10 +129,10 @@ describe("a timer link", () => {
   test("names the schedule of its durations and start", () => {
     expect(
       parseTimerSchedule({ work: "25", break: "15", start: String(T) }),
-    ).toEqual({ workMinutes: 25, breakMinutes: 15, startMs: T });
-    expect(parseTimerSchedule({ work: "50", break: "10", start: "0" })).toEqual(
-      { workMinutes: 50, breakMinutes: 10, startMs: 0 },
-    );
+    ).toStrictEqual({ workMinutes: 25, breakMinutes: 15, startMs: T });
+    expect(
+      parseTimerSchedule({ work: "50", break: "10", start: "0" }),
+    ).toStrictEqual({ workMinutes: 50, breakMinutes: 10, startMs: 0 });
     expect(timerPath({ workMinutes: 25, breakMinutes: 15, startMs: T })).toBe(
       `/timer/25/15/${T}`,
     );
@@ -152,7 +153,7 @@ describe("a timer link", () => {
     ({ work, break: rest, workMinutes, breakMinutes }) => {
       expect(
         parseTimerSchedule({ work, break: rest, start: String(T) }),
-      ).toEqual({ workMinutes, breakMinutes, startMs: T });
+      ).toStrictEqual({ workMinutes, breakMinutes, startMs: T });
     },
   );
 
@@ -163,7 +164,8 @@ describe("a timer link", () => {
       startMs: 0,
     };
     const workMs = LONGEST_MINUTES * MS_PER_MINUTE;
-    expect(timerPhaseAt(longest, workMs)).toEqual({
+
+    expect(timerPhaseAt(longest, workMs)).toStrictEqual({
       kind: "break",
       remainingMs: workMs,
       elapsedFraction: 0,
@@ -181,7 +183,7 @@ describe("a timer link", () => {
     { work: "00", break: "10", start: "0" },
     { work: "2.5", break: "10", start: "0" },
     { work: "ten", break: "10", start: "0" },
-    { work: `${LONGEST_MINUTES + 1}`, break: "10", start: "0" },
+    { work: (LONGEST_MINUTES + 1).toString(10), break: "10", start: "0" },
     { work: "50", break: "999999999999999", start: "0" },
     { work: "50", break: "2147483648", start: "0" },
     { work: "50.0", break: "10", start: "0" },

@@ -45,61 +45,82 @@ import { inSiteFrame } from "./site-frame-test-kit.tsx";
 import { siteHeaderAt } from "./site-header-test-kit.tsx";
 
 vi.mock(
-  "@/experience/experience-store.ts",
+  import("@/experience/experience-store.ts"),
   () => import("../experience/experience-store-test-kit.ts"),
 );
 
 vi.mock(
-  "@/health/health-store.ts",
-  () => import("../health/health-store-test-kit.ts"),
-);
-
-vi.mock(
-  "@/auth/current-user.ts",
+  import("@/auth/current-user.ts"),
   () => import("../auth/current-user-test-kit.ts"),
 );
 
 // The stores the pages read, whose answers each PHONE_PAGES entry sets.
-vi.mock("@/quests/store.ts", () => ({
+vi.mock(import("@/quests/store.ts"), () => ({
   getQuest: vi.fn<typeof getQuest>(),
   listQuests: vi.fn<typeof listQuests>(),
 }));
 
-vi.mock("@/accounts/sign-in-links.ts", () => ({
+vi.mock(import("@/accounts/sign-in-links.ts"), () => ({
   readSignInLinkUser: vi.fn<typeof readSignInLinkUser>(),
 }));
 
-vi.mock("@/accounts/sign-up-links.ts", () => ({ readSignUpEmail: vi.fn() }));
+vi.mock(import("@/accounts/sign-up-links.ts"), () => ({
+  readSignUpEmail:
+    vi.fn<typeof import("@/accounts/sign-up-links.ts").readSignUpEmail>(),
+}));
 
 // A sign-in link's page waits for the request; ChatView refreshes the page
 // through the App Router.
-vi.mock("next/server", () => ({
+vi.mock(import("next/server"), () => ({
   connection: (): Promise<void> => Promise.resolve(),
 }));
-vi.mock("next/navigation", () => import("../components/router-test-kit.ts"));
-
-vi.mock("@/fights/home-fight-actions.ts", () => ({
-  changeHomeFightAction: vi.fn(),
-}));
+vi.mock(
+  import("next/navigation"),
+  () => import("../components/router-test-kit.ts"),
+);
 
 // The pages' forms post to Server Actions, which these tests never run.
-vi.mock("@/app/(stream)/(site)/login/actions.ts", () => ({
-  requestSignInLinkAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/login/actions.ts"), () => ({
+  requestSignInLinkAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/login/actions.ts").requestSignInLinkAction
+    >(),
 }));
-vi.mock("@/app/(stream)/(site)/login/link/actions.ts", () => ({
-  continueSignInAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/login/link/actions.ts"), () => ({
+  continueSignInAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/login/link/actions.ts").continueSignInAction
+    >(),
 }));
-vi.mock("@/app/(stream)/(site)/(workspace)/quests/actions.ts", () => ({
-  startQuestAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/(workspace)/quests/actions.ts"), () => ({
+  startQuestAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/(workspace)/quests/actions.ts").startQuestAction
+    >(),
 }));
-vi.mock("@/app/(stream)/(site)/(workspace)/profile/actions.ts", () => ({
-  setNameAction: vi.fn(),
+vi.mock(import("@/app/(stream)/(site)/(workspace)/profile/actions.ts"), () => ({
+  setNameAction:
+    vi.fn<
+      typeof import("@/app/(stream)/(site)/(workspace)/profile/actions.ts").setNameAction
+    >(),
 }));
-vi.mock("@/app/(stream)/(site)/(workspace)/settings/actions.ts", () => ({
-  setTimeZoneAction: vi.fn(),
-  signOutAction: vi.fn(),
-  signOutEverywhereAction: vi.fn(),
-}));
+vi.mock(
+  import("@/app/(stream)/(site)/(workspace)/settings/actions.ts"),
+  () => ({
+    setTimeZoneAction:
+      vi.fn<
+        typeof import("@/app/(stream)/(site)/(workspace)/settings/actions.ts").setTimeZoneAction
+      >(),
+    signOutAction:
+      vi.fn<
+        typeof import("@/app/(stream)/(site)/(workspace)/settings/actions.ts").signOutAction
+      >(),
+    signOutEverywhereAction:
+      vi.fn<
+        typeof import("@/app/(stream)/(site)/(workspace)/settings/actions.ts").signOutEverywhereAction
+      >(),
+  }),
+);
 
 // A touch screen's pointer, which the browser-touch quest's pages have.
 const COARSE_POINTER = "(pointer: coarse)";
@@ -214,29 +235,59 @@ async function measureOnPhone(
   };
 }
 
-beforeAll(async () => {
-  installThemeFonts();
-  await loadCodeHighlighting("python");
-});
+vi.mock(
+  import("@/visits/signed-in-days-store.ts"),
+  () => import("../visits/signed-in-days-store-test-kit.ts"),
+);
 
-beforeEach(() => {
-  document.documentElement.classList.add("h-full");
-  document.body.classList.add("flex", "min-h-full", "flex-col");
-});
-
-// One test per page, width and theme.
-describe("use_case_use_on_phone", () => {
-  test("the pages are on a touch screen", { tags: ["visual-pointer"] }, () => {
-    expect(matchMedia(COARSE_POINTER).matches).toBe(true);
+describe("phone pages", () => {
+  beforeAll(async () => {
+    installThemeFonts();
+    await loadCodeHighlighting("python");
   });
 
-  for (const viewport of [NARROWEST_VIEWPORT, PHONE_VIEWPORT]) {
-    describe(`at ${viewport.width} px`, () => {
-      for (const theme of THEME_IDS) {
-        for (const phonePage of PHONE_PAGES) {
-          test(`${phonePage.name} in ${theme}`, {
+  beforeEach(() => {
+    document.documentElement.classList.add("h-full");
+    document.body.classList.add("flex", "min-h-full", "flex-col");
+  });
+
+  // One test per page, width and theme.
+  describe("use_case_use_on_phone", () => {
+    test("the pages are on a touch screen", {
+      tags: ["visual-pointer"],
+    }, () => {
+      expect(matchMedia(COARSE_POINTER).matches).toBe(true);
+    });
+
+    const widths = [
+      { viewport: NARROWEST_VIEWPORT, wrappedTabs: true },
+      { viewport: PHONE_VIEWPORT, wrappedTabs: false },
+    ];
+
+    describe.each(widths)(
+      "at $viewport.width px",
+      ({ viewport, wrappedTabs }) => {
+        const phonePages = THEME_IDS.flatMap((theme) =>
+          PHONE_PAGES.map((phonePage) => {
+            let expectedWrappedRows: readonly string[] = [];
+            if (wrappedTabs) {
+              expectedWrappedRows = phonePage.wrappedTabRowsAt320 ?? [];
+            }
+            return {
+              theme,
+              phonePage,
+              name: phonePage.name,
+              expectedWrappedRows,
+            };
+          }),
+        );
+
+        test.for(phonePages)(
+          "$name in $theme",
+          {
             tags: ["visual-pointer"],
-          }, async () => {
+          },
+          async ({ phonePage, expectedWrappedRows, theme }) => {
             const {
               scrollWidth,
               wideDialogs,
@@ -250,38 +301,31 @@ describe("use_case_use_on_phone", () => {
             expect(scrollWidth, "no sideways scroll").toBeLessThanOrEqual(
               viewport.width,
             );
-            expect(wideDialogs, "no sideways scroll in a dialog").toEqual([]);
-            let expectedWrappedRows: readonly string[] = [];
-            if (viewport.width === NARROWEST_VIEWPORT.width) {
-              expectedWrappedRows = phonePage.wrappedTabRowsAt320 ?? [];
-            }
+            expect(wideDialogs, "no sideways scroll in a dialog").toStrictEqual(
+              [],
+            );
             expect(
               wrappedTabRows,
               "tabs follow the approved row layout",
-            ).toEqual(expectedWrappedRows);
+            ).toStrictEqual(expectedWrappedRows);
             expect(pageHeadings, "one page heading").toBe(1);
             expect(
               smallTargets(targets),
               `every control at least ${MINIMUM_TARGET_PX}×${MINIMUM_TARGET_PX} px`,
-            ).toEqual([]);
+            ).toStrictEqual([]);
             expect(
               targets.map(({ control }) => control),
               "the controls laid out only on screen were measured",
-            ).toEqual(
+            ).toStrictEqual(
               expect.arrayContaining(
                 (phonePage.laidOutWhenShown ?? []).map(
                   (name) => `button "${name}"`,
                 ),
               ),
             );
-          });
-        }
-      }
-    });
-  }
+          },
+        );
+      },
+    );
+  });
 });
-
-vi.mock(
-  "@/visits/signed-in-days-store.ts",
-  () => import("../visits/signed-in-days-store-test-kit.ts"),
-);

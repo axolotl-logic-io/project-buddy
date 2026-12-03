@@ -146,8 +146,9 @@ function useTallyCards(
             { questId, id, amount },
             {
               status: TALLIES_COPY.saved,
-              show: (): void =>
-                showChange({ id, change: { kind: "increment", amount } }),
+              show: (): void => {
+                showChange({ id, change: { kind: "increment", amount } });
+              },
               refused,
             },
           );
@@ -157,11 +158,12 @@ function useTallyCards(
             { questId, id, date: today, total },
             {
               status: TALLIES_COPY.saved,
-              show: (): void =>
+              show: (): void => {
                 showChange({
                   id,
                   change: { kind: "set", date: today, total },
-                }),
+                });
+              },
               refused,
             },
           );

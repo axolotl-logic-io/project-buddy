@@ -9,6 +9,7 @@ import {
   useCallback,
   useState,
 } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { DateCalendar } from "@/components/date-calendar.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
 import { dayWords } from "@/components/date-words.ts";
@@ -132,8 +133,14 @@ function DateForm({
       />
     );
   }
+  const submitSave = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      reportAsyncEventFailure(save(event));
+    },
+    [save],
+  );
   return (
-    <form className="date-form" onSubmit={save}>
+    <form className="date-form" onSubmit={submitSave}>
       {textField}
       <DateCalendar
         label={COPY.date}

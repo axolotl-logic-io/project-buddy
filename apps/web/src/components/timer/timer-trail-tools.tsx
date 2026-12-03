@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type JSX, useCallback, useEffect, useState } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { PanelLink } from "@/components/site-panel.tsx";
 import { SoundChoices } from "@/components/sound-choices.tsx";
 import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
@@ -59,8 +60,12 @@ function CopyLink(): JSX.Element {
     if (result === "idle") {
       return;
     }
-    const timeout = setTimeout(() => setResult("idle"), COPY_RESULT_MS);
-    return (): void => clearTimeout(timeout);
+    const timeout = setTimeout(() => {
+      setResult("idle");
+    }, COPY_RESULT_MS);
+    return (): void => {
+      clearTimeout(timeout);
+    };
   }, [result]);
   const copy = useCallback(async (): Promise<void> => {
     try {
@@ -70,9 +75,12 @@ function CopyLink(): JSX.Element {
       setResult("failed");
     }
   }, []);
+  const copyLink = useCallback((): void => {
+    reportAsyncEventFailure(copy());
+  }, [copy]);
   return (
     <>
-      <Button onClick={copy} variant="secondary">
+      <Button onClick={copyLink} variant="secondary">
         {COPY_LABELS[result]}
       </Button>
       <p className="sr-only" role="status">

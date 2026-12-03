@@ -15,6 +15,7 @@ import {
   type GrimoireFilter,
 } from "@/rites/grimoire-filter.ts";
 import type { Rite } from "@/rites/rite.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 
 interface ForgottenRite extends Rite {
@@ -45,7 +46,8 @@ function ReplyCount({ rite }: { readonly rite: Rite }): JSX.Element {
   const count = rite.replies.length;
   return (
     <p className="quest-finder-open">
-      <strong>{count}</strong> {GRIMOIRE_COPY.repliesAfterCount(count)}
+      <strong>{formatCount(count)}</strong>{" "}
+      {GRIMOIRE_COPY.repliesAfterCount(count)}
     </p>
   );
 }
@@ -203,10 +205,9 @@ function RiteFinder({
 }): JSX.Element {
   const [filter, setFilter] = useState(initialFilter);
   const [query, setQuery] = useState(initialSearch);
-  const onFilter = useCallback(
-    (value: string): void => selectFilter(setFilter, value),
-    [],
-  );
+  const onFilter = useCallback((value: string): void => {
+    selectFilter(setFilter, value);
+  }, []);
   const search = useCallback((value: string): void => {
     setQuery(value);
     keepInAddress("q", value.trim());
@@ -245,10 +246,10 @@ function RiteFinder({
               >
                 {GRIMOIRE_COPY.filters[choice]}{" "}
                 <span className="quest-finder-count">
-                  {
+                  {formatCount(
                     collections[choice].filter((rite) => matches(rite, needle))
-                      .length
-                  }
+                      .length,
+                  )}
                 </span>
               </Tabs.Trigger>
             ))}

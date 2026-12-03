@@ -31,6 +31,7 @@ import {
 import { readEssayTools } from "@/essays/essay-word-store.ts";
 import { outlineSummary } from "@/essays/outline.ts";
 import { parseParagraphTarget } from "@/essays/paragraph.ts";
+import { readActivityNow } from "@/health/health-store.ts";
 import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
 import { ITEM_LIST_TYPE, LIST_ID, type ListId } from "@/lists/list.ts";
@@ -99,11 +100,11 @@ async function overviewOf({
   }
   const [contents, nextTasks, rites, tallies, essays] = await Promise.all([
     Promise.all(
-      lists.map(({ id, type }) => {
+      lists.map(async ({ id, type }) => {
         if (!ITEM_LIST_TYPE.safeParse(type).success) {
           return [];
         }
-        return readListItemsNow(user, quest.id, id);
+        return await readListItemsNow(user, quest.id, id);
       }),
     ),
     readNextTasks(user, quest.id, 1),
@@ -242,7 +243,14 @@ async function QuestContent({
 }: PageProps<"/quests/[questId]">): Promise<JSX.Element> {
   const [
     { questId },
-    { section, zotero: zoteroOutcome, paragraph, after, export: exporting },
+    {
+      panel,
+      section,
+      zotero: zoteroOutcome,
+      paragraph,
+      after,
+      export: exporting,
+    },
     viewer,
   ] = await Promise.all([params, searchParams, requireUser()]);
   const user = viewer.id;
@@ -253,13 +261,15 @@ async function QuestContent({
   if (quest === undefined) {
     return <QuestNotFound />;
   }
-  const [people, history, lists, performances, today] = await Promise.all([
-    listQuestPeople(user, quest.id),
-    readTaskHistoryNow(user, quest.id),
-    readLists(user, quest.id),
-    listPerformances(user, quest.id),
-    readQuestToday(user, quest.id),
-  ]);
+  const [people, history, lists, performances, today, activity] =
+    await Promise.all([
+      listQuestPeople(user, quest.id),
+      readTaskHistoryNow(user, quest.id),
+      readLists(user, quest.id),
+      listPerformances(user, quest.id),
+      readQuestToday(user, quest.id),
+      readActivityNow(user),
+    ]);
   const zoteroLists = await readZoteroLists(
     user,
     quest.id,
@@ -413,11 +423,13 @@ async function QuestContent({
   }
   return (
     <QuestSidePanel
+      initiallyOpen={panel === "fight"}
       title={quest.name}
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={
         <QuestPanel
           account={user}
+          activity={activity}
           quest={quest}
           people={1 + (people?.members.length ?? 0)}
           essay={essayTools}

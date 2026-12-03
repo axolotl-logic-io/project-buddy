@@ -33,7 +33,7 @@ async function observePageChange(
         return document.querySelector("main")?.innerText ?? "";
       }
       function viewport(): string {
-        return `${innerWidth}x${innerHeight}/${visualViewport?.width}x${visualViewport?.height}`;
+        return `${innerWidth}x${innerHeight}/${visualViewport?.width ?? "unavailable"}x${visualViewport?.height ?? "unavailable"}`;
       }
       const initialViewport = viewport();
       let viewportChanged = false;
@@ -73,7 +73,7 @@ async function observePageChange(
           }
           feedbackFrame =
             busy &&
-            trail?.querySelector("[role=status]")?.textContent?.trim() ===
+            trail.querySelector("[role=status]")?.textContent.trim() ===
               loadingCopy;
         }
         const text = main();
@@ -107,7 +107,7 @@ async function observePageChange(
         finish: async (url: string): Promise<ActionWindow> => {
           if (start === undefined) {
             throw new Error(
-              "page change check: the audited link received no click",
+              "page change check: the measured link received no click",
             );
           }
           const clickedAt: number = start;
@@ -171,7 +171,9 @@ async function observePageChange(
     viewportChanged: async (): Promise<boolean> =>
       await observer.evaluate((probe) => probe.viewportChanged()),
     close: async (): Promise<void> => {
-      await observer.evaluate((probe) => probe.close());
+      await observer.evaluate((probe) => {
+        probe.close();
+      });
       await observer.dispose();
     },
   };

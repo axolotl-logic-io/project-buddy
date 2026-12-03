@@ -26,7 +26,6 @@ const LOADING_FILE = /(?:^|\/)loading\.tsx?$/u;
 // A route file in a folder below the streamed pages' layout, outside its
 // slots: the addresses the complete pages share.
 const SHARED_ADDRESS = /^[^@/][^/]*\//u;
-const CLIENT_DIRECTIVE = /^"use client";/u;
 const DEFAULT_IMPORT = /^import (?<local>\w+) from "(?<source>[^"]+)";$/gmu;
 const NAMED_IMPORT = /^import \{ (?<local>\w+) \} from "(?<source>[^"]+)";$/gmu;
 const EXPORTED_DECLARATION =
@@ -117,33 +116,43 @@ describe("the complete pages", () => {
     const complete = routeFiles(COMPLETE).filter(
       (file) => file !== COMPLETE_ROOT_LAYOUT,
     );
+
     expect(complete).toStrictEqual(streamedRouteFiles());
   });
 
-  test.each(streamedRouteFiles())(
-    "%s shares the streamed route's component and exports",
-    (file) => {
+  const routeCases = streamedRouteFiles().map((file) => {
+    if (file === QUEST_PAGE) {
+      return {
+        file,
+        componentFile: QUEST_CONTENT,
+        importPattern: NAMED_IMPORT,
+      };
+    }
+    return { file, componentFile: file, importPattern: DEFAULT_IMPORT };
+  });
+
+  test.each(routeCases)(
+    "$file shares the streamed route's component and exports",
+    ({ file, componentFile, importPattern }) => {
       const streamed = read(STREAMED, file);
       const complete = read(COMPLETE, file);
-      let componentFile = file;
-      let importPattern = DEFAULT_IMPORT;
-      if (file === QUEST_PAGE) {
-        componentFile = QUEST_CONTENT;
-        importPattern = NAMED_IMPORT;
-      }
       const component = componentImport(
         complete,
         `@/app/${STREAMED}/${componentFile}`,
         importPattern,
       );
-      expect(component).toBeDefined();
+
+      expect.assert(
+        component !== undefined,
+        "Expected a shared component import",
+      );
       expect(complete).toContain(`return <${component} `);
       expect(exportedNames(complete)).toStrictEqual(exportedNames(streamed));
       expect(exportedConstants(complete)).toStrictEqual(
         exportedConstants(streamed),
       );
-      expect(CLIENT_DIRECTIVE.test(complete)).toBe(
-        CLIENT_DIRECTIVE.test(streamed),
+      expect(complete.startsWith('"use client";')).toBe(
+        streamed.startsWith('"use client";'),
       );
     },
   );
@@ -155,7 +164,11 @@ describe("the complete pages", () => {
       QUEST_CONTENT_FROM_PAGE,
       NAMED_IMPORT,
     );
-    expect(component).toBeDefined();
+
+    expect.assert(
+      component !== undefined,
+      "Expected a shared component import",
+    );
     expect(streamed).toContain(`<${component} `);
   });
 });

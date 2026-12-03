@@ -138,7 +138,7 @@ function useUndo(
   readonly checkOff: (task: CheckedOff) => void;
   readonly undo: () => void;
 } {
-  const [settled, setCheckedOff] = useState<CheckedOff | undefined>(undefined);
+  const [settled, setSettled] = useState<CheckedOff | undefined>(undefined);
   const [checkedOff, showCheckedOff] = useOptimistic(settled);
   const checkOff = useCallback(
     (target: CheckedOff): void => {
@@ -155,7 +155,9 @@ function useUndo(
             showTasks((quests) => without(quests, task.id));
             showCheckedOff(target);
           },
-          keep: (): void => setCheckedOff(target),
+          keep: (): void => {
+            setSettled(target);
+          },
         },
       );
     },
@@ -179,7 +181,9 @@ function useUndo(
           showTasks((quests) => withTask(quests, checkedOff));
           showCheckedOff(undefined);
         },
-        keep: (): void => setCheckedOff(undefined),
+        keep: (): void => {
+          setSettled(undefined);
+        },
       },
     );
   }, [checkedOff, headingRef, start, showTasks, showCheckedOff]);

@@ -46,7 +46,7 @@ describe("lint suppressions", () => {
       Object.keys(SOURCES).filter((path) =>
         SOURCES[path]?.includes("PrimaryKeyBuilder"),
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   test("suppress only documented false positives", () => {
@@ -69,6 +69,6 @@ describe("lint suppressions", () => {
           MULTILINE_EDITING_HOST.test(paragraphField)
         );
       }),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 });

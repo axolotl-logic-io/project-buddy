@@ -32,7 +32,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "files": ["test/component-integration/browser-matchers.d.ts"],
   "include": [
     "next-env.d.ts",
     "**/*.ts",

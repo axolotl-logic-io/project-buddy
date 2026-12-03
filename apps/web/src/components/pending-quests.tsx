@@ -27,14 +27,12 @@ function PendingRow({
   readonly busy: boolean;
   readonly onAnswer: (quest: PendingQuest, accept: boolean) => void;
 }): JSX.Element {
-  const accept = useCallback(
-    (): void => onAnswer(quest, true),
-    [onAnswer, quest],
-  );
-  const decline = useCallback(
-    (): void => onAnswer(quest, false),
-    [onAnswer, quest],
-  );
+  const accept = useCallback((): void => {
+    onAnswer(quest, true);
+  }, [onAnswer, quest]);
+  const decline = useCallback((): void => {
+    onAnswer(quest, false);
+  }, [onAnswer, quest]);
   let invited: ReactNode = PENDING_COPY.invited;
   if (quest.invitedBy !== undefined) {
     invited = PENDING_COPY.invitedBy(quest.invitedBy);
@@ -81,7 +79,7 @@ function PendingQuests({
   readonly quests: readonly PendingQuest[];
   readonly answer: AnswerInvitation;
 }): JSX.Element {
-  const [settled, setSettled] = useState<ReadonlySet<QuestId>>(new Set());
+  const [settled, setSettled] = useState<ReadonlySet<QuestId>>(() => new Set());
   const shown = quests.filter(({ questId }) => !settled.has(questId));
   const [busy, setBusy] = useState(false);
   const [answered, setAnswered] = useState<Answered | undefined>();
@@ -105,7 +103,9 @@ function PendingQuests({
           }
           setAnswered({ kind, quest });
         })
-        .catch(() => setFailure(PENDING_COPY.failed))
+        .catch(() => {
+          setFailure(PENDING_COPY.failed);
+        })
         .finally(() => {
           setBusy(false);
           // The answered row is gone, or its buttons were disabled.

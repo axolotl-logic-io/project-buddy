@@ -16,33 +16,37 @@ function form(questId: string, name: string): FormData {
 
 describe("use_case_rename_quest", () => {
   test("the owner saves a trimmed name", async () => {
+    expect.hasAssertions();
+
     const { her, herData } = await twoUsers();
     const quest = await herData.quest();
-    expect(
-      await writeExpiresRead(
+
+    await expect(
+      writeExpiresRead(
         () => getQuest(her.id, quest.id),
-        async () =>
-          expect(
-            await renameQuestAction(
-              { kind: "idle" },
-              form(quest.id, "  Fox den  "),
-            ),
-          ).toEqual({ kind: "saved", name: "Fox den" }),
+        async () => {
+          await expect(
+            renameQuestAction({ kind: "idle" }, form(quest.id, "  Fox den  ")),
+          ).resolves.toStrictEqual({ kind: "saved", name: "Fox den" });
+        },
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
     expect((await getQuest(her.id, quest.id))?.name).toBe("Fox den");
   });
+
   test.each(["", "   ", "x".repeat(QUEST_NAME_MAX_LENGTH + 1)])(
     "refuses an invalid name %s",
     async (name) => {
       const { her, herData } = await twoUsers();
       const quest = await herData.quest();
-      expect(
-        await renameQuestAction({ kind: "idle" }, form(quest.id, name)),
-      ).toMatchObject({ kind: "invalid" });
+
+      await expect(
+        renameQuestAction({ kind: "idle" }, form(quest.id, name)),
+      ).resolves.toMatchObject({ kind: "invalid" });
       expect((await getQuest(her.id, quest.id))?.name).toBe(quest.name);
     },
   );
+
   test("former members and outsiders cannot rename a quest", async () => {
     const { her, herData, other, otherData } = await twoUsers();
     const quest = await herData.quest();
@@ -57,6 +61,7 @@ describe("use_case_rename_quest", () => {
         form(quest.id, "Changed by former member"),
       ),
     );
+
     expect((await getQuest(her.id, quest.id))?.name).toBe(quest.name);
     expect((await getQuest(other.id, foreign.id))?.name).toBe(foreign.name);
   });

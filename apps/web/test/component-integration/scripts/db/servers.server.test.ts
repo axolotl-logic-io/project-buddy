@@ -15,9 +15,6 @@ import {
 } from "../../../../scripts/db/servers.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import { SERVER_TEST_BUDGET } from "../../../support/test-timeouts.mts";
-
-const subprocess = subprocesses(SERVER_TEST_BUDGET);
 
 const PINNED_IMAGE = /^\s+image: (?<image>\S+)$/mu;
 const PROJECT_KEY_BYTES = 4;
@@ -49,7 +46,7 @@ async function sparePort(): Promise<number> {
 }
 
 async function docker(...args: string[]): Promise<string> {
-  return (await subprocess.run("docker", args)).stdout;
+  return (await subprocesses().run("docker", args)).stdout;
 }
 
 // A throwaway Compose project's server, whose one service runs command on
@@ -113,122 +110,135 @@ async function containerIds(project: string): Promise<string> {
   ).trim();
 }
 
-beforeEach(async () => {
-  folder = scratchDirectory("buddy-servers");
-  projects = [];
-  const port = await sparePort();
-  server = throwawayServer(["sleep", "infinity"], port);
-});
+const START_FAILURE =
+  /^(?=[\s\S]*didn't start)(?=[\s\S]*Exited \(1\))(?=[\s\S]*FATAL: the data folder is locked)/u;
 
-afterEach(async () => {
-  await Promise.all(
-    projects.map((project) =>
-      docker(
+describe("servers", () => {
+  beforeEach(async () => {
+    folder = scratchDirectory("buddy-servers");
+    projects = [];
+    const port = await sparePort();
+    server = throwawayServer(["sleep", "infinity"], port);
+  });
+
+  afterEach(async () => {
+    await Promise.all(
+      projects.map((project) =>
+        docker(
+          "compose",
+          "--project-name",
+          project,
+          "down",
+          "--timeout",
+          "0",
+          "--remove-orphans",
+        ),
+      ),
+    );
+    if (listener !== undefined) {
+      listener.close();
+      await once(listener, "close");
+      listener = undefined;
+    }
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  describe("a database server's port held by something else", () => {
+    test("names the process and PID holding it and how to free it, and starts nothing", async () => {
+      listener = createServer();
+      listener.listen(server.port, "127.0.0.1");
+      await once(listener, "listening");
+      const problem = serverProblem(server);
+
+      expect(problem).toContain(`Port ${server.port}`);
+      expect(problem).toContain(`(PID ${process.pid})`);
+      expect(problem).toContain(`kill ${process.pid}`);
+      expect(() => {
+        startServer(server);
+      }).toThrow(`(PID ${process.pid})`);
+      await expect(containerStates(server.project)).resolves.toBe("");
+    });
+
+    test("names another project's container holding it and how to stop it", async () => {
+      const { composeFile, project } = throwawayServer(
+        ["sleep", "infinity"],
+        server.port,
+      );
+      await docker(
         "compose",
-        "--project-name",
-        project,
-        "down",
+        "--file",
+        composeFile,
+        "up",
+        "--detach",
+        "--wait",
+      );
+      const problem = serverProblem(server);
+
+      expect(problem).toContain(`Port ${server.port}`);
+      expect(problem).toContain(`docker stop ${project}-postgres-1`);
+      expect(() => {
+        startServer(server);
+      }).toThrow(`docker stop ${project}-postgres-1`);
+    });
+  });
+
+  describe("a database server whose container has stopped", () => {
+    // Its first run leaves a marker in the container, so a stopped one can't
+    // start again in place; only a new container starts.
+    test("is reported, then recreated and started", async () => {
+      const stale = throwawayServer(
+        [
+          "sh",
+          "-c",
+          "if [ -f /stale ]; then echo 'FATAL: stale state'; exit 1; fi; touch /stale; exec sleep infinity",
+        ],
+        server.port,
+      );
+      await docker(
+        "compose",
+        "--file",
+        stale.composeFile,
+        "up",
+        "--detach",
+        "--wait",
+      );
+      await docker(
+        "compose",
+        "--file",
+        stale.composeFile,
+        "stop",
         "--timeout",
         "0",
-        "--remove-orphans",
-      ),
-    ),
-  );
-  if (listener !== undefined) {
-    listener.close();
-    await once(listener, "close");
-    listener = undefined;
-  }
-  rmSync(folder, { recursive: true, force: true });
-});
+      );
 
-describe("a database server's port held by something else", () => {
-  test("names the process and PID holding it and how to free it, and starts nothing", async () => {
-    listener = createServer();
-    listener.listen(server.port, "127.0.0.1");
-    await once(listener, "listening");
-    const problem = serverProblem(server);
-    expect(problem).toContain(`Port ${server.port}`);
-    expect(problem).toContain(`(PID ${process.pid})`);
-    expect(problem).toContain(`kill ${process.pid}`);
-    expect(() => startServer(server)).toThrow(`(PID ${process.pid})`);
-    expect(await containerStates(server.project)).toBe("");
+      expect(serverProblem(stale)).toContain("has stopped (Exited");
+
+      startServer(stale);
+
+      await expect(containerStates(stale.project)).resolves.toBe("running");
+      expect(serverProblem(stale)).toBeUndefined();
+    });
+
+    test("that won't start fails with its state and last log lines", () => {
+      const broken = throwawayServer(
+        ["sh", "-c", "echo 'FATAL: the data folder is locked'; exit 1"],
+        server.port,
+      );
+
+      expect(() => {
+        startServer(broken);
+      }).toThrow(START_FAILURE);
+    });
   });
 
-  test("names another project's container holding it and how to stop it", async () => {
-    const { composeFile, project } = throwawayServer(
-      ["sleep", "infinity"],
-      server.port,
-    );
-    await docker("compose", "--file", composeFile, "up", "--detach", "--wait");
-    const problem = serverProblem(server);
-    expect(problem).toContain(`Port ${server.port}`);
-    expect(problem).toContain(`docker stop ${project}-postgres-1`);
-    expect(() => startServer(server)).toThrow(
-      `docker stop ${project}-postgres-1`,
-    );
-  });
-});
+  describe("a running database server", () => {
+    test("is left running as it is", async () => {
+      startServer(server);
+      const started = await containerIds(server.project);
+      startServer(server);
 
-describe("a database server whose container has stopped", () => {
-  // Its first run leaves a marker in the container, so a stopped one can't
-  // start again in place; only a new container starts.
-  test("is reported, then recreated and started", async () => {
-    const stale = throwawayServer(
-      [
-        "sh",
-        "-c",
-        "if [ -f /stale ]; then echo 'FATAL: stale state'; exit 1; fi; touch /stale; exec sleep infinity",
-      ],
-      server.port,
-    );
-    await docker(
-      "compose",
-      "--file",
-      stale.composeFile,
-      "up",
-      "--detach",
-      "--wait",
-    );
-    await docker(
-      "compose",
-      "--file",
-      stale.composeFile,
-      "stop",
-      "--timeout",
-      "0",
-    );
-    expect(serverProblem(stale)).toContain("has stopped (Exited");
-    startServer(stale);
-    expect(await containerStates(stale.project)).toBe("running");
-    expect(serverProblem(stale)).toBeUndefined();
-  });
-
-  test("that won't start fails with its state and last log lines", () => {
-    const broken = throwawayServer(
-      ["sh", "-c", "echo 'FATAL: the data folder is locked'; exit 1"],
-      server.port,
-    );
-    let message = "";
-    try {
-      startServer(broken);
-    } catch (error) {
-      if (error instanceof Error) {
-        ({ message } = error);
-      }
-    }
-    expect(message).toContain("didn't start");
-    expect(message).toContain("Exited (1)");
-    expect(message).toContain("FATAL: the data folder is locked");
-  });
-});
-
-describe("a running database server", () => {
-  test("is left running as it is", async () => {
-    startServer(server);
-    const started = await containerIds(server.project);
-    startServer(server);
-    expect(serverProblem(server)).toBeUndefined();
-    expect(await containerIds(server.project)).toBe(started);
+      expect(serverProblem(server)).toBeUndefined();
+      await expect(containerIds(server.project)).resolves.toBe(started);
+    });
   });
 });

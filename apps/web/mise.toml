@@ -101,13 +101,25 @@ run = "perl scripts/stress/lock.pl scripts/stress.ts"
 description = "Install Playwright's Chromium and WebKit"
 run = "perl ../../scripts/test-run.pl browsers:install playwright install chromium webkit"
 
-[tasks.audit]
-description = "Lighthouse and axe audits of the built site; --help for the options"
-run = "perl ../../scripts/test-run.pl audit node test/audit/command.ts"
+[tasks.lighthouse]
+description = "Measure Lighthouse performance, accessibility, best practices, and signed-out SEO on the built site"
+run = "perl ../../scripts/test-run.pl lighthouse node test/lighthouse/command.ts --category all"
 
-[tasks."audit:performance"]
-description = "The audits with performance measurements; --help for the options"
-run = "perl ../../scripts/test-run.pl audit:performance node test/audit/command.ts --performance"
+[tasks."lighthouse:performance"]
+description = "Measure Lighthouse performance and local page and action timings on the built site"
+run = "perl ../../scripts/test-run.pl lighthouse:performance node test/lighthouse/command.ts --category performance"
+
+[tasks."lighthouse:accessibility"]
+description = "Measure Lighthouse accessibility on the built site"
+run = "perl ../../scripts/test-run.pl lighthouse:accessibility node test/lighthouse/command.ts --category accessibility"
+
+[tasks."lighthouse:best-practices"]
+description = "Measure Lighthouse best practices on the built site"
+run = "perl ../../scripts/test-run.pl lighthouse:best-practices node test/lighthouse/command.ts --category best-practices"
+
+[tasks."lighthouse:seo"]
+description = "Measure Lighthouse SEO on signed-out pages of the built site"
+run = "perl ../../scripts/test-run.pl lighthouse:seo node test/lighthouse/command.ts --category seo"
 
 # The local databases (scripts/db/database-names.ts names them by branch).
 

@@ -2,7 +2,7 @@
 // requestSignInLink saves and emails reads as its user for 30 minutes, and
 // then as nothing.
 
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
   readSignInLinkUser,
   SIGN_IN_LINK_LIFETIME_MINUTES,
@@ -13,15 +13,19 @@ import { emailedLoginToken } from "../test-database/sign-in-link-test-kit.ts";
 
 const MS_PER_MINUTE = 60_000;
 
-test("a sign-in link signs its user in for 30 minutes, and then not", async () => {
-  const user = await testUser();
-  const sentAt = await testDatabaseTime();
-  const token = await emailedLoginToken(user, () => sentAt);
-  const expiry =
-    sentAt.getTime() + SIGN_IN_LINK_LIFETIME_MINUTES * MS_PER_MINUTE;
+describe("sign in links", () => {
+  test("a sign-in link signs its user in for 30 minutes, and then not", async () => {
+    const user = await testUser();
+    const sentAt = await testDatabaseTime();
+    const token = await emailedLoginToken(user, () => sentAt);
+    const expiry =
+      sentAt.getTime() + SIGN_IN_LINK_LIFETIME_MINUTES * MS_PER_MINUTE;
 
-  expect((await readSignInLinkUser(token, new Date(expiry - 1)))?.id).toBe(
-    user.id,
-  );
-  expect(await readSignInLinkUser(token, new Date(expiry))).toBeUndefined();
+    expect((await readSignInLinkUser(token, new Date(expiry - 1)))?.id).toBe(
+      user.id,
+    );
+    await expect(
+      readSignInLinkUser(token, new Date(expiry)),
+    ).resolves.toBeUndefined();
+  });
 });

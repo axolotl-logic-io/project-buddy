@@ -2,6 +2,8 @@
 // i, 4 is iv, 12 is xii.
 
 // Each decimal digit's numeral, by place: ones, tens and hundreds.
+const DECIMAL_BASE = 10;
+const THOUSANDS = 1000;
 const PLACES: readonly (readonly string[])[] = [
   ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix"],
   ["", "x", "xx", "xxx", "xl", "l", "lx", "lxx", "lxxx", "xc"],
@@ -9,12 +11,12 @@ const PLACES: readonly (readonly string[])[] = [
 ];
 
 function romanNumeral(count: number): string {
-  const digits = String(Math.trunc(count));
-  const below = digits.slice(-PLACES.length);
-  const thousands = Number(digits.slice(0, -PLACES.length) || "0");
-  const rest = [...below]
-    .reverse()
-    .map((digit, place) => PLACES[place]?.[Number(digit)] ?? "")
+  const whole = Math.trunc(count);
+  const thousands = Math.trunc(whole / THOUSANDS);
+  const rest = PLACES.map((numerals, place) => {
+    const digit = Math.trunc(whole / DECIMAL_BASE ** place) % DECIMAL_BASE;
+    return numerals[digit] ?? "";
+  })
     .reverse()
     .join("");
   return "m".repeat(thousands) + rest;

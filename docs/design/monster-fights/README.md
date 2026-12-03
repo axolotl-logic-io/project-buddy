@@ -1,11 +1,13 @@
 # Monster fight mockups
 
-These are the approved mockups for monster fights ([#1385](https://github.com/axolotl-logic-io/project-buddy/issues/1385)). Autumn chose them on 2026-12-02. Each one has an HTML source you can open in a browser and a PNG of that source at 390 px wide in the Parchment theme's light appearance.
+These are the approved mockups for monster fights ([#1385](https://github.com/axolotl-logic-io/project-buddy/issues/1385)). Autumn chose them on 2026-12-02. Each one has an HTML source and a PNG in the Parchment theme's light appearance. The Badlands and Join PNGs each group four approved frames.
 
 | Screen | Issue | Mockup | Source |
 | --- | --- | --- | --- |
 | Fight card: Ledger card, in a fight and with no fight | [#1386](https://github.com/axolotl-logic-io/project-buddy/issues/1386), [#1387](https://github.com/axolotl-logic-io/project-buddy/issues/1387) | [PNG](fight-card-ledger.png) | [HTML](fight-card-ledger.html) |
-| Fight a monster: Roster list | [#1386](https://github.com/axolotl-logic-io/project-buddy/issues/1386), [#1387](https://github.com/axolotl-logic-io/project-buddy/issues/1387) | [PNG](fight-a-monster-roster-list.png) | [HTML](fight-a-monster-roster-list.html) |
+| Home, the Badlands and the quest panel | [#1443](https://github.com/axolotl-logic-io/project-buddy/issues/1443) | [PNG](badlands.png) | [HTML](badlands.html) |
+| One fight at a time and Join | [#1444](https://github.com/axolotl-logic-io/project-buddy/issues/1444) | [PNG](join.png) | [HTML](join.html) |
+| Profile Bestiary Mastery meters | [#1447](https://github.com/axolotl-logic-io/project-buddy/issues/1447) | [PNG](mastery.png) | [HTML](mastery.html) |
 
 ## Visual comparison
 

@@ -1,15 +1,17 @@
 // The text of the Timer: its setup page, the running timer, and the page
 // for a timer link that names no schedule.
+
 import { signedWords } from "@/essays/essay-words.ts";
 import { MINUTES_PER_HOUR } from "@/timer/schedule.ts";
 import { pageTitle } from "@/ui/copy/site.ts";
+import { formatCount } from "./count.ts";
 
 // "1 other" or "3 others".
 function othersHere(others: number): string {
   if (others === 1) {
     return "1 other";
   }
-  return `${others} others`;
+  return `${formatCount(others)} others`;
 }
 
 // A duration in minutes as an option names it, with its hours when it is
@@ -20,12 +22,12 @@ function minutesLabel(minutes: number): string {
   }
   const hours = minutes / MINUTES_PER_HOUR;
   if (hours === 1) {
-    return `${minutes} minutes (1 hour)`;
+    return `${formatCount(minutes)} minutes (1 hour)`;
   }
   if (Number.isInteger(hours)) {
-    return `${minutes} minutes (${hours} hours)`;
+    return `${formatCount(minutes)} minutes (${formatCount(hours)} hours)`;
   }
-  return `${minutes} minutes`;
+  return `${formatCount(minutes)} minutes`;
 }
 
 function sprintWords(words: number): string {
@@ -48,7 +50,7 @@ export const TIMER_COPY = {
     refrain: "AS THE HOUR TURNS, BEGIN AGAIN",
   },
   nextWithMinutes: (label: string, minutes: number): string =>
-    `${label} ${minutes} min`,
+    `${label} ${formatCount(minutes)} min`,
   next: (kind: keyof typeof PHASES): string => `Next · ${PHASES[kind]}`,
   title: pageTitle("Timer"),
   panelLink: "Timer",
@@ -67,7 +69,7 @@ export const TIMER_COPY = {
   joinGlobalHint:
     "Joins the schedule everyone with these durations shares. It is already running, so you may join partway through work or a break.",
   scheduleName: (workMinutes: number, breakMinutes: number): string =>
-    `Work ${workMinutes} · Break ${breakMinutes}`,
+    `Work ${formatCount(workMinutes)} · Break ${formatCount(breakMinutes)}`,
   phase: (kind: keyof typeof PHASES): string => PHASES[kind],
   remainingLabel: "Time left",
   headerLabel: "Global timer",

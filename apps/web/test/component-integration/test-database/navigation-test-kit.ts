@@ -34,7 +34,7 @@ async function expectRedirect(
 ): Promise<void> {
   let destination = path;
   if (query !== undefined) {
-    destination = `${path}?${new URLSearchParams(query)}`;
+    destination = `${path}?${new URLSearchParams(query).toString()}`;
   }
   const outcome = await settle(action);
   if (!outcome.threw) {

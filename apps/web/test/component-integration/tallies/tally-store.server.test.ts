@@ -23,6 +23,7 @@ import {
   addMember,
   addRemovedMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 
@@ -60,41 +61,43 @@ async function tallyOf(user: User, quest: Quest): Promise<Tally | undefined> {
 }
 
 describe("use_case_tally_lists", () => {
-  test("Increment adds to today's total, and the total sums every day", async () => {
+  test("adds to today's total on Increment and sums every day for the overall total", async () => {
     const { owner, quest, words } = await writing();
     const experience = await readExperience(owner.id);
     const read = await readQuestTallies(owner.id, quest.id);
     const today = read?.today ?? "";
+
     expect(read).toMatchObject({
       quest: { id: quest.id, name: "Novel" },
       tallies: [{ id: words.id, text: "Words written", days: [], sum: "0" }],
     });
 
-    expect(
-      await incrementTally(owner.id, quest.id, { id: words.id, amount: "500" }),
-    ).toBe("saved");
-    expect(
-      await incrementTally(owner.id, quest.id, {
+    await expect(
+      incrementTally(owner.id, quest.id, { id: words.id, amount: "500" }),
+    ).resolves.toBe("saved");
+    await expect(
+      incrementTally(owner.id, quest.id, {
         id: words.id,
         amount: "250.25",
       }),
-    ).toBe("saved");
-    expect(
-      await setTallyDay(owner.id, quest.id, {
+    ).resolves.toBe("saved");
+    await expect(
+      setTallyDay(owner.id, quest.id, {
         id: words.id,
         date: addDays(today, -2),
         total: "-0.5",
       }),
-    ).toBe("saved");
+    ).resolves.toBe("saved");
 
     const tally = await tallyOf(owner, quest);
-    expect(tally?.days).toEqual([
+
+    expect(tally?.days).toStrictEqual([
       { date: addDays(today, -2), total: "-0.500000" },
       { date: today, total: "750.250000" },
     ]);
     expect(tally?.sum).toBe("749.750000");
     // Changing a tally earns nothing.
-    expect(await readExperience(owner.id)).toEqual(experience);
+    await expect(readExperience(owner.id)).resolves.toStrictEqual(experience);
 
     // Edit today replaces today's total.
     await setTallyDay(owner.id, quest.id, {
@@ -102,6 +105,7 @@ describe("use_case_tally_lists", () => {
       date: today,
       total: "123456789012.123456",
     });
+
     expect((await tallyOf(owner, quest))?.days.at(-1)?.total).toBe(
       "123456789012.123456",
     );
@@ -114,23 +118,27 @@ describe("use_case_tally_lists", () => {
       return setTallyDay(owner.id, quest.id, { id: words.id, date, total });
     }
 
-    expect(await set(addDays(today, 1), "1")).toBe("out-of-range");
-    expect(await set(addDays(today, -TALLY_DAYS), "1")).toBe("out-of-range");
-    expect(await set(addDays(today, 1 - TALLY_DAYS), "1")).toBe("saved");
+    await expect(set(addDays(today, 1), "1")).resolves.toBe("out-of-range");
+    await expect(set(addDays(today, -TALLY_DAYS), "1")).resolves.toBe(
+      "out-of-range",
+    );
+    await expect(set(addDays(today, 1 - TALLY_DAYS), "1")).resolves.toBe(
+      "saved",
+    );
 
-    expect(await set(today, "999999999999")).toBe("saved");
-    expect(
-      await incrementTally(owner.id, quest.id, { id: words.id, amount: "1" }),
-    ).toBe("too-large");
+    await expect(set(today, "999999999999")).resolves.toBe("saved");
+    await expect(
+      incrementTally(owner.id, quest.id, { id: words.id, amount: "1" }),
+    ).resolves.toBe("too-large");
     expect((await tallyOf(owner, quest))?.days.at(-1)?.total).toBe(
       "999999999999.000000",
     );
-    expect(
-      await incrementTally(owner.id, quest.id, {
+    await expect(
+      incrementTally(owner.id, quest.id, {
         id: words.id,
         amount: "-999999999999",
       }),
-    ).toBe("saved");
+    ).resolves.toBe("saved");
     expect((await tallyOf(owner, quest))?.days.at(-1)?.total).toBe("0.000000");
   });
 
@@ -142,13 +150,14 @@ describe("use_case_tally_lists", () => {
       id: words.id,
     });
     const version = removed.list?.version;
-    if (version === undefined) {
-      throw new Error("The tally was not removed");
-    }
-    expect((await readQuestTallies(owner.id, quest.id))?.tallies).toEqual([]);
-    expect(
-      await incrementTally(owner.id, quest.id, { id: words.id, amount: "1" }),
-    ).toBe("missing");
+    requireTestCondition(version !== undefined, "The tally was not removed");
+
+    expect((await readQuestTallies(owner.id, quest.id))?.tallies).toStrictEqual(
+      [],
+    );
+    await expect(
+      incrementTally(owner.id, quest.id, { id: words.id, amount: "1" }),
+    ).resolves.toBe("missing");
 
     await writeListContents(owner.id, quest.id, list.id, {
       kind: "undo",
@@ -171,10 +180,10 @@ describe("use_case_tally_lists", () => {
     await addRemovedMember(owner, quest.id, removed);
     const today = (await readQuestTallies(owner.id, quest.id))?.today ?? "";
 
-    expect(
-      await incrementTally(member.id, quest.id, { id: words.id, amount: "2" }),
-    ).toBe("saved");
-    expect((await tallyOf(member, quest))?.days).toEqual([
+    await expect(
+      incrementTally(member.id, quest.id, { id: words.id, amount: "2" }),
+    ).resolves.toBe("saved");
+    expect((await tallyOf(member, quest))?.days).toStrictEqual([
       { date: today, total: "2.000000" },
     ]);
 
@@ -191,7 +200,8 @@ describe("use_case_tally_lists", () => {
         }),
       ]),
     );
-    expect(tried).toEqual(
+
+    expect(tried).toStrictEqual(
       outsiders.map(() => [undefined, [], "missing", "missing"]),
     );
     expect((await tallyOf(owner, quest))?.sum).toBe("2.000000");
@@ -200,17 +210,20 @@ describe("use_case_tally_lists", () => {
   test("a tally can't be changed through another quest or list type", async () => {
     const { owner, words } = await writing();
     const other = await testData(owner).quest("Other");
-    expect(
-      await incrementTally(owner.id, other.id, { id: words.id, amount: "1" }),
-    ).toBe("missing");
+
+    await expect(
+      incrementTally(owner.id, other.id, { id: words.id, amount: "1" }),
+    ).resolves.toBe("missing");
+
     // The starting task list's tasks aren't tallies.
     const tasks = await readQuestTallies(owner.id, other.id);
-    expect(tasks?.tallies).toEqual([]);
+
+    expect(tasks?.tallies).toStrictEqual([]);
   });
 });
 
 describe("use_case_home_tallies", () => {
-  test("Home lists each Active quest open to the user that has a tally or essay, oldest first", async () => {
+  test("lists each Active quest open to the user with a tally or essay on Home, oldest first", async () => {
     const first = await writing("First");
     const { owner } = first;
     const empty = await testData(owner).quest("No tallies");
@@ -219,9 +232,10 @@ describe("use_case_home_tallies", () => {
       name: "Reading",
       type: "tally",
     });
-    if (list === undefined || list === "invalid-text") {
-      throw new Error("The tally list was not saved");
-    }
+    requireTestCondition(
+      list !== undefined && list !== "invalid-text",
+      "The tally list was not saved",
+    );
     await writeListContents(owner.id, second.id, list.id, {
       kind: "add",
       text: "Books read",
@@ -231,22 +245,25 @@ describe("use_case_home_tallies", () => {
       name: "River records",
       type: "essay",
     });
-    if (essay === undefined || essay === "invalid-text") {
-      throw new Error("The essay was not saved");
-    }
+    requireTestCondition(
+      essay !== undefined && essay !== "invalid-text",
+      "The essay was not saved",
+    );
     const shared = await writing("Shared");
     await addMember(shared.owner, shared.quest.id, owner);
 
     const quests = await readTallyQuests(owner.id);
-    expect(quests.map(({ quest }) => quest.name)).toEqual([
+
+    expect(quests.map(({ quest }) => quest.name)).toStrictEqual([
       "First",
       "Second",
       "Essay only",
       "Shared",
     ]);
     expect(quests.map(({ quest }) => quest.id)).not.toContain(empty.id);
-    const essayGroup = quests.find(({ quest }) => quest.id === essayQuest.id);
-    expect(essayGroup).toMatchObject({
+    expect(
+      quests.find(({ quest }) => quest.id === essayQuest.id),
+    ).toMatchObject({
       tallies: [],
       essays: [{ id: essay.id, count: 0 }],
     });
@@ -257,8 +274,9 @@ describe("use_case_home_tallies", () => {
       toStatus: "completed",
       revision: second.statusRevision,
     });
+
     expect(
       (await readTallyQuests(owner.id)).map(({ quest }) => quest.name),
-    ).toEqual(["First", "Essay only", "Shared"]);
+    ).toStrictEqual(["First", "Essay only", "Shared"]);
   });
 });
