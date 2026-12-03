@@ -302,7 +302,6 @@ export default defineConfig(
       "playwright/expect-expect": "off", // useExpect
       "playwright/missing-playwright-await": "off", // noPlaywrightMissingAwait
       "playwright/no-conditional-expect": "off", // noConditionalExpect
-      "playwright/no-conditional-in-test": "off", // lint/no-conditional-in-test.grit
       "playwright/no-duplicate-hooks": "off", // noDuplicateTestHooks
       "playwright/no-element-handle": "off", // noPlaywrightElementHandle
       "playwright/no-eval": "off", // noPlaywrightEval
@@ -350,17 +349,10 @@ export default defineConfig(
     },
   },
   {
-    files: ["apps/web/**/*.{test,bench}.{ts,tsx,mts}"],
-    rules: {
-      // apps/web/lint/no-conditional-in-test.grit checks test bodies.
-      "vitest/no-conditional-in-test": "off",
-    },
-  },
-  {
     files: ["apps/web/test/{acceptance,system,support}/**/*.{ts,tsx,mts}"],
+    plugins: playwright.configs["flat/recommended"].plugins,
     rules: {
-      // Covered in these test lanes by the site Grit rules.
-      "playwright/no-unsafe-references": "off", // playwright-browser-references.grit
+      "playwright/no-unsafe-references": "error",
       "playwright/prefer-web-first-assertions": "off", // playwright-web-first.grit
     },
   },

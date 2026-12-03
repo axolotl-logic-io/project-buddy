@@ -1,14 +1,115 @@
 engine biome(1.0)
 language js(typescript, jsx)
 
-pattern systemTimeout() {
-  JsPropertyObjectMember(name=`timeout`, value=`SYSTEM_TEST_TIMEOUT_MS`)
+pattern timeoutKey() { r"^['\x22]?timeout['\x22]?$" }
+pattern expectKey() { r"^['\x22]?expect['\x22]?$" }
+pattern projectsKey() { r"^['\x22]?projects['\x22]?$" }
+
+pattern sharedTimeout() {
+  JsPropertyObjectMember(name=timeoutKey(), value=`SYSTEM_TEST_TIMEOUT_MS`)
 }
 
-JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[
-  $options
-])) as $site where {
-  $options <: not JsObjectExpression(members=and { some systemTimeout(),
-  some JsPropertyObjectMember(name=`expect`, value=JsObjectExpression(members=some systemTimeout())) }),
-  register_diagnostic(span=$site, message="Set both the system test and assertion timeouts to SYSTEM_TEST_TIMEOUT_MS.")
+pattern memberNamed($name) {
+  or {
+    JsPropertyObjectMember(name=$name),
+    JsShorthandPropertyObjectMember(name=$name),
+    JsGetterObjectMember(name=$name),
+    JsSetterObjectMember(name=$name),
+    JsMethodObjectMember(name=$name)
+  }
+}
+
+pattern unknownMember() {
+  or {
+    JsSpread(),
+    memberNamed(name=JsComputedMemberName())
+  }
+}
+
+pattern timeoutOverride() {
+  and { memberNamed(name=timeoutKey()),
+  not sharedTimeout() }
+}
+
+pattern sharedExpect() {
+  JsPropertyObjectMember(name=expectKey(), value=JsObjectExpression(members=and { some sharedTimeout(),
+  not some or {
+    timeoutOverride(),
+    unknownMember()
+  } }))
+}
+
+pattern expectOverride() {
+  and { memberNamed(name=expectKey()),
+  not sharedExpect() }
+}
+
+// A project inherits the config's budget for each of these properties it omits.
+// Playwright uses a project's expect object in place of the config's object.
+pattern project() {
+  JsObjectExpression(members=not some or {
+    timeoutOverride(),
+    expectOverride(),
+    unknownMember()
+  })
+}
+
+pattern projectList() { JsArrayExpression(elements=not some not project()) }
+
+pattern validProjects() {
+  JsPropertyObjectMember(name=projectsKey(), value=projectList())
+}
+
+pattern budgetedConfig() {
+  JsObjectExpression(members=and { some sharedTimeout(),
+  some sharedExpect(),
+  not some or {
+    timeoutOverride(),
+    expectOverride(),
+    unknownMember(),
+    and { memberNamed(name=projectsKey()),
+    not validProjects() }
+  } })
+}
+
+pattern localConfig($name) {
+  within JsModule(items=some JsVariableStatement(declaration= JsVariableDeclaration(declarators=some JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=inlineConfig()))) as $declaration where {
+    $declaration <: r"(?s)^const[[:space:]].*$"
+  }))
+}
+
+pattern inlineConfig() {
+  or {
+    budgetedConfig(),
+    JsParenthesizedExpression(expression=inlineConfig()),
+    TsSatisfiesExpression(expression=inlineConfig()),
+    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[
+      inlineConfig()
+    ]))
+  }
+}
+
+pattern configExpression() {
+  or {
+    inlineConfig(),
+    JsParenthesizedExpression(expression=configExpression()),
+    TsSatisfiesExpression(expression=configExpression()),
+    JsCallExpression(callee=`defineConfig`, arguments=JsCallArguments(args=[
+      configExpression()
+    ])),
+    JsIdentifierExpression(name=$name) as $ref where {
+      $ref <: localConfig(name=$name)
+    }
+  }
+}
+
+or {
+  JsExportDefaultExpressionClause(expression=not configExpression()),
+  JsExportNamedSpecifier(local_name=$name, exported_name=r"^default$") as $export where {
+    $export <: not localConfig(name=$name)
+  },
+  JsExportNamedFromSpecifier(source_name=r"^default$", export_as=not JsExportAsClause()),
+  JsExportNamedFromSpecifier(export_as=JsExportAsClause(exported_name=r"^default$"))
+} as $site where {
+  register_diagnostic(span=$site, message="Set both the system test and assertion timeouts to SYSTEM_TEST_TIMEOUT_MS, including any project overrides. Keep project budgets visible in the config.")
 }
