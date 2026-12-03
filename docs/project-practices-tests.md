@@ -53,16 +53,17 @@ fixture in cleanup. Fixtures live in the operating system's temporary
 directory by default. When a tool needs to resolve the checkout's
 dependencies or Git metadata, pass `{ inCheckout: true }` to use the
 ignored `.test-scratch/` directory at the repository root. It sits above
-the site's test discovery and source globs.
+the site's test discovery and source globs. Use `copyScratchTree` to copy a
+directory tree into a scratch directory.
 
 ### Subprocess deadlines
 
-Pass the Vitest `task` to `subprocesses` in
-`test/support/subprocess-test-kit.mts`. A helper shared across tests can use
-the named budget that also configures their suite or lane. The kit applies
-the full budget to each subprocess and names the budget when the deadline
-expires. Pass the test's `signal` to stop the process if Vitest cancels the
-test or reaches its own deadline.
+Call `subprocesses()` from a Vitest test or its per-test helper in
+`test/support/subprocess-test-kit.mts`. The kit reads the current test's
+budget and applies it in full to each subprocess. The deadline error names
+the test and its budget. Pass the test's `signal` to stop the process if
+Vitest cancels the test or reaches its own deadline. The standalone audit
+uses the budget shared with the Playwright audit configuration.
 
 The repository lane's `repository` and `vite-integration` projects use the
 same budget. The Vite guards start their servers in the test process, so
