@@ -52,7 +52,10 @@ test("gives a subprocess the full test budget and reports it on expiry", async (
   task,
   signal,
 }) => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout"],
+    fakeNodeBuiltins: true,
+  });
   try {
     const child = subprocesses().start(
       "sh",

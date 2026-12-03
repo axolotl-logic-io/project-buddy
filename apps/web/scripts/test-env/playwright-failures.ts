@@ -8,6 +8,7 @@ import type {
   TestCase,
   TestError,
 } from "@playwright/test/reporter";
+import { processSetting } from "../../../../scripts/node-environment.ts";
 import {
   laneOf,
   PLAYWRIGHT_QUARANTINE_TAG,
@@ -120,7 +121,7 @@ class PlaywrightFailures implements Reporter {
       quarantined = Array.from(quarantinedResults(this.suite));
     }
     reportQuarantine((file) => laneOf(file) === "system", quarantined);
-    const { PB_USE_CASE_LANE: lane } = process.env;
+    const lane = processSetting("evidenceLane");
     if (
       result.status === "passed" &&
       lane === "system" &&

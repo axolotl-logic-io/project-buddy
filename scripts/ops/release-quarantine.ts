@@ -1,10 +1,11 @@
 // The release PR lists tests CI skips on pull requests into integration (apps/web/test/quarantine.mts). The
 // release PR runs them with the rest of the suite.
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createSubprocesses } from "../../apps/web/scripts/subprocesses.mts";
+import { GIT_METADATA_BUDGET } from "../subprocess-budgets.ts";
 
 const REGISTRY = "apps/web/test/quarantine.mts";
 
@@ -47,10 +48,10 @@ function quarantineLines(tests: readonly QuarantinedTest[]): string[] {
 // The quarantined tests in a copy of the list, which has no imports, so it
 // loads on its own.
 async function quarantinedTestsIn(source: string): Promise<QuarantinedTest[]> {
-  const directory = mkdtempSync(join(tmpdir(), "release-quarantine-"));
+  const directory = await mkdtemp(join(tmpdir(), "release-quarantine-"));
   try {
     const path = join(directory, "quarantine.mts");
-    writeFileSync(path, source);
+    await writeFile(path, source);
     const registry: unknown = await import(pathToFileURL(path).href);
     if (
       typeof registry === "object" &&
@@ -63,17 +64,18 @@ async function quarantinedTestsIn(source: string): Promise<QuarantinedTest[]> {
     }
     throw new Error(`${REGISTRY} doesn't export a QUARANTINED_TESTS list`);
   } finally {
-    rmSync(directory, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 }
 
 // The quarantined tests on a commit.
-function quarantinedTestsAt(commit: string): Promise<QuarantinedTest[]> {
-  return quarantinedTestsIn(
-    execFileSync("git", ["show", `${commit}:${REGISTRY}`], {
-      encoding: "utf8",
-    }),
-  );
+async function quarantinedTestsAt(commit: string): Promise<QuarantinedTest[]> {
+  const subprocess = createSubprocesses(GIT_METADATA_BUDGET);
+  const { stdout } = await subprocess.run("git", [
+    "show",
+    `${commit}:${REGISTRY}`,
+  ]);
+  return await quarantinedTestsIn(stdout);
 }
 
 export type { QuarantinedTest };

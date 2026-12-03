@@ -7,7 +7,7 @@
 // database that matches the code. `dev` and `sign-in-link` run this first;
 // `mise run doctor` reads migrationState.
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import process from "node:process";
 import { type LocalDatabase, localDatabase } from "./database-names.ts";
@@ -29,14 +29,17 @@ async function migrationState(
   const applied = new Set(
     (await appliedMigrations(database.url)).map(({ hash }) => hash),
   );
+  const files = (await readdir(MIGRATIONS_FOLDER)).filter((file) =>
+    file.endsWith(".sql"),
+  );
   const known = new Set(
-    readdirSync(MIGRATIONS_FOLDER)
-      .filter((file) => file.endsWith(".sql"))
-      .map((file) =>
+    await Promise.all(
+      files.map(async (file) =>
         createHash("sha256")
-          .update(readFileSync(join(MIGRATIONS_FOLDER, file)))
+          .update(await readFile(join(MIGRATIONS_FOLDER, file)))
           .digest("hex"),
       ),
+    ),
   );
   if ([...applied].some((hash) => !known.has(hash))) {
     return "diverged";
