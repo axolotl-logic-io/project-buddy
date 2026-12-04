@@ -142,44 +142,52 @@
   /* A framed box's corner ornaments (src/components/ui/frame-corners.tsx).
      Each corner is a small box of its own that masks only its ornament: a
      mask over the whole frame would make the browser draw a mask the size
-     of the page whenever it scrolls. */
+     of the page whenever it scrolls. Every corner is laid out at the frame's
+     start and moved to its own corner, so a box that grows as its content
+     arrives moves no corner's layout, which would count as content moving. */
   .frame-corners {
     position: absolute;
     inset: max(0px, calc(var(--frame-inset) - var(--frame-corner) / 4));
     display: none;
+    container-type: size;
     pointer-events: none;
   }
 
   .frame-corner {
+    --corner-inline: 0px;
+    --corner-block: 0px;
     position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
     inline-size: var(--frame-corner);
     block-size: var(--frame-corner);
+    translate: var(--corner-inline) var(--corner-block);
+  }
+
+  .frame-corner:is([data-corner="top-right"], [data-corner="bottom-right"]) {
+    --corner-inline: calc(100cqi - 100%);
+  }
+
+  .frame-corner:is([data-corner="bottom-left"], [data-corner="bottom-right"]) {
+    --corner-block: calc(100cqb - 100%);
   }
 
   .frame-corner[data-corner="top-left"] {
-    inset-block-start: 0;
-    inset-inline-start: 0;
     --orn-main: var(--orn-corner-tl);
     --orn-accent: var(--orn-corner-accent-tl);
   }
 
   .frame-corner[data-corner="top-right"] {
-    inset-block-start: 0;
-    inset-inline-end: 0;
     --orn-main: var(--orn-corner-tr);
     --orn-accent: var(--orn-corner-accent-tr);
   }
 
   .frame-corner[data-corner="bottom-left"] {
-    inset-block-end: 0;
-    inset-inline-start: 0;
     --orn-main: var(--orn-corner-bl);
     --orn-accent: var(--orn-corner-accent-bl);
   }
 
   .frame-corner[data-corner="bottom-right"] {
-    inset-block-end: 0;
-    inset-inline-end: 0;
     --orn-main: var(--orn-corner-br);
     --orn-accent: var(--orn-corner-accent-br);
   }
