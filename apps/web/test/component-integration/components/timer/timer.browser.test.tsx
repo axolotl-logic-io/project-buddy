@@ -1,5 +1,5 @@
-// The Timer's setup and a running timer, in Chromium and WebKit, with a
-// clock the test sets. The presence action is mocked; the server test
+// The Timer's setup and a running timer, in Chromium, WebKit and Firefox,
+// with a clock the test sets. The presence action is mocked; the server test
 // (timer-presence.server.test.ts) checks what it counts.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";

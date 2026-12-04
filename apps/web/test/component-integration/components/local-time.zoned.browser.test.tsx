@@ -3,8 +3,8 @@
 // that falls on a different day in New York than in Tokyo. The server
 // renders them in UTC, unseen, and hydrating shows the browser's time with
 // no mismatch. The browser-<zone> quests in vitest.config.mts run this
-// file in each zone, in Chromium and WebKit, each with a locale of its own,
-// which the times ignore: they are always in English.
+// file in each zone, in Chromium, WebKit and Firefox, each with a locale of
+// its own, which the times ignore: they are always in English.
 
 import type { ReactNode } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";

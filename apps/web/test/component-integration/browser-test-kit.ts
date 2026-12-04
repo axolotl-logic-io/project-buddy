@@ -6,6 +6,8 @@ import type { MaterialPixels } from "./components/appearance-material-test-kit.m
 declare module "vitest/browser" {
   interface BrowserCommands {
     serveAppearancePreference: () => Promise<void>;
+    // Whether a page the provider opens now shares the test page's browser.
+    sharesBrowserWithNewPage: () => Promise<boolean>;
     // Composite pixels inside a material, excluding rounded transparent edges.
     materialPixels: (selectors: readonly string[]) => Promise<MaterialPixels[]>;
     // Native touch input, in a touch-enabled browser project.

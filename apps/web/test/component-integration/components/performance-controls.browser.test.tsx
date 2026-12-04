@@ -1,7 +1,7 @@
-// "use_case_send_message" in use-cases/performances.md, in Chromium and
-// WebKit: a reply while it saves and once it is saved; and the composer
-// that makes a message, keeps its draft and offers a retry. What the
-// server saves is the server tests'.
+// "use_case_send_message" in use-cases/performances.md, in Chromium,
+// WebKit and Firefox: a reply while it saves and once it is saved; and the
+// composer that makes a message, keeps its draft and offers a retry. What
+// the server saves is the server tests'.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";

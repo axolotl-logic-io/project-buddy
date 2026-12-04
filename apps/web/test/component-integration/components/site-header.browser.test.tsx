@@ -1,5 +1,5 @@
 import { ReadonlyURLSearchParams } from "next/dist/client/components/readonly-url-search-params.js";
-// The pinned page header and its site panel in Chromium and WebKit.
+// The pinned page header and its site panel in Chromium, WebKit and Firefox.
 
 import type { JSX } from "react";
 import {

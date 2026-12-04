@@ -58,6 +58,9 @@ function fixtureConfig(config: string, server: RunOptions["server"]): string {
       ...config,
       testDir: ".",
       testMatch: ["**/probe.spec.cjs", "**/probe.spec.ts"],
+      // The run's output is the same in every browser, so the probes run
+      // once, in Chromium, rather than again in Firefox (#1466).
+      projects: config.projects?.filter(({ name }) => name === "chromium"),
       workers: 1,
       reporter: config.reporter.map(([name, ...options]) => [
         name.startsWith("./") ? resolve(${JSON.stringify(resolve("."))}, name) : name,

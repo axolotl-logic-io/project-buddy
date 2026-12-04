@@ -21,7 +21,7 @@ import {
   WEB_ROOT,
 } from "./development/steps.ts";
 
-// The first browser install downloads Chromium and WebKit.
+// The first browser install downloads Chromium, WebKit and Firefox.
 const BROWSER_INSTALL_TIMEOUT_MS = 600_000;
 
 function requireStep(ok: boolean, message: string): void {
@@ -63,7 +63,7 @@ async function setup(): Promise<void> {
     command("mise", ["run", "//apps/web:browsers:install"], {
       timeout: BROWSER_INSTALL_TIMEOUT_MS,
     }),
-    "Test browsers: Playwright's Chromium and WebKit are installed.",
+    "Test browsers: Playwright's Chromium, WebKit and Firefox are installed.",
   );
   console.log(
     `Ready. Run mise run dev, then open ${devOrigin()}.\nSign-in emails are JSON files in the configured EMAIL_OUTBOX_DIR under apps/web. Or run mise run sign-in-link EMAIL to print a sign-in link at once.\nRun mise run doctor to check this environment, and mise run test for every test.`,
