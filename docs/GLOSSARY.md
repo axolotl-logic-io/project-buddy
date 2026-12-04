@@ -216,7 +216,7 @@ The page where the user chooses a monster and follows their [Home fight](#home-f
 
 ### Monster
 
-A creature from the site's fixed roster with a name, a line about it, an attack power and hit points. Each monster unlocks at a set circle.
+A creature from the site's fixed roster with a name, a line about it, an ink drawing, an attack power and hit points. The Badlands shows each drawing in a round medallion. Each monster unlocks at a set circle.
 
 ### Fight
 

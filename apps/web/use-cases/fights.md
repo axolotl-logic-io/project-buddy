@@ -12,7 +12,7 @@ The user fights a monster while keeping up their tasks.
   - They choose **Fight** for a monster under **Within reach**.
 - **Outcome:** the Home fight starts immediately. The Fight card on the Badlands and Home shows the monster's name and line, a meter of its hit points, its attack power, Flee and the health at stake at each quest's next midnight. Focus moves to the monster's name on the Badlands. The fight covers every task of the Active quests open to the user, including tasks added during the fight. The Badlands intro counts recurring tasks and open one-off tasks. A missed period costs the monster's attack power. The user's own check-offs in scope that count after the fight starts deal 1 hit point each. A late check-off counts in its period. A check-off from another member saves the period.
 - **Variations:**
-  - The unlocked monsters show their attack power, hit points and any slaying count from the Bestiary. Locked monsters show their unlock circles under **Farther out**.
+  - The unlocked monsters show their drawing in a medallion, their attack power, hit points and any slaying count from the Bestiary. Locked monsters show a faded drawing and their unlock circles under **Farther out**. The foot of the Badlands credits the monster art.
   - When health is 0 or there are no recurring or open one-off tasks in scope, the Badlands explains how to heal or add a task.
   - A one-off task checked off before the fight can hit if the user unchecks it and checks it off again during the fight.
   - When the user is already fighting, the Badlands shows their fight above the other monsters and tells them to slay or flee from it before choosing another.
