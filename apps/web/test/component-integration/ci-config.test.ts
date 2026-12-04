@@ -363,6 +363,7 @@ describe("CI resilience", () => {
         "name",
         "Install Playwright system packages",
       );
+
       // The suites run in every one of these browsers (#1466).
       expect(textAt(installBrowsers, "run")).toBe(
         "./node_modules/.bin/playwright install chromium webkit firefox",

@@ -5,11 +5,13 @@
 // that page's clicks, hovers and drags while either held the mouse button
 // down (#1466). Chromium and WebKit pages share their browser.
 
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { commands, server } from "vitest/browser";
 
-test("a page the provider opens beside this one shares its browser only outside Firefox", async () => {
-  await expect(commands.sharesBrowserWithNewPage()).resolves.toBe(
-    server.browser !== "firefox",
-  );
+describe("Vitest browser provider", () => {
+  test("a page the provider opens beside this one shares its browser only outside Firefox", async () => {
+    await expect(commands.sharesBrowserWithNewPage()).resolves.toBe(
+      server.browser !== "firefox",
+    );
+  });
 });

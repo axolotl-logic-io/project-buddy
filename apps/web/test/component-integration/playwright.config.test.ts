@@ -39,7 +39,7 @@ describe("Playwright configuration", () => {
     expect(project("firefox")?.use).toMatchObject(devices["Desktop Firefox"]);
   });
 
-  test("Firefox runs the same tests as Chromium, and WebKit a tagged subset", () => {
+  test("the Firefox project runs the same tests as Chromium, and WebKit a tagged subset", () => {
     const chromium = project("chromium");
     const firefox = project("firefox");
 

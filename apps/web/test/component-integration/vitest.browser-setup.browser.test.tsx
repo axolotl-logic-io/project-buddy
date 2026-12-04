@@ -6,7 +6,7 @@
 
 import { afterEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { LAPTOP_VIEWPORT } from "../support/stable/browser.ts";
+import { LAPTOP_VIEWPORT, tabForward } from "../support/stable/browser.ts";
 
 // How many windows tall the test's page is, so it scrolls.
 const SCREENS = 4;
@@ -34,15 +34,15 @@ describe("Vitest browser setup", () => {
 
     box.focus();
 
-    expect(document.activeElement).toBe(box);
+    expect(box).toHaveFocus();
 
     await userEvent.keyboard(" ");
 
     expect(box.checked).toBe(true);
 
-    await userEvent.tab();
+    await tabForward();
 
-    expect(document.activeElement).toBe(next);
+    expect(next).toHaveFocus();
   });
 
   test("scrolling a test's page or focusing in it leaves the runner page unscrolled", async () => {
