@@ -301,11 +301,134 @@
   }
 
   .page-column.page-frame-timer {
-    max-inline-size: 49rem;
+    --timer-frame-inline-inset: --spacing(4);
+    --timer-frame-block-inset: --spacing(8);
+    max-inline-size: none;
+    padding: 0;
   }
 
-  .workspace-content:has(> .timer-stage) {
+  @media (width >= 40rem) {
+    .page-column.page-frame-timer {
+      --timer-frame-inline-inset: --spacing(6);
+      --timer-frame-block-inset: --spacing(10);
+    }
+  }
+
+  /* Setup and invalid links keep their reading width inside the shared
+     frame so the frame itself does not resize when a timer starts. */
+  .page-frame-timer
+  > :is(.page-workspace, .workspace-content:not(:has(> .timer-stage))) {
+    inline-size: calc(min(100%, 49rem) - 2 * var(--timer-frame-inline-inset));
+    margin-block: var(--timer-frame-block-inset);
+    margin-inline: auto;
+  }
+
+  /* Size the Timer to the page space below its header and trail. */
+  .page-frame-timer .workspace-content:has(> .timer-stage) {
+    block-size: calc(
+      100dvh -
+      var(--timer-page-header-space, var(--page-header-height))
+    );
     padding: 0;
+    container-type: size;
+  }
+
+  .timer-only {
+    --timer-page-header-space: 0px;
+  }
+
+  .page-frame-timer .workspace-content > .timer-stage {
+    --timer-page-padding: clamp(1rem, 3cqmin, 2rem);
+    flex: 1;
+    justify-content: center;
+    padding: var(--timer-page-padding);
+  }
+
+  .page-frame-timer .timer-stage > .timer-face {
+    --timer-page-room: calc(100cqb - 2 * var(--timer-page-padding));
+    --timer-page-hourglass-width: min(
+      40cqi,
+      max(7rem, calc(var(--timer-page-room) * 230 / 400))
+    );
+    --timer-page-gap: clamp(0.625rem, 4cqi, 3rem);
+    --timer-page-sprint-line: 0px;
+    --timer-page-footer: calc(
+      var(--timer-page-next-line, 0px) +
+      var(--timer-page-sprint-line)
+    );
+    flex: none;
+    grid-template-columns: var(--timer-page-hourglass-width) minmax(0, 1fr);
+    gap: var(--timer-page-gap);
+    /* Keep the readout's column still as its fonts load and its text changes. */
+    inline-size: calc(
+      var(--timer-page-hourglass-width) +
+      var(--timer-page-gap) +
+      16rem
+    );
+    max-inline-size: 100%;
+    min-block-size: 0;
+    margin-block-end: var(--timer-page-footer);
+    padding: 0;
+    container-type: normal;
+  }
+
+  /* The square dial leaves room for the lines drawn below it. */
+  :where([data-mode="soot-brass"], [data-mode="dark"])
+    .page-frame-timer
+    .timer-stage
+    > .timer-face {
+    grid-template-columns: 1fr;
+    inline-size: max(
+      8rem,
+      calc(var(--timer-page-room) - var(--timer-page-footer))
+    );
+    container-type: inline-size;
+  }
+
+  .page-frame-timer .timer-stage > .timer-face:has(.timer-sprint-words) {
+    --timer-page-sprint-line: var(--timer-words-height);
+  }
+
+  .page-frame-timer .timer-stage .timer-hourglass {
+    /* Match the viewBox's aspect ratio so its box hugs the illustration. */
+    inline-size: var(--timer-page-hourglass-width);
+    max-inline-size: 100%;
+  }
+
+  .page-frame-timer .timer-countdown {
+    font-size: min(
+      var(--timer-number-size),
+      var(--timer-page-number-fit, var(--timer-number-size))
+    );
+  }
+
+  .page-frame-timer .timer-countdown[data-hours="true"] {
+    font-size: min(
+      var(--timer-hours-size),
+      var(--timer-hours-fit, var(--timer-hours-size)),
+      var(--timer-page-hours-fit, var(--timer-hours-size))
+    );
+  }
+
+  @media (width > 28.75rem) {
+    :where(:root:not([data-mode]), [data-mode="light"])
+      .page-frame-timer
+      .timer-stage
+      .timer-readout {
+      align-items: stretch;
+    }
+  }
+
+  /* On a narrow page the hourglass shares the height with its readout. */
+  @media (width <= 28.75rem) {
+    .page-frame-timer .timer-stage > .timer-face {
+      --timer-page-hourglass-width: min(
+        70cqi,
+        max(4.5rem, calc((var(--timer-page-room) - 10rem) * 230 / 400))
+      );
+      --timer-page-gap: --spacing(2.5);
+      grid-template-columns: 1fr;
+    }
   }
 
   /* A running timer's count of others and preferences panel at the

@@ -19,8 +19,7 @@ function QuestFrame({ children }: FrameProps): JSX.Element {
   return <div className="page-column page-frame-quest">{children}</div>;
 }
 
-// The Timer's frame is as wide set up as running, so starting it moves
-// nothing.
+// The Timer's shared frame stays full width as setup gives way to the timer.
 function TimerFrame({ children }: FrameProps): JSX.Element {
   return <div className="page-column page-frame-timer">{children}</div>;
 }

@@ -267,6 +267,9 @@
     --timer-next-margin: 0;
     --timer-next-padding: 0;
     --timer-next-rule: none;
+    --timer-page-next-line: 2.5rem;
+    --timer-page-number-fit: 18cqi;
+    --timer-page-hours-fit: 13cqi;
     /* The sprint's words sit below the dial, above the next period. */
     --timer-words-position: absolute;
     --timer-words-height: 1.75rem;
