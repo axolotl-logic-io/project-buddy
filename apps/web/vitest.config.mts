@@ -17,7 +17,10 @@ import { materialPixels } from "./test/component-integration/components/appearan
 import { serveAppearancePreference } from "./test/component-integration/components/appearance-preference-test-kit.mts";
 import { REPOSITORY_TEST_BUDGET } from "./test/support/test-timeouts.mts";
 import { prebundledBrowserDeps } from "./vitest.browser-deps.mts";
-import { playwrightProvider } from "./vitest.browser-provider.mts";
+import {
+  playwrightProvider,
+  sharesBrowserWithNewPage,
+} from "./vitest.browser-provider.mts";
 import { servedSyntaxCheck } from "./vitest.browser-syntax.mts";
 import { MOCK_ISOLATION } from "./vitest.mock-isolation.mts";
 
@@ -187,6 +190,7 @@ function contextBrowserProject(
           tap,
           materialPixels,
           serveAppearancePreference,
+          sharesBrowserWithNewPage,
         },
       },
     },
@@ -286,6 +290,7 @@ export default defineConfig({
               tap,
               materialPixels,
               serveAppearancePreference,
+              sharesBrowserWithNewPage,
             },
           },
         },
