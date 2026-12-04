@@ -1,0 +1,51 @@
+/// <reference types="vite/client" />
+// Every monster has a drawing in public/monsters/ that the licence notice
+// Credits links to names, and a style rule that shows it, and every file
+// there is a monster's drawing (#1474).
+import { describe, expect, test } from "vitest";
+import { MONSTERS } from "@/fights/monsters.ts";
+
+const FILES: readonly string[] = Object.keys(
+  import.meta.glob("/public/monsters/*", { query: "?url", import: "default" }),
+).map((path) => path.slice("/public".length));
+const LICENSE: string = Object.values(
+  import.meta.glob<string>("/public/licenses/monster-art.txt", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }),
+).join("");
+const STYLES: string = Object.values(
+  import.meta.glob<string>("/src/app/roles/fights.css", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }),
+).join("");
+const DRAWINGS: readonly string[] = MONSTERS.map(
+  ({ id }) => `/monsters/${id}.svg`,
+);
+
+describe("the monster drawings", () => {
+  test("are the files in public/monsters/, one for each monster", () => {
+    expect([...FILES].sort()).toStrictEqual([...DRAWINGS].sort());
+  });
+
+  test("are each named in the licence notice", () => {
+    const unnamed = DRAWINGS.filter((file) => !LICENSE.includes(file));
+
+    expect(unnamed).toStrictEqual([]);
+    expect(LICENSE).toContain("https://creativecommons.org/licenses/by/3.0/");
+  });
+
+  test("each have a style rule that shows them", () => {
+    const unshown = MONSTERS.filter(
+      ({ id }) =>
+        !STYLES.includes(
+          `.monster-art[data-monster="${id}"] {\n    --monster-art: url("/monsters/${id}.svg");`,
+        ),
+    ).map(({ id }) => id);
+
+    expect(unshown).toStrictEqual([]);
+  });
+});

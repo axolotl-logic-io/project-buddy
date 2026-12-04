@@ -16,7 +16,7 @@ import {
   startOfDate,
 } from "@/streaks/streaks.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { CANDLE_MOTH } from "../support/fights-test-kit.ts";
+import { BURNOUT_WISP } from "../support/fights-test-kit.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
 import { named } from "../support/stable/named.ts";
@@ -104,7 +104,7 @@ function checkOff(page: Page): Locator {
 async function fighting(
   setup: Thesis,
   days = 0,
-  monster: Monster = CANDLE_MOTH,
+  monster: Monster = BURNOUT_WISP,
 ): Promise<void> {
   await seedFight(setup.owner, monster.id, daysAgo(setup, days, 1), {
     quest: setup.quest.id,

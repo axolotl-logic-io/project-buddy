@@ -26,20 +26,22 @@ const MIGRATION_JOURNAL = z
   })
   .loose();
 
-async function copyLegacyMigrations(directory: string): Promise<void> {
+// Copies the migrations that come before the one tagged `before`.
+async function copyLegacyMigrations(
+  directory: string,
+  before: string,
+): Promise<void> {
   await copyScratchTree("drizzle", directory);
   const path = join(directory, "meta", "_journal.json");
   const journal = MIGRATION_JOURNAL.parse(
     JSON.parse(await readFile(path, "utf8")),
   );
-  const firstFighters = journal.entries.findIndex(
-    ({ tag }) => tag === "0106_fighters",
-  );
+  const first = journal.entries.findIndex(({ tag }) => tag === before);
   requireTestCondition(
-    firstFighters > 0,
-    "The fighters migration must be in the journal",
+    first > 0,
+    `The ${before} migration must be in the journal`,
   );
-  journal.entries.splice(firstFighters);
+  journal.entries.splice(first);
   await writeFile(path, JSON.stringify(journal));
 }
 
@@ -237,7 +239,7 @@ describe("database migration upgrade", () => {
     const database = scratchDatabase(`upg_${suffix}`);
     const pool = openPool(database.url);
     try {
-      await copyLegacyMigrations(directory);
+      await copyLegacyMigrations(directory, "0106_fighters");
       await resetDatabase(database, directory);
       await seedOverlappingFights(pool);
 
@@ -317,6 +319,59 @@ describe("database migration upgrade", () => {
         code: "23505",
         constraint: "fighters_one_active_idx",
       });
+    } finally {
+      try {
+        await pool.end();
+      } finally {
+        await Promise.all([
+          dropDatabase(database),
+          rm(directory, { recursive: true, force: true }),
+        ]);
+      }
+    }
+  });
+
+  test("moves stored fights to the new roster at release", async ({
+    signal,
+  }) => {
+    const directory = scratchDirectory("pre-roster-migrations");
+    const suffix = randomBytes(DATABASE_SUFFIX_BYTES).toString("hex");
+    const database = scratchDatabase(`upg_${suffix}`);
+    const pool = openPool(database.url);
+    try {
+      await copyLegacyMigrations(directory, "0109_monster_roster");
+      await resetDatabase(database, directory);
+      await pool.query(`
+    WITH owner AS (
+      INSERT INTO users (email, name, health_since)
+      VALUES ('roster-owner@example.test', 'Owner', '2025-01-01') RETURNING id
+    )
+    INSERT INTO fights (user_id, started_by, monster, started_at, closed_at)
+    SELECT id, id, old.monster, '2025-01-02'::timestamptz, '2025-01-03'::timestamptz
+    FROM owner CROSS JOIN (VALUES
+      ('ink-imp'), ('candle-moth'), ('dust-wraith'), ('margin-gremlin'),
+      ('hollow-clerk'), ('ledger-wyrm'), ('snooze-hydra'), ('the-unfinished')
+    ) old(monster)
+  `);
+
+      await migrateRelease(database.url, signal);
+
+      expect(
+        (
+          await pool.query<{ readonly monster: string }>(
+            "SELECT monster FROM fights ORDER BY monster",
+          )
+        ).rows.map(({ monster }) => monster),
+      ).toStrictEqual([
+        "backlog-wyvern",
+        "blank-book",
+        "burnout-wisp",
+        "busywork-hydra",
+        "clutter-gnome",
+        "dawdle-imp",
+        "half-done",
+        "someday-spectre",
+      ]);
     } finally {
       try {
         await pool.end();

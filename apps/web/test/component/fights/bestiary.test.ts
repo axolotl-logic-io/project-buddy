@@ -2,14 +2,14 @@ import { describe, expect, test } from "vitest";
 import { bestiaryOf } from "@/fights/bestiary.ts";
 import type { Monster, MonsterId } from "@/fights/monsters.ts";
 import {
-  CANDLE_MOTH,
+  BURNOUT_WISP,
+  DAWDLE_IMP,
   fixtureMonster,
-  INK_IMP,
 } from "../../support/fights-test-kit.ts";
 
 const CIRCLE_FIVE = 5;
 const SLAYING_DATE = new Date("2026-12-02T12:00:00Z");
-const GREMLIN = fixtureMonster("margin-gremlin");
+const SPECTRE = fixtureMonster("someday-spectre");
 
 function slayings(
   monster: Monster,
@@ -29,11 +29,11 @@ describe("Bestiary mastery", () => {
     readonly count: number;
     readonly mastery: number;
   }[] = [
-    { monster: CANDLE_MOTH, count: 3, mastery: 3 },
-    { monster: INK_IMP, count: 9, mastery: 9 },
-    { monster: INK_IMP, count: 10, mastery: 10 },
-    { monster: INK_IMP, count: 12, mastery: 10 },
-    { monster: GREMLIN, count: 1, mastery: 1 },
+    { monster: BURNOUT_WISP, count: 3, mastery: 3 },
+    { monster: DAWDLE_IMP, count: 9, mastery: 9 },
+    { monster: DAWDLE_IMP, count: 10, mastery: 10 },
+    { monster: DAWDLE_IMP, count: 12, mastery: 10 },
+    { monster: SPECTRE, count: 1, mastery: 1 },
   ];
 
   test.each(cases)(
@@ -54,8 +54,8 @@ describe("Bestiary mastery", () => {
     readonly monster: MonsterId;
     readonly mastery: number | undefined;
   }[] = [
-    { monster: "dust-wraith", mastery: 0 },
-    { monster: "margin-gremlin", mastery: undefined },
+    { monster: "clutter-gnome", mastery: 0 },
+    { monster: "someday-spectre", mastery: undefined },
   ];
 
   test.each(unslain)(
