@@ -101,58 +101,62 @@ test.describe("essays", () => {
     ).toHaveCount(0);
   });
 
-  test("returning from Home clears a refused outline move", {
-    tag: ["@navigation-context", "@webkit"],
-  }, async ({ account, page, testData }) => {
-    const quest = await testData.quest("Delta history");
-    const essay = await saveList(account.id, quest.id, {
-      type: "essay",
-      name: TITLE,
+  test.describe("use_case_outline_essay", () => {
+    test("returning from Home clears a refused outline move", {
+      tag: ["@navigation-context", "@webkit"],
+    }, async ({ account, page, testData }) => {
+      const quest = await testData.quest("Delta history");
+      const essay = await saveList(account.id, quest.id, {
+        type: "essay",
+        name: TITLE,
+      });
+      requireTestCondition(
+        essay !== undefined && essay !== "invalid-text",
+        "Essay not created",
+      );
+      const address = { questId: quest.id, essayId: essay.id };
+      const parent = "Conclusion";
+      const child = "Final thought";
+      await changeOutline(account.id, address, {
+        kind: "add",
+        node: { kind: "topic", name: parent },
+      });
+      const [topic] = (await readEssayOutline(account.id, quest.id, essay.id))
+        .nodes;
+      requireTestCondition(topic !== undefined, "Topic not created");
+      await changeOutline(account.id, address, {
+        kind: "add",
+        inside: topic.id,
+        node: { kind: "topic", name: child },
+      });
+
+      await logIn(page, account);
+      await open(page, essayPath(address));
+      await drag(
+        page.getByRole(...named("button", REORDER_COPY.reorder(parent))),
+        page.getByRole(...named("button", child)),
+        {},
+      );
+      const refusal = page
+        .getByRole("alert")
+        .filter({ hasText: ESSAY_COPY.cycle });
+
+      await expect(refusal).toBeVisible();
+
+      const trail = page.getByRole(
+        ...named("navigation", SITE_COPY.breadcrumbs),
+      );
+      await click(trail.getByRole(...named("link", HOME_COPY.heading)));
+
+      await expect(
+        page.getByRole(...named("heading", HOME_COPY.heading)),
+      ).toBeVisible();
+
+      await revisit(page, "back");
+
+      await expect(page.getByRole(...named("heading", TITLE))).toBeVisible();
+      await expect(refusal).toHaveCount(0);
     });
-    requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
-      "Essay not created",
-    );
-    const address = { questId: quest.id, essayId: essay.id };
-    const parent = "Conclusion";
-    const child = "Final thought";
-    await changeOutline(account.id, address, {
-      kind: "add",
-      node: { kind: "topic", name: parent },
-    });
-    const [topic] = (await readEssayOutline(account.id, quest.id, essay.id))
-      .nodes;
-    requireTestCondition(topic !== undefined, "Topic not created");
-    await changeOutline(account.id, address, {
-      kind: "add",
-      inside: topic.id,
-      node: { kind: "topic", name: child },
-    });
-
-    await logIn(page, account);
-    await open(page, essayPath(address));
-    await drag(
-      page.getByRole(...named("button", REORDER_COPY.reorder(parent))),
-      page.getByRole(...named("button", child)),
-      {},
-    );
-    const refusal = page
-      .getByRole("alert")
-      .filter({ hasText: ESSAY_COPY.cycle });
-
-    await expect(refusal).toBeVisible();
-
-    const trail = page.getByRole(...named("navigation", SITE_COPY.breadcrumbs));
-    await click(trail.getByRole(...named("link", HOME_COPY.heading)));
-
-    await expect(
-      page.getByRole(...named("heading", HOME_COPY.heading)),
-    ).toBeVisible();
-
-    await revisit(page, "back");
-
-    await expect(page.getByRole(...named("heading", TITLE))).toBeVisible();
-    await expect(refusal).toHaveCount(0);
   });
 
   test("use_case_write_paragraph", {
