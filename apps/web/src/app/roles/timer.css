@@ -184,10 +184,6 @@
     margin-block-end: var(--timer-words-height);
   }
 
-  .timer-sprint-words + .timer-next {
-    inset-block-start: calc(var(--timer-next-offset) + var(--timer-words-height));
-  }
-
   /* A dial's next period sits below it, out of the flow; the list leaves
      room for it. */
   .timer-sprints {
@@ -221,6 +217,13 @@
     inset-block-start: 0;
     inline-size: 3rem;
     border-block-start: 1px solid var(--line);
+  }
+
+  .timer-sprint-words + .timer-next {
+    inset-block-start: calc(
+      var(--timer-next-offset) +
+      var(--timer-words-height)
+    );
   }
 
   .timer-hourglass {
