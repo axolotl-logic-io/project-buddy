@@ -10,6 +10,7 @@ import { z } from "zod";
 import { dayWords } from "@/components/date-words.ts";
 import { sendMessageAction } from "@/performances/performance-actions.ts";
 import type { PerformanceMessage } from "@/performances/performance-store.ts";
+import { riteFirstMessage } from "@/rites/rite.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
@@ -60,14 +61,25 @@ function motions(): string[] {
     .map((animation) => animation.animationName);
 }
 
+async function fillAndSend(
+  text: string,
+  listName = PERFORMANCE.listName,
+): Promise<void> {
+  await composer.fill(text);
+  // The component test mounts without server HTML. When the Markdown
+  // renderer first loads, the opening message can move Send under the pointer.
+  const opening = riteFirstMessage(PERFORMANCE.rite, { name: listName });
+  await page.getByText(opening, { exact: true }).findElement();
+  await send.click();
+}
+
 // Sends a message whose reply stays coming until the test settles it.
 async function sendAndWait(
   text: string,
 ): Promise<PromiseWithResolvers<string | undefined>> {
   const reply = Promise.withResolvers<string | undefined>();
   vi.mocked(sendMessageAction).mockReturnValueOnce(reply.promise);
-  await composer.fill(text);
-  await send.click();
+  await fillAndSend(text);
   // The test's checks follow once the busy text shows.
   await working.findElement();
   return reply;
@@ -166,8 +178,9 @@ describe("performance controls", () => {
 
   describe("use_case_send_message: on a Dates list", () => {
     const Today = "2026-11-30";
+    const listName = "Deadlines";
     const dialog = page.getByRole(
-      ...named("dialog", DATES_COPY.dialog.addTitle("Deadlines")),
+      ...named("dialog", DATES_COPY.dialog.addTitle(listName)),
     );
 
     test("opens the Add a date dialog on Send, keeps the draft on Cancel and sends it with its day on Add date", {
@@ -178,7 +191,7 @@ describe("performance controls", () => {
           performance: {
             ...PERFORMANCE,
             listType: "date",
-            listName: "Deadlines",
+            listName,
           },
           questId: QUEST_ID,
           viewer: VIEWER,
@@ -187,8 +200,7 @@ describe("performance controls", () => {
           today: Today,
         }),
       );
-      await composer.fill("Book the venue");
-      await send.click();
+      await fillAndSend("Book the venue", listName);
 
       await expect.element(dialog).toBeVisible();
       await expect
@@ -326,8 +338,7 @@ describe("performance controls", () => {
         PERFORMANCE_COPY.signedOut,
       );
       await render(view([]));
-      await composer.fill(ASKED);
-      await send.click();
+      await fillAndSend(ASKED);
       const alert = page.getByRole("alert");
 
       await expect.element(alert).toBeVisible();
