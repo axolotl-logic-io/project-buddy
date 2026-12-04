@@ -4,6 +4,7 @@ import { timeZoneChoices } from "@/accounts/time-zone.ts";
 import { requireUser } from "@/auth/current-user.ts";
 import { AppearanceChoices } from "@/components/appearance-choices.tsx";
 import { SoundChoices } from "@/components/sound-choices.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SOUNDS_COPY } from "@/ui/copy/sounds.ts";
@@ -36,6 +37,7 @@ export default async function SettingsPage(): Promise<JSX.Element> {
         aria-labelledby={APPEARANCE_HEADING_ID}
         className="panel flex flex-col gap-3"
       >
+        <FrameCorners />
         <h2 id={APPEARANCE_HEADING_ID} className="section-heading">
           {WORKSPACES_COPY.appearance}
         </h2>
@@ -46,6 +48,7 @@ export default async function SettingsPage(): Promise<JSX.Element> {
         aria-labelledby={SOUNDS_HEADING_ID}
         className="panel flex flex-col gap-3"
       >
+        <FrameCorners />
         <h2 id={SOUNDS_HEADING_ID} className="section-heading">
           {SOUNDS_COPY.heading}
         </h2>
@@ -56,6 +59,7 @@ export default async function SettingsPage(): Promise<JSX.Element> {
         aria-labelledby={TIME_ZONE_HEADING_ID}
         className="panel flex flex-col gap-3"
       >
+        <FrameCorners />
         <h2 id={TIME_ZONE_HEADING_ID} className="section-heading">
           {ACCOUNT_COPY.timeZoneHeading}
         </h2>
@@ -66,6 +70,7 @@ export default async function SettingsPage(): Promise<JSX.Element> {
         aria-labelledby={SECURITY_HEADING_ID}
         className="panel flex flex-col gap-4"
       >
+        <FrameCorners />
         <h2 id={SECURITY_HEADING_ID} className="section-heading">
           {WORKSPACES_COPY.security}
         </h2>

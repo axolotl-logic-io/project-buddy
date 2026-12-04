@@ -416,29 +416,18 @@
 }
 
 @layer elements {
+  /* The page's texture scrolls with the page, so the browser draws it once
+     with the content around it. A fixed texture must be drawn again on
+     every frame of a scroll, which a browser rendering without its GPU
+     can't keep up with. Each tile covers the large viewport, so it keeps
+     its size as a phone's toolbars come and go, and repeats down a long
+     page. */
   body {
     background-color: var(--background);
+    background-image: var(--page-decoration);
+    background-size: max(100vw, 100lvh);
     color: var(--foreground);
     font-family: var(--body-font);
-  }
-
-  /* The page's texture stays still behind long pages and the pinned
-     performance controls, so their grains line up. It is a fixed layer,
-     which the browser moves without painting, rather than a fixed
-     background, which it repaints on every frame of a scroll. The large
-     viewport height keeps it from resizing as a phone's toolbars come and
-     go. */
-  body::before {
-    content: "";
-    position: fixed;
-    inset-block-start: 0;
-    inset-inline: 0;
-    z-index: -1;
-    block-size: 100lvh;
-    pointer-events: none;
-    background-image: var(--page-decoration);
-    background-size: cover;
-    background-repeat: no-repeat;
   }
 
   h1,
