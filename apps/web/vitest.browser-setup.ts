@@ -94,6 +94,18 @@ function keepRunnerPageStill(): void {
   runner.head.append(style);
 }
 
+// A user's keys and focus go to the page they are using, but a test file's
+// page opens in an iframe that its runner page holds focus outside of. In
+// Firefox, a script's first focus() in that page then moves focus only as
+// far as the iframe, so the element stays unfocused and keys meant for it
+// do nothing (#1466). Each test starts with its page focused, as the site's
+// window is when someone uses it.
+function focusTestPage(): void {
+  if (!document.hasFocus()) {
+    window.focus();
+  }
+}
+
 // The site's sound effects play muted. Playwright mutes Chromium but not
 // WebKit, whose sounds would otherwise reach the developer's speakers from
 // every test that crosses a timer period or earns experience. Muted, a sound
@@ -119,6 +131,7 @@ HTMLMediaElement.prototype.play = function playMuted(
 
 beforeEach(({ onTestFailed }) => {
   keepRunnerPageStill();
+  focusTestPage();
   localStorage.clear();
   sessionStorage.clear();
   onTestFailed(({ task }) => {
