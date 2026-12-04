@@ -118,9 +118,9 @@ function appliedColors(): ThemeMode | "unclear" {
   return mode;
 }
 
-// The page's texture, drawn on a still layer behind the page.
+// The page's texture, drawn behind the page.
 function pageTexture(): string {
-  return getComputedStyle(document.body, "::before").backgroundImage;
+  return getComputedStyle(document.body).backgroundImage;
 }
 
 // The swatch's texture: the element inside its label that shows a

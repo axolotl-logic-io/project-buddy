@@ -11,15 +11,15 @@
      chosen in it shows on the page beside it, and the page under it doesn't
      scroll. From lg it docks over the page. A closed <dialog> is hidden
      by the browser's own display: none, so the panel is a flex column only
-     while open. Its surface is slightly translucent, blurring the page
-     beneath it. Each theme dresses it through the panel tokens
-     (src/themes/themes.ts). */
+     while open. Its surface is opaque: blurring the page through it would
+     cost a browser rendering without its GPU every frame of a scroll.
+     Each theme dresses it through the panel tokens (src/themes/themes.ts). */
   .site-panel {
     inset-block-start: 0;
     block-size: 100dvh;
     inline-size: min(var(--site-panel-width), calc(100% - 3rem));
     max-block-size: none;
-    @apply fixed inset-s-0 inset-e-auto m-0 max-w-none flex-col gap-1 overflow-y-auto border-0 border-line bg-navigation-surface/85 p-3 text-foreground shadow-raised backdrop-blur-md open:flex;
+    @apply fixed inset-s-0 inset-e-auto m-0 max-w-none flex-col gap-1 overflow-y-auto border-0 border-line bg-navigation-surface p-3 text-foreground shadow-raised open:flex;
     border-inline-end-width: 1px;
     padding-block-start: 0;
     padding-inline: var(--header-gutter);
@@ -49,7 +49,7 @@
   }
 
   /* Inside the open panel, the close button lets the panel's own
-     translucent surface show through rather than painting a patch. */
+     surface show through rather than painting a patch. */
   .site-panel-close {
     @apply m-0 bg-transparent;
   }
@@ -222,7 +222,7 @@
   /* A modal dialog: the veiled page behind it, and its panel, which scrolls
      when its content is taller than the screen, as a form's can be. */
   .dialog-overlay {
-    @apply fixed inset-0 z-40 bg-background/75 backdrop-blur-sm data-[state=closed]:motion-safe:animate-pop-out data-[state=open]:motion-safe:animate-pop-in;
+    @apply fixed inset-0 z-40 bg-background/85 data-[state=closed]:motion-safe:animate-pop-out data-[state=open]:motion-safe:animate-pop-in;
   }
 
   .dialog-panel {

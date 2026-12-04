@@ -24,6 +24,7 @@ import { editorFor } from "@/components/list-changes.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField, TextAreaField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import {
   checkQuickAddText,
@@ -559,6 +560,7 @@ function QuickAdd({
           className="dialog-panel"
           onCloseAutoFocus={restoreFocus}
         >
+          <FrameCorners />
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="section-heading">
               {QUICK_ADD_COPY.heading}

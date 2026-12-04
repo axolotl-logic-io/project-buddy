@@ -8,6 +8,7 @@ import { ListItems } from "@/components/list-items.tsx";
 import { ListSettings } from "@/components/list-settings.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
@@ -62,6 +63,7 @@ function ListPage({
   });
   return (
     <div className="page-workspace quest-folio list-page">
+      <FrameCorners />
       <header className="list-page-top">
         <Link
           className="list-page-back"

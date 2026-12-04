@@ -3,6 +3,7 @@
 import { Dialog } from "radix-ui";
 import type { FocusEvent, JSX, ReactNode } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 
 // Radix wraps focus with preventScroll. Reveal controls inside this panel
@@ -74,6 +75,7 @@ export function FormDialog({
           onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={onCloseAutoFocus}
         >
+          <FrameCorners />
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="section-heading">{title}</Dialog.Title>
             <Dialog.Close asChild={true}>

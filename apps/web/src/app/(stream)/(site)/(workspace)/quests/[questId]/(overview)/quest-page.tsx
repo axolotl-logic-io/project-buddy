@@ -20,6 +20,7 @@ import {
   RunningPerformance,
 } from "@/components/running-performance.tsx";
 import { Notice } from "@/components/ui/form-message.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
 import {
@@ -143,6 +144,7 @@ async function overviewOf({
   }
   return (
     <div className="page-workspace quest-folio">
+      <FrameCorners />
       <header className="quest-focus-head">
         <div className="quest-focus-line">
           <h2
