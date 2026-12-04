@@ -83,7 +83,19 @@ export const TIMER_COPY = {
   others: (others: number): string => `${othersHere(others)} here`,
   othersUnavailable: "Unknown others",
   backToControls: "Back to controls",
-  timerOnlyLink: "Show only the timer",
+  streamGenerator: "Stream URL generator",
+  streamWork: "Work (minutes)",
+  streamBreak: "Break (minutes)",
+  streamTheme: "Focus theme",
+  streamUrl: "Focus URL",
+  streamCopy: "Copy URL",
+  streamCopyFailed:
+    "The URL couldn't be copied. Select and copy it from the Focus URL field.",
+  streamOpen: "Open Focus Timer",
+  streamPreview: "Browser Source preview",
+  streamHint:
+    "Paste the Focus URL into an OBS Browser Source or another streaming app.",
+  streamInvalid: "Enter a supported whole number of minutes for each period.",
   copyLink: "Copy link",
   // What Copy link reads for a moment after a copy.
   copiedLabel: "Copied",

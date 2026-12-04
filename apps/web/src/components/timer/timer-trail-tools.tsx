@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { type JSX, useCallback, useEffect, useState } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { PanelLink } from "@/components/site-panel.tsx";
@@ -11,9 +10,9 @@ import { Button } from "@/components/ui/button.tsx";
 import type { SoundKind } from "@/sounds/sound-effects.ts";
 import type { TimerPresence } from "@/timer/presence.ts";
 import {
-  TIMER_ONLY_PARAM,
-  TIMER_ONLY_VALUE,
+  TIMER_MODE_PARAM,
   TIMER_PATH,
+  TIMER_STREAM_VALUE,
   type TimerSchedule,
   timerPath,
 } from "@/timer/schedule.ts";
@@ -90,19 +89,18 @@ function CopyLink(): JSX.Element {
   );
 }
 
-// Opens this timer alone, with no header, trail or panels.
-function TimerOnlyLink({
+// Opens the generator with this timer's schedule.
+function StreamUrlLink({
   schedule,
 }: {
   readonly schedule: TimerSchedule;
 }): JSX.Element {
-  const query = new URLSearchParams({ [TIMER_ONLY_PARAM]: TIMER_ONLY_VALUE });
   return (
-    <Button asChild={true} variant="secondary">
-      <Link href={`${timerPath(schedule)}?${query.toString()}`}>
-        {TIMER_COPY.timerOnlyLink}
-      </Link>
-    </Button>
+    <PanelLink
+      href={`${timerPath(schedule)}?${TIMER_MODE_PARAM}=${TIMER_STREAM_VALUE}`}
+    >
+      {TIMER_COPY.streamGenerator}
+    </PanelLink>
   );
 }
 
@@ -137,7 +135,7 @@ function TimerTrailTools({
       <TimerPreferences>
         <PanelLink href={TIMER_PATH}>{TIMER_COPY.backToControls}</PanelLink>
         <CopyLink />
-        <TimerOnlyLink schedule={schedule} />
+        <StreamUrlLink schedule={schedule} />
         <SoundChoices kinds={TIMER_SOUNDS} />
       </TimerPreferences>
     </div>
