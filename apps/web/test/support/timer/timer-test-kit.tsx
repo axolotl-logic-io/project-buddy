@@ -110,6 +110,15 @@ function timerStage(): Element {
   return page.getByRole(...named("region", TIMER_COPY.displayLabel)).element();
 }
 
+// The timer's face, whose illustration and readout the page lays out as one.
+function timerFace(): Element {
+  const face = timerStage().querySelector(".timer-face");
+  if (face === null) {
+    throw new Error("The timer's stage has no face");
+  }
+  return face;
+}
+
 // Whether the page draws `element`: it isn't hidden and has a size.
 function drawn(element: Element): boolean {
   const box = boxOfNow(element);
@@ -254,6 +263,7 @@ export {
   sand,
   sandHeight,
   T,
+  timerFace,
   timerIllustration,
   timerStage,
 };

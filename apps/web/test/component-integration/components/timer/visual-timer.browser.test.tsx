@@ -7,6 +7,7 @@ import InvalidTimerPage from "@/app/(stream)/(site)/(workspace)/timer/[...invali
 import TimerPage from "@/app/(stream)/(site)/(workspace)/timer/[work]/[break]/[start]/page.tsx";
 import { TimerDisplay } from "@/components/timer/timer-display.tsx";
 import { TimerSetup } from "@/components/timer/timer-setup.tsx";
+import { TimerFrame } from "@/components/ui/page-frame.tsx";
 import { USER_ID } from "@/ids.ts";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import { parseTimerSchedule, type TimerSchedule } from "@/timer/schedule.ts";
@@ -14,6 +15,8 @@ import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
 import {
   animationsOf,
+  boxOf,
+  LAPTOP_VIEWPORT,
   reduceMotion,
   setViewport,
   tabForward,
@@ -28,7 +31,10 @@ import {
   renderSetup,
   renderTimer,
   T,
+  timerFace,
+  timerStage,
 } from "../../../support/timer/timer-test-kit.tsx";
+import { applyTheme } from "../../themes/theme-test-kit.ts";
 
 vi.mock(
   import("next/navigation"),
@@ -95,6 +101,35 @@ function offeredMinutes(select: ReturnType<typeof page.getByRole>): string[] {
     .getByRole("option", { includeHidden: true })
     .elements()
     .map((option) => option.getAttribute("value") ?? "");
+}
+
+interface TimerBounds {
+  readonly stage: DOMRect;
+  readonly face: DOMRect;
+  readonly next: DOMRect;
+}
+
+async function shownTimerBounds(): Promise<TimerBounds> {
+  const [stage, face, next] = await Promise.all([
+    boxOf(timerStage()),
+    boxOf(timerFace()),
+    boxOf(page.getByText(TIMER_COPY.next("break"), { exact: true })),
+  ]);
+  return { stage, face, next };
+}
+
+function expectCenteredWithPadding({ stage, face, next }: TimerBounds): void {
+  const left = Math.min(face.left, next.left);
+  const right = Math.max(face.right, next.right);
+  const top = Math.min(face.top, next.top);
+  const bottom = Math.max(face.bottom, next.bottom);
+
+  expect((left + right) / 2).toBeCloseTo(stage.left + stage.width / 2, 0);
+  expect((top + bottom) / 2).toBeCloseTo(stage.top + stage.height / 2, 0);
+  expect(left).toBeGreaterThan(stage.left);
+  expect(right).toBeLessThan(stage.right);
+  expect(top).toBeGreaterThan(stage.top);
+  expect(bottom).toBeLessThan(stage.bottom);
 }
 
 describe("visual Timer", () => {
@@ -384,6 +419,43 @@ describe("visual Timer", () => {
         .toHaveAttribute("href", "/timer");
       await expect.element(countdown()).not.toBeInTheDocument();
     });
+
+    test.each(["light", "dark"])(
+      "centers and scales the running Timer with its page in %s",
+      { tags: ["visual-pointer"] },
+      async (mode) => {
+        applyTheme("parchment", mode);
+        document.documentElement.classList.add("h-full");
+        document.body.classList.add("flex", "min-h-full", "flex-col");
+        await setViewport(LAPTOP_VIEWPORT);
+        await render(
+          <main className="flex flex-1 flex-col">
+            <div className="workspace-frame">
+              <TimerFrame>
+                <TimerDisplay schedule={FIFTY_TEN} />
+              </TimerFrame>
+            </div>
+          </main>,
+        );
+
+        const initial = await shownTimerBounds();
+        expectCenteredWithPadding(initial);
+
+        await setViewport({ width: 500, height: LAPTOP_VIEWPORT.height });
+        const narrower = await shownTimerBounds();
+        expectCenteredWithPadding(narrower);
+
+        expect(narrower.face.width).toBeLessThan(initial.face.width);
+
+        await setViewport({ width: 500, height: 560 });
+        const shorter = await shownTimerBounds();
+        expectCenteredWithPadding(shorter);
+
+        expect(shorter.face.height).toBeLessThan(narrower.face.height);
+        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(500);
+        expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(560);
+      },
+    );
 
     test.each(PHONE_LAYOUTS)(
       "supports using the Timer on a phone and with a keyboard ($colorScheme, $width px)",

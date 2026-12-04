@@ -304,8 +304,49 @@
     max-inline-size: 49rem;
   }
 
+  .page-column.page-frame-timer:has(.workspace-content > .timer-stage) {
+    max-inline-size: none;
+  }
+
+  /* The page's flex space is the timer's size container, so the dial can fit
+     the smaller axis without estimating the header's height. */
   .workspace-content:has(> .timer-stage) {
+    flex: 1;
+    min-block-size: 0;
     padding: 0;
+    container-type: size;
+  }
+
+  .workspace-content > .timer-stage {
+    --timer-page-padding: clamp(1rem, 3vmin, 2rem);
+    flex: 1;
+    justify-content: center;
+    min-block-size: 0;
+    padding: var(--timer-page-padding);
+    padding-block-end: calc(
+      var(--timer-page-padding) + var(--timer-page-stage-end)
+    );
+  }
+
+  .workspace-content > .timer-stage > .timer-face {
+    inline-size: min(var(--timer-face-width), var(--timer-page-face-fit));
+    min-block-size: 0;
+    block-size: var(--timer-page-face-height);
+  }
+
+  .workspace-content > .timer-stage > .timer-face:has(.timer-sprint-words) {
+    --timer-page-words-height: var(--timer-words-height);
+  }
+
+  .workspace-content > .timer-stage > .timer-face > .timer-hourglass {
+    max-inline-size: none;
+    block-size: 100%;
+  }
+
+  @media (width <= 28.75rem) {
+    .workspace-content > .timer-stage > .timer-face {
+      grid-template-rows: var(--timer-page-grid-rows);
+    }
   }
 
   /* A running timer's count of others and preferences panel at the

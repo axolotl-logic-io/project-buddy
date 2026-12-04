@@ -40,6 +40,11 @@
     --timer-face-height: 35.625rem;
     --timer-stage-padding: 1.5rem 4rem;
     --timer-face-padding: 2.5rem 3.4375rem;
+    --timer-page-face-fit: 100%;
+    --timer-page-face-height: 100%;
+    --timer-page-stage-end: 0px;
+    --timer-page-words-height: 0px;
+    --timer-page-grid-rows: minmax(0, 1fr) auto;
     --timer-readout-align: start;
     --timer-phase-position: static;
     --timer-next-position: relative;
@@ -254,11 +259,18 @@
     --timer-hourglass-display: none;
     --timer-ring-display: block;
     --timer-face-columns: 1fr;
-    --timer-face-width: min(100%, 30rem);
+    --timer-face-width: 100%;
     --timer-face-ratio: 1;
     --timer-face-height: auto;
     --timer-stage-padding: 1.5rem 4rem;
     --timer-face-padding: 0;
+    --timer-page-face-fit: calc(
+      100cqh - 2 * var(--timer-page-padding) - var(--timer-page-stage-end) -
+        var(--timer-page-words-height)
+    );
+    --timer-page-face-height: auto;
+    --timer-page-stage-end: 2.5rem;
+    --timer-page-grid-rows: none;
     --timer-readout-align: center;
     /* The countdown stays at the dial's centre, with the phase above it. */
     --timer-phase-position: absolute;
