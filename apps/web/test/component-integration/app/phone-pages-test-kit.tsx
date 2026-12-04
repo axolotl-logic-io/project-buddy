@@ -36,10 +36,17 @@ import CreditsPage from "@/app/(stream)/(site)/credits/page.tsx";
 import SignInLinkPage from "@/app/(stream)/(site)/login/link/page.tsx";
 import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
 import SignUpPage from "@/app/(stream)/(site)/signup/page.tsx";
+import {
+  readEssayExport,
+  readEssayOutline,
+  readParagraphEditor,
+} from "@/essays/essay-store.ts";
+import { NODE_ID } from "@/essays/outline.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import { readComingUp } from "@/lists/date-store.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
+import { type List, readLists } from "@/lists/list-store.ts";
 import {
   listQuestPeople,
   type QuestPeople,
@@ -213,7 +220,17 @@ const questsPage = workspacePage(
 // A quest's page, as its owner sees it.
 function questPageFor(
   section = "overview",
-  taskCount = 0,
+  {
+    taskCount = 0,
+    setup = noData,
+    paragraph,
+    exporting,
+  }: {
+    readonly taskCount?: number;
+    readonly setup?: () => void;
+    readonly paragraph?: string;
+    readonly exporting?: string;
+  } = {},
 ): () => Promise<JSX.Element> {
   return workspacePage(
     () => {
@@ -228,13 +245,18 @@ function questPageFor(
         questFightTasks: new Map([[FOX_QUEST.id, taskCount]]),
       });
       mockQuestOverview();
+      setup();
     },
     async () => (
       <QuestLayout params={QUEST_PARAMS}>
         {
           await QuestContent({
             params: QUEST_PARAMS,
-            searchParams: Promise.resolve({ section }),
+            searchParams: Promise.resolve({
+              section,
+              paragraph,
+              export: exporting,
+            }),
           })
         }
       </QuestLayout>
@@ -243,6 +265,16 @@ function questPageFor(
 }
 
 const questPage = questPageFor();
+
+const ESSAY: List = {
+  id: LIST_ID.parse(crypto.randomUUID()),
+  type: "essay",
+  name: LONG_QUEST_NAME,
+  position: 0,
+  version: 0,
+};
+
+const PARAGRAPH = NODE_ID.parse(crypto.randomUUID());
 
 const PHONE_PAGES: readonly PhonePage[] = [
   {
@@ -374,6 +406,67 @@ const PHONE_PAGES: readonly PhonePage[] = [
   },
   { name: "a quest", path: QUEST_PATH, render: questPage },
   {
+    name: "an essay with an outline",
+    path: QUEST_PATH,
+    render: questPageFor(ESSAY.id, {
+      setup: () => {
+        vi.mocked(readLists).mockResolvedValue([ESSAY]);
+        vi.mocked(readEssayOutline).mockResolvedValue({
+          nodes: [
+            {
+              id: NODE_ID.parse(crypto.randomUUID()),
+              parentId: null,
+              kind: "section",
+              name: LONG_QUEST_NAME,
+            },
+          ],
+          lastEdited: undefined,
+        });
+      },
+    }),
+  },
+  {
+    name: "an essay's paragraph editor",
+    path: QUEST_PATH,
+    render: questPageFor(ESSAY.id, {
+      setup: () => {
+        vi.mocked(readLists).mockResolvedValue([ESSAY]);
+        const current = {
+          id: PARAGRAPH,
+          section: LONG_QUEST_NAME,
+          text: LONG_QUEST_NAME,
+          version: 0,
+          citations: [],
+        };
+        vi.mocked(readParagraphEditor).mockResolvedValue({
+          paragraphs: [current],
+          current,
+          index: 0,
+          section: current.section,
+          canJoin: false,
+          collections: [],
+        });
+      },
+      paragraph: PARAGRAPH,
+    }),
+  },
+  {
+    name: "an essay's Export page",
+    path: QUEST_PATH,
+    render: questPageFor(ESSAY.id, {
+      setup: () => {
+        vi.mocked(readLists).mockResolvedValue([ESSAY]);
+        vi.mocked(readEssayExport).mockResolvedValue({
+          title: LONG_QUEST_NAME,
+          body: [{ id: PARAGRAPH, kind: "paragraph", text: LONG_QUEST_NAME }],
+          omitted: [LONG_QUEST_NAME],
+          worksCited: [],
+        });
+      },
+      exporting: "1",
+    }),
+  },
+  {
     name: "a quest with its panel open",
     path: QUEST_PATH,
     render: questPage,
@@ -385,7 +478,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
   {
     name: "a quest with Fight a monster in its panel",
     path: QUEST_PATH,
-    render: questPageFor("overview", 1),
+    render: questPageFor("overview", { taskCount: 1 }),
     open: async (): Promise<void> => {
       await questPanel.open();
     },

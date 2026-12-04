@@ -90,6 +90,7 @@ describe("experience", () => {
       adding: 6,
       "checking-off": 2,
       "completing-quests": 1,
+      writing: 1,
       slaying: 0,
     });
 
@@ -97,20 +98,22 @@ describe("experience", () => {
       { event: "completing-quests", counts: 1, experience: 9 },
       { event: "adding", counts: 6, experience: 6 },
       { event: "checking-off", counts: 2, experience: 6 },
+      { event: "writing", counts: 1, experience: 1 },
       { event: "slaying", counts: 0, experience: 0 },
     ]);
   });
 
-  test("events weigh into experience: a completed task three, a completed quest nine", () => {
+  test("events weigh into experience: a task three, a quest nine, and a hundred words one", () => {
     const experience = experienceOf({
       adding: 4,
       "checking-off": 1,
       "completing-quests": 1,
+      writing: 1,
       slaying: 0,
     });
 
     expect(experience).toMatchObject({
-      experience: 16,
+      experience: 17,
       circle: 3,
       title: "Initiate",
       circleStart: 15,

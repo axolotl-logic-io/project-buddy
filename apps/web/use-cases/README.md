@@ -45,6 +45,7 @@ Each area's cases are in their own file:
 - [Quest members](quest-members.md): invite people, join by link or from Pending, and remove members.
 - [Lists](lists.md): lists, their types and list items, and Quick Add.
 - [Zotero](zotero.md): import a Zotero collection as a list of Works Cited entries, sync it, share its checkmarks, write notes beside its references and filter them.
+- [Essays](essays.md): outline an essay, write it a paragraph at a time, cite Zotero references in place and export it with MLA citations.
 - [Tasks](tasks.md)
 - [Performances](performances.md): perform a rite on a list and send messages.
 - [Experience](experience.md): events, experience and circles.

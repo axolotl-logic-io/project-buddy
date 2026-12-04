@@ -6,12 +6,14 @@ import {
   type JSX,
   startTransition,
   useCallback,
+  useEffect,
   useId,
   useState,
 } from "react";
 import { systemNowMs } from "@/clock.ts";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { useShowPage } from "@/components/pending-page-context.ts";
+import { followTimer } from "@/components/timer/followed-timers.ts";
 import { useRememberedDurations } from "@/components/timer/remembered-durations.ts";
 import { TimerDisplay } from "@/components/timer/timer-display.tsx";
 import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
@@ -19,6 +21,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { SelectField } from "@/components/ui/field.tsx";
 import { TimerFrame } from "@/components/ui/page-frame.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
+import type { UserId } from "@/ids.ts";
 import {
   GLOBAL_START_MS,
   menuMinutes,
@@ -62,14 +65,24 @@ function timerTrail(
 // from the schedule, while its page loads. A quest runs the same schedule
 // in place.
 function TimerSetup({
+  account,
   clock = systemNowMs,
 }: {
+  readonly account?: UserId | undefined;
   readonly clock?: () => number;
 }): JSX.Element {
   const router = useRouter();
   const showPage = useShowPage();
+  useEffect(() => {
+    if (account !== undefined) {
+      followTimer(account, undefined, clock());
+    }
+  }, [account, clock]);
   const open = useCallback(
     (schedule: TimerSchedule): void => {
+      if (account !== undefined && schedule.startMs === GLOBAL_START_MS) {
+        followTimer(account, schedule, clock());
+      }
       startTransition(() => {
         showPage({
           trail: timerTrail(schedule),
@@ -84,7 +97,7 @@ function TimerSetup({
         router.push(timerPath(schedule));
       });
     },
-    [clock, router, showPage],
+    [account, clock, router, showPage],
   );
   return <TimerSettings onStart={open} onJoinGlobal={open} clock={clock} />;
 }

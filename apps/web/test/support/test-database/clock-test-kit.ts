@@ -14,11 +14,21 @@ async function testDatabaseTime(
 }
 
 const NOON = 12;
+const HOURS_PER_DAY = 24;
+// The Etc zones run from 12 hours behind UTC to 14 ahead.
+const MOST_BEHIND = -12;
+const MOST_AHEAD = 14;
 
-// The fixed-offset zone where it is about noon now: Etc/GMT-N is N hours
-// ahead of UTC.
-function noonZone(now: Date): string {
-  const ahead = NOON - now.getUTCHours();
+// The fixed-offset zone where the hour is about hour now: Etc/GMT-N is N
+// hours ahead of UTC.
+function zoneAt(now: Date, hour: number): string {
+  let ahead = (hour - now.getUTCHours()) % HOURS_PER_DAY;
+  if (ahead < MOST_BEHIND) {
+    ahead += HOURS_PER_DAY;
+  }
+  if (ahead > MOST_AHEAD) {
+    ahead -= HOURS_PER_DAY;
+  }
   if (ahead > 0) {
     return `Etc/GMT-${String(ahead)}`;
   }
@@ -28,4 +38,9 @@ function noonZone(now: Date): string {
   return "Etc/GMT";
 }
 
-export { noonZone, testDatabaseTime };
+// The zone where it is about noon now.
+function noonZone(now: Date): string {
+  return zoneAt(now, NOON);
+}
+
+export { NOON, noonZone, testDatabaseTime, zoneAt };

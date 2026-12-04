@@ -18,6 +18,7 @@ import type { Cadence } from "@/streaks/streaks.ts";
 interface PointGainer {
   readonly user: UserId;
   readonly questId: QuestId;
+  readonly at?: Date;
   readonly checkOffCadence?: Cadence | undefined;
 }
 
@@ -25,7 +26,7 @@ interface PointGainer {
 // must lock the acting account before the quest to match account deletion.
 async function recordEvents(
   tx: Transaction,
-  { user, questId, checkOffCadence }: PointGainer,
+  { user, questId, at, checkOffCadence }: PointGainer,
   event: RecordedEventKind,
   sources: readonly string[],
 ): Promise<void> {
@@ -38,6 +39,8 @@ async function recordEvents(
       event,
       questId,
       source,
+      gainedAt: at,
+      recordedAt: at,
       checkOffCadence,
     })),
   );

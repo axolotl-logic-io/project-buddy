@@ -8,6 +8,7 @@ import { formatCount } from "./count.ts";
 const LIST_NOUNS: Readonly<
   Record<ListType, { readonly one: string; readonly many: string }>
 > = {
+  essay: { one: "paragraph", many: "paragraphs" },
   plain: { one: "item", many: "items" },
   task: { one: "task", many: "tasks" },
   "quick-note": { one: "note", many: "notes" },
@@ -111,6 +112,7 @@ const LISTS_COPY = {
     type: "Type",
   },
   types: {
+    essay: "Essay",
     plain: "Items",
     task: "Tasks",
     "quick-note": "Notes",

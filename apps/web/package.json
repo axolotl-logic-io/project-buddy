@@ -5,9 +5,10 @@
   "dependencies": {
     "@streamdown/code": "2.0.0",
     "@vercel/functions": "^3.11.3",
+    "docx": "9.16.2",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "1.70.0",
-    "next": "16.5.0-rc.1",
+    "next": "16.5.0",
     "pg": "^8.23.1",
     "radix-ui": "^1.8.1",
     "react": "19.3.0",
@@ -18,7 +19,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@next/env": "16.5.0-rc.1",
+    "@next/env": "16.5.0",
     "@playwright/test": "^1.64.0",
     "@tailwindcss/turbopack": "^4",
     "@tailwindcss/vite": "4.3.3",

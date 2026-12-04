@@ -2,7 +2,7 @@
 // (src/tallies/tally.ts). Increments and day totals earn no experience, and
 // stay outside a list's undo.
 
-import { and, asc, eq, exists, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gte, inArray, lte, or, sql } from "drizzle-orm";
 import {
   listItemOpenTo,
   listOpenTo,
@@ -17,16 +17,18 @@ import { quests } from "@/db/tables/quests.ts";
 import { tallyDays } from "@/db/tables/tallies.ts";
 import { users } from "@/db/tables/users.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
+import { readQuestEssayWords } from "@/essays/essay-word-store.ts";
 import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID, type ListItemId } from "@/lists/list-item.ts";
-import { QUEST_TODAY } from "@/lists/quest-today.ts";
+import { dateInTimeZone, QUEST_TODAY } from "@/lists/quest-today.ts";
 import {
   keepQuestReadToday,
   keepQuestsReadToday,
 } from "@/quests/quest-reads.ts";
 import { addDays, type LocalDate } from "@/streaks/streaks.ts";
 import {
+  type HomeTallyQuest,
   TALLY_DAYS,
   type Tally,
   type TallyDay,
@@ -98,7 +100,7 @@ async function readQuestTallies(
     const [quest] = await db
       .select({
         name: quests.name,
-        today: sql<string>`(${databaseInstant(now)} at time zone ${users.timeZone})::date::text`,
+        today: sql<string>`${dateInTimeZone(databaseInstant(now), sql`${users.timeZone}`)}::text`,
       })
       .from(quests)
       .innerJoin(users, eq(users.id, quests.userId))
@@ -150,12 +152,11 @@ async function readQuestTallies(
   });
 }
 
-// Every Active quest open to the user that has a tally, oldest first, with
-// its tallies, for Home.
+// Every Active quest open to the user with tallies or essays, oldest first.
 async function readTallyQuests(
   user: UserId,
   now?: Date,
-): Promise<readonly TallyQuest[]> {
+): Promise<readonly HomeTallyQuest[]> {
   "use cache";
   await keepQuestsReadToday(user);
   return await withAppErrors("readTallyQuests", async () => {
@@ -167,14 +168,27 @@ async function readTallyQuests(
         and(
           questOpenTo(user),
           eq(quests.status, "active"),
-          exists(
-            db
-              .select({ id: listItems.id })
-              .from(listItems)
-              .innerJoin(lists, eq(lists.id, listItems.listId))
-              .where(
-                and(eq(listItems.questId, quests.id), eq(lists.type, "tally")),
-              ),
+          or(
+            exists(
+              db
+                .select({ id: listItems.id })
+                .from(listItems)
+                .innerJoin(lists, eq(lists.id, listItems.listId))
+                .where(
+                  and(
+                    eq(listItems.questId, quests.id),
+                    eq(lists.type, "tally"),
+                  ),
+                ),
+            ),
+            exists(
+              db
+                .select({ id: lists.id })
+                .from(lists)
+                .where(
+                  and(eq(lists.questId, quests.id), eq(lists.type, "essay")),
+                ),
+            ),
           ),
         ),
       )
@@ -185,11 +199,14 @@ async function readTallyQuests(
         if (questId === undefined) {
           return [];
         }
-        const tallies = await readQuestTallies(user, questId, now);
+        const [tallies, essays] = await Promise.all([
+          readQuestTallies(user, questId, now),
+          readQuestEssayWords(user, questId, now),
+        ]);
         if (tallies === undefined) {
           return [];
         }
-        return [tallies];
+        return [{ ...tallies, essays }];
       }),
     );
     return found.flat();

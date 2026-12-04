@@ -84,6 +84,12 @@ The conventions for these cases are in [the index](README.md#conventions). The T
   - They open Timer preferences and choose Copy link.
 - **Outcome:** Timer preferences shows Back to controls, Copy link, Show only the timer and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
 
+## use_case_timer_header
+
+- **Prerequisites:** `use_case_timer_join_global`.
+- **Steps:** Join the global timer, then go to any other page of the site.
+- **Outcome:** The site's header shows the global timer's phase and time remaining on every page, kept small so the page's own content leads. During Work it also shows the current sprint's words so far, and during Break the words of the sprint just ended, such as _Break · 4:12 · +212 words_, when the user has an essay, as [`use_case_sprint_words`](essays.md#use_case_sprint_words) describes. It follows the schedule without a reload, and choosing it opens the Timer page. Leaving the global timer on the Timer page removes it from the header. This browser keeps following until it leaves. On a phone it fits the header without pushing the page sideways, and a screen reader hears the phase change, not every second.
+
 ## use_case_timer_quest_panel
 
 - **Steps:** Open the quest panel on a quest. Under Timer, set Work for and Break for, then choose Start.

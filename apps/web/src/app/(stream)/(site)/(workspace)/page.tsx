@@ -51,7 +51,7 @@ export default async function HomePage(): Promise<JSX.Element> {
           <section aria-label={HEALTH_COPY.heading} className="home-vitals">
             <Vitals experience={experience} health={activity.health} />
             <FightCard onHome={true} view={fightView(activity)} />
-            <TodayCard today={activity.today} totals={todayTotals(activity)} />
+            <TodayCard totals={todayTotals(activity)} />
           </section>
           <StreakTable quests={quests} />
           <TallyLedger quests={tallies} />

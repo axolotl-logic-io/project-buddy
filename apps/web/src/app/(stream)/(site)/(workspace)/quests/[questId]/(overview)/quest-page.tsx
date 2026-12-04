@@ -3,6 +3,9 @@ import type { JSX, ReactNode } from "react";
 import { z } from "zod";
 import type { User } from "@/accounts/users-store.ts";
 import { requireUser } from "@/auth/current-user.ts";
+import { EssayPage } from "@/components/essay/essay-page.tsx";
+import { ExportPage } from "@/components/essay/export-page.tsx";
+import { ParagraphEditor } from "@/components/essay/paragraph-editor.tsx";
 import { ListPage } from "@/components/list-page.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
 import { PerformanceTranscript } from "@/components/performance-transcript.tsx";
@@ -19,10 +22,22 @@ import {
 import { Notice } from "@/components/ui/form-message.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
+import {
+  type EssayAddress,
+  readEssayExport,
+  readEssayOutline,
+  readParagraphEditor,
+} from "@/essays/essay-store.ts";
+import { readEssayTools } from "@/essays/essay-word-store.ts";
+import { outlineSummary } from "@/essays/outline.ts";
+import {
+  type ParagraphTarget,
+  parseParagraphTarget,
+} from "@/essays/paragraph.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
-import { LIST_ID, type ListId } from "@/lists/list.ts";
+import { ITEM_LIST_TYPE, LIST_ID, type ListId } from "@/lists/list.ts";
 import { readListItemsNow, readNextTasks } from "@/lists/list-item-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import {
@@ -49,6 +64,14 @@ const SECTION = z.enum(["members", "zotero"]);
 // What Zotero answered when it sent the owner back to setup or a list.
 const ZOTERO_OUTCOME = z.enum(["connected", "failed"]);
 type Section = z.infer<typeof SECTION>;
+
+// Key a new paragraph's editor by its anchor so each new place starts fresh.
+function newParagraphKey(essayId: ListId, target: ParagraphTarget): string {
+  if ("after" in target && target.after !== undefined) {
+    return `new:${essayId}:${target.after}`;
+  }
+  return `new:${essayId}:`;
+}
 
 function sectionPath(id: QuestId, section?: Section | ListId): Route {
   if (section === undefined) {
@@ -86,10 +109,10 @@ async function overviewOf({
   if (lists.some(({ type }) => type === "tally")) {
     talliesRead = readQuestTallies(user, quest.id);
   }
-  const [contents, nextTasks, rites, tallies] = await Promise.all([
+  const [contents, nextTasks, rites, tallies, essays] = await Promise.all([
     Promise.all(
       lists.map(async ({ id, type }) => {
-        if (type === "zotero-collection") {
+        if (!ITEM_LIST_TYPE.safeParse(type).success) {
           return [];
         }
         return await readListItemsNow(user, quest.id, id);
@@ -98,6 +121,21 @@ async function overviewOf({
     readNextTasks(user, quest.id, 1),
     listRites(user),
     talliesRead,
+    Promise.all(
+      lists.map(
+        async ({
+          id,
+          type,
+        }): Promise<ReturnType<typeof outlineSummary> | undefined> => {
+          if (type !== "essay") {
+            return;
+          }
+          return outlineSummary(
+            (await readEssayOutline(user, quest.id, id)).nodes,
+          );
+        },
+      ),
+    ),
   ]);
   let sectionRites: typeof rites | undefined = rites;
   if (performing) {
@@ -134,12 +172,19 @@ async function overviewOf({
       )}
       <QuestFolio
         questId={quest.id}
-        lists={lists.map((list, index) => ({
-          list,
-          contents: contents[index] ?? [],
-          href: sectionPath(quest.id, list.id),
-          zotero: zoteroLists.find(({ list: { id } }) => id === list.id),
-        }))}
+        lists={lists
+          .map((list, index) => ({
+            list,
+            essay: essays[index],
+            contents: contents[index] ?? [],
+            href: sectionPath(quest.id, list.id),
+            zotero: zoteroLists.find(({ list: { id } }) => id === list.id),
+          }))
+          .sort(
+            (left, right) =>
+              Number(left.list.type === "essay") -
+              Number(right.list.type === "essay"),
+          )}
         history={history}
         tallies={tallies}
         next={nextTasks[0]?.id}
@@ -152,12 +197,73 @@ async function overviewOf({
   );
 }
 
+async function essayPage(
+  address: EssayAddress,
+  user: User["id"],
+  { quest, title }: { readonly quest: string; readonly title: string },
+  {
+    paragraph,
+    after,
+    exporting,
+  }: {
+    readonly paragraph: string | readonly string[] | undefined;
+    readonly after: string | readonly string[] | undefined;
+    readonly exporting: boolean;
+  },
+): Promise<JSX.Element> {
+  if (exporting) {
+    const essay = await readEssayExport(user, address);
+    if (essay !== undefined) {
+      return (
+        <ExportPage key={address.essayId} address={address} essay={essay} />
+      );
+    }
+  }
+  const target = parseParagraphTarget(paragraph, after);
+  if (target !== undefined) {
+    const view = await readParagraphEditor(user, address, target);
+    if (view !== undefined) {
+      const key = view.current?.id ?? newParagraphKey(address.essayId, target);
+      return (
+        <ParagraphEditor
+          key={key}
+          address={address}
+          title={title}
+          target={target}
+          view={view}
+        />
+      );
+    }
+  }
+  return (
+    <EssayPage
+      key={address.essayId}
+      address={address}
+      viewer={user}
+      quest={quest}
+      title={title}
+      back={sectionPath(address.questId)}
+      outline={await readEssayOutline(user, address.questId, address.essayId)}
+    />
+  );
+}
+
 async function QuestContent({
   params,
   searchParams,
 }: PageProps<"/quests/[questId]">): Promise<JSX.Element> {
-  const [{ questId }, { panel, section, zotero: zoteroOutcome }, viewer] =
-    await Promise.all([params, searchParams, requireUser()]);
+  const [
+    { questId },
+    {
+      panel,
+      section,
+      zotero: zoteroOutcome,
+      paragraph,
+      after,
+      export: exporting,
+    },
+    viewer,
+  ] = await Promise.all([params, searchParams, requireUser()]);
   const user = viewer.id;
   const quest = await getQuest(user, questId);
   // Render a missing quest within the stream. Throwing notFound() inside
@@ -192,6 +298,7 @@ async function QuestContent({
     ({ endedAt }) => endedAt === null,
   );
   let listPage: JSX.Element | undefined;
+  let essayTools: Parameters<typeof QuestPanel>[0]["essay"];
   const zotero = zoteroLists.find(({ list: { id } }) => id === list?.id);
   if (zotero !== undefined) {
     listPage = (
@@ -204,7 +311,29 @@ async function QuestContent({
         owner={owner}
       />
     );
-  } else if (list !== undefined && list.type !== "zotero-collection") {
+  } else if (list?.type === "essay") {
+    const address = { questId: quest.id, essayId: list.id };
+    const [page, view] = await Promise.all([
+      essayPage(
+        address,
+        user,
+        { quest: quest.name, title: list.name },
+        {
+          paragraph,
+          after,
+          exporting: exporting === "1",
+        },
+      ),
+      readEssayTools(user, address),
+    ]);
+    listPage = page;
+    if (view !== undefined) {
+      essayTools = { address, view };
+    }
+  } else if (
+    list !== undefined &&
+    ITEM_LIST_TYPE.safeParse(list.type).success
+  ) {
     let talliesRead: ReturnType<typeof readQuestTallies> | undefined;
     if (list.type === "tally") {
       talliesRead = readQuestTallies(user, quest.id);
@@ -228,7 +357,8 @@ async function QuestContent({
         list={list}
         contents={contents}
         destinations={lists.filter(
-          ({ id, type }) => id !== list.id && type !== "zotero-collection",
+          ({ id, type }) =>
+            id !== list.id && ITEM_LIST_TYPE.safeParse(type).success,
         )}
         history={history}
         tallies={tallies}
@@ -309,9 +439,11 @@ async function QuestContent({
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={
         <QuestPanel
+          account={user}
           activity={activity}
           quest={quest}
           people={1 + (people?.members.length ?? 0)}
+          essay={essayTools}
         />
       }
     >

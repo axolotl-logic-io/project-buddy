@@ -6,7 +6,6 @@ import { Icon } from "@/components/ui/icon.tsx";
 import type { Experience } from "@/experience/experience.ts";
 import { logDayId } from "@/health/activity-log.ts";
 import { MAX_HEALTH, type TodayTotals } from "@/health/health.ts";
-import { addDays, type LocalDate } from "@/streaks/streaks.ts";
 import { formatCount } from "@/ui/copy/count.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 
@@ -104,16 +103,10 @@ function TodayLine({
   );
 }
 
-// Home's Today card: the damage the tasks missed at last midnight did and
+// Home's Today card: the damage the tasks missed since today began did and
 // the healing today's check-offs gave, a line each, which open the days
-// they belong to in the Activity Log.
-function TodayCard({
-  today,
-  totals,
-}: {
-  readonly today: LocalDate;
-  readonly totals: TodayTotals;
-}): JSX.Element {
+// that list them in the Activity Log.
+function TodayCard({ totals }: { readonly totals: TodayTotals }): JSX.Element {
   const { damage, healing } = totals;
   return (
     <div className="today-card">
@@ -129,14 +122,14 @@ function TodayCard({
       <ul aria-label={HEALTH_COPY.todayLabel} className="today-lines">
         <TodayLine
           amount={damage.amount}
-          href={`/activity-log#${logDayId(addDays(today, -1))}`}
+          href={`/activity-log#${logDayId(damage.day)}`}
           kind="damage"
           tasks={damage.tasks}
           text={HEALTH_COPY.damage(damage.amount, damage.monsters)}
         />
         <TodayLine
           amount={healing.amount}
-          href={`/activity-log#${logDayId(today)}`}
+          href={`/activity-log#${logDayId(healing.day)}`}
           kind="healing"
           tasks={healing.tasks}
           text={HEALTH_COPY.healing(healing.amount)}

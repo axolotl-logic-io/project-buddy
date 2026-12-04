@@ -1,0 +1,152 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+:root{--pb-bg:rgb(246 229 194);--pb-surface:rgb(251 237 205);--pb-field:rgb(255 248 230);--pb-ink:rgb(52 32 18);--pb-muted:rgb(98 68 40);--pb-line:rgb(134 96 50);--pb-primary:rgb(92 55 22);--pb-on-primary:rgb(255 244 220);--pb-accent:rgb(122 71 16);--pb-gold:rgb(201 160 72);--pb-secondary:rgb(243 224 184)}
+body{margin:0}
+.opt{margin:0 0 28px}
+.opt h2{font:600 17px/1.3 var(--font-sans);margin:0 0 4px}
+.opt p.why{margin:0 0 10px;color:var(--muted-foreground,var(--muted));font:14px/1.45 var(--font-sans)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.cap{font:12.5px var(--font-sans);color:var(--muted-foreground,var(--muted));margin:6px 4px 0;text-align:center}
+.phone{background:var(--pb-bg);border:8px solid rgb(40 28 19);border-radius:30px;overflow:hidden;color:var(--pb-ink);font-family:"Source Serif 4",Georgia,serif;font-size:14px;line-height:1.5;position:relative;height:580px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 2px;font:13px "IM Fell English",Georgia,serif;color:var(--pb-muted)}
+.title{font:22px/1.2 "IM Fell English",Georgia,serif;color:var(--pb-primary);padding:2px 14px 2px}
+.meta{font:italic 12px "IM Fell English",Georgia,serif;color:var(--pb-muted);padding:0 14px 8px}
+.body{padding:0 12px}
+.btn{font-family:"IM Fell English",Georgia,serif;font-size:14px;border:1px solid var(--pb-line);background:var(--pb-surface);color:var(--pb-primary);border-radius:6px;padding:6px 11px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;box-sizing:border-box}
+.btn.primary{background:var(--pb-primary);color:var(--pb-on-primary);border-color:var(--pb-primary)}
+.btn.quiet{border-color:transparent;background:transparent}
+.dock{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 10px 12px;background:var(--pb-surface);border-top:1px solid color-mix(in srgb,var(--pb-line) 55%,transparent)}
+.dock .btn{min-height:46px;padding:4px;font-size:12.5px;flex-direction:column;gap:0;line-height:1.1}
+.dock .btn i{font-style:normal;font-size:16px}
+.sec{font:15px "IM Fell English",Georgia,serif;color:var(--pb-primary);display:flex;align-items:center;gap:6px;padding:7px 4px;border-bottom:1px solid color-mix(in srgb,var(--pb-line) 30%,transparent)}
+.sec .tw{font-size:11px;width:12px;color:var(--pb-muted)}
+.sec .n{margin-left:auto;font:italic 11.5px "IM Fell English",Georgia,serif;color:var(--pb-muted)}
+.para{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid color-mix(in srgb,var(--pb-line) 22%,transparent);font-size:13px}
+.para .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.para .w{font:italic 11px "IM Fell English",Georgia,serif;color:var(--pb-muted)}
+.h{color:color-mix(in srgb,var(--pb-line) 80%,transparent);font-size:13px;letter-spacing:-2px}
+.ind1{padding-left:18px}.ind2{padding-left:34px}
+.here{background:color-mix(in srgb,var(--pb-gold) 22%,transparent);border-radius:6px}
+.plan{color:var(--pb-muted);font-style:italic}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--pb-surface);border-top:1.5px solid var(--pb-line);border-radius:14px 14px 0 0;padding:8px 12px 12px;box-shadow:0 -8px 24px rgba(70,43,19,.25)}
+.grab{width:36px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--pb-line) 60%,transparent);margin:0 auto 8px}
+.menu .btn{width:100%;justify-content:flex-start;margin-bottom:5px}
+.label{font:italic 12px "IM Fell English",Georgia,serif;color:var(--pb-muted)}
+.ms{padding:0 16px;font-size:13.5px;line-height:1.6}
+.ms h4{font:italic 14px "IM Fell English",Georgia,serif;color:var(--pb-accent);margin:10px 0 4px;letter-spacing:.02em}
+.ms p{margin:0 0 9px;text-indent:1.2em}
+.ms p.on{background:color-mix(in srgb,var(--pb-gold) 20%,transparent);border-radius:4px;outline:1.5px solid var(--pb-gold);outline-offset:2px}
+.brk{color:var(--pb-accent);font:12px "IM Fell English",Georgia,serif}
+.seg2{display:grid;grid-template-columns:1fr 1fr;margin:0 14px 8px;border:1px solid var(--pb-line);border-radius:6px;overflow:hidden}
+.seg2 span{text-align:center;font:13px "IM Fell English",Georgia,serif;padding:6px 0;color:var(--pb-primary)}
+.seg2 .on{background:var(--pb-primary);color:var(--pb-on-primary)}
+.crumb{font:13px "IM Fell English",Georgia,serif;color:var(--pb-muted);padding:0 14px 6px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid color-mix(in srgb,var(--pb-line) 25%,transparent)}
+.row .ic{font:16px "IM Fell English",Georgia,serif;color:var(--pb-accent);width:18px;text-align:center}
+.row .t{flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t.s{font:15px "IM Fell English",Georgia,serif;color:var(--pb-primary)}
+.row .w{font:italic 11.5px "IM Fell English",Georgia,serif;color:var(--pb-muted)}
+.chev{color:var(--pb-muted)}
+</style></head><body>
+
+<section class="opt">
+<h2>A · Folding outline</h2>
+<p class="why">One page shows the whole tree. Sections fold open and closed, and paragraphs show their first words and word count. Drag a handle to reorder or to move into another section. <b>⋯</b> gives the same moves without dragging. Tapping a paragraph opens it in the editor. The dock holds <b>Write</b> (back to the last paragraph you edited), <b>+ Paragraph</b>, <b>+ Section</b> and <b>Tools</b>, which opens the quest panel with Essay tools and the Timer.</p>
+<div class="pair">
+<div><div class="phone">
+  <div class="top"><span>‹ Delta history</span><span>⚙</span></div>
+  <div class="title">Rivers Remembered</div><div class="meta">2,340 words · 12 paragraphs</div>
+  <div class="body">
+   <div class="sec"><span class="tw">▾</span>Introduction<span class="n">2 ¶</span></div>
+   <div class="para ind1"><span class="h">⋮⋮</span><span class="t">Every river town keeps two maps of its…</span><span class="w">143</span></div>
+   <div class="para ind1"><span class="h">⋮⋮</span><span class="t">This essay follows those second maps…</span><span class="w">98</span></div>
+   <div class="sec"><span class="tw">▾</span>Floods and memory<span class="n">5 ¶</span></div>
+   <div class="sec ind1" style="font-size:14px"><span class="tw">▸</span>Parish records<span class="n">2 ¶</span></div>
+   <div class="para ind1"><span class="h">⋮⋮</span><span class="t">Towns along the lower river kept no…</span><span class="w">212</span></div>
+   <div class="para ind1 here"><span class="h">⋮⋮</span><span class="t">The 1927 flood reshaped how delta…</span><span class="w">187</span></div>
+   <div class="para ind1"><span class="h">⋮⋮</span><span class="t">Those weeks of waiting gave the story…</span><span class="w">164</span></div>
+   <div class="sec"><span class="tw">▸</span>Levees and the Corps<span class="n">3 ¶</span></div>
+   <div class="sec"><span class="tw">▸</span>Counterarguments<span class="n plan">plan</span></div>
+  </div>
+  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Section</span><span class="btn"><i>⧗</i>Tools</span></div>
+</div><div class="cap">The tree; the highlight marks the last paragraph edited</div></div>
+<div><div class="phone">
+  <div class="top"><span>‹ Delta history</span><span>⚙</span></div>
+  <div class="title">Rivers Remembered</div><div class="meta">2,340 words · 12 paragraphs</div>
+  <div class="body" style="opacity:.4">
+   <div class="sec"><span class="tw">▾</span>Introduction<span class="n">2 ¶</span></div>
+   <div class="para ind1"><span class="h">⋮⋮</span><span class="t">Every river town keeps two maps of its…</span><span class="w">143</span></div>
+   <div class="sec"><span class="tw">▾</span>Floods and memory<span class="n">5 ¶</span></div>
+  </div>
+  <div class="sheet menu"><div class="grab"></div>
+   <div class="label" style="margin-bottom:6px">Paragraph · "The 1927 flood reshaped…"</div>
+   <span class="btn">↑ Move up</span><span class="btn">↓ Move down</span><span class="btn">⇥ Move to section…</span><span class="btn">¶ Insert paragraph after</span><span class="btn" style="color:rgb(128 26 36)">Remove paragraph</span>
+  </div>
+</div><div class="cap">⋯ on a paragraph: moves without dragging</div></div>
+</div></section>
+
+<section class="opt">
+<h2>B · Manuscript first</h2>
+<p class="why">The essay page reads as the essay: every paragraph as prose, with section names as small italic headings and citations in place. Tapping a paragraph opens it in the editor. A switch at the top turns the page into a compact <b>Outline</b> for restructuring. You write in the manuscript and reshape in the outline.</p>
+<div class="pair">
+<div><div class="phone">
+  <div class="top"><span>‹ Delta history</span><span>⚙</span></div>
+  <div class="title">Rivers Remembered</div><div class="meta">2,340 words</div>
+  <div class="seg2"><span class="on">Manuscript</span><span>Outline</span></div>
+  <div class="ms">
+   <h4>Floods and memory</h4>
+   <p>Towns along the lower river kept no single record of the flood, and each parish told it differently.</p>
+   <p class="on">The 1927 flood reshaped how delta towns remembered disaster. <span class="brk">[Barry 112]</span> Survivors' accounts dwell less on the water than on the weeks of waiting that followed. <span class="brk">[Lee]</span></p>
+   <p>Those weeks of waiting gave the story its shape, and its…</p>
+  </div>
+  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Section</span><span class="btn"><i>⧗</i>Tools</span></div>
+</div><div class="cap">Manuscript: read it, tap to write</div></div>
+<div><div class="phone">
+  <div class="top"><span>‹ Delta history</span><span>⚙</span></div>
+  <div class="title">Rivers Remembered</div><div class="meta">2,340 words</div>
+  <div class="seg2"><span>Manuscript</span><span class="on">Outline</span></div>
+  <div class="body">
+   <div class="sec"><span class="h">⋮⋮</span>Introduction<span class="n">2 ¶</span></div>
+   <div class="sec"><span class="h">⋮⋮</span>Floods and memory<span class="n">5 ¶</span></div>
+   <div class="sec ind1" style="font-size:14px"><span class="h">⋮⋮</span>Parish records<span class="n">2 ¶</span></div>
+   <div class="para ind1"><span class="h">⋮⋮</span><span class="t">Towns along the lower river kept no…</span></div>
+   <div class="para ind1 here"><span class="h">⋮⋮</span><span class="t">The 1927 flood reshaped how delta…</span></div>
+   <div class="para ind1"><span class="h">⋮⋮</span><span class="t">Those weeks of waiting gave the story…</span></div>
+   <div class="sec"><span class="h">⋮⋮</span>Levees and the Corps<span class="n">3 ¶</span></div>
+   <div class="sec"><span class="h">⋮⋮</span>Counterarguments<span class="n plan">plan</span></div>
+  </div>
+  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Section</span><span class="btn"><i>⧗</i>Tools</span></div>
+</div><div class="cap">Outline: drag to restructure</div></div>
+</div></section>
+
+<section class="opt">
+<h2>C · Step into sections</h2>
+<p class="why">Each level is a short list, like folders: the essay's top level shows its sections and paragraphs, and tapping a section steps into it, with a breadcrumb to step back out. Deep nesting never squeezes the page, and each screen holds only a few things. Hold and drag to reorder within a level. <b>⋯ Move to</b> puts a node into another section.</p>
+<div class="pair">
+<div><div class="phone">
+  <div class="top"><span>‹ Delta history</span><span>⚙</span></div>
+  <div class="title">Rivers Remembered</div><div class="meta">2,340 words · 4 sections</div>
+  <div class="body">
+   <div class="row"><span class="ic">§</span><span class="t s">Introduction</span><span class="w">2 ¶ · 241</span><span class="chev">›</span></div>
+   <div class="row"><span class="ic">§</span><span class="t s">Floods and memory</span><span class="w">5 ¶ · 830</span><span class="chev">›</span></div>
+   <div class="row"><span class="ic">§</span><span class="t s">Levees and the Corps</span><span class="w">3 ¶ · 702</span><span class="chev">›</span></div>
+   <div class="row"><span class="ic">§</span><span class="t s">Counterarguments</span><span class="w plan">plan</span><span class="chev">›</span></div>
+   <div class="row"><span class="ic">¶</span><span class="t">In the end, a river is remembered by…</span><span class="w">156</span><span class="chev">›</span></div>
+  </div>
+  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Section</span><span class="btn"><i>⧗</i>Tools</span></div>
+</div><div class="cap">The essay's top level</div></div>
+<div><div class="phone">
+  <div class="top"><span>‹ Rivers Remembered</span><span>⋯</span></div>
+  <div class="title">Floods and memory</div>
+  <div class="crumb">Rivers Remembered › Floods and memory</div>
+  <div class="body">
+   <div class="row"><span class="ic">§</span><span class="t s">Parish records</span><span class="w">2 ¶ · 267</span><span class="chev">›</span></div>
+   <div class="row"><span class="ic">¶</span><span class="t">Towns along the lower river kept no…</span><span class="w">212</span><span class="chev">›</span></div>
+   <div class="row here"><span class="ic">¶</span><span class="t">The 1927 flood reshaped how delta…</span><span class="w">187</span><span class="chev">›</span></div>
+   <div class="row"><span class="ic">¶</span><span class="t">Those weeks of waiting gave the story…</span><span class="w">164</span><span class="chev">›</span></div>
+  </div>
+  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Section</span><span class="btn"><i>⧗</i>Tools</span></div>
+</div><div class="cap">Inside a section; + adds here</div></div>
+</div></section>
+</body></html>

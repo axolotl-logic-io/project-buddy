@@ -1,6 +1,7 @@
 // The text of the Timer: its setup page, the running timer, and the page
 // for a timer link that names no schedule.
 
+import { signedWords } from "@/essays/essay-words.ts";
 import { MINUTES_PER_HOUR } from "@/timer/schedule.ts";
 import { pageTitle } from "@/ui/copy/site.ts";
 import { formatCount } from "./count.ts";
@@ -27,6 +28,14 @@ function minutesLabel(minutes: number): string {
     return `${formatCount(minutes)} minutes (${formatCount(hours)} hours)`;
   }
   return `${formatCount(minutes)} minutes`;
+}
+
+function sprintWords(words: number): string {
+  let unit = "words";
+  if (Math.abs(words) === 1) {
+    unit = "word";
+  }
+  return `${signedWords(words)} ${unit}`;
 }
 
 const PHASES = { work: "Work", break: "Break" } as const;
@@ -63,6 +72,11 @@ export const TIMER_COPY = {
     `Work ${formatCount(workMinutes)} · Break ${formatCount(breakMinutes)}`,
   phase: (kind: keyof typeof PHASES): string => PHASES[kind],
   remainingLabel: "Time left",
+  headerLabel: "Global timer",
+  headerSeparator: " · ",
+  sprintsToday: "Today’s sprints",
+  sprintWords,
+  thisSprint: (words: number): string => `${sprintWords(words)} this sprint`,
   // What a screen reader hears once, as each phase begins.
   phaseStarted: (kind: keyof typeof PHASES): string => `${PHASES[kind]} time.`,
   // The count of others in the trail band.

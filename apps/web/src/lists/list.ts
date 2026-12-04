@@ -18,9 +18,12 @@ type ListId = z.infer<typeof LIST_ID>;
 const ITEM_LIST_TYPE = z.enum(["plain", "task", "quick-note", "tally", "date"]);
 type ItemListType = z.infer<typeof ITEM_LIST_TYPE>;
 
-// Every list type: the item list types, and the Zotero Collection list,
-// whose read-only references Zotero supplies (src/zotero/).
-const LIST_TYPE = z.enum([...ITEM_LIST_TYPE.options, "zotero-collection"]);
+// Every list type, including the types with their own content and settings.
+const LIST_TYPE = z.enum([
+  ...ITEM_LIST_TYPE.options,
+  "zotero-collection",
+  "essay",
+]);
 type ListType = z.infer<typeof LIST_TYPE>;
 
 // The settings that a list of an item list type is saved with.
@@ -30,6 +33,11 @@ const LIST_SETTINGS = z.object({
 });
 
 type ListSettings = z.infer<typeof LIST_SETTINGS>;
+
+const NAMED_LIST_SETTINGS = LIST_SETTINGS.extend({
+  type: z.enum([...ITEM_LIST_TYPE.options, "essay"]),
+});
+type NamedListSettings = z.infer<typeof NAMED_LIST_SETTINGS>;
 
 // The lists a new quest starts with, in order.
 const QUEST_STARTING_LISTS: readonly ListSettings[] = [
@@ -66,7 +74,7 @@ function listItemText(type: ListType): z.ZodType<string> {
     .refine((value) => !LINE_BREAK.test(value), "Use one line.");
 }
 
-export type { ItemListType, ListId, ListSettings, ListType };
+export type { ItemListType, ListId, ListSettings, ListType, NamedListSettings };
 export {
   ITEM_LIST_TYPE,
   LIFE_STARTING_LISTS,
@@ -76,5 +84,6 @@ export {
   LIST_WORD,
   listItemLimit,
   listItemText,
+  NAMED_LIST_SETTINGS,
   QUEST_STARTING_LISTS,
 };

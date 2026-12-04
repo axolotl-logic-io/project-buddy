@@ -132,7 +132,7 @@ function entryFromBib(html: string): WorksCitedEntry {
 }
 
 // The entry's text without its italics.
-function plainText(entry: WorksCitedEntry): string {
+function plainText(entry: readonly EntryRun[]): string {
   return entry.map(({ text }) => text).join("");
 }
 

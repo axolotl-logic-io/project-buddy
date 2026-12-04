@@ -14,6 +14,7 @@ interface FakeItemSeed {
   // The item's MLA entry as Zotero's bib HTML gives it, inside the
   // csl-entry div.
   readonly bib: string;
+  readonly citation?: string;
   readonly title?: string;
   readonly itemType?: string;
   readonly tags?: readonly FakeTag[];
@@ -131,6 +132,7 @@ async function editZoteroItem(
   itemKey: string,
   edit: {
     readonly bib?: string;
+    readonly citation?: string;
     readonly tags?: readonly FakeTag[];
     readonly collections?: readonly string[];
   },

@@ -223,7 +223,7 @@ describe("use_case_tally_lists", () => {
 });
 
 describe("use_case_home_tallies", () => {
-  test("lists each Active quest open to the user with a tally on Home, oldest first", async () => {
+  test("lists each Active quest open to the user with a tally or essay on Home, oldest first", async () => {
     const first = await writing("First");
     const { owner } = first;
     const empty = await testData(owner).quest("No tallies");
@@ -240,6 +240,15 @@ describe("use_case_home_tallies", () => {
       kind: "add",
       text: "Books read",
     });
+    const essayQuest = await testData(owner).quest("Essay only");
+    const essay = await saveList(owner.id, essayQuest.id, {
+      name: "River records",
+      type: "essay",
+    });
+    requireTestCondition(
+      essay !== undefined && essay !== "invalid-text",
+      "The essay was not saved",
+    );
     const shared = await writing("Shared");
     await addMember(shared.owner, shared.quest.id, owner);
 
@@ -248,9 +257,16 @@ describe("use_case_home_tallies", () => {
     expect(quests.map(({ quest }) => quest.name)).toStrictEqual([
       "First",
       "Second",
+      "Essay only",
       "Shared",
     ]);
     expect(quests.map(({ quest }) => quest.id)).not.toContain(empty.id);
+    expect(
+      quests.find(({ quest }) => quest.id === essayQuest.id),
+    ).toMatchObject({
+      tallies: [],
+      essays: [{ id: essay.id, count: 0 }],
+    });
 
     await changeQuestStatus(owner.id, {
       questId: second.id,
@@ -261,6 +277,6 @@ describe("use_case_home_tallies", () => {
 
     expect(
       (await readTallyQuests(owner.id)).map(({ quest }) => quest.name),
-    ).toStrictEqual(["First", "Shared"]);
+    ).toStrictEqual(["First", "Essay only", "Shared"]);
   });
 });

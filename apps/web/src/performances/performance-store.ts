@@ -35,6 +35,7 @@ import {
   type UserId,
 } from "@/ids.ts";
 import {
+  ITEM_LIST_TYPE,
   LIST_ID,
   LIST_SETTINGS,
   LIST_TYPE,
@@ -231,7 +232,7 @@ async function startPerformance(
           ),
         );
       // A rite adds list items, which a Zotero Collection list never takes.
-      if (list === undefined || list.type === "zotero-collection") {
+      if (list === undefined || !ITEM_LIST_TYPE.safeParse(list.type).success) {
         return;
       }
       const previous = await active(tx, user, questId);
