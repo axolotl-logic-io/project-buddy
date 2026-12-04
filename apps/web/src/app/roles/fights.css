@@ -116,6 +116,63 @@
     @apply min-w-0 rounded-box border border-line bg-surface p-3;
   }
 
+  .badlands-monster {
+    @apply grid grid-cols-[auto_1fr] items-start gap-3;
+  }
+
+  /* A round medallion holds each monster's ink drawing. The drawing is a
+     mask, so it takes the text colour of every appearance. */
+  .monster-medallion {
+    @apply block size-13 shrink-0 rounded-full border-[1.5px] border-line bg-background p-2 text-foreground;
+  }
+
+  .monster-medallion[data-small="true"] {
+    @apply size-8 border border-line/45 p-1.5 opacity-50;
+  }
+
+  .monster-art {
+    @apply block size-full;
+  }
+
+  @supports (mask: none) {
+    .monster-art {
+      @apply bg-current;
+      mask: var(--monster-art) center / contain no-repeat;
+    }
+  }
+
+  .monster-art[data-monster="dawdle-imp"] {
+    --monster-art: url("/monsters/dawdle-imp.svg");
+  }
+
+  .monster-art[data-monster="burnout-wisp"] {
+    --monster-art: url("/monsters/burnout-wisp.svg");
+  }
+
+  .monster-art[data-monster="clutter-gnome"] {
+    --monster-art: url("/monsters/clutter-gnome.svg");
+  }
+
+  .monster-art[data-monster="someday-spectre"] {
+    --monster-art: url("/monsters/someday-spectre.svg");
+  }
+
+  .monster-art[data-monster="blank-book"] {
+    --monster-art: url("/monsters/blank-book.svg");
+  }
+
+  .monster-art[data-monster="half-done"] {
+    --monster-art: url("/monsters/half-done.svg");
+  }
+
+  .monster-art[data-monster="backlog-wyvern"] {
+    --monster-art: url("/monsters/backlog-wyvern.svg");
+  }
+
+  .monster-art[data-monster="busywork-hydra"] {
+    --monster-art: url("/monsters/busywork-hydra.svg");
+  }
+
   .badlands-tile .fight-monster-heading {
     @apply flex items-center justify-between gap-2;
   }
@@ -133,11 +190,15 @@
   }
 
   .badlands-farther li {
-    @apply flex flex-wrap items-center justify-between gap-x-2 border-line/45 border-t py-2 text-muted text-sm @xl:flex-col @xl:items-start;
+    @apply flex flex-wrap items-center gap-x-2.5 border-line/45 border-t py-2 text-muted text-sm @xl:flex-col @xl:items-start;
   }
 
   .badlands-farther b {
-    @apply font-heading;
+    @apply flex-1 font-heading @xl:flex-none;
+  }
+
+  .badlands-credit {
+    @apply mt-2 border-line/45 border-t pt-2 text-muted text-xs;
   }
 
   .badlands-hint {

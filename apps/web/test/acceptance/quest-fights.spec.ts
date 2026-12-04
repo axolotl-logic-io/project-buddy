@@ -10,7 +10,7 @@ import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
-import { CANDLE_MOTH, INK_IMP } from "../support/fights-test-kit.ts";
+import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -58,7 +58,7 @@ async function expectSharedSlayingInActivityLogs(
       const slaying = viewer
         .getByRole("row")
         .filter({ hasText: ACTIVITY_LOG_COPY.slain });
-      await expect(slaying).toContainText(CANDLE_MOTH.name);
+      await expect(slaying).toContainText(BURNOUT_WISP.name);
       await expect(slaying.getByRole(...named("link", QUEST))).toBeVisible();
       await expect(slaying.getByRole(...named("cell", "+10"))).toBeVisible();
     }),
@@ -67,7 +67,7 @@ async function expectSharedSlayingInActivityLogs(
 
 async function nearDefeat(setup: Thesis, data: TestData): Promise<void> {
   const { member, quest, timeZone } = setup;
-  await seedFight(member, CANDLE_MOTH.id, daysAgo(setup, WOUND_DAYS + 2), {
+  await seedFight(member, BURNOUT_WISP.id, daysAgo(setup, WOUND_DAYS + 2), {
     result: {
       outcome: "fled",
       endedAt: daysAgo(setup, 2),
@@ -113,11 +113,11 @@ test.describe("use_case_quest_fight", () => {
     await expect(page.getByText("which covers 1 task.")).toBeVisible();
     await click(
       page.getByRole(
-        ...named("button", FIGHTS_COPY.fightMonster(INK_IMP.name)),
+        ...named("button", FIGHTS_COPY.fightMonster(DAWDLE_IMP.name)),
       ),
     );
     await expect(page).toHaveURL(`/quests/${errands.id}?panel=fight`);
-    await expect(meter(page, INK_IMP)).toHaveAttribute("value", "7");
+    await expect(meter(page, DAWDLE_IMP)).toHaveAttribute("value", "7");
   });
 
   test("starting a quest fight from the quest panel", {
@@ -135,15 +135,15 @@ test.describe("use_case_quest_fight", () => {
     await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
     await click(
       page.getByRole(
-        ...named("button", FIGHTS_COPY.fightMonster(CANDLE_MOTH.name)),
+        ...named("button", FIGHTS_COPY.fightMonster(BURNOUT_WISP.name)),
       ),
     );
     await expect(page).toHaveURL(`/quests/${setup.quest.id}?panel=fight`);
-    await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "10");
-    await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("max", "10");
+    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "10");
+    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("max", "10");
     await revisit(member, "reload");
     await questPanel.open(member);
-    await expect(meter(member, CANDLE_MOTH)).toHaveAttribute("value", "10");
+    await expect(meter(member, BURNOUT_WISP)).toHaveAttribute("value", "10");
   });
 
   test("members' check-offs hit the same monster", {
@@ -153,15 +153,15 @@ test.describe("use_case_quest_fight", () => {
     await fighting(setup);
     await openThesis(page, account, setup);
     await questPanel.open(page);
-    await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "10");
+    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "10");
     const member = await (await newDevice({ viewport: PHONE })).newPage();
     await openThesis(member, otherAccount, setup);
     await click(checkOff(member));
     await questPanel.open(member);
-    await expect(meter(member, CANDLE_MOTH)).toHaveAttribute("value", "9");
+    await expect(meter(member, BURNOUT_WISP)).toHaveAttribute("value", "9");
     await revisit(page, "reload");
     await questPanel.open(page);
-    await expect(meter(page, CANDLE_MOTH)).toHaveAttribute("value", "9");
+    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "9");
   });
 
   test("a missed day damages everyone in the fight", {
@@ -209,12 +209,12 @@ test.describe("use_case_quest_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "0");
     await openLog(page);
     await expect(
-      page.getByRole(...named("row", containing("Candle Moth defeated you"))),
+      page.getByRole(...named("row", containing("Burnout Wisp defeated you"))),
     ).toBeVisible();
     const owner = await (await newDevice({ viewport: PHONE })).newPage();
     await openThesis(owner, account, setup);
     await questPanel.open(owner);
-    await expect(meter(owner, CANDLE_MOTH)).toHaveAttribute("value", "10");
+    await expect(meter(owner, BURNOUT_WISP)).toHaveAttribute("value", "10");
     await expect(
       owner.getByRole(...named("button", FIGHTS_COPY.flee)),
     ).toBeVisible();
@@ -255,7 +255,7 @@ test.describe("use_case_quest_fight", () => {
     const fled = page
       .getByRole("row")
       .filter({ hasText: ACTIVITY_LOG_COPY.fled });
-    await expect(fled).toContainText(CANDLE_MOTH.name);
+    await expect(fled).toContainText(BURNOUT_WISP.name);
     await expect(fled.getByRole(...named("link", QUEST))).toBeVisible();
   });
 
@@ -263,7 +263,7 @@ test.describe("use_case_quest_fight", () => {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
-    await seedFight(otherAccount, CANDLE_MOTH.id, daysAgo(setup, 0, 1), {
+    await seedFight(otherAccount, BURNOUT_WISP.id, daysAgo(setup, 0, 1), {
       quest: setup.quest.id,
     });
     await logIn(page, account);
@@ -273,7 +273,7 @@ test.describe("use_case_quest_fight", () => {
       "href",
       `/quests/${setup.quest.id}`,
     );
-    await expect(fights.getByRole("listitem")).toContainText(CANDLE_MOTH.name);
+    await expect(fights.getByRole("listitem")).toContainText(BURNOUT_WISP.name);
     await expect(fights.getByRole("listitem")).toContainText(
       FIGHTS_COPY.hitPointsLeft(10, 10),
     );

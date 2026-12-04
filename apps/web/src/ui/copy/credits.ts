@@ -60,4 +60,14 @@ export const CREDITS_COPY = {
     },
   ],
   soundLicense: "Creative Commons Attribution 4.0 International License",
+  artCredit: (sourceLink: ReactNode, licenseLink: ReactNode): ReactNode[] => [
+    "Monster art by Lorc, Cathelineau and Delapouite, from ",
+    sourceLink,
+    ", licensed under the ",
+    licenseLink,
+    ".",
+  ],
+  artSource: "https://game-icons.net",
+  artSourceName: "game-icons.net",
+  artLicense: "Creative Commons Attribution 3.0 Unported License",
 } as const;
