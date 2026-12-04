@@ -5,7 +5,7 @@ import type { EssayExport } from "./essay-export.ts";
 
 interface ExportBlock {
   readonly key: string;
-  readonly kind: "title" | "section" | "paragraph" | "works-cited" | "entry";
+  readonly kind: "title" | "topic" | "paragraph" | "works-cited" | "entry";
   readonly depth: number;
   readonly runs: readonly EntryRun[];
 }
@@ -90,7 +90,7 @@ function exportMarkdown(blocks: readonly ExportBlock[]): string {
       if (kind === "title") {
         return `# ${text}`;
       }
-      if (kind === "section" || kind === "works-cited") {
+      if (kind === "topic" || kind === "works-cited") {
         return `${"#".repeat(Math.min(MARKDOWN_MAX_HEADING, Math.max(2, depth + 1)))} ${text}`;
       }
       return text

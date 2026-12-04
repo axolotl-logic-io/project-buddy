@@ -16,9 +16,9 @@ import {
   type WatchedTask,
 } from "@/health/health.ts";
 import {
+  DAWDLE_IMP,
   fixtureActivity,
   fixtureFight,
-  INK_IMP,
 } from "../../support/fights-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 
@@ -37,7 +37,7 @@ const SINCE = new Date("2026-11-26T00:00:00Z");
 const LONG_RUN = 10;
 // Issue #1296's Background: health before and after yesterday's damage.
 const WORN = 70;
-const WORN_AND_MISSED: number = WORN - INK_IMP.attack;
+const WORN_AND_MISSED: number = WORN - DAWDLE_IMP.attack;
 const CHECK_OFF_EXPERIENCE: number = EVENT_KIND_WEIGHTS["checking-off"];
 const BANK = "Call the bank";
 
@@ -160,7 +160,7 @@ describe("activity replay", () => {
       facts({ tasks: [daily("Floss"), daily("Stretch")] }),
     );
 
-    expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * INK_IMP.attack);
+    expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * DAWDLE_IMP.attack);
     expect(activity.days.map((day) => day.date)).toStrictEqual([
       "2026-11-28",
       "2026-11-27",
@@ -172,7 +172,7 @@ describe("activity replay", () => {
     expect(missed).toMatchObject({
       kind: "missing",
       at: new Date("2026-11-28T00:00:00Z"),
-      health: -2 * INK_IMP.attack,
+      health: -2 * DAWDLE_IMP.attack,
       tasks: ["Floss", "Stretch"],
       quest: LIFE,
     });
@@ -189,7 +189,7 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(activity.health).toBe(MAX_HEALTH - INK_IMP.attack);
+    expect(activity.health).toBe(MAX_HEALTH - DAWDLE_IMP.attack);
   });
 
   // The check-offs below are made today; each counts for an earlier day.
@@ -223,9 +223,9 @@ describe("activity replay", () => {
     // did no damage.
     expect(missedTasks).toStrictEqual(["Floss", "Stretch"]);
     expect(todayTotals(activity).damage).toStrictEqual({
-      amount: INK_IMP.attack,
+      amount: DAWDLE_IMP.attack,
       tasks: ["Floss"],
-      monsters: [INK_IMP.name],
+      monsters: [DAWDLE_IMP.name],
       day: "2026-11-27",
     });
 
@@ -234,10 +234,10 @@ describe("activity replay", () => {
     // so its healing was lost.
     const [today, yesterday, first] = activity.days;
 
-    expect(first?.end.health).toBe(MAX_HEALTH - INK_IMP.attack);
-    expect(yesterday?.end.health).toBe(MAX_HEALTH - 2 * INK_IMP.attack);
+    expect(first?.end.health).toBe(MAX_HEALTH - DAWDLE_IMP.attack);
+    expect(yesterday?.end.health).toBe(MAX_HEALTH - 2 * DAWDLE_IMP.attack);
     expect(today?.entries).toStrictEqual([]);
-    expect(activity.health).toBe(MAX_HEALTH - 2 * INK_IMP.attack);
+    expect(activity.health).toBe(MAX_HEALTH - 2 * DAWDLE_IMP.attack);
   });
 
   // The Background of issue #1296: a daily task, Stretch, added on the 27th
@@ -276,7 +276,7 @@ describe("activity replay", () => {
     test("undoes its period's damage and hits the monster", () => {
       expect(missedYesterday.health).toBe(WORN_AND_MISSED);
       expect(checkedOff.health).toBe(WORN);
-      expect(checkedOff.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints - 1);
+      expect(checkedOff.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - 1);
     });
 
     test("sits at the end of the day it was for, before that midnight, and says the day it was made", () => {
@@ -298,9 +298,9 @@ describe("activity replay", () => {
       expect(yesterday?.end.experience).toBe(CHECK_OFF_EXPERIENCE);
       expect(todayTotals(checkedOff)).toStrictEqual({
         damage: {
-          amount: INK_IMP.attack,
+          amount: DAWDLE_IMP.attack,
           tasks: ["Floss"],
-          monsters: [INK_IMP.name],
+          monsters: [DAWDLE_IMP.name],
           day: "2026-11-27",
         },
         healing: { amount: 0, tasks: [], day: "2026-11-28" },
@@ -364,7 +364,7 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(caughtUp.health - missedWeek.health).toBe(INK_IMP.attack);
+    expect(caughtUp.health - missedWeek.health).toBe(DAWDLE_IMP.attack);
   });
 
   test("does no damage for periods that ended before the user watched the task", () => {
@@ -376,7 +376,7 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(activity.health).toBe(MAX_HEALTH - INK_IMP.attack);
+    expect(activity.health).toBe(MAX_HEALTH - DAWDLE_IMP.attack);
   });
 
   test("one-off check-offs heal in order, never past full health", () => {
@@ -399,14 +399,16 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * INK_IMP.attack + HEALING);
-    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints - 2);
+    expect(activity.health).toBe(
+      MAX_HEALTH - 2 * 2 * DAWDLE_IMP.attack + HEALING,
+    );
+    expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - 2);
     expect(activity.days[0]?.entries).toContainEqual(
       expect.objectContaining({
         kind: "checking-off",
         task: "Brush teeth",
         health: HEALING,
-        hits: [{ monster: INK_IMP, quest: undefined }],
+        hits: [{ monster: DAWDLE_IMP, quest: undefined }],
       }),
     );
   });
@@ -423,14 +425,14 @@ describe("activity replay", () => {
     );
     const unchecked = fixtureActivity(facts({ tasks }));
 
-    expect(checked.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints - 1);
-    expect(unchecked.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(checked.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - 1);
+    expect(unchecked.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints);
     expect(unchecked.health).toBe(checked.health - HEALING);
   });
 
   test("unchecking a one-off task that slew the monster reopens the fight", () => {
     const subjects = Array.from(
-      { length: INK_IMP.hitPoints },
+      { length: DAWDLE_IMP.hitPoints },
       (_, index) => `Errand ${index + 1}`,
     );
     const tasks = subjects.map((text) => daily(text, { cadence: undefined }));
@@ -466,7 +468,7 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints);
     expect(activity.days[0]?.entries).toContainEqual(
       expect.objectContaining({ kind: "checking-off", hits: [] }),
     );
@@ -493,7 +495,7 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints);
     expect(activity.days[0]?.entries).toContainEqual(
       expect.objectContaining({ kind: "checking-off", hits: [] }),
     );
@@ -504,7 +506,7 @@ describe("activity replay", () => {
       facts({ tasks: [daily(BANK, { cadence: undefined })] }),
     );
 
-    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints);
     expect(activity.health).toBe(MAX_HEALTH);
     expect(activity.atStake).toStrictEqual([]);
   });
@@ -560,15 +562,15 @@ describe("activity replay", () => {
       {
         quest: LIFE,
         tasks: ["Floss"],
-        health: -INK_IMP.attack,
-        monster: INK_IMP,
+        health: -DAWDLE_IMP.attack,
+        monster: DAWDLE_IMP,
         fightId: fixtureFight(SINCE).id,
       },
       {
         quest: SPANISH,
         tasks: ["Repaso"],
-        health: -INK_IMP.attack,
-        monster: INK_IMP,
+        health: -DAWDLE_IMP.attack,
+        monster: DAWDLE_IMP,
         fightId: fixtureFight(SINCE).id,
       },
     ]);
@@ -594,9 +596,9 @@ describe("todayTotals", () => {
 
     expect(todayTotals(activity)).toStrictEqual({
       damage: {
-        amount: 2 * INK_IMP.attack,
+        amount: 2 * DAWDLE_IMP.attack,
         tasks: ["Floss", "Stretch"],
-        monsters: [INK_IMP.name],
+        monsters: [DAWDLE_IMP.name],
         day: "2026-11-27",
       },
       healing: {

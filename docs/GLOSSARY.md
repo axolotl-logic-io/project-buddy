@@ -50,7 +50,7 @@ A quest the user owns or has joined as a quest member. Use **open to** for acces
 
 A named, ordered collection of list items in a quest. Every list belongs to one quest. The site supports **plain**, **task**, **quick note**, **tally** and **Dates** lists. Each list type names its list items on screen: items, tasks, notes, tallies or dates. Changing between these types converts every list item in the list. The site refuses the change when an item's text is too long for the new type. A list changed to Dates gives every list item today's quest day, and a list changed from Dates drops their days. Themed wording belongs in a rite's replies rather than in the glossary. [List use cases](../apps/web/use-cases/lists.md)
 
-A [Zotero Collection list](#zotero-collection-list) is a list of another kind: its list items are references that come from Zotero. An [Essay](ESSAY-GLOSSARY.md#essay) is another: an outline of sections and paragraphs that cites those references. The [Essay glossary](ESSAY-GLOSSARY.md) defines its terms.
+A [Zotero Collection list](#zotero-collection-list) is a list of another kind: its list items are references that come from Zotero. An [Essay](ESSAY-GLOSSARY.md#essay) is another: an outline of topics and paragraphs that cites those references. The [Essay glossary](ESSAY-GLOSSARY.md) defines its terms.
 
 ### List item
 
@@ -78,7 +78,7 @@ A list item in a Dates list: one line of up to 200 characters with a calendar da
 
 ### Quick Add
 
-The panel, open from any page, that adds a list item to a list of an Active quest without opening the quest. The item takes the list's type. Into a Dates list, a second step asks for the date's day. [Quick Add use case](../apps/web/use-cases/lists.md#use_case_quick_add)
+The panel, open from any page, that adds a list item to a list of an Active quest without opening the quest. The item takes the list's type. Into a task list, the task can be added checked off, as checking it off does. Into a Dates list, a second step asks for the date's day. [Quick Add use case](../apps/web/use-cases/lists.md#use_case_quick_add)
 
 ### Add box
 
@@ -216,7 +216,7 @@ The page where the user chooses a monster and follows their [Home fight](#home-f
 
 ### Monster
 
-A creature from the site's fixed roster with a name, a line about it, an attack power and hit points. Each monster unlocks at a set circle.
+A creature from the site's fixed roster with a name, a line about it, an ink drawing, an attack power and hit points. The Badlands shows each drawing in a round medallion. Each monster unlocks at a set circle.
 
 ### Fight
 

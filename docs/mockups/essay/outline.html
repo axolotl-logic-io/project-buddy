@@ -28,7 +28,6 @@ body{margin:0}
 .h{color:color-mix(in srgb,var(--pb-line) 80%,transparent);font-size:13px;letter-spacing:-2px}
 .ind1{padding-left:18px}.ind2{padding-left:34px}
 .here{background:color-mix(in srgb,var(--pb-gold) 22%,transparent);border-radius:6px}
-.plan{color:var(--pb-muted);font-style:italic}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--pb-surface);border-top:1.5px solid var(--pb-line);border-radius:14px 14px 0 0;padding:8px 12px 12px;box-shadow:0 -8px 24px rgba(70,43,19,.25)}
 .grab{width:36px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--pb-line) 60%,transparent);margin:0 auto 8px}
 .menu .btn{width:100%;justify-content:flex-start;margin-bottom:5px}
@@ -52,7 +51,7 @@ body{margin:0}
 
 <section class="opt">
 <h2>A · Folding outline</h2>
-<p class="why">One page shows the whole tree. Sections fold open and closed, and paragraphs show their first words and word count. Drag a handle to reorder or to move into another section. <b>⋯</b> gives the same moves without dragging. Tapping a paragraph opens it in the editor. The dock holds <b>Write</b> (back to the last paragraph you edited), <b>+ Paragraph</b>, <b>+ Section</b> and <b>Tools</b>, which opens the quest panel with Essay tools and the Timer.</p>
+<p class="why">One page shows the whole tree. Topics fold open and closed, and paragraphs show their first words and word count. Drag a handle to reorder or to move into another topic. <b>⋯</b> gives the same moves without dragging. Tapping a paragraph opens it in the editor. The dock holds <b>Write</b> (back to the last paragraph you edited), <b>+ Paragraph</b> and <b>+ Topic</b>. The quest panel holds Essay tools and the Timer.</p>
 <div class="pair">
 <div><div class="phone">
   <div class="top"><span>‹ Delta history</span><span>⚙</span></div>
@@ -67,9 +66,9 @@ body{margin:0}
    <div class="para ind1 here"><span class="h">⋮⋮</span><span class="t">The 1927 flood reshaped how delta…</span><span class="w">187</span></div>
    <div class="para ind1"><span class="h">⋮⋮</span><span class="t">Those weeks of waiting gave the story…</span><span class="w">164</span></div>
    <div class="sec"><span class="tw">▸</span>Levees and the Corps<span class="n">3 ¶</span></div>
-   <div class="sec"><span class="tw">▸</span>Counterarguments<span class="n plan">plan</span></div>
+   <div class="sec"><span class="tw">▸</span>Counterarguments<span class="n">0 ¶</span></div>
   </div>
-  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Section</span><span class="btn"><i>⧗</i>Tools</span></div>
+  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Topic</span></div>
 </div><div class="cap">The tree; the highlight marks the last paragraph edited</div></div>
 <div><div class="phone">
   <div class="top"><span>‹ Delta history</span><span>⚙</span></div>
@@ -81,14 +80,14 @@ body{margin:0}
   </div>
   <div class="sheet menu"><div class="grab"></div>
    <div class="label" style="margin-bottom:6px">Paragraph · "The 1927 flood reshaped…"</div>
-   <span class="btn">↑ Move up</span><span class="btn">↓ Move down</span><span class="btn">⇥ Move to section…</span><span class="btn">¶ Insert paragraph after</span><span class="btn" style="color:rgb(128 26 36)">Remove paragraph</span>
+   <span class="btn">↑ Move up</span><span class="btn">↓ Move down</span><span class="btn">⇥ Move to topic…</span><span class="btn">¶ Insert paragraph after</span><span class="btn" style="color:rgb(128 26 36)">Remove paragraph</span>
   </div>
 </div><div class="cap">⋯ on a paragraph: moves without dragging</div></div>
 </div></section>
 
 <section class="opt">
 <h2>B · Manuscript first</h2>
-<p class="why">The essay page reads as the essay: every paragraph as prose, with section names as small italic headings and citations in place. Tapping a paragraph opens it in the editor. A switch at the top turns the page into a compact <b>Outline</b> for restructuring. You write in the manuscript and reshape in the outline.</p>
+<p class="why">The essay page reads as the essay: every paragraph as prose, with topic names as small italic headings and citations in place. Tapping a paragraph opens it in the editor. A switch at the top turns the page into a compact <b>Outline</b> for restructuring. You write in the manuscript and reshape in the outline.</p>
 <div class="pair">
 <div><div class="phone">
   <div class="top"><span>‹ Delta history</span><span>⚙</span></div>
@@ -100,7 +99,7 @@ body{margin:0}
    <p class="on">The 1927 flood reshaped how delta towns remembered disaster. <span class="brk">[Barry 112]</span> Survivors' accounts dwell less on the water than on the weeks of waiting that followed. <span class="brk">[Lee]</span></p>
    <p>Those weeks of waiting gave the story its shape, and its…</p>
   </div>
-  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Section</span><span class="btn"><i>⧗</i>Tools</span></div>
+  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Topic</span></div>
 </div><div class="cap">Manuscript: read it, tap to write</div></div>
 <div><div class="phone">
   <div class="top"><span>‹ Delta history</span><span>⚙</span></div>
@@ -114,27 +113,27 @@ body{margin:0}
    <div class="para ind1 here"><span class="h">⋮⋮</span><span class="t">The 1927 flood reshaped how delta…</span></div>
    <div class="para ind1"><span class="h">⋮⋮</span><span class="t">Those weeks of waiting gave the story…</span></div>
    <div class="sec"><span class="h">⋮⋮</span>Levees and the Corps<span class="n">3 ¶</span></div>
-   <div class="sec"><span class="h">⋮⋮</span>Counterarguments<span class="n plan">plan</span></div>
+   <div class="sec"><span class="h">⋮⋮</span>Counterarguments<span class="n">0 ¶</span></div>
   </div>
-  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Section</span><span class="btn"><i>⧗</i>Tools</span></div>
+  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Topic</span></div>
 </div><div class="cap">Outline: drag to restructure</div></div>
 </div></section>
 
 <section class="opt">
-<h2>C · Step into sections</h2>
-<p class="why">Each level is a short list, like folders: the essay's top level shows its sections and paragraphs, and tapping a section steps into it, with a breadcrumb to step back out. Deep nesting never squeezes the page, and each screen holds only a few things. Hold and drag to reorder within a level. <b>⋯ Move to</b> puts a node into another section.</p>
+<h2>C · Step into topics</h2>
+<p class="why">Each level is a short list, like folders: the essay's top level shows its topics and paragraphs, and tapping a topic steps into it, with a breadcrumb to step back out. Deep nesting never squeezes the page, and each screen holds only a few things. Hold and drag to reorder within a level. <b>⋯ Move to</b> puts a node into another topic.</p>
 <div class="pair">
 <div><div class="phone">
   <div class="top"><span>‹ Delta history</span><span>⚙</span></div>
-  <div class="title">Rivers Remembered</div><div class="meta">2,340 words · 4 sections</div>
+  <div class="title">Rivers Remembered</div><div class="meta">2,340 words · 4 topics</div>
   <div class="body">
    <div class="row"><span class="ic">§</span><span class="t s">Introduction</span><span class="w">2 ¶ · 241</span><span class="chev">›</span></div>
    <div class="row"><span class="ic">§</span><span class="t s">Floods and memory</span><span class="w">5 ¶ · 830</span><span class="chev">›</span></div>
    <div class="row"><span class="ic">§</span><span class="t s">Levees and the Corps</span><span class="w">3 ¶ · 702</span><span class="chev">›</span></div>
-   <div class="row"><span class="ic">§</span><span class="t s">Counterarguments</span><span class="w plan">plan</span><span class="chev">›</span></div>
+   <div class="row"><span class="ic">§</span><span class="t s">Counterarguments</span><span class="w">0 ¶</span><span class="chev">›</span></div>
    <div class="row"><span class="ic">¶</span><span class="t">In the end, a river is remembered by…</span><span class="w">156</span><span class="chev">›</span></div>
   </div>
-  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Section</span><span class="btn"><i>⧗</i>Tools</span></div>
+  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Topic</span></div>
 </div><div class="cap">The essay's top level</div></div>
 <div><div class="phone">
   <div class="top"><span>‹ Rivers Remembered</span><span>⋯</span></div>
@@ -146,7 +145,7 @@ body{margin:0}
    <div class="row here"><span class="ic">¶</span><span class="t">The 1927 flood reshaped how delta…</span><span class="w">187</span><span class="chev">›</span></div>
    <div class="row"><span class="ic">¶</span><span class="t">Those weeks of waiting gave the story…</span><span class="w">164</span><span class="chev">›</span></div>
   </div>
-  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Section</span><span class="btn"><i>⧗</i>Tools</span></div>
-</div><div class="cap">Inside a section; + adds here</div></div>
+  <div class="dock"><span class="btn primary"><i>✎</i>Write</span><span class="btn"><i>¶</i>+ Paragraph</span><span class="btn"><i>§</i>+ Topic</span></div>
+</div><div class="cap">Inside a topic; + adds here</div></div>
 </div></section>
 </body></html>

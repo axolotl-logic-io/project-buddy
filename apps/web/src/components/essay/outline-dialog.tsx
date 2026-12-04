@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, type SubmitEvent, useCallback } from "react";
+import { type JSX, type SubmitEvent, useCallback, useRef } from "react";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField, TextField } from "@/components/ui/field.tsx";
@@ -35,15 +35,24 @@ function OutlineDialog({
   readonly restoreFocus: (event: Event) => void;
 }): JSX.Element {
   const { kind } = mode;
+  const formRef = useRef<HTMLFormElement>(null);
+  const focusField = useCallback((event: Event): void => {
+    const field = formRef.current?.querySelector("input, select");
+    if (field instanceof HTMLElement) {
+      event.preventDefault();
+      field.focus();
+    }
+  }, []);
   const onSubmit = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       const name = String(form.get("name") ?? "");
-      if (mode.kind === "section") {
+      if (mode.kind === "topic") {
         submit({
           kind: "add",
           after: mode.after,
+          inside: mode.inside,
           node: { kind: mode.kind, name },
         });
       } else if (mode.kind === "rename") {
@@ -64,17 +73,17 @@ function OutlineDialog({
     },
     [close],
   );
-  let title: string = COPY.addSection;
+  let title: string = COPY.addTopic;
   let initialName: string | undefined;
   if (kind === "rename") {
     title = COPY.rename;
-    if (mode.node.kind === "section") {
+    if (mode.node.kind === "topic") {
       initialName = mode.node.name;
     }
   } else if (kind === "move") {
     title = COPY.moveTo;
   }
-  const sections = nodes.filter((node) => node.kind === "section");
+  const topics = nodes.filter((node) => node.kind === "topic");
   const excluded = new Set<NodeId>();
   if (kind === "move") {
     excluded.add(mode.node.id);
@@ -83,13 +92,13 @@ function OutlineDialog({
     }
   }
   const path = new Map<NodeId | null, string>();
-  for (const section of sections) {
-    const parent = path.get(section.parentId);
-    let label = section.name;
+  for (const topic of topics) {
+    const parent = path.get(topic.parentId);
+    let label = topic.name;
     if (parent !== undefined) {
       label = `${parent} / ${label}`;
     }
-    path.set(section.id, label);
+    path.set(topic.id, label);
   }
   return (
     <FormDialog
@@ -98,12 +107,13 @@ function OutlineDialog({
       trigger={null}
       open={true}
       onOpenChange={onOpenChange}
+      onOpenAutoFocus={focusField}
       onCloseAutoFocus={restoreFocus}
     >
-      <form className="essay-dialog" onSubmit={onSubmit}>
-        {(kind === "section" || kind === "rename") && (
+      <form ref={formRef} className="essay-dialog" onSubmit={onSubmit}>
+        {(kind === "topic" || kind === "rename") && (
           <TextField
-            label={COPY.sectionName}
+            label={COPY.topicName}
             name="name"
             defaultValue={initialName}
             required={true}
@@ -117,7 +127,7 @@ function OutlineDialog({
             defaultValue={mode.node.parentId ?? ""}
           >
             <option value="">{COPY.root}</option>
-            {sections
+            {topics
               .filter(({ id }) => !excluded.has(id))
               .map(({ id }) => (
                 <option key={id} value={id}>

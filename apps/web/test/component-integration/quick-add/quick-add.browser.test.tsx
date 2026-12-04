@@ -240,6 +240,67 @@ describe("Quick Add", () => {
       ]);
     });
 
+    test("into a task list, a task can be added checked off, a choice the next task keeps", {
+      tags: ["product-outcome"],
+    }, async () => {
+      vi.mocked(usePathname).mockReturnValue(`/quests/${FOX_QUEST.id}`);
+      const sent: QuickAddRequest[] = [];
+      await openQuickAdd({
+        saveAction: (request: QuickAddRequest): Promise<QuickAddResult> => {
+          sent.push(request);
+          return Promise.resolve({ kind: "saved" });
+        },
+      });
+      const dialog = quickAdd.dialog();
+      const checkedOff = dialog.getByRole(
+        ...named("checkbox", QUICK_ADD_COPY.checkedOffLabel),
+      );
+
+      // Plans, a task list, is chosen first.
+      await expect.element(checkedOff).not.toBeChecked();
+      await expect
+        .element(checkedOff)
+        .toHaveAccessibleDescription(QUICK_ADD_COPY.checkedOffHint);
+
+      await checkedOff.click();
+      await quickAdd.text().fill("Wedge the clay");
+      await quickAdd.submitButton().click();
+
+      await expect
+        .element(dialog.getByRole("status"))
+        .toHaveTextContent(
+          QUICK_ADD_COPY.savedCheckedOff(FOX_QUEST.name, "Plans"),
+        );
+      await expect.element(checkedOff).toBeChecked();
+
+      // Other lists take no tasks, so they don't offer it.
+      await quickAdd.list().selectOptions("Sketches");
+
+      await expect.element(checkedOff).not.toBeInTheDocument();
+
+      await quickAdd.text().fill("A blue bowl");
+      await quickAdd.submitButton().click();
+
+      await expect
+        .element(dialog.getByRole("status"))
+        .toHaveTextContent(
+          QUICK_ADD_COPY.savedToList(FOX_QUEST.name, "Sketches"),
+        );
+      expect(sent).toStrictEqual([
+        {
+          questId: FOX_QUEST.id,
+          listId: "6b778253-0b8a-4c2f-9072-3768bccb3e56",
+          text: "Wedge the clay",
+          checkedOff: true,
+        },
+        {
+          questId: FOX_QUEST.id,
+          listId: "ddd24b82-23a2-4b82-80c5-886b70093227",
+          text: "A blue bowl",
+        },
+      ]);
+    });
+
     test("opens Quick Add whole once the quests load, with busy feedback and the trail band's animation meanwhile", {
       tags: ["product-outcome"],
     }, async () => {
@@ -347,6 +408,17 @@ describe("Quick Add", () => {
       const save = quickAdd.submitButton();
 
       await expect.element(text).toHaveFocus();
+
+      // Plans is a task list, so its checked-off choice comes before Add.
+      await tabForward();
+
+      await expect
+        .element(
+          dialog.getByRole(
+            ...named("checkbox", QUICK_ADD_COPY.checkedOffLabel),
+          ),
+        )
+        .toHaveFocus();
 
       await tabForward();
 

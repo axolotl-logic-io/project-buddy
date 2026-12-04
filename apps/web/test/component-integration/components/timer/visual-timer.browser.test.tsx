@@ -5,8 +5,10 @@ import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import InvalidTimerPage from "@/app/(stream)/(site)/(workspace)/timer/[...invalid]/page.tsx";
 import TimerPage from "@/app/(stream)/(site)/(workspace)/timer/[work]/[break]/[start]/page.tsx";
+import { PageHeader } from "@/components/page-header.tsx";
 import { TimerDisplay } from "@/components/timer/timer-display.tsx";
 import { TimerSetup } from "@/components/timer/timer-setup.tsx";
+import { TimerFrame } from "@/components/ui/page-frame.tsx";
 import { USER_ID } from "@/ids.ts";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import { parseTimerSchedule, type TimerSchedule } from "@/timer/schedule.ts";
@@ -14,9 +16,13 @@ import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
 import {
   animationsOf,
+  boxOfNow,
+  LAPTOP_VIEWPORT,
   reduceMotion,
+  settled,
   setViewport,
   tabForward,
+  type ViewportSize,
 } from "../../../support/stable/browser.ts";
 import { named } from "../../../support/stable/named.ts";
 import { pushTimerRoute } from "../../../support/timer/timer-router.ts";
@@ -28,7 +34,9 @@ import {
   renderSetup,
   renderTimer,
   T,
+  timerIllustration,
 } from "../../../support/timer/timer-test-kit.tsx";
+import { applyTheme } from "../../themes/theme-test-kit.ts";
 
 vi.mock(
   import("next/navigation"),
@@ -68,6 +76,11 @@ const TWO_HOURS = 120;
 const NARROWEST_PX = 320;
 const PHONE_PX = 390;
 const PHONE_HEIGHT = 700;
+const NARROW_TIMER_VIEWPORT: ViewportSize = {
+  width: PHONE_PX,
+  height: LAPTOP_VIEWPORT.height,
+};
+const SHORT_TIMER_VIEWPORT: ViewportSize = { width: PHONE_PX, height: 440 };
 const OTHERS = 3;
 const PHONE_LAYOUTS = [
   { colorScheme: "light", width: NARROWEST_PX },
@@ -79,6 +92,10 @@ const PHONE_LAYOUTS = [
 // The tests' start time, as a clock.
 function startTime(): number {
   return T;
+}
+
+function halfMinuteIntoWork(): number {
+  return T + HALF_MINUTE_MS;
 }
 
 function workSelect(): ReturnType<typeof page.getByRole> {
@@ -95,6 +112,43 @@ function offeredMinutes(select: ReturnType<typeof page.getByRole>): string[] {
     .getByRole("option", { includeHidden: true })
     .elements()
     .map((option) => option.getAttribute("value") ?? "");
+}
+
+interface TimerPlacement {
+  readonly viewport: ViewportSize;
+  readonly main: DOMRect;
+  readonly timer: DOMRect;
+  readonly illustrationWidth: number;
+  readonly documentSize: ViewportSize;
+}
+
+async function timerPlacementAt(
+  viewport: ViewportSize,
+): Promise<TimerPlacement> {
+  await setViewport(viewport);
+  await settled();
+  const illustration = boxOfNow(timerIllustration());
+  const boxes = [
+    illustration,
+    boxOfNow(countdown()),
+    boxOfNow(phaseHeading("Work")),
+    boxOfNow(page.getByText(TIMER_COPY.next("break"), { exact: true })),
+  ];
+  const left = Math.min(...boxes.map((box) => box.left));
+  const right = Math.max(...boxes.map((box) => box.right));
+  const top = Math.min(...boxes.map((box) => box.top));
+  const bottom = Math.max(...boxes.map((box) => box.bottom));
+
+  return {
+    viewport,
+    main: boxOfNow(page.getByRole("main")),
+    timer: new DOMRect(left, top, right - left, bottom - top),
+    illustrationWidth: illustration.width,
+    documentSize: {
+      width: document.documentElement.scrollWidth,
+      height: document.documentElement.scrollHeight,
+    },
+  };
 }
 
 describe("visual Timer", () => {
@@ -384,6 +438,62 @@ describe("visual Timer", () => {
         .toHaveAttribute("href", "/timer");
       await expect.element(countdown()).not.toBeInTheDocument();
     });
+
+    test.each(["light", "soot-brass", "dark"])(
+      "centers and scales the running Timer with its page in %s",
+      { tags: ["visual-pointer"] },
+      async (mode) => {
+        applyTheme("parchment", mode);
+        await render(
+          <div className="flex min-h-dvh flex-col">
+            <PageHeader />
+            <main className="flex flex-1 flex-col">
+              <div className="workspace-frame">
+                <TimerFrame>
+                  <div className="workspace-content">
+                    <TimerDisplay
+                      clock={halfMinuteIntoWork}
+                      schedule={FIFTY_TEN}
+                    />
+                  </div>
+                </TimerFrame>
+              </div>
+            </main>
+          </div>,
+        );
+        const next = page.getByText(TIMER_COPY.next("break"), { exact: true });
+
+        await expect.element(next).toBeVisible();
+
+        const wide = await timerPlacementAt(LAPTOP_VIEWPORT);
+        const narrow = await timerPlacementAt(NARROW_TIMER_VIEWPORT);
+        const short = await timerPlacementAt(SHORT_TIMER_VIEWPORT);
+
+        expect(narrow.illustrationWidth).toBeLessThan(wide.illustrationWidth);
+        expect(short.illustrationWidth).toBeLessThan(narrow.illustrationWidth);
+
+        for (const { documentSize, main, timer, viewport } of [
+          wide,
+          narrow,
+          short,
+        ]) {
+          expect(timer.left + timer.width / 2).toBeCloseTo(
+            main.left + main.width / 2,
+            0,
+          );
+          expect(timer.top + timer.height / 2).toBeCloseTo(
+            main.top + main.height / 2,
+            0,
+          );
+          expect(timer.left).toBeGreaterThan(main.left);
+          expect(timer.right).toBeLessThan(main.right);
+          expect(timer.top).toBeGreaterThan(main.top);
+          expect(timer.bottom).toBeLessThan(main.bottom);
+          expect(documentSize.width).toBeLessThanOrEqual(viewport.width);
+          expect(documentSize.height).toBeLessThanOrEqual(viewport.height);
+        }
+      },
+    );
 
     test.each(PHONE_LAYOUTS)(
       "supports using the Timer on a phone and with a keyboard ($colorScheme, $width px)",
