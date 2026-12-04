@@ -67,10 +67,12 @@ describe("frame corners", () => {
             "bottom-left",
             "bottom-right",
           ]);
+
           for (const box of boxes.values()) {
             expect(box.width).toBeCloseTo(size);
             expect(box.height).toBeCloseTo(size);
           }
+
           expect(boxes.get("top-left")?.left).toBeCloseTo(inside.left);
           expect(boxes.get("top-left")?.top).toBeCloseTo(inside.top);
           expect(boxes.get("bottom-right")?.right).toBeCloseTo(inside.right);
