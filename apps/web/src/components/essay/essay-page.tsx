@@ -21,6 +21,7 @@ import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { MoveHandle } from "@/components/ui/reorderable-list.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
+import { usePanelLocation } from "@/components/use-panel-location.ts";
 import { changeOutlineAction } from "@/essays/essay-actions.ts";
 import type {
   EssayAddress,
@@ -304,6 +305,14 @@ function EssayPage({
   const hydrated = useHydrated();
   const [dragging, setDragging] = useState<NodeId>();
   const [drop, setDrop] = useState<Drop>();
+  const location = usePanelLocation();
+  const [feedbackLocation, setFeedbackLocation] = useState(location);
+  if (feedbackLocation !== location) {
+    setFeedbackLocation(location);
+    setProblem("");
+    setStatus("");
+    setUndo(undefined);
+  }
   const foldedKey = `essay-folds:${viewer}:${address.essayId}`;
   const outlineRef = useRef<HTMLDivElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);

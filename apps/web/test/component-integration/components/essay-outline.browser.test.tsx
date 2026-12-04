@@ -1,3 +1,4 @@
+import { ReadonlyURLSearchParams } from "next/dist/client/components/readonly-url-search-params.js";
 import type { JSX } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -11,6 +12,9 @@ import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
 import { named } from "../../support/stable/named.ts";
+import { useSearchParams } from "./router-test-kit.ts";
+
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST = questIdFixture();
 const VIEWER = userIdFixture();
@@ -120,6 +124,29 @@ describe("essay outline", () => {
 
     await expect.element(page.getByText(ESSAY_COPY.moved)).toBeInTheDocument();
     await expect.element(handle).toHaveFocus();
+  });
+
+  test("a page change clears an old outline refusal", {
+    tags: ["navigation-context"],
+  }, async () => {
+    const move = holdAction(vi.mocked(changeOutlineAction));
+    const view = await render(shown());
+    const handle = page.getByRole(
+      ...named("button", REORDER_COPY.reorder(SECOND.content)),
+    );
+    handle.element().focus();
+    await userEvent.keyboard("{ArrowUp}");
+    await move.called;
+    move.answer({ kind: "cycle" });
+    const refusal = page.getByRole("alert");
+    await expect.element(refusal).toHaveTextContent(ESSAY_COPY.cycle);
+
+    useSearchParams.mockReturnValue(
+      new ReadonlyURLSearchParams(`paragraph=${SECOND.id}`),
+    );
+    await view.rerender(shown());
+
+    await expect.element(refusal).not.toBeInTheDocument();
   });
 
   test("a topic's menu adds a topic inside it from a focused name field", async () => {
