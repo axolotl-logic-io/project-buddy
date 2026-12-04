@@ -9,6 +9,7 @@ import { noteLeftQuest } from "@/components/left-quest.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId, UserId } from "@/ids.ts";
@@ -268,6 +269,7 @@ function QuestMembers({
   ];
   return (
     <div className="page-workspace quest-folio">
+      <FrameCorners />
       <header className="list-page-top">
         <Link
           className="list-page-back"

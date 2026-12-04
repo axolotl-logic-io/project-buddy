@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
 import { QUEST_NAME_MAX_LENGTH } from "@/quests/quest-name.ts";
@@ -173,6 +174,7 @@ function QuestTitle({
             onEscapeKeyDown={preventDismiss}
             onPointerDownOutside={preventDismiss}
           >
+            <FrameCorners />
             <Dialog.Title className="section-heading">
               {QUEST_COPY.titleLabel}
             </Dialog.Title>
