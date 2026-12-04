@@ -78,7 +78,7 @@ A list item in a Dates list: one line of up to 200 characters with a calendar da
 
 ### Quick Add
 
-The panel, open from any page, that adds a list item to a list of an Active quest without opening the quest. The item takes the list's type. Into a Dates list, a second step asks for the date's day. [Quick Add use case](../apps/web/use-cases/lists.md#use_case_quick_add)
+The panel, open from any page, that adds a list item to a list of an Active quest without opening the quest. The item takes the list's type. Into a task list, the task can be added checked off, as checking it off does. Into a Dates list, a second step asks for the date's day. [Quick Add use case](../apps/web/use-cases/lists.md#use_case_quick_add)
 
 ### Add box
 

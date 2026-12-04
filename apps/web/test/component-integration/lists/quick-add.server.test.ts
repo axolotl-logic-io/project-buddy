@@ -1,7 +1,14 @@
 import { describe, expect, test } from "vitest";
+import { NO_EVENTS } from "@/experience/experience.ts";
+import { readExperience } from "@/experience/experience-store.ts";
 import { QUEST_ID } from "@/ids.ts";
 import { LIST_ID } from "@/lists/list.ts";
-import { readListItemsNow } from "@/lists/list-item-store.ts";
+import {
+  readListContents,
+  readListItemsNow,
+  readNextTasks,
+  writeListContents,
+} from "@/lists/list-item-store.ts";
 import { readLists, saveList } from "@/lists/list-store.ts";
 import { QUICK_ADD_MAX_LENGTH } from "@/lists/quick-add.ts";
 import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
@@ -77,6 +84,67 @@ describe("Quick Add", () => {
     await expect(
       readListItemsNow(owner.id, questId, LIST_ID.parse(first.id)),
     ).resolves.toMatchObject([{ text: "Fire", taskNumber: 1 }]);
+  });
+
+  test("use_case_quick_add: a task added checked off counts as checked off, and Undo unchecks it", async () => {
+    const { owner, quest, listId } = await ownerWithQuest("Pottery");
+    const [, ideas] = await readLists(owner.id, quest.id);
+    requireTestCondition(ideas !== undefined, "The Ideas list was not saved");
+
+    await expect(
+      saveQuickAdd({
+        questId: quest.id,
+        listId,
+        text: "Wedge the clay",
+        checkedOff: true,
+      }),
+    ).resolves.toStrictEqual({ kind: "saved" });
+    // Only a task is checked off: an idea is added as it is.
+    await expect(
+      saveQuickAdd({
+        questId: quest.id,
+        listId: ideas.id,
+        text: "Try a celadon glaze",
+        checkedOff: true,
+      }),
+    ).resolves.toStrictEqual({ kind: "saved" });
+
+    await expect(
+      readListItemsNow(owner.id, quest.id, listId),
+    ).resolves.toMatchObject([
+      { text: "Wedge the clay", taskNumber: 1, checkedOff: true },
+    ]);
+    await expect(
+      readListItemsNow(owner.id, quest.id, ideas.id),
+    ).resolves.toMatchObject([
+      { text: "Try a celadon glaze", checkedOff: false },
+    ]);
+    await expect(readNextTasks(owner.id, quest.id, 1)).resolves.toStrictEqual(
+      [],
+    );
+    expect((await readExperience(owner.id)).counts).toStrictEqual({
+      ...NO_EVENTS,
+      adding: 2,
+      "checking-off": 1,
+    });
+
+    // The check-off is the list's last change, which Undo takes back.
+    const contents = await readListContents(owner.id, quest.id, listId);
+    requireTestCondition(contents !== undefined, "The list was not read");
+
+    await expect(
+      writeListContents(owner.id, quest.id, listId, {
+        kind: "undo",
+        version: contents.version,
+      }),
+    ).resolves.toMatchObject({
+      result: "saved",
+      list: { listItems: [{ text: "Wedge the clay", checkedOff: false }] },
+    });
+    expect((await readExperience(owner.id)).counts).toStrictEqual({
+      ...NO_EVENTS,
+      adding: 2,
+    });
   });
 
   test("use_case_quick_add: Completed and Abandoned quests aren't offered or saved to", async () => {

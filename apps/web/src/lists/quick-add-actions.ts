@@ -28,6 +28,7 @@ const REQUEST = z.object({
   listId: LIST_ID,
   text: z.string(),
   day: LIST_ITEM_DAY.optional(),
+  checkedOff: z.boolean().optional(),
 });
 
 async function listQuickAddQuests(): Promise<QuickAddQuest[]> {
@@ -79,7 +80,7 @@ async function saveQuickAdd(request: unknown): Promise<QuickAddResult> {
   const result = await quickAdd(
     user.id,
     { questId, listId },
-    { text: checked.text, day: input.day },
+    { text: checked.text, day: input.day, checkedOff: input.checkedOff },
   );
   if (result === "invalid-text") {
     return { kind: "problem", text: QUICK_ADD_COPY.tooLongForList };

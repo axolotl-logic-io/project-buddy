@@ -145,6 +145,35 @@ function QuickAddDateStep({
   );
 }
 
+// Whether a task is added checked off, as done already, which only a task
+// list offers.
+function QuickAddCheckedOff({
+  checked,
+  onChange,
+}: {
+  readonly checked: boolean;
+  readonly onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+}): JSX.Element {
+  const hintId = useId();
+  return (
+    <div className="quick-add-checked-off">
+      <label className="quick-add-checked-off-label">
+        <input
+          aria-describedby={hintId}
+          checked={checked}
+          name="checkedOff"
+          onChange={onChange}
+          type="checkbox"
+        />
+        <span>{QUICK_ADD_COPY.checkedOffLabel}</span>
+      </label>
+      <p className="quick-add-checked-off-hint" id={hintId}>
+        {QUICK_ADD_COPY.checkedOffHint}
+      </p>
+    </div>
+  );
+}
+
 // Add's label and Adding…, with its busy mark, in one cell: the button
 // shows the one that fits its aria-busy, and keeps one width as it saves so
 // nothing in it or beside it moves.
@@ -178,6 +207,7 @@ function QuickAddFoot({
 
 // The text to add and the list to add it to, in a quest Quick Add offers.
 // Into a Dates list, Add moves on to the Date step, which asks for its day.
+// Into a task list, the task can be added checked off.
 // Saving shows where the text went beside the button and clears the text
 // at once; a refusal brings the text back, unless a new one has been
 // started, and says why.
@@ -194,8 +224,16 @@ function QuickAddForm({
   const [listId, setListId] = useState(
     () => quests.find((quest) => quest.id === questId)?.lists[0]?.id ?? "",
   );
-  const { quest: chosen } = chosenOf(quests, chosenId, listId);
+  const { quest: chosen, list: chosenList } = chosenOf(
+    quests,
+    chosenId,
+    listId,
+  );
   const lists = chosen?.lists ?? [];
+  // Kept as the list changes, like the quest and list, and sent only into
+  // a task list.
+  const [checkedOff, setCheckedOff] = useState<boolean>(false);
+  const addsCheckedOff = checkedOff && chosenList?.type === "task";
   const [text, setText] = useState("");
   const [textProblem, setTextProblem] = useState<string | undefined>();
   const [saving, setSaving] = useState<QuickAddSaveState>({ kind: "idle" });
@@ -215,6 +253,12 @@ function QuickAddForm({
   const chooseList = useCallback(
     (event: ChangeEvent<HTMLSelectElement>): void => {
       setListId(event.target.value);
+    },
+    [],
+  );
+  const changeCheckedOff = useCallback(
+    (event: ChangeEvent<HTMLInputElement>): void => {
+      setCheckedOff(event.target.checked);
     },
     [],
   );
@@ -244,10 +288,11 @@ function QuickAddForm({
   const send = useCallback(
     (added: string, chosenDay: LocalDate | undefined): void => {
       const { quest, list } = chosenOf(quests, chosenId, listId);
-      const status = QUICK_ADD_COPY.savedToList(
-        quest?.name ?? "",
-        list?.name ?? "",
-      );
+      let savedTo = QUICK_ADD_COPY.savedToList;
+      if (addsCheckedOff) {
+        savedTo = QUICK_ADD_COPY.savedCheckedOff;
+      }
+      const status = savedTo(quest?.name ?? "", list?.name ?? "");
       setText("");
       setDay(undefined);
       if (chosenDay !== undefined) {
@@ -265,6 +310,9 @@ function QuickAddForm({
           };
           if (chosenDay !== undefined) {
             request = { ...request, day: chosenDay };
+          }
+          if (addsCheckedOff) {
+            request = { ...request, checkedOff: true };
           }
           result = await saveAction(request);
         } catch {
@@ -286,7 +334,7 @@ function QuickAddForm({
         });
       });
     },
-    [chosenId, listId, quests, saveAction],
+    [addsCheckedOff, chosenId, listId, quests, saveAction],
   );
   const save = useCallback(
     (event: SyntheticEvent<HTMLFormElement>): void => {
@@ -365,6 +413,9 @@ function QuickAddForm({
         rows={4}
         value={text}
       />
+      {chosenList?.type === "task" && (
+        <QuickAddCheckedOff checked={checkedOff} onChange={changeCheckedOff} />
+      )}
     </>
   );
   // Each button has its own key. Unkeyed, Back's button would become Add
