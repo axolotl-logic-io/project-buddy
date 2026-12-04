@@ -3,11 +3,12 @@ import { describe, expect, test } from "vitest";
 import { getDb } from "@/db/client.ts";
 import { essayCitations, essayWordChanges } from "@/db/tables/essays.ts";
 import {
+  changeOutline,
   readEssayOutline,
   readParagraphEditor,
   saveParagraph,
 } from "@/essays/essay-store.ts";
-import { outlineSummary } from "@/essays/outline.ts";
+import { type NodeId, outlineSummary } from "@/essays/outline.ts";
 import { saveList } from "@/lists/list-store.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
@@ -251,5 +252,92 @@ describe("paragraph editor", () => {
     expect(
       ledger.reduce((sum, row) => sum + row.wordsAfter - row.wordsBefore, 0),
     ).toBe(SPLIT_WORDS);
+  });
+
+  test("splitting a paragraph keeps its parts in order, in its place", async () => {
+    const owner = await testUser();
+    const quest = await testData(owner).quest();
+    const essay = await saveList(owner.id, quest.id, {
+      type: "essay",
+      name: "Floods and memory",
+    });
+    requireTestCondition(
+      essay !== undefined && essay !== "invalid-text",
+      "Essay not created",
+    );
+    const essayId = essay.id;
+    const address = { questId: quest.id, essayId };
+    async function outline(): Promise<string[]> {
+      const { nodes } = await readEssayOutline(owner.id, quest.id, essayId);
+      return nodes.map((node) => {
+        if (node.kind === "topic") {
+          return `§ ${node.name}`;
+        }
+        return node.content;
+      });
+    }
+    async function idOf(content: string): Promise<NodeId> {
+      const { nodes } = await readEssayOutline(owner.id, quest.id, essayId);
+      const node = nodes.find(
+        (each) => each.kind === "paragraph" && each.content === content,
+      );
+      requireTestCondition(node !== undefined, `No paragraph ${content}`);
+      return node.id;
+    }
+    const topic = await changeOutline(owner.id, address, {
+      kind: "add",
+      node: { kind: "topic", name: "Floods" },
+    });
+    requireTestCondition(topic.kind === "saved", "Topic not added");
+    const [floods] = (await readEssayOutline(owner.id, quest.id, essayId))
+      .nodes;
+    requireTestCondition(floods !== undefined, "Topic not found");
+    await saveParagraph(owner.id, address, { text: "A.", inside: floods.id });
+    await saveParagraph(owner.id, address, {
+      text: "B.",
+      after: await idOf("A."),
+    });
+    await saveParagraph(owner.id, address, {
+      text: "C.",
+      after: await idOf("B."),
+    });
+
+    await saveParagraph(owner.id, address, {
+      id: await idOf("B."),
+      version: 0,
+      text: "B1.\n\nB2.\n\nB3.\n\nB4.",
+    });
+
+    expect(await outline()).toStrictEqual([
+      "§ Floods",
+      "A.",
+      "B1.",
+      "B2.",
+      "B3.",
+      "B4.",
+      "C.",
+    ]);
+
+    await saveParagraph(owner.id, address, {
+      text: "N1.\n\nN2.\n\nN3.",
+      after: await idOf("A."),
+    });
+    await saveParagraph(owner.id, address, { text: "E1.\n\nE2.\n\nE3." });
+
+    expect(await outline()).toStrictEqual([
+      "§ Floods",
+      "A.",
+      "N1.",
+      "N2.",
+      "N3.",
+      "B1.",
+      "B2.",
+      "B3.",
+      "B4.",
+      "C.",
+      "E1.",
+      "E2.",
+      "E3.",
+    ]);
   });
 });

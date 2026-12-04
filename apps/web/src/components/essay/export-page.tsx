@@ -271,10 +271,10 @@ function ExportPage({
           >
             <Switch.Thumb />
           </Switch.Root>
-          <label htmlFor={switchId}>{COPY.sectionHeadings}</label>
+          <label htmlFor={switchId}>{COPY.topicHeadings}</label>
         </div>
         {essay.omitted.length > 0 && (
-          <Notice>{COPY.sectionsOmitted(essay.omitted)}</Notice>
+          <Notice>{COPY.topicsOmitted(essay.omitted)}</Notice>
         )}
         {FORMATS.map((name) => (
           <Tabs.Content key={name} value={name} className="essay-export-panel">

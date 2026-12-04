@@ -7,24 +7,43 @@ import {
   useState,
   useTransition,
 } from "react";
+import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
 import { TextField } from "@/components/ui/field.tsx";
-import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { Alert } from "@/components/ui/form-message.tsx";
+import { Icon } from "@/components/ui/icon.tsx";
 import { removeEssayAction } from "@/essays/essay-actions.ts";
 import type { EssayAddress } from "@/essays/essay-store.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 
-function EssaySettings({
+// The dialog's body mounts each time it opens, so it starts from the
+// essay's title with no earlier error.
+function EssaySettingsForm({
   address,
   title,
+  saved,
 }: {
   readonly address: EssayAddress;
   readonly title: string;
+  readonly saved: () => void;
 }): JSX.Element {
-  const [state, action, saving] = useActionState(saveListAction, {});
+  const save = useCallback(
+    async (
+      previous: Awaited<ReturnType<typeof saveListAction>>,
+      form: FormData,
+    ): ReturnType<typeof saveListAction> => {
+      const next = await saveListAction(previous, form);
+      if (next.saved === true) {
+        saved();
+      }
+      return next;
+    },
+    [saved],
+  );
+  const [state, action, saving] = useActionState(save, {});
   const { name } = state.draft ?? {};
   const [problem, setProblem] = useState("");
   const [removing, startRemoving] = useTransition();
@@ -54,7 +73,6 @@ function EssaySettings({
           {LISTS_COPY.save}
         </Button>
         {state.error !== undefined && <Alert>{state.error}</Alert>}
-        <FormStatus>{state.saved === true && LISTS_COPY.saved}</FormStatus>
       </form>
       <ConfirmDialog
         trigger={
@@ -71,6 +89,41 @@ function EssaySettings({
       />
       {problem !== "" && <Alert>{problem}</Alert>}
     </div>
+  );
+}
+
+// The gear and the dialog it opens. Saving the title closes the dialog
+// and returns focus to the gear.
+function EssaySettings({
+  address,
+  title,
+}: {
+  readonly address: EssayAddress;
+  readonly title: string;
+}): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const saved = useCallback((): void => {
+    setOpen(false);
+  }, []);
+  return (
+    <FormDialog
+      title={LISTS_COPY.settings}
+      closeLabel={COPY.close}
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button
+          variant="quiet"
+          className="list-page-settings-open"
+          aria-label={LISTS_COPY.settings}
+          title={LISTS_COPY.settings}
+        >
+          <Icon name="settings" />
+        </Button>
+      }
+    >
+      <EssaySettingsForm address={address} title={title} saved={saved} />
+    </FormDialog>
   );
 }
 

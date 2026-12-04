@@ -416,7 +416,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
             {
               id: NODE_ID.parse(crypto.randomUUID()),
               parentId: null,
-              kind: "section",
+              kind: "topic",
               name: LONG_QUEST_NAME,
             },
           ],
@@ -433,7 +433,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
         vi.mocked(readLists).mockResolvedValue([ESSAY]);
         const current = {
           id: PARAGRAPH,
-          section: LONG_QUEST_NAME,
+          topic: LONG_QUEST_NAME,
           text: LONG_QUEST_NAME,
           version: 0,
           citations: [],
@@ -442,7 +442,9 @@ const PHONE_PAGES: readonly PhonePage[] = [
           paragraphs: [current],
           current,
           index: 0,
-          section: current.section,
+          topic: current.topic,
+          topicId: null,
+          topics: [],
           canJoin: false,
           collections: [],
         });

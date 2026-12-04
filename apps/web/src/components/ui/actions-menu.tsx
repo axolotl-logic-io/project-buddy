@@ -96,13 +96,19 @@ function MenuLink({
   children,
   icon,
   href,
+  onSelect,
 }: {
   readonly children: ReactNode;
   readonly icon: Parameters<typeof Icon>[0]["name"];
   readonly href: Route;
+  readonly onSelect?: (() => void) | undefined;
 }): JSX.Element {
   return (
-    <DropdownMenu.Item asChild={true} className="editable-menu-item">
+    <DropdownMenu.Item
+      asChild={true}
+      className="editable-menu-item"
+      onSelect={onSelect}
+    >
       <Link href={href}>
         <Icon name={icon} />
         {children}

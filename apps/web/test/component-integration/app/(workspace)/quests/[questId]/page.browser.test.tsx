@@ -799,12 +799,11 @@ describe("quest Overview", () => {
       wordsToExperience: 60,
     });
     await open(FOX_QUEST, LIST.id);
-    const tools = page.getByRole(...named("button", ESSAY_COPY.tools));
     const panel = questPanel.dialog();
     const essay = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.essay));
     const timer = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.timer));
     const quest = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.quest));
-    await tools.click();
+    await questPanel.open();
 
     await expect.element(essay).toHaveAttribute("aria-selected", "true");
     await expect.element(panel.getByText("340 words")).toBeVisible();
@@ -845,14 +844,9 @@ describe("quest Overview", () => {
 
     await expect.element(quest).toHaveAttribute("aria-selected", "true");
 
-    await questPanel.closeButton().click();
-    await tools.click();
-
-    await expect.element(essay).toHaveAttribute("aria-selected", "true");
-
     await setViewport(LAPTOP_VIEWPORT);
 
-    await expect.element(essay).toBeVisible();
+    await expect.element(quest).toBeVisible();
   });
 
   test("use_case_quest_panel on Life has no status controls", {

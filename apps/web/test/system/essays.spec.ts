@@ -50,9 +50,9 @@ test.describe("essays", () => {
     const after = await readExperience(otherAccount.id);
     expect(after.experience).toBe(before.experience + 1);
 
-    await click(page.getByRole(...named("button", ESSAY_COPY.section)));
+    await click(page.getByRole(...named("button", ESSAY_COPY.topic)));
     await fill(
-      page.getByRole(...named("textbox", ESSAY_COPY.sectionName)),
+      page.getByRole(...named("textbox", ESSAY_COPY.topicName)),
       "Introduction",
     );
     await click(page.getByRole(...named("button", ESSAY_COPY.save)));
@@ -66,7 +66,10 @@ test.describe("essays", () => {
     await expect(page.getByRole(...named("radio", TITLE))).toHaveCount(0);
     await click(card.getByRole("link"));
 
-    await click(page.getByRole(...named("button", LISTS_COPY.settings)));
+    const settings = page.getByRole(...named("button", LISTS_COPY.settings));
+    const dialog = page.getByRole(...named("dialog", LISTS_COPY.settings));
+    await click(settings);
+    await expect(dialog).toBeVisible();
     await expect(
       page.getByRole(...named("combobox", LISTS_COPY.fields.type)),
     ).toHaveCount(0);
@@ -78,6 +81,9 @@ test.describe("essays", () => {
     await expect(
       page.getByRole(...named("heading", "Rivers Revisited")),
     ).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await expect(settings).toBeFocused();
+    await click(settings);
     await click(page.getByRole(...named("button", ESSAY_COPY.removeEssay)));
     const confirm = page.getByRole(
       ...named("alertdialog", ESSAY_COPY.removeEssay),
@@ -107,11 +113,11 @@ test.describe("essays", () => {
     const writtenSummary = "15 words · 3 paragraphs";
     await changeOutline(account.id, address, {
       kind: "add",
-      node: { kind: "section", name: "Downstream" },
+      node: { kind: "topic", name: "Downstream" },
     });
-    const [section] = (await readEssayOutline(account.id, quest.id, essay.id))
+    const [topic] = (await readEssayOutline(account.id, quest.id, essay.id))
       .nodes;
-    requireTestCondition(section !== undefined, "Section not created");
+    requireTestCondition(topic !== undefined, "Topic not created");
     await changeOutline(account.id, address, {
       kind: "add",
       node: { kind: "paragraph", content: "The levees held." },
@@ -122,21 +128,21 @@ test.describe("essays", () => {
     await changeOutline(account.id, address, {
       kind: "move",
       id: downstream,
-      to: { parentId: section.id },
+      to: { parentId: topic.id },
     });
 
     await changeOutline(account.id, address, {
       kind: "add",
-      node: { kind: "section", name: "Upstream" },
+      node: { kind: "topic", name: "Upstream" },
     });
     const upstream = (
       await readEssayOutline(account.id, quest.id, essay.id)
-    ).nodes.find((node) => node.kind === "section" && node.name === "Upstream");
-    requireTestCondition(upstream !== undefined, "Section not created");
+    ).nodes.find((node) => node.kind === "topic" && node.name === "Upstream");
+    requireTestCondition(upstream !== undefined, "Topic not created");
     await changeOutline(account.id, address, {
       kind: "move",
       id: upstream.id,
-      to: { parentId: null, before: section.id },
+      to: { parentId: null, before: topic.id },
     });
     await changeOutline(account.id, address, {
       kind: "add",
@@ -242,7 +248,7 @@ test.describe("essays", () => {
     await click(outline);
     await click(page.getByRole(...named("link", ESSAY_COPY.paragraph)));
     await expect(
-      page.getByRole(...named("heading", "Downstream")),
+      page.getByRole(...named("heading", ESSAY_COPY.root)),
     ).toBeVisible();
     await expect(field).toBeEmpty();
   });

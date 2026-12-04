@@ -13,7 +13,7 @@ const PARAGRAPH_TEXT = z
       text.length <= PARAGRAPH_MAX || Array.from(text).length <= PARAGRAPH_MAX,
   );
 const CONTENT = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("section"), name: LIST_WORD }),
+  z.object({ kind: z.literal("topic"), name: LIST_WORD }),
   z.object({ kind: z.literal("paragraph"), content: PARAGRAPH_TEXT }),
 ]);
 type NodeContent = z.infer<typeof CONTENT>;
@@ -33,7 +33,10 @@ const OUTLINE_CHANGE = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("add"),
     node: CONTENT,
+    // A new node goes after a node, at the end of a topic, or at the end
+    // of the essay when neither is given.
     after: NODE_ID.optional(),
+    inside: NODE_ID.optional(),
   }),
   z.object({ kind: z.literal("rename"), id: NODE_ID, name: LIST_WORD }),
   z.object({ kind: z.literal("move"), id: NODE_ID, to: DESTINATION }),
@@ -58,7 +61,7 @@ function wordCount(content: string): number {
 }
 
 function nodeLabel(node: OutlineNode): string {
-  if (node.kind === "section") {
+  if (node.kind === "topic") {
     return node.name;
   }
   return prosePreview(prose(node.content));
@@ -74,7 +77,7 @@ function prosePreview(text: string): string {
 }
 
 // Index the ordered outline by parent. Rows with an unreachable parent
-// (including descendants of a removed section) stay out of the outline.
+// (including descendants of a removed topic) stay out of the outline.
 function outlineChildren<T extends { readonly parentId: NodeId | null }>(
   nodes: readonly T[],
 ): ReadonlyMap<NodeId | null, readonly T[]> {
@@ -103,20 +106,20 @@ function outlineBranch<T extends { readonly id: NodeId }>(
 function outlineSummary(nodes: readonly OutlineNode[]): {
   readonly words: number;
   readonly paragraphs: number;
-  readonly sections: readonly string[];
+  readonly topics: readonly string[];
 } {
   let words = 0;
   let paragraphs = 0;
-  const sections: string[] = [];
+  const topics: string[] = [];
   for (const node of nodes) {
     if (node.kind === "paragraph") {
       words += wordCount(node.content);
       paragraphs += 1;
     } else if (node.parentId === null) {
-      sections.push(node.name);
+      topics.push(node.name);
     }
   }
-  return { words, paragraphs, sections };
+  return { words, paragraphs, topics };
 }
 
 export type { Destination, NodeId, OutlineChange, OutlineNode };

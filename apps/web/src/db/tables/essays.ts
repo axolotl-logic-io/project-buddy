@@ -26,7 +26,7 @@ const outlineNodes = pgTable(
       .references(() => lists.id, { onDelete: "cascade" }),
     parentId: uuid("parent_id"),
     position: integer("position").notNull(),
-    kind: text("kind", { enum: ["section", "paragraph"] }).notNull(),
+    kind: text("kind", { enum: ["topic", "paragraph"] }).notNull(),
     name: text("name"),
     content: text("content"),
     version: integer("version").notNull().default(0),
@@ -57,7 +57,7 @@ const outlineNodes = pgTable(
     check("essay_outline_position_valid", sql`${table.position} >= 0`),
     check(
       "essay_outline_content_valid",
-      sql`(${table.kind} = 'section' and ${table.name} is not null
+      sql`(${table.kind} = 'topic' and ${table.name} is not null
         and char_length(${table.name}) between 1 and 80
         and ${table.name} = btrim(${table.name})
         and ${table.name} !~ U&'[\\000A\\000D\\2028\\2029]'

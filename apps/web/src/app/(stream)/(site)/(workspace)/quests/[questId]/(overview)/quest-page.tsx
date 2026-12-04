@@ -67,10 +67,10 @@ type Section = z.infer<typeof SECTION>;
 
 // Key a new paragraph's editor by its anchor so each new place starts fresh.
 function newParagraphKey(essayId: ListId, target: ParagraphTarget): string {
-  if ("after" in target && target.after !== undefined) {
-    return `new:${essayId}:${target.after}`;
+  if ("id" in target) {
+    return `new:${essayId}:`;
   }
-  return `new:${essayId}:`;
+  return `new:${essayId}:${target.after ?? ""}:${target.inside ?? ""}`;
 }
 
 function sectionPath(id: QuestId, section?: Section | ListId): Route {
@@ -204,10 +204,12 @@ async function essayPage(
   {
     paragraph,
     after,
+    inside,
     exporting,
   }: {
     readonly paragraph: string | readonly string[] | undefined;
     readonly after: string | readonly string[] | undefined;
+    readonly inside: string | readonly string[] | undefined;
     readonly exporting: boolean;
   },
 ): Promise<JSX.Element> {
@@ -219,7 +221,7 @@ async function essayPage(
       );
     }
   }
-  const target = parseParagraphTarget(paragraph, after);
+  const target = parseParagraphTarget(paragraph, after, inside);
   if (target !== undefined) {
     const view = await readParagraphEditor(user, address, target);
     if (view !== undefined) {
@@ -260,6 +262,7 @@ async function QuestContent({
       zotero: zoteroOutcome,
       paragraph,
       after,
+      inside,
       export: exporting,
     },
     viewer,
@@ -321,6 +324,7 @@ async function QuestContent({
         {
           paragraph,
           after,
+          inside,
           exporting: exporting === "1",
         },
       ),

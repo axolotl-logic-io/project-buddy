@@ -287,7 +287,13 @@ async function changeWithin(
   if (change.kind === "add") {
     let parentId: NodeId | null = null;
     let before: NodeId | undefined;
-    if (change.after !== undefined) {
+    if (change.inside !== undefined) {
+      const topic = active.get(change.inside);
+      if (topic?.kind !== "topic" || change.after !== undefined) {
+        return { kind: "destination" };
+      }
+      parentId = topic.id;
+    } else if (change.after !== undefined) {
       const anchor = active.get(change.after);
       if (anchor === undefined) {
         return { kind: "destination" };
@@ -298,7 +304,7 @@ async function changeWithin(
     }
     const peers = siblings.get(parentId) ?? [];
     let fields: Partial<typeof outlineNodes.$inferInsert>;
-    if (change.node.kind === "section") {
+    if (change.node.kind === "topic") {
       fields = { name: change.node.name };
     } else {
       fields = { content: change.node.content, savedBy: user };
@@ -371,7 +377,7 @@ async function changeWithin(
     return { kind: "saved", undo: { id: node.id, removal } };
   }
   if (change.kind === "rename") {
-    if (node.kind !== "section") {
+    if (node.kind !== "topic") {
       return { kind: "unavailable" };
     }
     await tx
@@ -389,7 +395,7 @@ async function changeWithin(
     return { kind: "cycle" };
   }
   if (
-    (parentId !== null && active.get(parentId)?.kind !== "section") ||
+    (parentId !== null && active.get(parentId)?.kind !== "topic") ||
     (before !== undefined && active.get(before)?.parentId !== parentId)
   ) {
     return { kind: "destination" };
@@ -440,12 +446,12 @@ function activeOutline(rows: readonly StoredNode[]): StoredNode[] {
 
 function paragraphView(
   node: StoredParagraph,
-  section: string | null,
+  topic: string | null,
   citations: readonly StoredCitation[],
 ): ParagraphView {
   return {
     id: node.id,
-    section,
+    topic,
     text: node.content,
     version: node.version,
     citations: citations
@@ -454,23 +460,40 @@ function paragraphView(
   };
 }
 
+// Where a new paragraph goes in essay order: after a node and its branch, at
+// the end of a topic, or at the end of the essay.
 function insertion(
   visible: readonly StoredNode[],
-  after: NodeId | undefined,
+  {
+    after,
+    inside,
+  }: {
+    readonly after?: NodeId | undefined;
+    readonly inside?: NodeId | undefined;
+  },
 ): { readonly parentId: NodeId | null; readonly index: number } | undefined {
-  if (after === undefined) {
+  const target = after ?? inside;
+  if (target === undefined) {
     return { parentId: null, index: visible.length };
   }
-  const index = visible.findIndex(({ id }) => id === after);
+  const index = visible.findIndex(({ id }) => id === target);
   const anchor = visible.at(index);
-  if (index < 0 || anchor === undefined) {
+  if (
+    index < 0 ||
+    anchor === undefined ||
+    (inside !== undefined && (after !== undefined || anchor.kind !== "topic"))
+  ) {
     return undefined;
   }
   const descendants = outlineBranch(outlineChildren(visible), anchor.id);
-  return { parentId: anchor.parentId, index: index + descendants.length + 1 };
+  let { parentId } = anchor;
+  if (inside !== undefined) {
+    parentId = anchor.id;
+  }
+  return { parentId, index: index + descendants.length + 1 };
 }
 
-function previousInSection(
+function previousInTopic(
   nodes: readonly StoredNode[],
   current: StoredParagraph,
 ): StoredParagraph | undefined {
@@ -573,10 +596,17 @@ async function readParagraphEditor(
       return [
         paragraphView(
           node,
-          sectionName(byId, node.parentId),
+          topicName(byId, node.parentId),
           byParagraph.get(node.id) ?? [],
         ),
       ];
+    });
+    const topics = visible.flatMap((node): OutlineNode[] => {
+      if (node.kind !== "topic") {
+        return [];
+      }
+      const { id, kind, parentId, name } = node;
+      return [{ id, kind, parentId, name }];
     });
     const collections = await citationCollections(user, address.questId);
     if ("id" in target) {
@@ -591,11 +621,13 @@ async function readParagraphEditor(
         collections,
         index,
         current,
-        section: current.section,
-        canJoin: previousInSection(visible, node) !== undefined,
+        topic: current.topic,
+        topicId: node.parentId,
+        topics,
+        canJoin: previousInTopic(visible, node) !== undefined,
       };
     }
-    const place = insertion(visible, target.after);
+    const place = insertion(visible, target);
     if (place === undefined) {
       return;
     }
@@ -607,18 +639,20 @@ async function readParagraphEditor(
       index: visible
         .slice(0, place.index)
         .filter(({ kind }) => kind === "paragraph").length,
-      section: sectionName(byId, place.parentId),
+      topic: topicName(byId, place.parentId),
+      topicId: place.parentId,
+      topics,
     };
   });
 }
 
-function sectionName(
+function topicName(
   nodes: ReadonlyMap<string, StoredNode>,
   parentId: NodeId | null,
 ): string | null {
   if (parentId !== null) {
     const parent = nodes.get(parentId);
-    if (parent?.kind === "section") {
+    if (parent?.kind === "topic") {
       return parent.name;
     }
   }
@@ -641,7 +675,7 @@ async function paragraphCitations(
 async function paragraphConflict(
   tx: Transaction,
   node: StoredParagraph,
-  section: string | null,
+  topic: string | null,
 ): Promise<ParagraphResult> {
   let savedBy: string | null = null;
   if (node.savedBy !== null) {
@@ -655,7 +689,7 @@ async function paragraphConflict(
   if (node.removal === null) {
     latest = paragraphView(
       node,
-      section,
+      topic,
       await paragraphCitations(tx, [node.id]),
     );
   }
@@ -674,7 +708,7 @@ function storedParagraph(row: Row | undefined): StoredParagraph {
   }
   const node = toNode(row);
   if (node.kind !== "paragraph") {
-    throw new Error("The paragraph write returned a section");
+    throw new Error("The paragraph write returned a topic");
   }
   return node;
 }
@@ -897,7 +931,7 @@ async function saveWithin(
   let index: number;
   let parentId: NodeId | null;
   if (change.id === undefined) {
-    const place = insertion(visible, change.after);
+    const place = insertion(visible, change);
     if (place === undefined) {
       return { kind: "unavailable" };
     }
@@ -912,7 +946,7 @@ async function saveWithin(
     }
     ({ parentId } = node);
     if (node.version !== change.version) {
-      return paragraphConflict(tx, node, sectionName(byId, parentId));
+      return paragraphConflict(tx, node, topicName(byId, parentId));
     }
     existing = node;
     index = visible.findIndex(({ id }) => id === node.id);
@@ -925,7 +959,7 @@ async function saveWithin(
   let [text, ...rest] = parts;
   let removed: StoredParagraph | undefined;
   if (existing !== undefined && change.join === true) {
-    first = previousInSection(visible, existing);
+    first = previousInTopic(visible, existing);
     if (first === undefined || existing.removal !== null) {
       return { kind: "unavailable" };
     }
@@ -1081,7 +1115,7 @@ async function saveWithin(
     active.findIndex(({ id }) => id === current.id),
     paragraphView(
       current,
-      sectionName(byId, parentId),
+      topicName(byId, parentId),
       saved.citations.filter(({ nodeId }) => nodeId === current.id),
     ),
   );
