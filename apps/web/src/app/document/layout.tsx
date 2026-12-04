@@ -4,6 +4,7 @@ import type { JSX, ReactNode } from "react";
 import { HeaderLinksAt } from "@/components/header-links.tsx";
 import { PAGE_ADDRESS_HEADER } from "@/page-delivery.ts";
 import { readSavedThemeChoice } from "@/themes/saved-theme-choice.ts";
+import { timerThemeOverride } from "@/themes/theme-choice.ts";
 import SiteLayout from "../(stream)/(site)/layout.tsx";
 import { SiteDocument } from "../site-document.tsx";
 import { SITE_METADATA, SITE_VIEWPORT } from "../site-metadata.ts";
@@ -32,8 +33,12 @@ export default async function DocumentLayout({
   const address = requestHeaders.get(PAGE_ADDRESS_HEADER) ?? "/";
   const [pathname = ""] = address.split("?");
   const path = pathname.split("/").filter(Boolean);
+  const search = new URLSearchParams(address.slice(pathname.length));
   return (
-    <SiteDocument appearance={appearance}>
+    <SiteDocument
+      appearance={appearance}
+      themeOverride={timerThemeOverride(pathname, search)}
+    >
       <SiteLayout header={<HeaderLinksAt path={path} />}>{children}</SiteLayout>
     </SiteDocument>
   );

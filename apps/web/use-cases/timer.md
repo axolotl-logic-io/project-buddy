@@ -75,6 +75,8 @@ The conventions for these cases are in [the index](README.md#conventions). The T
   - They open the left site panel.
   - They choose Ivory Vellum, Soot & Brass or Espresso Leather.
 - **Outcome:** the site and timer change appearance together immediately, using the same preference as the left panel and Settings. The browser remembers the site appearance across timer links and reloads. Ivory Vellum uses the scribe’s hourglass, with the countdown beside it on desktop and below it on phones; the darker appearances retain their dials. The schedule and shared link stay unchanged. On phones, the site panel opens as a modal drawer with keyboard focus kept inside; Escape closes it and returns focus to the opening button. On wide screens it docks on the left. Navigating closes the site panel at any screen width.
+- **Next:**
+  - [`use_case_timer_link_theme`](#use_case_timer_link_theme): choose a theme for one Timer link.
 
 ## use_case_timer_copy_link
 
@@ -83,6 +85,15 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Steps:**
   - They open Timer preferences and choose Copy link.
 - **Outcome:** Timer preferences shows Back to controls, Copy link, Show only the timer and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
+
+## use_case_timer_link_theme
+
+- **Intent:** Open a running Timer in a theme for that visit.
+- **Steps:**
+  - The user adds `theme=light` for Ivory Vellum, `theme=soot-brass` for Soot & Brass, or `theme=dark` for Espresso Leather to a running Timer link.
+  - They open the link. They can combine the theme with `mode=focus`, as in `?mode=focus&theme=dark`.
+  - They leave the Timer or return to the link using browser history.
+- **Outcome:** The link sets the page's palette and timer illustration while its address is open. A page without a valid override uses the browser's saved theme. Returning to the link restores its override.
 
 ## use_case_timer_header
 

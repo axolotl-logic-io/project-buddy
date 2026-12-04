@@ -8,9 +8,12 @@ import {
   THEME_IDS,
   THEME_MODES,
   type ThemeChoice,
+  type ThemeMode,
 } from "@/themes/themes.ts";
 
 const COOKIE_NAME = "theme";
+const TIMER_THEME_PARAM = "theme";
+const TIMER_LINK_PATH = /^\/timer\/[^/]+\/[^/]+\/[^/]+$/u;
 const APPEARANCE_PREFERENCE_PATH = "/api/appearance";
 // The cookie's value is "<theme>.<mode>", such as "parchment.dark".
 const COOKIE_VALUE_SEPARATOR = ".";
@@ -22,11 +25,23 @@ const DAYS_PER_YEAR = 365;
 // applied choice; the rest of the app goes through the functions below.
 const THEME_ATTRIBUTE = "data-theme";
 const MODE_ATTRIBUTE = "data-mode";
+const PREFERRED_MODE_ATTRIBUTE = "data-preferred-mode";
 
-function themeAttributes(choice: ThemeChoice): {
+function themeAttributes(
+  choice: ThemeChoice,
+  override?: ThemeMode,
+): {
   readonly [THEME_ATTRIBUTE]: ThemeChoice["theme"];
-  readonly [MODE_ATTRIBUTE]: ThemeChoice["mode"];
+  readonly [MODE_ATTRIBUTE]: ThemeMode;
+  readonly [PREFERRED_MODE_ATTRIBUTE]?: ThemeMode;
 } {
+  if (override !== undefined) {
+    return {
+      [THEME_ATTRIBUTE]: choice.theme,
+      [MODE_ATTRIBUTE]: override,
+      [PREFERRED_MODE_ATTRIBUTE]: choice.mode,
+    };
+  }
   return { [THEME_ATTRIBUTE]: choice.theme, [MODE_ATTRIBUTE]: choice.mode };
 }
 
@@ -48,10 +63,40 @@ function parseThemeChoiceCookie(value: string | undefined): ThemeChoice {
   return parseThemeChoice({ theme, mode });
 }
 
-function applyThemeAttributes(choice: ThemeChoice): void {
+function applyThemePreference(choice: ThemeChoice): void {
   const root = document.documentElement;
   root.setAttribute(THEME_ATTRIBUTE, choice.theme);
+  if (root.hasAttribute(PREFERRED_MODE_ATTRIBUTE)) {
+    root.setAttribute(PREFERRED_MODE_ATTRIBUTE, choice.mode);
+    return;
+  }
   root.setAttribute(MODE_ATTRIBUTE, choice.mode);
+}
+
+function timerThemeOverride(
+  pathname: string,
+  search: Pick<URLSearchParams, "get">,
+): ThemeMode | undefined {
+  if (!TIMER_LINK_PATH.test(pathname)) {
+    return undefined;
+  }
+  const mode = search.get(TIMER_THEME_PARAM);
+  return THEME_MODES.find((candidate) => candidate === mode);
+}
+
+// While a Timer link sets the visible mode, the document keeps the browser's
+// preference so leaving the link can restore it even during a pending save.
+function applyThemeOverride(mode: ThemeMode | undefined): void {
+  const root = document.documentElement;
+  const preferred = root.getAttribute(PREFERRED_MODE_ATTRIBUTE);
+  if (mode !== undefined) {
+    const current = preferred ?? readAppliedMode() ?? DEFAULT_THEME_CHOICE.mode;
+    root.setAttribute(PREFERRED_MODE_ATTRIBUTE, current);
+    root.setAttribute(MODE_ATTRIBUTE, mode);
+  } else if (preferred !== null) {
+    root.removeAttribute(PREFERRED_MODE_ATTRIBUTE);
+    root.setAttribute(MODE_ATTRIBUTE, preferred);
+  }
 }
 
 // Both save paths use the same cookie name, scope and lifetime.
@@ -71,10 +116,21 @@ function themeChoiceCookie(choice: ThemeChoice): {
   };
 }
 
-// Applies the saved choice to <html>, from the cookie, as an inline script
-// that runs before the first paint. An unknown theme or mode keeps the
-// default attributes the HTML has, as parseThemeChoiceCookie would.
-const SAVED_THEME_SCRIPT = `(function(){var m=document.cookie.match(/(?:^|; )${COOKIE_NAME}=([^;]*)/);if(!m)return;var p=m[1].split(${JSON.stringify(COOKIE_VALUE_SEPARATOR)}),r=document.documentElement;if(${JSON.stringify(THEME_IDS)}.indexOf(p[0])>=0)r.setAttribute("${THEME_ATTRIBUTE}",p[0]);if(${JSON.stringify(THEME_MODES)}.indexOf(p[1])>=0)r.setAttribute("${MODE_ATTRIBUTE}",p[1])})()`;
+// The streamed shell applies the browser preference and the Timer link's
+// override before the first paint. Complete pages already have both in HTML.
+const SAVED_THEME_SCRIPT = `(function(){
+  var root=document.documentElement,modes=${JSON.stringify(THEME_MODES)};
+  var saved=document.cookie.match(/(?:^|; )${COOKIE_NAME}=([^;]*)/);
+  var choice=saved?saved[1].split(${JSON.stringify(COOKIE_VALUE_SEPARATOR)}):[];
+  if(${JSON.stringify(THEME_IDS)}.indexOf(choice[0])>=0)root.setAttribute("${THEME_ATTRIBUTE}",choice[0]);
+  var mode=modes.indexOf(choice[1])>=0?choice[1]:"${DEFAULT_THEME_CHOICE.mode}";
+  var override=new URLSearchParams(location.search).get("${TIMER_THEME_PARAM}");
+  if(${TIMER_LINK_PATH.toString()}.test(location.pathname)&&modes.indexOf(override)>=0){
+    root.setAttribute("${PREFERRED_MODE_ATTRIBUTE}",mode);
+    mode=override;
+  }
+  root.setAttribute("${MODE_ATTRIBUTE}",mode);
+})()`;
 
 function readThemeChoiceCookie(): string | undefined {
   const prefix = `${COOKIE_NAME}=`;
@@ -88,8 +144,10 @@ function readThemeChoiceCookie(): string | undefined {
 function applySavedThemeChoice(): void {
   const saved = readThemeChoiceCookie();
   if (saved !== undefined) {
-    applyThemeAttributes(parseThemeChoiceCookie(saved));
+    applyThemePreference(parseThemeChoiceCookie(saved));
   }
+  const { pathname, search } = globalThis.location;
+  applyThemeOverride(timerThemeOverride(pathname, new URLSearchParams(search)));
 }
 
 // For useThemeChoice: calls onChange whenever the applied choice changes, and
@@ -97,7 +155,11 @@ function applySavedThemeChoice(): void {
 function subscribeToThemeChoice(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, {
-    attributeFilter: [THEME_ATTRIBUTE, MODE_ATTRIBUTE],
+    attributeFilter: [
+      THEME_ATTRIBUTE,
+      MODE_ATTRIBUTE,
+      PREFERRED_MODE_ATTRIBUTE,
+    ],
   });
   return (): void => {
     observer.disconnect();
@@ -113,20 +175,30 @@ function readAppliedMode(): string | null {
   return document.documentElement.getAttribute(MODE_ATTRIBUTE);
 }
 
+function readPreferredMode(): string | null {
+  return (
+    document.documentElement.getAttribute(PREFERRED_MODE_ATTRIBUTE) ??
+    readAppliedMode()
+  );
+}
+
 export {
   APPEARANCE_PREFERENCE_PATH,
   applySavedThemeChoice,
-  applyThemeAttributes,
+  applyThemeOverride,
+  applyThemePreference,
   COOKIE_NAME as THEME_COOKIE_NAME,
   DEFAULT_THEME_ATTRIBUTES,
   MODE_ATTRIBUTE,
   parseThemeChoiceCookie,
   readAppliedMode,
   readAppliedTheme,
+  readPreferredMode,
   SAVED_THEME_SCRIPT,
   subscribeToThemeChoice,
   THEME_ATTRIBUTE,
   THEME_SWATCHES,
   themeAttributes,
   themeChoiceCookie,
+  timerThemeOverride,
 };
