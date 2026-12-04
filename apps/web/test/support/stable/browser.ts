@@ -143,11 +143,18 @@ interface ClipboardEventInitWithData extends ClipboardEventInit {
 }
 
 // Paste text into target as a paste from the clipboard would, without
-// touching the clipboard, which tests running at once share. Every browser
-// gets the text from one event.
-function pasteText(target: Locator | Element, text: string): void {
+// touching the clipboard, which tests running at once share, and with html
+// as the copy's rich text when given. Every browser gets the same data from
+// one event.
+function pasteText(target: Locator, text: string, html?: string): void {
+  const types = new Map([["text/plain", text]]);
+  if (html !== undefined) {
+    types.set("text/html", html);
+  }
   const clipboardData = new DataTransfer();
-  clipboardData.setData("text/plain", text);
+  for (const [type, value] of types) {
+    clipboardData.setData(type, value);
+  }
   const init: ClipboardEventInitWithData = {
     clipboardData,
     dataType: "text/plain",
@@ -155,8 +162,14 @@ function pasteText(target: Locator | Element, text: string): void {
     bubbles: true,
     cancelable: true,
   };
-  const element = target instanceof Element ? target : target.element();
-  element.dispatchEvent(new ClipboardEvent("paste", init));
+  const paste = new ClipboardEvent("paste", init);
+  // Firefox's data has only the text, and takes the other types afterwards.
+  for (const [type, value] of types) {
+    if (paste.clipboardData?.getData(type) !== value) {
+      paste.clipboardData?.setData(type, value);
+    }
+  }
+  target.element().dispatchEvent(paste);
 }
 
 // Role locators only match controls exposed to the user.

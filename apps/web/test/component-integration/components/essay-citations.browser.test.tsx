@@ -16,6 +16,7 @@ import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 import { ZOTERO_REFERENCE_ID } from "@/zotero/zotero.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { pasteText } from "../../support/stable/browser.ts";
 import { containing, named } from "../../support/stable/named.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 
@@ -148,16 +149,7 @@ describe("essay citations", () => {
     await expect.element(chip).not.toBeInTheDocument();
     await expect.element(field).toHaveTextContent(text);
 
-    const clipboard = new DataTransfer();
-    clipboard.setData("text/plain", " Plain paste.");
-    clipboard.setData("text/html", "<strong>Rich paste.</strong>");
-    field.element().dispatchEvent(
-      new ClipboardEvent("paste", {
-        bubbles: true,
-        cancelable: true,
-        clipboardData: clipboard,
-      }),
-    );
+    pasteText(field, " Plain paste.", "<strong>Rich paste.</strong>");
 
     await expect
       .element(field)
