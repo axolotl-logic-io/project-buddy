@@ -165,6 +165,7 @@ describe("required checks", () => {
 
   test("admins who can bypass main are a problem", () => {
     const rules = { ...complete(), enforceAdmins: false };
+
     expect(requiredCheckProblems(WORKFLOWS, rules)).toStrictEqual([
       expect.stringContaining("branches/main/protection/enforce_admins"),
     ]);

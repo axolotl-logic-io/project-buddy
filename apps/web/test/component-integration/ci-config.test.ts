@@ -231,6 +231,7 @@ describe("CI resilience", () => {
       const suites = steps.flatMap(
         (step) => textAt(step, "run").match(BROWSER_SUITE) ?? [],
       );
+
       expect(suites.length, `${job}: ${suites.join(", ")}`).toBeLessThanOrEqual(
         1,
       );
