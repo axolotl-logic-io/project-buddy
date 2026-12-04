@@ -306,46 +306,101 @@
 
   .page-column.page-frame-timer:has(.workspace-content > .timer-stage) {
     max-inline-size: none;
+    padding: 0;
   }
 
-  /* The page's flex space is the timer's size container, so the dial can fit
-     the smaller axis without estimating the header's height. */
-  .workspace-content:has(> .timer-stage) {
-    flex: 1;
-    min-block-size: 0;
+  /* Size the Timer to the page space below its header and trail. */
+  .page-frame-timer .workspace-content:has(> .timer-stage) {
+    block-size: calc(
+      100dvh -
+      var(--timer-page-header-space, var(--page-header-height))
+    );
     padding: 0;
     container-type: size;
   }
 
-  .workspace-content > .timer-stage {
-    --timer-page-padding: clamp(1rem, 3vmin, 2rem);
+  .timer-only {
+    --timer-page-header-space: 0px;
+  }
+
+  .page-frame-timer .workspace-content > .timer-stage {
+    --timer-page-padding: clamp(1rem, 3cqmin, 2rem);
     flex: 1;
     justify-content: center;
-    min-block-size: 0;
     padding: var(--timer-page-padding);
-    padding-block-end: calc(
-      var(--timer-page-padding) + var(--timer-page-stage-end)
+  }
+
+  .page-frame-timer .timer-stage > .timer-face {
+    --timer-page-room: calc(100cqb - 2 * var(--timer-page-padding));
+    --timer-page-sprint-line: 0px;
+    --timer-page-footer: calc(
+      var(--timer-page-next-line, 0px) +
+      var(--timer-page-sprint-line)
+    );
+    flex: none;
+    grid-template-columns: auto auto;
+    gap: clamp(0.625rem, 4cqi, 3rem);
+    inline-size: max-content;
+    max-inline-size: 100%;
+    min-block-size: 0;
+    margin-block-end: var(--timer-page-footer);
+    padding: 0;
+    container-type: normal;
+  }
+
+  /* The square dial leaves room for the lines drawn below it. */
+  :where([data-mode="soot-brass"], [data-mode="dark"])
+    .page-frame-timer
+    .timer-stage
+    > .timer-face {
+    grid-template-columns: 1fr;
+    inline-size: max(
+      8rem,
+      calc(var(--timer-page-room) - var(--timer-page-footer))
+    );
+    container-type: inline-size;
+  }
+
+  .page-frame-timer .timer-stage > .timer-face:has(.timer-sprint-words) {
+    --timer-page-sprint-line: var(--timer-words-height);
+  }
+
+  .page-frame-timer .timer-stage .timer-hourglass {
+    /* Match the viewBox's aspect ratio so its box hugs the illustration. */
+    inline-size: min(
+      40cqi,
+      max(7rem, calc(var(--timer-page-room) * 230 / 400))
+    );
+    max-inline-size: none;
+  }
+
+  .page-frame-timer .timer-countdown {
+    font-size: min(
+      var(--timer-number-size),
+      var(--timer-page-number-fit, var(--timer-number-size))
     );
   }
 
-  .workspace-content > .timer-stage > .timer-face {
-    inline-size: min(var(--timer-face-width), var(--timer-page-face-fit));
-    min-block-size: 0;
-    block-size: var(--timer-page-face-height);
+  .page-frame-timer .timer-countdown[data-hours="true"] {
+    font-size: min(
+      var(--timer-hours-size),
+      var(--timer-hours-fit, var(--timer-hours-size)),
+      var(--timer-page-hours-fit, var(--timer-hours-size))
+    );
   }
 
-  .workspace-content > .timer-stage > .timer-face:has(.timer-sprint-words) {
-    --timer-page-words-height: var(--timer-words-height);
-  }
-
-  .workspace-content > .timer-stage > .timer-face > .timer-hourglass {
-    max-inline-size: none;
-    block-size: 100%;
-  }
-
+  /* On a narrow page the hourglass shares the height with its readout. */
   @media (width <= 28.75rem) {
-    .workspace-content > .timer-stage > .timer-face {
-      grid-template-rows: var(--timer-page-grid-rows);
+    .page-frame-timer .timer-stage > .timer-face {
+      grid-template-columns: 1fr;
+      gap: --spacing(2.5);
+    }
+
+    .page-frame-timer .timer-stage .timer-hourglass {
+      inline-size: min(
+        70cqi,
+        max(4.5rem, calc((var(--timer-page-room) - 10rem) * 230 / 400))
+      );
     }
   }
 
