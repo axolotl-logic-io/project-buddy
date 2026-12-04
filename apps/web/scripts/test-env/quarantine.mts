@@ -4,8 +4,6 @@
 // - unset or "run": run them with every other test.
 // - "skip": skip them.
 // - "only": run only them, to keep measuring their flakes.
-// - "ci": choose by the GitHub Actions event. A pull request into
-//   integration skips them. Pushes and all other pull requests run them.
 //
 // The Vitest and Playwright configs filter the tests by the mode, and the
 // test reporters log it with the quarantined tests' results, in the job
@@ -53,28 +51,10 @@ const PLAYWRIGHT_QUARANTINE_TAG = `@${QUARANTINE_TAG}`;
 // Playwright matches these against a test's titles followed by its tags.
 const PLAYWRIGHT_TAGGED = /@quarantined(?![\w-])/u;
 const PLAYWRIGHT_UNTAGGED = /^(?![\s\S]*@quarantined(?![\w-]))/u;
-const INTEGRATION = "integration";
 
 const SYSTEM_TEST = /^test\/(?:system|acceptance)\/.+\.spec\.ts$/u;
 // The placeholders Vitest fills in a `test.each` title, such as %s and $name.
 const TITLE_PLACEHOLDER = /%[sdifjoc#$%]|\$[\w.]+/u;
-
-function ciChoice(): QuarantineChoice {
-  const event = processSetting("githubEventName") ?? "";
-  const base = processSetting("githubBaseRef") ?? "";
-  const ref = processSetting("githubRefName") ?? "";
-  if (event === "pull_request") {
-    let mode: QuarantineMode = "run";
-    if (base === INTEGRATION) {
-      mode = "skip";
-    }
-    return { mode, reason: `a pull request into ${base}` };
-  }
-  if (event === "") {
-    return { mode: "run", reason: "no GitHub Actions event" };
-  }
-  return { mode: "run", reason: `a ${event} event on ${ref}` };
-}
 
 // The run's mode from PB_QUARANTINE. Throws on a value it doesn't know, so
 // a mistyped mode never runs or skips tests unnoticed.
@@ -82,10 +62,6 @@ function quarantineChoice(): QuarantineChoice {
   const setting = quarantineSetting();
   if (setting === undefined) {
     return { mode: "run", reason: "PB_QUARANTINE is unset" };
-  }
-  if (setting === "ci") {
-    const { mode, reason } = ciChoice();
-    return { mode, reason: `PB_QUARANTINE=ci, for ${reason}` };
   }
   return { mode: setting, reason: `PB_QUARANTINE=${setting}` };
 }
@@ -177,7 +153,7 @@ function headline({ mode, reason }: QuarantineChoice, count: number): string {
     return `${title} No test of this run is quarantined.`;
   }
   if (mode === "skip") {
-    return `${title} These quarantined tests were skipped. In CI, only pull requests into integration skip them:`;
+    return `${title} These quarantined tests were skipped:`;
   }
   if (mode === "only") {
     return `${title} Only these quarantined tests ran:`;
@@ -211,7 +187,6 @@ function reportQuarantine(
 
 export type { QuarantinedResult };
 export {
-  ciChoice,
   laneOf,
   PLAYWRIGHT_QUARANTINE_TAG,
   playwrightFilter,

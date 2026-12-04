@@ -1,4 +1,4 @@
-// The smoke test command of the release and integration workflows:
+// The smoke test command of the release and preview workflows:
 // `mise run release:smoke -- <base url>`. A protected preview needs
 // VERCEL_AUTOMATION_BYPASS_SECRET in the environment. Prints each failed check and
 // exits with status 1 if any failed. As the command's entry point, it is the

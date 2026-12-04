@@ -3,7 +3,7 @@
 Run `mise run audit:dependencies` to audit the workspace lockfile locally.
 The audit includes development tools because the Vercel CLI runs preview and
 production builds. The **Dependency audit** workflow runs daily and on lockfile
-changes pushed to `integration` or `main`. It opens or updates an issue for
+changes pushed to `main`. It opens or updates an issue for
 findings at any severity. On pull requests, the required `lint` job fails
 when npm finds a high or critical advisory in the runtime dependencies.
 GitHub Dependency Review also checks dependencies introduced by the pull request.

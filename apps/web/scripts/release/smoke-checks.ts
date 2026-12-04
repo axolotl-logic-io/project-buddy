@@ -1,4 +1,4 @@
-// The release and integration workflows' smoke test: a few
+// The release and preview workflows' smoke test: a few
 // signed-out requests to the live site that show the new build is serving.
 // Only signed-out GET requests, so it never writes to the database.
 // Imports use relative paths so Node can run it directly, without the

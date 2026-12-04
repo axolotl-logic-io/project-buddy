@@ -10,7 +10,7 @@
 # a new deployment may take time to appear. Other errors fail the lookup.
 # Needs VERCEL_TOKEN and VERCEL_ORG_ID (the team).
 #
-# The release and integration workflows use this rather than `vercel inspect`,
+# The release and preview workflows use this rather than `vercel inspect`,
 # which answers "User not found" with the workflows' token.
 set -euo pipefail
 

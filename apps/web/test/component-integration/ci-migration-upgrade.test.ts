@@ -1,6 +1,6 @@
 // The CI migration-upgrade job's choice of base: it runs its steps, up to the
 // upgrade test, in a PR merge checkout fetched the way the job fetches it,
-// with the event's base SHA left at the integration commit the PR was opened
+// with the event's base SHA left at the main commit the PR was opened
 // on, and runs the upgrade script from that checkout with a stand-in vitest.
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -104,33 +104,26 @@ async function commit(
   return await git(origin, "rev-parse", "HEAD");
 }
 
-// A repository where a PR was opened on integration's commit `opened`, then
-// integration moved on to `mergedInto`, and GitHub's merge ref merges the PR
-// into that. The PR's commit and integration's later one change the given
+// A repository where a PR was opened on main's commit `opened`, then
+// main moved on to `mergedInto`, and GitHub's merge ref merges the PR
+// into that. The PR's commit and main's later one change the given
 // files.
-async function pullRequest(change: {
-  pr: string[];
-  integration: string[];
-}): Promise<{
+async function pullRequest(change: { pr: string[]; main: string[] }): Promise<{
   origin: string;
   opened: string;
   mergedInto: string;
 }> {
   const origin = join(root, "origin");
   ensureScratchDirectory(origin);
-  await git(origin, "init", "--quiet", "--initial-branch=integration");
+  await git(origin, "init", "--quiet", "--initial-branch=main");
   const opened = await commit(origin, "Start", [
     "apps/web/drizzle/0000_start.sql",
     "README.md",
   ]);
   await git(origin, "switch", "--quiet", "--create", "pr");
   await commit(origin, "PR change", change.pr);
-  await git(origin, "switch", "--quiet", "integration");
-  const mergedInto = await commit(
-    origin,
-    "Integration moves",
-    change.integration,
-  );
+  await git(origin, "switch", "--quiet", "main");
+  const mergedInto = await commit(origin, "Main moves", change.main);
   await git(origin, "merge", "--quiet", "--no-ff", "--message=Merge PR", "pr");
   await git(origin, "update-ref", PULL_REF, "HEAD");
   await git(origin, "reset", "--quiet", "--hard", mergedInto);
@@ -325,10 +318,10 @@ describe("CI migration upgrade", () => {
   });
 
   describe("the CI migration-upgrade job", () => {
-    test("upgrades from the integration commit the PR merges into after integration moved", async () => {
+    test("upgrades from the main commit the PR merges into after main moved", async () => {
       const { origin, opened, mergedInto } = await pullRequest({
         pr: ["apps/web/drizzle/0002_pr.sql"],
-        integration: ["apps/web/drizzle/0001_integration.sql"],
+        main: ["apps/web/drizzle/0001_main.sql"],
       });
       const workspace = await checkout(origin, PULL_REF);
 
@@ -349,13 +342,13 @@ describe("CI migration upgrade", () => {
       expect(script.status, script.stderr).toBe(0);
       expect(
         script.stdout.split("\n").filter((line) => line !== ""),
-      ).toStrictEqual(["0000_start.sql", "0001_integration.sql"]);
+      ).toStrictEqual(["0000_start.sql", "0001_main.sql"]);
     });
 
-    test("skips the upgrade test when only integration changed migrations", async () => {
+    test("skips the upgrade test when only main changed migrations", async () => {
       const { origin, opened, mergedInto } = await pullRequest({
         pr: ["README.md"],
-        integration: ["apps/web/drizzle/0001_integration.sql"],
+        main: ["apps/web/drizzle/0001_main.sql"],
       });
 
       const job = await runJob(await checkout(origin, PULL_REF), opened);
@@ -366,10 +359,22 @@ describe("CI migration upgrade", () => {
       expect(job.changes).toBe("");
     });
 
+    test("rejects a pull request that rewrites an existing SQL migration", async () => {
+      const { origin, opened } = await pullRequest({
+        pr: ["apps/web/drizzle/0000_start.sql"],
+        main: ["README.md"],
+      });
+
+      const job = await runJob(await checkout(origin, PULL_REF), opened);
+
+      expect(job.failure).toContain("Keep existing SQL migrations");
+      expect(job.log).toContain("0000_start.sql");
+    });
+
     test("fails, rather than skip the upgrade test, without a PR merge checkout", async () => {
       const { origin, mergedInto } = await pullRequest({
         pr: ["apps/web/drizzle/0002_pr.sql"],
-        integration: ["README.md"],
+        main: ["README.md"],
       });
 
       const job = await runJob(
