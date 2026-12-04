@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import {
-  readAppliedMode,
   readAppliedTheme,
+  readPreferredMode,
   subscribeToThemeChoice,
 } from "@/themes/theme-choice.ts";
 import {
@@ -20,9 +20,8 @@ function serverMode(): ThemeMode {
   return DEFAULT_THEME_CHOICE.mode;
 }
 
-// The theme and mode applied to the page, kept current as they change, for
-// a client component. The server render and hydration see the default, then
-// the applied choice.
+// The browser's appearance preference, kept current as it changes. A
+// Timer link can change what the page displays while the picker edits this.
 export function useThemeChoice(): ThemeChoice {
   const theme = useSyncExternalStore(
     subscribeToThemeChoice,
@@ -31,7 +30,7 @@ export function useThemeChoice(): ThemeChoice {
   );
   const mode = useSyncExternalStore(
     subscribeToThemeChoice,
-    readAppliedMode,
+    readPreferredMode,
     serverMode,
   );
   return parseThemeChoice({ theme, mode });
