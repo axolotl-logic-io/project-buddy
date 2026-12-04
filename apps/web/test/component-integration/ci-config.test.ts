@@ -326,7 +326,7 @@ describe("CI resilience", () => {
     { workflow: WORKFLOW, job: "test-quarantined", minutesForRestOfJob: 50 },
     { workflow: STRESS, job: "browser-stress", minutesForRestOfJob: 60 },
   ])(
-    "$job caches both Playwright downloads and bounds their installs",
+    "$job installs every test browser, caches both Playwright downloads and bounds their installs",
     ({ workflow, job, minutesForRestOfJob }) => {
       const browsers = stepOf(
         workflow,
@@ -363,6 +363,11 @@ describe("CI resilience", () => {
         "name",
         "Install Playwright system packages",
       );
+      // The suites run in every one of these browsers (#1466).
+      expect(textAt(installBrowsers, "run")).toBe(
+        "./node_modules/.bin/playwright install chromium webkit firefox",
+      );
+
       const browserMinutes = Number(textAt(installBrowsers, "timeout-minutes"));
 
       expect(browserMinutes).toBeGreaterThan(0);
@@ -514,7 +519,7 @@ describe("CI resilience", () => {
   test("starts stress testing on demand and uploads results even on failure", () => {
     expect(
       at(STRESS, "on", "workflow_dispatch", "inputs", "browser", "options"),
-    ).toStrictEqual(["webkit", "chromium"]);
+    ).toStrictEqual(["webkit", "chromium", "firefox"]);
 
     const run = stepOf(
       STRESS,
