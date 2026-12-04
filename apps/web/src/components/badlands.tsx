@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { type JSX, useCallback, useState } from "react";
 import { FightCard } from "@/components/fight-card.tsx";
-import { MonsterDetails, UnlockCircle } from "@/components/monster-details.tsx";
+import {
+  MonsterDetails,
+  MonsterMedallion,
+  UnlockCircle,
+} from "@/components/monster-details.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
@@ -28,7 +32,8 @@ function MonsterTile({
     choose?.(monster.id);
   }, [choose, monster.id]);
   return (
-    <li className="badlands-tile">
+    <li className="badlands-tile badlands-monster">
+      <MonsterMedallion monster={monster} />
       <MonsterDetails
         action={
           choose !== undefined && (
@@ -196,6 +201,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
           <ul className="badlands-farther">
             {fartherOut.map(({ monster }) => (
               <li key={monster.id}>
+                <MonsterMedallion monster={monster} small={true} />
                 <b>{monster.name}</b>
                 <UnlockCircle circle={monster.circle} />
               </li>
@@ -203,6 +209,22 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
           </ul>
         </section>
       )}
+      <p className="badlands-credit">
+        {FIGHTS_COPY.artCredit(
+          <a className="text-link" href={FIGHTS_COPY.artSource} key="source">
+            {FIGHTS_COPY.artSourceName}
+          </a>,
+          <Link
+            className="text-link"
+            href="/licenses/monster-art.txt"
+            key="license"
+            prefetch={false}
+            rel="license"
+          >
+            {FIGHTS_COPY.artLicense}
+          </Link>,
+        )}
+      </p>
     </div>
   );
 }

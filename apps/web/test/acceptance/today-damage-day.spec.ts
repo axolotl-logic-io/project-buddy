@@ -19,7 +19,7 @@ import { logDayId } from "@/health/activity-log.ts";
 import { type LocalDate, localDate } from "@/streaks/streaks.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
-import { INK_IMP } from "../support/fights-test-kit.ts";
+import { DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
@@ -47,7 +47,7 @@ async function joinLife(setup: Life, member: User): Promise<LocalDate> {
   }
   await addMember(setup.account, setup.quest.id, member);
   const joined = daysAgo(setup, 1, 1);
-  await seedFight(member, INK_IMP.id, joined);
+  await seedFight(member, DAWDLE_IMP.id, joined);
   await getDb()
     .update(questMembers)
     .set({ joinedAt: joined })
@@ -85,7 +85,7 @@ test.describe("use_case_health", () => {
       page
         .getByRole(...named("table", TODAY_TABLE))
         .getByRole("row")
-        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(INK_IMP.name) }),
+        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(DAWDLE_IMP.name) }),
     ).toContainText(STRETCH);
   });
 });
