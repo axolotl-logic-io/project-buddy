@@ -215,7 +215,7 @@
   }
 
   .paragraph-context-veil {
-    @apply bg-background/60 backdrop-blur-none;
+    @apply bg-background/60;
   }
 
   .paragraph-context-choices {

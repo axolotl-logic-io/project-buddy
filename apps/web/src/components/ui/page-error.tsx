@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type JSX, useEffect, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { SavedChoices } from "@/components/ui/saved-choices.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import {
@@ -77,6 +78,7 @@ function PageError({
       data-frame="feature"
       data-settling={settling}
     >
+      <FrameCorners />
       <SavedChoices />
       <Heading className="page-heading">{PROBLEMS_COPY.errorHeading}</Heading>
       <Alert>{message}</Alert>

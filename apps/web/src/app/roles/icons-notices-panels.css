@@ -139,28 +139,71 @@
     pointer-events: none;
   }
 
+  /* A framed box's corner ornaments (src/components/ui/frame-corners.tsx).
+     Each corner is a small box of its own that masks only its ornament: a
+     mask over the whole frame would make the browser draw a mask the size
+     of the page whenever it scrolls. */
+  .frame-corners {
+    position: absolute;
+    inset: max(0px, calc(var(--frame-inset) - var(--frame-corner) / 4));
+    display: none;
+    pointer-events: none;
+  }
+
+  .frame-corner {
+    position: absolute;
+    inline-size: var(--frame-corner);
+    block-size: var(--frame-corner);
+  }
+
+  .frame-corner[data-corner="top-left"] {
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    --orn-main: var(--orn-corner-tl);
+    --orn-accent: var(--orn-corner-accent-tl);
+  }
+
+  .frame-corner[data-corner="top-right"] {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    --orn-main: var(--orn-corner-tr);
+    --orn-accent: var(--orn-corner-accent-tr);
+  }
+
+  .frame-corner[data-corner="bottom-left"] {
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    --orn-main: var(--orn-corner-bl);
+    --orn-accent: var(--orn-corner-accent-bl);
+  }
+
+  .frame-corner[data-corner="bottom-right"] {
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    --orn-main: var(--orn-corner-br);
+    --orn-accent: var(--orn-corner-accent-br);
+  }
+
   @supports (mask: none) {
     .ornament {
       display: inline-block;
     }
 
-    .ornament::before,
-    .ornament::after,
-    :is(.panel, .dialog-panel, .page-workspace)::before,
-    :is(.panel, .dialog-panel, .page-workspace)::after {
-      position: absolute;
-      pointer-events: none;
-      content: "";
+    .frame-corners {
+      display: block;
     }
 
-    .ornament::before,
-    .ornament::after {
+    :is(.ornament, .frame-corner)::before,
+    :is(.ornament, .frame-corner)::after {
+      position: absolute;
       inset: 0;
+      pointer-events: none;
+      content: "";
       background: var(--ornament-ink);
       mask: var(--orn-main) center / contain no-repeat;
     }
 
-    .ornament::after {
+    :is(.ornament, .frame-corner)::after {
       background: var(--ornament-accent-ink);
       mask-image: var(--orn-accent);
     }
@@ -179,24 +222,6 @@
 
     :is(.panel, .dialog-panel, .page-workspace, li) .panel {
       --frame-corner: 0px;
-    }
-
-    :is(.panel, .dialog-panel, .page-workspace)::before,
-    :is(.panel, .dialog-panel, .page-workspace)::after {
-      inset: max(0px, calc(var(--frame-inset) - var(--frame-corner) / 4));
-      background: var(--ornament-ink);
-      mask:
-        var(--orn-corner-tl) top left / var(--frame-corner) no-repeat,
-        var(--orn-corner-tr) top right / var(--frame-corner) no-repeat,
-        var(--orn-corner-bl) bottom left / var(--frame-corner) no-repeat,
-        var(--orn-corner-br) bottom right / var(--frame-corner) no-repeat;
-    }
-
-    :is(.panel, .dialog-panel, .page-workspace)::after {
-      background: var(--ornament-accent-ink);
-      mask-image:
-        var(--orn-corner-accent-tl), var(--orn-corner-accent-tr),
-        var(--orn-corner-accent-bl), var(--orn-corner-accent-br);
     }
   }
 }

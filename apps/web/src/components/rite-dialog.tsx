@@ -12,6 +12,7 @@ import {
 import { usePerformanceStart } from "@/components/performance-start.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { List } from "@/lists/list-store.ts";
 import { type Rite, riteFirstMessage } from "@/rites/rite.ts";
@@ -199,6 +200,7 @@ function RiteDialog({
           className="dialog-panel rite-dialog"
           onCloseAutoFocus={placeFocus}
         >
+          <FrameCorners />
           <RiteForm
             list={list}
             rites={rites}

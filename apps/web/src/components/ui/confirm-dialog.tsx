@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 
 // The modal <dialog> the element is in, if any. A modal dialog sits in the
@@ -94,6 +95,7 @@ export function ConfirmDialog({
           className="dialog-panel"
           onCloseAutoFocus={restoreFocus}
         >
+          <FrameCorners />
           <AlertDialog.Title className="section-heading">
             {title}
           </AlertDialog.Title>

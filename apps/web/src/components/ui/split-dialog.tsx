@@ -20,6 +20,7 @@ import type {
   SplitOptions,
 } from "@/components/ui/editable-list-contract.ts";
 import { Alert } from "@/components/ui/form-message.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { formatCount } from "@/ui/copy/count.ts";
 
@@ -409,6 +410,7 @@ function SplitDialog({
           onOpenAutoFocus={focusFirstPart}
           onCloseAutoFocus={onCloseAutoFocus}
         >
+          <FrameCorners />
           <SplitForm subject={subject} onDone={done} />
         </Dialog.Content>
       </Dialog.Portal>

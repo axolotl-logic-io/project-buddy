@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { JSX } from "react";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 
 export const metadata: Metadata = {
@@ -16,6 +17,7 @@ export default function CreditsPage(): JSX.Element {
   return (
     <div className="page-column">
       <div className="panel flex flex-col gap-4" data-frame="feature">
+        <FrameCorners />
         <h1 className="page-heading">{CREDITS_COPY.heading}</h1>
         <p>
           {CREDITS_COPY.iconCredit(
