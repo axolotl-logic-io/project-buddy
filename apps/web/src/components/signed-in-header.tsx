@@ -2,7 +2,11 @@ import type { JSX, ReactNode } from "react";
 import { currentUser } from "@/auth/current-user.ts";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { ReportExperienceTotal } from "@/components/experience/experience-feedback.tsx";
-import { AccountLinks, PageHeader } from "@/components/page-header.tsx";
+import {
+  AccountLinks,
+  PageHeader,
+  VisitorLinks,
+} from "@/components/page-header.tsx";
 import { Trail } from "@/components/pending-page.tsx";
 import { QuickAdd } from "@/components/quick-add.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
@@ -12,7 +16,7 @@ import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { SignedInVisits } from "@/visits/signed-in-visits.tsx";
 
 interface HeaderAccount {
-  readonly links: JSX.Element | null;
+  readonly links: JSX.Element;
   readonly feedback: JSX.Element;
   readonly timer?: JSX.Element;
 }
@@ -20,7 +24,7 @@ interface HeaderAccount {
 async function readHeaderAccount(): Promise<HeaderAccount> {
   const user = await currentUser();
   if (user === undefined) {
-    return { links: null, feedback: <ReportExperienceTotal /> };
+    return { links: <VisitorLinks />, feedback: <ReportExperienceTotal /> };
   }
   const experience = await readExperience(user.id);
   return {

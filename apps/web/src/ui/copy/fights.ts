@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { FighterName, FightInProgress } from "@/fights/fight.ts";
 import { formatCount } from "./count.ts";
 
@@ -63,6 +64,17 @@ const FIGHTS_COPY = {
   finishFight: (monster: string): string =>
     `Slay or flee from the ${monster} to choose another.`,
   slain: (count: number): string => `Slain ${formatCount(count)}`,
+  // The credit at the foot of the Badlands. The links need keys, because the
+  // sentence comes back as a list.
+  artCredit: (sourceLink: ReactNode, licenseLink: ReactNode): ReactNode[] => [
+    "Monster art by Lorc, Cathelineau and Delapouite, from ",
+    sourceLink,
+    ", ",
+    licenseLink,
+  ],
+  artSource: "https://game-icons.net",
+  artSourceName: "game-icons.net",
+  artLicense: "CC BY 3.0",
   introduction: (scope: string, count: number, canJoin: boolean): string => {
     let tasks = `${formatCount(count)} tasks`;
     if (count === 1) {

@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 // A navigation here shows the page at once, from its App Shell.
 export const instant = true;
 
-// Public attribution for adapted content, place icons and sound effects, on
-// a panel as the not-found and error pages are.
+// Public attribution for adapted content, place icons, sound effects and
+// monster art, on a panel as the not-found and error pages are.
 export default function CreditsPage(): JSX.Element {
   return (
     <div className="page-column">
@@ -55,6 +55,26 @@ export default function CreditsPage(): JSX.Element {
               rel="license"
             >
               {CREDITS_COPY.soundLicense}
+            </Link>,
+          )}
+        </p>
+        <p>
+          {CREDITS_COPY.artCredit(
+            <a
+              className="text-link"
+              href={CREDITS_COPY.artSource}
+              key="game-icons"
+            >
+              {CREDITS_COPY.artSourceName}
+            </a>,
+            <Link
+              className="text-link"
+              href="/licenses/monster-art.txt"
+              key="cc-by-3"
+              prefetch={false}
+              rel="license"
+            >
+              {CREDITS_COPY.artLicense}
             </Link>,
           )}
         </p>

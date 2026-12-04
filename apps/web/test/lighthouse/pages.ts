@@ -16,7 +16,7 @@ import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
-import { INK_IMP } from "../support/fights-test-kit.ts";
+import { DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { containing, named } from "../support/stable/named.ts";
@@ -70,7 +70,11 @@ async function seedPages(
   const watered = await testData.task(quest, `Water seedlings ${suffix}`);
   const rite = await testData.rite(`Lighthouse morning pages ${suffix}`);
   const now = await testDatabaseTime();
-  await seedFight(account, INK_IMP.id, new Date(now.getTime() - FIGHT_LEAD_MS));
+  await seedFight(
+    account,
+    DAWDLE_IMP.id,
+    new Date(now.getTime() - FIGHT_LEAD_MS),
+  );
   await checkOffAt(account, quest, taskIdentity(watered), {
     at: now,
     timeZone: account.timeZone,
@@ -200,7 +204,7 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
       marker: (page: Page): Locator =>
         page
           .getByRole("main")
-          .getByRole(...named("meter", FIGHTS_COPY.meter(INK_IMP.name))),
+          .getByRole(...named("meter", FIGHTS_COPY.meter(DAWDLE_IMP.name))),
       change: {
         from: "/",
         openScope: sitePanel.open,

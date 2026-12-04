@@ -169,5 +169,30 @@ describe("Credits", () => {
       expect(uncredited).toStrictEqual([]);
       await expect.element(soundLicense).toHaveAttribute("rel", "license");
     });
+
+    test("credits the monster art to game-icons.net", {
+      tags: ["discoverability"],
+    }, async () => {
+      signOut();
+      await render(await inSiteFrame(<CreditsPage />));
+
+      await expect
+        .element(page.getByRole(...named("link", CREDITS_COPY.artSourceName)))
+        .toHaveAttribute("href", CREDITS_COPY.artSource);
+
+      const artLicense = page.getByRole(
+        ...named("link", CREDITS_COPY.artLicense),
+      );
+
+      await expect
+        .element(artLicense)
+        .toHaveAttribute("href", "/licenses/monster-art.txt");
+      await expect.element(artLicense).toHaveAttribute("rel", "license");
+      await expect
+        .element(page.getByRole("paragraph").filter({ has: artLicense }))
+        .toHaveTextContent(
+          `Monster art by Lorc, Cathelineau and Delapouite, from ${CREDITS_COPY.artSourceName}, licensed under the ${CREDITS_COPY.artLicense}.`,
+        );
+    });
   });
 });
