@@ -11,8 +11,8 @@
 // Linux WebKit at half a CPU, the first 10 frames after a render took
 // 1550-2538 ms that way and 402-678 ms with the CPU rasterizer. In the
 // Playwright Linux image at 4 CPUs, the @webkit system tests ran in
-// 38.4-42.7 s that way and 29.1-30.4 s with it (#1275). Chromium and macOS
-// WebKit don't read the variable.
+// 38.4-42.7 s that way and 29.1-30.4 s with it (#1275). Chromium, Firefox
+// and macOS WebKit don't read the variable.
 
 import { inheritedEnvironment } from "../../../../scripts/node-environment.ts";
 

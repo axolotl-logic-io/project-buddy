@@ -122,7 +122,7 @@ test.describe("sign-in links", () => {
       test("the sign-in form waits for the complete page", {
         tag: ["@navigation-context", "@webkit"],
       }, async ({ page }) => {
-        // Cancel the first refresh so both browsers keep the outgoing document
+        // Cancel the first refresh so each browser keeps the outgoing document
         // available for inspection. The next visit follows the refresh.
         await page.route(
           COMPLETE_PAGE_REQUEST,
