@@ -19,8 +19,12 @@ export const QUICK_ADD_COPY = {
     "That list takes one line of up to 200 characters. Shorten the text or choose a list of notes.",
   savedToList: (quest: string, list: string): string =>
     `Saved to ${list} in ${quest}.`,
+  savedCheckedOff: (quest: string, list: string): string =>
+    `Saved to ${list} in ${quest}, checked off.`,
   questLabel: "Quick Add to",
   textLabel: "Text",
+  checkedOffLabel: "Add it checked off",
+  checkedOffHint: "For a task already done. It counts as checked off today.",
   textHint: `Up to ${formatCount(QUICK_ADD_MAX_LENGTH)} characters.`,
   save: "Add",
   saving: "Adding…",

@@ -649,27 +649,71 @@ async function writeListContents(
   return written;
 }
 
-// Adds to a list of an active quest, at the top, as quick add does.
+// Adds to a list of an active quest, at the top, as quick add does. A task
+// added checked off is then checked off as its own list change, as if
+// checked off in its list; checkedOff means nothing for other list items.
 async function quickAdd(
   user: UserId,
   target: { readonly questId: QuestId; readonly listId: ListId },
-  { text, day }: { readonly text: string; readonly day?: string | undefined },
+  {
+    text,
+    day,
+    checkedOff,
+  }: {
+    readonly text: string;
+    readonly day?: string | undefined;
+    readonly checkedOff?: boolean | undefined;
+  },
 ): Promise<ChangeResult> {
+  const within = { ...target, activeOnly: true, atTop: true };
   const result = await withAppErrors("quickAdd", () =>
     inTransaction(async (tx) => {
       if (!(await lockAccountForWrite(tx, user))) {
         return "missing";
       }
-      return changeWithin(
-        tx,
-        user,
-        { ...target, activeOnly: true, atTop: true },
-        { kind: "add", text, day },
-      );
+      const added = await changeWithin(tx, user, within, {
+        kind: "add",
+        text,
+        day,
+      });
+      if (added !== "saved" || checkedOff !== true) {
+        return added;
+      }
+      const task = await newestTask(tx, user, target);
+      if (task !== undefined) {
+        await changeWithin(tx, user, within, {
+          kind: "check",
+          id: task,
+          checkedOff: true,
+        });
+      }
+      return added;
     }),
   );
   expireReads({ accounts: [user], quests: [target.questId] });
   return result;
+}
+
+// The list's task with the quest's last task number taken, if it is in the
+// list: the task just added, while the transaction holds the quest's lock.
+async function newestTask(
+  tx: Transaction,
+  user: UserId,
+  { questId, listId }: { readonly questId: QuestId; readonly listId: ListId },
+): Promise<ReturnType<typeof LIST_ITEM_ID.parse> | undefined> {
+  const [task] = await tx
+    .select({ id: listItems.id })
+    .from(listItems)
+    .innerJoin(quests, eq(quests.id, listItems.questId))
+    .where(
+      and(
+        eq(listItems.questId, questId),
+        eq(listItems.listId, listId),
+        sql`${listItems.taskNumber} = ${quests.nextTaskNumber} - 1`,
+        listItemOpenTo(user),
+      ),
+    );
+  return LIST_ITEM_ID.safeParse(task?.id).data;
 }
 
 // An open task with the list it is in.
