@@ -157,9 +157,9 @@ function containDrawerFocus(event: KeyboardEvent<HTMLDialogElement>): void {
 
 // The site panel, on the left of every page, mirroring the quest panel on
 // the right: a button at the breadcrumb row's left end opens it from
-// that row, holding links (the @header slot's, or none for a visitor),
-// the appearance choices, and, for everyone, a link to the Credits
-// page. The open panel hides that button and puts its own close button
+// that row, holding links (the @header slot's; a visitor's leave out the
+// places that need an account), the appearance choices, and, for
+// everyone, a link to the Credits page. The open panel hides that button and puts its own close button
 // at the same point.
 // It opens over the page and never changes the page's size or flow. On a
 // wide screen it docks there, leaving the page in reach; narrower, it is a
