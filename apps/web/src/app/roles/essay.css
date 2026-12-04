@@ -54,7 +54,7 @@
     --outline-depth: 5;
   }
 
-  .essay-node[data-kind="section"] {
+  .essay-node[data-kind="topic"] {
     @apply bg-field/45;
   }
 
@@ -85,11 +85,11 @@
     @apply shrink-0 px-0;
   }
 
-  .essay-node .essay-section-name {
+  .essay-node .essay-topic-name {
     @apply flex min-w-0 flex-1 justify-start gap-1 px-0 text-start font-heading text-base font-semibold no-underline;
   }
 
-  .essay-section-name .icon {
+  .essay-topic-name .icon {
     @apply shrink-0 text-primary;
   }
 
@@ -98,16 +98,12 @@
   }
 
   .essay-node-size,
-  .essay-summary-sections {
+  .essay-summary-topics {
     @apply text-muted text-sm;
   }
 
   .essay-node-size {
     @apply shrink-0 ps-1 tabular-nums;
-  }
-
-  .essay-node-size[data-plan="true"] {
-    @apply italic;
   }
 
   .essay-dock {
@@ -119,7 +115,7 @@
     @apply min-w-0 flex-col gap-0 px-0.5 text-xs whitespace-nowrap sm:flex-row sm:gap-2 sm:px-3 sm:text-sm;
   }
 
-  .essay-summary-sections {
+  .essay-summary-topics {
     @apply px-2.5 wrap-anywhere;
   }
 }
@@ -156,7 +152,11 @@
     @apply shrink-0 whitespace-nowrap font-heading text-muted tabular-nums;
   }
 
-  .paragraph-section {
+  .paragraph-topic-row {
+    @apply flex items-center justify-between gap-2;
+  }
+
+  .paragraph-topic {
     @apply wrap-anywhere;
   }
 
@@ -491,9 +491,9 @@
     text-align: center;
   }
 
-  .essay-export-word-sheet [data-kind="section"] {
+  .essay-export-word-sheet [data-kind="topic"] {
     font-style: italic;
-    padding-inline-start: min(calc(var(--export-section-depth) * 0.25in), 25%);
+    padding-inline-start: min(calc(var(--export-topic-depth) * 0.25in), 25%);
   }
 
   .essay-export-word-sheet [data-kind="paragraph"] {
@@ -514,27 +514,27 @@
   }
 
   .essay-export-preview p {
-    --export-section-depth: 0;
+    --export-topic-depth: 0;
   }
 
   .essay-export-preview p[data-depth="2"] {
-    --export-section-depth: 1;
+    --export-topic-depth: 1;
   }
 
   .essay-export-preview p[data-depth="3"] {
-    --export-section-depth: 2;
+    --export-topic-depth: 2;
   }
 
   .essay-export-preview p[data-depth="4"] {
-    --export-section-depth: 3;
+    --export-topic-depth: 3;
   }
 
   .essay-export-preview p[data-depth="5"] {
-    --export-section-depth: 4;
+    --export-topic-depth: 4;
   }
 
   .essay-export-preview p[data-depth="6"] {
-    --export-section-depth: 5;
+    --export-topic-depth: 5;
   }
 
   .essay-export-preview[data-format="rich"] [data-kind="title"] {
@@ -548,8 +548,8 @@
     text-align: center;
   }
 
-  .essay-export-preview[data-format="rich"] [data-kind="section"] {
-    padding-inline-start: calc(var(--export-section-depth) * 0.75em);
+  .essay-export-preview[data-format="rich"] [data-kind="topic"] {
+    padding-inline-start: calc(var(--export-topic-depth) * 0.75em);
     font-style: italic;
   }
 

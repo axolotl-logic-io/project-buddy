@@ -6,7 +6,7 @@ import { LISTS_COPY } from "./lists.ts";
 
 // Under each type's name in the New list dialog.
 const NEW_LIST_HINTS: Readonly<Record<ListType, string>> = {
-  essay: "Plan sections and write paragraphs.",
+  essay: "Outline topics and write paragraphs.",
   task: "Work to check off, once or on a schedule.",
   plain: "Anything to keep, one line each.",
   "quick-note": "Thoughts of up to 1000 characters, each with its date.",

@@ -19,7 +19,7 @@ type ExportCitation = Pick<
 type EssayBlock =
   | {
       readonly id: NodeId;
-      readonly kind: "section";
+      readonly kind: "topic";
       readonly depth: number;
       readonly text: string;
     }
@@ -124,7 +124,7 @@ function flattenEssay(
         depth += depths.get(node.parentId) ?? 0;
       }
       depths.set(node.id, depth);
-      body.push({ id: node.id, kind: "section", depth, text: node.name });
+      body.push({ id: node.id, kind: "topic", depth, text: node.name });
     } else {
       omitted.push(node.name);
     }

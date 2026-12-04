@@ -61,7 +61,7 @@ const TOO_LONG = 81;
 const PROSE = "The water rose.";
 const PARAGRAPH: ParagraphView = {
   id: NODE_ID.parse(crypto.randomUUID()),
-  section: "Floods",
+  topic: "Floods",
   text: PROSE,
   version: 0,
   citations: [],
@@ -80,7 +80,9 @@ function editor(
         paragraphs: [current],
         current,
         index: 0,
-        section: current.section,
+        topic: current.topic,
+        topicId: null,
+        topics: [],
         canJoin: false,
         collections,
       }}

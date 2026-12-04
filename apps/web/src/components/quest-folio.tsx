@@ -388,9 +388,9 @@ function QuestFolio({
                 </h3>
                 <span aria-hidden={true} className="list-section-rule" />
               </div>
-              {essay.sections.length > 0 && (
-                <p className="essay-summary-sections">
-                  {essay.sections.join(" · ")}
+              {essay.topics.length > 0 && (
+                <p className="essay-summary-topics">
+                  {essay.topics.join(" · ")}
                 </p>
               )}
             </section>,

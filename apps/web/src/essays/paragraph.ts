@@ -11,21 +11,33 @@ import {
   CITATION_MARKER,
   NODE_ID,
   type NodeId,
+  type OutlineNode,
   PARAGRAPH_TEXT,
 } from "./outline.ts";
 
+// A new paragraph goes after a node, at the end of a topic (inside), or at
+// the end of the essay.
 type ParagraphTarget =
   | { readonly id: NodeId }
-  | { readonly after?: NodeId | undefined };
+  | {
+      readonly after?: NodeId | undefined;
+      readonly inside?: NodeId | undefined;
+    };
 
 function parseParagraphTarget(
   paragraph: unknown,
   after: unknown,
+  inside: unknown,
 ): ParagraphTarget | undefined {
   if (paragraph === "new") {
     const anchor = NODE_ID.safeParse(after).data;
-    if (after === undefined || anchor !== undefined) {
-      return { after: anchor };
+    const topic = NODE_ID.safeParse(inside).data;
+    if (
+      (after === undefined || anchor !== undefined) &&
+      (inside === undefined || topic !== undefined) &&
+      (anchor === undefined || topic === undefined)
+    ) {
+      return { after: anchor, inside: topic };
     }
     return undefined;
   }
@@ -43,7 +55,11 @@ const PARAGRAPH_WRITE = z.intersection(
       version: z.number().int().nonnegative(),
       after: z.undefined().optional(),
     }),
-    z.object({ id: z.undefined().optional(), after: NODE_ID.optional() }),
+    z.object({
+      id: z.undefined().optional(),
+      after: NODE_ID.optional(),
+      inside: NODE_ID.optional(),
+    }),
   ]),
   z.object({
     text: z.string(),
@@ -55,7 +71,7 @@ type ParagraphWrite = z.infer<typeof PARAGRAPH_WRITE>;
 
 interface ParagraphView {
   readonly id: NodeId;
-  readonly section: string | null;
+  readonly topic: string | null;
   readonly text: string;
   readonly version: number;
   readonly citations: readonly Citation[];
@@ -65,7 +81,10 @@ interface ParagraphEditorView {
   readonly paragraphs: readonly ParagraphView[];
   readonly index: number;
   readonly current: ParagraphView | undefined;
-  readonly section: string | null;
+  readonly topic: string | null;
+  // The paragraph's topic, or the root, and every topic it can move to.
+  readonly topicId: NodeId | null;
+  readonly topics: readonly OutlineNode[];
   readonly canJoin: boolean;
   readonly collections: readonly CitationCollection[];
 }
@@ -146,6 +165,9 @@ function paragraphPath(
   }
   if (target.after !== undefined) {
     return `/quests/${questId}?section=${essayId}&paragraph=new&after=${target.after}`;
+  }
+  if (target.inside !== undefined) {
+    return `/quests/${questId}?section=${essayId}&paragraph=new&inside=${target.inside}`;
   }
   return `/quests/${questId}?section=${essayId}&paragraph=new`;
 }
