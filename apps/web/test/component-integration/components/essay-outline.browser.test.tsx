@@ -1,4 +1,3 @@
-import { ReadonlyURLSearchParams } from "next/dist/client/components/readonly-url-search-params.js";
 import type { JSX } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -12,7 +11,7 @@ import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
 import { named } from "../../support/stable/named.ts";
-import { useSearchParams } from "./router-test-kit.ts";
+import { usePathname } from "./router-test-kit.ts";
 
 vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
@@ -126,10 +125,12 @@ describe("essay outline", () => {
     await expect.element(handle).toHaveFocus();
   });
 
-  test("a page change clears an old outline refusal", {
+  test("a late refusal stays with the visit that started the move", {
     tags: ["navigation-context"],
   }, async () => {
     const move = holdAction(vi.mocked(changeOutlineAction));
+    const essay = `/quests/${QUEST}`;
+    usePathname.mockReturnValue(essay);
     const view = await render(shown());
     const handle = page.getByRole(
       ...named("button", REORDER_COPY.reorder(SECOND.content)),
@@ -137,18 +138,19 @@ describe("essay outline", () => {
     handle.element().focus();
     await userEvent.keyboard("{ArrowUp}");
     await move.called;
-    move.answer({ kind: "cycle" });
 
-    const refusal = page.getByRole("alert");
+    const addTopic = page.getByRole(...named("button", ESSAY_COPY.topic));
 
-    await expect.element(refusal).toHaveTextContent(ESSAY_COPY.cycle);
+    await expect.element(addTopic).toBeDisabled();
 
-    useSearchParams.mockReturnValue(
-      new ReadonlyURLSearchParams(`paragraph=${SECOND.id}`),
-    );
+    usePathname.mockReturnValue("/");
     await view.rerender(shown());
+    usePathname.mockReturnValue(essay);
+    await view.rerender(shown());
+    move.answer({ kind: "destination" });
 
-    await expect.element(refusal).not.toBeInTheDocument();
+    await expect.element(addTopic).toBeEnabled();
+    await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
   });
 
   test("a topic's menu adds a topic inside it from a focused name field", async () => {

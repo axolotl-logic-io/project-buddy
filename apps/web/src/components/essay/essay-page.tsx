@@ -61,6 +61,16 @@ interface Drop {
   readonly to: Destination;
 }
 
+interface OutlineFeedback {
+  readonly problem?: string;
+  readonly status?: string;
+  readonly undo?: Extract<OutlineResult, { kind: "saved" }>["undo"];
+}
+
+interface VisitFeedback extends OutlineFeedback {
+  readonly visit: { readonly location: string };
+}
+
 const MAX_VISUAL_DEPTH = 5;
 const NO_FOLDS: ReadonlySet<string> = new Set<string>();
 
@@ -295,24 +305,20 @@ function EssayPage({
   );
   const [busy, startChange] = useTransition();
   const [mode, setMode] = useState<OutlineDialogMode>();
-  const [problem, setProblem] = useState("");
-  const [status, setStatus] = useState("");
-  const [undo, setUndo] =
-    useState<Extract<OutlineResult, { kind: "saved" }>["undo"]>();
+  const location = usePanelLocation();
+  const [feedback, setFeedback] = useState<VisitFeedback>(() => ({
+    visit: { location },
+  }));
+  const { visit, problem = "", status = "", undo } = feedback;
+  if (visit.location !== location) {
+    setFeedback({ visit: { location } });
+  }
   const [folds, setFolds] = useState<ReadonlySet<string> | undefined>(
     undefined,
   );
   const hydrated = useHydrated();
   const [dragging, setDragging] = useState<NodeId>();
   const [drop, setDrop] = useState<Drop>();
-  const location = usePanelLocation();
-  const [feedbackLocation, setFeedbackLocation] = useState(location);
-  if (feedbackLocation !== location) {
-    setFeedbackLocation(location);
-    setProblem("");
-    setStatus("");
-    setUndo(undefined);
-  }
   const foldedKey = `essay-folds:${viewer}:${address.essayId}`;
   const outlineRef = useRef<HTMLDivElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
@@ -366,18 +372,29 @@ function EssayPage({
     if (active instanceof HTMLElement) {
       returnFocusRef.current = active;
     }
-    setProblem("");
+    setFeedback((previous) => ({ ...previous, problem: "" }));
     setMode(dialog);
   }, []);
+
+  const report = useCallback(
+    (next: OutlineFeedback): void => {
+      setFeedback((previous) => {
+        // An action can finish after the writer leaves and returns.
+        if (previous.visit !== visit) {
+          return previous;
+        }
+        return { ...next, visit };
+      });
+    },
+    [visit],
+  );
 
   const submit = useCallback(
     (change: OutlineChange): void => {
       if (busy) {
         return;
       }
-      setProblem("");
-      setStatus("");
-      setUndo(undefined);
+      report({});
       startChange(async () => {
         if (change.kind === "move") {
           focusHandleRef.current = change.id;
@@ -390,33 +407,32 @@ function EssayPage({
           result = await changeOutlineAction({ ...address, change });
         } catch {
           setFolds(folded);
-          setProblem(COPY.failed);
+          report({ problem: COPY.failed });
           return;
         }
         if (result.kind !== "saved") {
           setFolds(folded);
-          setProblem(OUTLINE_PROBLEMS[result.kind]);
+          report({ problem: OUTLINE_PROBLEMS[result.kind] });
           return;
         }
         if (change.kind === "move") {
           saveFolds(foldedKey, foldsShowing(folded, nodes, change.to.parentId));
-          setStatus(COPY.moved);
+          report({ status: COPY.moved });
         } else if (change.kind === "add" && change.inside !== undefined) {
           // Unfold the topic so its new topic shows.
           const opened = foldsShowing(folded, nodes, change.inside);
           setFolds(opened);
           saveFolds(foldedKey, opened);
         } else if (change.kind === "remove") {
-          setUndo(result.undo);
-          setStatus(COPY.removed);
+          report({ undo: result.undo, status: COPY.removed });
         } else if (change.kind === "undo") {
           focusHandleRef.current = change.id;
-          setStatus(COPY.restored);
+          report({ status: COPY.restored });
         }
         setMode(undefined);
       });
     },
-    [address, busy, folded, foldedKey, nodes, preview],
+    [address, busy, folded, foldedKey, nodes, preview, report],
   );
 
   const move = useCallback(
