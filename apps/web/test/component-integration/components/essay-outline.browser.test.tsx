@@ -174,7 +174,7 @@ describe("essay outline", () => {
     await userEvent.keyboard("Aftermath{Enter}");
     const [request] = await add.called;
 
-    expect(request).toEqual(
+    expect(request).toStrictEqual(
       expect.objectContaining({
         change: { kind: "add", node: { kind: "topic", name: "Aftermath" } },
       }),

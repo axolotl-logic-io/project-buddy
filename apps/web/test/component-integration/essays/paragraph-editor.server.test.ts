@@ -308,7 +308,7 @@ describe("paragraph editor", () => {
       text: "B1.\n\nB2.\n\nB3.\n\nB4.",
     });
 
-    expect(await outline()).toStrictEqual([
+    await expect(outline()).resolves.toStrictEqual([
       "§ Floods",
       "A.",
       "B1.",
@@ -324,7 +324,7 @@ describe("paragraph editor", () => {
     });
     await saveParagraph(owner.id, address, { text: "E1.\n\nE2.\n\nE3." });
 
-    expect(await outline()).toStrictEqual([
+    await expect(outline()).resolves.toStrictEqual([
       "§ Floods",
       "A.",
       "N1.",

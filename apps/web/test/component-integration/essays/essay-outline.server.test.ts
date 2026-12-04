@@ -180,13 +180,16 @@ describe("essay outline", () => {
         node: { kind: "topic", name: "Ledgers" },
       }),
     ).resolves.toStrictEqual({ kind: "saved" });
+
     const saved = await saveParagraph(owner.id, address, {
       text: "Maps followed.",
       inside: records.id,
     });
 
     expect(saved.kind).toBe("saved");
+
     const { nodes } = await readEssayOutline(owner.id, quest.id, essay.id);
+
     expect(
       nodes.map((node) => [nodeLabel(node), node.parentId === records.id]),
     ).toStrictEqual([
@@ -196,8 +199,10 @@ describe("essay outline", () => {
       ["Maps followed.", true],
       ["Floods", false],
     ]);
+
     const paragraph = nodes.find((node) => node.kind === "paragraph");
     requireTestCondition(paragraph !== undefined, "Paragraph not created");
+
     await expect(
       changeOutline(owner.id, address, {
         kind: "add",

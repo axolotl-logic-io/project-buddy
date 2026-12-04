@@ -82,6 +82,6 @@ describe("paragraph editor", () => {
 
     await expect.element(page.getByText(COPY.moved)).toBeInTheDocument();
     await expect.element(open).toHaveFocus();
-    expect(refresh).toHaveBeenCalledOnce();
+    expect(refresh).toHaveBeenCalledExactlyOnceWith();
   });
 });
