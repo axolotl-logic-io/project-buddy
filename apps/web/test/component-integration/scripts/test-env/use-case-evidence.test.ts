@@ -41,14 +41,7 @@ function artifact(lane: UseCaseLane): string {
 
 async function verify(): Promise<{ status: number | null; stderr: string }> {
   const step = stepOf(WORKFLOW, "test", "name", "Verify use-case evidence");
-  const run = `
-    gh() {
-      [[ "$*" == "api repos/example/project/pulls/42 --jq .base.ref" ]] || exit 2
-      echo "$TEST_LIVE_BASE"
-    }
-    ${textAt(step, "run")}
-  `;
-  return await subprocesses().run("bash", ["-e", "-c", run], {
+  return await subprocesses().run("bash", ["-e", "-c", textAt(step, "run")], {
     allowFailure: true,
   });
 }
@@ -67,13 +60,8 @@ function reportPassingLane(lane: UseCaseLane): void {
 
 describe("use case evidence", () => {
   beforeEach(() => {
-    vi.stubEnv("PB_QUARANTINE", "ci");
-    vi.stubEnv("GITHUB_EVENT_NAME", "pull_request");
-    vi.stubEnv("GITHUB_BASE_REF", "main");
+    vi.stubEnv("PB_QUARANTINE", "run");
     root = scratchDirectory("buddy-use-case-evidence");
-    vi.stubEnv("GITHUB_REPOSITORY", "example/project");
-    vi.stubEnv("PR_NUMBER", "42");
-    vi.stubEnv("TEST_LIVE_BASE", "main");
     vi.stubEnv("RUNNER_TEMP", root);
     reportPassingLane("repository");
     reportPassingLane("browser");
@@ -127,15 +115,13 @@ describe("use case evidence", () => {
     );
   });
 
-  test("rejects skip-mode evidence after a pull request is retargeted to main", async () => {
-    vi.stubEnv("GITHUB_BASE_REF", "integration");
+  test("rejects evidence from a run that skipped quarantined tests", async () => {
+    vi.stubEnv("PB_QUARANTINE", "skip");
     reportPassingLane("repository");
     const { status, stderr } = await verify();
 
     expect(status).toBe(1);
-    expect(stderr).toContain(
-      "Quarantine mode was skip, expected run for a pull request into main",
-    );
+    expect(stderr).toContain("Quarantine mode was skip, expected run in CI");
   });
 
   test("rejects an artifact with evidence from a different lane", async () => {

@@ -7,9 +7,9 @@ import {
   SLUG_TITLE,
   type UseCaseLane,
 } from "./primary-use-case-lanes.ts";
-import { ciChoice } from "./quarantine.mts";
 import { reportUseCaseProblems } from "./use-case-evidence.ts";
 
+const REQUIRED_QUARANTINE = { mode: "run", reason: "CI" } as const;
 const LANES = Object.keys(PRIMARY_USE_CASE_LANES);
 const ARTIFACT = z.strictObject({
   lane: z.custom<UseCaseLane>(
@@ -34,13 +34,12 @@ function verifyLane(directory: string, lane: string): boolean {
     if (reportedLane !== lane) {
       throw new Error(`Expected ${lane} evidence, received ${reportedLane}`);
     }
-    const expected = ciChoice();
-    if (mode !== expected.mode) {
+    if (mode !== REQUIRED_QUARANTINE.mode) {
       throw new Error(
-        `Quarantine mode was ${mode}, expected ${expected.mode} for ${expected.reason}`,
+        `Quarantine mode was ${mode}, expected ${REQUIRED_QUARANTINE.mode} in CI`,
       );
     }
-    return !reportUseCaseProblems(reportedLane, evidence, expected);
+    return !reportUseCaseProblems(reportedLane, evidence, REQUIRED_QUARANTINE);
   } catch (error) {
     let message = "Unexpected evidence error";
     if (error instanceof Error) {

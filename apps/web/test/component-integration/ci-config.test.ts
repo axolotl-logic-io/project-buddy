@@ -41,10 +41,6 @@ const BROWSER_SUITE =
   /(?:test:(?:browser|system)\b|playwright\s+test\b|vitest\b[^\n]*(?:--browser\b|--project[^\n]*browser))/gu;
 const COMBINED_TEST_TASK =
   /(?:test:e2e\b|^\s*mise\s+run\s+["']?(?:\/\/apps\/(?:web|\.\.\.):)?test(?:["']|\s|$))/mu;
-const QUARANTINE_LANES = ["repository", "browser", "server", "system"];
-const BROWSER_TEST_LANES: Readonly<Record<string, readonly string[]>> = {
-  "test-quarantined": QUARANTINE_LANES,
-};
 const MAX_BROWSER_INSTALL_MINUTES = 6;
 // Allow a 25-minute cold apt install and time for its cleanup.
 const MIN_PACKAGE_STEP_MINUTES = 26;
@@ -175,12 +171,16 @@ describe("the CI workflow", () => {
   });
 });
 
-describe("the CI workflow's quarantine", () => {
-  test("lets each test task choose from the event and base branch", () => {
-    expect(textAt(WORKFLOW, "env", "PB_QUARANTINE")).toBe("ci");
+describe("CI for main", () => {
+  test("includes quarantined tests in the required run", () => {
+    expect(textAt(WORKFLOW, "env", "PB_QUARANTINE")).toBe("run");
   });
 
   test("starts a new run when a pull request is retargeted", () => {
+    expect(at(WORKFLOW, "on", "pull_request", "branches")).toStrictEqual([
+      "main",
+    ]);
+    expect(at(WORKFLOW, "on", "push", "branches")).toStrictEqual(["main"]);
     expect(at(WORKFLOW, "on", "pull_request", "types")).toStrictEqual([
       "opened",
       "synchronize",
@@ -201,7 +201,6 @@ describe("the CI workflow's quarantine", () => {
     expect(at(WORKFLOW, "jobs", "test", "permissions")).toStrictEqual({
       contents: "read",
       issues: "read",
-      "pull-requests": "read",
     });
 
     const step = stepOf(
@@ -216,40 +215,6 @@ describe("the CI workflow's quarantine", () => {
       "scripts/test-env/quarantine-issues.ts",
     );
   });
-
-  test("runs each quarantine lane on a separate runner that can't fail the run", () => {
-    expect.hasAssertions();
-    expect(
-      textAt(WORKFLOW, "jobs", "test-quarantined", "continue-on-error"),
-    ).toBe("true");
-    expect(at(WORKFLOW, "jobs", "test", "needs")).not.toContain(
-      "test-quarantined",
-    );
-
-    const listing = stepOf(
-      WORKFLOW,
-      "test-quarantined",
-      "name",
-      "List the quarantined tests",
-    );
-
-    expect(textAt(listing, "run")).toContain(
-      "scripts/test-env/quarantined-files.ts",
-    );
-    expect(
-      at(WORKFLOW, "jobs", "test-quarantined", "strategy", "matrix", "lane"),
-    ).toStrictEqual(QUARANTINE_LANES);
-
-    for (const lane of QUARANTINE_LANES) {
-      const step = stepOf(WORKFLOW, "test-quarantined", "id", lane);
-
-      expect(textAt(step, "env", "PB_QUARANTINE")).toBe("only");
-      expect(textAt(step, "if")).toBe(
-        `matrix.lane == '${lane}' && steps.quarantined.outputs.${lane} != ''`,
-      );
-      expect(textAt(step, "run")).toContain(`//apps/web:test:${lane}`);
-    }
-  });
 });
 
 describe("CI resilience", () => {
@@ -263,25 +228,12 @@ describe("CI resilience", () => {
       for (const step of steps) {
         expect(textAt(step, "run"), job).not.toMatch(COMBINED_TEST_TASK);
       }
-      // A matrix step's explicit lane condition applies to that runner only.
-      const { [job]: lanes = [""] } = BROWSER_TEST_LANES;
-      for (const lane of lanes) {
-        const suites = steps
-          .filter((step) => {
-            const condition = textAt(step, "if");
-            return (
-              job !== "test-quarantined" ||
-              !condition.startsWith("matrix.lane == '") ||
-              condition.startsWith(`matrix.lane == '${lane}' && `)
-            );
-          })
-          .flatMap((step) => textAt(step, "run").match(BROWSER_SUITE) ?? []);
-
-        expect(
-          suites.length,
-          `${job} ${lane}: ${suites.join(", ")}`,
-        ).toBeLessThanOrEqual(1);
-      }
+      const suites = steps.flatMap(
+        (step) => textAt(step, "run").match(BROWSER_SUITE) ?? [],
+      );
+      expect(suites.length, `${job}: ${suites.join(", ")}`).toBeLessThanOrEqual(
+        1,
+      );
     }
   });
 
@@ -323,7 +275,6 @@ describe("CI resilience", () => {
   test.each([
     { workflow: WORKFLOW, job: "test-browser", minutesForRestOfJob: 30 },
     { workflow: WORKFLOW, job: "test-system", minutesForRestOfJob: 30 },
-    { workflow: WORKFLOW, job: "test-quarantined", minutesForRestOfJob: 50 },
     { workflow: STRESS, job: "browser-stress", minutesForRestOfJob: 60 },
   ])(
     "$job installs every test browser, caches both Playwright downloads and bounds their installs",
@@ -438,7 +389,6 @@ describe("CI resilience", () => {
     })),
     { job: "test-fast", count: 2 },
     { job: "migration-upgrade", count: 1 },
-    { job: "test-quarantined", count: 1 },
   ])(
     "$job uploads JSON timings for completed test commands regardless of result",
     ({ job, count }) => {
@@ -501,10 +451,7 @@ describe("CI resilience", () => {
     expect(at(AUDIT, "on", "push", "paths")).toStrictEqual([
       "package-lock.json",
     ]);
-    expect(at(AUDIT, "on", "push", "branches")).toStrictEqual([
-      "integration",
-      "main",
-    ]);
+    expect(at(AUDIT, "on", "push", "branches")).toStrictEqual(["main"]);
     expect(at(AUDIT, "on", "schedule")).toStrictEqual([
       matching.objectContaining({ cron: matching.any(String) }),
     ]);

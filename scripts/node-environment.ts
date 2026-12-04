@@ -2,7 +2,7 @@
 // change while a test suite prepares its workers.
 import { env } from "node:process";
 
-const QUARANTINE_MODES = ["run", "skip", "only", "ci"] as const;
+const QUARANTINE_MODES = ["run", "skip", "only"] as const;
 const TCP_PORT = /^\d+$/u;
 const MAX_TCP_PORT = 65_535;
 
@@ -17,10 +17,6 @@ const TEXT_SETTINGS = {
   databaseUrl: "DATABASE_URL",
   emailTransport: "EMAIL_TRANSPORT",
   githubApiUrl: "GITHUB_API_URL",
-  githubBaseRef: "GITHUB_BASE_REF",
-  githubEventName: "GITHUB_EVENT_NAME",
-  githubOutput: "GITHUB_OUTPUT",
-  githubRefName: "GITHUB_REF_NAME",
   githubRepository: "GITHUB_REPOSITORY",
   githubStepSummary: "GITHUB_STEP_SUMMARY",
   githubToken: "GITHUB_TOKEN",
@@ -68,7 +64,7 @@ function quarantineSetting(): QuarantineSetting | undefined {
   );
   if (mode === undefined) {
     throw new Error(
-      `PB_QUARANTINE must be run, skip, only or ci, not ${JSON.stringify(PB_QUARANTINE)}`,
+      `PB_QUARANTINE must be run, skip, or only, not ${JSON.stringify(PB_QUARANTINE)}`,
     );
   }
   return mode;
