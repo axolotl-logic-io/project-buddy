@@ -1,14 +1,17 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
 import { useLayoutEffect } from "react";
-import { applyThemeOverride, timerThemeOverride } from "./theme-choice.ts";
+import { applyThemeOverride } from "./theme-choice.ts";
+import type { ThemeMode } from "./themes.ts";
 
-// The root document stays mounted when the router follows another link.
-function TimerLinkTheme(): null {
-  const mode = timerThemeOverride(usePathname(), useSearchParams());
+// Only the visible Timer can hold a link override. The router may keep
+// the Timer mounted in a hidden Activity after the user leaves.
+function TimerLinkTheme({ mode }: { readonly mode: ThemeMode }): null {
   useLayoutEffect(() => {
     applyThemeOverride(mode);
+    return (): void => {
+      applyThemeOverride(undefined);
+    };
   }, [mode]);
   return null;
 }

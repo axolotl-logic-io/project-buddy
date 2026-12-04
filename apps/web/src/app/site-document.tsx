@@ -1,8 +1,7 @@
-import React, { type JSX, type ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 import { SAVED_THEME_SCRIPT, themeAttributes } from "@/themes/theme-choice.ts";
 import { THEME_FONT_VARIABLES } from "@/themes/theme-fonts.ts";
 import type { ThemeChoice, ThemeMode } from "@/themes/themes.ts";
-import { TimerLinkTheme } from "@/themes/timer-link-theme.tsx";
 import { FIRST_FRAME_CONTENT_ID } from "./first-frame.ts";
 import "./globals.css";
 
@@ -47,12 +46,7 @@ function SiteDocument({
         />
         <script>{RELEASE_HOLD}</script>
       </head>
-      <body className="flex min-h-full flex-col">
-        <React.Suspense fallback={null}>
-          <TimerLinkTheme />
-        </React.Suspense>
-        {children}
-      </body>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

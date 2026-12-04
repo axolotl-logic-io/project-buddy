@@ -73,6 +73,16 @@ function applyThemePreference(choice: ThemeChoice): void {
   root.setAttribute(MODE_ATTRIBUTE, choice.mode);
 }
 
+function parseTimerTheme(
+  raw: string | readonly string[] | null | undefined,
+): ThemeMode | undefined {
+  let mode = raw;
+  if (typeof raw !== "string") {
+    mode = raw?.[0];
+  }
+  return THEME_MODES.find((candidate) => candidate === mode);
+}
+
 function timerThemeOverride(
   pathname: string,
   search: Pick<URLSearchParams, "get">,
@@ -80,8 +90,7 @@ function timerThemeOverride(
   if (!TIMER_LINK_PATH.test(pathname)) {
     return undefined;
   }
-  const mode = search.get(TIMER_THEME_PARAM);
-  return THEME_MODES.find((candidate) => candidate === mode);
+  return parseTimerTheme(search.get(TIMER_THEME_PARAM));
 }
 
 // While a Timer link sets the visible mode, the document keeps the browser's
@@ -191,6 +200,7 @@ export {
   DEFAULT_THEME_ATTRIBUTES,
   MODE_ATTRIBUTE,
   parseThemeChoiceCookie,
+  parseTimerTheme,
   readAppliedMode,
   readAppliedTheme,
   readPreferredMode,
@@ -198,6 +208,7 @@ export {
   subscribeToThemeChoice,
   THEME_ATTRIBUTE,
   THEME_SWATCHES,
+  TIMER_THEME_PARAM,
   themeAttributes,
   themeChoiceCookie,
   timerThemeOverride,

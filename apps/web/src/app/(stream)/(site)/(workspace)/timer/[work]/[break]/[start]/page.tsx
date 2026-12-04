@@ -6,6 +6,8 @@ import {
   InvalidTimer,
   TimerDisplay,
 } from "@/components/timer/timer-display.tsx";
+import { parseTimerTheme, TIMER_THEME_PARAM } from "@/themes/theme-choice.ts";
+import { TimerLinkTheme } from "@/themes/timer-link-theme.tsx";
 import {
   GLOBAL_START_MS,
   parseTimerSchedule,
@@ -24,32 +26,28 @@ export default async function TimerPage({
   searchParams,
 }: PageProps<"/timer/[work]/[break]/[start]">): Promise<JSX.Element> {
   const schedule = parseTimerSchedule(await params);
+  const query = await searchParams;
+  const theme = parseTimerTheme(query[TIMER_THEME_PARAM]);
   // ?mode=focus shows only the timer: no header, trail or panels.
-  const timerOnly = (await searchParams)[TIMER_ONLY_PARAM] === TIMER_ONLY_VALUE;
+  const timerOnly = query[TIMER_ONLY_PARAM] === TIMER_ONLY_VALUE;
   let className = "workspace-content";
   if (timerOnly) {
     className += " timer-only";
   }
-  if (schedule === undefined) {
-    return (
-      <div className={className}>
-        <InvalidTimer />
-      </div>
-    );
-  }
-  if (schedule.startMs === GLOBAL_START_MS) {
-    const user = await currentUser();
-    if (user !== undefined) {
-      return (
-        <div className={className}>
-          <GlobalTimerDisplay account={user.id} schedule={schedule} />
-        </div>
-      );
+  let display = <InvalidTimer />;
+  if (schedule !== undefined) {
+    display = <TimerDisplay schedule={schedule} />;
+    if (schedule.startMs === GLOBAL_START_MS) {
+      const user = await currentUser();
+      if (user !== undefined) {
+        display = <GlobalTimerDisplay account={user.id} schedule={schedule} />;
+      }
     }
   }
   return (
     <div className={className}>
-      <TimerDisplay schedule={schedule} />
+      {theme !== undefined && <TimerLinkTheme mode={theme} />}
+      {display}
     </div>
   );
 }
