@@ -120,6 +120,11 @@ type ActivityEntry = EntryChange &
         readonly quest: QuestRef | undefined;
       }
     | {
+        readonly kind: "writing";
+        readonly eventId: string;
+        readonly quest: QuestRef | undefined;
+      }
+    | {
         readonly kind: "missing";
         readonly quest: QuestRef | undefined;
         readonly tasks: readonly string[];
@@ -269,8 +274,18 @@ function eventEntry(
       list: event.list,
     };
   }
+  if (event.event === "writing") {
+    return {
+      kind: "writing",
+      eventId: event.id,
+      at,
+      health: 0,
+      experience,
+      quest: event.quest,
+    };
+  }
   return {
-    kind: "completing-quests",
+    kind: event.event,
     at,
     health: 0,
     experience,

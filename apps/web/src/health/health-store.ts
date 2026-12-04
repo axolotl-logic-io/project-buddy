@@ -185,7 +185,11 @@ async function recordedEvents(
     .from(events)
     .where(and(eventOwnedBy(user), gte(events.recordedAt, since)))
     .orderBy(asc(events.gainedAt), asc(events.id));
-  const items = await namedItems(db, user, rows);
+  const items = await namedItems(
+    db,
+    user,
+    rows.filter(({ event }) => event === "adding" || event === "checking-off"),
+  );
   return rows.flatMap((row) => {
     const event = EVENT_KIND.safeParse(row.event).data;
     if (event === undefined || event === "slaying") {

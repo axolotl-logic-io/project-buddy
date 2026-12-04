@@ -50,7 +50,7 @@ A quest the user owns or has joined as a quest member. Use **open to** for acces
 
 A named, ordered collection of list items in a quest. Every list belongs to one quest. The site supports **plain**, **task**, **quick note**, **tally** and **Dates** lists. Each list type names its list items on screen: items, tasks, notes, tallies or dates. Changing between these types converts every list item in the list. The site refuses the change when an item's text is too long for the new type. A list changed to Dates gives every list item today's quest day, and a list changed from Dates drops their days. Themed wording belongs in a rite's replies rather than in the glossary. [List use cases](../apps/web/use-cases/lists.md)
 
-A [Zotero Collection list](#zotero-collection-list) is a list of another kind: its list items are references that come from Zotero.
+A [Zotero Collection list](#zotero-collection-list) is a list of another kind: its list items are references that come from Zotero. An [Essay](ESSAY-GLOSSARY.md#essay) is another: an outline of sections and paragraphs that cites those references. The [Essay glossary](ESSAY-GLOSSARY.md) defines its terms.
 
 ### List item
 
@@ -136,7 +136,7 @@ A run of consecutive periods of a recurring task's cadence (days, weeks or month
 
 ### Home
 
-The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. The Today card shows damage and healing on two lines that open the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
+The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. The Today card shows damage and healing on two lines that open the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Essays in those quests show their word count and read-only day totals in Tallies too. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
 
 ## Rites and performances
 
@@ -178,11 +178,11 @@ The signed-in state established when a user confirms an emailed link. Signing ou
 
 ### Event
 
-A tracked action that earns experience: adding a list item, checking off a task, completing a quest or [Slaying](#slaying). An event belongs to the user who performed it, including in a shared quest. Unchecking a task or restoring a completed quest takes its event back. [Experience use case](../apps/web/use-cases/experience.md#use_case_experience)
+A tracked action that earns experience: adding a list item, checking off a task, completing a quest, [writing](ESSAY-GLOSSARY.md#writing-experience) a hundred words of an essay in a day, or [Slaying](#slaying). An event belongs to the user who performed it, including in a shared quest. Unchecking a task or restoring a completed quest takes its event back. [Experience use case](../apps/web/use-cases/experience.md#use_case_experience)
 
 ### Experience
 
-The weighted sum of a user's events. Adding a list item earns 1 experience. Checking off a task earns 3, and completing a quest earns 9. Slaying earns the monster's hit points in experience. Midnight's uncheck of a recurring task preserves experience.
+The weighted sum of a user's events. Adding a list item earns 1 experience. Checking off a task earns 3, and completing a quest earns 9. Each Writing event earns 1 experience. Slaying earns the monster's hit points in experience. Midnight's uncheck of a recurring task preserves experience.
 
 ### Circle
 
@@ -279,6 +279,10 @@ A repeating work and break cycle defined by a fixed start time and the two perio
 ### Global timer
 
 A shared schedule with a common fixed start at the Unix epoch. Signed-in users who choose **Join global timer** with the same work and break lengths join the same schedule at its current period. [Global timer use case](../apps/web/use-cases/timer.md#use_case_timer_join_global)
+
+### Header timer
+
+The global timer's phase and time remaining in the site's header, on every page, while this browser follows the global timer. When the user has an essay, it also shows the current [sprint](ESSAY-GLOSSARY.md#sprint)'s words. It links to the Timer page, where the user can stop following. [Header timer use case](../apps/web/use-cases/timer.md#use_case_timer_header)
 
 ### Timer presence
 

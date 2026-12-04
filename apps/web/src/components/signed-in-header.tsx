@@ -6,6 +6,7 @@ import { AccountLinks, PageHeader } from "@/components/page-header.tsx";
 import { Trail } from "@/components/pending-page.tsx";
 import { QuickAdd } from "@/components/quick-add.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
+import { HeaderTimer } from "@/components/timer/header-timer.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
 import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { SignedInVisits } from "@/visits/signed-in-visits.tsx";
@@ -13,6 +14,7 @@ import { SignedInVisits } from "@/visits/signed-in-visits.tsx";
 interface HeaderAccount {
   readonly links: JSX.Element | null;
   readonly feedback: JSX.Element;
+  readonly timer?: JSX.Element;
 }
 
 async function readHeaderAccount(): Promise<HeaderAccount> {
@@ -22,6 +24,7 @@ async function readHeaderAccount(): Promise<HeaderAccount> {
   }
   const experience = await readExperience(user.id);
   return {
+    timer: <HeaderTimer account={user.id} key={user.id} />,
     links: (
       <AccountLinks
         quickAdd={
@@ -48,14 +51,18 @@ async function SignedInHeader({
   readonly breadcrumbs?: readonly Breadcrumb[];
   readonly compactTitle?: boolean;
 } = {}): Promise<JSX.Element> {
-  const { links, feedback } = await readHeaderAccount();
+  const { links, feedback, timer } = await readHeaderAccount();
   let trail: ReactNode;
   if (breadcrumbs !== undefined) {
     trail = <Trail items={breadcrumbs} compactTitle={compactTitle} />;
   }
   return (
     <>
-      <PageHeader panel={<SitePanel links={links} />} trail={trail} />
+      <PageHeader
+        panel={<SitePanel links={links} />}
+        trail={trail}
+        timer={timer}
+      />
       {feedback}
     </>
   );

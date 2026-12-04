@@ -24,6 +24,7 @@ export const EXPERIENCE_COPY = {
     adding: "Adding",
     "checking-off": "Checking off",
     "completing-quests": "Completing quests",
+    writing: "Writing",
     slaying: "Slaying",
   } satisfies Record<Event, string>,
   eventUnit: (counts: number): "event" | "events" => {
@@ -40,6 +41,7 @@ export const EXPERIENCE_COPY = {
     adding: "Add your first list item",
     "checking-off": "Check off your first task",
     "completing-quests": "Complete your first quest",
+    writing: "Write your first hundred words in an essay today",
   } satisfies Record<RecordedEventKind, string>,
   untriedSlaying:
     "Not yet tried. Slay your first monster for experience equal to its hit points.",

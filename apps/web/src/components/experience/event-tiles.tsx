@@ -18,6 +18,7 @@ const EVENT_KIND_ICONS: Readonly<Record<Event, IconName>> = {
   adding: "plus",
   "checking-off": "check",
   "completing-quests": "flag",
+  writing: "pencil",
   slaying: "sparkle",
 };
 

@@ -124,6 +124,11 @@ async function fill(
   await expect(target).toHaveValue(text);
 }
 
+async function fillEditable(target: Locator, text: string): Promise<void> {
+  await act(target, () => target.fill(text));
+  await expect(target).toHaveText(text, { useInnerText: true });
+}
+
 async function check(target: Locator, checked = true): Promise<void> {
   await act(target, () => target.setChecked(checked));
 }
@@ -258,6 +263,7 @@ export {
   click,
   drag,
   fill,
+  fillEditable,
   focus,
   measureVisibility,
   open,

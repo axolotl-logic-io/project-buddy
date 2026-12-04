@@ -61,6 +61,12 @@ const LONGEST_MINUTES = 2_147_483_647;
 // timer with the same durations follows the same schedule.
 const GLOBAL_START_MS = 0;
 
+const INSTANT_MS = z
+  .number()
+  .int()
+  .min(GLOBAL_START_MS)
+  .max(Number.MAX_SAFE_INTEGER);
+
 // How far ahead of the viewer's clock a start may be and still count as
 // started now, for two devices whose clocks disagree a little. A start
 // further ahead is a link to a schedule that hasn't begun, which a timer
@@ -78,7 +84,7 @@ const SCHEDULE = z.object({
   workMinutes: MINUTES,
   breakMinutes: MINUTES,
   // Milliseconds since the Unix epoch, a whole number from 0.
-  startMs: z.number().int().min(GLOBAL_START_MS).max(Number.MAX_SAFE_INTEGER),
+  startMs: INSTANT_MS,
 });
 
 type TimerSchedule = z.infer<typeof SCHEDULE>;
@@ -197,6 +203,23 @@ function phaseStartMs(
   return cycleStartMs + workMs;
 }
 
+// The start of the work period at nowMs, or the preceding work period
+// when nowMs falls in a break.
+function sprintStartMs(
+  schedule: TimerSchedule,
+  nowMs: number,
+): number | undefined {
+  if (nowMs < schedule.startMs) {
+    return undefined;
+  }
+  const phase = timerPhaseAt(schedule, nowMs);
+  const start = phaseStartMs(schedule, nowMs);
+  if (phase.kind === "break" && start !== undefined) {
+    return start - schedule.workMinutes * MS_PER_MINUTE;
+  }
+  return start;
+}
+
 // How long until the phase at nowMs next shows a different whole second.
 function msUntilNextSecond(schedule: TimerSchedule, nowMs: number): number {
   const phase = timerPhaseAt(schedule, nowMs);
@@ -245,6 +268,7 @@ export {
   DEFAULT_DURATIONS,
   formatRemaining,
   GLOBAL_START_MS,
+  INSTANT_MS,
   LONGEST_MINUTES,
   MINUTES_PER_HOUR,
   menuMinutes,
@@ -253,6 +277,8 @@ export {
   parseTimerSchedule,
   parseTimerScheduleValue,
   phaseStartMs,
+  SCHEDULE,
+  sprintStartMs,
   TIMER_PATH,
   type TimerDurations,
   type TimerPhase,

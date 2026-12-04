@@ -5,6 +5,7 @@
 // negative. It imports nothing from the server, because the browser checks
 // and shows amounts too.
 import { z } from "zod";
+import type { EssayWords } from "@/essays/essay-words.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
@@ -55,6 +56,10 @@ interface TallyQuest {
   readonly quest: { readonly id: QuestId; readonly name: string };
   readonly today: LocalDate;
   readonly tallies: readonly Tally[];
+}
+
+interface HomeTallyQuest extends TallyQuest {
+  readonly essays: readonly EssayWords[];
 }
 
 // Changes to a tally, as its list runs them. Each shows at once, and
@@ -188,7 +193,14 @@ function tallyDays(
   }));
 }
 
-export type { Tally, TallyChange, TallyChanges, TallyDay, TallyQuest };
+export type {
+  HomeTallyQuest,
+  Tally,
+  TallyChange,
+  TallyChanges,
+  TallyDay,
+  TallyQuest,
+};
 export {
   formatAmount,
   parseAmount,
