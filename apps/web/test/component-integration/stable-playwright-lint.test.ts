@@ -22,6 +22,7 @@ const VITEST_EXAMPLES: readonly LintExample[] = [
   ["panel.getAnimations({ subtree: true });", "settled"],
   ["await document.fonts.ready;", "settled"],
   ["await userEvent.tab();", "tabForward"],
+  ["new ClipboardEvent(type, init);", "pasteText"],
   ["await boxOf(control);"],
   ["boxOfNow(control);"],
   ["await expect.element(control).toBeVisible();"],
@@ -30,6 +31,7 @@ const VITEST_EXAMPLES: readonly LintExample[] = [
   ["await nextRenderingUpdate();"],
   ["animationsOf(panel);"],
   ["await tabForward();"],
+  ['pasteText(field, "Buy flour", "<b>Buy flour</b>");'],
 ];
 
 function partExamples(
@@ -305,7 +307,7 @@ const fixtures: readonly LintFixture[] = [
     },
   },
   {
-    name: "stable browser verbs redirect raw reads and tab navigation",
+    name: "stable browser verbs redirect raw reads, tab navigation and pastes",
     rules: ["stable-browser"],
     samples: {
       "test/example/stable-reads.tsx": VITEST_EXAMPLES,

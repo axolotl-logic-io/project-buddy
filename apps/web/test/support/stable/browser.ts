@@ -135,6 +135,43 @@ async function press(key: string): Promise<void> {
   await userEvent.keyboard(key);
 }
 
+// Firefox's ClipboardEvent constructor ignores clipboardData and builds the
+// event's data from these two older fields, which Chromium and WebKit ignore.
+interface ClipboardEventInitWithData extends ClipboardEventInit {
+  readonly dataType: string;
+  readonly data: string;
+}
+
+// Paste text into target as a paste from the clipboard would, without
+// touching the clipboard, which tests running at once share, and with html
+// as the copy's rich text when given. Every browser gets the same data from
+// one event.
+function pasteText(target: Locator, text: string, html?: string): void {
+  const types = new Map([["text/plain", text]]);
+  if (html !== undefined) {
+    types.set("text/html", html);
+  }
+  const clipboardData = new DataTransfer();
+  for (const [type, value] of types) {
+    clipboardData.setData(type, value);
+  }
+  const init: ClipboardEventInitWithData = {
+    clipboardData,
+    dataType: "text/plain",
+    data: text,
+    bubbles: true,
+    cancelable: true,
+  };
+  const paste = new ClipboardEvent("paste", init);
+  // Firefox's data has only the text, and takes the other types afterwards.
+  for (const [type, value] of types) {
+    if (paste.clipboardData?.getData(type) !== value) {
+      paste.clipboardData?.setData(type, value);
+    }
+  }
+  target.element().dispatchEvent(paste);
+}
+
 // Role locators only match controls exposed to the user.
 async function shown(target: Locator): Promise<void> {
   await target.findElement();
@@ -165,6 +202,7 @@ export {
   NARROWEST_VIEWPORT,
   nextRenderingUpdate,
   PHONE_VIEWPORT,
+  pasteText,
   press,
   reduceMotion,
   settled,

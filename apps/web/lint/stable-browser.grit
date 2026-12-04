@@ -26,6 +26,9 @@ or {
   },
   `userEvent.tab($...)` where {
     $message = "Use tabForward to move focus to the next control."
+  },
+  `new ClipboardEvent($...)` where {
+    $message = "Use pasteText to paste: Firefox ignores a ClipboardEvent's clipboardData."
   }
 } as $site where {
   $site <: vitestBrowserFile(),

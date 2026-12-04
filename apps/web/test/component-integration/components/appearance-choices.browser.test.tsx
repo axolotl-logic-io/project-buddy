@@ -1,4 +1,5 @@
-// Choosing an appearance applies it immediately in Chromium and WebKit.
+// Choosing an appearance applies it immediately in Chromium, WebKit and
+// Firefox.
 
 import {
   afterEach,

@@ -231,7 +231,7 @@ jobs:
       - name: Install Playwright browsers
         if: steps.playwright-browsers.outputs.cache-hit != 'true'
         timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit
+        run: ./node_modules/.bin/playwright install chromium webkit firefox
 
       - name: Save Playwright browsers
         if: steps.playwright-browsers.outputs.cache-hit != 'true'
@@ -327,7 +327,7 @@ jobs:
       - name: Install Playwright browsers
         if: steps.playwright-browsers.outputs.cache-hit != 'true'
         timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit
+        run: ./node_modules/.bin/playwright install chromium webkit firefox
 
       - name: Save Playwright browsers
         if: steps.playwright-browsers.outputs.cache-hit != 'true'
@@ -532,7 +532,7 @@ jobs:
       - name: Install Playwright browsers
         if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != '' && steps.playwright-browsers.outputs.cache-hit != 'true'
         timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit
+        run: ./node_modules/.bin/playwright install chromium webkit firefox
 
       - name: Save Playwright browsers
         if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != '' && steps.playwright-browsers.outputs.cache-hit != 'true'

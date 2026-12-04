@@ -11,8 +11,8 @@ if [[ ! "$repetitions" =~ ^([1-9]|[1-4][0-9]|50)$ ]]; then
   echo "Repetitions must be an integer from 1 to 50." >&2
   exit 2
 fi
-if [[ "$browser" != webkit && "$browser" != chromium ]]; then
-  echo "Choose WebKit or Chromium." >&2
+if [[ "$browser" != webkit && "$browser" != chromium && "$browser" != firefox ]]; then
+  echo "Choose WebKit, Chromium or Firefox." >&2
   exit 2
 fi
 if [[ "$file" != test/* || ! -f "$file" || "$(realpath -- "$file")" != "$PWD/$file" ]]; then

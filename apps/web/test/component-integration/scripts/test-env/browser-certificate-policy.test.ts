@@ -10,7 +10,7 @@ const CHROMIUM_EXCEPTION = ["--ignore", "certificate", "errors"].join("-");
 describe("browser certificate policy", () => {
   test.for([
     {
-      browser: "WebKit",
+      browser: "WebKit and Firefox",
       option: PLAYWRIGHT_EXCEPTION,
       locations: ["apps/web/playwright.config.ts"],
     },

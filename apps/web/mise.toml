@@ -73,7 +73,7 @@ description = "The repository guards and the in-process Vite checks"
 run = "perl ../../scripts/test-run.pl test:repository vitest run --project repository --project vite-integration --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
 
 [tasks."test:browser"]
-description = "The Vitest browser tests, in Chromium and WebKit"
+description = "The Vitest browser tests, in Chromium, WebKit and Firefox"
 depends = ["browsers:install"]
 run = "perl ../../scripts/test-run.pl test:browser node --import ./scripts/dependencies/patch-vitest-browser.mts ../../node_modules/vitest/vitest.mjs run --project 'browser*' --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
 
@@ -98,8 +98,8 @@ description = "Run one CI lane repeatedly in CI-like containers under load and r
 run = "perl scripts/stress/lock.pl scripts/stress.ts"
 
 [tasks."browsers:install"]
-description = "Install Playwright's Chromium and WebKit"
-run = "perl ../../scripts/test-run.pl browsers:install playwright install chromium webkit"
+description = "Install Playwright's Chromium, WebKit and Firefox"
+run = "perl ../../scripts/test-run.pl browsers:install playwright install chromium webkit firefox"
 
 [tasks.lighthouse]
 description = "Measure Lighthouse performance, accessibility, best practices, and signed-out SEO on the built site"

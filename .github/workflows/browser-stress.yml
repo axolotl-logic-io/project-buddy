@@ -17,7 +17,7 @@ on:
         required: true
         type: choice
         default: webkit
-        options: [webkit, chromium]
+        options: [webkit, chromium, firefox]
 
 permissions:
   contents: read
@@ -54,7 +54,7 @@ jobs:
       - name: Install Playwright browsers
         if: steps.playwright-browsers.outputs.cache-hit != 'true'
         timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit
+        run: ./node_modules/.bin/playwright install chromium webkit firefox
 
       - name: Save Playwright browsers
         if: steps.playwright-browsers.outputs.cache-hit != 'true'
