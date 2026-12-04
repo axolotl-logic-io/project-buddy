@@ -346,8 +346,8 @@ describe("database migration upgrade", () => {
       INSERT INTO users (email, name, health_since)
       VALUES ('roster-owner@example.test', 'Owner', '2025-01-01') RETURNING id
     )
-    INSERT INTO fights (user_id, started_by, monster, started_at, closed_at)
-    SELECT id, id, old.monster, '2025-01-02'::timestamptz, '2025-01-03'::timestamptz
+    INSERT INTO fights (user_id, started_by, monster, started_at, closed_at, settled)
+    SELECT id, id, old.monster, '2025-01-02'::timestamptz, '2025-01-03'::timestamptz, '{}'::jsonb
     FROM owner CROSS JOIN (VALUES
       ('ink-imp'), ('candle-moth'), ('dust-wraith'), ('margin-gremlin'),
       ('hollow-clerk'), ('ledger-wyrm'), ('snooze-hydra'), ('the-unfinished')
