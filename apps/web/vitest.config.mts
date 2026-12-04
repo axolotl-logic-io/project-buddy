@@ -6,7 +6,7 @@ import {
   defineConfig,
   type TestProjectInlineConfiguration,
 } from "vitest/config";
-import type { BrowserCommandContext } from "vitest/node";
+import type { BrowserCommandContext, BrowserInstanceOption } from "vitest/node";
 import { browserServerGate } from "./scripts/test-env/browser-server-gate.mts";
 import {
   QUARANTINE_TAG,
@@ -17,7 +17,10 @@ import { materialPixels } from "./test/component-integration/components/appearan
 import { serveAppearancePreference } from "./test/component-integration/components/appearance-preference-test-kit.mts";
 import { REPOSITORY_TEST_BUDGET } from "./test/support/test-timeouts.mts";
 import { prebundledBrowserDeps } from "./vitest.browser-deps.mts";
-import { playwrightProvider } from "./vitest.browser-provider.mts";
+import {
+  playwrightProvider,
+  sharesBrowserWithNewPage,
+} from "./vitest.browser-provider.mts";
 import { servedSyntaxCheck } from "./vitest.browser-syntax.mts";
 import { MOCK_ISOLATION } from "./vitest.mock-isolation.mts";
 
@@ -104,9 +107,20 @@ async function wheelUp(context: BrowserCommandContext): Promise<void> {
 // (flakes-are-failures, web-tests-under-load).
 const BROWSER_FILES_AT_ONCE = 2;
 
+// Every browser project runs each of its tests in Chromium, WebKit and
+// Firefox. Firefox is the Kindle's only browser (apps/kindle/). Each project
+// gets objects of its own, since Vitest names an instance by writing to it.
+function browserInstances(): BrowserInstanceOption[] {
+  return [
+    { browser: "chromium" },
+    { browser: "webkit" },
+    { browser: "firefox" },
+  ];
+}
+
 // The browser projects run one after another, after the Node projects in
-// the opt-in broad suite, so only one project's two browsers (Chromium and
-// WebKit) run at once rather than all four projects' eight.
+// the opt-in broad suite, so only one project's three browsers run at once
+// rather than all four projects' twelve.
 const BROWSER_GROUP_ORDERS = {
   browser: 1,
   "browser-America/New_York": 2,
@@ -168,7 +182,7 @@ function contextBrowserProject(
         enabled: true,
         headless: true,
         provider: browserProvider(contextOptions),
-        instances: [{ browser: "chromium" }, { browser: "webkit" }],
+        instances: browserInstances(),
         commands: {
           emulateColorScheme,
           reduceMotion,
@@ -176,6 +190,7 @@ function contextBrowserProject(
           tap,
           materialPixels,
           serveAppearancePreference,
+          sharesBrowserWithNewPage,
         },
       },
     },
@@ -267,7 +282,7 @@ export default defineConfig({
             enabled: true,
             headless: true,
             provider: browserProvider(),
-            instances: [{ browser: "chromium" }, { browser: "webkit" }],
+            instances: browserInstances(),
             commands: {
               emulateColorScheme,
               reduceMotion,
@@ -275,6 +290,7 @@ export default defineConfig({
               tap,
               materialPixels,
               serveAppearancePreference,
+              sharesBrowserWithNewPage,
             },
           },
         },

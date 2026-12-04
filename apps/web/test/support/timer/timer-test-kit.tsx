@@ -168,15 +168,24 @@ function referenced(value: string): Element | null {
   return document.querySelector(`#${CSS.escape(id)}`);
 }
 
-// How tall the top bowl is: the shape its sand is clipped to.
+// How tall the top bowl is: the shape its sand is clipped to. Firefox gives
+// a shape inside a clipPath, which it never draws, an empty box, so this
+// measures a hidden copy of the shape beside the sand, in the sand's units.
 function bowlHeight(top: SVGGraphicsElement): number {
   const shape = referenced(getComputedStyle(top).clipPath)?.firstElementChild;
-  if (!(shape instanceof SVGGraphicsElement)) {
+  const copy = shape?.cloneNode();
+  if (!(copy instanceof SVGGraphicsElement)) {
     throw new Error(
       "The hourglass's top sand isn't clipped to its bowl's shape; update how timer-test-kit.tsx measures a full bowl",
     );
   }
-  return shape.getBBox().height;
+  copy.setAttribute("visibility", "hidden");
+  top.after(copy);
+  try {
+    return copy.getBBox().height;
+  } finally {
+    copy.remove();
+  }
 }
 
 // The illustration the appearance shows: the hourglass, or the dial with

@@ -14,6 +14,7 @@ import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { pasteText } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
@@ -155,17 +156,7 @@ describe("list split", () => {
     }, async () => {
       await render(list([task(SHOP)]));
       await openSplit();
-      const clipboardData = new DataTransfer();
-      clipboardData.setData("text/plain", "Buy flour\nBuy yeast\n\nBuy salt\n");
-      part(1)
-        .element()
-        .dispatchEvent(
-          new ClipboardEvent("paste", {
-            clipboardData,
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
+      pasteText(part(1), "Buy flour\nBuy yeast\n\nBuy salt\n");
 
       await expect.element(part(1)).toHaveValue("Buy flour");
       await expect.element(part(2)).toHaveValue("Buy yeast");

@@ -33,7 +33,7 @@ printf '%s\n' \
 # Apt retries stalled downloads individually. The overall deadline leaves
 # headroom for a cold install like run 46707903770 (20 minutes 24 seconds).
 # Run the deadline as root so it can stop apt and release the package lock.
-sudo timeout --kill-after=5s 25m "$(command -v node)" ./node_modules/.bin/playwright install-deps chromium webkit
+sudo timeout --kill-after=5s 25m "$(command -v node)" ./node_modules/.bin/playwright install-deps chromium webkit firefox
 
 mkdir -p "$cache"
 packages=("$archives"/*.deb)

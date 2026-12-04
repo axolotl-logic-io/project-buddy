@@ -10,6 +10,8 @@ const PAGE = z.enum([
   "overview",
   "grimoire",
   "rite",
+  "activity-log",
+  "badlands",
   "timer",
   "profile",
   "settings",

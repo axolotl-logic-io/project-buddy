@@ -1,6 +1,6 @@
 // "use_case_breadcrumbs_in_long_performance" in use-cases/performances.md, in
-// Chromium and WebKit: the quest page in the site's frame, with an active
-// performance several screens long. Client navigation and the browser's
+// Chromium, WebKit and Firefox: the quest page in the site's frame, with an
+// active performance several screens long. Client navigation and the browser's
 // back and forward buttons replacing the trail are Next.js's, and the
 // system tests'.
 

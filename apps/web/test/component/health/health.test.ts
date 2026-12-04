@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest";
 import { EVENT_KIND_WEIGHTS, NO_EVENTS } from "@/experience/experience.ts";
 import { DAYS_PER_PAGE, type LogRow, logPage } from "@/health/activity-log.ts";
 import {
+  type Activity,
   type ActivityFacts,
   HEALING,
   MAX_HEALTH,
@@ -89,6 +90,9 @@ function daily(text: string, rest: Partial<WatchedTask> = {}): WatchedTask {
   };
 }
 
+// A daily task in another quest, whose owner's time zone the tests set.
+const SPANISH_DAILY: WatchedTask = daily("Conjugate", { quest: SPANISH });
+
 // A weekly task watched since Monday 9 November, checked off at checkOffs.
 function weekly(checkOffs: readonly Date[]): WatchedTask {
   return daily("Water plants", {
@@ -119,6 +123,17 @@ function facts(rest: Partial<ActivityFacts> = {}): ActivityFacts {
     fights,
     ...rest,
   };
+}
+
+// The tasks the log lists as missed on a day.
+function missedOn(activity: Activity, date: string): readonly string[] {
+  const day = activity.days.find((each) => each.date === date);
+  return (day?.entries ?? []).flatMap((entry) => {
+    if (entry.kind === "missing") {
+      return entry.tasks;
+    }
+    return [];
+  });
 }
 
 function kinds(rows: readonly LogRow[]): readonly string[] {
@@ -211,6 +226,7 @@ describe("activity replay", () => {
       amount: INK_IMP.attack,
       tasks: ["Floss"],
       monsters: [INK_IMP.name],
+      day: "2026-11-27",
     });
 
     // Health and each day's start and end read as if each check-off was
@@ -285,8 +301,9 @@ describe("activity replay", () => {
           amount: INK_IMP.attack,
           tasks: ["Floss"],
           monsters: [INK_IMP.name],
+          day: "2026-11-27",
         },
-        healing: { amount: 0, tasks: [] },
+        healing: { amount: 0, tasks: [], day: "2026-11-28" },
       });
     });
 
@@ -580,18 +597,50 @@ describe("todayTotals", () => {
         amount: 2 * INK_IMP.attack,
         tasks: ["Floss", "Stretch"],
         monsters: [INK_IMP.name],
+        day: "2026-11-27",
       },
       healing: {
         amount: 2 * HEALING,
         tasks: ["Brush teeth", "Journal"],
+        day: "2026-11-28",
       },
     });
   });
 
-  test("gives nothing on a quiet day", () => {
+  test("gives nothing on a quiet day, and opens today", () => {
     expect(todayTotals(fixtureActivity(facts()))).toStrictEqual({
-      damage: { amount: 0, tasks: [], monsters: [] },
-      healing: { amount: 0, tasks: [] },
+      damage: { amount: 0, tasks: [], monsters: [], day: "2026-11-28" },
+      healing: { amount: 0, tasks: [], day: "2026-11-28" },
+    });
+  });
+
+  // Issue #1397: damage lands at its quest owner's midnight, and the log
+  // lists it on the user's day that holds that midnight's last moment.
+  // Tokyo's midnight that starts the 29th is 15:00 on the 28th in UTC, the
+  // user's time zone, so the user's today holds it.
+  describe("for a quest whose owner's time zone differs from the user's", () => {
+    const now = new Date("2026-11-28T20:00:00Z");
+    const tokyo = { ...SPANISH_DAILY, timeZone: "Asia/Tokyo" };
+
+    test("opens the log day that lists the damage it names", () => {
+      const activity = fixtureActivity(facts({ now, tasks: [tokyo] }));
+      const { damage } = todayTotals(activity);
+
+      expect(damage.day).toBe("2026-11-28");
+      expect(damage.tasks).toStrictEqual(["Conjugate"]);
+      expect(missedOn(activity, damage.day)).toStrictEqual(damage.tasks);
+    });
+
+    test("opens the newer day when the damage sits on yesterday and today", () => {
+      const activity = fixtureActivity(
+        facts({ now, tasks: [daily("Floss"), tokyo] }),
+      );
+      const { damage } = todayTotals(activity);
+
+      expect(damage.tasks).toStrictEqual(["Conjugate", "Floss"]);
+      expect(damage.day).toBe("2026-11-28");
+      expect(missedOn(activity, "2026-11-28")).toStrictEqual(["Conjugate"]);
+      expect(missedOn(activity, "2026-11-27")).toContain("Floss");
     });
   });
 });

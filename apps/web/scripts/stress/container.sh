@@ -97,7 +97,7 @@ prepare() {
   mise install || die "mise install failed"
   # CI's order: npm ci, then the browser install from apps/web.
   mise exec -- npm ci --no-audit --no-fund || die "npm ci failed"
-  (cd apps/web && mise exec -- npx playwright install chromium webkit) ||
+  (cd apps/web && mise exec -- npx playwright install chromium webkit firefox) ||
     die "the Playwright browser install failed"
   for ((copy = 1; copy <= copies; copy++)); do
     if [[ ! -d "$WORK/copy-$copy" ]]; then

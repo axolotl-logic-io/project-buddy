@@ -84,7 +84,7 @@ FAKE
 cat > node_modules/.bin/playwright <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
-[ "$*" = 'install-deps chromium webkit' ]
+[ "$*" = 'install-deps chromium webkit firefox' ]
 echo install >> "$FIXTURES/apt-attempts"
 if [[ "${FAIL_APT_INSTALL:-}" == 1 ]]; then exit 100; fi
 elapsed=0
@@ -159,6 +159,11 @@ grep -qxF "$work/apps/web/$browser_file" stress-args || fail "select the named b
 TEST_FILE=test/system/example.spec.ts BROWSER=chromium REPETITIONS=5 bash "$here/browser-stress.sh"
 grep -qxF -- '--project=chromium' stress-args || fail "select Chromium for the system stress test"
 grep -qxF -- '--repeat-each=5' stress-args || fail "repeat the system cases five times"
+TEST_FILE=test/system/example.spec.ts BROWSER=firefox REPETITIONS=2 bash "$here/browser-stress.sh"
+grep -qxF -- '--project=firefox' stress-args || fail "select Firefox for the system stress test"
+if TEST_FILE=test/system/example.spec.ts BROWSER=edge REPETITIONS=2 bash "$here/browser-stress.sh"; then
+  fail "reject a browser the suites don't run"
+fi
 if TEST_FILE=../example.spec.ts BROWSER=webkit REPETITIONS=3 bash "$here/browser-stress.sh"; then
   fail "reject a file outside the site's test tree"
 fi

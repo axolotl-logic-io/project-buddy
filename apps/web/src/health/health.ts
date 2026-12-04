@@ -193,16 +193,22 @@ interface Activity {
   readonly atStake: readonly AtStake[];
 }
 
-// Today's damage and healing, for Home: how much and from which tasks.
+// Today's damage and healing, for Home: how much, from which tasks, and
+// the Activity Log day that lists it. Damage lands at its quest owner's
+// midnight, so it can sit on the user's yesterday, today or both; day is
+// the newest of those, which sits above the other in the log, or today
+// when there is none.
 interface TodayTotals {
   readonly damage: {
     readonly amount: number;
     readonly tasks: readonly string[];
     readonly monsters: readonly string[];
+    readonly day: LocalDate;
   };
   readonly healing: {
     readonly amount: number;
     readonly tasks: readonly string[];
+    readonly day: LocalDate;
   };
 }
 
@@ -1082,22 +1088,32 @@ function taskNames(entries: readonly ActivityEntry[]): readonly string[] {
 // healing, from check-offs that count today: those made today for today's
 // periods.
 function todayTotals(activity: Activity): TodayTotals {
+  const { today } = activity;
   const began = activity.todayBegan.getTime();
+  // Newest day first, as the log lists them.
   const recent = activity.days
-    .filter((day) => day.date >= addDays(activity.today, -1))
-    .flatMap((day) => day.entries)
-    .filter((entry) => entry.at.getTime() >= began);
-  const damage = recent.filter((entry) => entry.kind === "missing");
-  const healing = recent.filter((entry) => entry.health > 0);
+    .filter((day) => day.date >= addDays(today, -1))
+    .map(({ date, entries }) => ({
+      date,
+      entries: entries.filter((entry) => entry.at.getTime() >= began),
+    }));
+  const damageDays = recent.filter(({ entries }) =>
+    entries.some((entry) => entry.kind === "missing"),
+  );
+  const counted = recent.flatMap((day) => day.entries);
+  const damage = counted.filter((entry) => entry.kind === "missing");
+  const healing = counted.filter((entry) => entry.health > 0);
   return {
     damage: {
       amount: damage.reduce((sum, each) => sum - each.health, 0),
       tasks: taskNames(damage),
       monsters: [...new Set(damage.map(({ monster }) => monster.name))],
+      day: damageDays.at(0)?.date ?? today,
     },
     healing: {
       amount: healing.reduce((sum, each) => sum + each.health, 0),
       tasks: taskNames(healing),
+      day: today,
     },
   };
 }

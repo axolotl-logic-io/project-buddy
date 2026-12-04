@@ -15,16 +15,13 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { containing, named } from "../support/stable/named.ts";
 import { click, open } from "../support/stable/playwright.ts";
-import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
+import {
+  checkOffAt,
+  taskIdentity,
+} from "../support/test-database/check-off-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
-import {
-  daysAgo,
-  type Life,
-  life,
-  STRETCH,
-  taskIdentity,
-} from "./home-fight-test-kit.ts";
+import { daysAgo, type Life, life, STRETCH } from "./home-fight-test-kit.ts";
 import { QUEST, thesis } from "./quest-fight-test-kit.ts";
 
 const REACHABLE: readonly string[] = [

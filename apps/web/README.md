@@ -104,9 +104,12 @@ folders when the test job fails. Each server test, system test, or Lighthouse ru
 starts with a fresh outbox under `apps/web/test-email-outbox/`. CI's
 diagnostic upload excludes that directory.
 
-The system tests run in Chromium. Tests tagged `@webkit` also run in WebKit,
-such as Back and Forward and forms without JavaScript. To run a test in
-WebKit too, add the tag.
+The system tests run in Chromium and Firefox. Firefox is the Kindle's only
+browser (`apps/kindle/`), so it runs every system test. Tests tagged `@webkit`
+also run in WebKit, such as Back and Forward and forms without JavaScript. To
+run a test in WebKit too, add the tag.
+
+The Vitest browser tests run each test in Chromium, WebKit and Firefox.
 
 Each stage of `mise run //apps/web:test` prints its wall time. The system
 tests also print how long the site's build took and how long the tests ran

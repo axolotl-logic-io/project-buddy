@@ -127,7 +127,8 @@ function testWebServers(
   ];
 }
 
-const chromium = playwrightFilter();
+// Chromium and Firefox run the whole suite.
+const wholeSuite = playwrightFilter();
 const webkit = webkitFilter();
 
 export default defineConfig({
@@ -166,16 +167,16 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      grep: chromium.grep ?? ALL_TESTS,
-      grepInvert: chromium.grepInvert ?? [],
+      grep: wholeSuite.grep ?? ALL_TESTS,
+      grepInvert: wholeSuite.grepInvert ?? [],
       use: { ...devices["Desktop Chrome"] },
     },
     // Only the tests tagged @webkit run in WebKit too: Back and Forward,
     // the router cache, Server Action redirects, and forms and cookies
     // without JavaScript, which differ between engines. Tag a test @webkit
-    // to add it here; the rest of the suite runs in Chromium alone. WebKit
-    // paints on the CPU, so a click on Linux doesn't wait seconds for the
-    // page to paint (scripts/test-env/webkit-cpu-rendering.mts, #1275).
+    // to add it here; the rest of the suite runs in Chromium and Firefox.
+    // WebKit paints on the CPU, so a click on Linux doesn't wait seconds for
+    // the page to paint (scripts/test-env/webkit-cpu-rendering.mts, #1275).
     {
       name: "webkit",
       grep: webkit.grep ?? ALL_TESTS,
@@ -185,6 +186,15 @@ export default defineConfig({
         ignoreHTTPSErrors: true,
         launchOptions: { env: cpuRenderingEnvironment() },
       },
+    },
+    // Firefox runs the whole suite, as Chromium does: it is the Kindle's
+    // only browser (apps/kindle/). Like WebKit, it accepts the run's
+    // certificate through Playwright's project setting.
+    {
+      name: "firefox",
+      grep: wholeSuite.grep ?? ALL_TESTS,
+      grepInvert: wholeSuite.grepInvert ?? [],
+      use: { ...devices["Desktop Firefox"], ignoreHTTPSErrors: true },
     },
   ],
   webServer: testWebServers(),
