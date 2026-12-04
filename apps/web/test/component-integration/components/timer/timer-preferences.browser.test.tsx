@@ -9,6 +9,8 @@ import {
   vi,
 } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { StreamUrlGenerator } from "@/components/timer/stream-url-generator.tsx";
 import { THEME_MODES } from "@/themes/themes.ts";
 import { timerPath } from "@/timer/schedule.ts";
 import { SOUNDS_COPY } from "@/ui/copy/sounds.ts";
@@ -234,15 +236,15 @@ describe("Timer preferences", () => {
 
     await expect.element(close).toHaveFocus();
 
-    const timerOnly = timerPreferences
+    const generator = timerPreferences
       .dialog()
-      .getByRole(...named("link", TIMER_COPY.timerOnlyLink));
+      .getByRole(...named("link", TIMER_COPY.streamGenerator));
 
     await expect
-      .element(timerOnly)
-      .toHaveAttribute("href", `${timerPath(SCHEDULE)}?mode=focus`);
+      .element(generator)
+      .toHaveAttribute("href", `${timerPath(SCHEDULE)}?mode=stream`);
 
-    timerOnly.element().focus();
+    generator.element().focus();
     await tabForward();
     const timerSounds = timerPreferences
       .dialog()
@@ -260,6 +262,27 @@ describe("Timer preferences", () => {
     await expect.element(timerPreferences.trigger()).toHaveFocus();
   });
 
+  test("copies the Focus URL selected for a running timer", {
+    tags: ["product-outcome"],
+  }, async () => {
+    await render(<StreamUrlGenerator initialSchedule={SCHEDULE} />);
+    const theme = page.getByRole(...named("combobox", TIMER_COPY.streamTheme));
+    await theme.selectOptions("soot-brass");
+    const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    try {
+      await page.getByRole(...named("button", TIMER_COPY.streamCopy)).click();
+
+      expect(copy).toHaveBeenCalledWith(
+        `${globalThis.location.origin}${timerPath(SCHEDULE)}?mode=focus&theme=soot-brass`,
+      );
+      await expect
+        .element(page.getByRole("status"))
+        .toHaveTextContent(TIMER_COPY.copied);
+    } finally {
+      copy.mockRestore();
+    }
+  });
+
   test.each([PHONE_WIDTH, DESKTOP_WIDTH])(
     "shows Timer preferences actions on separate rows at %i CSS pixels",
     { tags: ["visual-pointer"] },
@@ -273,27 +296,27 @@ describe("Timer preferences", () => {
       const panel = timerPreferences.dialog();
       const close = timerPreferences.closeButton();
       const copy = panel.getByRole(...named("button", TIMER_COPY.copyLink));
-      const timerOnly = panel.getByRole(
-        ...named("link", TIMER_COPY.timerOnlyLink),
+      const generator = panel.getByRole(
+        ...named("link", TIMER_COPY.streamGenerator),
       );
 
       await expect.element(copy).toBeVisible();
-      await expect.element(timerOnly).toBeVisible();
+      await expect.element(generator).toBeVisible();
 
       const copyBounds = boxOfNow(copy);
 
       expect(copyBounds.top).toBeGreaterThanOrEqual(boxOfNow(close).bottom);
 
-      const timerOnlyBounds = boxOfNow(timerOnly);
+      const generatorBounds = boxOfNow(generator);
 
-      expect(timerOnlyBounds.top).toBeGreaterThan(copyBounds.bottom);
+      expect(generatorBounds.top).toBeGreaterThan(copyBounds.bottom);
 
       const timerSounds = panel.getByRole(
         ...named("checkbox", SOUNDS_COPY.kinds.timer),
       );
 
       await expect.element(timerSounds).toBeVisible();
-      expect(boxOfNow(timerSounds).top).toBeGreaterThan(timerOnlyBounds.bottom);
+      expect(boxOfNow(timerSounds).top).toBeGreaterThan(generatorBounds.bottom);
     },
   );
 

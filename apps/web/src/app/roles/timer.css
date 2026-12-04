@@ -337,6 +337,57 @@
     --timer-page-header-space: 0px;
   }
 
+  .stream-timer-preview {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: --spacing(3);
+    min-inline-size: 0;
+    margin: 0;
+    padding: --spacing(4);
+    border: 1px solid var(--line);
+    border-radius: var(--box-radius);
+    color: var(--foreground);
+    background: var(--background) var(--page-decoration) center / cover;
+    font-family: var(--timer-body-font);
+  }
+
+  .stream-timer-preview .timer-face {
+    --timer-phase-size: 1rem;
+    --timer-number-size: 2rem;
+    --timer-hours-size: 1.25rem;
+    --timer-next-position: static;
+    --timer-next-margin: 0.5rem;
+    --timer-next-padding: 0;
+    --timer-next-rule: none;
+    grid-template-columns: 1fr;
+    min-block-size: 0;
+    padding: --spacing(5) 0;
+  }
+
+  .stream-timer-preview .timer-hourglass {
+    inline-size: 4rem;
+  }
+
+  .stream-timer-preview .timer-readout {
+    align-items: center;
+    text-align: center;
+  }
+
+  .stream-timer-preview .timer-countdown {
+    overflow-wrap: anywhere;
+  }
+
+  .stream-timer-preview .timer-next {
+    position: static;
+    letter-spacing: normal;
+  }
+
+  .stream-timer-preview:is([data-mode="soot-brass"], [data-mode="dark"])
+    .timer-face {
+    inline-size: min(100%, 14rem);
+  }
+
   .page-frame-timer .workspace-content > .timer-stage {
     --timer-page-padding: clamp(1rem, 3cqmin, 2rem);
     flex: 1;

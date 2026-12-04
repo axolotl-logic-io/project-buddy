@@ -128,6 +128,7 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_timer_link_theme",
     "use_case_timer_return_to_setup",
     "use_case_timer_start",
+    "use_case_timer_stream_url",
     "use_case_too_many_sign_in_requests",
     "use_case_view_quests",
     "use_case_visit_signed_out",
