@@ -1,7 +1,7 @@
 import { type Clock, systemNow } from "@/clock.ts";
 import {
   APPEARANCE_PREFERENCE_PATH,
-  applyThemeAttributes,
+  applyThemePreference,
   readAppliedTheme,
   themeChoiceCookie,
 } from "@/themes/theme-choice.ts";
@@ -47,11 +47,11 @@ function keepAppliedChoice(): void {
   // Browser policy or a failed request may prevent saving for the next visit.
 }
 
-// Applies the mode immediately. Serial saves keep the last selection when
-// the user switches appearances repeatedly.
+// Updates the browser's preference immediately. Serial saves keep the last
+// selection when the user switches appearances repeatedly.
 function chooseMode(mode: string, clock: Clock = systemNow): void {
   const choice = parseThemeChoice({ theme: readAppliedTheme(), mode });
-  applyThemeAttributes(choice);
+  applyThemePreference(choice);
   latestSave = latestSave
     .then(() => persist(choice, clock))
     .catch(keepAppliedChoice);
