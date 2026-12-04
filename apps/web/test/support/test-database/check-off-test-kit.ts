@@ -16,6 +16,17 @@ interface CheckOff {
   readonly cadence?: Cadence;
 }
 
+// The task as a check-off names it: its id and its number.
+function taskIdentity(task: ListItem): {
+  readonly id: ListItem["id"];
+  readonly number: number;
+} {
+  if (task.taskNumber === null) {
+    throw new Error("The fixture has no task number");
+  }
+  return { id: task.id, number: task.taskNumber };
+}
+
 // Saves check-offs in chronological order, with the last showing on the task.
 async function checkOffAt(
   user: User,
@@ -48,4 +59,4 @@ async function checkOffAt(
     .where(eq(listItems.id, task.id));
 }
 
-export { checkOffAt };
+export { checkOffAt, taskIdentity };

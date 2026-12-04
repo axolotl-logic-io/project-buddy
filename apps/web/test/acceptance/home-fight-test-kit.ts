@@ -16,10 +16,14 @@ import {
 } from "@/streaks/streaks.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { named } from "../support/stable/named.ts";
-import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
 import {
-  noonZone,
+  checkOffAt,
+  taskIdentity,
+} from "../support/test-database/check-off-test-kit.ts";
+import {
+  NOON,
   testDatabaseTime,
+  zoneAt,
 } from "../support/test-database/clock-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 
@@ -45,9 +49,12 @@ function daysAgo({ today, timeZone }: Life, days: number, hour = 0): Date {
   );
 }
 
-async function life(account: User, data: TestData): Promise<Life> {
+// The account's quest Life with the daily task Stretch, added a week ago,
+// and the one-off task Call the bank, in the account's time zone, where
+// the hour is about hour now.
+async function life(account: User, data: TestData, hour = NOON): Promise<Life> {
   const now = await testDatabaseTime();
-  const timeZone = noonZone(now);
+  const timeZone = zoneAt(now, hour);
   await saveTimeZone(account.id, timeZone);
   const quest = await data.quest("Life");
   const stretch = await data.task(quest, STRETCH);
@@ -77,16 +84,6 @@ async function life(account: User, data: TestData): Promise<Life> {
   return setup;
 }
 
-function taskIdentity(task: ListItem): {
-  readonly id: ListItem["id"];
-  readonly number: number;
-} {
-  if (task.taskNumber === null) {
-    throw new Error("The fixture has no task number");
-  }
-  return { id: task.id, number: task.taskNumber };
-}
-
 async function seedHits(
   setup: Life,
   hits: number,
@@ -111,4 +108,4 @@ function stretchSquare(page: Page, setup: Life, days = 0): Locator {
 }
 
 export type { Life };
-export { BANK, daysAgo, life, STRETCH, seedHits, stretchSquare, taskIdentity };
+export { BANK, daysAgo, life, STRETCH, seedHits, stretchSquare };
