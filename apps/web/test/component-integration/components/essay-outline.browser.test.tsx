@@ -138,7 +138,9 @@ describe("essay outline", () => {
     await userEvent.keyboard("{ArrowUp}");
     await move.called;
     move.answer({ kind: "cycle" });
+
     const refusal = page.getByRole("alert");
+
     await expect.element(refusal).toHaveTextContent(ESSAY_COPY.cycle);
 
     useSearchParams.mockReturnValue(
