@@ -1,5 +1,5 @@
-// "use_case_follow_latest_messages" in use-cases/performances.md, in Chromium
-// and WebKit: the active performance follows its newest message and
+// "use_case_follow_latest_messages" in use-cases/performances.md, in Chromium,
+// WebKit and Firefox: the active performance follows its newest message and
 // reply while the user stays at the end, and keeps their place while they
 // read earlier ones. No clock paces these tests: each waits for the
 // browser's own frames and scroll events.
@@ -536,17 +536,12 @@ describe("use performance scroll", () => {
 
       await nextRenderingUpdate();
       const bottom = window.scrollY;
-      const ended = new Promise<void>((resolve) => {
-        window.addEventListener(
-          "scrollend",
-          () => {
-            resolve();
-          },
-          { once: true },
-        );
-      });
+      // Firefox sends no scrollend after Playwright's wheel, so this waits
+      // for the wheel's first scroll and then for the page to stop moving.
+      const moved = scrolled();
       await commands.wheelUp();
-      await ended;
+      await moved;
+      await finishBrowserScroll();
 
       await expect.poll(() => window.scrollY).toBeLessThan(bottom);
 
