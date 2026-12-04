@@ -584,11 +584,26 @@ describe("site header", () => {
       );
     });
 
-    test("offers a visitor the appearance choices and Credits", {
+    test("offers a visitor the Timer, the appearance choices and Credits", {
       tags: ["discoverability"],
     }, async () => {
       await render(<PageHeader />);
       await openPanel();
+
+      expect(
+        linkNames(SITE_PANEL_COPY.placesLabel),
+        "a visitor sees only the places anyone may open",
+      ).toStrictEqual([TIMER_COPY.panelLink]);
+      expect(
+        page.getByRole(...named("list", SITE_PANEL_COPY.youLabel)).query(),
+      ).toBeNull();
+      await expect
+        .element(
+          page
+            .getByRole("dialog")
+            .getByRole(...named("link", TIMER_COPY.panelLink)),
+        )
+        .toHaveAttribute("href", "/timer");
 
       await expect
         .element(

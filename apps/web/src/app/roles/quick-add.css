@@ -1,5 +1,25 @@
-/* Quick Add's form foot (QuickAddFoot in src/components/quick-add.tsx). */
+/* Quick Add's checked-off choice and form foot (QuickAddCheckedOff and
+   QuickAddFoot in src/components/quick-add.tsx). */
 @layer roles {
+  /* Add it checked off, under the text, for a task list. */
+  .quick-add-checked-off {
+    @apply flex flex-col gap-1;
+  }
+
+  .quick-add-checked-off-label {
+    min-block-size: var(--target-size);
+    @apply flex cursor-pointer items-center gap-2;
+  }
+
+  /* The checkbox itself is a target a finger can hit. */
+  .quick-add-checked-off-label input {
+    @apply m-0 size-6 shrink-0 cursor-pointer accent-accent;
+  }
+
+  .quick-add-checked-off-hint {
+    @apply text-muted text-sm;
+  }
+
   /* A step's buttons, then the status that says where the last text went,
      in the room beside them. The buttons keep the top of the row, so a
      status that wraps grows the foot downward and moves no control. */
