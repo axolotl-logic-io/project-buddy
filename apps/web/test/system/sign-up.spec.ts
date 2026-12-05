@@ -15,11 +15,7 @@ import {
 } from "./sign-in-pages.ts";
 
 test.describe("account sign-up", () => {
-  test("use_case_sign_up", { tag: "@product-outcome" }, async ({
-    context,
-    newAddress,
-    page,
-  }) => {
+  test("use_case_sign_up", async ({ context, newAddress, page }) => {
     await open(page, "/login");
 
     await fill(
@@ -50,7 +46,7 @@ test.describe("account sign-up", () => {
     await expectSignedInFor30Days(context);
   });
 
-  test("use_case_sign_up_existing_email", { tag: "@product-outcome" }, async ({
+  test("use_case_sign_up_existing_email", async ({
     account,
     page,
     testData,

@@ -2,7 +2,7 @@
 // was forgotten ("use_case_view_retirement"), a performance's start ("use_case_open_quest")
 // that falls on a different day in New York than in Tokyo. The server
 // renders them in UTC, unseen, and hydrating shows the browser's time with
-// no mismatch. The browser-<zone> quests in vitest.config.mts run this
+// no mismatch. The ui-integration-<zone> projects in vitest.config.mts run this
 // file in each zone, in Chromium, WebKit and Firefox, each with a locale of
 // its own, which the times ignore: they are always in English.
 
@@ -176,9 +176,7 @@ describe("local time formatting", () => {
   });
 
   describe("use_case_view_retirement", () => {
-    test(`the day a rite was forgotten shows on her day, in ${browserZone()}`, {
-      tags: ["product-outcome"],
-    }, async () => {
+    test(`the day a rite was forgotten shows on her day, in ${browserZone()}`, async () => {
       const hydration = serverRenderThenHydrate(
         <p>
           <CopyWithTime

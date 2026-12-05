@@ -96,9 +96,7 @@ describe("page error", () => {
   });
 
   describe("use_case_choose_theme", () => {
-    test("an error page keeps the saved mode and hides nothing", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("an error page keeps the saved mode and hides nothing", async () => {
       await renderErrorPage(SAVED_COOKIES);
 
       const root = document.documentElement;

@@ -56,9 +56,12 @@ async function joinLife(setup: Life, member: User): Promise<void> {
 }
 
 test.describe("use_case_health", () => {
-  test("the Activity Log groups shared quest damage by the member’s day", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
+  test("the Activity Log groups shared quest damage by the member’s day", async ({
+    account,
+    otherAccount,
+    page,
+    testData,
+  }) => {
     // The owner's quest Life, whose daily task Stretch the member saw
     // missed in the owner's yesterday.
     const setup = await life(account, testData, OWNER_HOUR);

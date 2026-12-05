@@ -65,23 +65,19 @@ describe("use_case_rename_quest", () => {
       dismiss: () =>
         page.getByRole(...named("button", QUEST_COPY.cancelTitle)).click(),
     },
-  ])(
-    "$method discards the draft",
-    { tags: ["product-outcome"] },
-    async ({ dismiss }) => {
-      await render(<QuestTitle quest={FOX_QUEST} />);
-      await rename().click();
-      await field().fill("Discard me");
-      await dismiss();
+  ])("$method discards the draft", async ({ dismiss }) => {
+    await render(<QuestTitle quest={FOX_QUEST} />);
+    await rename().click();
+    await field().fill("Discard me");
+    await dismiss();
 
-      await expect.element(rename()).toHaveFocus();
-      expect(renameQuestAction).not.toHaveBeenCalled();
+    await expect.element(rename()).toHaveFocus();
+    expect(renameQuestAction).not.toHaveBeenCalled();
 
-      await rename().click();
+    await rename().click();
 
-      await expect.element(field()).toHaveValue(FOX_QUEST.name);
-    },
-  );
+    await expect.element(field()).toHaveValue(FOX_QUEST.name);
+  });
 
   test.each(["A quest needs a name.", "Storage is unavailable."])(
     "keeps the draft after %s and allows retry",

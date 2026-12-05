@@ -1,12 +1,15 @@
 const LANES = [
-  "fast",
+  "repository",
+  "scripts",
   "server",
-  "browser",
+  "ui-integration",
   "system",
+  "acceptance",
+  "built-site",
   "migration-upgrade",
 ] as const;
 type Lane = (typeof LANES)[number];
-type Browser = "chromium" | "webkit";
+type Browser = "chromium" | "webkit" | "firefox";
 
 interface Load {
   readonly lane: Lane;
@@ -38,11 +41,15 @@ const UNIT_BYTES = {
 // memory.peak can briefly overshoot it. Browser Chromium uses the measured
 // both-browser baseline since the full Chromium-only sweep used two copies.
 // For both browsers, use the higher of the combined and per-browser peaks.
+const BUILT_SITE_PEAK: Peaks = { both: 6812, chromium: 6781, webkit: 6812 };
 const PEAK_MIB: Record<Lane, Peaks> = {
-  fast: { both: 3917 },
+  repository: { both: 3917 },
+  scripts: { both: 3917 },
   server: { both: 3646 },
-  browser: { both: 6812, chromium: 6523, webkit: 6812 },
-  system: { both: 6812, chromium: 6781, webkit: 6812 },
+  "ui-integration": { both: 6812, chromium: 6523, webkit: 6812 },
+  system: BUILT_SITE_PEAK,
+  acceptance: BUILT_SITE_PEAK,
+  "built-site": BUILT_SITE_PEAK,
   "migration-upgrade": { both: 3631 },
 };
 

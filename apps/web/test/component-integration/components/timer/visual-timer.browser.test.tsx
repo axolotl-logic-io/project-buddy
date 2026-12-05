@@ -162,9 +162,7 @@ describe("visual Timer", () => {
   });
 
   describe("Feature: Visual work and break timer", () => {
-    test("configures a fresh Timer", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("configures a fresh Timer", async () => {
       await renderSetup();
 
       await expect.element(workSelect()).toHaveValue(String(WORK));
@@ -204,9 +202,7 @@ describe("visual Timer", () => {
         expect(progressShown()).toBe(0);
       });
 
-      test("plays a sound as each period begins", {
-        tags: ["product-outcome"],
-      }, async () => {
+      test("plays a sound as each period begins", async () => {
         const played = listenForSounds();
         const { returnToTabAt } = await renderTimer(FIFTY_TEN);
 
@@ -231,9 +227,7 @@ describe("visual Timer", () => {
           .toStrictEqual(effects("break-begins", "work-begins"));
       });
 
-      test("shows the current period after missed periods", {
-        tags: ["product-outcome"],
-      }, async () => {
+      test("shows the current period after missed periods", async () => {
         const { returnToTabAt } = await renderTimer(FIFTY_TEN);
 
         await expect.element(phaseHeading("Work")).toBeVisible();
@@ -247,9 +241,7 @@ describe("visual Timer", () => {
           .toBeInTheDocument();
       });
 
-      test("plays no sound for missed periods on return", {
-        tags: ["product-outcome"],
-      }, async () => {
+      test("plays no sound for missed periods on return", async () => {
         const played = listenForSounds();
         const { returnToTabAt } = await renderTimer(FIFTY_TEN);
 
@@ -267,9 +259,7 @@ describe("visual Timer", () => {
       });
     });
 
-    test("joins and refreshes an existing Timer schedule", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("joins and refreshes an existing Timer schedule", async () => {
       const joined = await renderTimer(
         FIFTY_TEN,
         minutesAfter(FIFTY_TEN, JOINED_AT),
@@ -289,9 +279,7 @@ describe("visual Timer", () => {
     });
 
     describe("use_case_timer_join_global", () => {
-      test("joins the global timer", {
-        tags: ["product-outcome"],
-      }, async () => {
+      test("joins the global timer", async () => {
         const { returnToTabAt } = await renderSetup();
         const join = page.getByRole(...named("button", TIMER_COPY.joinGlobal));
 
@@ -336,9 +324,7 @@ describe("visual Timer", () => {
       ).toHaveProperty("textContent", "Work time.");
     });
 
-    test("remembers settings without changing existing Timer schedules", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("remembers settings without changing existing Timer schedules", async () => {
       const shared = { workMinutes: 25, breakMinutes: 15, startMs: T } as const;
       const sharedLink = `/timer/25/15/${T}`;
       const shown = await renderTimer(shared);

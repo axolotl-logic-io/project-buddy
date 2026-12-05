@@ -37,20 +37,23 @@ changes pushed to `main`. It opens or updates an issue when
 npm reports vulnerable dependencies. Run `mise run audit:dependencies` to
 audit the lockfile locally.
 
-`mise run test` runs the full suite. Locally, the fast checks and the server tests
-run alongside the browser lane, which runs Vitest and then Playwright. The
-database tests need the servers that `mise run setup` starts
-(`mise run //apps/web:db:up` starts them again). When a server can't start,
-`db:up` and `mise run doctor` say why, such as the program that holds its
-port. Each suite makes its own
-[test database](docs/project-practices.md#site-tests).
+`mise run lint` includes React Doctor. `mise run test` runs the test suite.
+Repository tests, script tests, server tests, and the browser-based suites
+run in parallel lanes. The browser-based suites share one browser installation.
+System and acceptance tests share one site build in the full run. The database
+tests need the servers that `mise run setup` starts. To restart them, run
+`mise run //apps/web:db:up`. Each database suite
+[uses its own test database](docs/project-practices.md#site-tests).
 
-If a stage fails, run the rerun commands the summary prints. Run `mise run test` again after fixing the failures. To run only the browser and Playwright suites, use `mise run test:e2e`.
+If a stage fails, run the rerun commands the summary prints. After fixing the
+failures, run `mise run test` again. See the
+[individual test commands](docs/project-practices-tests.md#local-test-runs).
 
-In GitHub Actions, Vitest browser tests run on their own runner, and the
-built-site Playwright suite runs in two parallel shards. The `test-system`
-check requires both shards to pass. The `test` check verifies job results
-and combines the shards' use-case evidence for the current run.
+GitHub Actions runs lint, repository tests, script tests, server tests, UI
+integration tests, built-site tests, and migration upgrades in separate
+workflows. The Built-site tests workflow runs system and acceptance tests
+across two Playwright shards. The `test-built-site` check requires both shards
+to pass.
 
 Open an individual job for its test output. Download the `test-timings-*`
 artifacts for JSON reports, including one report per Playwright shard.
@@ -65,8 +68,9 @@ in Actions and select **Run workflow**. Give it the test file path relative to
 ### Required checks
 
 Open pull requests directly into `main`. Branch protection applies to everyone
-and requires `lint`, `test-fast`, `test-server`, `test-browser`, `test-system`,
-`migration-upgrade`, `test`, and `preview`.
+and requires `lint`, `test-repository`, `test-scripts`, `test-server`,
+`test-ui-integration`, `test-playwright-helpers`, `test-built-site`,
+`migration-upgrade`, and `preview`.
 
 CI runs the full suite, including [quarantined tests](docs/project-practices-tests.md#quarantined-tests).
 For pull requests from branches in this repository, the `preview` job builds
@@ -76,9 +80,11 @@ requests from forks run CI and skip the preview job.
 A merge into `main` starts the production [Release workflow](.github/workflows/release.yml).
 Follow the release from the repository's Actions tab.
 
-To add a CI job, add it to the `test` job's `needs` and to its result check.
-Then add it to the required checks for `main`. To compare branch protection
-with the workflow jobs, run:
+For a new required job, update the required checks for `main`. If the job
+lives in a new workflow, add the workflow to `scripts/ops/required-checks.ts`.
+When replacing required checks, wait for the new checks to report on the
+rollout pull request, then update branch protection before merging it.
+To compare branch protection with the workflow jobs, run:
 
 ```sh
 mise run ops:required-checks

@@ -21,9 +21,11 @@ if [[ "$file" != test/* || ! -f "$file" || "$(realpath -- "$file")" != "$PWD/$fi
 fi
 
 case "$file" in
-  *.browser.test.tsx) runner=vitest ;;
-  test/system/*.spec.ts|test/acceptance/*.spec.ts) runner=playwright ;;
-  *) echo "Choose a Vitest browser, system or acceptance test file." >&2; exit 2 ;;
+  *.browser.test.tsx) suite=ui-integration ;;
+  test/system/*.spec.ts) suite=system ;;
+  test/acceptance/*.spec.ts) suite=acceptance ;;
+  test/component-integration/stable/*.spec.ts) suite=playwright-helpers ;;
+  *) echo "Choose a UI integration, Playwright helper, system, or acceptance test file." >&2; exit 2 ;;
 esac
 
 mkdir -p "$results"
@@ -39,11 +41,11 @@ done
 echo "Running $file $repetitions times in $browser with $workers CPU load workers."
 
 status=0
-if [[ "$runner" == playwright ]]; then
+if [[ "$suite" != ui-integration ]]; then
   # Playwright treats file arguments as regular expressions. Match exactly
   # the selected file, including paths containing brackets.
   pattern="$(node --input-type=module -e 'import { literalPattern } from "./scripts/test-env/rerun-command.mts"; console.log("/" + literalPattern(process.argv[1]) + "$")' "$file")"
-  PB_PLAYWRIGHT_ALL_WEBKIT_TESTS=1 mise run --skip-deps //apps/web:test:system -- \
+  PB_PLAYWRIGHT_ALL_WEBKIT_TESTS=1 mise run --skip-deps "//apps/web:test:$suite" -- \
     "--project=$browser" --workers=1 "--repeat-each=$repetitions" "$pattern" 2>&1 |
     tee "$results/run.log" || status=$?
 else
@@ -51,8 +53,8 @@ else
   for ((run=1; run<=repetitions; run++)); do
     folder="$results/run-$run"
     mkdir -p "$folder"
-    if ! mise run --skip-deps //apps/web:test:browser -- \
-      --project "browser* ($browser)" --reporter=json \
+    if ! mise run --skip-deps //apps/web:test:ui-integration -- \
+      --project "ui-integration* ($browser)" --reporter=json \
       --outputFile.json="$folder/timings.json" "$PWD/$file" 2>&1 | tee "$folder/run.log"; then
       failed=$((failed + 1))
     fi

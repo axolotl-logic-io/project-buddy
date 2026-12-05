@@ -73,16 +73,15 @@ const playwrightSpecRuleNames = new Set([
   "prefer-lowercase-title",
   "require-annotation-reason",
   "require-hook",
-  "require-tags",
   "require-top-level-describe",
   "valid-describe-callback",
   "valid-test-tags",
   "valid-title",
 ]);
 
-// Playwright ships a recommended preset. Include every current rule.
+// Tags are optional cross-suite selectors. Check their format when present.
 const playwrightRuleEntries = Object.entries(playwright.rules).filter(
-  ([, rule]) => !rule.meta.deprecated,
+  ([name, rule]) => !rule.meta.deprecated && name !== "require-tags",
 );
 function playwrightRules(forSpecs) {
   return Object.fromEntries(
@@ -285,7 +284,6 @@ export default defineConfig(
     files: [
       "eslint.config.mjs",
       "scripts/**/*.{ts,mts}",
-      "apps/instruction-counter/**/*.{ts,mts}",
       "apps/web/scripts/**/*.{ts,mts}",
       "apps/web/*.config.{ts,mts}",
     ],

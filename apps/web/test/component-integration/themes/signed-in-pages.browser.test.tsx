@@ -147,9 +147,7 @@ describe("signed in pages", () => {
         await expect(sectionsAlongsideLongName()).resolves.toBe(true);
       });
 
-      test("a heading in a reply stays smaller than the page's heading", {
-        tags: ["product-outcome"],
-      }, async () => {
+      test("a heading in a reply stays smaller than the page's heading", async () => {
         const sizes = await headingSizes();
 
         expect(sizes.reply).toBeLessThan(sizes.page);

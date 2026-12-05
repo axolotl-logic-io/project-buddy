@@ -106,9 +106,11 @@ test.describe("use_case_home_fight", () => {
     await expect(chooseFight(page)).toHaveCount(0);
   });
 
-  test("a missed day outside a fight does no damage", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData: data }) => {
+  test("a missed day outside a fight does no damage", async ({
+    account,
+    page,
+    testData: data,
+  }) => {
     const setup = await life(account, data);
     await seedFight(
       account,
@@ -127,9 +129,11 @@ test.describe("use_case_home_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "100");
   });
 
-  test("a missed day in a fight costs the attack power", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData: data }) => {
+  test("a missed day in a fight costs the attack power", async ({
+    account,
+    page,
+    testData: data,
+  }) => {
     const setup = await life(account, data);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
@@ -142,9 +146,11 @@ test.describe("use_case_home_fight", () => {
     ).toContainText(STRETCH);
   });
 
-  test("a recurring check-off hits the monster", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData: data }) => {
+  test("a recurring check-off hits the monster", async ({
+    account,
+    page,
+    testData: data,
+  }) => {
     const setup = await life(account, data);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
@@ -165,9 +171,11 @@ test.describe("use_case_home_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "100");
   });
 
-  test("a late check-off hits in its period and takes back the damage", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData: data }) => {
+  test("a late check-off hits in its period and takes back the damage", async ({
+    account,
+    page,
+    testData: data,
+  }) => {
     const setup = await life(account, data);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
@@ -177,9 +185,11 @@ test.describe("use_case_home_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "100");
   });
 
-  test("a recurring check-off heals outside a fight", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData: data }) => {
+  test("a recurring check-off heals outside a fight", async ({
+    account,
+    page,
+    testData: data,
+  }) => {
     const setup = await life(account, data);
     await seedWounds(setup, WOUND_MISSES);
     await logIn(page, account);
@@ -194,9 +204,11 @@ test.describe("use_case_home_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "89");
   });
 
-  test("a one-off check-off hits the monster without healing", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData: data }) => {
+  test("a one-off check-off hits the monster without healing", async ({
+    account,
+    page,
+    testData: data,
+  }) => {
     const setup = await life(account, data);
     await seedWounds(setup, WOUND_MISSES);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
@@ -224,9 +236,11 @@ test.describe("use_case_home_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "88");
   });
 
-  test("a one-off check-off before the fight doesn't hit", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData: data }) => {
+  test("a one-off check-off before the fight doesn't hit", async ({
+    account,
+    page,
+    testData: data,
+  }) => {
     const setup = await life(account, data);
     await seedWounds(setup, WOUND_MISSES);
     await getDb()
@@ -244,9 +258,11 @@ test.describe("use_case_home_fight", () => {
     await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "7");
   });
 
-  test("tonight counts only tasks in a fight", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData: data }) => {
+  test("tonight counts only tasks in a fight", async ({
+    account,
+    page,
+    testData: data,
+  }) => {
     const setup = await life(account, data);
     await seedFight(account, BURNOUT_WISP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
@@ -261,9 +277,11 @@ test.describe("use_case_home_fight", () => {
 });
 
 test.describe("use_case_activity_log", () => {
-  test("the Activity Log shows a recurring hit beside its healing", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData: data }) => {
+  test("the Activity Log shows a recurring hit beside its healing", async ({
+    account,
+    page,
+    testData: data,
+  }) => {
     const setup = await life(account, data);
     await seedWounds(setup, WOUND_MISSES);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
@@ -280,11 +298,7 @@ test.describe("use_case_activity_log", () => {
 });
 
 test.describe("use_case_slay_monster", () => {
-  test("slaying a monster", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-    testData: data,
-  }) => {
+  test("slaying a monster", async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, NEAR_SLAYING, 1));
     await seedHits(setup, NEAR_SLAYING);
@@ -301,9 +315,11 @@ test.describe("use_case_slay_monster", () => {
     ).toContainText("+7");
   });
 
-  test("unchecking the last hit takes back the slaying", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData: data }) => {
+  test("unchecking the last hit takes back the slaying", async ({
+    account,
+    page,
+    testData: data,
+  }) => {
     const setup = await life(account, data);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, NEAR_SLAYING, 1));
     await seedHits(setup, DAWDLE_IMP_HIT_POINTS, true);
@@ -348,7 +364,7 @@ test.describe("use_case_defeated", () => {
 });
 
 test.describe("use_case_flee", () => {
-  test("fleeing stops the damage", { tag: "@product-outcome" }, async ({
+  test("fleeing stops the damage", async ({
     account,
     page,
     testData: data,

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # `mise run //apps/web:test`: every test of the site. Each stage is one of the
 # site's test tasks, so its rerun command is its own task. The stages run in
-# three parallel lanes: the fast checks, the server tests, and the browser
-# install followed by the browser and system tests in order. Every stage
+# three parallel lanes: the repository and script tests, the server tests,
+# and the browser install followed by UI integration, Playwright helpers, and built-site tests. Every stage
 # runs to completion. The stage reports, failed stages' output and rerun
 # commands are printed after the lanes finish.
 set -uo pipefail
@@ -27,7 +27,12 @@ stage() {
   shift
   local key="${task//:/-}"
   # The reporters check primary use cases when a whole gated lane runs.
-  PB_USE_CASE_LANE="${task#test:}" mise run --skip-deps "//apps/web:$task" "$@" > "$logs/$key.log" 2>&1
+  local evidence_lane="${task#test:}"
+  case "$task" in
+    test:ui-integration) evidence_lane=browser ;;
+    test:built-site) evidence_lane=system ;;
+  esac
+  PB_USE_CASE_LANE="$evidence_lane" mise run --skip-deps "//apps/web:$task" "$@" > "$logs/$key.log" 2>&1
   status=$?
   if (( status == 0 )); then
     report PASS "$task" "$started" "$logs/$key.log"
@@ -46,39 +51,39 @@ stage() {
   return "$status"
 }
 
-fast() {
+repository() {
   local result=0
-  stage test:doctor || result=1
   stage test:scripts || result=1
   stage test:repository || result=1
   return "$result"
 }
 
-browsers() {
+browser_suites() {
   local result=0
   if ! stage browsers:install; then
-    printf 'BLOCKED test:browser and test:system (browser installation failed)\n'
+    printf 'BLOCKED test:ui-integration, test:playwright-helpers, and test:built-site (browser installation failed)\n'
     return 1
   fi
   # The Playwright build and browsers compete with Vitest's browsers for
   # rendering time. Give each browser suite its own turn on the same runner.
-  stage test:browser || result=1
-  stage test:system || result=1
+  stage test:ui-integration || result=1
+  stage test:playwright-helpers || result=1
+  stage test:built-site || result=1
   return "$result"
 }
 
 result=0
-fast > "$logs/fast.report" &
-fast_pid=$!
+repository > "$logs/repository.report" &
+repository_pid=$!
 stage test:server > "$logs/server.report" &
 server_pid=$!
-browsers > "$logs/browsers.report" &
-browsers_pid=$!
-wait "$fast_pid" || result=1
+browser_suites > "$logs/browser-suites.report" &
+browser_suites_pid=$!
+wait "$repository_pid" || result=1
 wait "$server_pid" || result=1
-wait "$browsers_pid" || result=1
+wait "$browser_suites_pid" || result=1
 
-cat "$logs/fast.report" "$logs/server.report" "$logs/browsers.report"
+cat "$logs/repository.report" "$logs/server.report" "$logs/browser-suites.report"
 
 shopt -s nullglob
 failures=("$logs/"*.failure)

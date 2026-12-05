@@ -200,9 +200,7 @@ describe("performance transcript", () => {
       },
     );
 
-    test("an unsent draft stays in this browser for the viewer and performance until sent", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("an unsent draft stays in this browser for the viewer and performance until sent", async () => {
       const first = await openPerformance();
       const composer = page.getByRole(
         ...named("textbox", PERFORMANCE_COPY.message),

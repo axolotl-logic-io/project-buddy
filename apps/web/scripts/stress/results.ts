@@ -84,6 +84,9 @@ const TEST_REPORT_STEPS = new Set([
   "test:repository",
   "test:server",
   "test:browser",
+  "test:ui-integration",
+  "test:acceptance",
+  "test:built-site",
   "test:system",
 ]);
 const PLAYWRIGHT_OUTPUT = /^\/work\/copy-\d+\/apps\/web\/playwright-runs\//u;

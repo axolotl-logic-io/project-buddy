@@ -53,6 +53,7 @@ class PlaywrightDurations implements Reporter {
   private beganAt = performance.now();
   private readonly tests: Timing[] = [];
   private readonly files = new Map<string, number>();
+  private readonly suiteCounts = new Map<string, number>();
 
   constructor(options: Options = {}) {
     this.slowest = options.slowest ?? DEFAULT_SLOWEST;
@@ -69,6 +70,10 @@ class PlaywrightDurations implements Reporter {
 
   onTestEnd(test: TestCase, result: TestResult): void {
     const file = relative(process.cwd(), test.location.file);
+    const [, suite] = file.split("/");
+    if (suite === "system" || suite === "acceptance") {
+      this.suiteCounts.set(suite, (this.suiteCounts.get(suite) ?? 0) + 1);
+    }
     const project = test.parent.project()?.name ?? "";
     this.tests.push({
       name: `${project} ${file}:${test.location.line} ${test.title}`,
@@ -83,6 +88,9 @@ class PlaywrightDurations implements Reporter {
       `TIME: web servers ready in ${seconds(this.beganAt - this.configuredAt)}; ` +
         `${this.tests.length} tests ran in ${seconds(ended - this.beganAt)}\n`,
     );
+    for (const [suite, count] of this.suiteCounts) {
+      process.stdout.write(`TIME: ${suite} ran ${count} tests\n`);
+    }
     if (this.slowest > 0) {
       printTimings("Slowest tests", slowestFirst(this.tests, this.slowest));
       const files = [...this.files].map(([name, milliseconds]) => ({

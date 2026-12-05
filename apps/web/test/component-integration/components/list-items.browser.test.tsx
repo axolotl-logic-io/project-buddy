@@ -180,9 +180,7 @@ describe("list items", () => {
       });
     });
 
-    test("a weekly task's icon and streak count weeks", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a weekly task's icon and streak count weeks", async () => {
       const call = task("Call grandma", 1, {
         recurring: true,
         cadence: "weekly",
@@ -277,9 +275,7 @@ describe("list items", () => {
         .toBeVisible();
     });
 
-    test("a missed day ends the streak, which starts again from today", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a missed day ends the streak, which starts again from today", async () => {
       const stretch = task(STRETCH, 1, { recurring: true });
       await render(list([stretch], history(["2026-11-17", "2026-11-18"])));
 
@@ -288,9 +284,7 @@ describe("list items", () => {
         .toBeVisible();
     });
 
-    test("checked off yesterday, the streak counts it until today's is done", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("checked off yesterday, the streak counts it until today's is done", async () => {
       const stretch = task(STRETCH, 1, { recurring: true });
       await render(list([stretch], history(["2026-11-18", "2026-11-19"])));
 

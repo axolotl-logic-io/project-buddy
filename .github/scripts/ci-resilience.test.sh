@@ -6,7 +6,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 work="$(pwd -P)"
-mkdir -p bin node_modules/.bin apps/web/test/system "apps/web/test/components/[questId]"
+mkdir -p bin node_modules/.bin apps/web/test/system apps/web/test/acceptance "apps/web/test/components/[questId]"
 mkdir -p temporary apps/web/scripts/test-env
 cp "$here/../../apps/web/scripts/test-env/rerun-command.mts" apps/web/scripts/test-env/
 export PATH="$work/bin:$PATH" FIXTURES="$work" RUNNER_TEMP="$work/temporary"
@@ -21,7 +21,7 @@ case "$*" in
     cat "$FIXTURES/audit.json"
     exit "$AUDIT_STATUS"
     ;;
-  *test:browser*|*test:system*)
+  *test:ui-integration*|*test:system*|*test:acceptance*)
     printf '%s\n' "$@" > "$FIXTURES/stress-args"
     printf 'run\n' >> "$FIXTURES/stress-runs"
     for arg in "$@"; do
@@ -146,7 +146,7 @@ fi
 [ ! -e "$work/failed-install/playwright-debs/complete" ] || fail "never cache a failed install"
 
 browser_file='test/components/[questId]/example.browser.test.tsx'
-touch "apps/web/$browser_file" apps/web/test/system/example.spec.ts
+touch "apps/web/$browser_file" apps/web/test/system/example.spec.ts apps/web/test/acceptance/example.spec.ts
 if TEST_FILE="$browser_file" BROWSER=webkit REPETITIONS=3 bash "$here/browser-stress.sh"; then
   fail "a failure must fail the stress run after completing every iteration"
 fi
@@ -154,13 +154,15 @@ fi
 for run in 1 2 3; do
   [ -f "$RUNNER_TEMP/browser-stress/run-$run/timings.json" ] || fail "keep iteration $run timings"
 done
-grep -qxF 'browser* (webkit)' stress-args || fail "select only WebKit"
+grep -qxF 'ui-integration* (webkit)' stress-args || fail "select only WebKit"
 grep -qxF "$work/apps/web/$browser_file" stress-args || fail "select the named browser test"
 TEST_FILE=test/system/example.spec.ts BROWSER=chromium REPETITIONS=5 bash "$here/browser-stress.sh"
 grep -qxF -- '--project=chromium' stress-args || fail "select Chromium for the system stress test"
 grep -qxF -- '--repeat-each=5' stress-args || fail "repeat the system cases five times"
 TEST_FILE=test/system/example.spec.ts BROWSER=firefox REPETITIONS=2 bash "$here/browser-stress.sh"
 grep -qxF -- '--project=firefox' stress-args || fail "select Firefox for the system stress test"
+TEST_FILE=test/acceptance/example.spec.ts BROWSER=webkit REPETITIONS=2 bash "$here/browser-stress.sh"
+grep -qxF -- '//apps/web:test:acceptance' stress-args || fail "run an acceptance spec through its own suite"
 if TEST_FILE=test/system/example.spec.ts BROWSER=edge REPETITIONS=2 bash "$here/browser-stress.sh"; then
   fail "reject a browser the suites don't run"
 fi

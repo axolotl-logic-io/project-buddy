@@ -1,7 +1,6 @@
 // Checks that each quarantined test's issue (test/quarantine.mts) is still
-// open, so a test leaves quarantine when its flake's issue closes. CI's
-// `test` job runs it with a GITHUB_TOKEN that can read issues. To run it
-// yourself:
+// open, so a test leaves quarantine when its flake's issue closes. Run it
+// with a GITHUB_TOKEN that can read issues:
 //
 //   GITHUB_REPOSITORY=axolotl-logic-io/project-buddy GITHUB_TOKEN="$(gh auth token)" \
 //     node scripts/test-env/quarantine-issues.ts

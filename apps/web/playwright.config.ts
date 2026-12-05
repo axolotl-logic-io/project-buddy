@@ -1,8 +1,5 @@
-// The system and acceptance tests (test/system/, test/acceptance/), against
-// the built site on this branch's system test database and a free local port.
-// The web server script empties and migrates the database while it builds the
-// site. Pass a file to
-// mise run //apps/web:test:system to run only that file.
+// System and acceptance tests share a built site and test database.
+// Playwright helper tests exercise intercepted pages in the same engines.
 import { availableParallelism } from "node:os";
 import {
   defineConfig,
@@ -10,6 +7,7 @@ import {
   type PlaywrightTestConfig,
   type ReporterDescription,
 } from "@playwright/test";
+import { processSetting } from "../../scripts/node-environment.ts";
 import { playwrightFilter } from "./scripts/test-env/quarantine.mts";
 import {
   applySuiteEnvironment,
@@ -30,6 +28,27 @@ const CPUS_PER_WORKER = 2;
 const SERVER_START_TIMEOUT_MS = 180_000;
 const ALL_TESTS = /.*/u;
 const WEBKIT_TESTS = /@webkit/u;
+const SYSTEM_SPECS = "system/**/*.spec.ts";
+const ACCEPTANCE_SPECS = "acceptance/**/*.spec.ts";
+
+function testFiles(): string[] {
+  const suite = processSetting("playwrightSuite");
+  switch (suite) {
+    case "system":
+      return [SYSTEM_SPECS];
+    case "acceptance":
+      return [ACCEPTANCE_SPECS];
+    case "playwright-helpers":
+      return ["component-integration/stable/*.spec.ts"];
+    case "built-site":
+    case undefined:
+      return [SYSTEM_SPECS, ACCEPTANCE_SPECS];
+    default:
+      throw new Error(`Unknown Playwright suite: ${suite}`);
+  }
+}
+
+const helperTests = processSetting("playwrightSuite") === "playwright-helpers";
 // Playwright clears test output before starting web servers and replaces
 // HTML output when writing the report. Both directories belong to this run.
 const runId = playwrightRunId();
@@ -67,16 +86,15 @@ function runSettings(): RunSettings {
 
 // The runner, its workers and the web server all use the system suite's
 // database and email outbox.
-applySuiteEnvironment("system", runId);
-
-// The sender the runner expects on every email (test/system/sign-in.spec.ts), given
-// to the web server too, so it doesn't take .env.local's real one instead.
-const serverEmailEnvironment = emailFromAddressEnvironment(
-  readEmailFromAddress(),
-);
+if (!helperTests) {
+  applySuiteEnvironment("system", runId);
+}
 
 const run = runSettings();
 function webkitFilter(): ReturnType<typeof playwrightFilter> {
+  if (helperTests) {
+    return { grep: WEBKIT_TESTS };
+  }
   // A manual stress run already selects one exact file and one browser.
   if (isBrowserStressRun()) {
     return playwrightFilter();
@@ -95,6 +113,10 @@ const FAKE_ZOTERO_LISTENING =
 function testWebServers(
   lighthouse = false,
 ): NonNullable<PlaywrightTestConfig["webServer"]> {
+  // Give the web server the sender that the runner expects on test emails.
+  const serverEmailEnvironment = emailFromAddressEnvironment(
+    readEmailFromAddress(),
+  );
   const command = ["bash scripts/test-env/start-system-server.sh"];
   if (lighthouse) {
     command.push("--lighthouse");
@@ -127,17 +149,34 @@ function testWebServers(
   ];
 }
 
+function defaultEngineFilter(): ReturnType<typeof playwrightFilter> {
+  if (helperTests) {
+    return {};
+  }
+  return playwrightFilter();
+}
+
 // Chromium and Firefox run the whole suite.
-const wholeSuite = playwrightFilter();
+const wholeSuite = defaultEngineFilter();
+
+function suiteBaseUrl(): string | undefined {
+  if (helperTests) {
+    return "https://playwright-helpers.test";
+  }
+  return playwrightSiteOrigin();
+}
+
+function suiteWebServers(): NonNullable<PlaywrightTestConfig["webServer"]> {
+  if (helperTests) {
+    return [];
+  }
+  return testWebServers();
+}
 const webkit = webkitFilter();
 
 export default defineConfig({
   testDir: "./test",
-  testMatch: [
-    "system/**/*.spec.ts",
-    "acceptance/**/*.spec.ts",
-    "component-integration/stable/*.spec.ts",
-  ],
+  testMatch: testFiles(),
   outputDir: `${runDirectory}/results`,
   fullyParallel: true,
   forbidOnly: run.forbidOnly,
@@ -157,7 +196,7 @@ export default defineConfig({
   // A web-first assertion can use the rest of the test's budget.
   expect: { timeout: SYSTEM_TEST_TIMEOUT_MS },
   use: {
-    baseURL: playwrightSiteOrigin(),
+    baseURL: suiteBaseUrl(),
     extraHTTPHeaders: testRequestHeaders(runId),
     // Every run keeps a failing test's trace, in its run's results.
     trace: "retain-on-failure",
@@ -197,7 +236,7 @@ export default defineConfig({
       use: { ...devices["Desktop Firefox"], ignoreHTTPSErrors: true },
     },
   ],
-  webServer: testWebServers(),
+  webServer: suiteWebServers(),
 });
 
 export { testWebServers };

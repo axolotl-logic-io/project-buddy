@@ -76,9 +76,7 @@ async function frame(
 }
 
 describe("experience feedback", () => {
-  test("shows only the values gained in the notice", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("shows only the values gained in the notice", async () => {
     applyTheme("parchment");
     signInAs(SIGNED_IN_USER);
     await setViewport(NARROWEST_VIEWPORT);
@@ -183,9 +181,7 @@ describe("experience feedback", () => {
     expect(status.element()).toBeEmptyDOMElement();
   });
 
-  test("plays a chime for a gain, a swell for a new circle, and nothing until switched on", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("plays a chime for a gain, a swell for a new circle, and nothing until switched on", async () => {
     const played = listenForSounds();
     signInAs(SIGNED_IN_USER);
     const screen = await render(await frame(BEFORE));

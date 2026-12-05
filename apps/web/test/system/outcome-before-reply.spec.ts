@@ -87,7 +87,7 @@ async function fillNewQuest(
 
 test.describe("use_case_new_quest", () => {
   test("the quest's page opens with its name before the server replies, and its Overview follows", {
-    tag: ["@product-outcome", "@webkit"],
+    tag: "@webkit",
   }, async ({ account, page }) => {
     await logIn(page, account);
     const dialog = await fillNewQuest(page, "Pottery");
@@ -151,7 +151,7 @@ test.describe("use_case_new_quest", () => {
 
 test.describe("use_case_timer_start", () => {
   test("choosing Start shows the timer from the chosen schedule before the server's page arrives", {
-    tag: ["@product-outcome", "@webkit"],
+    tag: "@webkit",
   }, async ({ account, page }) => {
     await logIn(page, account);
     await click(page.getByRole(...named("link", TIMER_COPY.panelLink)));

@@ -145,9 +145,7 @@ describe("quest finder", () => {
       );
     });
 
-    test("leaves out their own Life, which is pinned above", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("leaves out their own Life, which is pinned above", async () => {
       await render(finder([LIFE, row()]));
 
       await expect.element(statusTab("active", 1)).toBeVisible();
@@ -181,9 +179,9 @@ describe("quest finder", () => {
       );
     });
 
-    test("narrows the list to shared quests on choosing Shared", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("narrows the list to shared quests on choosing Shared", async () => {
+      expect.hasAssertions();
+
       await render(finder([row(), SHARED]));
       const shared = page.getByRole(
         ...named("button", QUEST_FINDER_COPY.shared),
@@ -194,9 +192,7 @@ describe("quest finder", () => {
       expect(questNames()).toStrictEqual([SHARED.quest.name]);
     });
 
-    test("sorts by recent activity, by name or by newest", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("sorts by recent activity, by name or by newest", async () => {
       await render(
         finder([
           row({ createdAt: new Date("2026-01-01") }),
@@ -278,9 +274,7 @@ describe("quest finder", () => {
         .toHaveFocus();
     });
 
-    test("finds quests of any status, Life too, by name, ignoring case, and marks the match", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("finds quests of any status, Life too, by name, ignoring case, and marks the match", async () => {
       await render(
         finder([LIFE, row({ status: "abandoned" }), SHARED], "active", "LI"),
       );
@@ -300,9 +294,7 @@ describe("quest finder", () => {
         .not.toBeInTheDocument();
     });
 
-    test("checks off a found task in place, with its quest and a link to it", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("checks off a found task in place, with its quest and a link to it", async () => {
       let finish: (() => void) | undefined;
       vi.mocked(changeListItemAction).mockImplementation(
         () =>
@@ -351,9 +343,7 @@ describe("quest finder", () => {
       finish?.();
     });
 
-    test("folds tasks checked off before today under a button", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("folds tasks checked off before today under a button", async () => {
       await render(
         finder([row()], "active", "fern", [
           task("Repot the fern"),

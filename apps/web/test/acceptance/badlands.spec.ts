@@ -121,9 +121,11 @@ test.describe("use_case_home_streaks", () => {
 });
 
 test.describe("use_case_home_fight", () => {
-  test("the Fight card appears on Home during a Home fight", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("the Fight card appears on Home during a Home fight", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await prepare(account, testData);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
@@ -248,9 +250,11 @@ test.describe("use_case_home_fight", () => {
 });
 
 test.describe("use_case_bestiary", () => {
-  test("a tile shows how many times the user has slain a monster", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("a tile shows how many times the user has slain a monster", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await prepare(account, testData);
     await Promise.all(
       SLAYING_DAYS.map((day) =>

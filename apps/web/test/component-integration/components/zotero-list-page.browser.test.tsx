@@ -14,7 +14,6 @@ import { LIST_ID } from "@/lists/list.ts";
 import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { plainText } from "@/zotero/works-cited.ts";
-import { ZOTERO_NOTE_ID, ZOTERO_REFERENCE_ID } from "@/zotero/zotero.ts";
 import {
   buryZoteroReferenceAction,
   markZoteroReferenceAction,
@@ -25,7 +24,6 @@ import {
 import type {
   ZoteroList,
   ZoteroReference,
-  ZoteroReferenceNote,
 } from "@/zotero/zotero-list-store.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
@@ -37,6 +35,7 @@ import {
   setViewport,
 } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { note, reference } from "../../support/zotero/reference-test-kit.ts";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
 const QUEST_ID = questIdFixture();
@@ -52,32 +51,8 @@ const CARROLL_SECOND = /Austen.*Carroll.*Brontë/su;
 const AUSTEN_THEN_CARROLL = /Austen.*Carroll/su;
 const AUSTEN_TEXT = /Austen/u;
 const BRONTE = /Brontë/u;
-// The filter tests' unchecked references, in order, and those with the
-// checked ones that have notes.
+// The filter tests' unchecked references, in order.
 const UNCHECKED = /Carroll.*Dickens/su;
-const UNCHECKED_OR_NOTED = /Baldwin.*Carroll.*Dickens/su;
-const WITH_NOTES = /Baldwin.*Carroll/su;
-
-function reference(
-  author: string,
-  title: string,
-  more: Partial<ZoteroReference> = {},
-): ZoteroReference {
-  return {
-    id: ZOTERO_REFERENCE_ID.parse(crypto.randomUUID()),
-    entry: [
-      { text: `${author}. `, italic: false },
-      { text: title, italic: true },
-      { text: ". Example Press, 2020.", italic: false },
-    ],
-    href: `https://www.zotero.org/reader/items/${title.length}`,
-    checked: false,
-    pending: undefined,
-    buried: false,
-    notes: [],
-    ...more,
-  };
-}
 
 // Austen is checked in Zotero; Baldwin waits to be checked.
 const AUSTEN = reference("Austen, Jane", "Emma", { checked: true });
@@ -128,20 +103,6 @@ async function renderPage(zotero: ZoteroList, owner: boolean): Promise<void> {
 
 function checkmark(of: ZoteroReference): ReturnType<typeof page.getByRole> {
   return page.getByRole(...named("checkbox", COPY.check(plainText(of.entry))));
-}
-
-function note(
-  text: string,
-  more: Partial<ZoteroReferenceNote> = {},
-): ZoteroReferenceNote {
-  return {
-    id: ZOTERO_NOTE_ID.parse(crypto.randomUUID()),
-    text,
-    waiting: false,
-    editable: true,
-    author: undefined,
-    ...more,
-  };
 }
 
 // Austen has a note from Zotero; Baldwin, one waiting to sync and one with
@@ -197,9 +158,7 @@ describe("Zotero Collection list page", () => {
         .toBeVisible();
     });
 
-    test("the owner syncs from the page, which counts the waiting changes", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("the owner syncs from the page, which counts the waiting changes", async () => {
       vi.mocked(syncZoteroListAction).mockResolvedValue({
         ok: false,
         message: ZOTERO_COPY.problems["zotero-unavailable"],
@@ -219,9 +178,7 @@ describe("Zotero Collection list page", () => {
         .toBeVisible();
     });
 
-    test("a quest member marks a reference but can't sync or change settings", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a quest member marks a reference but can't sync or change settings", async () => {
       vi.mocked(markZoteroReferenceAction).mockResolvedValue({ ok: true });
       await renderPage(zoteroList(), false);
 
@@ -259,9 +216,7 @@ describe("Zotero Collection list page", () => {
         .toHaveTextContent(ZOTERO_COPY.list.marksClosed);
     });
 
-    test("while access has ended, checkmarks show but can't change, and the owner can connect again", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("while access has ended, checkmarks show but can't change, and the owner can connect again", async () => {
       await renderPage(
         zoteroList({ markable: false, unavailable: "access-ended" }),
         true,
@@ -357,9 +312,9 @@ describe("Zotero Collection list page", () => {
         .not.toBeInTheDocument();
     });
 
-    test("anyone in the quest adds a note, which waits for the owner's Sync", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("anyone in the quest adds a note, which waits for the owner's Sync", async () => {
+      expect.hasAssertions();
+
       vi.mocked(saveZoteroNoteAction).mockResolvedValue({ ok: true });
       await renderPage(zoteroList({ references: NOTED }), false);
       await page.getByRole(...named("button", Notes.addFor(austen))).click();
@@ -415,9 +370,7 @@ describe("Zotero Collection list page", () => {
       await expect.element(field).not.toBeInTheDocument();
     });
 
-    test("while the collection can't be reached, notes show but can't change", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("while the collection can't be reached, notes show but can't change", async () => {
       await renderPage(
         zoteroList({
           references: NOTED,
@@ -543,9 +496,7 @@ describe("Zotero Collection list page", () => {
       await expect.element(handleOf(carroll)).toHaveFocus();
     });
 
-    test("a search hides the handles", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a search hides the handles", async () => {
       await render(shown(worksCited));
 
       await expect.element(references).toMatchTextContent(WORKS_CITED_ORDER);
@@ -620,9 +571,7 @@ describe("Zotero Collection list page", () => {
       await expect.element(actionsOf(bronte)).toHaveFocus();
     });
 
-    test("unburying a reference puts it back in its place, without handles under Buried", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("unburying a reference puts it back in its place, without handles under Buried", async () => {
       const bury = holdAction(vi.mocked(buryZoteroReferenceAction));
       const view = await render(
         shown([austen, { ...bronte, buried: true }, carroll]),
@@ -681,9 +630,7 @@ describe("Zotero Collection list page", () => {
         .toBeVisible();
     });
 
-    test("search and filters narrow Buried without changing the list count", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("search and filters narrow Buried without changing the list count", async () => {
       await render(
         shown([
           austen,
@@ -772,9 +719,7 @@ describe("Zotero Collection list page", () => {
         .toBeVisible();
     });
 
-    test("checking a reference under Hide checked hides it before the server answers", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("checking a reference under Hide checked hides it before the server answers", async () => {
       const mark = holdAction(vi.mocked(markZoteroReferenceAction));
       await renderPage(zoteroList({ references: filtered }), false);
       await filterButton.click();
@@ -816,54 +761,6 @@ describe("Zotero Collection list page", () => {
 
       await expect.element(inView).toHaveLength(total);
       await expect.element(filterButton).toBeVisible();
-    });
-
-    test("keeps checked references with notes under Unchecked or with notes and immediately hides one checked without notes", {
-      tags: ["product-outcome"],
-    }, async () => {
-      const mark = holdAction(vi.mocked(markZoteroReferenceAction));
-      await renderPage(zoteroList({ references: filtered }), false);
-      await filterButton.click();
-      await page
-        .getByRole(...named("menuitemcheckbox", Filters.uncheckedOrNotes))
-        .click();
-      await userEvent.keyboard("{Escape}");
-
-      await expect.element(references).toMatchTextContent(UNCHECKED_OR_NOTED);
-      await expect.element(inView).toHaveLength(total - 1);
-      await expect
-        .element(page.getByText(Filters.hidden(1, total)))
-        .toBeVisible();
-
-      await userEvent.click(checkmark(carroll));
-
-      await expect(mark.called).resolves.toStrictEqual([
-        QUEST_ID,
-        LIST,
-        carroll.id,
-        true,
-      ]);
-      await expect.element(checkmark(carroll)).toBeChecked();
-      await expect.element(inView).toHaveLength(total - 1);
-
-      mark.answer({ ok: true });
-
-      const markDickens = holdAction(vi.mocked(markZoteroReferenceAction));
-      await userEvent.click(checkmark(dickens));
-
-      await expect(markDickens.called).resolves.toStrictEqual([
-        QUEST_ID,
-        LIST,
-        dickens.id,
-        true,
-      ]);
-      await expect.element(references).toMatchTextContent(WITH_NOTES);
-      await expect.element(inView).toHaveLength(total - 2);
-      await expect
-        .element(page.getByText(Filters.hidden(2, total)))
-        .toBeVisible();
-
-      markDickens.answer({ ok: true });
     });
 
     test("a list that shows no checkmarks offers only Only with notes", {

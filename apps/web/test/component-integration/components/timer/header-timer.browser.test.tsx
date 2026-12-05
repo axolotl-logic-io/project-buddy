@@ -32,7 +32,7 @@ const WORDS = /words/u;
 const PHONE = { width: 320, height: 568 };
 
 describe("header timer", () => {
-  test("use_case_timer_header", { tags: ["product-outcome"] }, async () => {
+  test("use_case_timer_header", async () => {
     const account = USER_ID.parse(crypto.randomUUID());
     const readWords = vi.mocked(readSprintWordsAction);
     readWords.mockResolvedValue(undefined);

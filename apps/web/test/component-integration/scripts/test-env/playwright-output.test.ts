@@ -375,6 +375,35 @@ describe("playwright output", () => {
     },
   );
 
+  test("a failed built-site run reports a rerun command for each suite", {
+    timeout: TEST_BUDGET.timeout,
+  }, async () => {
+    const root = scratchDirectory("rerun-probe", { inCheckout: true });
+    try {
+      for (const suite of ["system", "acceptance"]) {
+        const directory = join(root, "test", suite);
+        ensureScratchDirectory(directory);
+        writeFileSync(
+          join(directory, "probe.spec.ts"),
+          `import { test, expect } from "@playwright/test"; test("fails", () => expect(0).toBe(1));`,
+        );
+      }
+      const { status, output } = await runPlaywright(root, SYSTEM_CONFIG, {
+        ci: false,
+      });
+
+      expect(status, output).toBe(1);
+      expect(output).toContain(
+        "RERUN: mise run //apps/web:test:system '--project=chromium' 'test/system/probe\\.spec\\.ts:1'",
+      );
+      expect(output).toContain(
+        "RERUN: mise run //apps/web:test:acceptance '--project=chromium' 'test/acceptance/probe\\.spec\\.ts:1'",
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("only product specs need a use-case title in the Playwright run", {
     timeout: TEST_BUDGET.timeout,
   }, async () => {

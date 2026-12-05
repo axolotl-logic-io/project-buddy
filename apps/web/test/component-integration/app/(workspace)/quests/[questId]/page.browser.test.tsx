@@ -177,9 +177,7 @@ describe("quest Overview", () => {
       .not.toBeInTheDocument();
   });
 
-  test("use_case_open_quest: a list section checks off its next task and hides it", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("use_case_open_quest: a list section checks off its next task and hides it", async () => {
     mockQuestOverview();
     const checkOff = holdAction(vi.mocked(changeListItemAction));
     await open(FOX_QUEST);
@@ -231,9 +229,7 @@ describe("quest Overview", () => {
     checkOff.answer({ kind: "saved" });
   });
 
-  test("use_case_open_quest: a list section checks off recurring tasks in place, with their streaks", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("use_case_open_quest: a list section checks off recurring tasks in place, with their streaks", async () => {
     mockQuestOverview();
     const checkOff = holdAction(vi.mocked(changeListItemAction));
     await open(FOX_QUEST);
@@ -278,9 +274,7 @@ describe("quest Overview", () => {
         .mockResolvedValue({ kind: "saved" });
     });
 
-    test("adds to the first task list and stays ready for the next", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("adds to the first task list and stays ready for the next", async () => {
       await open(FOX_QUEST);
       const field = addBox().getByRole(
         ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
@@ -307,9 +301,7 @@ describe("quest Overview", () => {
         .toBeVisible();
     });
 
-    test("adds to the list chosen under it", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("adds to the list chosen under it", async () => {
       await open(FOX_QUEST);
       await addBox()
         .getByRole(...named("radio", PHRASES.name))
@@ -340,9 +332,7 @@ describe("quest Overview", () => {
       });
     });
 
-    test("searches every list's section as it is typed in, and Escape clears it", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("searches every list's section as it is typed in, and Escape clears it", async () => {
       await open(FOX_QUEST);
       const field = addBox().getByRole(
         ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
@@ -396,9 +386,7 @@ describe("quest Overview", () => {
         .not.toBeInTheDocument();
     });
 
-    test("won't add a task its list already has", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("won't add a task its list already has", async () => {
       await open(FOX_QUEST);
       const field = addBox().getByRole(
         ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
@@ -464,9 +452,7 @@ describe("quest Overview", () => {
       vi.mocked(replace).mockReset();
     });
 
-    test("makes a list of the chosen kind, and the add box moves to it", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("makes a list of the chosen kind, and the add box moves to it", async () => {
       vi.mocked(saveListAction).mockReset().mockResolvedValue({ saved: true });
       await openNewList(FOX_QUEST);
 
@@ -614,9 +600,7 @@ describe("quest Overview", () => {
     });
   });
 
-  test("use_case_open_quest: a list section's Add opens an editor under its items", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("use_case_open_quest: a list section's Add opens an editor under its items", async () => {
     mockQuestOverview();
     vi.mocked(changeListItemAction)
       .mockReset()
@@ -687,9 +671,7 @@ describe("quest Overview", () => {
       return page.getByRole(...named("textbox", PERFORMANCE_COPY.message));
     }
 
-    test("performs the chosen rite on the section's list, showing it before the server replies", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("performs the chosen rite on the section's list, showing it before the server replies", async () => {
       const answer = holdStart();
       await openRiteDialog();
       const dialog = riteDialog();

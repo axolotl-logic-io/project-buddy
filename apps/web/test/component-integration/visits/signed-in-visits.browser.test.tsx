@@ -68,9 +68,7 @@ describe("signed in visits", () => {
     vi.restoreAllMocks();
   });
 
-  test("a visible visit records once and ignores same-day activity", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("a visible visit records once and ignores same-day activity", async () => {
     const account = newAccount();
     vi.mocked(reportVisit).mockResolvedValue({
       outcome: "added",
@@ -86,9 +84,7 @@ describe("signed in visits", () => {
     expect(reportVisit).toHaveBeenCalledTimes(1);
   });
 
-  test("hidden mounting and background renders do not record, but returning with the same session does", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("hidden mounting and background renders do not record, but returning with the same session does", async () => {
     const account = newAccount();
     const visibility = vi.spyOn(document, "visibilityState", "get");
     visibility.mockReturnValue("hidden");
@@ -116,9 +112,7 @@ describe("signed in visits", () => {
     expect(reportVisit).toHaveBeenCalledTimes(2);
   });
 
-  test("an idle foreground page counts the next date only on interaction or navigation", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("an idle foreground page counts the next date only on interaction or navigation", async () => {
     const account = newAccount();
     const screen = await render(<SignedInVisits account={account} />);
     await Promise.resolve();
@@ -143,9 +137,7 @@ describe("signed in visits", () => {
     expect(reportVisit).toHaveBeenCalledTimes(THREE_VISITING_DATES);
   });
 
-  test("in-flight visits deduplicate and a failed report retries on the next foreground event", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("in-flight visits deduplicate and a failed report retries on the next foreground event", async () => {
     const account = newAccount();
     const answer =
       Promise.withResolvers<Awaited<ReturnType<typeof reportVisit>>>();
@@ -163,9 +155,7 @@ describe("signed in visits", () => {
     expect(reportVisit).toHaveBeenCalledTimes(2);
   });
 
-  test("a report completing during navigation still counts as the day's report", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("a report completing during navigation still counts as the day's report", async () => {
     const account = newAccount();
     const answer =
       Promise.withResolvers<Awaited<ReturnType<typeof reportVisit>>>();
@@ -182,7 +172,6 @@ describe("signed in visits", () => {
 
   test.each(["/login", "/signup", "/login/link"])(
     "the authentication page %s cannot report a failed sign-in as a visit",
-    { tags: ["product-outcome"] },
     async (pathname) => {
       vi.mocked(usePathname).mockReturnValue(pathname);
       await render(<SignedInVisits account={newAccount()} />);
@@ -192,9 +181,7 @@ describe("signed in visits", () => {
     },
   );
 
-  test("a report that adds the day counts it on the page's total, without fetching the page again", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("a report that adds the day counts it on the page's total, without fetching the page again", async () => {
     vi.mocked(reportVisit).mockResolvedValue({
       outcome: "added",
       day: "2026-11-01",
@@ -218,9 +205,7 @@ describe("signed in visits", () => {
       .toBeVisible();
   });
 
-  test("a day the rendered total already counts is not counted again", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("a day the rendered total already counts is not counted again", async () => {
     const account = newAccount();
     vi.mocked(reportVisit).mockResolvedValue({
       outcome: "added",
@@ -258,9 +243,7 @@ describe("signed in visits", () => {
       .toBeVisible();
   });
 
-  test("a date one account's report adds is not counted on another account's total", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("a date one account's report adds is not counted on another account's total", async () => {
     const account = newAccount();
     vi.mocked(reportVisit).mockResolvedValue({
       outcome: "added",

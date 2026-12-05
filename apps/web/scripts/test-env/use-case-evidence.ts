@@ -28,6 +28,17 @@ const KNOWN_SLUGS = new Set<string>(
   Object.values(PRIMARY_USE_CASE_LANES).flat(),
 );
 
+function testTask(lane: UseCaseLane): string {
+  switch (lane) {
+    case "browser":
+      return "test:ui-integration";
+    case "system":
+      return "test:built-site";
+    default:
+      return `test:${lane}`;
+  }
+}
+
 // The lane's problems, and the primary use cases it lacks a passing test of
 // whose tests are quarantined and skipped, which `excused` holds.
 function caseCoverageProblems(
@@ -67,7 +78,7 @@ function caseCoverageProblems(
     } else if (excused.has(slug) && !unquarantined.has(slug)) {
       skipped.push(slug);
     } else {
-      problems.add(`${slug}: no passing test in test:${lane}`);
+      problems.add(`${slug}: no passing test in ${testTask(lane)}`);
     }
   }
   return { problems: [...problems], skipped };
@@ -94,14 +105,14 @@ function reportUseCaseProblems(
   const { problems, skipped } = caseCoverageProblems(lane, tests, excused);
   for (const slug of skipped) {
     process.stdout.write(
-      `${slug}: no passing test in test:${lane}, since its quarantined tests were skipped (${reason}).\n`,
+      `${slug}: no passing test in ${testTask(lane)}, since its quarantined tests were skipped (${reason}).\n`,
     );
   }
   if (problems.length === 0) {
     return false;
   }
   process.stderr.write(`Use-case check failed\n${problems.join("\n")}\n`);
-  printRerun(`PB_USE_CASE_LANE=${lane} mise run //apps/web:test:${lane}`);
+  printRerun(`PB_USE_CASE_LANE=${lane} mise run //apps/web:${testTask(lane)}`);
   return true;
 }
 

@@ -24,7 +24,7 @@ const RITE_CHOICE = /^Garden rite/u;
 const TASKS_SECTION_LINK = /^Tasks /u;
 
 test.describe("quest workflows", () => {
-  test("use_case_join_quest_by_link", { tag: "@product-outcome" }, async ({
+  test("use_case_join_quest_by_link", async ({
     account,
     newDevice,
     otherAccount,
@@ -55,11 +55,7 @@ test.describe("quest workflows", () => {
     await expect(heading).toBeVisible();
   });
 
-  test("use_case_send_message", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("use_case_send_message", async ({ account, page, testData }) => {
     const quest = await testData.quest("Garden");
     const rite = await testData.rite("Garden rite");
     const message = "Order sunflower seeds";
@@ -100,11 +96,7 @@ test.describe("quest workflows", () => {
     await expect(tasks.getByText(message, { exact: true })).toHaveCount(1);
   });
 
-  test("use_case_quick_add", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("use_case_quick_add", async ({ account, page, testData }) => {
     const quest = await testData.quest("Pottery");
     await saveList(account.id, quest.id, {
       name: "Sketches",
@@ -126,11 +118,7 @@ test.describe("quest workflows", () => {
     await expect(tasks.getByText(note, { exact: true })).toHaveCount(0);
   });
 
-  test("use_case_quest_lists", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("use_case_quest_lists", async ({ account, page, testData }) => {
     const quest = await testData.quest("Travel");
     const task = await testData.task(quest, "Renew the passport");
     await saveList(account.id, quest.id, { name: "Errands", type: "task" });
