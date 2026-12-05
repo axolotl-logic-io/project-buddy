@@ -83,9 +83,7 @@ describe("Coming up", () => {
   });
 
   describe("use_case_home_dates", () => {
-    test("shows dates in day order on Coming up, with a leaf, countdown and quest link for each date", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("shows dates in day order on Coming up, with a leaf, countdown and quest link for each date", async () => {
       await render(<ComingUp dates={DATES} />);
 
       await expect

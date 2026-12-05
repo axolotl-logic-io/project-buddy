@@ -110,10 +110,7 @@ async function expectMastery(
 }
 
 test.describe("use_case_bestiary", () => {
-  test("counting slain monsters", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-  }) => {
+  test("counting slain monsters", async ({ account, page }) => {
     const today = localDate(await testDatabaseTime(), "UTC");
     await Promise.all(
       [DAWDLE_IMP, DAWDLE_IMP, DAWDLE_IMP, BURNOUT_WISP].map((monster, index) =>
@@ -159,9 +156,12 @@ test.describe("use_case_bestiary", () => {
     ).toBeVisible();
   });
 
-  test("the latest slaying shows where it happened", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
+  test("the latest slaying shows where it happened", async ({
+    account,
+    otherAccount,
+    page,
+    testData,
+  }) => {
     const setup = await thesis(account, otherAccount, testData);
     await seedFight(
       account,
@@ -197,9 +197,13 @@ test.describe("use_case_bestiary", () => {
     );
   });
 
-  test("a shared slaying counts for each member", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, newDevice, testData }) => {
+  test("a shared slaying counts for each member", async ({
+    account,
+    otherAccount,
+    page,
+    newDevice,
+    testData,
+  }) => {
     const setup = await thesis(account, otherAccount, testData);
     const previousHits = BURNOUT_WISP.hitPoints - 1;
     await fighting(setup, previousHits);
@@ -221,9 +225,11 @@ test.describe("use_case_bestiary", () => {
     ).toBeVisible();
   });
 
-  test("a taken-back slaying leaves the count", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("a taken-back slaying leaves the count", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await life(account, testData);
     await seedFight(
       account,
@@ -249,10 +255,7 @@ test.describe("use_case_bestiary", () => {
     ).toBeVisible();
   });
 
-  test("no slayings yet", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-  }) => {
+  test("no slayings yet", async ({ account, page }) => {
     await logIn(page, account, PROFILE);
     const card = bestiary(page);
     await expect(
@@ -269,9 +272,11 @@ test.describe("use_case_bestiary", () => {
     ).toBeVisible();
   });
 
-  test("the Bestiary shows progress toward mastery", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("the Bestiary shows progress toward mastery", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await life(account, testData);
     await seedSlayings(setup, BURNOUT_WISP, PARTIAL_SLAYINGS);
     await seedCircleFive(setup, PARTIAL_SLAYINGS * BURNOUT_WISP.hitPoints);
@@ -283,11 +288,7 @@ test.describe("use_case_bestiary", () => {
     await expectMastery(wisp, BURNOUT_WISP.name, "Mastery", PARTIAL_SLAYINGS);
   });
 
-  test("ten slayings master a monster", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("ten slayings master a monster", async ({ account, page, testData }) => {
     const setup = await life(account, testData);
     await seedSlayings(setup, DAWDLE_IMP, FULL_SLAYINGS);
     await logIn(page, account, PROFILE);
@@ -298,9 +299,11 @@ test.describe("use_case_bestiary", () => {
     await expectMastery(imp, DAWDLE_IMP.name, "★ Mastered", 10);
   });
 
-  test("an unslain unlocked monster shows an empty meter", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("an unslain unlocked monster shows an empty meter", async ({
+    account,
+    page,
+    testData,
+  }) => {
     await seedCircleFive(await life(account, testData));
     await logIn(page, account, PROFILE);
     const gnome = "Clutter Gnome";
@@ -311,9 +314,11 @@ test.describe("use_case_bestiary", () => {
     await expectMastery(gnomeRow, gnome, "Mastery", 0);
   });
 
-  test("a locked monster shows no meter", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("a locked monster shows no meter", async ({
+    account,
+    page,
+    testData,
+  }) => {
     await seedCircleFive(await life(account, testData));
     await logIn(page, account, PROFILE);
     const spectre = row(page, "Someday Spectre");
@@ -321,9 +326,11 @@ test.describe("use_case_bestiary", () => {
     await expect(spectre.getByRole("meter")).toHaveCount(0);
   });
 
-  test("taking back a slaying lowers mastery", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("taking back a slaying lowers mastery", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await life(account, testData);
     await seedSlayings(setup, DAWDLE_IMP, SLAYINGS_BEFORE_LAST_HIT);
     await seedFight(

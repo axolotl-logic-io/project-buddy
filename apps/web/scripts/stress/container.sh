@@ -109,7 +109,7 @@ prepare() {
   # CI's step for these lanes. The copies share the server, each with
   # databases of its own (scripts/db/database-names.ts).
   case "$STRESS_LANE" in
-    server | system | migration-upgrade)
+    server | system | acceptance | built-site | migration-upgrade)
       (cd apps/web && docker compose --file compose.test-db.yml up --detach --wait) ||
         die "the test database server didn't start"
       ;;
@@ -176,20 +176,14 @@ vitest_arguments() {
   fi
 }
 
-lane_fast() {
-  local copy="$1" result=0
+lane_repository() {
+  local copy="$1"
   if [[ -z "${STRESS_FILES:-}${STRESS_TEST_NAME:-}" ]]; then
-    step vercel-promote "$copy" bash .github/scripts/vercel-promote.test.sh || result=1
-    step deployment-workflows "$copy" bash .github/scripts/deployment-workflows.test.sh || result=1
-    step instruction-counter "$copy" mise run //apps/instruction-counter:test || result=1
-    step test:doctor "$copy" mise run //apps/web:test:doctor || result=1
-    step test:scripts "$copy" mise run //apps/web:test:scripts || result=1
     export PB_USE_CASE_LANE=repository
     export PB_USE_CASE_EVIDENCE_DIR="$RUN_DIR/use-case-evidence"
   fi
   vitest_arguments "$RUN_DIR/vitest.json"
-  step test:repository "$copy" mise run //apps/web:test:repository "${args[@]}" || result=1
-  return "$result"
+  step test:repository "$copy" mise run //apps/web:test:repository "${args[@]}"
 }
 
 lane_server() {
@@ -202,20 +196,24 @@ lane_server() {
   step test:server "$copy" mise run //apps/web:test:server "${args[@]}"
 }
 
-lane_browser() {
-  local copy="$1"
+lane_ui_integration() {
+  local copy="$1" task=test:ui-integration
+  # The requested revision can predate the suite rename.
+  if ! grep -qxF '[tasks."test:ui-integration"]' "$copy/apps/web/mise.toml"; then
+    task=test:browser
+  fi
   if [[ -z "${STRESS_FILES:-}${STRESS_TEST_NAME:-}${STRESS_BROWSER:-}" ]]; then
     export PB_USE_CASE_LANE=browser
     export PB_USE_CASE_EVIDENCE_DIR="$RUN_DIR/use-case-evidence"
   fi
   vitest_arguments "$RUN_DIR/vitest.json"
-  step test:browser "$copy" mise run --skip-deps //apps/web:test:browser "${args[@]}"
+  step test:ui-integration "$copy" mise run --skip-deps "//apps/web:$task" "${args[@]}"
 }
 
-lane_system() {
-  local copy="$1" file
+lane_playwright() {
+  local copy="$1" file task="test:$STRESS_LANE"
   args=("--reporter=line,json")
-  if [[ -z "${STRESS_FILES:-}${STRESS_TEST_NAME:-}${STRESS_BROWSER:-}" ]]; then
+  if [[ "$STRESS_LANE" == built-site && -z "${STRESS_FILES:-}${STRESS_TEST_NAME:-}${STRESS_BROWSER:-}" ]]; then
     export PB_USE_CASE_LANE=system
     export PB_USE_CASE_EVIDENCE_DIR="$RUN_DIR/use-case-evidence"
   fi
@@ -224,8 +222,15 @@ lane_system() {
   if [[ -n "${STRESS_FILES:-}" ]]; then
     for file in $STRESS_FILES; do args+=("$file"); done
   fi
+  if ! grep -qxF '[tasks."test:built-site"]' "$copy/apps/web/mise.toml"; then
+    # Older checkouts run both file trees through test:system.
+    task=test:system
+    if [[ "$STRESS_LANE" != built-site && -z "${STRESS_FILES:-}" ]]; then
+      args+=("test/$STRESS_LANE/")
+    fi
+  fi
   NEXT_TELEMETRY_DISABLED=1 PLAYWRIGHT_JSON_OUTPUT_NAME="$RUN_DIR/playwright.json" \
-    step test:system "$copy" mise run --skip-deps //apps/web:test:system "${args[@]}"
+    step "test:$STRESS_LANE" "$copy" mise run --skip-deps "//apps/web:$task" "${args[@]}"
 }
 
 lane_migration_upgrade() {
@@ -276,10 +281,11 @@ run() {
   started="$(date +%s%3N)"
   start_cpu_load
   case "$STRESS_LANE" in
-    fast) lane_fast "$copy" ;;
+    repository) lane_repository "$copy" ;;
     server) lane_server "$copy" ;;
-    browser) lane_browser "$copy" ;;
-    system) lane_system "$copy" ;;
+    scripts) step test:scripts "$copy" mise run //apps/web:test:scripts ;;
+    ui-integration) lane_ui_integration "$copy" ;;
+    system | acceptance | built-site) lane_playwright "$copy" ;;
     migration-upgrade) lane_migration_upgrade "$copy" ;;
     *) die "unknown lane $STRESS_LANE" ;;
   esac

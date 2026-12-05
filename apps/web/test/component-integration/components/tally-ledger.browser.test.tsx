@@ -138,9 +138,7 @@ describe("tally ledger", () => {
         .toBeVisible();
     });
 
-    test("a day's total opens a field that sets it", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a day's total opens a field that sets it", async () => {
       const save = holdAction(vi.mocked(setTallyDayAction));
       await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
@@ -170,9 +168,7 @@ describe("tally ledger", () => {
       expect(incrementTallyAction).not.toHaveBeenCalled();
     });
 
-    test("opens a field on Increment and shows the new total for today before the server replies", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("opens a field on Increment and shows the new total for today before the server replies", async () => {
       const add = holdAction(vi.mocked(incrementTallyAction));
       await render(<TallyLedger quests={[TALLY_QUEST]} />);
 
@@ -254,9 +250,7 @@ describe("tally ledger", () => {
       );
     });
 
-    test("without a tally there is nothing to count yet", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("without a tally there is nothing to count yet", async () => {
       await render(<TallyLedger quests={[]} />);
 
       await expect

@@ -34,9 +34,13 @@ description = "Build the site for production"
 run = "next build"
 
 [tasks.lint]
-description = "Biome, the type check, and schema drift"
-depends = ["db:check"]
+description = "Biome, React Doctor, the type check, and schema drift"
+depends = ["db:check", "lint:doctor"]
 run = ["biome check --error-on-warnings", "next typegen", "tsc --noEmit"]
+
+[tasks."lint:doctor"]
+description = "React Doctor"
+run = "../../node_modules/.bin/react-doctor --yes --no-score --no-supply-chain"
 
 [tasks.format]
 description = "Format the site's files with Biome"
@@ -47,21 +51,16 @@ run = "biome format --write"
 # file filter and its runner's options.
 
 [tasks.test]
-description = "Every test: the fast checks, the server tests, and the browser and system tests, in parallel"
+description = "Run the default repository, script, server, UI integration, and built-site tests"
 run = "perl ../../scripts/test-run.pl test bash scripts/test.sh"
 
-[tasks."test:e2e"]
-description = "The browser tests and the system tests"
-run = "perl ../../scripts/test-run.pl test:e2e mise run -j 1 test:browser ::: test:system"
-
-[tasks."test:doctor"]
-description = "React Doctor"
-run = "perl ../../scripts/test-run.pl test:doctor ../../node_modules/.bin/react-doctor --yes --no-score --no-supply-chain"
-
 [tasks."test:scripts"]
-description = "The tests of the shell scripts: the test run and the ops scripts"
+description = "Test the workflow, local test runner, and operations scripts"
 run = """
 perl ../../scripts/test-run.pl test:scripts bash -ec '
+  bash ../../.github/scripts/vercel-promote.test.sh
+  bash ../../.github/scripts/deployment-workflows.test.sh
+  bash ../../.github/scripts/ci-resilience.test.sh
   bash ../../test/component-integration/scripts/test-run.test.sh
   bash test/component-integration/scripts/test.test.sh
   bash test/component-integration/scripts/ops/ops.test.sh
@@ -72,10 +71,10 @@ perl ../../scripts/test-run.pl test:scripts bash -ec '
 description = "The repository guards and the in-process Vite checks"
 run = "perl ../../scripts/test-run.pl test:repository vitest run --project repository --project vite-integration --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
 
-[tasks."test:browser"]
-description = "The Vitest browser tests, in Chromium, WebKit and Firefox"
+[tasks."test:ui-integration"]
+description = "Render and interact with the UI in Chromium, WebKit, and Firefox"
 depends = ["browsers:install"]
-run = "perl ../../scripts/test-run.pl test:browser node --import ./scripts/dependencies/patch-vitest-browser.mts ../../node_modules/vitest/vitest.mjs run --project 'browser*' --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
+run = "perl ../../scripts/test-run.pl test:ui-integration node --import ./scripts/dependencies/patch-vitest-browser.mts ../../node_modules/vitest/vitest.mjs run --config vitest.ui-integration.config.mts --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
 
 [tasks."test:server"]
 description = "The server tests, against this branch's server test database, which they empty and migrate first"
@@ -86,9 +85,24 @@ description = "Seed a scratch database at MIGRATION_BASE and upgrade it with the
 run = "perl ../../scripts/test-run.pl test:migration-upgrade bash scripts/test-migration-upgrade.sh"
 
 [tasks."test:system"]
-description = "The Playwright tests, against a production build on this branch's system test database, which they empty and migrate first"
+description = "Test application behavior against the built site"
 depends = ["browsers:install"]
-run = "perl ../../scripts/test-run.pl test:system playwright test"
+run = "PB_PLAYWRIGHT_SUITE=system perl ../../scripts/test-run.pl test:system playwright test"
+
+[tasks."test:acceptance"]
+description = "Test acceptance scenarios against the built site"
+depends = ["browsers:install"]
+run = "PB_PLAYWRIGHT_SUITE=acceptance perl ../../scripts/test-run.pl test:acceptance playwright test"
+
+[tasks."test:built-site"]
+description = "Run system and acceptance tests together with one built site"
+depends = ["browsers:install"]
+run = "PB_PLAYWRIGHT_SUITE=built-site perl ../../scripts/test-run.pl test:built-site playwright test"
+
+[tasks."test:playwright-helpers"]
+description = "Test Playwright helper behavior in real browsers"
+depends = ["browsers:install"]
+run = "PB_PLAYWRIGHT_SUITE=playwright-helpers perl ../../scripts/test-run.pl test:playwright-helpers playwright test"
 
 # Runs one of the lanes above in Linux containers like CI's runners, again
 # and again and several at once, to measure how often each test fails

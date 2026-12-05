@@ -128,9 +128,10 @@ async function chooseVolume(
 }
 
 test.describe("use_case_bury_zotero_reference", () => {
-  test("choosing Bury in Brontë's menu moves it under Buried", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("choosing Bury in Brontë's menu moves it under Buried", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await logIn(page, account, listPath(quest));
 
@@ -140,9 +141,10 @@ test.describe("use_case_bury_zotero_reference", () => {
     await expect(buriedOn(page)).toHaveText([BRONTE]);
   });
 
-  test("choosing Unbury in Brontë's menu puts it back in its place", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("choosing Unbury in Brontë's menu puts it back in its place", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await buried(quest, BRONTE);
     await logIn(page, account, listPath(quest));
@@ -160,9 +162,10 @@ test.describe("use_case_bury_zotero_reference", () => {
     ).not.toBeAttached();
   });
 
-  test("choosing Unbury after Austen moved to the end puts Brontë first", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("choosing Unbury after Austen moved to the end puts Brontë first", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await buried(quest, BRONTE);
     const referenceId = await idBy(quest, AUSTEN);
@@ -185,9 +188,11 @@ test.describe("use_case_bury_zotero_reference", () => {
     ]);
   });
 
-  test("a quest member sees Carroll under Buried", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page }) => {
+  test("a quest member sees Carroll under Buried", async ({
+    account,
+    otherAccount,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await addMember(account, quest.questId, otherAccount);
     await buried(quest, CARROLL);
@@ -198,9 +203,7 @@ test.describe("use_case_bury_zotero_reference", () => {
     await expect(entriesOn(page)).toHaveText([AUSTEN, BRONTE, DICKENS]);
   });
 
-  test("a sync keeps Dickens under Buried", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("a sync keeps Dickens under Buried", async ({ account, page }) => {
     const quest = await fourBooks(account);
     await buried(quest, DICKENS);
     await addZoteroItem(fakeZoteroOrigin(), quest.account.zoteroUserId, {
@@ -214,9 +217,10 @@ test.describe("use_case_bury_zotero_reference", () => {
     await expect(buriedOn(page)).toHaveText([DICKENS]);
   });
 
-  test("burying three references lowers the List page count to nine", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("burying three references lowers the List page count to nine", async ({
+    account,
+    page,
+  }) => {
     const quest = await sources(account);
     await logIn(page, account, listPath(quest));
     await expect(
@@ -232,9 +236,10 @@ test.describe("use_case_bury_zotero_reference", () => {
     await expect(page.getByRole(...named("heading", "Buried 3"))).toBeVisible();
   });
 
-  test("the Overview counts nine references and links to four more", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("the Overview counts nine references and links to four more", async ({
+    account,
+    page,
+  }) => {
     const quest = await sources(account, BURIED_COUNT);
     await logIn(page, account, `/quests/${quest.questId}`);
 
@@ -246,9 +251,10 @@ test.describe("use_case_bury_zotero_reference", () => {
     ).toBeVisible();
   });
 
-  test("unburying one reference raises the List page count to ten", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("unburying one reference raises the List page count to ten", async ({
+    account,
+    page,
+  }) => {
     const quest = await sources(account, BURIED_COUNT);
     await logIn(page, account, listPath(quest));
 
@@ -259,9 +265,11 @@ test.describe("use_case_bury_zotero_reference", () => {
     ).toBeVisible();
   });
 
-  test("a quest member sees the saved count after opening and reloading the List page", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page }) => {
+  test("a quest member sees the saved count after opening and reloading the List page", async ({
+    account,
+    otherAccount,
+    page,
+  }) => {
     const quest = await sources(account, BURIED_COUNT);
     await addMember(account, quest.questId, otherAccount);
     await logIn(page, otherAccount, listPath(quest));
@@ -272,9 +280,10 @@ test.describe("use_case_bury_zotero_reference", () => {
     await expect(count).toBeVisible();
   });
 
-  test("burying the last reference leaves a count of zero", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("burying the last reference leaves a count of zero", async ({
+    account,
+    page,
+  }) => {
     const quest = await sources(account, SOURCE_COUNT - 1);
     await logIn(page, account, listPath(quest));
 

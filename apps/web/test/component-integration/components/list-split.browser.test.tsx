@@ -81,9 +81,7 @@ describe("list split", () => {
   });
 
   describe("use_case_split_list_item", () => {
-    test("shows the task on Split, takes a part for each new task and saves them", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("shows the task on Split, takes a part for each new task and saves them", async () => {
       vi.mocked(changeListItemAction).mockResolvedValue({
         kind: "saved",
         undoVersion: LIST.version + 1,
@@ -151,9 +149,7 @@ describe("list split", () => {
       await expect.element(part(2)).toHaveFocus();
     });
 
-    test("pasting several lines into a part makes a task of each", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("pasting several lines into a part makes a task of each", async () => {
       await render(list([task(SHOP)]));
       await openSplit();
       pasteText(part(1), "Buy flour\nBuy yeast\n\nBuy salt\n");

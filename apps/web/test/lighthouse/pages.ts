@@ -217,7 +217,11 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
             ),
           ),
       ownContent: true,
-      change: { from: "/", openScope: main, link: HEALTH_COPY.logLink },
+      change: {
+        from: "/",
+        openScope: sitePanel.open,
+        link: HEALTH_COPY.logLink,
+      },
     },
     badlands: {
       path: "/badlands",

@@ -125,8 +125,7 @@ interface Sand {
 }
 
 // The hourglass's sand, if the appearance shows an hourglass.
-function shownSand(): Sand | undefined {
-  const stage = timerStage();
+function shownSand(stage: Element = timerStage()): Sand | undefined {
   const top = stage.querySelector("[data-sand-top]");
   const bottom = stage.querySelector("[data-sand-bottom]");
   if (
@@ -190,12 +189,12 @@ function bowlHeight(top: SVGGraphicsElement): number {
 
 // The illustration the appearance shows: the hourglass, or the dial with
 // its dashed progress arc.
-function timerIllustration(): SVGSVGElement {
-  const shown = shownSand()?.top.ownerSVGElement;
+function timerIllustration(stage: Element = timerStage()): SVGSVGElement {
+  const shown = shownSand(stage)?.top.ownerSVGElement;
   if (shown !== undefined && shown !== null) {
     return shown;
   }
-  const dial = progressArc(timerStage(), "The timer's dial").ownerSVGElement;
+  const dial = progressArc(stage, "The timer's dial").ownerSVGElement;
   if (dial === null) {
     throw new Error("The timer's progress arc is outside an illustration");
   }

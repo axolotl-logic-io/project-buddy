@@ -514,9 +514,9 @@ describe("appearance choices", () => {
       },
     );
 
-    test("choosing Espresso Leather applies it at once", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("choosing Espresso Leather applies it at once", async () => {
+      expect.hasAssertions();
+
       await openPanel();
       await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);
       await closePanel();
@@ -530,7 +530,6 @@ describe("appearance choices", () => {
 
     test.each(THEME_MODES)(
       "%s applies, saves and ignores operating system changes",
-      { tags: ["product-outcome"] },
       async (mode) => {
         await openPanel();
         await choose(THEME_COPY.modeLabel, THEME_COPY.modes.dark);

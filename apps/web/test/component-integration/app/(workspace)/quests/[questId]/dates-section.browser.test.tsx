@@ -125,9 +125,7 @@ describe("dates section", () => {
   });
 
   describe("use_case_date_lists: on the quest's overview", () => {
-    test("a Dates list's section shows its dates of today and later, each with its leaf", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a Dates list's section shows its dates of today and later, each with its leaf", async () => {
       await openThesis();
 
       await expect.element(section).toBeVisible();
@@ -158,9 +156,7 @@ describe("dates section", () => {
         .toBeVisible();
     });
 
-    test("the add box, with the Dates list chosen, opens the Add a date dialog on its text", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("the add box, with the Dates list chosen, opens the Add a date dialog on its text", async () => {
       await openThesis();
       await addBox.getByRole(...named("radio", DEADLINES.name)).click();
       const field = addBox.getByRole(

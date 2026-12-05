@@ -4,7 +4,7 @@ How users use Project Buddy, described from the user's side of the screen. Tests
 
 Choose each case's primary lane in `scripts/test-env/primary-use-case-lanes.ts`. Use the test levels and lane guidance in `docs/project-practices.md` to choose the lane that can observe the case's main risk.
 
-Name a test with the use-case slug, or put tests for the case in a group named with the slug. In the full test gate, each lane's runner must report a passing test for every case assigned to that lane. A group needs a passing descendant. Review the test's assertions to confirm they exercise the risk.
+Name a test with the use-case slug, or put tests for the case in a group named with the slug. In a full local test run, each lane's runner must report a passing test for every case assigned to that lane. A group needs a passing descendant. Review the test's assertions to confirm they exercise the risk.
 
 The repository guard checks slug uniqueness, lane assignments, Areas index entries, and relative links.
 

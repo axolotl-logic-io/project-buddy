@@ -21,6 +21,12 @@
     --timer-phase-size: clamp(1.25rem, 5vw, 2rem);
     --timer-number-size: clamp(4.25rem, 14vw, 6rem);
     --timer-hours-size: clamp(2.25rem, 10vw, 4.75rem);
+    --timer-hours-fit: var(--timer-hours-size);
+    --timer-page-face-container: normal;
+    --timer-page-readout-align: stretch;
+    --timer-page-next-line: 0px;
+    --timer-page-number-fit: 22cqi;
+    --timer-page-hours-fit: 16cqi;
     --timer-panel-columns: auto minmax(0, 1fr);
     --timer-panel-align: start;
     --timer-panel-stage-end: 0px;
@@ -273,6 +279,8 @@
     --timer-next-margin: 0;
     --timer-next-padding: 0;
     --timer-next-rule: none;
+    --timer-page-face-container: inline-size;
+    --timer-page-readout-align: center;
     --timer-page-next-line: 2.5rem;
     --timer-page-number-fit: 18cqi;
     --timer-page-hours-fit: 13cqi;

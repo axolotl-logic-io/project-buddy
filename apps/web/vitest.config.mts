@@ -26,22 +26,24 @@ import { MOCK_ISOLATION } from "./vitest.mock-isolation.mts";
 
 // Keep source CSS for the repository guards and the browser integrations.
 const SRC_CSS = { include: [/\/src\/.+\.css/u] };
-const BROWSER_TESTS = "test/**/*.browser.test.tsx";
+const BROWSER_TESTS = "test/component-integration/**/*.browser.test.tsx";
 // Tests against the test database, which vitest.server.config.mts runs.
-const SERVER_TESTS = "test/**/*.server.test.ts";
-// These six cheap in-process Vite guards run in the fast default too.
+const SERVER_TESTS = "test/component-integration/**/*.server.test.ts";
+// These six in-process Vite guards run with the repository tests.
 const VITE_INTEGRATION_TESTS = [
   "test/component-integration/vitest.browser-deps.test.mts",
   "test/component-integration/vitest.browser-syntax.test.mts",
 ];
-// Browser tests that need the browser's time zone, run by a browser-<zone>
+// Browser tests that need the browser's time zone, run by a ui-integration-<zone>
 // project for each of ZONES rather than in the machine's zone.
-const ZONED_BROWSER_TESTS = "test/**/*.zoned.browser.test.tsx";
+const ZONED_BROWSER_TESTS =
+  "test/component-integration/**/*.zoned.browser.test.tsx";
 // Browser tests that need a touch screen, such as the phone checks, run by
-// the browser-touch project, whose pages have touch on (hasTouch). Touch
+// the ui-integration-touch project, whose pages have touch on (hasTouch). Touch
 // can't be turned on per test. isMobile stays off: Vitest renders the test
 // in an iframe, so it would scale the runner's page, not the page under test.
-const TOUCH_BROWSER_TESTS = "test/**/*.touch.browser.test.tsx";
+const TOUCH_BROWSER_TESTS =
+  "test/component-integration/**/*.touch.browser.test.tsx";
 
 // The zones the zoned browser tests run in, each with a locale used there:
 // two zones on either side of UTC, where the server renders times, so the
@@ -122,10 +124,10 @@ function browserInstances(): BrowserInstanceOption[] {
 // the opt-in broad suite, so only one project's three browsers run at once
 // rather than all four projects' twelve.
 const BROWSER_GROUP_ORDERS = {
-  browser: 1,
-  "browser-America/New_York": 2,
-  "browser-Asia/Tokyo": 3,
-  "browser-touch": 4,
+  "ui-integration": 1,
+  "ui-integration-America/New_York": 2,
+  "ui-integration-Asia/Tokyo": 3,
+  "ui-integration-touch": 4,
 } as const;
 
 type BrowserProjectName = keyof typeof BROWSER_GROUP_ORDERS;
@@ -202,11 +204,55 @@ function zonedBrowserProject({
   timezoneId,
   locale,
 }: (typeof ZONES)[number]): TestProjectInlineConfiguration {
-  return contextBrowserProject(`browser-${timezoneId}`, ZONED_BROWSER_TESTS, {
-    timezoneId,
-    locale,
-  });
+  return contextBrowserProject(
+    `ui-integration-${timezoneId}`,
+    ZONED_BROWSER_TESTS,
+    {
+      timezoneId,
+      locale,
+    },
+  );
 }
+
+const uiIntegrationProjects: TestProjectInlineConfiguration[] = [
+  {
+    ...BROWSER_PROJECT,
+    test: {
+      name: "ui-integration",
+      api: BROWSER_API,
+      include: [BROWSER_TESTS],
+      // The ui-integration-<zone> and ui-integration-touch projects run these.
+      exclude: [
+        ...configDefaults.exclude,
+        ZONED_BROWSER_TESTS,
+        TOUCH_BROWSER_TESTS,
+      ],
+      setupFiles: ["./vitest.browser-setup.ts"],
+      css: SRC_CSS,
+      maxWorkers: BROWSER_FILES_AT_ONCE,
+      sequence: { groupOrder: BROWSER_GROUP_ORDERS["ui-integration"] },
+      browser: {
+        enabled: true,
+        headless: true,
+        provider: browserProvider(),
+        instances: browserInstances(),
+        commands: {
+          emulateColorScheme,
+          reduceMotion,
+          wheelUp,
+          tap,
+          materialPixels,
+          serveAppearancePreference,
+          sharesBrowserWithNewPage,
+        },
+      },
+    },
+  },
+  ...ZONES.map(zonedBrowserProject),
+  contextBrowserProject("ui-integration-touch", TOUCH_BROWSER_TESTS, {
+    hasTouch: true,
+  }),
+];
 
 // Projects inherit these root options; arrays such as setupFiles would be
 // concatenated, so each project sets its own.
@@ -221,7 +267,6 @@ export default defineConfig({
       { name: "discoverability" },
       { name: "keyboard-focus" },
       { name: "feedback-recovery" },
-      { name: "product-outcome" },
       { name: "navigation-context" },
       { name: "visual-pointer" },
       // A flaky test that test/quarantine.mts lists with its open issue.
@@ -235,19 +280,12 @@ export default defineConfig({
           name: "repository",
           testTimeout: REPOSITORY_TEST_BUDGET.timeout,
           environment: "node",
-          // Discover Node filesystem guards anywhere, including .mts files.
-          // Cheap Vite guards have their own project, also run by test:repository.
-          include: ["**/*.test.{ts,mts}"],
+          include: [
+            "test/{component,component-integration}/**/*.test.{ts,mts}",
+          ],
           css: SRC_CSS,
-          // Playwright owns test/system/ and test/acceptance/; their specs
-          // cannot run under Vitest. The
-          // browser projects run the browser tests (test:browser), and
-          // vitest.server.config.mts the server tests (test:server).
           exclude: [
             ...configDefaults.exclude,
-            "test/system/**",
-            "test/acceptance/**",
-            BROWSER_TESTS,
             SERVER_TESTS,
             "test/component-integration/scripts/db/migration-upgrade.test.ts",
             ...VITE_INTEGRATION_TESTS,
@@ -262,43 +300,9 @@ export default defineConfig({
           include: VITE_INTEGRATION_TESTS,
         },
       },
-      {
-        ...BROWSER_PROJECT,
-        test: {
-          name: "browser",
-          api: BROWSER_API,
-          include: [BROWSER_TESTS],
-          // The browser-<zone> and browser-touch projects run these.
-          exclude: [
-            ...configDefaults.exclude,
-            ZONED_BROWSER_TESTS,
-            TOUCH_BROWSER_TESTS,
-          ],
-          setupFiles: ["./vitest.browser-setup.ts"],
-          css: SRC_CSS,
-          maxWorkers: BROWSER_FILES_AT_ONCE,
-          sequence: { groupOrder: BROWSER_GROUP_ORDERS.browser },
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: browserProvider(),
-            instances: browserInstances(),
-            commands: {
-              emulateColorScheme,
-              reduceMotion,
-              wheelUp,
-              tap,
-              materialPixels,
-              serveAppearancePreference,
-              sharesBrowserWithNewPage,
-            },
-          },
-        },
-      },
-      ...ZONES.map(zonedBrowserProject),
-      contextBrowserProject("browser-touch", TOUCH_BROWSER_TESTS, {
-        hasTouch: true,
-      }),
+      ...uiIntegrationProjects,
     ],
   },
 });
+
+export { uiIntegrationProjects };

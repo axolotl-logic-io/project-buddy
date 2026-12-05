@@ -169,7 +169,7 @@ describe("Quick Add", () => {
     });
 
     test("into a Dates list, Add moves to the Date step, whose Back keeps the text and whose Add date sends the day", {
-      tags: ["product-outcome", "keyboard-focus"],
+      tags: ["keyboard-focus"],
     }, async () => {
       vi.mocked(usePathname).mockReturnValue(`/quests/${FOX_QUEST.id}`);
       const sent: QuickAddRequest[] = [];
@@ -240,9 +240,7 @@ describe("Quick Add", () => {
       ]);
     });
 
-    test("into a task list, a task can be added checked off, a choice the next task keeps", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("into a task list, a task can be added checked off, a choice the next task keeps", async () => {
       vi.mocked(usePathname).mockReturnValue(`/quests/${FOX_QUEST.id}`);
       const sent: QuickAddRequest[] = [];
       await openQuickAdd({
@@ -301,9 +299,7 @@ describe("Quick Add", () => {
       ]);
     });
 
-    test("opens Quick Add whole once the quests load, with busy feedback and the trail band's animation meanwhile", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("opens Quick Add whole once the quests load, with busy feedback and the trail band's animation meanwhile", async () => {
       const offer = Promise.withResolvers<QuickAddQuest[]>();
       await openQuickAdd(
         { loadAction: () => offer.promise },

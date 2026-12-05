@@ -20,11 +20,11 @@ import {
 } from "./release-config-test-kit.ts";
 
 const WORKFLOWS = import.meta.glob<string>(
-  "../../../../.github/workflows/ci.yml",
+  "../../../../.github/workflows/migration-upgrade.yml",
   { query: "?raw", import: "default", eager: true },
 );
 const WORKFLOW = parseWorkflow(
-  WORKFLOWS["../../../../.github/workflows/ci.yml"] ?? "",
+  WORKFLOWS["../../../../.github/workflows/migration-upgrade.yml"] ?? "",
 );
 const JOB = "migration-upgrade";
 const DETECT_STEP = "Detect migration changes";

@@ -40,9 +40,11 @@ async function runtimePrefetch(page: Page, path: string): Promise<string> {
 }
 
 test.describe("use_case_create_zotero_collection_list", () => {
-  test("connect Zotero, then Create and sync a collection as a list", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("connect Zotero, then Create and sync a collection as a list", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const origin = readZoteroOrigins().api;
     // Seeding goes to the fake alone, never to zotero.org.
     requireTestCondition(

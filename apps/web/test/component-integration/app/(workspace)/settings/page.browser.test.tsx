@@ -64,7 +64,7 @@ describe("Settings", () => {
     await expect.element(page.getByRole("tab")).not.toBeInTheDocument();
   });
 
-  test("use_case_choose_sounds", { tags: ["product-outcome"] }, async () => {
+  test("use_case_choose_sounds", async () => {
     const played = listenForSounds();
     const screen = await render(
       SettingsLayout({ children: await SettingsPage() }),
@@ -110,7 +110,7 @@ describe("Settings", () => {
       .not.toBeChecked();
   });
 
-  test("use_case_set_time_zone", { tags: ["product-outcome"] }, async () => {
+  test("use_case_set_time_zone", async () => {
     signInAs({ ...SIGNED_IN_USER, timeZone: "America/Chicago" });
     actions.setTimeZoneAction.mockResolvedValue({ kind: "saved" });
     await render(SettingsLayout({ children: await SettingsPage() }));

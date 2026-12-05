@@ -87,7 +87,7 @@ Runs LANE (${LANES.join(", ")}) in a container like CI's runners.
   --seed N               the first run's shuffle seed; each run adds its index
   --file PATH            only this test file, from apps/web; repeatable
   --test-name PATTERN    only the tests whose names match
-  --browser NAME         only chromium or webkit (browser, system)
+  --browser NAME         select chromium, firefox, or webkit for UI integration or built-site suites
   --migration-base REV   the commit migration-upgrade seeds at (REV's parent)
   --run-timeout MINUTES  stop a run after this long (${RUN_TIMEOUT_MINUTES})
   --label TEXT           added to the session's folder name
@@ -111,7 +111,7 @@ const OPTIONS = z
     seed: z.coerce.number().int().nonnegative().optional(),
     file: z.array(z.string()).default([]),
     testName: z.string().optional(),
-    browser: z.enum(["chromium", "webkit"]).optional(),
+    browser: z.enum(["chromium", "firefox", "webkit"]).optional(),
     migrationBase: z.string().optional(),
     runTimeout: z.coerce.number().positive().default(RUN_TIMEOUT_MINUTES),
     label: z.string().optional(),
@@ -120,9 +120,14 @@ const OPTIONS = z
     noWait: z.boolean().default(false),
     keep: z.boolean().default(false),
   })
-  .refine((options) => !(options.shuffle && options.lane === "system"), {
-    error: "Playwright can't shuffle its tests: drop --shuffle for system",
-  });
+  .refine(
+    ({ shuffle, lane }) =>
+      !shuffle ||
+      lane === "repository" ||
+      lane === "server" ||
+      lane === "ui-integration",
+    { error: "Only Vitest suites support --shuffle" },
+  );
 
 type Options = z.infer<typeof OPTIONS>;
 

@@ -145,9 +145,7 @@ describe("use_case_quest_lists", () => {
     await expect.element(settings).not.toBeInTheDocument();
   });
 
-  test("typing narrows the list, marks each match and hides the drag handles", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("typing narrows the list, marks each match and hides the drag handles", async () => {
     await renderPage();
 
     await expect
@@ -232,9 +230,7 @@ describe("use_case_quest_lists", () => {
     await expect.element(handle).toHaveFocus();
   });
 
-  test("adds the text as a new task on Enter and empties the box", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("adds the text as a new task on Enter and empties the box", async () => {
     const add = holdAction(vi.mocked(changeListItemAction));
     await renderPage();
     await searchBox().fill("Call the bank");

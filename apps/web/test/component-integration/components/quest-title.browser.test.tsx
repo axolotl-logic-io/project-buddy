@@ -6,6 +6,7 @@ import { QuestTitle } from "@/components/quest-title.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
 import { renameQuestAction } from "@/quests/rename-quest-action.ts";
 import { QUEST_COPY } from "@/ui/copy/quests.ts";
+import { settled } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 
@@ -65,23 +66,19 @@ describe("use_case_rename_quest", () => {
       dismiss: () =>
         page.getByRole(...named("button", QUEST_COPY.cancelTitle)).click(),
     },
-  ])(
-    "$method discards the draft",
-    { tags: ["product-outcome"] },
-    async ({ dismiss }) => {
-      await render(<QuestTitle quest={FOX_QUEST} />);
-      await rename().click();
-      await field().fill("Discard me");
-      await dismiss();
+  ])("$method discards the draft", async ({ dismiss }) => {
+    await render(<QuestTitle quest={FOX_QUEST} />);
+    await rename().click();
+    await field().fill("Discard me");
+    await dismiss();
 
-      await expect.element(rename()).toHaveFocus();
-      expect(renameQuestAction).not.toHaveBeenCalled();
+    await expect.element(rename()).toHaveFocus();
+    expect(renameQuestAction).not.toHaveBeenCalled();
 
-      await rename().click();
+    await rename().click();
 
-      await expect.element(field()).toHaveValue(FOX_QUEST.name);
-    },
-  );
+    await expect.element(field()).toHaveValue(FOX_QUEST.name);
+  });
 
   test.each(["A quest needs a name.", "Storage is unavailable."])(
     "keeps the draft after %s and allows retry",
@@ -93,6 +90,10 @@ describe("use_case_rename_quest", () => {
       });
       await render(<QuestTitle quest={FOX_QUEST} />);
       await rename().click();
+
+      const editor = page.getByRole("dialog");
+      await settled(editor, "The quest title editor");
+
       await field().fill("My draft");
       await page.getByRole(...named("button", QUEST_COPY.saveTitle)).click();
 
@@ -104,6 +105,7 @@ describe("use_case_rename_quest", () => {
         kind: "saved",
         name: "My draft",
       });
+      await settled(editor, "The quest title editor");
       await page.getByRole(...named("button", QUEST_COPY.saveTitle)).click();
 
       await expect

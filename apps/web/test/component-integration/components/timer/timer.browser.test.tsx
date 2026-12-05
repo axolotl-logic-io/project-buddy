@@ -55,9 +55,7 @@ describe("Timer", () => {
   });
 
   describe("use_case_timer_start", () => {
-    test("opens a new schedule on Start with the chosen durations and begins with work immediately", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("opens a new schedule on Start with the chosen durations and begins with work immediately", async () => {
       await renderSetup();
 
       await expect.element(workSelect()).toHaveValue("50");
@@ -70,9 +68,7 @@ describe("Timer", () => {
       expect(pushTimerRoute).toHaveBeenCalledWith(`/timer/25/15/${T}`);
     });
 
-    test("a new timer shows work with its whole length left and an empty ring", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a new timer shows work with its whole length left and an empty ring", async () => {
       await renderTimer({ workMinutes: 25, breakMinutes: 15, startMs: T });
 
       await expect.element(phaseHeading("Work")).toBeVisible();
@@ -120,9 +116,7 @@ describe("Timer", () => {
       expect(reportTimerPresenceAction).toHaveBeenCalledWith(FIFTY_TEN);
     });
 
-    test("a signed-out visitor runs the timer and copies its link, but neither reports nor sees the count", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a signed-out visitor runs the timer and copies its link, but neither reports nor sees the count", async () => {
       vi.mocked(reportTimerPresenceAction).mockClear().mockResolvedValue({
         kind: "count",
         others: 2,

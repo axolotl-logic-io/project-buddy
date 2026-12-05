@@ -30,7 +30,7 @@ const COMPLETE_PAGE_REQUEST = /\/complete-page$/u;
 
 test.describe("sign-in links", () => {
   test("use_case_sign_in_by_link", {
-    tag: ["@product-outcome", "@webkit"],
+    tag: "@webkit",
   }, async ({ account, newAddress, newDevice, page, testData }) => {
     const quest = await testData.quest();
 
@@ -92,7 +92,7 @@ test.describe("sign-in links", () => {
         test.use({ javaScriptEnabled });
 
         test("the emailed sign-in link includes the requested page", {
-          tag: ["@product-outcome", "@webkit"],
+          tag: "@webkit",
         }, async ({ account, page }) => {
           const destination = "/quests";
           const query = new URLSearchParams({
@@ -152,7 +152,7 @@ test.describe("sign-in links", () => {
   });
 
   test("use_case_sign_in_link_reused", {
-    tag: ["@product-outcome", "@webkit"],
+    tag: "@webkit",
   }, async ({ account, context, newDevice, page }) => {
     const link = await newSignInLink(page, account.email);
     await continueSignIn(page, link);

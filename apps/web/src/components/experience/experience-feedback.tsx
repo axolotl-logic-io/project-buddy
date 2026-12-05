@@ -12,7 +12,10 @@ import {
 } from "react";
 import { Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import type { FeedbackTotals } from "@/experience/experience-store.ts";
+import type {
+  FeedbackTotals,
+  MonsterDamage,
+} from "@/experience/experience-store.ts";
 import type { UserId } from "@/ids.ts";
 import { experienceSound, playSound } from "@/sounds/sound-effects.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
@@ -25,7 +28,7 @@ interface ExperienceGain {
   readonly revision: number;
   readonly experience: number;
   readonly healing: number;
-  readonly damage: number;
+  readonly damage: readonly MonsterDamage[];
 }
 
 const GAIN_DISPLAY_MS = 2500;
@@ -54,12 +57,21 @@ function ExperienceFeedback({
       }
       const experience = snapshot.experience - before.experience;
       let healing = 0;
-      let damage = 0;
+      let damage: readonly MonsterDamage[] = [];
       if (snapshot.checkOffs > before.checkOffs) {
         healing = Math.max(0, snapshot.healing - before.healing);
-        damage = Math.max(0, snapshot.damage - before.damage);
+        const previousDamage = new Map(
+          before.damage.map(({ monster, amount }) => [monster.id, amount]),
+        );
+        damage = snapshot.damage.flatMap(({ monster, amount }) => {
+          const dealt = amount - (previousDamage.get(monster.id) ?? 0);
+          if (dealt > 0) {
+            return [{ monster, amount: dealt }];
+          }
+          return [];
+        });
       }
-      if (experience > 0 || healing > 0 || damage > 0) {
+      if (experience > 0 || healing > 0 || damage.length > 0) {
         setGain((previous) => ({
           revision: (previous?.revision ?? 0) + 1,
           experience,
@@ -105,15 +117,25 @@ function ExperienceFeedback({
               </span>
             )}
             {gain.healing > 0 && (
-              <span className="text-heal">
+              <span className="icon-line text-heal">
+                <Icon name="heart" />
                 {EXPERIENCE_COPY.healthRestored(gain.healing)}
               </span>
             )}
-            {gain.damage > 0 && (
-              <span className="text-health">
-                {EXPERIENCE_COPY.damageDealt(gain.damage)}
+            {gain.damage.map(({ monster, amount }) => (
+              <span
+                className="inline-flex items-center gap-1 text-health"
+                key={monster.id}
+              >
+                <span
+                  aria-label={monster.name}
+                  className="monster-art"
+                  data-monster={monster.id}
+                  role="img"
+                />
+                {EXPERIENCE_COPY.damageDealt(amount)}
               </span>
-            )}
+            ))}
           </Notice>
         )}
       </div>

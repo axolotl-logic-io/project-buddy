@@ -184,7 +184,7 @@ describe("performance controls", () => {
     );
 
     test("opens the Add a date dialog on Send, keeps the draft on Cancel and sends it with its day on Add date", {
-      tags: ["product-outcome", "keyboard-focus"],
+      tags: ["keyboard-focus"],
     }, async () => {
       await render(
         performanceView({
@@ -251,9 +251,7 @@ describe("performance controls", () => {
   });
 
   describe("the message composer", () => {
-    test("shows the message and the rite's reply at once, with Send and Stop off while it saves, then clears", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("shows the message and the rite's reply at once, with Send and Stop off while it saves, then clears", async () => {
       await render(view([]));
 
       await expect.element(send).toBeDisabled();

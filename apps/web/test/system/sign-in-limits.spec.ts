@@ -45,9 +45,12 @@ async function connectFrom(page: Page, clientAddress: string): Promise<void> {
 }
 
 test.describe("sign-in request limits", () => {
-  test("use_case_too_many_sign_in_requests", {
-    tag: "@product-outcome",
-  }, async ({ account, clientAddress, otherClientAddress, page }) => {
+  test("use_case_too_many_sign_in_requests", async ({
+    account,
+    clientAddress,
+    otherClientAddress,
+    page,
+  }) => {
     await test.step("past the limit for one address from one connection, the answer is the same and no email is sent", async () => {
       await askTimes(page, account.email, PER_ADDRESS_AND_CONNECTION);
       await waitForEmailsTo(account.email, PER_ADDRESS_AND_CONNECTION);

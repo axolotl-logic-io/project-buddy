@@ -21,16 +21,30 @@ import {
   type UseCaseEvidence,
 } from "./use-case-evidence.ts";
 
-const COMMAND = "mise run //apps/web:test:system";
+type PlaywrightTask =
+  | "test:system"
+  | "test:acceptance"
+  | "test:playwright-helpers";
+
+function taskForFile(file: string): PlaywrightTask | undefined {
+  if (file.startsWith("test/system/")) {
+    return "test:system";
+  }
+  if (file.startsWith("test/acceptance/")) {
+    return "test:acceptance";
+  }
+  if (file.startsWith("test/component-integration/stable/")) {
+    return "test:playwright-helpers";
+  }
+  return undefined;
+}
 
 function reportFileError(error: TestError): void {
   if (error.location !== undefined) {
     const file = relative(process.cwd(), error.location.file);
-    if (
-      laneOf(file) === "system" ||
-      file.startsWith("test/component-integration/stable/")
-    ) {
-      printRerun(COMMAND, [literalPattern(file)]);
+    const task = taskForFile(file);
+    if (task !== undefined) {
+      printRerun(`mise run //apps/web:${task}`, [literalPattern(file)]);
     }
   }
 }
@@ -100,7 +114,10 @@ class PlaywrightFailures implements Reporter {
   readonly onError = reportFileError;
 
   onEnd(result: FullResult): Promise<{ status: "failed" }> | undefined {
-    const byProject = new Map<string, Set<string>>();
+    const reruns = new Map<
+      string,
+      { task: PlaywrightTask; project: string; filters: Set<string> }
+    >();
     const failed =
       this.suite
         ?.allTests()
@@ -108,13 +125,24 @@ class PlaywrightFailures implements Reporter {
     for (const test of failed) {
       const project = test.parent.project()?.name ?? "";
       const file = relative(process.cwd(), test.location.file);
-      const filter = `${literalPattern(file)}:${test.location.line}`;
-      const files = byProject.get(project) ?? new Set<string>();
-      files.add(filter);
-      byProject.set(project, files);
+      const task = taskForFile(file);
+      if (task !== undefined) {
+        const filter = `${literalPattern(file)}:${test.location.line}`;
+        const key = `${task}:${project}`;
+        const rerun = reruns.get(key) ?? {
+          task,
+          project,
+          filters: new Set<string>(),
+        };
+        rerun.filters.add(filter);
+        reruns.set(key, rerun);
+      }
     }
-    for (const [project, filters] of byProject) {
-      printRerun(COMMAND, [`--project=${project}`, ...filters]);
+    for (const { task, project, filters } of reruns.values()) {
+      printRerun(`mise run //apps/web:${task}`, [
+        `--project=${project}`,
+        ...filters,
+      ]);
     }
 
     // The quarantined specs a run skips aren't in its suite.
@@ -122,7 +150,15 @@ class PlaywrightFailures implements Reporter {
     if (this.suite !== undefined) {
       quarantined = Array.from(quarantinedResults(this.suite));
     }
-    reportQuarantine((file) => laneOf(file) === "system", quarantined);
+    const selection = processSetting("playwrightSuite");
+    reportQuarantine(
+      (file) =>
+        laneOf(file) === "system" &&
+        (selection === undefined ||
+          selection === "built-site" ||
+          taskForFile(file) === `test:${selection}`),
+      quarantined,
+    );
     const lane = processSetting("evidenceLane");
     if (
       result.status === "passed" &&

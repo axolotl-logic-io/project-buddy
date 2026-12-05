@@ -10,9 +10,12 @@ import { named } from "../support/stable/named.ts";
 import { open, select } from "../support/stable/playwright.ts";
 
 test.describe("use_case_days_signed_in", () => {
-  test("the page hydrates and responds while its visit report is unanswered", {
-    tag: "@product-outcome",
-  }, async ({ account, holdRequests, page, testData }) => {
+  test("the page hydrates and responds while its visit report is unanswered", async ({
+    account,
+    holdRequests,
+    page,
+    testData,
+  }) => {
     const rite = await testData.rite("Morning pages");
     await logIn(page, account);
     // The page posts nothing else until the user saves, so the held POST
@@ -28,9 +31,10 @@ test.describe("use_case_days_signed_in", () => {
     await expect(page.getByLabel(GRIMOIRE_COPY.finalReply)).toBeVisible();
   });
 
-  test("opening Profile as the day's first page counts that visit", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("opening Profile as the day's first page counts that visit", async ({
+    account,
+    page,
+  }) => {
     await addSession(page, account);
     await open(page, "/profile");
     await expect(
@@ -39,7 +43,7 @@ test.describe("use_case_days_signed_in", () => {
   });
 
   test("a visit to Profile counts without reloading or interrupting navigation", {
-    tag: ["@product-outcome", "@webkit"],
+    tag: "@webkit",
   }, async ({ account, holdRequests, page, testData }) => {
     const rite = await testData.rite("Morning pages");
     // A fetch of Profile itself, other than a prefetch, is held. WebKit

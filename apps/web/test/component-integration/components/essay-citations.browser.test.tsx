@@ -91,7 +91,7 @@ function editor(
 }
 
 describe("essay citations", () => {
-  test("use_case_insert_citation", { tags: ["product-outcome"] }, async () => {
+  test("use_case_insert_citation", async () => {
     const rendered = await render(editor(PARAGRAPH, []));
     const cite = page.getByRole(...named("button", COPY.cite));
     const picker = page.getByRole(...named("dialog", COPY.citationPicker));

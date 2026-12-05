@@ -144,9 +144,7 @@ describe("Grimoire", () => {
         .not.toBeInTheDocument();
     });
 
-    test("finds rites by name or first message as the user types, and counts each tab's matches", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("finds rites by name or first message as the user types, and counts each tab's matches", async () => {
       storeHolds([...BUILT_IN_RITES, ACTIVE_PLAN], [SKETCH]);
       await render(
         await GrimoirePage({
@@ -298,9 +296,7 @@ describe("Grimoire", () => {
       order: "ordered",
     };
 
-    test("numbers the replies of a rite in order, and bullets them once it picks at random", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("numbers the replies of a rite in order, and bullets them once it picks at random", async () => {
       vi.mocked(readRite).mockResolvedValue(steps);
       await render(
         await RitePage({
@@ -329,9 +325,7 @@ describe("Grimoire", () => {
       ).toHaveLength(steps.replies.length);
     });
 
-    test("a read-only rite numbers its replies in order, and shows its ending and final reply", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a read-only rite numbers its replies in order, and shows its ending and final reply", async () => {
       const concluding: Rite = {
         ...steps,
         loop: false,
@@ -417,9 +411,7 @@ describe("Grimoire", () => {
         .toBeVisible();
     });
 
-    test("searches the forgotten rites by name and explains no matches", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("searches the forgotten rites by name and explains no matches", async () => {
       storeHolds([], [PLAN, SKETCH]);
       await renderForgottenTab({ q: "sket" });
 
@@ -446,9 +438,7 @@ describe("Grimoire", () => {
       expect(page.getByRole("listitem").elements()).toHaveLength(0);
     });
 
-    test("shows a forgotten rite's first message and replies as read-only text with its restore and delete controls", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("shows a forgotten rite's first message and replies as read-only text with its restore and delete controls", async () => {
       vi.mocked(readRite).mockResolvedValue(PLAN);
       await render(
         await RitePage({
@@ -551,9 +541,9 @@ describe("Grimoire", () => {
   });
 
   describe("use_case_delete_retired_definition", () => {
-    test("cancels on Keep forgotten and names the rite in the dialog", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("cancels on Keep forgotten and names the rite in the dialog", async () => {
+      expect.hasAssertions();
+
       storeHolds([], [PLAN, SKETCH]);
       await renderForgottenTab();
       const trigger = page

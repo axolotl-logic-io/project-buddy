@@ -70,9 +70,7 @@ function countdown(page: Page): Locator {
 }
 
 test.describe("use_case_timer_start", () => {
-  test("the Break for menu offers 3 and 5 minutes", {
-    tag: "@product-outcome",
-  }, async ({ page }) => {
+  test("the Break for menu offers 3 and 5 minutes", async ({ page }) => {
     await openPage(page, "/timer");
     const { work, rest } = menus(page);
     await whenHydrated(work);
@@ -82,9 +80,7 @@ test.describe("use_case_timer_start", () => {
     await expectOffered(work, WORK_MENU);
   });
 
-  test("a 5-minute break follows work", {
-    tag: "@product-outcome",
-  }, async ({ page }) => {
+  test("a 5-minute break follows work", async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
     await openPage(page, "/timer");
@@ -104,9 +100,7 @@ test.describe("use_case_timer_start", () => {
     await expect(countdown(page)).toHaveText("25:00");
   });
 
-  test("the default stays the same", {
-    tag: "@product-outcome",
-  }, async ({ page }) => {
+  test("the default stays the same", async ({ page }) => {
     await openPage(page, "/timer");
     const { work, rest } = menus(page);
     await whenHydrated(work);
@@ -117,9 +111,11 @@ test.describe("use_case_timer_start", () => {
 });
 
 test.describe("use_case_timer_quest_panel", () => {
-  test("the quest panel offers the same breaks", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("the quest panel offers the same breaks", async ({
+    account,
+    page,
+    testData,
+  }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     const quest = await testData.quest("Thesis");
     await logIn(page, account, `/quests/${quest.id}`);
@@ -134,9 +130,7 @@ test.describe("use_case_timer_quest_panel", () => {
 });
 
 test.describe("use_case_timer_join_link", () => {
-  test("a link with fine-tuned lengths opens", {
-    tag: "@product-outcome",
-  }, async ({ page }) => {
+  test("a link with fine-tuned lengths opens", async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
     await openPage(page, `/timer/${FINE_WORK}/${FINE_BREAK}/${startMs}`);
@@ -152,9 +146,7 @@ test.describe("use_case_timer_join_link", () => {
     await expect(countdown(page)).toHaveText("07:00");
   });
 
-  test("leading zeros are allowed", {
-    tag: "@product-outcome",
-  }, async ({ page }) => {
+  test("leading zeros are allowed", async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
     await openPage(page, `/timer/025/05/${startMs}`);
@@ -190,9 +182,7 @@ test.describe("use_case_timer_join_link", () => {
 });
 
 test.describe("use_case_timer_return_to_setup", () => {
-  test("setup keeps a fine-tuned length", {
-    tag: "@product-outcome",
-  }, async ({ page }) => {
+  test("setup keeps a fine-tuned length", async ({ page }) => {
     const startMs = Date.now();
     await holdClockAt(page, startMs);
     await openPage(page, `/timer/${FINE_WORK}/${FINE_BREAK}/${startMs}`);

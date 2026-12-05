@@ -12,6 +12,7 @@ import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { containing, named } from "../support/stable/named.ts";
@@ -44,7 +45,8 @@ function health(page: Page): Locator {
 }
 
 async function openLog(page: Page): Promise<void> {
-  await click(page.getByRole(...named("link", HEALTH_COPY.logLink)));
+  const panel = await sitePanel.open(page);
+  await click(panel.getByRole(...named("link", HEALTH_COPY.logLink)));
 }
 
 async function expectSharedSlayingInActivityLogs(
@@ -83,9 +85,11 @@ async function nearDefeat(setup: Thesis): Promise<void> {
 test.describe("use_case_quest_fight", () => {
   test.use({ viewport: PHONE });
 
-  test("a quest with only one-off tasks can start a fight", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("a quest with only one-off tasks can start a fight", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const errands = await testData.quest("Errands");
     await testData.task(errands, "Post the parcel");
     await logIn(page, account, badlandsHref(errands.id));
@@ -99,9 +103,13 @@ test.describe("use_case_quest_fight", () => {
     await expect(meter(page, DAWDLE_IMP)).toHaveAttribute("value", "7");
   });
 
-  test("starting a quest fight from the quest panel", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, newDevice, testData }) => {
+  test("starting a quest fight from the quest panel", async ({
+    account,
+    otherAccount,
+    page,
+    newDevice,
+    testData,
+  }) => {
     const setup = await thesis(account, otherAccount, testData);
     const member = await (await newDevice({ viewport: PHONE })).newPage();
     await openThesis(member, otherAccount, setup);
@@ -125,9 +133,13 @@ test.describe("use_case_quest_fight", () => {
     await expect(meter(member, BURNOUT_WISP)).toHaveAttribute("value", "10");
   });
 
-  test("members' check-offs hit the same monster", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, newDevice, testData }) => {
+  test("members' check-offs hit the same monster", async ({
+    account,
+    otherAccount,
+    page,
+    newDevice,
+    testData,
+  }) => {
     const setup = await thesis(account, otherAccount, testData);
     await fighting(setup);
     await openThesis(page, account, setup);
@@ -143,9 +155,13 @@ test.describe("use_case_quest_fight", () => {
     await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "9");
   });
 
-  test("a missed day damages everyone in the fight", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, newDevice, testData }) => {
+  test("a missed day damages everyone in the fight", async ({
+    account,
+    otherAccount,
+    page,
+    newDevice,
+    testData,
+  }) => {
     const setup = await thesis(account, otherAccount, testData);
     await fighting(setup, 1);
     const member = await (await newDevice({ viewport: PHONE })).newPage();
@@ -155,7 +171,7 @@ test.describe("use_case_quest_fight", () => {
     await expect(health(member)).toHaveAttribute("value", "94");
   });
 
-  test("slaying together", { tag: "@product-outcome" }, async ({
+  test("slaying together", async ({
     account,
     otherAccount,
     page,
@@ -178,9 +194,13 @@ test.describe("use_case_quest_fight", () => {
     await expectSharedSlayingInActivityLogs([page, owner]);
   });
 
-  test("a defeated member is out of the fight", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, newDevice, testData }) => {
+  test("a defeated member is out of the fight", async ({
+    account,
+    otherAccount,
+    page,
+    newDevice,
+    testData,
+  }) => {
     const setup = await thesis(account, otherAccount, testData);
     await nearDefeat(setup);
     await fighting(setup, 1);
@@ -199,9 +219,12 @@ test.describe("use_case_quest_fight", () => {
     ).toBeVisible();
   });
 
-  test("abandoning the quest ends its fight", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
+  test("abandoning the quest ends its fight", async ({
+    account,
+    otherAccount,
+    page,
+    testData,
+  }) => {
     const setup = await thesis(account, otherAccount, testData);
     await fighting(setup, 1);
     // Backdate closure within yesterday after using Abandon. Reading today
@@ -238,9 +261,12 @@ test.describe("use_case_quest_fight", () => {
     await expect(fled.getByRole(...named("link", QUEST))).toBeVisible();
   });
 
-  test("quest fights appear in the Badlands", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
+  test("quest fights appear in the Badlands", async ({
+    account,
+    otherAccount,
+    page,
+    testData,
+  }) => {
     const setup = await thesis(account, otherAccount, testData);
     await seedFight(otherAccount, BURNOUT_WISP.id, daysAgo(setup, 0, 1), {
       quest: setup.quest.id,

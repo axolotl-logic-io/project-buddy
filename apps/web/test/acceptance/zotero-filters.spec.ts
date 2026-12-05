@@ -129,9 +129,10 @@ async function turnOn(
 }
 
 test.describe("use_case_filter_zotero_references", () => {
-  test("choosing Hide checked shows Carroll and Dickens, and says 2 are hidden", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("choosing Hide checked shows Carroll and Dickens, and says 2 are hidden", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await logIn(page, account, listPath(quest));
 
@@ -144,9 +145,10 @@ test.describe("use_case_filter_zotero_references", () => {
     ).toBeVisible();
   });
 
-  test("choosing Only with notes shows Brontë and Carroll", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("choosing Only with notes shows Brontë and Carroll", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await logIn(page, account, listPath(quest));
 
@@ -155,9 +157,10 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL]);
   });
 
-  test("combining Hide checked with Only with notes shows Carroll", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("combining Hide checked with Only with notes shows Carroll", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await logIn(page, account, listPath(quest));
 
@@ -166,9 +169,10 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText([CARROLL]);
   });
 
-  test("using Only with notes and a search for Br shows Brontë", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("using Only with notes and a search for Br shows Brontë", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await logIn(page, account, listPath(quest));
 
@@ -178,9 +182,10 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText([BRONTE]);
   });
 
-  test("checking Dickens under Hide checked hides it until the filter is off", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("checking Dickens under Hide checked hides it until the filter is off", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await logIn(page, account, listPath(quest));
     await turnOn(page, Filters.hideChecked);
@@ -199,9 +204,10 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText(ALL);
   });
 
-  test("a note on Dickens waiting to sync counts for Only with notes", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("a note on Dickens waiting to sync counts for Only with notes", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     const saved = await saveZoteroNote(
       account.id,
@@ -216,9 +222,10 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL, DICKENS]);
   });
 
-  test("with Carroll checked, both filters match nothing and offer Clear filters", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("with Carroll checked, both filters match nothing and offer Clear filters", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     const marked = await markZoteroReference(
       account.id,
@@ -235,9 +242,10 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText(ALL);
   });
 
-  test("a list that isn't checkable offers Only with notes alone", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("a list that isn't checkable offers Only with notes alone", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     const saved = await saveZoteroListSettings(account.id, quest, {
       name: "Reading",
@@ -253,9 +261,10 @@ test.describe("use_case_filter_zotero_references", () => {
     ]);
   });
 
-  test("choosing Only with notes shows Brontë and Carroll with no reorder handles", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("choosing Only with notes shows Brontë and Carroll with no reorder handles", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await logIn(page, account, listPath(quest));
 
@@ -267,9 +276,12 @@ test.describe("use_case_filter_zotero_references", () => {
     ).toHaveCount(0);
   });
 
-  test("the owner's Hide checked leaves the member's list whole", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, newDevice }) => {
+  test("the owner's Hide checked leaves the member's list whole", async ({
+    account,
+    otherAccount,
+    page,
+    newDevice,
+  }) => {
     const quest = await fourBooks(account);
     await addMember(account, quest.questId, otherAccount);
     await logIn(page, account, listPath(quest));
@@ -282,9 +294,10 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(members)).toHaveText(ALL);
   });
 
-  test("choosing Unchecked or with notes shows Brontë, Carroll and Dickens, and says 1 is hidden", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("choosing Unchecked or with notes shows Brontë, Carroll and Dickens, and says 1 is hidden", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await logIn(page, account, listPath(quest));
 
@@ -294,9 +307,10 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(page.getByText(Filters.hidden(1, ALL.length))).toBeVisible();
   });
 
-  test("checking Dickens under Unchecked or with notes hides it", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("checking Dickens under Unchecked or with notes hides it", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await logIn(page, account, listPath(quest));
     await turnOn(page, Filters.uncheckedOrNotes);
@@ -309,9 +323,10 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText([BRONTE, CARROLL]);
   });
 
-  test("a note on Austen waiting to sync keeps it under Unchecked or with notes", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("a note on Austen waiting to sync keeps it under Unchecked or with notes", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     const saved = await saveZoteroNote(
       account.id,
@@ -326,9 +341,10 @@ test.describe("use_case_filter_zotero_references", () => {
     await expect(entriesOn(page)).toHaveText(ALL);
   });
 
-  test("combining Unchecked or with notes with Hide checked shows Carroll and Dickens", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("combining Unchecked or with notes with Hide checked shows Carroll and Dickens", async ({
+    account,
+    page,
+  }) => {
     const quest = await fourBooks(account);
     await logIn(page, account, listPath(quest));
 
