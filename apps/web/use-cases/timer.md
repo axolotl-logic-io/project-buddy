@@ -84,7 +84,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Prerequisites:** a running timer is open, signed in or not.
 - **Steps:**
   - They open Timer preferences and choose Copy link.
-- **Outcome:** Timer preferences shows Back to controls, Copy link, Stream URL generator and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
+- **Outcome:** Timer preferences shows Back to controls, Copy link, Stream URL generator and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. On wide screens, the Timer and breadcrumbs make room for Timer preferences. A click beside it leaves it docked, and the browser remembers whether it was docked when the user returns. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
 
 ## use_case_timer_stream_url
 

@@ -275,19 +275,12 @@
   }
 
   .timer-panel {
-    inset-inline: auto 0;
-    border-inline: var(--line-width) solid var(--line);
-    border-inline-end: 0;
-    background-color: var(--sidebar-surface);
+    --side-panel-surface: var(--sidebar-surface);
   }
 
   .timer-panel-toggle {
     inset-inline: auto 0;
-  }
-
-  .timer-panel .site-panel-heading {
-    flex-direction: row-reverse;
-    padding-inline: 0 var(--header-gutter);
+    @apply bg-sidebar-surface;
   }
 
   .trail-band:has(.timer-panel) {
@@ -297,6 +290,10 @@
   @media (width >= 64rem) {
     .trail-band:has(.timer-panel[open]) {
       --trail-end: calc(var(--site-panel-width) + var(--header-gutter));
+    }
+
+    html:has(.timer-panel[open]) .page-frame-timer {
+      padding-inline-end: var(--site-panel-width);
     }
   }
 
