@@ -9,6 +9,7 @@ import { StreakTable } from "@/components/streak-table.tsx";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { markTaskPeriodAction } from "@/streaks/streak-actions.ts";
+import type { StreakTaskLists } from "@/streaks/streak-add-store.ts";
 import type { StreakQuest } from "@/streaks/streak-store.ts";
 import { CADENCES } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
@@ -25,7 +26,7 @@ import {
 } from "../streaks/streak-quest-fixtures.ts";
 
 const NO_LISTS = { choices: [], defaults: {} };
-const TASK_LISTS = {
+const TASK_LISTS: StreakTaskLists = {
   choices: [
     {
       questId: STREAK_QUEST.quest.id,
