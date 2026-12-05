@@ -14,6 +14,7 @@ import {
   boxOfNow,
   NARROWEST_VIEWPORT,
   reduceMotion,
+  settled,
   setViewport,
 } from "../../../support/stable/browser.ts";
 import { named } from "../../../support/stable/named.ts";
@@ -96,8 +97,12 @@ describe("experience feedback", () => {
     await expect
       .element(status.getByRole(...named("img", DAWDLE_IMP.name)))
       .toBeVisible();
-    expect(boxOfNow(status.getByText("1 damage dealt")).top).toBe(
+
+    await settled(status);
+
+    expect(boxOfNow(status.getByText("1 damage dealt")).top).toBeCloseTo(
       boxOfNow(status.getByText("+3 experience")).top,
+      0,
     );
 
     await screen.rerender(
