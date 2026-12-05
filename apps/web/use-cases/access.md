@@ -73,10 +73,10 @@ The user acts on a signed-in page, or follows a link to another, while reading i
 
 - **Prerequisites:** the user is signed in.
 - **Steps:**
-  - The user checks off a task on Home, undoes it, adds to a tally or adds a task with Quick Add.
+  - On Home, the user marks and unmarks a recurring task's period, adds to a tally or adds a task with Quick Add.
   - On a quest's Overview, the user starts a performance and sends a message.
   - The user starts the Timer, or starts a new quest.
   - The user follows a link to each signed-in page.
-- **Outcome:** nothing on the page moves that the user didn't change, while the action saves and once the server replies. A notice takes the place of what it replaces, such as the amount field that saving a tally closes, and its room stays when it goes, so what follows it stays put. Content the user didn't change moves only when a list item they added pushes what follows it in its own list, such as the tasks under one that Quick Add puts at the top. A performance starts after the list sections, so they stay put, and the page scrolls to its composer.
+- **Outcome:** nothing on the page moves that the user didn't change, while the action saves and once the server replies. A notice takes the place of what it replaces, such as the amount field that saving a tally closes, and its room stays when it goes, so what follows it stays put. Content the user didn't change moves only when a list item they added pushes what follows it in its own list, such as the tasks below a new task. A performance starts after the list sections, so they stay put, and the page scrolls to its composer.
 - **Next:**
   - [`use_case_perform_rite`](performances.md#use_case_perform_rite): perform a rite on a list.

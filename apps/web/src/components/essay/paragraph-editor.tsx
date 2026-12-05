@@ -2,10 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type JSX, useCallback, useRef, useState, useTransition } from "react";
+import {
+  type JSX,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
 import {
@@ -14,9 +22,12 @@ import {
   type CitationReference,
   citationMarker,
 } from "@/essays/citation.ts";
-import { saveParagraphAction } from "@/essays/essay-actions.ts";
+import {
+  changeOutlineAction,
+  saveParagraphAction,
+} from "@/essays/essay-actions.ts";
 import type { EssayAddress } from "@/essays/essay-store.ts";
-import type { NodeId } from "@/essays/outline.ts";
+import type { NodeId, OutlineChange } from "@/essays/outline.ts";
 import {
   essayPath,
   type ParagraphConflict,
@@ -34,6 +45,8 @@ import {
   CitationPicker,
   CitationSheet,
 } from "./citation-sheet.tsx";
+import { OutlineDialog } from "./outline-dialog.tsx";
+import { OUTLINE_PROBLEMS } from "./outline-view.ts";
 import { ContextParagraph, ContextSheet } from "./paragraph-context.tsx";
 import {
   type ContextMode,
@@ -131,7 +144,18 @@ function ParagraphEditor({
   const [leaving, setLeaving] = useState<LeaveTarget | undefined>(undefined);
   const [problem, setProblem] = useState("");
   const [status, setStatus] = useState("");
+  const [moving, setMoving] = useState(false);
+  const [moveProblem, setMoveProblem] = useState("");
   const [busy, startSave] = useTransition();
+  const moveRef = useRef<HTMLButtonElement>(null);
+  // The Move button is disabled until the move ends, so focus returns then.
+  const refocusMoveRef = useRef(false);
+  useEffect(() => {
+    if (!busy && refocusMoveRef.current) {
+      refocusMoveRef.current = false;
+      moveRef.current?.focus();
+    }
+  }, [busy]);
   const fieldRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<number | null>(null);
   const citationReturnRef = useRef<HTMLElement | null>(null);
@@ -224,7 +248,7 @@ function ParagraphEditor({
             }
             change = { ...prose, id: target.id, version };
           } else {
-            change = { ...prose, after: target.after };
+            change = { ...prose, after: target.after, inside: target.inside };
           }
           result = await saveParagraphAction({ ...address, change });
         } catch {
@@ -324,6 +348,47 @@ function ParagraphEditor({
       }
     },
     [address, conflict, dirty, open, save],
+  );
+
+  const openMove = useCallback((): void => {
+    setMoveProblem("");
+    setMoving(true);
+  }, []);
+  const closeMove = useCallback((): void => {
+    setMoving(false);
+  }, []);
+  const restoreMoveFocus = useCallback((event: Event): void => {
+    event.preventDefault();
+    moveRef.current?.focus();
+  }, []);
+  // Moving keeps the draft: the refreshed view brings the new topic and
+  // place, and any unsaved text stays in the field.
+  const submitMove = useCallback(
+    (change: OutlineChange): void => {
+      if (busy) {
+        return;
+      }
+      setMoveProblem("");
+      setStatus("");
+      startSave(async () => {
+        let result: Awaited<ReturnType<typeof changeOutlineAction>>;
+        try {
+          result = await changeOutlineAction({ ...address, change });
+        } catch {
+          setMoveProblem(COPY.failed);
+          return;
+        }
+        if (result.kind !== "saved") {
+          setMoveProblem(OUTLINE_PROBLEMS[result.kind]);
+          return;
+        }
+        refocusMoveRef.current = true;
+        setMoving(false);
+        setStatus(COPY.moved);
+        router.refresh();
+      });
+    },
+    [address, busy, router],
   );
 
   const acceptSaved = useCallback((): void => {
@@ -533,6 +598,7 @@ function ParagraphEditor({
   const total = paragraphs.length + Number(current === undefined);
   return (
     <div className="page-workspace quest-folio paragraph-editor list-page">
+      <FrameCorners />
       <header className="paragraph-editor-head">
         <Link
           className="list-page-back"
@@ -549,9 +615,22 @@ function ParagraphEditor({
           </Button>
         </div>
       </header>
-      <h2 className="section-heading paragraph-section">
-        {view.section ?? COPY.root}
-      </h2>
+      <div className="paragraph-topic-row">
+        <h2 className="section-heading paragraph-topic">
+          {view.topic ?? COPY.root}
+        </h2>
+        {current !== undefined && (
+          <Button
+            ref={moveRef}
+            variant="quiet"
+            disabled={busy}
+            onClick={openMove}
+          >
+            <Icon name="topic" />
+            {COPY.moveTo}
+          </Button>
+        )}
+      </div>
       {before.map((paragraph) => (
         <ContextParagraph
           key={paragraph.id}
@@ -658,6 +737,25 @@ function ParagraphEditor({
             />
           )}
         </CitationSheet>
+      )}
+      {moving === true && current !== undefined && (
+        <OutlineDialog
+          mode={{
+            kind: "move",
+            node: {
+              id: current.id,
+              kind: "paragraph",
+              parentId: view.topicId,
+              content: current.text,
+            },
+          }}
+          nodes={view.topics}
+          busy={busy}
+          problem={moveProblem}
+          submit={submitMove}
+          close={closeMove}
+          restoreFocus={restoreMoveFocus}
+        />
       )}
       {leaving !== undefined && (
         <FormDialog

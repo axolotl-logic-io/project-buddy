@@ -1,7 +1,7 @@
 import type { JSX, ReactNode } from "react";
 import { SAVED_THEME_SCRIPT, themeAttributes } from "@/themes/theme-choice.ts";
 import { THEME_FONT_VARIABLES } from "@/themes/theme-fonts.ts";
-import type { ThemeChoice } from "@/themes/themes.ts";
+import type { ThemeChoice, ThemeMode } from "@/themes/themes.ts";
 import { FIRST_FRAME_CONTENT_ID } from "./first-frame.ts";
 import "./globals.css";
 
@@ -23,13 +23,15 @@ const RELEASE_HOLD = `(function(){var h=document.getElementById("${HOLD_ID}");fu
 function SiteDocument({
   appearance,
   children,
+  themeOverride,
 }: {
   readonly appearance: ThemeChoice;
   readonly children: ReactNode;
+  readonly themeOverride?: ThemeMode | undefined;
 }): JSX.Element {
   return (
     <html
-      {...themeAttributes(appearance)}
+      {...themeAttributes(appearance, themeOverride)}
       className={`${THEME_FONT_VARIABLES} h-full antialiased`}
       lang="en"
       suppressHydrationWarning={true}

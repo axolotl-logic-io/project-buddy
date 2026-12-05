@@ -11,19 +11,22 @@ import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
 import { named } from "../../support/stable/named.ts";
+import { usePathname } from "./router-test-kit.ts";
+
+vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const QUEST = questIdFixture();
 const VIEWER = userIdFixture();
 const ESSAY = LIST_ID.parse(crypto.randomUUID());
 const INTRO: OutlineNode = {
   id: NODE_ID.parse(crypto.randomUUID()),
-  kind: "section",
+  kind: "topic",
   parentId: null,
   name: "Introduction",
 };
 const FLOODS: OutlineNode = {
   id: NODE_ID.parse(crypto.randomUUID()),
-  kind: "section",
+  kind: "topic",
   parentId: null,
   name: "Floods",
 };
@@ -84,7 +87,7 @@ describe("essay outline", () => {
       .element(outline.getByText("2 ¶", { exact: true }))
       .toBeVisible();
     await expect
-      .element(outline.getByText(ESSAY_COPY.plan, { exact: true }))
+      .element(outline.getByText("0 ¶", { exact: true }))
       .toBeVisible();
 
     const handle = page.getByRole(
@@ -120,5 +123,94 @@ describe("essay outline", () => {
 
     await expect.element(page.getByText(ESSAY_COPY.moved)).toBeInTheDocument();
     await expect.element(handle).toHaveFocus();
+  });
+
+  test("a late refusal stays with the visit that started the move", {
+    tags: ["navigation-context"],
+  }, async () => {
+    const move = holdAction(vi.mocked(changeOutlineAction));
+    const essay = `/quests/${QUEST}`;
+    usePathname.mockReturnValue(essay);
+    const view = await render(shown());
+    const handle = page.getByRole(
+      ...named("button", REORDER_COPY.reorder(SECOND.content)),
+    );
+    handle.element().focus();
+    await userEvent.keyboard("{ArrowUp}");
+    await move.called;
+
+    const addTopic = page.getByRole(...named("button", ESSAY_COPY.topic));
+
+    await expect.element(addTopic).toBeDisabled();
+
+    usePathname.mockReturnValue("/");
+    await view.rerender(shown());
+    usePathname.mockReturnValue(essay);
+    await view.rerender(shown());
+    move.answer({ kind: "destination" });
+
+    await expect.element(addTopic).toBeEnabled();
+    await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
+  });
+
+  test("a topic's menu adds a topic inside it from a focused name field", async () => {
+    const add = holdAction(vi.mocked(changeOutlineAction));
+    await render(shown());
+    await page
+      .getByRole(...named("button", ESSAY_COPY.actions(FLOODS.name)))
+      .click();
+
+    await expect
+      .element(
+        page.getByRole(...named("menuitem", ESSAY_COPY.insertParagraphInside)),
+      )
+      .toHaveAttribute(
+        "href",
+        `/quests/${QUEST}?section=${ESSAY}&paragraph=new&inside=${FLOODS.id}`,
+      );
+
+    await page
+      .getByRole(...named("menuitem", ESSAY_COPY.insertTopicInside))
+      .click();
+    const name = page.getByRole(...named("textbox", ESSAY_COPY.topicName));
+
+    await expect.element(name).toHaveFocus();
+
+    await userEvent.keyboard("Gauges{Enter}");
+    const [request] = await add.called;
+
+    expect(request).toMatchObject({
+      change: {
+        kind: "add",
+        inside: FLOODS.id,
+        node: { kind: "topic", name: "Gauges" },
+      },
+    });
+
+    add.answer({ kind: "saved" });
+  });
+
+  test("+ Paragraph and + Topic add at the end of the essay, not in the last edited paragraph's topic", async () => {
+    const add = holdAction(vi.mocked(changeOutlineAction));
+    await render(shown());
+
+    await expect
+      .element(page.getByRole(...named("link", ESSAY_COPY.paragraph)))
+      .toHaveAttribute(
+        "href",
+        `/quests/${QUEST}?section=${ESSAY}&paragraph=new`,
+      );
+
+    await page.getByRole(...named("button", ESSAY_COPY.topic)).click();
+    await userEvent.keyboard("Aftermath{Enter}");
+    const [request] = await add.called;
+
+    expect(request).toStrictEqual(
+      expect.objectContaining({
+        change: { kind: "add", node: { kind: "topic", name: "Aftermath" } },
+      }),
+    );
+
+    add.answer({ kind: "saved" });
   });
 });

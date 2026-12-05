@@ -9,7 +9,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Steps:**
   - They open Timer from the site panel, or open `/timer` when signed out.
   - They choose how long to work for and how long to break for, and choose Start.
-- **Outcome:** Work for offers 10, 15, 25, 30, 45, 50, 60 and 120 minutes, and Break for offers 3, 5, 10, 15, 25, 30, 45, 50, 60 and 120 minutes, shortest first; the Timer in the quest panel offers the same. A tab that has shown no timer offers 50 minutes of work and 10 of break. Start opens the new timer's link, showing the timer at once from the chosen schedule, before the server's page arrives. It begins with work and its whole length left. An hourglass drains in Ivory Vellum; a large ring fills in the darker appearances. The period's name, Work or Break, and the time left, as MM:SS or from an hour HH:MM:SS, accompany the illustration. The timer moves between work and break by itself.
+- **Outcome:** Work for offers 10, 15, 25, 30, 45, 50, 60 and 120 minutes, and Break for offers 3, 5, 10, 15, 25, 30, 45, 50, 60 and 120 minutes, shortest first; the Timer in the quest panel offers the same. A tab that has shown no timer offers 50 minutes of work and 10 of break. Start opens the new timer's link, showing the timer at once from the chosen schedule, before the server's page arrives. It begins with work and its whole length left. An hourglass drains in Ivory Vellum; a large ring fills in the darker appearances. The period's name, Work or Break, and the time left, as MM:SS or from an hour HH:MM:SS, accompany the illustration. The Timer page centers the running timer and scales its illustration to fit the available width and height with padding. The timer moves between work and break by itself.
 - **Next:**
   - [`use_case_timer_follow_cycle`](#use_case_timer_follow_cycle): work and rest by the timer.
   - [`use_case_timer_join_link`](#use_case_timer_join_link): share the page's link so someone else follows the same schedule.
@@ -75,6 +75,8 @@ The conventions for these cases are in [the index](README.md#conventions). The T
   - They open the left site panel.
   - They choose Ivory Vellum, Soot & Brass or Espresso Leather.
 - **Outcome:** the site and timer change appearance together immediately, using the same preference as the left panel and Settings. The browser remembers the site appearance across timer links and reloads. Ivory Vellum uses the scribe’s hourglass, with the countdown beside it on desktop and below it on phones; the darker appearances retain their dials. The schedule and shared link stay unchanged. On phones, the site panel opens as a modal drawer with keyboard focus kept inside; Escape closes it and returns focus to the opening button. On wide screens it docks on the left. Navigating closes the site panel at any screen width.
+- **Next:**
+  - [`use_case_timer_link_theme`](#use_case_timer_link_theme): choose a theme for one Timer link.
 
 ## use_case_timer_copy_link
 
@@ -82,7 +84,27 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Prerequisites:** a running timer is open, signed in or not.
 - **Steps:**
   - They open Timer preferences and choose Copy link.
-- **Outcome:** Timer preferences shows Back to controls, Copy link, Show only the timer and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
+- **Outcome:** Timer preferences shows Back to controls, Copy link, Stream URL generator and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. On wide screens, the Timer and breadcrumbs make room for Timer preferences. A click beside it leaves it docked, and the browser remembers whether it was docked when the user returns. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
+
+## use_case_timer_stream_url
+
+- **Intent:** Add a Focus Timer to a stream as a browser source.
+- **Steps:**
+  - The user opens Stream URL generator in Timer setup or from a running timer's preferences.
+  - They enter the work and break lengths and choose a Focus theme. The preview shows the theme and the start of a work period.
+  - They copy the Focus URL into an OBS Browser Source or open it in the browser.
+- **Outcome:** The Focus URL opens the timer alone in the chosen theme. From a running timer, the generator starts with that timer's lengths and keeps its fixed start time. From Timer setup, the URL follows the global schedule for the chosen lengths. Reloading the browser source follows the same schedule.
+- **Next:**
+  - [`use_case_timer_link_theme`](#use_case_timer_link_theme): leave the Focus Timer and return to the browser's saved theme.
+
+## use_case_timer_link_theme
+
+- **Intent:** Open a running Timer in a theme for that visit.
+- **Steps:**
+  - The user adds `theme=light` for Ivory Vellum, `theme=soot-brass` for Soot & Brass, or `theme=dark` for Espresso Leather to a running Timer link.
+  - They open the link. They can combine the theme with `mode=focus`, as in `?mode=focus&theme=dark`.
+  - They leave the Timer or return to the link using browser history.
+- **Outcome:** The link sets the page's palette and timer illustration while its address is open. A page without a valid override uses the browser's saved theme. Returning to the link restores its override.
 
 ## use_case_timer_header
 

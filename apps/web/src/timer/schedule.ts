@@ -287,6 +287,7 @@ export {
   timerPhaseAt,
 };
 
-// The query that shows a running timer alone, without the site around it.
-export const TIMER_ONLY_PARAM = "mode";
+// The query that chooses the view for a timer schedule.
+export const TIMER_MODE_PARAM = "mode";
 export const TIMER_ONLY_VALUE = "focus";
+export const TIMER_STREAM_VALUE = "stream";

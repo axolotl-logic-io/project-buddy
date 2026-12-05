@@ -10,7 +10,7 @@ import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
-import { CANDLE_MOTH, INK_IMP } from "../support/fights-test-kit.ts";
+import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -116,7 +116,7 @@ test.describe("use_case_bestiary", () => {
   }) => {
     const today = localDate(await testDatabaseTime(), "UTC");
     await Promise.all(
-      [INK_IMP, INK_IMP, INK_IMP, CANDLE_MOTH].map((monster, index) =>
+      [DAWDLE_IMP, DAWDLE_IMP, DAWDLE_IMP, BURNOUT_WISP].map((monster, index) =>
         seedFight(
           account,
           monster.id,
@@ -140,22 +140,22 @@ test.describe("use_case_bestiary", () => {
     await expect(card.getByRole("heading", { level: 3 })).toHaveText(
       MONSTERS.map(({ name }) => name),
     );
-    const imp = row(page, INK_IMP.name);
+    const imp = row(page, DAWDLE_IMP.name);
     await expect(imp.getByText("Slain 3 times", { exact: true })).toBeVisible();
     await expect(imp.getByText(HOME_COPY.heading)).toBeVisible();
-    await expect(imp.getByText(INK_IMP.line)).toBeVisible();
+    await expect(imp.getByText(DAWDLE_IMP.line)).toBeVisible();
     await expect(
-      imp.getByText(FIGHTS_COPY.attack(INK_IMP.attack)),
+      imp.getByText(FIGHTS_COPY.attack(DAWDLE_IMP.attack)),
     ).toBeVisible();
     await expect(
-      imp.getByText(FIGHTS_COPY.hitPoints(INK_IMP.hitPoints)),
+      imp.getByText(FIGHTS_COPY.hitPoints(DAWDLE_IMP.hitPoints)),
     ).toBeVisible();
     await expect(
-      row(page, CANDLE_MOTH.name).getByText("Slain once", { exact: true }),
+      row(page, BURNOUT_WISP.name).getByText("Slain once", { exact: true }),
     ).toBeVisible();
-    const wraith = row(page, "Dust Wraith");
+    const gnome = row(page, "Clutter Gnome");
     await expect(
-      wraith.getByText("Not yet slain", { exact: true }),
+      gnome.getByText("Not yet slain", { exact: true }),
     ).toBeVisible();
   });
 
@@ -165,7 +165,7 @@ test.describe("use_case_bestiary", () => {
     const setup = await thesis(account, otherAccount, testData);
     await seedFight(
       account,
-      INK_IMP.id,
+      DAWDLE_IMP.id,
       thesisDaysAgo(setup, EARLIER_SLAYING_DAYS_AGO + 1),
       {
         result: {
@@ -176,8 +176,8 @@ test.describe("use_case_bestiary", () => {
         },
       },
     );
-    const previousHits = INK_IMP.hitPoints - 1;
-    await fighting(setup, previousHits, INK_IMP);
+    const previousHits = DAWDLE_IMP.hitPoints - 1;
+    await fighting(setup, previousHits, DAWDLE_IMP);
     await seedThesisHits(setup, previousHits);
     await openThesis(page, account, setup);
     await click(checkOff(page));
@@ -186,7 +186,7 @@ test.describe("use_case_bestiary", () => {
       page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
     await open(page, PROFILE);
-    const imp = row(page, INK_IMP.name);
+    const imp = row(page, DAWDLE_IMP.name);
     await expect(imp.getByText("Slain 2 times", { exact: true })).toBeVisible();
     await expect(
       imp.getByText(DATE.format(new Date(setup.today)), { exact: true }),
@@ -201,7 +201,7 @@ test.describe("use_case_bestiary", () => {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, newDevice, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
-    const previousHits = CANDLE_MOTH.hitPoints - 1;
+    const previousHits = BURNOUT_WISP.hitPoints - 1;
     await fighting(setup, previousHits);
     await seedThesisHits(setup, previousHits);
     await openThesis(page, otherAccount, setup);
@@ -212,12 +212,12 @@ test.describe("use_case_bestiary", () => {
     ).toBeVisible();
     await open(page, PROFILE);
     await expect(
-      row(page, CANDLE_MOTH.name).getByText("Slain once", { exact: true }),
+      row(page, BURNOUT_WISP.name).getByText("Slain once", { exact: true }),
     ).toBeVisible();
     const owner = await (await newDevice()).newPage();
     await logIn(owner, account, PROFILE);
     await expect(
-      row(owner, CANDLE_MOTH.name).getByText("Slain once", { exact: true }),
+      row(owner, BURNOUT_WISP.name).getByText("Slain once", { exact: true }),
     ).toBeVisible();
   });
 
@@ -227,22 +227,22 @@ test.describe("use_case_bestiary", () => {
     const setup = await life(account, testData);
     await seedFight(
       account,
-      INK_IMP.id,
-      daysAgo(setup, INK_IMP.hitPoints - 1, 1),
+      DAWDLE_IMP.id,
+      daysAgo(setup, DAWDLE_IMP.hitPoints - 1, 1),
     );
-    await seedHits(setup, INK_IMP.hitPoints, true);
+    await seedHits(setup, DAWDLE_IMP.hitPoints, true);
     await logIn(page, account, PROFILE);
     await expect(
-      row(page, INK_IMP.name).getByText("Slain once", { exact: true }),
+      row(page, DAWDLE_IMP.name).getByText("Slain once", { exact: true }),
     ).toBeVisible();
     await open(page, HOME_PATH);
     await click(stretchSquare(page, setup));
     await expect(
-      page.getByRole(...named("meter", FIGHTS_COPY.meter(INK_IMP.name))),
+      page.getByRole(...named("meter", FIGHTS_COPY.meter(DAWDLE_IMP.name))),
     ).toBeVisible();
     await open(page, PROFILE);
     await expect(
-      row(page, INK_IMP.name).getByText("Not yet slain", { exact: true }),
+      row(page, DAWDLE_IMP.name).getByText("Not yet slain", { exact: true }),
     ).toBeVisible();
     await expect(
       bestiary(page).getByText("0 monsters slain", { exact: true }),
@@ -265,7 +265,7 @@ test.describe("use_case_bestiary", () => {
       card.getByRole(...named("link", FIGHTS_COPY.badlands)),
     ).toHaveAttribute("href", badlandsHref());
     await expect(
-      row(page, "Dust Wraith").getByText("Circle 3", { exact: true }),
+      row(page, "Clutter Gnome").getByText("Circle 3", { exact: true }),
     ).toBeVisible();
   });
 
@@ -273,14 +273,14 @@ test.describe("use_case_bestiary", () => {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
     const setup = await life(account, testData);
-    await seedSlayings(setup, CANDLE_MOTH, PARTIAL_SLAYINGS);
-    await seedCircleFive(setup, PARTIAL_SLAYINGS * CANDLE_MOTH.hitPoints);
+    await seedSlayings(setup, BURNOUT_WISP, PARTIAL_SLAYINGS);
+    await seedCircleFive(setup, PARTIAL_SLAYINGS * BURNOUT_WISP.hitPoints);
     await logIn(page, account, PROFILE);
-    const moth = row(page, CANDLE_MOTH.name);
+    const wisp = row(page, BURNOUT_WISP.name);
     await expect(
-      moth.getByText("Slain 3 times", { exact: true }),
+      wisp.getByText("Slain 3 times", { exact: true }),
     ).toBeVisible();
-    await expectMastery(moth, CANDLE_MOTH.name, "Mastery", PARTIAL_SLAYINGS);
+    await expectMastery(wisp, BURNOUT_WISP.name, "Mastery", PARTIAL_SLAYINGS);
   });
 
   test("ten slayings master a monster", { tag: "@product-outcome" }, async ({
@@ -289,13 +289,13 @@ test.describe("use_case_bestiary", () => {
     testData,
   }) => {
     const setup = await life(account, testData);
-    await seedSlayings(setup, INK_IMP, FULL_SLAYINGS);
+    await seedSlayings(setup, DAWDLE_IMP, FULL_SLAYINGS);
     await logIn(page, account, PROFILE);
-    const imp = row(page, INK_IMP.name);
+    const imp = row(page, DAWDLE_IMP.name);
     await expect(
       imp.getByText("Slain 12 times", { exact: true }),
     ).toBeVisible();
-    await expectMastery(imp, INK_IMP.name, "★ Mastered", 10);
+    await expectMastery(imp, DAWDLE_IMP.name, "★ Mastered", 10);
   });
 
   test("an unslain unlocked monster shows an empty meter", {
@@ -303,12 +303,12 @@ test.describe("use_case_bestiary", () => {
   }, async ({ account, page, testData }) => {
     await seedCircleFive(await life(account, testData));
     await logIn(page, account, PROFILE);
-    const wraith = "Dust Wraith";
-    const wraithRow = row(page, wraith);
+    const gnome = "Clutter Gnome";
+    const gnomeRow = row(page, gnome);
     await expect(
-      wraithRow.getByText("Not yet slain", { exact: true }),
+      gnomeRow.getByText("Not yet slain", { exact: true }),
     ).toBeVisible();
-    await expectMastery(wraithRow, wraith, "Mastery", 0);
+    await expectMastery(gnomeRow, gnome, "Mastery", 0);
   });
 
   test("a locked monster shows no meter", {
@@ -316,31 +316,36 @@ test.describe("use_case_bestiary", () => {
   }, async ({ account, page, testData }) => {
     await seedCircleFive(await life(account, testData));
     await logIn(page, account, PROFILE);
-    const gremlin = row(page, "Margin Gremlin");
-    await expect(gremlin.getByText("Circle 6", { exact: true })).toBeVisible();
-    await expect(gremlin.getByRole("meter")).toHaveCount(0);
+    const spectre = row(page, "Someday Spectre");
+    await expect(spectre.getByText("Circle 6", { exact: true })).toBeVisible();
+    await expect(spectre.getByRole("meter")).toHaveCount(0);
   });
 
   test("taking back a slaying lowers mastery", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {
     const setup = await life(account, testData);
-    await seedSlayings(setup, INK_IMP, SLAYINGS_BEFORE_LAST_HIT);
+    await seedSlayings(setup, DAWDLE_IMP, SLAYINGS_BEFORE_LAST_HIT);
     await seedFight(
       account,
-      INK_IMP.id,
-      daysAgo(setup, INK_IMP.hitPoints - 1, 1),
+      DAWDLE_IMP.id,
+      daysAgo(setup, DAWDLE_IMP.hitPoints - 1, 1),
     );
-    await seedHits(setup, INK_IMP.hitPoints, true);
+    await seedHits(setup, DAWDLE_IMP.hitPoints, true);
     await logIn(page, account, PROFILE);
-    const imp = row(page, INK_IMP.name);
-    await expectMastery(imp, INK_IMP.name, "★ Mastered", 10);
+    const imp = row(page, DAWDLE_IMP.name);
+    await expectMastery(imp, DAWDLE_IMP.name, "★ Mastered", 10);
     await open(page, HOME_PATH);
     await click(stretchSquare(page, setup));
     await expect(
-      page.getByRole(...named("meter", FIGHTS_COPY.meter(INK_IMP.name))),
+      page.getByRole(...named("meter", FIGHTS_COPY.meter(DAWDLE_IMP.name))),
     ).toBeVisible();
     await open(page, PROFILE);
-    await expectMastery(imp, INK_IMP.name, "Mastery", SLAYINGS_BEFORE_LAST_HIT);
+    await expectMastery(
+      imp,
+      DAWDLE_IMP.name,
+      "Mastery",
+      SLAYINGS_BEFORE_LAST_HIT,
+    );
   });
 });

@@ -5,7 +5,7 @@ import { badlandsHref } from "@/fights/fight-view.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
-import { CANDLE_MOTH, INK_IMP } from "../support/fights-test-kit.ts";
+import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test as base } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -62,7 +62,7 @@ function mothFight(
   if (both === true) {
     members.push(shared.owner);
   }
-  return seedFight(shared.member, CANDLE_MOTH.id, daysAgo(shared, days, 1), {
+  return seedFight(shared.member, BURNOUT_WISP.id, daysAgo(shared, days, 1), {
     quest: shared.quest.id,
     members,
   });
@@ -72,8 +72,10 @@ function health(page: Page): Locator {
   return page.getByRole(...named("meter", HEALTH_COPY.health));
 }
 
-function moth(page: Page): Locator {
-  return page.getByRole(...named("meter", FIGHTS_COPY.meter(CANDLE_MOTH.name)));
+function wisp(page: Page): Locator {
+  return page.getByRole(
+    ...named("meter", FIGHTS_COPY.meter(BURNOUT_WISP.name)),
+  );
 }
 
 async function slaying(page: Page): Promise<Locator> {
@@ -89,7 +91,7 @@ test.describe("use_case_join_fight", () => {
     tag: "@feedback-recovery",
   }, async ({ shared, account, page }) => {
     await mothFight(shared);
-    await seedFight(account, INK_IMP.id, daysAgo(shared, 0, 1));
+    await seedFight(account, DAWDLE_IMP.id, daysAgo(shared, 0, 1));
     await openThesis(page, account, shared);
     await questPanel.open(page);
     await expect(
@@ -97,7 +99,7 @@ test.describe("use_case_join_fight", () => {
     ).toBeDisabled();
     await expect(
       page.getByText(
-        "You’re fighting the Ink Imp on Home. Flee from it to join.",
+        "You’re fighting the Dawdle Imp on Home. Flee from it to join.",
       ),
     ).toBeVisible();
   });
@@ -109,16 +111,22 @@ test.describe("use_case_join_fight", () => {
     await logIn(page, account, badlandsHref());
     await click(
       page.getByRole(
-        ...named("button", FIGHTS_COPY.joinMonster(CANDLE_MOTH.name)),
+        ...named("button", FIGHTS_COPY.joinMonster(BURNOUT_WISP.name)),
       ),
     );
-    await expect(moth(page)).toBeVisible();
+    const currentFight = page.getByRole(
+      ...named("link", FIGHTS_COPY.fightInQuest(QUEST)),
+    );
+    await expect(currentFight).toBeFocused();
+    await expect(
+      page.getByRole(...named("list", FIGHTS_COPY.questFights)),
+    ).toHaveCount(0);
     await open(page, "/");
-    await expect(moth(page)).toBeVisible();
+    await expect(wisp(page)).toBeVisible();
     await expect(page.getByText("Quest fight · Thesis")).toBeVisible();
     await expect(
       page
-        .getByRole(...named("region", CANDLE_MOTH.name))
+        .getByRole(...named("region", BURNOUT_WISP.name))
         .getByRole(...named("link", QUEST)),
     ).toHaveAttribute("href", `/quests/${shared.quest.id}`);
     await expect(page.getByText("Fighting: you and Sam")).toBeVisible();
@@ -142,8 +150,8 @@ test.describe("use_case_join_fight", () => {
     await openThesis(page, account, shared);
     await click(checkOff(page));
     await questPanel.open(page);
-    await expect(moth(page)).toHaveAttribute("max", "10");
-    await expect(moth(page)).toHaveAttribute("value", "10");
+    await expect(wisp(page)).toHaveAttribute("max", "10");
+    await expect(wisp(page)).toHaveAttribute("value", "10");
   });
 
   test("a quest fight counts only its quest's tasks", {
@@ -160,10 +168,10 @@ test.describe("use_case_join_fight", () => {
     await mothFight(shared, { both: true });
     await logIn(page, account);
     await click(page.getByRole(...named("button", FIGHTS_COPY.flee)));
-    await expect(moth(page)).toHaveCount(0);
+    await expect(wisp(page)).toHaveCount(0);
     const sam = await (await newDevice()).newPage();
     await logIn(sam, shared.member);
-    await expect(moth(sam)).toBeVisible();
+    await expect(wisp(sam)).toBeVisible();
     await expect(sam.getByText("Fighting: you", { exact: true })).toBeVisible();
   });
 
@@ -174,7 +182,7 @@ test.describe("use_case_join_fight", () => {
     await openThesis(page, shared.member, shared);
     await questPanel.open(page);
     await click(page.getByRole(...named("button", FIGHTS_COPY.flee)));
-    await expect(moth(page)).toHaveCount(0);
+    await expect(wisp(page)).toHaveCount(0);
     await expect(
       page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
@@ -189,7 +197,7 @@ test.describe("use_case_join_fight", () => {
     await seedThesisHits(shared, NEAR_SLAYING);
     await openThesis(page, shared.member, shared);
     await questPanel.open(page);
-    await expect(moth(page)).toHaveAttribute("value", "1");
+    await expect(wisp(page)).toHaveAttribute("value", "1");
     await questPanel.close(page);
     await click(checkOff(page));
     const owner = await (await newDevice()).newPage();

@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from "react";
 import { EXPERIENCE_ID } from "@/components/experience/experience-id.ts";
 import { ProgressRing } from "@/components/experience/progress-ring.tsx";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { type Experience, nextTitleOf } from "@/experience/experience.ts";
 import { formatCount } from "@/ui/copy/count.ts";
@@ -59,6 +60,7 @@ function ExperienceCard({
       className="panel profile-card"
       id={EXPERIENCE_ID}
     >
+      <FrameCorners />
       <CircleRing experience={experience} />
       <div className="profile-card-body">
         {children}

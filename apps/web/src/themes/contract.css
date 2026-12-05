@@ -58,6 +58,9 @@
   --color-danger: var(--danger);
   --color-on-danger: var(--on-danger);
   --color-focus: var(--focus);
+  --color-experience: var(--experience-ink);
+  --color-health: var(--health-ink);
+  --color-damage: var(--damage-ink);
   --color-code-comment: var(--code-comment);
   --color-code-keyword: var(--code-keyword);
   --color-code-string: var(--code-string);
@@ -144,6 +147,9 @@
     --accent: var(--light-accent);
     --on-accent: var(--light-on-accent);
     --danger: var(--light-danger);
+    --experience-ink: var(--light-experience);
+    --health-ink: var(--light-health);
+    --damage-ink: var(--light-damage);
     --on-danger: var(--light-on-danger);
     --focus: var(--light-focus);
     --shadow: var(--light-shadow);
@@ -180,6 +186,9 @@
     --accent: var(--soot-brass-accent);
     --on-accent: var(--soot-brass-on-accent);
     --danger: var(--soot-brass-danger);
+    --experience-ink: var(--soot-brass-experience);
+    --health-ink: var(--soot-brass-health);
+    --damage-ink: var(--soot-brass-damage);
     --on-danger: var(--soot-brass-on-danger);
     --focus: var(--soot-brass-focus);
     --shadow: var(--soot-brass-shadow);
@@ -216,6 +225,9 @@
     --accent: var(--dark-accent);
     --on-accent: var(--dark-on-accent);
     --danger: var(--dark-danger);
+    --experience-ink: var(--dark-experience);
+    --health-ink: var(--dark-health);
+    --damage-ink: var(--dark-damage);
     --on-danger: var(--dark-on-danger);
     --focus: var(--dark-focus);
     --shadow: var(--dark-shadow);
@@ -401,44 +413,32 @@
     /* ---- New: progress ring -------------------------------------------- */
     /* The experience ring on Home and Profile. The track and arc are
        inks; the disc is the ring's centre. */
-    --ring-track: color-mix(in oklab, var(--line) 35%, transparent);
-    --ring-arc: var(--primary);
     --ring-disc: var(--surface);
     --ring-ink: var(--foreground);
 
-    /* ---- New: health --------------------------------------------------- */
-    /* The health bar on Home and the Activity Log, damage in its ink, and
-       healing in a green that keeps the mode's contrast. */
-    --health-ink: var(--danger);
-    --health-track: color-mix(in oklab, var(--danger) 14%, transparent);
-    --heal-ink: color-mix(in oklab, var(--foreground) 45%, rgb(46 125 50));
+    /* Progress and fight meter tracks use a faint tint of their fill. */
+    --experience-track: color-mix(
+      in oklab,
+      var(--experience-ink) 14%,
+      transparent
+    );
+    --health-track: color-mix(in oklab, var(--health-ink) 14%, transparent);
   }
 }
 
 @layer elements {
+  /* The page's texture scrolls with the page, so the browser draws it once
+     with the content around it. A fixed texture must be drawn again on
+     every frame of a scroll, which a browser rendering without its GPU
+     can't keep up with. Each tile covers the large viewport, so it keeps
+     its size as a phone's toolbars come and go, and repeats down a long
+     page. */
   body {
     background-color: var(--background);
+    background-image: var(--page-decoration);
+    background-size: max(100vw, 100lvh);
     color: var(--foreground);
     font-family: var(--body-font);
-  }
-
-  /* The page's texture stays still behind long pages and the pinned
-     performance controls, so their grains line up. It is a fixed layer,
-     which the browser moves without painting, rather than a fixed
-     background, which it repaints on every frame of a scroll. The large
-     viewport height keeps it from resizing as a phone's toolbars come and
-     go. */
-  body::before {
-    content: "";
-    position: fixed;
-    inset-block-start: 0;
-    inset-inline: 0;
-    z-index: -1;
-    block-size: 100lvh;
-    pointer-events: none;
-    background-image: var(--page-decoration);
-    background-size: cover;
-    background-repeat: no-repeat;
   }
 
   h1,

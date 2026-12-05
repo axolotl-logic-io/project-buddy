@@ -50,7 +50,7 @@ A quest the user owns or has joined as a quest member. Use **open to** for acces
 
 A named, ordered collection of list items in a quest. Every list belongs to one quest. The site supports **plain**, **task**, **quick note**, **tally** and **Dates** lists. Each list type names its list items on screen: items, tasks, notes, tallies or dates. Changing between these types converts every list item in the list. The site refuses the change when an item's text is too long for the new type. A list changed to Dates gives every list item today's quest day, and a list changed from Dates drops their days. Themed wording belongs in a rite's replies rather than in the glossary. [List use cases](../apps/web/use-cases/lists.md)
 
-A [Zotero Collection list](#zotero-collection-list) is a list of another kind: its list items are references that come from Zotero. An [Essay](ESSAY-GLOSSARY.md#essay) is another: an outline of sections and paragraphs that cites those references. The [Essay glossary](ESSAY-GLOSSARY.md) defines its terms.
+A [Zotero Collection list](#zotero-collection-list) is a list of another kind: its list items are references that come from Zotero. An [Essay](ESSAY-GLOSSARY.md#essay) is another: an outline of topics and paragraphs that cites those references. The [Essay glossary](ESSAY-GLOSSARY.md) defines its terms.
 
 ### List item
 
@@ -78,7 +78,7 @@ A list item in a Dates list: one line of up to 200 characters with a calendar da
 
 ### Quick Add
 
-The panel, open from any page, that adds a list item to a list of an Active quest without opening the quest. The item takes the list's type. Into a Dates list, a second step asks for the date's day. [Quick Add use case](../apps/web/use-cases/lists.md#use_case_quick_add)
+The panel, open from any page, that adds a list item to a list of an Active quest without opening the quest. The item takes the list's type. Into a task list, the task can be added checked off, as checking it off does. Into a Dates list, a second step asks for the date's day. [Quick Add use case](../apps/web/use-cases/lists.md#use_case_quick_add)
 
 ### Add box
 
@@ -136,7 +136,7 @@ A run of consecutive periods of a recurring task's cadence (days, weeks or month
 
 ### Home
 
-The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. The Today card shows damage and healing on two lines that open the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Essays in those quests show their word count and read-only day totals in Tallies too. Then **Tasks**: every open one-off task of those quests, which they can check off in place; a checked-off task leaves Tasks, and Undo brings it back. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home tasks use case](../apps/web/use-cases/home.md#use_case_home_tasks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
+The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. A link below the bars opens the Activity Log. Then **Streaks** shows a grid for each cadence, Every day, Every week and Every month, with every recurring task of that cadence in the Active quests open to them over its last seven periods, which they can check off in place in any of those periods since the task was added. Then **Tallies**: every tally of those quests with its day totals over the same dates, each of which they can change, and an Increment for today. Essays in those quests show their word count and read-only day totals in Tallies too. Then **Coming up**: every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home tallies use case](../apps/web/use-cases/home.md#use_case_home_tallies), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
 
 ## Rites and performances
 
@@ -190,7 +190,7 @@ The user's level determined by experience. Progress starts at Circle 1, titled I
 
 ### Health
 
-A user's standing from 0 to 100. It starts full. Damage in a fight lowers it, and one-off check-offs heal it. Healing at full health is lost. Reaching 0 takes the user out of their fight. A fight ends in defeat when no fighters remain and at least one was defeated. Each read replays health in order from what happened. Nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+A user's standing from 0 to 100. It starts full. Damage in a fight lowers it, and recurring check-offs heal it. Healing at full health is lost. Reaching 0 takes the user out of their fight. A fight ends in defeat when no fighters remain and at least one was defeated. Each read replays health in order from what happened. Nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Damage
 
@@ -198,7 +198,7 @@ What a [monster](#monster) costs the user when a recurring task's period ends un
 
 ### Healing
 
-The 1 health awarded to the user who checks off a one-off task, up to 100. The check-off can also hit a monster. Unchecking the task takes back its healing and experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+The 1 health awarded when the user checks off a recurring task, up to 100. Healing counts when the user makes the check-off, including outside a fight and after defeat. Unchecking the task takes back its healing and experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Activity Log
 
@@ -212,15 +212,19 @@ The private Profile count of distinct dates with a qualifying signed-in visit. D
 
 ### Badlands
 
-The page where the user chooses a monster and follows their [Home fight](#home-fight) or a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out**. When the user is free to join, it lists open quest fights above **Within reach**. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out**. When the user is free to join, it lists open quest fights above **Within reach**. During a fight, it links to the Fight card on Home or in the quest panel. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
 
 ### Monster
 
-A creature from the site's fixed roster with a name, a line about it, an attack power and hit points. Each monster unlocks at a set circle.
+A creature from the site's fixed roster with a name, a line about it, an ink drawing, an attack power, hit points and, for some monsters, a time limit. The Badlands shows each drawing in a round medallion. Each monster unlocks at a set circle.
 
 ### Fight
 
-An encounter with one monster. A user can be in one fight at a time, either a Home fight or a quest fight. Starting a fight needs at least one recurring or open one-off task in scope. Missed periods damage the fighters, and their check-offs of tasks in scope hit the monster. The fight ends when the monster is slain or no fighters remain.
+An encounter with one monster. A user can be in one fight at a time, either a Home fight or a quest fight. Starting a fight needs at least one recurring or open one-off task in scope. Missed periods damage the fighters, and their check-offs of tasks in scope hit the monster. The fight ends when the monster is slain, no fighters remain or the fight’s deadline arrives.
+
+### Fight deadline
+
+The moment a timed [Fight](#fight) expires if the monster is still standing. Its duration starts when the fight starts and uses 24-hour days. Everyone who joins shares that deadline. When time runs out, the monster escapes and the remaining fighters leave the fight. [Timed fights](../apps/web/use-cases/fights.md#timed-fights)
 
 ### Fighter
 
@@ -232,7 +236,7 @@ The action that makes the user a fighter in an Active quest's fight. It is avail
 
 ### Home fight
 
-A fight that covers the tasks of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it there or on Home. Starting needs a recurring or open one-off task in scope, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting or joining another fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+A fight that covers the tasks of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it on Home. Starting needs a recurring or open one-off task in scope, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting or joining another fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
 
 ### Quest fight
 
@@ -248,7 +252,7 @@ How many hits a monster can take before it is slain. The Fight card shows the hi
 
 ### Hit
 
-The loss of 1 of the monster's hit points when a fighter checks off any task in scope and the check-off counts after the fight began and after they joined. Unchecking takes back the hit while the fight’s result can still change.
+The loss of 1 of the monster's hit points when a fighter checks off any task in scope and the check-off counts after the fight began and after they joined. For a timed fight, the fighter must make the check-off before the deadline. Unchecking takes back the hit while the fight’s result can still change.
 
 ### Slaying
 

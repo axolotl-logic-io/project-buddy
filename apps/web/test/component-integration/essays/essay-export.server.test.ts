@@ -45,17 +45,17 @@ describe("essay export", () => {
     const address = { questId: quest.id, essayId: list.id };
     await changeOutline(owner.id, address, {
       kind: "add",
-      node: { kind: "section", name: "Floods" },
+      node: { kind: "topic", name: "Floods" },
     });
     await changeOutline(owner.id, address, {
       kind: "add",
-      node: { kind: "section", name: "Counterarguments" },
+      node: { kind: "topic", name: "Counterarguments" },
     });
     const { nodes } = await readEssayOutline(owner.id, quest.id, list.id);
-    const section = nodes.find(
-      (node) => node.kind === "section" && node.name === "Floods",
+    const topic = nodes.find(
+      (node) => node.kind === "topic" && node.name === "Floods",
     );
-    requireTestCondition(section !== undefined, "Section not created");
+    requireTestCondition(topic !== undefined, "Topic not created");
 
     const saved = await saveParagraph(owner.id, address, {
       text: "The river rose.",
@@ -68,7 +68,7 @@ describe("essay export", () => {
     await changeOutline(owner.id, address, {
       kind: "move",
       id,
-      to: { parentId: section.id },
+      to: { parentId: topic.id },
     });
 
     const citation = crypto.randomUUID();

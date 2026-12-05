@@ -10,7 +10,7 @@ const INSTANT = z.iso.datetime().transform((value) => new Date(value));
 const QUEST_REF = z.object({ id: QUEST_ID, name: z.string() });
 type QuestRef = z.infer<typeof QUEST_REF>;
 
-const OUTCOME = z.enum(["slaying", "defeated", "fled"]);
+const OUTCOME = z.enum(["slaying", "defeated", "fled", "expired"]);
 
 const FIGHTER_HISTORY = z.object({
   hits: z.array(z.guid()),
@@ -43,6 +43,7 @@ interface Fighter {
     | "fled"
     | "defeated"
     | "slaying"
+    | "expired"
     | "closed"
     | "removed"
     | "release"
@@ -64,6 +65,7 @@ interface Fight {
   readonly id: FightId;
   readonly monster: Monster;
   readonly startedAt: Date;
+  readonly deadline?: Date | undefined;
   readonly fledAt: Date | null;
   readonly settled: SettledFight | undefined;
   readonly fighters: readonly Fighter[];
@@ -82,10 +84,16 @@ interface FightInProgress {
   readonly id: FightId;
   readonly monster: Monster;
   readonly hitPointsLeft: number;
+  readonly deadline?: FightDeadline | undefined;
   readonly quest?: QuestRef;
   readonly fighters: readonly FighterName[];
   readonly participating: boolean;
   readonly defeated: boolean;
+}
+
+interface FightDeadline {
+  readonly at: Date;
+  readonly timeLeft: number;
 }
 
 interface QuestFight extends FightInProgress {
@@ -94,8 +102,20 @@ interface QuestFight extends FightInProgress {
 
 type FightScope = QuestId | undefined;
 
+const MINUTE_MS = 60_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+
+function fightDeadline(monster: Monster, startedAt: Date): Date | undefined {
+  if (monster.fightDays !== undefined) {
+    return new Date(startedAt.getTime() + monster.fightDays * DAY_MS);
+  }
+  return undefined;
+}
+
 export type {
   Fight,
+  FightDeadline,
   Fighter,
   FighterHistory,
   FighterId,
@@ -109,4 +129,13 @@ export type {
   QuestRef,
   SettledFight,
 };
-export { FIGHT_ID, FIGHTER_HISTORY, FIGHTER_ID, SETTLED_FIGHT };
+export {
+  DAY_MS,
+  FIGHT_ID,
+  FIGHTER_HISTORY,
+  FIGHTER_ID,
+  fightDeadline,
+  HOUR_MS,
+  MINUTE_MS,
+  SETTLED_FIGHT,
+};

@@ -17,7 +17,7 @@ const ESSAY = LIST_ID.parse(crypto.randomUUID());
 const CITATION = crypto.randomUUID();
 const first: ParagraphView = {
   id: NODE_ID.parse(crypto.randomUUID()),
-  section: "Introduction",
+  topic: "Introduction",
   text: "The water rose.",
   version: 0,
   citations: [],
@@ -41,13 +41,13 @@ const before: ParagraphView = {
 const current: ParagraphView = {
   ...first,
   id: NODE_ID.parse(crypto.randomUUID()),
-  section: "Floods",
+  topic: "Floods",
   text: "The roads closed.",
 };
 const after: ParagraphView = {
   ...first,
   id: NODE_ID.parse(crypto.randomUUID()),
-  section: "Aftermath",
+  topic: "Aftermath",
   text: "The towns rebuilt.",
 };
 
@@ -61,7 +61,9 @@ function editor(essayId = ESSAY): JSX.Element {
         paragraphs: [first, before, current, after],
         current,
         index: 2,
-        section: current.section,
+        topic: current.topic,
+        topicId: null,
+        topics: [],
         canJoin: false,
         collections: [],
       }}

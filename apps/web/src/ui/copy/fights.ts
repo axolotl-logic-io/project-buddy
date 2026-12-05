@@ -1,5 +1,19 @@
-import type { FighterName, FightInProgress } from "@/fights/fight.ts";
+import type { ReactNode } from "react";
+import {
+  DAY_MS,
+  type FighterName,
+  type FightInProgress,
+  HOUR_MS,
+  MINUTE_MS,
+} from "@/fights/fight.ts";
 import { formatCount } from "./count.ts";
+
+function dayCount(days: number): string {
+  if (days === 1) {
+    return "1 day";
+  }
+  return `${formatCount(days)} days`;
+}
 
 const FIGHTERS_LIST = new Intl.ListFormat("en", { type: "conjunction" });
 
@@ -25,6 +39,7 @@ function fighterNames(names: readonly FighterName[]): string {
 const FIGHTS_COPY = {
   heading: "Home fight",
   questHeading: "Quest fight",
+  resultHeading: "Fight result",
   badlands: "Badlands",
   homeScope: "your Home fight",
   questScope: "this quest’s fight",
@@ -41,7 +56,7 @@ const FIGHTS_COPY = {
     `${elsewhere(fight)} Flee from it to join.`,
   fleeToStart: (fight: FightInProgress): string =>
     `${elsewhere(fight)} Flee from it to start a fight here.`,
-  healToJoin: "Heal by checking off one-off tasks to join a fight.",
+  healToJoin: "Heal by checking off recurring tasks to join a fight.",
   inactiveJoin: "Restore the quest to join its fight.",
   joined: (monster: string): string => `You joined the ${monster} fight.`,
   defeated: (monster: string): string => `The ${monster} defeated you.`,
@@ -52,6 +67,25 @@ const FIGHTS_COPY = {
   fightMonster: (monster: string): string => `Fight ${monster}`,
   attack: (power: number): string => `Attack ${formatCount(power)}`,
   hitPoints: (total: number): string => `${formatCount(total)} hit points`,
+  timeLimit: (days: number): string => `${dayCount(days)} to slay`,
+  timeLeft: (milliseconds: number): string => {
+    if (milliseconds <= 0) {
+      return "Time is up";
+    }
+    if (milliseconds >= DAY_MS) {
+      return `${dayCount(Math.ceil(milliseconds / DAY_MS))} left`;
+    }
+    if (milliseconds > HOUR_MS) {
+      const hours = Math.ceil(milliseconds / HOUR_MS);
+      return `${formatCount(hours)} hours left`;
+    }
+    const minutes = Math.ceil(milliseconds / MINUTE_MS);
+    if (minutes === 1) {
+      return "1 minute left";
+    }
+    return `${formatCount(minutes)} minutes left`;
+  },
+  expired: (monster: string): string => `Time ran out. The ${monster} escaped.`,
   hitPointsLeft: (left: number, total: number): string =>
     `${formatCount(left)} of ${formatCount(total)} hit points`,
   meter: (monster: string): string => `${monster}’s hit points`,
@@ -61,8 +95,21 @@ const FIGHTS_COPY = {
   fartherOut: "Farther out",
   higherCircle: "Reach a higher circle to face these.",
   finishFight: (monster: string): string =>
-    `Slay or flee from the ${monster} to choose another.`,
+    `Finish your fight with the ${monster} to choose another.`,
+  fightOnHome: "View fight on Home",
+  fightInQuest: (quest: string): string => `View fight in ${quest}`,
   slain: (count: number): string => `Slain ${formatCount(count)}`,
+  // The credit at the foot of the Badlands. The links need keys, because the
+  // sentence comes back as a list.
+  artCredit: (sourceLink: ReactNode, licenseLink: ReactNode): ReactNode[] => [
+    "Monster art by Lorc, Cathelineau and Delapouite, from ",
+    sourceLink,
+    ", ",
+    licenseLink,
+  ],
+  artSource: "https://game-icons.net",
+  artSourceName: "game-icons.net",
+  artLicense: "CC BY 3.0",
   introduction: (scope: string, count: number, canJoin: boolean): string => {
     let tasks = `${formatCount(count)} tasks`;
     if (count === 1) {
@@ -80,7 +127,7 @@ const FIGHTS_COPY = {
     return `No monster yet. This quest’s fight would cover ${formatCount(count)} tasks.`;
   },
   noTasks: "Add a task to an Active quest to start a fight.",
-  noHealth: "Heal by checking off one-off tasks to start a fight.",
+  noHealth: "Heal by checking off recurring tasks to start a fight.",
   tonight: "Tonight: ",
   noStake: "No damage at stake tonight.",
   stake: " not done yet, so ",

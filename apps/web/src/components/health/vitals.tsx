@@ -4,8 +4,7 @@ import { CircleProgress } from "@/components/experience/experience-card.tsx";
 import { EXPERIENCE_ID } from "@/components/experience/experience-id.ts";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { Experience } from "@/experience/experience.ts";
-import { logDayId } from "@/health/activity-log.ts";
-import { MAX_HEALTH, type TodayTotals } from "@/health/health.ts";
+import { MAX_HEALTH } from "@/health/health.ts";
 import { formatCount } from "@/ui/copy/count.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 
@@ -25,7 +24,7 @@ function Vitals({
     <>
       <div className="vitals">
         <span className="vital-label" data-kind="health">
-          <Icon className="text-(--health-ink)" name="heart" />
+          <Icon className="text-health" name="heart" />
           {HEALTH_COPY.health}
         </span>
         <meter
@@ -36,16 +35,18 @@ function Vitals({
           value={health}
         />
         <span className="vital-value">
-          <strong>{formatCount(health)}</strong>{" "}
+          <strong className="text-health">{formatCount(health)}</strong>{" "}
           <span className="text-muted">{HEALTH_COPY.outOf}</span>
         </span>
         <span className="vital-label" data-kind="experience">
-          <Icon className="text-accent" name="sparkle" />
+          <Icon className="text-experience" name="sparkle" />
           {HEALTH_COPY.circle(circle)}
         </span>
         <CircleProgress experience={experience} />
         <span className="vital-value">
-          <strong>{formatCount(experience.experience)}</strong>{" "}
+          <strong className="text-experience">
+            {formatCount(experience.experience)}
+          </strong>{" "}
           <span className="text-muted">{HEALTH_COPY.experienceUnit}</span>
         </span>
       </div>
@@ -63,80 +64,4 @@ function Vitals({
   );
 }
 
-// One of the Today card's lines: the change, then what caused it, cut off
-// at one line, opening its day in the Activity Log.
-function TodayLine({
-  href,
-  amount,
-  kind,
-  text,
-  tasks,
-}: {
-  readonly href: `/activity-log#${string}`;
-  readonly amount: number;
-  readonly kind: "damage" | "healing";
-  readonly text: string;
-  readonly tasks: readonly string[];
-}): JSX.Element {
-  let shown = 0;
-  let changeKind: "damage" | "healing" | "none" = "none";
-  if (amount > 0) {
-    changeKind = kind;
-    shown = amount;
-    if (kind === "damage") {
-      shown = -amount;
-    }
-  }
-  return (
-    <li>
-      <Link className="today-line" href={href}>
-        <span className="health-change" data-kind={changeKind}>
-          {HEALTH_COPY.change(shown)}
-        </span>
-        <span className="today-line-text">
-          {text}
-          {tasks.length > 0 && <b>{HEALTH_COPY.taskList(tasks)}</b>}
-        </span>
-        <Icon name="chevron-right" />
-      </Link>
-    </li>
-  );
-}
-
-// Home's Today card: the damage the tasks missed since today began did and
-// the healing today's check-offs gave, a line each, which open the days
-// that list them in the Activity Log.
-function TodayCard({ totals }: { readonly totals: TodayTotals }): JSX.Element {
-  const { damage, healing } = totals;
-  return (
-    <div className="today-card">
-      <p className="today-card-head">
-        <span>{HEALTH_COPY.todayHeading}</span>
-        <Link
-          className="inline-flex min-h-6 items-center text-link"
-          href="/activity-log"
-        >
-          {HEALTH_COPY.logLink}
-        </Link>
-      </p>
-      <ul aria-label={HEALTH_COPY.todayLabel} className="today-lines">
-        <TodayLine
-          amount={damage.amount}
-          href={`/activity-log#${logDayId(damage.day)}`}
-          kind="damage"
-          tasks={damage.tasks}
-          text={HEALTH_COPY.damage(damage.amount, damage.monsters)}
-        />
-        <TodayLine
-          amount={healing.amount}
-          href={`/activity-log#${logDayId(healing.day)}`}
-          kind="healing"
-          tasks={healing.tasks}
-          text={HEALTH_COPY.healing(healing.amount)}
-        />
-      </ul>
-    </div>
-  );
-}
-
-export { TodayCard, Vitals };
+export { Vitals };

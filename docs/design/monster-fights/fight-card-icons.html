@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fight card mockups with monster icons</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--foreground, #342012); font: 15px/1.45 var(--font-sans, system-ui), sans-serif; }
+    main { display: grid; gap: 18px; padding-block: 4px; }
+    h2, h3, p { margin: 0; }
+    h2 { margin-bottom: 7px; font-size: 14px; font-weight: 650; }
+    h3 { font: bold 25px/1.12 Georgia, serif; overflow-wrap: anywhere; }
+    .card {
+      --ink: var(--card-foreground, var(--foreground, #342012));
+      --surface: var(--card, #fbedcd);
+      --edge: var(--border, #a58051);
+      --accent: var(--primary, #7a4d20);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "icon name flee" "line line line" "track track track" "stake stake stake";
+      align-items: center;
+      gap: 9px 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--edge);
+      border-radius: var(--radius, 10px);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    header { grid-area: name; }
+    .scope { margin-bottom: 2px; font-size: 11px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
+    .scope, .line, .stats { color: var(--muted-foreground, #6b4a2a); }
+    .medallion {
+      grid-area: icon;
+      display: grid;
+      width: 48px;
+      aspect-ratio: 1;
+      padding: 8px;
+      border: 1px solid var(--edge);
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    }
+    .medallion span {
+      background: var(--ink);
+      mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+SW1wIGJ5IExvcmMsIGZyb20gZ2FtZS1pY29ucy5uZXQsIENDIEJZIDMuMDwvdGl0bGU+PHBhdGggZmlsbD0iIzAwMCIgZD0iTTE5MiAyMi40MDZjLTEuMTE2LjAxLTIuMjI3LjAzMi0zLjM0NC4wNjNDMTEwLjAzNiAyNC42NjcgMzEuMjIgNzguNDQ0IDIyLjc4IDE2Ni43MmMzNi4yOC01Ny41NDIgMTExLjIyNi0zOS42MDIgOTcuNTMyIDMyLjM3NCAzNC41MjgtNDguOTk4IDEwOC02LjU2IDkxLjEyNiAzNi44NzVhNTcuNzczIDU3Ljc3MyAwIDAgMC0xNC4zNzUgMjQuNDM2IDUyLjExOCA1Mi4xMTggMCAwIDAtNy40MDctLjQwNmMtOC4zMS4xNzQtMTYuMDA0IDIuNS0yMi40NyA2Ljc4LTkuMTkzIDYuMDktMTUuNDE1IDE2LjE3NC0xNi43OCAyNy44MTQtLjY2MyA1LjY1Ny0uMjE3IDExLjY0IDEuMzQ0IDE3Ljc4bC00NCA0Mi4xMjYgODIuNzItMTEuMjItMTYuMzQ1LTI0Ljc4Yy0uMDA0LS4wMDguMDA0LS4wMjMgMC0uMDMtNC41OS04LjU1NS01LjgzMy0xNS45NDYtNS4xNTYtMjEuNzIuNzczLTYuNjA1IDMuODE3LTExLjI4NSA4LjUzLTE0LjQwNiA0LjE5NS0yLjc4IDEwLjEzNy00LjMzNyAxNy4yNS0zLjUuNzA2IDE5LjkwNCAxMS42NyAzOC4yMjQgMjkgNDguMjItMS45NjMgOC45OTUtNS4xNDYgMTUuMzIzLTkuMDMgMjAuMTIzLTUuODM3IDcuMjEyLTEzLjgxNyAxMS41NzgtMjQuMDMyIDE1LjEyNS0yMC40MyA3LjA5Ni00OS4xNzYgOS40Mi03My4wOTQgMjguOTM4LTE2LjUzNCAxMy40OTItMjMuNzA2IDMwLjY0NC0yMi43NSA0Ni42MjUuOTU1IDE1Ljk4IDkuMzc1IDMwLjI4IDIxLjMxMiA0MC4xNTYgMTEuOTM4IDkuODc3IDI3Ljc4IDE1LjU2OCA0NC4xODggMTMuMzc2IDEyLjgxLTEuNzEgMjUuNTQ0LTguNDcgMzYuMTg3LTIwLjYyNSA4LjI2NCA1Ljc1NCAxNiAxMy4wNTcgMjMuMjUgMjEuODQ1IDUuNDY2LTMzLjYwOCA0Ljg5LTY4LjQzLTQuNjI0LTEwNS4wNjMtMTUuNDk4IDI2LjMwMy0zNi4xOSA0OS42LTY2LjM0NCA2Ny41IDEwLjk2Ni4yNTQgMjEuMjcgMi40NiAzMC45NyA2LjUtNy4xMDIgNy4xMTItMTQuNjA3IDEwLjM3LTIxLjkwNyAxMS4zNDQtMTAuNTczIDEuNDEzLTIxLjQyNS0yLjMxLTI5LjgxMy05LjI1LTguMzg3LTYuOTQtMTMuOTYzLTE2Ljg2Mi0xNC41NjItMjYuODc1LS42LTEwLjAxIDMuMTEtMjAuNjE4IDE1LjkwNi0zMS4wNiAxOC41NjMtMTUuMTUgNDMuNjc2LTE3LjUgNjcuNDM4LTI1Ljc1IDExLjg4LTQuMTI4IDIzLjYwNy0xMC4xMyAzMi40MDYtMjEgNS40MTUtNi42OTMgOS41MS0xNS4wMiAxMi4wOTQtMjUuMjUgMTEuOTY3IDIuNDIgMjMuOTIyLjkyNSAzNC40Ny0zLjYyNiA4LjQzMiAxMi4yNiAxNi4wNiAyMy44MTYgMTcuMTIzIDMxLjMxMi42MzMgNC40NjYuMTM4IDcuMTI3LTMuNjI1IDExLjEyNS0yLjE4MyAyLjMyMi01LjgwOCA0Ljk1LTExLjE4NyA3LjU5NWwtLjAzLS4yMi00My45NCAxNC40NyA1NC44NzYgNTQuMjItNy44NDItNDkuMjgzYzkuNDQ1LTMuOTIgMTYuNTU2LTguNDUgMjEuNzUtMTMuOTY4IDcuMjEyLTcuNjYzIDkuNzg4LTE3LjY5IDguNTMtMjYuNTYzLTIuMDctMTQuNjA3LTExLjI0Ni0yNy4wNy0xOS43OC0zOC44MWE1Ny43ODcgNTcuNzg3IDAgMCAwIDE0LjE4Ny0xOS40N2MzMC44NjYtMzguNDQgODIuOTkzLTEuNDkgNjMuMjUgNTUuNDM4IDUwLjQ2My01My4xMjcgOTEuMjcyLTcuNzE2IDc4Ljg0NCA0My4yMThDNTA2Ljk2NCAyOTYuNjM4IDUxNS41NDIgMTQ5LjA5MiA0MTcgODYuNzJjNS4zOTQgOTYuNjM0LTM5LjMyNiAxMzMuMzY2LTg2LjgxMyAxMzAuNTYgOC41MzMtNC41NzYgMTUuMjM0LTEyLjUzNCAxNy45MzgtMjIuNjI0YTM2LjIyOSAzNi4yMjkgMCAwIDAgLjkwNi0xNC40MzdjNi41Ni02LjE4OCAxMS41MjctMTQuMjQ2IDE0LjAzMy0yMy41OTUgNC41NjgtMTcuMDQtLjEzNS0zMy45LTExLjI4Mi00NS45NyAxLjcyOCA2LjkzIDEuODggMTQuMy0uMjE3IDIyLjEyNi0yLjc0OCAxMC4yNS04LjU0IDE4LjcxOC0xNS43NSAyNC4xNTdhMzYuMTc0IDM2LjE3NCAwIDAgMC0xMy4zNzUtNi43OGMtOS4xNjQtMi40NTUtMTguNDU4LTEuMTY4LTI2LjI1IDIuOTA1LTcuNDU0LTkuMTM3LTEwLjQ2NS0yMy4wOC02Ljc1LTM2LjkzNyAyLjAwNC03LjQ3OCA1LjM4NC0xMy43NCAxMC4wMy0xOC43OC0xNS4wMyA1LjE4Ni0yNy41MSAxNy4xNzMtMzEuOTM3IDMzLjY4Ni00LjM4IDE2LjM0NC4wMzIgMzMuMDgyIDEwLjI4MyA0NS4xNTdhMzYuMjA2IDM2LjIwNiAwIDAgMCAxLjc4IDIzLjM0NCAxMTkuNDkgMTE5LjQ5IDAgMCAxLTE5LjY4Ny0xNi40NjhjLTM3LjYzLTM5LjA2Ni0zMS4zNi05OC41NjIgMjkuMTg4LTEyOS42NTYtMjguMjE4LTIxLjIxOC02Mi40OS0zMS4zLTk3LjA5NC0zMXoiLz48L3N2Zz4=") center / contain no-repeat;
+    }
+    .flee {
+      grid-area: flee;
+      align-self: start;
+      min-height: 36px;
+      border: 1px solid var(--edge);
+      border-radius: 7px;
+      padding: 4px 13px;
+      font: inherit;
+      color: var(--ink);
+      background: transparent;
+    }
+    .line { grid-area: line; font: italic 15px/1.35 Georgia, serif; }
+    .progress { grid-area: track; }
+    meter {
+      display: block;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+    }
+    meter::-webkit-meter-bar { height: 8px; border: 0; background: transparent; }
+    meter::-webkit-meter-optimum-value { border-radius: 8px; background: var(--accent); }
+    meter::-moz-meter-bar { border-radius: 8px; background: var(--accent); }
+    .stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-top: 4px; font-size: 13px; }
+    .stake { grid-area: stake; padding-top: 8px; border-top: 1px dashed var(--edge); font-size: 13px; }
+    .damage { color: var(--destructive, #801a24); }
+    .portrait {
+      grid-template-areas: "icon name flee" "icon line line" "icon track track" "stake stake stake";
+      column-gap: 16px;
+    }
+    .portrait .medallion { width: clamp(68px, 14vw, 104px); border-radius: 12px; padding: 13%; }
+    .crest {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-areas: ". icon flee" "name name name" "line line line" "track track track" "stake stake stake";
+      text-align: center;
+    }
+    .crest .medallion { width: 58px; border: 3px double var(--edge); }
+    .crest .flee { justify-self: end; }
+    .crest .progress { width: min(360px, 100%); justify-self: center; }
+    .credit { color: var(--muted-foreground, #6b4a2a); font-size: 12px; }
+    .credit a { color: inherit; }
+  </style>
+</head>
+<body>
+  <main aria-label="Three Fight card mockups">
+    <section>
+      <h2>1. Compact medallion</h2>
+      <div class="card compact">
+        <div class="medallion" aria-hidden="true"><span></span></div>
+        <header>
+          <p class="scope">Home fight</p>
+          <h3>Dawdle Imp</h3>
+        </header>
+        <button class="flee" type="button">Flee</button>
+        <p class="line">It tugs your sleeve toward anything but the task.</p>
+        <div class="progress">
+          <meter min="0" max="7" value="4" aria-label="Dawdle Imp’s hit points"></meter>
+          <p class="stats"><span>4 of 7 hit points</span><span>Attack 3</span></p>
+        </div>
+        <p class="stake">Tonight: <strong>Stretch</strong> and <strong>Read</strong> not done yet, so <strong class="damage">−6 health</strong> at midnight</p>
+      </div>
+    </section>
+    <section>
+      <h2>2. Side portrait</h2>
+      <div class="card portrait">
+        <div class="medallion" aria-hidden="true"><span></span></div>
+        <header>
+          <p class="scope">Home fight</p>
+          <h3>Dawdle Imp</h3>
+        </header>
+        <button class="flee" type="button">Flee</button>
+        <p class="line">It tugs your sleeve toward anything but the task.</p>
+        <div class="progress">
+          <meter min="0" max="7" value="4" aria-label="Dawdle Imp’s hit points"></meter>
+          <p class="stats"><span>4 of 7 hit points</span><span>Attack 3</span></p>
+        </div>
+        <p class="stake">Tonight: <strong>Stretch</strong> and <strong>Read</strong> not done yet, so <strong class="damage">−6 health</strong> at midnight</p>
+      </div>
+    </section>
+    <section>
+      <h2>3. Centered crest</h2>
+      <div class="card crest">
+        <div class="medallion" aria-hidden="true"><span></span></div>
+        <header>
+          <p class="scope">Home fight</p>
+          <h3>Dawdle Imp</h3>
+        </header>
+        <button class="flee" type="button">Flee</button>
+        <p class="line">It tugs your sleeve toward anything but the task.</p>
+        <div class="progress">
+          <meter min="0" max="7" value="4" aria-label="Dawdle Imp’s hit points"></meter>
+          <p class="stats"><span>4 of 7 hit points</span><span>Attack 3</span></p>
+        </div>
+        <p class="stake">Tonight: <strong>Stretch</strong> and <strong>Read</strong> not done yet, so <strong class="damage">−6 health</strong> at midnight</p>
+      </div>
+    </section>
+    <p class="credit">Monster art by Lorc, Cathelineau and Delapouite, from <a href="https://game-icons.net">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
+  </main>
+</body>
+</html>

@@ -85,7 +85,7 @@ const ICON_PATHS = {
   "list-date": {
     stroke: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3",
   },
-  section: {
+  topic: {
     stroke:
       "M11 4C9 1 4 3 5 6c.5 1.5 4 2 5 3s1 2-1 3m-4 0c2 3 7 1 6-2-.5-1.5-4-2-5-3S5 5 7 4",
   },

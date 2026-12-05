@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from "react";
+import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 
 // The frame of the pages a signed-out visitor sees: the sign-in page, the
@@ -17,6 +18,7 @@ export function SignInPanel({
         className="panel flex w-full max-w-sm flex-col gap-6"
         data-frame="feature"
       >
+        <FrameCorners />
         <div className="flex flex-col items-center gap-2 text-center">
           <span
             className="ornament"

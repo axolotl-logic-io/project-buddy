@@ -62,7 +62,7 @@
       margin-inline-start: calc(var(--site-panel-width) + var(--header-gutter));
     }
 
-    .trail-band:has(.quest-sidebar-expand[hidden]) {
+    .trail-band:has(.quest-sidebar-expand[aria-expanded="true"]) {
       --trail-end: calc(var(--quest-panel-width) + var(--header-gutter));
     }
   }

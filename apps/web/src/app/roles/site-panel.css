@@ -1,64 +1,67 @@
-/* The site panel, its links and appearance pickers, and modal dialogs. */
+/* Side panels, site panel links and appearance pickers, and modal dialogs. */
 @layer roles {
-  /* The site panel (src/components/site-panel.tsx), the quest side panel's
-     mirror on the left: under the header, for the rest of the screen's
-     height. Its expand button starts the breadcrumb row. Like a drawer,
-     the panel waits closed with its inner edge on that button's divider
-     and slides out from there, its close button, the handle, at that
-     edge. It opens over the page's left edge and never
-     changes the page's size or flow. Below the lg breakpoint it is a drawer
-     that slides in over a page it leaves undimmed, so a theme or mode
-     chosen in it shows on the page beside it, and the page under it doesn't
-     scroll. From lg it docks over the page. A closed <dialog> is hidden
-     by the browser's own display: none, so the panel is a flex column only
-     while open. Its surface is slightly translucent, blurring the page
-     beneath it. Each theme dresses it through the panel tokens
-     (src/themes/themes.ts). */
-  .site-panel {
+  .side-panel {
+    --side-panel-width: var(--site-panel-width);
+    --side-panel-surface: var(--navigation-surface);
     inset-block-start: 0;
     block-size: 100dvh;
-    inline-size: min(var(--site-panel-width), calc(100% - 3rem));
+    inline-size: min(var(--side-panel-width), calc(100% - 3rem));
     max-block-size: none;
-    @apply fixed inset-s-0 inset-e-auto m-0 max-w-none flex-col gap-1 overflow-y-auto border-0 border-line bg-navigation-surface/85 p-3 text-foreground shadow-raised backdrop-blur-md open:flex;
+    inset-inline: 0 auto;
     border-inline-end-width: 1px;
-    padding-block-start: 0;
-    padding-inline: var(--header-gutter);
+    background-color: var(--side-panel-surface);
     background-image: var(--panel-decoration);
+    @apply fixed m-0 max-w-none overflow-y-auto border-line p-0 text-foreground shadow-raised;
   }
 
-  .site-panel-toggle {
+  .side-panel[data-side="right"] {
+    inset-inline: auto 0;
+    border-inline-width: 1px 0;
+  }
+
+  .side-panel-body {
+    min-block-size: 100%;
+    padding-inline: var(--header-gutter);
+    @apply flex flex-col gap-1 pb-3;
+  }
+
+  .site-panel-toggle,
+  .timer-panel-toggle {
     @apply absolute inset-y-0 start-0 bg-navigation-surface;
     block-size: auto;
   }
 
-  .site-panel-toggle:has(+ .site-panel[open]) {
+  :is(.site-panel-toggle, .timer-panel-toggle):has(+ .side-panel[open]) {
     visibility: hidden;
   }
 
-  /* Like a drawer's handle, the close button ends the panel's heading, at
-     the panel's inner edge, the edge it is pulled out by. */
-  .site-panel-heading {
+  .side-panel-heading {
+    min-block-size: var(--panel-tab-height);
     margin-inline: calc(-1 * var(--header-gutter));
-    padding-inline-start: var(--header-gutter);
-    border-block-end-width: 1px;
-    @apply flex items-center gap-4 border-line;
+    padding-inline-end: var(--header-gutter);
+    background-color: var(--side-panel-surface);
+    @apply sticky top-0 z-10 flex items-center gap-4 border-line border-b;
   }
 
-  .site-panel-heading .header-title {
-    @apply min-w-0 flex-1;
+  .side-panel[data-side="left"] .side-panel-heading {
+    flex-direction: row-reverse;
+    padding-inline: var(--header-gutter) 0;
   }
 
-  /* Inside the open panel, the close button lets the panel's own
-     translucent surface show through rather than painting a patch. */
-  .site-panel-close {
+  .side-panel-heading .header-title {
+    @apply flex min-w-0 flex-1 items-center gap-2;
+  }
+
+  .side-panel-close {
+    background-image: none;
     @apply m-0 bg-transparent;
   }
 
-  .site-panel::backdrop {
+  .side-panel::backdrop {
     @apply bg-transparent;
   }
 
-  html:has(.site-panel:modal) {
+  html:has(.side-panel:modal) {
     overflow: hidden;
   }
 
@@ -73,14 +76,14 @@
      hidden once it has slid there; a drawer keeps its place in the top
      layer until then. The first slide in starts from there too. */
   @media (prefers-reduced-motion: no-preference) {
-    :is(.site-panel, .quest-sidebar-frame)[data-slides] {
+    .side-panel[data-slides] {
       transition:
         translate var(--panel-slide-time) var(--panel-slide-easing),
         overlay var(--panel-slide-time) allow-discrete;
     }
 
     /* Shown at once as it opens, and hidden only once it has slid out. */
-    :is(.site-panel, .quest-sidebar-frame)[data-slides]:not([open]) {
+    .side-panel[data-slides]:not([open]) {
       display: block;
       visibility: hidden;
       transition:
@@ -91,18 +94,16 @@
 
     /* A closed panel waits with its inner edge on its tab's divider, so
        the seam slides out from the divider and back to it rather than
-       jumping across the tab. A site panel sliding out keeps its open
-       layout, so its rows keep their spacing. */
-    .site-panel[data-slides]:not([open]) {
-      display: flex;
+       jumping across the tab. */
+    .side-panel[data-side="left"][data-slides]:not([open]) {
       translate: calc(-100% + var(--panel-tab-width)) 0;
     }
 
-    :is(.timer-panel, .quest-sidebar-frame)[data-slides]:not([open]) {
+    .side-panel[data-side="right"][data-slides]:not([open]) {
       translate: calc(100% - var(--panel-tab-width)) 0;
     }
 
-    .trail-band:has(.site-panel[data-slides]) .trail-content,
+    .trail-band:has(.side-panel[data-slides]) .trail-content,
     html:has(.quest-sidebar-frame[data-slides])
       .trail-band:has(.quest-sidebar-expand)
       .trail-content {
@@ -111,7 +112,8 @@
         margin-inline-end var(--panel-slide-time) var(--panel-slide-easing);
     }
 
-    .quest-layout:has(> .quest-sidebar-frame[data-slides]) {
+    .quest-layout:has(> .quest-sidebar-frame[data-slides]),
+    html:has(.timer-panel[data-slides]) .page-frame-timer {
       transition: padding-inline-end var(--panel-slide-time)
         var(--panel-slide-easing);
     }
@@ -222,7 +224,7 @@
   /* A modal dialog: the veiled page behind it, and its panel, which scrolls
      when its content is taller than the screen, as a form's can be. */
   .dialog-overlay {
-    @apply fixed inset-0 z-40 bg-background/75 backdrop-blur-sm data-[state=closed]:motion-safe:animate-pop-out data-[state=open]:motion-safe:animate-pop-in;
+    @apply fixed inset-0 z-40 bg-background/85 data-[state=closed]:motion-safe:animate-pop-out data-[state=open]:motion-safe:animate-pop-in;
   }
 
   .dialog-panel {

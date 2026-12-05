@@ -12,13 +12,13 @@ import {
   MAX_HEALTH,
   type QuestRef,
   type RecordedEvent,
-  todayTotals,
   type WatchedTask,
 } from "@/health/health.ts";
 import {
+  BURNOUT_WISP,
+  DAWDLE_IMP,
   fixtureActivity,
   fixtureFight,
-  INK_IMP,
 } from "../../support/fights-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 
@@ -37,7 +37,7 @@ const SINCE = new Date("2026-11-26T00:00:00Z");
 const LONG_RUN = 10;
 // Issue #1296's Background: health before and after yesterday's damage.
 const WORN = 70;
-const WORN_AND_MISSED: number = WORN - INK_IMP.attack;
+const WORN_AND_MISSED: number = WORN - DAWDLE_IMP.attack;
 const CHECK_OFF_EXPERIENCE: number = EVENT_KIND_WEIGHTS["checking-off"];
 const BANK = "Call the bank";
 
@@ -146,12 +146,23 @@ function kinds(rows: readonly LogRow[]): readonly string[] {
 }
 
 describe("activity replay", () => {
+  test("groups damage on the user's day across quest time zones", () => {
+    const activity = fixtureActivity(
+      facts({
+        now: new Date("2026-11-28T20:00:00Z"),
+        tasks: [daily("Floss"), { ...SPANISH_DAILY, timeZone: "Asia/Tokyo" }],
+      }),
+    );
+
+    expect(missedOn(activity, "2026-11-28")).toStrictEqual(["Conjugate"]);
+    expect(missedOn(activity, "2026-11-27")).toContain("Floss");
+  });
+
   test("starts full, with today first even when nothing happened", () => {
     const activity = fixtureActivity(facts());
 
     expect(activity.health).toBe(MAX_HEALTH);
     expect(activity.today).toBe("2026-11-28");
-    expect(activity.todayBegan).toStrictEqual(new Date("2026-11-28T00:00:00Z"));
     expect(activity.days.map((day) => day.date)).toStrictEqual(["2026-11-28"]);
   });
 
@@ -160,7 +171,7 @@ describe("activity replay", () => {
       facts({ tasks: [daily("Floss"), daily("Stretch")] }),
     );
 
-    expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * INK_IMP.attack);
+    expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * DAWDLE_IMP.attack);
     expect(activity.days.map((day) => day.date)).toStrictEqual([
       "2026-11-28",
       "2026-11-27",
@@ -172,7 +183,7 @@ describe("activity replay", () => {
     expect(missed).toMatchObject({
       kind: "missing",
       at: new Date("2026-11-28T00:00:00Z"),
-      health: -2 * INK_IMP.attack,
+      health: -2 * DAWDLE_IMP.attack,
       tasks: ["Floss", "Stretch"],
       quest: LIFE,
     });
@@ -189,7 +200,7 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(activity.health).toBe(MAX_HEALTH - INK_IMP.attack);
+    expect(activity.health).toBe(MAX_HEALTH - DAWDLE_IMP.attack);
   });
 
   // The check-offs below are made today; each counts for an earlier day.
@@ -222,22 +233,16 @@ describe("activity replay", () => {
     // Floss missed the 27th and Stretch the 26th; the days checked off late
     // did no damage.
     expect(missedTasks).toStrictEqual(["Floss", "Stretch"]);
-    expect(todayTotals(activity).damage).toStrictEqual({
-      amount: INK_IMP.attack,
-      tasks: ["Floss"],
-      monsters: [INK_IMP.name],
-      day: "2026-11-27",
-    });
 
-    // Health and each day's start and end read as if each check-off was
-    // made on the day it was for. Floss's, on the 26th, came at full health,
-    // so its healing was lost.
+    // The missed periods replay on their original days. The two
+    // check-offs heal when the user makes them today.
     const [today, yesterday, first] = activity.days;
 
-    expect(first?.end.health).toBe(MAX_HEALTH - INK_IMP.attack);
-    expect(yesterday?.end.health).toBe(MAX_HEALTH - 2 * INK_IMP.attack);
-    expect(today?.entries).toStrictEqual([]);
-    expect(activity.health).toBe(MAX_HEALTH - 2 * INK_IMP.attack);
+    expect(first?.end.health).toBe(MAX_HEALTH - DAWDLE_IMP.attack);
+    expect(yesterday?.end.health).toBe(MAX_HEALTH - 2 * DAWDLE_IMP.attack);
+    expect(today?.end.health).toBe(
+      MAX_HEALTH - 2 * DAWDLE_IMP.attack + 2 * HEALING,
+    );
   });
 
   // The Background of issue #1296: a daily task, Stretch, added on the 27th
@@ -247,7 +252,7 @@ describe("activity replay", () => {
       createdAt: new Date("2026-11-27T08:00:00Z"),
     });
     // Ten periods of an old task, missed on the 18th to the 27th, cost the
-    // other 20.
+    // other 30.
     const worn = daily("Floss", {
       watchedFrom: new Date("2026-11-18T00:00:00Z"),
     });
@@ -275,14 +280,22 @@ describe("activity replay", () => {
 
     test("undoes its period's damage and hits the monster", () => {
       expect(missedYesterday.health).toBe(WORN_AND_MISSED);
-      expect(checkedOff.health).toBe(WORN);
-      expect(checkedOff.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints - 1);
+      expect(checkedOff.health).toBe(WORN + HEALING);
+      expect(checkedOff.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - 1);
     });
 
     test("sits at the end of the day it was for, before that midnight, and says the day it was made", () => {
       const [today, yesterday] = checkedOff.days;
 
-      expect(today?.entries).toStrictEqual([]);
+      expect(today?.entries).toStrictEqual([
+        expect.objectContaining({
+          kind: "healing",
+          at: new Date("2026-11-28T09:00:00Z"),
+          task: "Stretch",
+          health: HEALING,
+          experience: 0,
+        }),
+      ]);
       expect(yesterday?.entries).toStrictEqual([
         expect.objectContaining({
           kind: "checking-off",
@@ -296,15 +309,6 @@ describe("activity replay", () => {
       ]);
       expect(yesterday?.start.experience).toBe(0);
       expect(yesterday?.end.experience).toBe(CHECK_OFF_EXPERIENCE);
-      expect(todayTotals(checkedOff)).toStrictEqual({
-        damage: {
-          amount: INK_IMP.attack,
-          tasks: ["Floss"],
-          monsters: [INK_IMP.name],
-          day: "2026-11-27",
-        },
-        healing: { amount: 0, tasks: [], day: "2026-11-28" },
-      });
     });
 
     test("for a week sits at the end of that week, on its Sunday", () => {
@@ -364,7 +368,7 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(caughtUp.health - missedWeek.health).toBe(INK_IMP.attack);
+    expect(caughtUp.health - missedWeek.health).toBe(DAWDLE_IMP.attack);
   });
 
   test("does no damage for periods that ended before the user watched the task", () => {
@@ -376,61 +380,110 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(activity.health).toBe(MAX_HEALTH - INK_IMP.attack);
+    expect(activity.health).toBe(MAX_HEALTH - DAWDLE_IMP.attack);
   });
 
-  test("one-off check-offs heal in order, never past full health", () => {
+  test("both kinds of check-off hit and only recurring check-offs heal", () => {
+    const missed = 3;
+    const hits = 3;
     const activity = fixtureActivity(
       facts({
         tasks: [
-          daily("Floss"),
+          daily("Floss", { checkOffs: [new Date("2026-11-26T10:00:00Z")] }),
           daily("Stretch"),
-          daily("Brush teeth", { cadence: undefined, done: true }),
           daily(BANK, { cadence: undefined, done: true }),
         ],
         events: [
-          event("checking-off", "2026-11-28T07:42:00Z", {
-            subject: "Brush teeth",
-          }),
-          event("checking-off", "2026-11-26T07:00:00Z", {
-            subject: BANK,
-          }),
-        ],
-      }),
-    );
-
-    expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * INK_IMP.attack + HEALING);
-    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints - 2);
-    expect(activity.days[0]?.entries).toContainEqual(
-      expect.objectContaining({
-        kind: "checking-off",
-        task: "Brush teeth",
-        health: HEALING,
-        hits: [{ monster: INK_IMP, quest: undefined }],
-      }),
-    );
-  });
-
-  test("unchecking a one-off task takes back the hit and healing", () => {
-    const tasks = [daily("Stretch"), daily(BANK, { cadence: undefined })];
-    const checked = fixtureActivity(
-      facts({
-        tasks,
-        events: [
+          checkOff("Floss", "2026-11-26T10:00:00Z"),
+          checkOff("Stretch", "2026-11-28T07:42:00Z"),
           event("checking-off", "2026-11-28T09:00:00Z", { subject: BANK }),
         ],
       }),
     );
+
+    expect(activity.health).toBe(
+      MAX_HEALTH - missed * DAWDLE_IMP.attack + HEALING,
+    );
+    expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - hits);
+  });
+
+  test("unchecking a recurring task takes back its hit and healing", () => {
+    const tasks = [daily("Stretch")];
+    const checked = fixtureActivity(
+      facts({ tasks, events: [checkOff("Stretch", "2026-11-28T09:00:00Z")] }),
+    );
     const unchecked = fixtureActivity(facts({ tasks }));
 
-    expect(checked.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints - 1);
-    expect(unchecked.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(checked.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - 1);
+    expect(unchecked.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints);
     expect(unchecked.health).toBe(checked.health - HEALING);
+  });
+
+  test("check-offs before the deadline can slay a timed monster", () => {
+    const deadline = new Date("2026-11-28T10:00:00Z");
+    const fight = { ...fixtureFight(SINCE), monster: BURNOUT_WISP, deadline };
+    const tasks = Array.from({ length: BURNOUT_WISP.hitPoints }, (_, index) =>
+      daily(`Errand ${index + 1}`, { cadence: undefined }),
+    );
+    const events = tasks.map(({ text }, index) =>
+      event(
+        "checking-off",
+        new Date(deadline.getTime() - index - 1).toISOString(),
+        { subject: text },
+      ),
+    );
+    const slain = fixtureActivity(facts({ tasks, events, fights: [fight] }));
+    const late = fixtureActivity(
+      facts({
+        tasks,
+        fights: [fight],
+        events: [
+          ...events.slice(1),
+          event("checking-off", deadline.toISOString(), {
+            subject: tasks[0]?.text,
+          }),
+        ],
+      }),
+    );
+    const unchecked = fixtureActivity(
+      facts({ tasks, events: events.slice(1), fights: [fight] }),
+    );
+
+    expect(slain.result?.outcome).toBe("slaying");
+    expect(late.result?.outcome).toBe("expired");
+    expect(unchecked.result?.outcome).toBe("expired");
+    expect(late.days[0]?.entries).toContainEqual(
+      expect.objectContaining({ kind: "expired", at: deadline, experience: 0 }),
+    );
+  });
+
+  test("expiration stops damage and a late check-off can heal without hitting", () => {
+    const deadline = new Date("2026-11-27T10:00:00Z");
+    const activity = fixtureActivity(
+      facts({
+        tasks: [
+          daily("Floss"),
+          daily("Stretch", { checkOffs: [new Date("2026-11-26T12:00:00Z")] }),
+        ],
+        fights: [{ ...fixtureFight(SINCE), monster: BURNOUT_WISP, deadline }],
+        events: [
+          checkOff("Stretch", "2026-11-28T09:00:00Z", "2026-11-26T12:00:00Z"),
+        ],
+      }),
+    );
+
+    expect(activity.fight).toBeUndefined();
+    expect(activity.atStake).toStrictEqual([]);
+    expect(activity.result?.outcome).toBe("expired");
+    expect(activity.health).toBe(MAX_HEALTH - BURNOUT_WISP.attack + HEALING);
+    expect(activity.days[2]?.entries).toContainEqual(
+      expect.objectContaining({ kind: "checking-off", hits: [] }),
+    );
   });
 
   test("unchecking a one-off task that slew the monster reopens the fight", () => {
     const subjects = Array.from(
-      { length: INK_IMP.hitPoints },
+      { length: DAWDLE_IMP.hitPoints },
       (_, index) => `Errand ${index + 1}`,
     );
     const tasks = subjects.map((text) => daily(text, { cadence: undefined }));
@@ -455,6 +508,22 @@ describe("activity replay", () => {
     );
   });
 
+  test("a period ending at the deadline still deals damage", () => {
+    const deadline = new Date("2026-11-27T00:00:00Z");
+    const fight = { ...fixtureFight(SINCE), monster: BURNOUT_WISP, deadline };
+    const tasks = [daily("Stretch")];
+    const before = fixtureActivity(
+      facts({ now: new Date(deadline.getTime() - 1), tasks, fights: [fight] }),
+    );
+    const atDeadline = fixtureActivity(
+      facts({ now: deadline, tasks, fights: [fight] }),
+    );
+
+    expect(before.atStake).toMatchObject([{ tasks: ["Stretch"] }]);
+    expect(atDeadline.health).toBe(MAX_HEALTH - BURNOUT_WISP.attack);
+    expect(atDeadline.result?.outcome).toBe("expired");
+  });
+
   test("a one-off check-off before the fight cannot hit", () => {
     const activity = fixtureActivity(
       facts({
@@ -466,7 +535,7 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints);
     expect(activity.days[0]?.entries).toContainEqual(
       expect.objectContaining({ kind: "checking-off", hits: [] }),
     );
@@ -493,7 +562,7 @@ describe("activity replay", () => {
       }),
     );
 
-    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints);
     expect(activity.days[0]?.entries).toContainEqual(
       expect.objectContaining({ kind: "checking-off", hits: [] }),
     );
@@ -504,7 +573,7 @@ describe("activity replay", () => {
       facts({ tasks: [daily(BANK, { cadence: undefined })] }),
     );
 
-    expect(activity.fight?.hitPointsLeft).toBe(INK_IMP.hitPoints);
+    expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints);
     expect(activity.health).toBe(MAX_HEALTH);
     expect(activity.atStake).toStrictEqual([]);
   });
@@ -560,88 +629,18 @@ describe("activity replay", () => {
       {
         quest: LIFE,
         tasks: ["Floss"],
-        health: -INK_IMP.attack,
-        monster: INK_IMP,
+        health: -DAWDLE_IMP.attack,
+        monster: DAWDLE_IMP,
         fightId: fixtureFight(SINCE).id,
       },
       {
         quest: SPANISH,
         tasks: ["Repaso"],
-        health: -INK_IMP.attack,
-        monster: INK_IMP,
+        health: -DAWDLE_IMP.attack,
+        monster: DAWDLE_IMP,
         fightId: fixtureFight(SINCE).id,
       },
     ]);
-  });
-});
-
-describe("todayTotals", () => {
-  test("gives last midnight's damage and today's healing, naming their tasks", () => {
-    const activity = fixtureActivity(
-      facts({
-        tasks: [daily("Floss"), daily("Stretch")],
-        events: [
-          checkOff("Brush teeth", "2026-11-27T07:30:00Z"),
-          event("checking-off", "2026-11-28T07:42:00Z", {
-            subject: "Brush teeth",
-          }),
-          event("checking-off", "2026-11-28T09:05:00Z", { subject: "Journal" }),
-          // A recurring check-off for the 26th gives no healing.
-          checkOff("Read", "2026-11-28T09:10:00Z", "2026-11-26T12:00:00Z"),
-        ],
-      }),
-    );
-
-    expect(todayTotals(activity)).toStrictEqual({
-      damage: {
-        amount: 2 * INK_IMP.attack,
-        tasks: ["Floss", "Stretch"],
-        monsters: [INK_IMP.name],
-        day: "2026-11-27",
-      },
-      healing: {
-        amount: 2 * HEALING,
-        tasks: ["Brush teeth", "Journal"],
-        day: "2026-11-28",
-      },
-    });
-  });
-
-  test("gives nothing on a quiet day, and opens today", () => {
-    expect(todayTotals(fixtureActivity(facts()))).toStrictEqual({
-      damage: { amount: 0, tasks: [], monsters: [], day: "2026-11-28" },
-      healing: { amount: 0, tasks: [], day: "2026-11-28" },
-    });
-  });
-
-  // Issue #1397: damage lands at its quest owner's midnight, and the log
-  // lists it on the user's day that holds that midnight's last moment.
-  // Tokyo's midnight that starts the 29th is 15:00 on the 28th in UTC, the
-  // user's time zone, so the user's today holds it.
-  describe("for a quest whose owner's time zone differs from the user's", () => {
-    const now = new Date("2026-11-28T20:00:00Z");
-    const tokyo = { ...SPANISH_DAILY, timeZone: "Asia/Tokyo" };
-
-    test("opens the log day that lists the damage it names", () => {
-      const activity = fixtureActivity(facts({ now, tasks: [tokyo] }));
-      const { damage } = todayTotals(activity);
-
-      expect(damage.day).toBe("2026-11-28");
-      expect(damage.tasks).toStrictEqual(["Conjugate"]);
-      expect(missedOn(activity, damage.day)).toStrictEqual(damage.tasks);
-    });
-
-    test("opens the newer day when the damage sits on yesterday and today", () => {
-      const activity = fixtureActivity(
-        facts({ now, tasks: [daily("Floss"), tokyo] }),
-      );
-      const { damage } = todayTotals(activity);
-
-      expect(damage.tasks).toStrictEqual(["Conjugate", "Floss"]);
-      expect(damage.day).toBe("2026-11-28");
-      expect(missedOn(activity, "2026-11-28")).toStrictEqual(["Conjugate"]);
-      expect(missedOn(activity, "2026-11-27")).toContain("Floss");
-    });
   });
 });
 
@@ -737,8 +736,8 @@ describe("logPage", () => {
     const { days } = logPage(activity, "health", undefined);
 
     expect(days.map((day) => kinds(day.rows))).toStrictEqual([
-      [],
-      ["missing"],
+      ["checking-off", "checking-off"],
+      ["checking-off", "missing"],
       ["missing"],
     ]);
   });

@@ -97,4 +97,40 @@ async function readExperience(user: UserId): Promise<Experience> {
   return experience;
 }
 
-export { latestCheckOff, readExperience, recordEvents, takeBackEvents };
+interface FeedbackTotals {
+  readonly experience: number;
+  readonly checkOffs: number;
+  readonly healing: number;
+  readonly damage: number;
+}
+
+// Use the same replay as the Activity Log. Healing is the amount actually
+// restored after the cap, and each hit is one point of damage dealt.
+async function readFeedbackTotals(user: UserId): Promise<FeedbackTotals> {
+  const { experience, days } = await readActivityNow(user);
+  let healing = 0;
+  let damage = 0;
+  for (const { entries } of days) {
+    for (const entry of entries) {
+      healing += Math.max(0, entry.health);
+      if (entry.kind === "checking-off") {
+        damage += entry.hits.length;
+      }
+    }
+  }
+  return {
+    experience: experience.experience,
+    checkOffs: experience.counts["checking-off"],
+    healing,
+    damage,
+  };
+}
+
+export type { FeedbackTotals };
+export {
+  latestCheckOff,
+  readExperience,
+  readFeedbackTotals,
+  recordEvents,
+  takeBackEvents,
+};

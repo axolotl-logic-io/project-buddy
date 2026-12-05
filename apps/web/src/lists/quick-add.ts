@@ -40,12 +40,14 @@ interface QuickAddQuest {
   }[];
 }
 
-// The text to add to a list and, for a Dates list, its day.
+// The text to add to a list and, for a Dates list, its day. A task can be
+// added checked off, as done already.
 interface QuickAddRequest {
   readonly questId: string;
   readonly listId: string;
   readonly text: string;
   readonly day?: LocalDate;
+  readonly checkedOff?: boolean;
 }
 
 export type { QuickAddQuest, QuickAddRequest, QuickAddTextProblem };

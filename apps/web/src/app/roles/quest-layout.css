@@ -1,6 +1,6 @@
 /* A quest's layout: the quest panel's Members link and status actions,
-   Home's one-off tasks, the quest timer, the quest sidebar, and the
-   buttons that open and close side panels. */
+   the quest timer, the quest sidebar, and the buttons that open and
+   close side panels. */
 @layer components {
   /* The quest panel's link to the quest's Members, with how many are in
      it, above Complete and Abandon. */
@@ -53,23 +53,6 @@
 
   .quest-panel-label .icon {
     @apply text-primary;
-  }
-
-  .quest-today {
-    @apply grid;
-  }
-
-  /* Home's one-off tasks: each quest's name above its tasks. */
-  .home-task-quest {
-    @apply wrap-anywhere border-line border-t-2 pt-2 font-semibold;
-  }
-
-  .quest-today-task {
-    @apply flex flex-wrap items-center justify-between gap-x-3 border-line/40 border-t first:border-t-0;
-  }
-
-  .quest-today-check {
-    @apply grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-1;
   }
 
   .quest-timer {
@@ -133,34 +116,12 @@
   }
 
   .quest-sidebar-frame {
-    inset-block-start: 0;
-    block-size: 100dvh;
-    inline-size: min(var(--quest-panel-width), 100%);
-    max-block-size: none;
-    @apply fixed inset-e-0 inset-s-auto m-0 max-w-none overflow-y-auto border-0 border-s border-line/40 bg-sidebar-surface p-0 text-foreground;
+    --side-panel-width: var(--quest-panel-width);
+    --side-panel-surface: var(--sidebar-surface);
+    @apply text-sm;
   }
 
-  .quest-sidebar-frame::backdrop {
-    @apply bg-foreground/20;
-  }
-
-  .quest-sidebar {
-    @apply flex min-h-full min-w-0 flex-col p-4 text-sm;
-    padding-block-start: 0;
-    padding-inline: var(--header-gutter);
-  }
-
-  /* The shell header meets the trail band; the domain body scrolls beneath it.
-     Like a drawer's handle, the collapse button starts it, at the panel's
-     inner edge. */
-  .quest-panel-heading {
-    min-block-size: var(--panel-tab-height);
-    margin-inline: calc(-1 * var(--header-gutter));
-    padding-inline-end: var(--header-gutter);
-    @apply sticky top-0 z-10 flex items-center gap-4 border-line/40 border-b bg-sidebar-surface;
-  }
-
-  .quest-sidebar .workspace-content {
+  .quest-sidebar-frame .workspace-content {
     @apply px-0 py-4;
   }
 
@@ -197,16 +158,7 @@
     background-position: left center;
   }
 
-  /* An open panel's handle sits at its inner edge, where the panel's own
-     border is the divider, so a closed panel's handle lines up with the
-     tab that opens it. */
-  .site-panel-close,
-  .quest-sidebar-collapse {
-    background-image: none;
-  }
-
-  .quest-sidebar-expand,
-  .quest-sidebar-collapse {
+  .quest-sidebar-expand {
     @apply bg-sidebar-surface;
   }
 
@@ -233,11 +185,11 @@
     block-size: auto;
   }
 
-  .quest-sidebar-expand[hidden] {
+  .quest-sidebar-expand[aria-expanded="true"] {
     display: none;
   }
 
-  .quest-sidebar .input-field {
+  .quest-sidebar-frame .input-field {
     @apply rounded-control border-line/40 bg-transparent text-sm shadow-none;
   }
 
@@ -251,11 +203,11 @@
     @apply min-w-0 flex-[1_1_8rem] rounded-none border-0 bg-transparent px-0 py-2.5 text-sm shadow-none disabled:cursor-not-allowed disabled:opacity-60;
   }
 
-  .quest-sidebar .notice {
+  .quest-sidebar-frame .notice {
     @apply rounded-none border-0 bg-transparent p-0 text-sm shadow-none;
   }
 
-  .quest-sidebar .page-slot {
+  .quest-sidebar-frame .page-slot {
     @apply gap-3;
   }
 

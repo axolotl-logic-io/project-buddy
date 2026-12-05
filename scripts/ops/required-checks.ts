@@ -1,13 +1,5 @@
-// `mise run ops:required-checks`: compares the jobs in the CI and
-// Integration preview workflows with the checks that branch protection
-// requires on integration and main, and says what to change. It reads the
-// protection with gh and changes nothing.
-//
-// Each branch should require every CI job from GitHub Actions, and main
-// should also require each Integration preview job. The CI `test` job should
-// need every other CI job, and main should apply its protection to admins.
-// A job with `continue-on-error: true` is advisory: it can't fail the
-// workflow, so no branch requires it and the `test` job doesn't need it.
+// Compare main's branch protection with the required CI and preview jobs.
+// The test gate must depend on every CI job that can fail the run.
 import { readFile } from "node:fs/promises";
 import process from "node:process";
 import { createSubprocesses } from "../../apps/web/scripts/subprocesses.mts";
@@ -19,7 +11,8 @@ const GITHUB_ACTIONS = 15_368;
 const GATE = "test";
 const CI = ".github/workflows/ci.yml";
 const AUDIT = ".github/workflows/dependency-audit.yml";
-const PREVIEW = ".github/workflows/integration.yml";
+const PREVIEW = ".github/workflows/preview.yml";
+const MAIN = "main";
 const REPOSITORY = "repos/{owner}/{repo}";
 
 const LINES = /\r?\n/u;
@@ -51,7 +44,7 @@ interface BranchProtection {
 interface Workflows {
   // .github/workflows/ci.yml
   readonly ci: string;
-  // .github/workflows/integration.yml
+  // .github/workflows/preview.yml
   readonly preview: string;
   // .github/workflows/dependency-audit.yml
   readonly audit: string;
@@ -112,25 +105,31 @@ function jobsOf(workflow: string): Map<string, Job> {
   return jobs;
 }
 
-// The checks of the jobs that can fail the run.
+// A matrix job can report dynamic check names. Its stable dependent check
+// is what branch protection requires.
 function checkNames(jobs: ReadonlyMap<string, Job>): string[] {
   return [...jobs.values()]
-    .filter(({ advisory }) => !advisory)
+    .filter(({ advisory, name }) => !(advisory || name.includes("${{")))
     .map(({ name }) => name);
+}
+
+function dependenciesOf(
+  gate: Job,
+  jobs: ReadonlyMap<string, Job>,
+): ReadonlySet<string> {
+  const dependencies = new Set<string>();
+  const pending = [...gate.needs];
+  for (const id of pending) {
+    if (!dependencies.has(id)) {
+      dependencies.add(id);
+      pending.push(...(jobs.get(id)?.needs ?? []));
+    }
+  }
+  return dependencies;
 }
 
 function listed(names: readonly string[]): string {
   return names.map((name) => `\`${name}\``).join(", ");
-}
-
-// What branch protection should require on each branch.
-function expectedChecks(workflows: Workflows): Map<string, string[]> {
-  const ci = checkNames(jobsOf(workflows.ci));
-  const preview = checkNames(jobsOf(workflows.preview));
-  return new Map([
-    ["integration", ci],
-    ["main", [...ci, ...preview]],
-  ]);
 }
 
 // The command that sets a branch's required checks to the expected ones,
@@ -153,17 +152,18 @@ function patchCommand(
 // what to change; empty when they agree.
 function requiredCheckProblems(
   workflows: Workflows,
-  protection: ReadonlyMap<string, BranchProtection>,
+  rules: BranchProtection,
 ): string[] {
   const problems: string[] = [];
   const auditChecks = checkNames(jobsOf(workflows.audit));
   const ciJobs = jobsOf(workflows.ci);
   const gate = ciJobs.get(GATE);
   if (gate) {
+    const dependencies = dependenciesOf(gate, ciJobs);
     const unneeded = [...ciJobs]
       .filter(
         ([id, { advisory }]) =>
-          id !== GATE && !advisory && !gate.needs.includes(id),
+          id !== GATE && !advisory && !dependencies.has(id),
       )
       .map(([id]) => id);
     if (unneeded.length > 0) {
@@ -176,50 +176,47 @@ function requiredCheckProblems(
       `${CI} has no \`${GATE}\` job to check that every other job succeeded.`,
     );
   }
-  for (const [branch, expected] of expectedChecks(workflows)) {
-    const rules = protection.get(branch) ?? {
-      strict: false,
-      checks: [],
-      enforceAdmins: false,
-    };
-    const fromActions = rules.checks
-      .filter(({ appId }) => appId === GITHUB_ACTIONS)
-      .map(({ context }) => context);
-    const missing = expected.filter((name) => !fromActions.includes(name));
-    const unknown = rules.checks.filter(
-      ({ context, appId }) =>
-        appId !== GITHUB_ACTIONS || !expected.includes(context),
-    );
-    if (missing.length > 0 || unknown.length > 0) {
-      const parts = [`\`${branch}\` branch protection:`];
-      if (missing.length > 0) {
-        parts.push(`  doesn't require ${listed(missing)} from GitHub Actions.`);
-      }
-      if (unknown.length > 0) {
-        for (const { context, appId } of unknown) {
-          const check = `\`${context}\` (app ${appId})`;
-          if (appId === GITHUB_ACTIONS && auditChecks.includes(context)) {
-            parts.push(
-              `  requires ${check}, which runs in the standalone dependency audit.`,
-            );
-          } else {
-            parts.push(
-              `  requires ${check}, which no required workflow job reports.`,
-            );
-          }
+  const expected = [
+    ...checkNames(ciJobs),
+    ...checkNames(jobsOf(workflows.preview)),
+  ];
+  const fromActions = rules.checks
+    .filter(({ appId }) => appId === GITHUB_ACTIONS)
+    .map(({ context }) => context);
+  const missing = expected.filter((name) => !fromActions.includes(name));
+  const unknown = rules.checks.filter(
+    ({ context, appId }) =>
+      appId !== GITHUB_ACTIONS || !expected.includes(context),
+  );
+  if (missing.length > 0 || unknown.length > 0) {
+    const parts = [`\`${MAIN}\` branch protection:`];
+    if (missing.length > 0) {
+      parts.push(`  doesn't require ${listed(missing)} from GitHub Actions.`);
+    }
+    if (unknown.length > 0) {
+      for (const { context, appId } of unknown) {
+        const check = `\`${context}\` (app ${appId})`;
+        if (appId === GITHUB_ACTIONS && auditChecks.includes(context)) {
+          parts.push(
+            `  requires ${check}, which runs in the standalone dependency audit.`,
+          );
+        } else {
+          parts.push(
+            `  requires ${check}, which no required workflow job reports.`,
+          );
         }
       }
-      parts.push(
-        "  To require exactly the workflow jobs, run:",
-        patchCommand(branch, rules.strict, expected),
-      );
-      problems.push(parts.join("\n"));
     }
-    if (branch === "main" && !rules.enforceAdmins) {
-      problems.push(
-        `Admins can bypass \`main\`'s branch protection. To stop them, run:\n  gh api --method POST ${REPOSITORY}/branches/main/protection/enforce_admins`,
-      );
-    }
+    parts.push(
+      "  To require exactly the workflow jobs, run:",
+      patchCommand(MAIN, rules.strict, expected),
+    );
+    problems.push(parts.join("\n"));
+  }
+  if (!rules.enforceAdmins) {
+    problems.push(
+      `Admins can bypass \`main\`'s branch protection. To stop them, run:\n  gh api --method POST ${REPOSITORY}/branches/main/protection/enforce_admins`,
+    );
   }
   return problems;
 }
@@ -265,26 +262,15 @@ async function main(): Promise<void> {
     readFile(AUDIT, "utf8"),
     readFile(PREVIEW, "utf8"),
   ]);
-  const workflows = { ci, audit, preview };
-  const branches = [...expectedChecks(workflows).keys()];
-  const results = await Promise.all(
-    branches.map(async (branch) => ({
-      branch,
-      settings: await protectionOf(branch),
-    })),
-  );
-  const protection = new Map<string, BranchProtection>();
-  for (const { branch, settings } of results) {
-    if (settings === undefined) {
-      process.exitCode = 1;
-      return;
-    }
-    protection.set(branch, settings);
+  const protection = await protectionOf(MAIN);
+  if (protection === undefined) {
+    process.exitCode = 1;
+    return;
   }
-  const problems = requiredCheckProblems(workflows, protection);
+  const problems = requiredCheckProblems({ ci, audit, preview }, protection);
   if (problems.length === 0) {
     process.stdout.write(
-      "Branch protection matches the required jobs on integration and main.\n",
+      "Branch protection matches the required jobs on main.\n",
     );
     return;
   }

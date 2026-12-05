@@ -1,6 +1,6 @@
 @layer components {
   .fight-card {
-    @apply relative min-w-0 rounded-box border border-line bg-surface p-3.5;
+    @apply @container min-w-0 rounded-box border border-line bg-surface p-3.5;
   }
 
   .fight-card[data-plain="true"] {
@@ -15,12 +15,43 @@
     @apply font-heading font-semibold text-lg text-primary wrap-anywhere;
   }
 
-  .fight-card:has(.fight-flee) > :is(.fight-label, .fight-monster) {
-    padding-inline-end: calc(var(--target-size) + 2rem);
+  .fight-summary[data-active="true"] {
+    @apply mb-2.5 grid items-center gap-x-3 gap-y-1.5;
+    grid-template:
+      "portrait identity action"
+      "portrait line line"
+      "portrait progress progress"
+      / auto minmax(0, 1fr) auto;
   }
 
-  .fight-flee {
-    @apply absolute end-3.5 top-3.5;
+  .fight-portrait {
+    @apply aspect-square rounded-box border border-line bg-background p-2.5 text-foreground;
+    grid-area: portrait;
+    inline-size: clamp(3.5rem, 15cqi, 6.5rem);
+  }
+
+  .fight-identity {
+    grid-area: identity;
+  }
+
+  .fight-action {
+    @apply self-start justify-self-end;
+    grid-area: action;
+  }
+
+  .fight-progress {
+    grid-area: progress;
+  }
+
+  @container (width < 16rem) {
+    .fight-summary[data-active="true"] {
+      grid-template:
+        "portrait identity"
+        "portrait line"
+        "portrait progress"
+        ". action"
+        / auto minmax(0, 1fr);
+    }
   }
 
   .fight-line {
@@ -28,7 +59,7 @@
   }
 
   .fight-card .fight-line {
-    @apply mt-0.5 mb-2.5;
+    grid-area: line;
   }
 
   .fight-empty {
@@ -36,8 +67,9 @@
   }
 
   .fight-meter {
+    --fight-meter-ink: var(--damage-ink);
     @apply block h-2.5 w-full appearance-none overflow-hidden rounded-full;
-    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    background: color-mix(in oklab, var(--fight-meter-ink) 14%, transparent);
   }
 
   .fight-meter::-webkit-meter-bar {
@@ -47,16 +79,16 @@
 
   .fight-meter::-webkit-meter-optimum-value {
     @apply rounded-full;
-    background: var(--primary);
+    background: var(--fight-meter-ink);
   }
 
   .fight-meter::-moz-meter-bar {
     @apply rounded-full;
-    background: var(--primary);
+    background: var(--fight-meter-ink);
   }
 
   .fight-meta {
-    @apply mt-1 mb-2.5 flex flex-wrap justify-between gap-x-2 text-muted text-sm;
+    @apply mt-1 flex flex-wrap justify-between gap-x-2 text-muted text-sm;
   }
 
   .fight-stake {
@@ -64,7 +96,7 @@
   }
 
   .fight-stake-damage {
-    @apply text-danger;
+    @apply text-damage;
   }
 
   :is(.fight-card, .badlands-tile) .button-secondary {
@@ -95,7 +127,8 @@
     @apply @container flex flex-col gap-4;
   }
 
-  .badlands-back {
+  .badlands-back,
+  .badlands-fight-link {
     @apply inline-flex min-h-(--target-size) min-w-(--target-size) items-center self-start wrap-anywhere;
   }
 
@@ -116,6 +149,63 @@
     @apply min-w-0 rounded-box border border-line bg-surface p-3;
   }
 
+  .badlands-monster {
+    @apply grid grid-cols-[auto_1fr] items-start gap-3;
+  }
+
+  /* A round medallion holds each monster's ink drawing. The drawing is a
+     mask, so it takes the text colour of every appearance. */
+  .monster-medallion {
+    @apply block size-13 shrink-0 rounded-full border-[1.5px] border-line bg-background p-2 text-foreground;
+  }
+
+  .monster-medallion[data-small="true"] {
+    @apply size-8 border border-line/45 p-1.5 opacity-50;
+  }
+
+  .monster-art {
+    @apply block size-full;
+  }
+
+  @supports (mask: none) {
+    .monster-art {
+      @apply bg-current;
+      mask: var(--monster-art) center / contain no-repeat;
+    }
+  }
+
+  .monster-art[data-monster="dawdle-imp"] {
+    --monster-art: url("/monsters/dawdle-imp.svg");
+  }
+
+  .monster-art[data-monster="burnout-wisp"] {
+    --monster-art: url("/monsters/burnout-wisp.svg");
+  }
+
+  .monster-art[data-monster="clutter-gnome"] {
+    --monster-art: url("/monsters/clutter-gnome.svg");
+  }
+
+  .monster-art[data-monster="someday-spectre"] {
+    --monster-art: url("/monsters/someday-spectre.svg");
+  }
+
+  .monster-art[data-monster="blank-book"] {
+    --monster-art: url("/monsters/blank-book.svg");
+  }
+
+  .monster-art[data-monster="half-done"] {
+    --monster-art: url("/monsters/half-done.svg");
+  }
+
+  .monster-art[data-monster="backlog-wyvern"] {
+    --monster-art: url("/monsters/backlog-wyvern.svg");
+  }
+
+  .monster-art[data-monster="busywork-hydra"] {
+    --monster-art: url("/monsters/busywork-hydra.svg");
+  }
+
   .badlands-tile .fight-monster-heading {
     @apply flex items-center justify-between gap-2;
   }
@@ -133,11 +223,15 @@
   }
 
   .badlands-farther li {
-    @apply flex flex-wrap items-center justify-between gap-x-2 border-line/45 border-t py-2 text-muted text-sm @xl:flex-col @xl:items-start;
+    @apply flex flex-wrap items-center gap-x-2.5 border-line/45 border-t py-2 text-muted text-sm @xl:flex-col @xl:items-start;
   }
 
   .badlands-farther b {
-    @apply font-heading;
+    @apply flex-1 font-heading @xl:flex-none;
+  }
+
+  .badlands-credit {
+    @apply mt-2 border-line/45 border-t pt-2 text-muted text-xs;
   }
 
   .badlands-hint {

@@ -1,5 +1,3 @@
-import type { SyntheticEvent } from "react";
-
 // A side panel, the site panel or the quest panel, shows or goes at once
 // when the page opens or closes it, such as a docked panel restored as the
 // page loads, and slides in and out once the user has opened or closed it
@@ -15,10 +13,4 @@ function slideFromNow(dialog: HTMLDialogElement | null): void {
   getComputedStyle(dialog).getPropertyValue("translate");
 }
 
-// For a dialog's cancel event: Escape, or a click beside a drawer, which
-// the browser follows by closing the dialog itself.
-function slideOnCancel(event: SyntheticEvent<HTMLDialogElement>): void {
-  slideFromNow(event.currentTarget);
-}
-
-export { slideFromNow, slideOnCancel };
+export { slideFromNow };

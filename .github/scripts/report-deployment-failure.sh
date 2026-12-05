@@ -8,7 +8,7 @@ case "${1:-}" in
     title="Production release failed: $short_sha"
     ;;
   preview)
-    title="Integration preview failed: $short_sha"
+    title="Pull request preview failed: $short_sha"
     ;;
   *)
     echo "Usage: report-deployment-failure.sh <production|preview>" >&2
@@ -70,7 +70,7 @@ preview_report() {
   else
     step="Setup (checkout, mise or npm ci)"
   fi
-  echo "The integration preview of $GITHUB_SHA failed at step **$step**. Production is unchanged. Do not merge a release PR for this commit until the preview passes."
+  echo "The pull request preview of $GITHUB_SHA failed at step **$step**. Production is unchanged. Merge the pull request after its preview passes."
 }
 
 repository="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
@@ -80,11 +80,11 @@ trap 'rm -f "$body"' EXIT
   if [ "$1" = production ]; then
     production_report
     deployment="- Deployment: ${DEPLOYMENT_URL:-none}"
-    followup="Push a fix to main through a release PR, or rerun this workflow once the cause is fixed. A Vercel rollback restores the code but never the schema."
+    followup="Push a fix to main through a pull request, or rerun this workflow once the cause is fixed. A Vercel rollback restores the code but never the schema."
   else
     preview_report
     deployment="- Preview: ${DEPLOYMENT_URL:+https://$DEPLOYMENT_URL}"
-    followup="Fix it with a PR into integration, or rerun the workflow if the cause was outside the code."
+    followup="Fix the pull request, or rerun the workflow if the cause was outside the code."
   fi
   echo
   echo "- Commit: $repository/commit/$GITHUB_SHA"

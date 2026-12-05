@@ -1,33 +1,24 @@
-import { named } from "../support/stable/named.ts";
 // Content stays still while the user acts and moves between the signed-in
 // pages, in the built site, where only the real App Router and server show
 // when each change lands. Chrome reports every layout shift to a
 // PerformanceObserver; shifts right after input count too, as they do in a
-// Lighthouse timespan. Only a list item an action adds may move what comes
-// after it: the rest of its own list, and, straight down, what follows that
-// list on the page, such as Home's Coming up under Tasks.
+// Lighthouse timespan.
 
 import {
   devices,
-  type ElementHandle,
   expect,
   type JSHandle,
   type Locator,
   type Page,
 } from "@playwright/test";
 import { z } from "zod";
-import { HOME_COPY } from "@/ui/copy/home.ts";
 import { ACTIONS, seedAction } from "../lighthouse/actions.ts";
-import {
-  ACTION,
-  type ActionName,
-  PAGE,
-  type PageName,
-} from "../lighthouse/options.ts";
+import { ACTION, PAGE, type PageName } from "../lighthouse/options.ts";
 import { lighthousePages, seedPages } from "../lighthouse/pages.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { nextRenderingUpdate } from "../support/stable/in-page.ts";
+import { named } from "../support/stable/named.ts";
 import { click, whenHydrated } from "../support/stable/playwright.ts";
 
 // The largest shift allowed: a fraction of a pixel's move.
@@ -42,22 +33,6 @@ const SIGNED_IN_PAGES: readonly PageName[] = PAGE.exclude([
 ]).options;
 
 type Device = Parameters<typeof test.use>[0];
-
-// Home's Tasks.
-function homeTasks(page: Page): Locator {
-  // A dialog, such as Quick Add's, hides the page from assistive technology.
-  return page.getByRole(
-    ...named("region", HOME_COPY.tasksHeading, { includeHidden: true }),
-  );
-}
-
-// The list each action adds a list item to, where the list item moves what
-// follows it. Quick Add adds at the top of the chosen list, here under Home's
-// Tasks, and Undo puts the task checked off back in its place there.
-const ADDS_TO: Partial<Record<ActionName, (page: Page) => Locator>> = {
-  "quick-add-task": homeTasks,
-  "undo-task-check-off": homeTasks,
-};
 
 // The Lighthouse runner's profiles, without the browser type that a describe can't set.
 function profileOf(name: "Desktop Chrome" | "Pixel 7"): Device {
@@ -96,15 +71,12 @@ async function recordShifts(page: Page): Promise<JSHandle<Recorder>> {
   });
 }
 
-// The shifts recorded so far, once the page has painted its last change,
-// each with the elements it moved outside the list an action added to and
-// what that list pushed straight down after it.
+// The shifts recorded so far, once the page has painted its last change.
 async function recordedShifts(
   recorder: JSHandle<Recorder>,
-  list: ElementHandle | null,
 ): Promise<readonly Shift[]> {
   const shifts: unknown = await recorder.evaluate(
-    ({ since, entries, observer }, { shownLength, addedTo }) => {
+    ({ since, entries, observer }, shownLength) => {
       entries.push(...observer.takeRecords());
       observer.disconnect();
       interface LayoutShift extends PerformanceEntry {
@@ -133,41 +105,16 @@ async function recordedShifts(
         }
         return `${box(previousRect)} to ${box(currentRect)}: ${what}`;
       }
-      // Content after the list, pushed straight down by what it gained.
-      function pushedDown({
-        node,
-        previousRect,
-        currentRect,
-      }: LayoutShift["sources"][number]): boolean {
-        return (
-          addedTo !== null &&
-          node !== null &&
-          // Only following: neither inside the list nor holding it.
-          addedTo.compareDocumentPosition(node) ===
-            Node.DOCUMENT_POSITION_FOLLOWING &&
-          currentRect.x === previousRect.x &&
-          currentRect.width === previousRect.width &&
-          currentRect.y > previousRect.y
-        );
-      }
-      function outside(source: LayoutShift["sources"][number]): boolean {
-        const { node } = source;
-        if (addedTo === null || node === null) {
-          return true;
-        }
-        return !(addedTo.contains(node) || pushedDown(source));
-      }
       return entries
         .filter(isShift)
         .filter(({ startTime }) => startTime >= since)
-        .filter(({ sources }) => sources.some(outside))
         .map(({ value, hadRecentInput, sources }) => ({
           value,
           hadRecentInput,
           moved: sources.map(shown),
         }));
     },
-    { shownLength: SHOWN_LENGTH, addedTo: list },
+    SHOWN_LENGTH,
   );
   return z.array(SHIFT).parse(shifts);
 }
@@ -202,24 +149,21 @@ function requestsSettle(page: Page): () => Promise<void> {
 }
 
 // Clicks target and records the layout shifts until shown has happened and
-// the page's requests have settled, but for those only within addedTo or
-// pushed straight down after it.
+// the page's requests have settled.
 async function shiftsOf(
   page: Page,
   target: Locator,
   shown: () => Promise<void>,
-  addedTo?: Locator,
 ): Promise<readonly Shift[]> {
   await whenHydrated(target);
   await expect(target).toBeEnabled();
-  const list = (await addedTo?.elementHandle()) ?? null;
   const recorder = await recordShifts(page);
   const settle = requestsSettle(page);
   await click(target, { state: "pending" });
   await shown();
   await settle();
   await page.evaluate(nextRenderingUpdate);
-  return (await recordedShifts(recorder, list)).filter(
+  return (await recordedShifts(recorder)).filter(
     ({ value }) => value > MOST_SHIFT,
   );
 }
@@ -237,11 +181,8 @@ test.describe("use_case_content_stays_still", () => {
           await logIn(page, account, path);
           const { [action]: scenario } = ACTIONS;
           const { target, outcome } = await scenario.prepare(page);
-          const addedTo = ADDS_TO[action]?.(page);
 
-          expect(await shiftsOf(page, target, outcome, addedTo)).toStrictEqual(
-            [],
-          );
+          expect(await shiftsOf(page, target, outcome)).toStrictEqual([]);
         });
       }
 

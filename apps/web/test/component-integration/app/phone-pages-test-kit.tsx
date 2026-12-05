@@ -56,7 +56,6 @@ import { getQuest, listQuests } from "@/quests/store.ts";
 import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
 import { listRites, readRite } from "@/rites/rite-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
-import { readTaskQuests } from "@/tasks/task-store.ts";
 
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY, QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
@@ -278,7 +277,7 @@ const PARAGRAPH = NODE_ID.parse(crypto.randomUUID());
 
 const PHONE_PAGES: readonly PhonePage[] = [
   {
-    name: "Home, with a quest's streaks, tasks and dates coming up",
+    name: "Home, with a quest's streaks and dates coming up",
     path: [],
     render: workspacePage(
       () => {
@@ -296,16 +295,6 @@ const PHONE_PAGES: readonly PhonePage[] = [
           {
             ...STREAK_QUEST,
             quest: { ...STREAK_QUEST.quest, name: LONG_QUEST_NAME },
-          },
-        ]);
-        vi.mocked(readTaskQuests).mockResolvedValue([
-          {
-            quest: { ...STREAK_QUEST.quest, name: LONG_QUEST_NAME },
-            tasks: STREAK_QUEST.tasks.map(({ id, listId, text }) => ({
-              id,
-              listId,
-              text,
-            })),
           },
         ]);
       },
@@ -416,7 +405,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
             {
               id: NODE_ID.parse(crypto.randomUUID()),
               parentId: null,
-              kind: "section",
+              kind: "topic",
               name: LONG_QUEST_NAME,
             },
           ],
@@ -433,7 +422,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
         vi.mocked(readLists).mockResolvedValue([ESSAY]);
         const current = {
           id: PARAGRAPH,
-          section: LONG_QUEST_NAME,
+          topic: LONG_QUEST_NAME,
           text: LONG_QUEST_NAME,
           version: 0,
           citations: [],
@@ -442,7 +431,9 @@ const PHONE_PAGES: readonly PhonePage[] = [
           paragraphs: [current],
           current,
           index: 0,
-          section: current.section,
+          topic: current.topic,
+          topicId: null,
+          topics: [],
           canJoin: false,
           collections: [],
         });

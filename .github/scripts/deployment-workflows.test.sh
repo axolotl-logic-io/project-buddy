@@ -99,6 +99,7 @@ FAKE
 chmod +x "$work/bin/"*
 export PATH="$work/bin:$PATH" FAKE_DIR="$work"
 export VERCEL_TOKEN=test-token VERCEL_ORG_ID=team_test VERCEL_PROJECT_ID=prj_test
+export GITHUB_HEAD_REF=feature/test-preview
 export GITHUB_SHA=abcdef123456 GITHUB_OUTPUT="$work/github-output"
 export GITHUB_SERVER_URL=https://github.example GITHUB_REPOSITORY=owner/repo
 export GITHUB_RUN_ID=123 GITHUB_RUN_ATTEMPT=2
@@ -139,7 +140,7 @@ preview_deploy='{"url":"new.example.test"}'
 run env FAKE_DEPLOY="$preview_deploy" bash "$here/vercel-build.sh" preview
 [ "$code" -eq 0 ] || fail "the preview build should succeed"
 if grep -qxF -- '--prod' "$work/vercel.log"; then fail "preview must use the preview environment"; fi
-grep -qxF 'githubCommitRef=integration' "$work/vercel.log" || fail "tag the build with integration"
+grep -qxF 'githubCommitRef=feature/test-preview' "$work/vercel.log" || fail "tag the preview with the pull request head branch"
 [ "$(cat "$GITHUB_OUTPUT")" = 'url=new.example.test' ] || fail "publish the preview URL"
 
 run env FAKE_DEPLOY="$preview_deploy" FAKE_DEPLOY_FAILURE=transient bash "$here/vercel-build.sh" preview
@@ -209,7 +210,7 @@ grep -qF 'maintenance gate stays closed' "$work/issue.md" || fail "explain the g
 
 run env SMOKE=failure bash "$here/report-deployment-failure.sh" preview
 [ "$code" -eq 0 ] || fail "open a preview failure issue"
-grep -qF 'issue create --title Integration preview failed: abcdef1 --label ops' "$work/gh.log" || fail "label the preview issue"
+grep -qF 'issue create --title Pull request preview failed: abcdef1 --label ops' "$work/gh.log" || fail "label the preview issue"
 grep -qF 'Smoke test' "$work/issue.md" || fail "identify the failed preview step"
 grep -qF "https://$DEPLOYMENT_URL" "$work/issue.md" || fail "link the preview"
 

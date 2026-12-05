@@ -5,16 +5,28 @@ import {
   outlineBranch,
   outlineChildren,
 } from "@/essays/outline.ts";
+import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
+
+// What the page says when the server refuses an outline change.
+const OUTLINE_PROBLEMS: Readonly<
+  Record<"unavailable" | "destination" | "cycle" | "invalid", string>
+> = {
+  unavailable: COPY.unavailable,
+  destination: COPY.destinationMissing,
+  cycle: COPY.cycle,
+  invalid: COPY.invalid,
+};
 
 type OutlineDialogMode =
   | {
-      readonly kind: "section";
-      readonly after: NodeId | undefined;
+      readonly kind: "topic";
+      readonly after?: NodeId | undefined;
+      readonly inside?: NodeId | undefined;
     }
   | { readonly kind: "rename" | "move"; readonly node: OutlineNode };
 
-const SECTION_DROP_START = 0.25;
-const SECTION_DROP_END = 0.75;
+const TOPIC_DROP_START = 0.25;
+const TOPIC_DROP_END = 0.75;
 const ROW_MIDPOINT = 0.5;
 
 interface OutlineRow {
@@ -73,9 +85,9 @@ function dropDestination(
   fraction: number,
 ): Destination {
   if (
-    target.kind === "section" &&
-    fraction >= SECTION_DROP_START &&
-    fraction <= SECTION_DROP_END
+    target.kind === "topic" &&
+    fraction >= TOPIC_DROP_START &&
+    fraction <= TOPIC_DROP_END
   ) {
     return { parentId: target.id };
   }
@@ -112,4 +124,10 @@ function movePreview(
 }
 
 export type { OutlineDialogMode, OutlineRow };
-export { dropDestination, movePreview, outlineRows, siblingMove };
+export {
+  dropDestination,
+  movePreview,
+  OUTLINE_PROBLEMS,
+  outlineRows,
+  siblingMove,
+};

@@ -315,12 +315,6 @@ vi.mock(import("@/tallies/tally-store.ts"), () => ({
   >(() => Promise.resolve([])),
 }));
 
-vi.mock(import("@/tasks/task-store.ts"), () => ({
-  readTaskQuests: vi.fn<typeof import("@/tasks/task-store.ts").readTaskQuests>(
-    () => Promise.resolve([]),
-  ),
-}));
-
 // Home reads the dates coming up and a quest's page its today. Tests of
 // those pages supply their own answers; by default nothing is coming up
 // and the quest's today is 30 November 2026.

@@ -224,7 +224,7 @@ test.describe("use_case_accessible_pages", () => {
           );
           await click(
             page.getByRole(
-              ...named("button", FIGHTS_COPY.fightMonster("Ink Imp")),
+              ...named("button", FIGHTS_COPY.fightMonster("Dawdle Imp")),
             ),
           );
           await expectNoAccessibilityViolations(
@@ -233,7 +233,20 @@ test.describe("use_case_accessible_pages", () => {
             {
               title: pageTitle(FIGHTS_COPY.badlands),
               destination: page.getByRole(
-                ...named("meter", FIGHTS_COPY.meter("Ink Imp")),
+                ...named("link", FIGHTS_COPY.fightOnHome),
+              ),
+            },
+          );
+          await click(
+            page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)),
+          );
+          await expectNoAccessibilityViolations(
+            page,
+            "Home with a Fight card",
+            {
+              title: HOME_COPY.title,
+              destination: page.getByRole(
+                ...named("meter", FIGHTS_COPY.meter("Dawdle Imp")),
               ),
             },
           );

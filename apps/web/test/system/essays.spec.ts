@@ -4,8 +4,11 @@ import { essayPath } from "@/essays/paragraph.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { saveList } from "@/lists/list-store.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
+import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+import { REORDER_COPY } from "@/ui/copy/reorder.ts";
+import { SITE_COPY } from "@/ui/copy/site.ts";
 import { newListKindName } from "../support/parts/new-list/names.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -14,6 +17,7 @@ import { containing, named } from "../support/stable/named.ts";
 import {
   check,
   click,
+  drag,
   fill,
   fillEditable,
   open,
@@ -50,9 +54,9 @@ test.describe("essays", () => {
     const after = await readExperience(otherAccount.id);
     expect(after.experience).toBe(before.experience + 1);
 
-    await click(page.getByRole(...named("button", ESSAY_COPY.section)));
+    await click(page.getByRole(...named("button", ESSAY_COPY.topic)));
     await fill(
-      page.getByRole(...named("textbox", ESSAY_COPY.sectionName)),
+      page.getByRole(...named("textbox", ESSAY_COPY.topicName)),
       "Introduction",
     );
     await click(page.getByRole(...named("button", ESSAY_COPY.save)));
@@ -66,7 +70,10 @@ test.describe("essays", () => {
     await expect(page.getByRole(...named("radio", TITLE))).toHaveCount(0);
     await click(card.getByRole("link"));
 
-    await click(page.getByRole(...named("button", LISTS_COPY.settings)));
+    const settings = page.getByRole(...named("button", LISTS_COPY.settings));
+    const dialog = page.getByRole(...named("dialog", LISTS_COPY.settings));
+    await click(settings);
+    await expect(dialog).toBeVisible();
     await expect(
       page.getByRole(...named("combobox", LISTS_COPY.fields.type)),
     ).toHaveCount(0);
@@ -78,6 +85,9 @@ test.describe("essays", () => {
     await expect(
       page.getByRole(...named("heading", "Rivers Revisited")),
     ).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await expect(settings).toBeFocused();
+    await click(settings);
     await click(page.getByRole(...named("button", ESSAY_COPY.removeEssay)));
     const confirm = page.getByRole(
       ...named("alertdialog", ESSAY_COPY.removeEssay),
@@ -89,6 +99,64 @@ test.describe("essays", () => {
     await expect(
       page.getByRole(...named("region", "Rivers Revisited")),
     ).toHaveCount(0);
+  });
+
+  test.describe("use_case_outline_essay", () => {
+    test("returning from Home clears a refused outline move", {
+      tag: ["@navigation-context", "@webkit"],
+    }, async ({ account, page, testData }) => {
+      const quest = await testData.quest("Delta history");
+      const essay = await saveList(account.id, quest.id, {
+        type: "essay",
+        name: TITLE,
+      });
+      requireTestCondition(
+        essay !== undefined && essay !== "invalid-text",
+        "Essay not created",
+      );
+      const address = { questId: quest.id, essayId: essay.id };
+      const parent = "Conclusion";
+      const child = "Final thought";
+      await changeOutline(account.id, address, {
+        kind: "add",
+        node: { kind: "topic", name: parent },
+      });
+      const [topic] = (await readEssayOutline(account.id, quest.id, essay.id))
+        .nodes;
+      requireTestCondition(topic !== undefined, "Topic not created");
+      await changeOutline(account.id, address, {
+        kind: "add",
+        inside: topic.id,
+        node: { kind: "topic", name: child },
+      });
+
+      await logIn(page, account);
+      await open(page, essayPath(address));
+      await drag(
+        page.getByRole(...named("button", REORDER_COPY.reorder(parent))),
+        page.getByRole(...named("button", child)),
+        {},
+      );
+      const refusal = page
+        .getByRole("alert")
+        .filter({ hasText: ESSAY_COPY.cycle });
+
+      await expect(refusal).toBeVisible();
+
+      const trail = page.getByRole(
+        ...named("navigation", SITE_COPY.breadcrumbs),
+      );
+      await click(trail.getByRole(...named("link", HOME_COPY.heading)));
+
+      await expect(
+        page.getByRole(...named("heading", HOME_COPY.heading)),
+      ).toBeVisible();
+
+      await revisit(page, "back");
+
+      await expect(page.getByRole(...named("heading", TITLE))).toBeVisible();
+      await expect(refusal).toHaveCount(0);
+    });
   });
 
   test("use_case_write_paragraph", {
@@ -107,11 +175,11 @@ test.describe("essays", () => {
     const writtenSummary = "15 words · 3 paragraphs";
     await changeOutline(account.id, address, {
       kind: "add",
-      node: { kind: "section", name: "Downstream" },
+      node: { kind: "topic", name: "Downstream" },
     });
-    const [section] = (await readEssayOutline(account.id, quest.id, essay.id))
+    const [topic] = (await readEssayOutline(account.id, quest.id, essay.id))
       .nodes;
-    requireTestCondition(section !== undefined, "Section not created");
+    requireTestCondition(topic !== undefined, "Topic not created");
     await changeOutline(account.id, address, {
       kind: "add",
       node: { kind: "paragraph", content: "The levees held." },
@@ -122,21 +190,21 @@ test.describe("essays", () => {
     await changeOutline(account.id, address, {
       kind: "move",
       id: downstream,
-      to: { parentId: section.id },
+      to: { parentId: topic.id },
     });
 
     await changeOutline(account.id, address, {
       kind: "add",
-      node: { kind: "section", name: "Upstream" },
+      node: { kind: "topic", name: "Upstream" },
     });
     const upstream = (
       await readEssayOutline(account.id, quest.id, essay.id)
-    ).nodes.find((node) => node.kind === "section" && node.name === "Upstream");
-    requireTestCondition(upstream !== undefined, "Section not created");
+    ).nodes.find((node) => node.kind === "topic" && node.name === "Upstream");
+    requireTestCondition(upstream !== undefined, "Topic not created");
     await changeOutline(account.id, address, {
       kind: "move",
       id: upstream.id,
-      to: { parentId: null, before: section.id },
+      to: { parentId: null, before: topic.id },
     });
     await changeOutline(account.id, address, {
       kind: "add",
@@ -242,7 +310,7 @@ test.describe("essays", () => {
     await click(outline);
     await click(page.getByRole(...named("link", ESSAY_COPY.paragraph)));
     await expect(
-      page.getByRole(...named("heading", "Downstream")),
+      page.getByRole(...named("heading", ESSAY_COPY.root)),
     ).toBeVisible();
     await expect(field).toBeEmpty();
   });
