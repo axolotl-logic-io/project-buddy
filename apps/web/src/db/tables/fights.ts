@@ -25,6 +25,7 @@ const fightRecords = pgTable(
     }),
     monster: text("monster").notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    deadline: timestamp("deadline", { withTimezone: true }),
     fledAt: timestamp("fled_at", { withTimezone: true }),
     fledBy: uuid("fled_by").references(() => users.id, {
       onDelete: "set null",
@@ -64,7 +65,15 @@ const fighters = pgTable(
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull(),
     leftAt: timestamp("left_at", { withTimezone: true }),
     reason: text("reason", {
-      enum: ["fled", "defeated", "slaying", "closed", "removed", "release"],
+      enum: [
+        "fled",
+        "defeated",
+        "slaying",
+        "expired",
+        "closed",
+        "removed",
+        "release",
+      ],
     }),
     history: jsonb("history"),
   },
@@ -76,7 +85,7 @@ const fighters = pgTable(
     ),
     check(
       "fighters_valid_reason",
-      sql`${table.reason} in ('fled', 'defeated', 'slaying', 'closed', 'removed', 'release')`,
+      sql`${table.reason} in ('fled', 'defeated', 'slaying', 'expired', 'closed', 'removed', 'release')`,
     ),
     index("fighters_fight_idx").on(table.fightId),
     index("fighters_user_joined_idx").on(table.userId, table.joinedAt),

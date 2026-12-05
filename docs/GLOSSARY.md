@@ -190,7 +190,7 @@ The user's level determined by experience. Progress starts at Circle 1, titled I
 
 ### Health
 
-A user's standing from 0 to 100. It starts full. Damage in a fight lowers it, and one-off check-offs heal it. Healing at full health is lost. Reaching 0 takes the user out of their fight. A fight ends in defeat when no fighters remain and at least one was defeated. Each read replays health in order from what happened. Nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+A user's standing from 0 to 100. It starts full. Damage in a fight lowers it, and recurring check-offs heal it. Healing at full health is lost. Reaching 0 takes the user out of their fight. A fight ends in defeat when no fighters remain and at least one was defeated. Each read replays health in order from what happened. Nothing runs at midnight. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Damage
 
@@ -198,7 +198,7 @@ What a [monster](#monster) costs the user when a recurring task's period ends un
 
 ### Healing
 
-The 1 health awarded to the user who checks off a one-off task, up to 100. The check-off can also hit a monster. Unchecking the task takes back its healing and experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+The 1 health awarded when the user checks off a recurring task, up to 100. Healing counts when the user makes the check-off, including outside a fight and after defeat. Unchecking the task takes back its healing and experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Activity Log
 
@@ -216,11 +216,15 @@ The page where the user chooses a monster and follows their [Home fight](#home-f
 
 ### Monster
 
-A creature from the site's fixed roster with a name, a line about it, an ink drawing, an attack power and hit points. The Badlands shows each drawing in a round medallion. Each monster unlocks at a set circle.
+A creature from the site's fixed roster with a name, a line about it, an ink drawing, an attack power, hit points and, for some monsters, a time limit. The Badlands shows each drawing in a round medallion. Each monster unlocks at a set circle.
 
 ### Fight
 
-An encounter with one monster. A user can be in one fight at a time, either a Home fight or a quest fight. Starting a fight needs at least one recurring or open one-off task in scope. Missed periods damage the fighters, and their check-offs of tasks in scope hit the monster. The fight ends when the monster is slain or no fighters remain.
+An encounter with one monster. A user can be in one fight at a time, either a Home fight or a quest fight. Starting a fight needs at least one recurring or open one-off task in scope. Missed periods damage the fighters, and their check-offs of tasks in scope hit the monster. The fight ends when the monster is slain, no fighters remain or the fight’s deadline arrives.
+
+### Fight deadline
+
+The moment a timed [Fight](#fight) expires if the monster is still standing. Its duration starts when the fight starts and uses 24-hour days. Everyone who joins shares that deadline. When time runs out, the monster escapes and the remaining fighters leave the fight. [Timed fights](../apps/web/use-cases/fights.md#timed-fights)
 
 ### Fighter
 
@@ -248,7 +252,7 @@ How many hits a monster can take before it is slain. The Fight card shows the hi
 
 ### Hit
 
-The loss of 1 of the monster's hit points when a fighter checks off any task in scope and the check-off counts after the fight began and after they joined. Unchecking takes back the hit while the fight’s result can still change.
+The loss of 1 of the monster's hit points when a fighter checks off any task in scope and the check-off counts after the fight began and after they joined. For a timed fight, the fighter must make the check-off before the deadline. Unchecking takes back the hit while the fight’s result can still change.
 
 ### Slaying
 

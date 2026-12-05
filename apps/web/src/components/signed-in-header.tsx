@@ -11,7 +11,7 @@ import { Trail } from "@/components/pending-page.tsx";
 import { QuickAdd } from "@/components/quick-add.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import { HeaderTimer } from "@/components/timer/header-timer.tsx";
-import { readExperience } from "@/experience/experience-store.ts";
+import { readFeedbackTotals } from "@/experience/experience-store.ts";
 import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { SignedInVisits } from "@/visits/signed-in-visits.tsx";
 
@@ -26,7 +26,7 @@ async function readHeaderAccount(): Promise<HeaderAccount> {
   if (user === undefined) {
     return { links: <VisitorLinks />, feedback: <ReportExperienceTotal /> };
   }
-  const experience = await readExperience(user.id);
+  const totals = await readFeedbackTotals(user.id);
   return {
     timer: <HeaderTimer account={user.id} key={user.id} />,
     links: (
@@ -38,9 +38,7 @@ async function readHeaderAccount(): Promise<HeaderAccount> {
     ),
     feedback: (
       <>
-        <ReportExperienceTotal
-          snapshot={{ user: user.id, total: experience.experience }}
-        />
+        <ReportExperienceTotal snapshot={{ user: user.id, ...totals }} />
         <SignedInVisits account={user.id} key={user.id} />
       </>
     ),

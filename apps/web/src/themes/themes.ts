@@ -52,6 +52,11 @@
 //                   the fill of a button that removes  bg-danger
 //                   something for good
 //   on-danger                                          text-on-danger
+//   experience-ink gold for experience totals, gains, text-experience
+//                   bars and rings
+//   health-ink     green for player health and healing text-health
+//   damage-ink     rose for monster hit points and    text-damage
+//                   combat damage in either direction
 //   focus           the focus outline (contract.css    outline-focus,
 //                   draws it on every :focus-visible)  ring-focus
 //   shadow          the colour of shadows, used by     (no utility)

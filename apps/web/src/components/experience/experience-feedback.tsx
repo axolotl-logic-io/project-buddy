@@ -12,18 +12,20 @@ import {
 } from "react";
 import { Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import type { FeedbackTotals } from "@/experience/experience-store.ts";
 import type { UserId } from "@/ids.ts";
 import { experienceSound, playSound } from "@/sounds/sound-effects.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 
-interface ExperienceSnapshot {
+interface ExperienceSnapshot extends FeedbackTotals {
   readonly user: UserId;
-  readonly total: number;
 }
 
 interface ExperienceGain {
-  readonly total: number;
-  readonly amount: number;
+  readonly revision: number;
+  readonly experience: number;
+  readonly healing: number;
+  readonly damage: number;
 }
 
 const GAIN_DISPLAY_MS = 2500;
@@ -34,7 +36,7 @@ ExperienceContext.displayName = "Experience";
 
 // Keep the previous total in the shared site layout so replacing a route's header
 // preserves the baseline. The first total for each account sets that baseline.
-// A gain shows its amount and plays its experience sound.
+// Gains share one notice. Only experience gains play a sound.
 function ExperienceFeedback({
   children,
 }: {
@@ -50,11 +52,24 @@ function ExperienceFeedback({
         setGain(undefined);
         return;
       }
-      const amount = snapshot.total - before.total;
-      if (amount > 0) {
-        setGain({ total: snapshot.total, amount });
-        playSound(experienceSound(before.total, snapshot.total));
-      } else if (amount < 0) {
+      const experience = snapshot.experience - before.experience;
+      let healing = 0;
+      let damage = 0;
+      if (snapshot.checkOffs > before.checkOffs) {
+        healing = Math.max(0, snapshot.healing - before.healing);
+        damage = Math.max(0, snapshot.damage - before.damage);
+      }
+      if (experience > 0 || healing > 0 || damage > 0) {
+        setGain((previous) => ({
+          revision: (previous?.revision ?? 0) + 1,
+          experience,
+          healing,
+          damage,
+        }));
+        if (experience > 0) {
+          playSound(experienceSound(before.experience, snapshot.experience));
+        }
+      } else if (experience < 0 || snapshot.checkOffs < before.checkOffs) {
         setGain(undefined);
       }
     },
@@ -82,11 +97,23 @@ function ExperienceFeedback({
         role="status"
       >
         {gain !== undefined && (
-          <Notice key={gain.total}>
-            <span className="icon-line">
-              <Icon name="sparkle" />
-              {EXPERIENCE_COPY.worth(gain.amount)}
-            </span>
+          <Notice key={gain.revision}>
+            {gain.experience > 0 && (
+              <span className="icon-line text-experience">
+                <Icon name="sparkle" />
+                {EXPERIENCE_COPY.worth(gain.experience)}
+              </span>
+            )}
+            {gain.healing > 0 && (
+              <span className="text-health">
+                {EXPERIENCE_COPY.healthRestored(gain.healing)}
+              </span>
+            )}
+            {gain.damage > 0 && (
+              <span className="text-damage">
+                {EXPERIENCE_COPY.damageDealt(gain.damage)}
+              </span>
+            )}
           </Notice>
         )}
       </div>

@@ -12,10 +12,10 @@ The user fights a monster while keeping up their tasks.
   - They choose **Fight** for a monster under **Within reach**.
 - **Outcome:** the Home fight starts immediately. The Fight card on the Badlands and Home shows the monster's name and line, a meter of its hit points, its attack power, Flee and the health at stake at each quest's next midnight. Focus moves to the monster's name on the Badlands. The fight covers every task of the Active quests open to the user, including tasks added during the fight. The Badlands intro counts recurring tasks and open one-off tasks. A missed period costs the monster's attack power. The user's own check-offs in scope that count after the fight starts deal 1 hit point each. A late check-off counts in its period. A check-off from another member saves the period.
 - **Variations:**
-  - The unlocked monsters show their drawing in a medallion, their attack power, hit points and any slaying count from the Bestiary. Locked monsters show a faded drawing and their unlock circles under **Farther out**. The foot of the Badlands credits the monster art.
+  - The unlocked monsters show their drawing in a medallion, their attack power, hit points and any slaying count from the Bestiary. Locked monsters show a faded drawing and their unlock circles under **Farther out**. The Badlands shows each timed monster’s time limit before the user chooses it. The foot of the Badlands credits the monster art.
   - When health is 0 or there are no recurring or open one-off tasks in scope, the Badlands explains how to heal or add a task.
   - A one-off task checked off before the fight can hit if the user unchecks it and checks it off again during the fight.
-  - When the user is already fighting, the Badlands shows their fight above the other monsters and tells them to slay or flee from it before choosing another.
+  - When the user is already fighting, the Badlands shows their fight above the other monsters and tells them to finish the fight before choosing another.
 - **Next:**
   - `use_case_slay_monster`: wear down the monster's hit points.
   - [`use_case_activity_log`](health.md#use_case_activity_log): read the fight's events and what is at stake tonight.
@@ -59,10 +59,18 @@ The user slays a monster by checking off tasks in scope.
   - They read the Slaying in the Activity Log.
 - **Outcome:** the fight ends at the last hit. The user earns the monster's total hit points in experience and keeps their current health, including any healing from the last check-off. The Badlands offers another fight if they can start one.
 - **Variations:**
-  - Unchecking the last hit while the fight’s result can still change reopens it and takes back the Slaying and its experience, unless later hits still suffice. A one-off uncheck also takes back the healing.
+  - Unchecking the last hit while the fight’s result can still change reopens it and takes back the Slaying and its experience, unless later hits still suffice. Unchecking a recurring task also takes back its healing.
   - Starting or joining another fight preserves the previous fight’s result.
   - In a quest fight, everyone still fighting when the monster is slain earns the Slaying.
 - **Next:** [`use_case_bestiary`](profile.md#use_case_bestiary) to see how many of each monster they have slain.
+
+## Timed fights
+
+Burnout Wisp gives fighters 3 days and Someday Spectre gives them 7 days. Each day is 24 hours from the fight’s start. Fighters who join a quest fight share its original deadline. The Fight card shows the time left on Home, in the Badlands and in the quest panel. The Badlands also shows the time left before joining a quest fight.
+
+If time runs out with the monster still standing, it escapes. The Fight card shows the result and the Activity Log records it for fighters still in the fight. Expiration itself costs no health and earns no Slaying experience. A recurring period ending exactly at the deadline can still cost health. Later periods do no damage. The user can start or join another fight as soon as they are otherwise eligible.
+
+Check-offs must be made before the deadline to hit. A late check-off can still save a missed period while the fight’s result can change. Unchecking a hit can reveal that time ran out if it takes back the Slaying after the deadline. Starting or joining another fight preserves the previous fight’s result.
 
 ## use_case_defeated
 
@@ -72,7 +80,7 @@ The user sees that a monster defeated them and learns how to recover.
 - **Steps:**
   - They miss a period whose damage brings their health to 0.
   - They open the Badlands and see how to heal.
-- **Outcome:** the fight ends at the attack, the Activity Log records who defeated them, and the Badlands tells them to check off one-off tasks to heal. They can start another fight once their health is above 0 and they have a recurring or open one-off task in scope.
+- **Outcome:** the fight ends at the attack, the Activity Log records who defeated them, and the Badlands tells them to check off recurring tasks to heal. Checking off a recurring task heals them even after defeat. They can start another fight once their health is above 0 and they have a recurring or open one-off task in scope.
 - **Variation:** a defeated fighter stops taking damage and dealing hits. The quest fight continues for its remaining fighters. When none remain and at least one was defeated, the fight ends as defeat.
 
 ## use_case_flee
@@ -83,5 +91,5 @@ The user leaves their fight.
 - **Steps:**
   - They choose **Flee** on the Fight card.
   - They choose **Undo** if they want to return to the fight.
-- **Outcome:** Flee ends the fight immediately and damage stops. The Activity Log records that they fled. Undo takes back Flee and the fight replays with the periods that ended since then.
+- **Outcome:** Flee ends the fight immediately and damage stops. The Activity Log records that they fled. Undo takes back Flee and the fight replays with the periods that ended since then. A timed fight can be restored only before its original deadline.
 - **Variation:** in a quest fight, Flee gives the user no fight result. The fight continues for the other fighters. If the last fighter flees, the fight ends as fled, or as defeat if a fighter was defeated. The user can undo their departure while the fight is available and they have stayed out of other fights.

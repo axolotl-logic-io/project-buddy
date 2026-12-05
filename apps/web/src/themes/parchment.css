@@ -78,6 +78,9 @@
     --light-accent: rgb(122 71 16);
     --light-on-accent: rgb(255 246 226);
     --light-danger: rgb(128 26 36);
+    --light-experience: rgb(120 80 0);
+    --light-health: rgb(40 97 70);
+    --light-damage: rgb(145 54 75);
     --light-on-danger: rgb(255 244 225);
     --light-focus: rgb(115 65 18);
     --light-shadow: rgb(70 43 19);
@@ -99,6 +102,9 @@
     --dark-accent: rgb(218 166 88);
     --dark-on-accent: rgb(42 27 14);
     --dark-danger: rgb(255 160 130);
+    --dark-experience: rgb(244 207 125);
+    --dark-health: rgb(153 217 178);
+    --dark-damage: rgb(255 173 183);
     --dark-on-danger: rgb(42 22 14);
     --dark-focus: rgb(250 213 139);
     --dark-shadow: rgb(10 6 3);
@@ -137,6 +143,9 @@
     --soot-brass-accent: rgb(196 182 152);
     --soot-brass-on-accent: rgb(43 35 32);
     --soot-brass-danger: rgb(236 168 148);
+    --soot-brass-experience: rgb(244 207 125);
+    --soot-brass-health: rgb(153 217 178);
+    --soot-brass-damage: rgb(255 173 183);
     --soot-brass-on-danger: rgb(45 22 22);
     --soot-brass-focus: rgb(236 214 160);
     --soot-brass-shadow: rgb(12 9 10);
@@ -321,8 +330,6 @@
       color-mix(in oklab, var(--primary) 4%, transparent),
       transparent 9rem
     );
-    --ring-track: color-mix(in oklab, var(--line) 35%, transparent);
-    --ring-arc: var(--primary);
     --ring-disc: var(--surface);
     --ring-ink: var(--foreground);
     --orn-corner-size: 1.5rem;
@@ -391,8 +398,6 @@
       color-mix(in oklab, var(--primary) 6%, transparent),
       transparent
     );
-    --ring-track: color-mix(in oklab, var(--line) 35%, transparent);
-    --ring-arc: var(--primary);
     --ring-disc: var(--surface);
     --ring-ink: var(--foreground);
     --orn-corner-size: 1.25rem;
@@ -436,8 +441,6 @@
     --frame-inset: 3px;
     --trail-decoration: none;
     --frame-decoration: none;
-    --ring-track: color-mix(in oklab, var(--line) 35%, transparent);
-    --ring-arc: var(--primary);
     --ring-disc: var(--surface);
     --ring-ink: var(--foreground);
     --orn-corner-size: 1.125rem;
