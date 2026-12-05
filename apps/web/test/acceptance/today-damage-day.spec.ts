@@ -17,6 +17,7 @@ import { questMembers } from "@/db/tables/quest-members.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { DAWDLE_IMP } from "../support/fights-test-kit.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
@@ -69,12 +70,14 @@ test.describe("use_case_health", () => {
     await logIn(page, otherAccount);
 
     const vitals = page.getByRole(...named("region", HEALTH_COPY.heading));
-    const logLink = vitals.getByRole(...named("link", HEALTH_COPY.logLink));
-    await expect(logLink).toBeVisible();
+    await expect(
+      vitals.getByRole(...named("link", HEALTH_COPY.logLink)),
+    ).toHaveCount(0);
     await expect(
       vitals.getByText(ACTIVITY_LOG_COPY.today, { exact: true }),
     ).toHaveCount(0);
-    await click(logLink);
+    const panel = await sitePanel.open(page);
+    await click(panel.getByRole(...named("link", HEALTH_COPY.logLink)));
 
     await expect(page).toHaveURL("/activity-log");
     await expect(

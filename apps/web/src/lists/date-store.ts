@@ -1,6 +1,6 @@
 // The reads of dates (src/lists/dates.ts) that need their quest's today:
 // one quest's today, which its Dates lists show each date against, and
-// Home's Coming up, every date of today or later in the Active quests open
+// Home's Coming Up, every date of today or later in the Active quests open
 // to the user. Dates are written as list items (src/lists/
 // list-item-store.ts).
 

@@ -15,11 +15,7 @@ import { keepQuestReadToday } from "@/quests/quest-reads.ts";
 import { datesUpTo } from "@/streaks/streaks.ts";
 import { TALLY_DAYS } from "@/tallies/tally.ts";
 import type { EssayAddress } from "./essay-store.ts";
-import {
-  type EssayToolsView,
-  type EssayWords,
-  WORDS_PER_EXPERIENCE,
-} from "./essay-words.ts";
+import { type EssayToolsView, WORDS_PER_EXPERIENCE } from "./essay-words.ts";
 import type { NodeId } from "./outline.ts";
 
 interface WordChange {
@@ -118,7 +114,7 @@ async function recordWords(
 async function essayCounts(
   user: UserId,
   questId: QuestId,
-  essayId?: ListId,
+  essayId: ListId,
   now?: Date,
 ): Promise<readonly EssayToolsView[]> {
   const questToday = dateInTimeZone(
@@ -126,12 +122,7 @@ async function essayCounts(
     sql`${users.timeZone}`,
   );
   const summaryDate = sql`greatest(${dateInTimeZone(sql`${essayWordChanges.at}`, sql`${users.timeZone}`)}, ${questToday} - ${TALLY_DAYS}::int)`;
-  let dayHigh = sql<number>`0`;
-  let essayScope: SQL | undefined;
-  if (essayId !== undefined) {
-    essayScope = eq(lists.id, essayId);
-    dayHigh = sql<number>`(select high from (${dayProgress(sql`${lists.id}`, questToday)}) as progress)`;
-  }
+  const dayHigh = sql<number>`(select high from (${dayProgress(sql`${lists.id}`, questToday)}) as progress)`;
   const rows = await getDb()
     .select({
       id: lists.id,
@@ -158,7 +149,7 @@ async function essayCounts(
         eq(lists.questId, questId),
         eq(lists.type, "essay"),
         listOpenTo(user),
-        essayScope,
+        eq(lists.id, essayId),
       ),
     )
     .orderBy(lists.position, lists.id);
@@ -206,17 +197,5 @@ async function readEssayTools(
   });
 }
 
-async function readQuestEssayWords(
-  user: UserId,
-  questId: QuestId,
-  now?: Date,
-): Promise<readonly EssayWords[]> {
-  "use cache";
-  await keepQuestReadToday(user, questId);
-  return withAppErrors("readQuestEssayWords", () =>
-    essayCounts(user, questId, undefined, now),
-  );
-}
-
 export type { WordChange };
-export { readEssayTools, readQuestEssayWords, recordWords };
+export { readEssayTools, recordWords };

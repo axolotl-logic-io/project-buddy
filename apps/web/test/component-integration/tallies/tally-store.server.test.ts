@@ -1,5 +1,4 @@
-// "use_case_tally_lists" in use-cases/lists.md and "use_case_home_tallies"
-// in use-cases/home.md, against the test database: Increment adds to a
+// "use_case_tally_lists" in use-cases/lists.md: Increment adds to a
 // tally's today, a day's total can be set on the last seven days, amounts
 // keep every digit, and only the quest's people can read or change them.
 
@@ -8,14 +7,12 @@ import type { User } from "@/accounts/users-store.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { type List, saveList } from "@/lists/list-store.ts";
-import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { addDays } from "@/streaks/streaks.ts";
 import { TALLY_DAYS, type Tally } from "@/tallies/tally.ts";
 import {
   incrementTally,
   readQuestTallies,
-  readTallyQuests,
   setTallyDay,
 } from "@/tallies/tally-store.ts";
 import {
@@ -35,9 +32,9 @@ interface Writing {
 }
 
 // The owner's quest with a tally list counting words written.
-async function writing(name = "Novel"): Promise<Writing> {
+async function writing(): Promise<Writing> {
   const owner = await testUser();
-  const quest = await testData(owner).quest(name);
+  const quest = await testData(owner).quest("Novel");
   const list = await saveList(owner.id, quest.id, {
     name: "Counts",
     type: "tally",
@@ -191,7 +188,6 @@ describe("use_case_tally_lists", () => {
     const tried = await Promise.all(
       outsiders.map(async ({ id }) => [
         await readQuestTallies(id, quest.id),
-        await readTallyQuests(id),
         await incrementTally(id, quest.id, { id: words.id, amount: "1" }),
         await setTallyDay(id, quest.id, {
           id: words.id,
@@ -202,7 +198,7 @@ describe("use_case_tally_lists", () => {
     );
 
     expect(tried).toStrictEqual(
-      outsiders.map(() => [undefined, [], "missing", "missing"]),
+      outsiders.map(() => [undefined, "missing", "missing"]),
     );
     expect((await tallyOf(owner, quest))?.sum).toBe("2.000000");
   });
@@ -219,64 +215,5 @@ describe("use_case_tally_lists", () => {
     const tasks = await readQuestTallies(owner.id, other.id);
 
     expect(tasks?.tallies).toStrictEqual([]);
-  });
-});
-
-describe("use_case_home_tallies", () => {
-  test("lists each Active quest open to the user with a tally or essay on Home, oldest first", async () => {
-    const first = await writing("First");
-    const { owner } = first;
-    const empty = await testData(owner).quest("No tallies");
-    const second = await testData(owner).quest("Second");
-    const list = await saveList(owner.id, second.id, {
-      name: "Reading",
-      type: "tally",
-    });
-    requireTestCondition(
-      list !== undefined && list !== "invalid-text",
-      "The tally list was not saved",
-    );
-    await writeListContents(owner.id, second.id, list.id, {
-      kind: "add",
-      text: "Books read",
-    });
-    const essayQuest = await testData(owner).quest("Essay only");
-    const essay = await saveList(owner.id, essayQuest.id, {
-      name: "River records",
-      type: "essay",
-    });
-    requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
-      "The essay was not saved",
-    );
-    const shared = await writing("Shared");
-    await addMember(shared.owner, shared.quest.id, owner);
-
-    const quests = await readTallyQuests(owner.id);
-
-    expect(quests.map(({ quest }) => quest.name)).toStrictEqual([
-      "First",
-      "Second",
-      "Essay only",
-      "Shared",
-    ]);
-    expect(quests.map(({ quest }) => quest.id)).not.toContain(empty.id);
-    expect(
-      quests.find(({ quest }) => quest.id === essayQuest.id),
-    ).toMatchObject({
-      tallies: [],
-      essays: [{ id: essay.id, count: 0 }],
-    });
-
-    await changeQuestStatus(owner.id, {
-      questId: second.id,
-      fromStatus: "active",
-      toStatus: "completed",
-      revision: second.statusRevision,
-    });
-
-    expect(
-      (await readTallyQuests(owner.id)).map(({ quest }) => quest.name),
-    ).toStrictEqual(["First", "Essay only", "Shared"]);
   });
 });

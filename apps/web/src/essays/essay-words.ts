@@ -3,7 +3,7 @@ import type { LocalDate } from "@/streaks/streaks.ts";
 
 const WORDS_PER_EXPERIENCE = 100;
 
-interface EssayWords {
+interface EssayToolsView {
   readonly id: ListId;
   readonly title: string;
   readonly count: number;
@@ -11,9 +11,6 @@ interface EssayWords {
     readonly date: LocalDate;
     readonly total: number;
   }[];
-}
-
-interface EssayToolsView extends EssayWords {
   readonly today: LocalDate;
   readonly wordsToExperience: number;
 }
@@ -27,5 +24,5 @@ function signedWords(words: number): string {
   return SIGNED_WORDS.format(words);
 }
 
-export type { EssayToolsView, EssayWords };
+export type { EssayToolsView };
 export { signedWords, WORDS_PER_EXPERIENCE };

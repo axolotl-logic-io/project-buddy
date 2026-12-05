@@ -8,7 +8,7 @@ import { users } from "./users.ts";
 // back the newest event for its source. gained_at is when the event counts:
 // for a check-off, a moment in the period it checks the task off for.
 // recorded_at is when the user did it, later than gained_at for a
-// check-off made from Home's Streaks for an earlier period
+// check-off made from Home's recurring task grids for an earlier period
 // (src/health/health.ts).
 export const events = pgTable(
   "events",

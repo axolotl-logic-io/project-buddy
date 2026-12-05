@@ -32,7 +32,7 @@ function ComingDateRow({ date }: { readonly date: ComingDate }): JSX.Element {
   );
 }
 
-// Home's Coming up (use-cases/home.md, use_case_home_dates): every date of
+// Home's Coming Up (use-cases/home.md, use_case_home_dates): every date of
 // today or later in the Active quests open to the user, in one timeline in
 // day order, or how to make a Dates list when there is none.
 function ComingUp({
