@@ -59,9 +59,7 @@ test.describe("use_case_timer_link_theme", () => {
     await expect(page.getByRole("main")).toHaveCSS("color", SOOT);
   });
 
-  test("an unknown theme uses the browser theme", {
-    tag: "@product-outcome",
-  }, async ({ context, page }) => {
+  test("an unknown theme uses the browser theme", async ({ context, page }) => {
     await saveSootAndBrass(context, page);
     await open(page, `${TIMER}?theme=unknown`);
     await expect(page.getByRole("main")).toHaveCSS("color", SOOT);
@@ -71,7 +69,7 @@ test.describe("use_case_timer_link_theme", () => {
     test.use({ javaScriptEnabled: false });
 
     test("the link applies Soot & Brass to the complete Timer page", {
-      tag: ["@product-outcome", "@webkit"],
+      tag: "@webkit",
     }, async ({ page }) => {
       await open(page, `${TIMER}?theme=soot-brass`, { state: "server" });
       await expect(page.getByRole("main")).toHaveCSS("color", SOOT);

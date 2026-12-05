@@ -104,20 +104,26 @@ folders when the test job fails. Each server test, system test, or Lighthouse ru
 starts with a fresh outbox under `apps/web/test-email-outbox/`. CI's
 diagnostic upload excludes that directory.
 
-The system tests run in Chromium and Firefox. Firefox is the Kindle's only
-browser (`apps/kindle/`), so it runs every system test. Tests tagged `@webkit`
-also run in WebKit, such as Back and Forward and forms without JavaScript. To
-run a test in WebKit too, add the tag.
+System and acceptance tests run in Chromium and Firefox. Firefox is the
+Kindle's only browser (`apps/kindle/`). Tests tagged `@webkit` also run in
+WebKit, such as Back and Forward and forms without JavaScript. To select a
+Playwright engine, pass `--project=chromium`, `--project=firefox`, or
+`--project=webkit`.
 
-The Vitest browser tests run each test in Chromium, WebKit and Firefox.
-
-Each stage of `mise run //apps/web:test` prints its wall time. The system
-tests also print how long the site's build took and how long the tests ran
-once the web servers were ready. To list the 15 slowest tests and spec files
-too, run the system tests with the durations reporter:
+UI integration tests run in Chromium, WebKit, and Firefox. To select one
+engine across the UI integration projects, run:
 
 ```sh
-mise run //apps/web:test:system -- --reporter=list,./scripts/test-env/playwright-durations.ts
+mise run //apps/web:test:ui-integration -- --project 'ui-integration* (webkit)'
+```
+
+Each stage of `mise run //apps/web:test` prints its wall time. The built-site
+tests also print how long the site's build took and how long the tests ran
+once the web servers were ready. To list the 15 slowest tests and spec files
+too, run the built-site tests with the durations reporter:
+
+```sh
+mise run //apps/web:test:built-site -- --reporter=list,./scripts/test-env/playwright-durations.ts
 ```
 
 That list replaces the run's usual reporters, so a failure prints no rerun

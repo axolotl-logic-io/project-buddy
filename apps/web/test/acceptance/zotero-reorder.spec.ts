@@ -113,9 +113,10 @@ function idBy(zotero: ZoteroList, author: RegExp): ZoteroReferenceId {
 }
 
 test.describe("use_case_reorder_zotero_references", () => {
-  test("the owner drags Carroll above Austen, and the order stays after a reload", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("the owner drags Carroll above Austen, and the order stays after a reload", async ({
+    account,
+    page,
+  }) => {
     const quest = await threeBooks(account);
     await logIn(page, account, listPath(quest));
 
@@ -142,9 +143,12 @@ test.describe("use_case_reorder_zotero_references", () => {
     await expect(austen).toBeFocused();
   });
 
-  test("a member drags Carroll above Austen, and the owner sees it", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, newDevice }) => {
+  test("a member drags Carroll above Austen, and the owner sees it", async ({
+    account,
+    otherAccount,
+    page,
+    newDevice,
+  }) => {
     const quest = await threeBooks(account);
     await addMember(account, quest.questId, otherAccount);
     await logIn(page, otherAccount, listPath(quest));
@@ -159,9 +163,10 @@ test.describe("use_case_reorder_zotero_references", () => {
     await expect(entriesOn(owners)).toHaveText([CARROLL, AUSTEN, BRONTE]);
   });
 
-  test("a search for Br shows Brontë with no reorder handle", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("a search for Br shows Brontë with no reorder handle", async ({
+    account,
+    page,
+  }) => {
     const quest = await threeBooks(account);
     await logIn(page, account, listPath(quest));
     await handleOf(page, AUSTEN);
@@ -176,9 +181,10 @@ test.describe("use_case_reorder_zotero_references", () => {
 });
 
 test.describe("use_case_sync_zotero_collection_list", () => {
-  test("a sync keeps a reordered list's order, adding new works at the end", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("a sync keeps a reordered list's order, adding new works at the end", async ({
+    account,
+    page,
+  }) => {
     const quest = await threeBooks(account);
     const imported = await zoteroListOf(account, quest);
     const moved = await moveZoteroReference(
@@ -197,9 +203,10 @@ test.describe("use_case_sync_zotero_collection_list", () => {
     await expect(entriesOn(page)).toHaveText([CARROLL, AUSTEN, DEFOE, DICKENS]);
   });
 
-  test("a sync puts a new work of an unreordered list in Works Cited order", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("a sync puts a new work of an unreordered list in Works Cited order", async ({
+    account,
+    page,
+  }) => {
     const quest = await threeBooks(account);
     await joins(quest, "Baum, L. Frank");
     await logIn(page, account, listPath(quest));

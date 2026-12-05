@@ -196,11 +196,7 @@ function aYearOn(day: LocalDate): LocalDate {
 }
 
 test.describe("use_case_date_lists", () => {
-  test("dates sort by day", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("dates sort by day", async ({ account, page, testData }) => {
     const setup = await thesis(account, testData);
     await addDates(setup, setup.deadlines.id, [
       ["Grant deadline", GRANT],
@@ -220,11 +216,7 @@ test.describe("use_case_date_lists", () => {
     await expect(dateRow(page, "Grant deadline")).toContainText("in 7 weeks");
   });
 
-  test("past dates fold under Past", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("past dates fold under Past", async ({ account, page, testData }) => {
     const setup = await thesis(account, testData);
     await addDates(setup, setup.deadlines.id, [
       ["Committee meeting", COMMITTEE],
@@ -246,9 +238,11 @@ test.describe("use_case_date_lists", () => {
     await expect(fold.getByText("Advisor check-in")).toHaveCount(0);
   });
 
-  test("a date becomes past when its day ends", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("a date becomes past when its day ends", async ({
+    account,
+    page,
+    testData,
+  }) => {
     // Twenty-six hours apart, so the east's today is always a day or two
     // after the west's: moving the owner east passes midnight.
     await saveTimeZone(account.id, "Etc/GMT+12");
@@ -284,9 +278,11 @@ test.describe("use_case_date_lists", () => {
     await expect(today).toBeFocused();
   });
 
-  test("adding a date puts it in its place", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("adding a date puts it in its place", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await thesis(account, testData);
     const { today } = setup;
     await addDates(setup, setup.deadlines.id, [
@@ -443,11 +439,7 @@ test.describe("use_case_date_lists", () => {
     expect(await scrollOf(page)).toStrictEqual(before);
   });
 
-  test("changing a date's day", { tag: "@product-outcome" }, async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("changing a date's day", async ({ account, page, testData }) => {
     const setup = await thesis(account, testData);
     const { today } = setup;
     const abstract = addDays(today, ABSTRACT);
@@ -474,9 +466,11 @@ test.describe("use_case_date_lists", () => {
       .toStrictEqual([{ text: "Abstract due", day: venue }]);
   });
 
-  test("choosing Dates in Quick Add asks for the day in a second step", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("choosing Dates in Quick Add asks for the day in a second step", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await thesis(account, testData);
     const { today } = setup;
     await logIn(page, account, `/quests/${setup.questId}`);
@@ -498,9 +492,11 @@ test.describe("use_case_date_lists", () => {
       .toStrictEqual([{ text: "Grant deadline", day: grant }]);
   });
 
-  test("a performance message asks for its day", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("a performance message asks for its day", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await thesis(account, testData);
     const { today } = setup;
     await startPerformance(account.id, setup.questId, {
@@ -533,9 +529,11 @@ test.describe("use_case_date_lists", () => {
       .toStrictEqual([{ text: "Book the venue", day: venue }]);
   });
 
-  test("changing a list to Dates dates every item today", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("changing a list to Dates dates every item today", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await thesis(account, testData);
     const someday = saved(
       await saveList(account.id, setup.questId, {
@@ -574,9 +572,11 @@ test.describe("use_case_home_dates", () => {
     return page.getByRole(...named("list", DATES_COPY.home.heading));
   }
 
-  test("every current and future date appears on Home", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("every current and future date appears on Home", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await thesis(account, testData);
     await addDates(setup, setup.deadlines.id, [
       ["Committee meeting", COMMITTEE],
@@ -635,9 +635,11 @@ test.describe("use_case_home_dates", () => {
     await expect(comingUp(page).getByText("Committee meeting")).toHaveCount(0);
   });
 
-  test("dates of quests closed to the account stay off Home", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("dates of quests closed to the account stay off Home", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await thesis(account, testData);
     await addDates(setup, setup.deadlines.id, [["Advisor check-in", 0]]);
     await changeQuestStatus(account.id, {
@@ -653,9 +655,12 @@ test.describe("use_case_home_dates", () => {
     await expect(page.getByText("Advisor check-in")).toHaveCount(0);
   });
 
-  test("a member sees a shared quest's dates", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
+  test("a member sees a shared quest's dates", async ({
+    account,
+    otherAccount,
+    page,
+    testData,
+  }) => {
     const setup = await thesis(account, testData);
     await addMember(account, setup.questId, otherAccount);
     await addDates(setup, setup.deadlines.id, [["Advisor check-in", 0]]);

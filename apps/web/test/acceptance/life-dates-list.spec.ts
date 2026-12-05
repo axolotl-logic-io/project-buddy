@@ -56,9 +56,10 @@ async function lifeOf(user: UserId): Promise<QuestId> {
 }
 
 test.describe("use_case_life", () => {
-  test("a new Life has Tasks, Ideas and Dates", {
-    tag: "@product-outcome",
-  }, async ({ newAddress, page }) => {
+  test("a new Life has Tasks, Ideas and Dates", async ({
+    newAddress,
+    page,
+  }) => {
     await openPage(page, await newSignInLink(page, newAddress));
     await fill(
       page.getByRole(...named("textbox", ACCOUNT_COPY.nameLabel)),
@@ -88,9 +89,7 @@ test.describe("use_case_life", () => {
     ]);
   });
 
-  test("a removed Dates list stays removed", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("a removed Dates list stays removed", async ({ account, page }) => {
     await ensureLife(account.id);
     const life = await lifeOf(account.id);
     // The site has no control that removes a list of list items, so the
@@ -110,9 +109,7 @@ test.describe("use_case_life", () => {
 });
 
 test.describe("use_case_home_dates", () => {
-  test("dates from Life show on Home", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("dates from Life show on Home", async ({ account, page }) => {
     await ensureLife(account.id);
     const life = await lifeOf(account.id);
     const dates = (await readLists(account.id, life)).find(
@@ -140,9 +137,7 @@ test.describe("use_case_home_dates", () => {
 });
 
 test.describe("use_case_new_quest", () => {
-  test("a new quest has no Dates list", {
-    tag: "@product-outcome",
-  }, async ({ account, page }) => {
+  test("a new quest has no Dates list", async ({ account, page }) => {
     await logIn(page, account, "/quests");
     const open = page.getByRole(...named("button", NEW_QUEST_COPY.open));
     await click(open);

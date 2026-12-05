@@ -9,25 +9,12 @@ import {
 import { checkUseCaseEvidence } from "../../../../scripts/test-env/use-case-evidence.ts";
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
-import {
-  parseWorkflow,
-  stepOf,
-  textAt,
-} from "../../release-config-test-kit.ts";
 
 // In this process, use_case_reply_order's test is quarantined. The
 // verifier's process reads the real quarantine.
 vi.mock(import("../../../../scripts/test-env/quarantine-scan.ts"), () => ({
   quarantinedUseCases: (): Set<string> => new Set(["use_case_reply_order"]),
 }));
-
-const WORKFLOWS = import.meta.glob<string>(
-  "../../../../../../.github/workflows/ci.yml",
-  { query: "?raw", import: "default", eager: true },
-);
-const WORKFLOW = parseWorkflow(
-  WORKFLOWS["../../../../../../.github/workflows/ci.yml"] ?? "",
-);
 
 let root: string;
 
@@ -44,10 +31,15 @@ function artifact(lane: UseCaseLane, shard?: number): string {
 }
 
 async function verify(): Promise<{ status: number | null; stderr: string }> {
-  const step = stepOf(WORKFLOW, "test", "name", "Verify use-case evidence");
-  return await subprocesses().run("bash", ["-e", "-c", textAt(step, "run")], {
-    allowFailure: true,
-  });
+  return await subprocesses().run(
+    "node",
+    [
+      "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+      "scripts/test-env/verify-use-case-evidence.ts",
+      join(root, "use-case-evidence"),
+    ],
+    { allowFailure: true },
+  );
 }
 
 function reportPassingLane(
@@ -70,7 +62,6 @@ describe("use case evidence", () => {
   beforeEach(() => {
     vi.stubEnv("PB_QUARANTINE", "run");
     root = scratchDirectory("buddy-use-case-evidence");
-    vi.stubEnv("RUNNER_TEMP", root);
     reportPassingLane("repository");
     reportPassingLane("browser");
     reportPassingLane("server");

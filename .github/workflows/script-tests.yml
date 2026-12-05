@@ -1,0 +1,43 @@
+name: Script tests
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# The checkout's mise.toml files define the tasks, so mise runs them unasked.
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+# A newer push to a PR cancels its older run. Pushes to main finish.
+# Edits that keep the same base cannot cancel a run already in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.event.action == 'edited' && !github.event.changes.base && github.run_id) || github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test-scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: mise run //apps/web:test:scripts

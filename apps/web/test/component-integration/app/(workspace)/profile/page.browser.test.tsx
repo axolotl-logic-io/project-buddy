@@ -95,9 +95,7 @@ describe("Profile", () => {
       .toBeVisible();
   });
 
-  test("closes the name form once the name is saved", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("closes the name form once the name is saved", async () => {
     actions.setNameAction.mockResolvedValue({ kind: "saved" });
     await renderProfile();
 
@@ -114,9 +112,7 @@ describe("Profile", () => {
     await expect.element(renameButton()).toHaveFocus();
   });
 
-  test("closes the name form and drops the draft when the user chooses Cancel", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("closes the name form and drops the draft when the user chooses Cancel", async () => {
     await renderProfile();
     await renameButton().click();
     await nameField().fill("Someone else");
@@ -249,7 +245,6 @@ describe("Profile", () => {
     { total: 24, trackedSince: "2026-10-20" },
   ])(
     "shows $total days in their own card with the tracking start",
-    { tags: ["product-outcome"] },
     async ({ total, trackedSince }) => {
       readSignedInDays.mockResolvedValueOnce({
         total,

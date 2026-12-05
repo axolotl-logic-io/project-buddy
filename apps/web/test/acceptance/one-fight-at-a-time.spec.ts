@@ -104,9 +104,11 @@ test.describe("use_case_join_fight", () => {
     ).toBeVisible();
   });
 
-  test("joining a quest fight from the Badlands", {
-    tag: "@product-outcome",
-  }, async ({ shared, account, page }) => {
+  test("joining a quest fight from the Badlands", async ({
+    shared,
+    account,
+    page,
+  }) => {
     await mothFight(shared);
     await logIn(page, account, badlandsHref());
     await click(
@@ -132,9 +134,12 @@ test.describe("use_case_join_fight", () => {
     await expect(page.getByText("Fighting: you and Sam")).toBeVisible();
   });
 
-  test("only fighters take damage", {
-    tag: "@product-outcome",
-  }, async ({ shared, account, page, newDevice }) => {
+  test("only fighters take damage", async ({
+    shared,
+    account,
+    page,
+    newDevice,
+  }) => {
     await mothFight(shared, { days: 1 });
     const sam = await (await newDevice()).newPage();
     await logIn(sam, shared.member);
@@ -143,9 +148,7 @@ test.describe("use_case_join_fight", () => {
     await expect(health(page)).toHaveAttribute("value", FULL_HEALTH);
   });
 
-  test("only fighters' check-offs hit", {
-    tag: "@product-outcome",
-  }, async ({ shared, account, page }) => {
+  test("only fighters' check-offs hit", async ({ shared, account, page }) => {
     await mothFight(shared);
     await openThesis(page, account, shared);
     await click(checkOff(page));
@@ -154,17 +157,22 @@ test.describe("use_case_join_fight", () => {
     await expect(wisp(page)).toHaveAttribute("value", "10");
   });
 
-  test("a quest fight counts only its quest's tasks", {
-    tag: "@product-outcome",
-  }, async ({ shared, account, page }) => {
+  test("a quest fight counts only its quest's tasks", async ({
+    shared,
+    account,
+    page,
+  }) => {
     await mothFight(shared, { days: 1, both: true });
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", MISSED_DAY_HEALTH);
   });
 
-  test("fleeing leaves the fight to the others", {
-    tag: "@product-outcome",
-  }, async ({ shared, account, page, newDevice }) => {
+  test("fleeing leaves the fight to the others", async ({
+    shared,
+    account,
+    page,
+    newDevice,
+  }) => {
     await mothFight(shared, { both: true });
     await logIn(page, account);
     await click(page.getByRole(...named("button", FIGHTS_COPY.flee)));
@@ -175,9 +183,7 @@ test.describe("use_case_join_fight", () => {
     await expect(sam.getByText("Fighting: you", { exact: true })).toBeVisible();
   });
 
-  test("the last fighter's flee ends the fight", {
-    tag: "@product-outcome",
-  }, async ({ shared, page }) => {
+  test("the last fighter's flee ends the fight", async ({ shared, page }) => {
     await mothFight(shared);
     await openThesis(page, shared.member, shared);
     await questPanel.open(page);
@@ -188,9 +194,11 @@ test.describe("use_case_join_fight", () => {
     ).toBeVisible();
   });
 
-  test("slaying rewards only the fighters", {
-    tag: "@product-outcome",
-  }, async ({ shared, page, newDevice }) => {
+  test("slaying rewards only the fighters", async ({
+    shared,
+    page,
+    newDevice,
+  }) => {
     const thirdMember = await testUser();
     await addMember(shared.owner, shared.quest.id, thirdMember);
     await mothFight(shared, { days: NEAR_SLAYING, both: true });

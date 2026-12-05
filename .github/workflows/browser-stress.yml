@@ -55,7 +55,6 @@ jobs:
           REPETITIONS: ${{ inputs.repetitions }}
           BROWSER: ${{ inputs.browser }}
           NEXT_TELEMETRY_DISABLED: 1
-          PB_QUARANTINE: run
         run: bash .github/scripts/browser-stress.sh
 
       - name: Upload stress results

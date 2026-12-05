@@ -1,8 +1,27 @@
 # Project Buddy test practices
 
-Use this guide to plan and audit browser and system tests for the site. The [test levels](project-practices.md#tests) describe how much of the system a test runs. The categories below describe the behavior it protects. Use the smallest [site test lane](project-practices.md#site-tests) that can exercise the risk.
+Use this guide to plan and audit the site's test suites. The [test levels](project-practices.md#tests) describe how much of the system a test runs. The categories below describe the behavior it protects. Use the smallest [site test lane](project-practices.md#site-tests) that can exercise the risk.
 
 ## Local test runs
+
+Run `mise run test` before opening a pull request. To run one suite from
+the repository root, use its task:
+
+| Task | What it tests |
+| --- | --- |
+| `mise run //apps/web:test:repository` | Component logic, repository checks, and Node and Vite integrations. |
+| `mise run //apps/web:test:scripts` | GitHub workflow, local test runner, and operations scripts. |
+| `mise run //apps/web:test:server` | Server entry points, permissions, and persistence against the test database. |
+| `mise run //apps/web:test:ui-integration` | Rendering and interaction in a real browser. |
+| `mise run //apps/web:test:playwright-helpers` | Playwright helpers against pages the tests supply. |
+| `mise run //apps/web:test:system` | Application behavior that depends on the built site. |
+| `mise run //apps/web:test:acceptance` | Acceptance scenarios through the built site. |
+| `mise run //apps/web:test:built-site` | System and acceptance tests against one site build. |
+
+The repository and script tasks map to the `test-repository` and `test-scripts`
+required checks, respectively. Migration upgrade runs separately when CI has a
+base revision to upgrade from. System integration tests against real external
+services are opt-in.
 
 `mise run test`, the individual test tasks, and the Lighthouse tasks share one
 lock across this user's Project Buddy checkouts on the machine. The lock
@@ -105,18 +124,27 @@ Playwright's project setting to accept the certificate. Node workers trust it th
 `NODE_EXTRA_CA_CERTS`. Next.js trusts the same certificate when it fetches
 its own redirects.
 
-## Product test categories
+## Cross-suite tags
 
-Give each test one primary category. Choose it by asking which regression would justify keeping the test. Setup steps and supporting assertions can cross categories.
+Test folders and runner projects set suite membership. Use a tag when someone
+can select a specific behavior for a rerun or review:
 
-| Category | Tag | Behavior to verify |
-| --- | --- | --- |
-| Discoverability | `discoverability` | Content and controls expose the roles, names, descriptions, and relationships a user needs. A Streaks control identifies its task and period. |
-| Keyboard operation and focus | `keyboard-focus` | A user can reach, operate, and leave controls with the keyboard. Focus follows a list item when the user reorders it. |
-| Feedback and recovery | `feedback-recovery` | A user can tell what happened and recover from failure. Quick Add exposes the refusal, restores the draft, and lets the user retry. |
-| Product outcomes and persistence | `product-outcome` | An action has the intended effect and retains it across the relevant boundary. An invitee accepts a quest invitation and can still open the quest after signing in again. |
-| Navigation and context | `navigation-context` | Navigation opens the intended view and restores relevant context. Back from a quest restores the Quests filter. |
-| Visual and pointer behavior | `visual-pointer` | Layout, motion, and pointer or touch input work where they affect use. A Quick Add error leaves Save visible and tappable on a phone. |
+| Tag | Behavior to verify |
+| --- | --- |
+| `discoverability` | Content and controls expose the roles, names, descriptions, and relationships a user needs. |
+| `keyboard-focus` | A user can reach, operate, and leave controls with the keyboard. |
+| `feedback-recovery` | A user can tell what happened and recover from failure. |
+| `navigation-context` | Navigation opens the intended view and restores relevant context. |
+| `visual-pointer` | Layout, motion, and pointer or touch input work where they affect use. |
+| `@accessibility-audit` | A built page or interactive state meets the axe-core checks. |
+| `@webkit` | A Playwright test also runs in WebKit, for example when the browser handles history or a form without JavaScript. |
+
+Select a tag with `--tagsFilter` in Vitest and `--grep` in Playwright:
+
+```sh
+mise run //apps/web:test:ui-integration -- --tagsFilter keyboard-focus
+mise run //apps/web:test:system -- --project=webkit --grep @webkit
+```
 
 For product flows, locate controls through their accessible roles, names, labels, or exposed text. Use keyboard input when reachability, activation, or focus is the behavior under test. Verify outcomes through exposed content, values, states, focus, or status messages. Use layout or pointer measurements when the behavior depends on them.
 
@@ -124,7 +152,7 @@ Keep automated axe-core scans as accessibility audits of built pages and interac
 
 ## Mocks and observable outcomes
 
-Browser and system tests of product flows must verify an outcome the user can observe. Mock calls may support that assertion. A test may verify calls alone when the request, its absence, or its frequency is the behavior promised at the boundary under test. Cover that behavior at the lowest level that can exercise it.
+UI integration, system, and acceptance tests of product flows must verify an outcome the user can observe. Mock calls may support that assertion. A test may verify calls alone when the request, its absence, or its frequency is the behavior promised at the boundary under test. Cover that behavior at the lowest level that can exercise it.
 
 For example, a mock can return a refusal so the test can verify that Quick Add restores the draft. Clicking Sign out and checking that an action was called adds no evidence beyond a system test that verifies the session ended. A visit reporting test can check how often the browser reports when duplicate requests are the regression it protects against.
 
@@ -226,11 +254,11 @@ Never quarantine a test that fails because the code is wrong, or one that fails 
 3. Add an entry to `apps/web/test/quarantine.mts` with the test file, the test's titles, the issue number, and today's date as YYYY-MM-DD.
 4. Open the pull request into `main`.
 
-The quarantine check in `test:repository` fails when a tagged test has no entry, when an entry has no tagged test, or when the tag sits anywhere but a test's options. Give the tagged test and each group around it a literal title, so the entry can name it. In CI, the `test` job also checks that each entry refers to an open issue.
+The quarantine check in `test:repository` fails when a tagged test has no entry, when an entry has no tagged test, or when the tag sits anywhere but a test's options. Give the tagged test and each group around it a literal title, so the entry can name it.
 
 ### Take a test out of quarantine
 
-To take a test out of quarantine, fix the flake's cause in a pull request that removes the test's tag and its entry in `apps/web/test/quarantine.mts`. Then close the issue. Don't close the issue while the test is still quarantined: the `test` job then fails until the entry goes.
+To take a test out of quarantine, fix the flake's cause in a pull request that removes the test's tag and its entry in `apps/web/test/quarantine.mts`. Then close the issue.
 
 ### Run the quarantined tests yourself
 
@@ -243,7 +271,7 @@ PB_QUARANTINE=skip mise run test
 To run only the quarantined tests in a lane, such as when checking a fix, set `PB_QUARANTINE=only`:
 
 ```sh
-PB_QUARANTINE=only mise run //apps/web:test:system
+PB_QUARANTINE=only mise run //apps/web:test:built-site
 ```
 
 `PB_QUARANTINE` accepts `run`, `skip`, or `only`. The default is `run`.

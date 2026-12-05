@@ -127,9 +127,10 @@ test.describe("use_case_timer_return_to_setup", () => {
     await expect(panel).toBeVisible();
   });
 
-  test("starting a new timer leaves the other person on the original schedule", {
-    tag: "@product-outcome",
-  }, async ({ page, newDevice }) => {
+  test("starting a new timer leaves the other person on the original schedule", async ({
+    page,
+    newDevice,
+  }) => {
     await open(page, SHARED_TIMER);
     const other = await (await newDevice()).newPage();
     await other.clock.setFixedTime(SHARED_BREAK_START_MS);

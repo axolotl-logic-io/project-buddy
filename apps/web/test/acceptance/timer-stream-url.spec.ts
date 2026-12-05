@@ -15,7 +15,7 @@ const GENERATED_FROM_TIMER =
 
 test.describe("use_case_timer_stream_url", () => {
   test("setup generates a Focus URL with custom lengths and theme", {
-    tag: ["@product-outcome", "@webkit"],
+    tag: "@webkit",
   }, async ({ page }) => {
     await page.setViewportSize({ width: PHONE_WIDTH, height: PHONE_HEIGHT });
     await open(page, "/timer");

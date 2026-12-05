@@ -34,11 +34,7 @@ async function openSecurity(page: Page): Promise<void> {
 }
 
 test.describe("account sessions", () => {
-  test("use_case_sign_out", { tag: "@product-outcome" }, async ({
-    account,
-    newDevice,
-    page,
-  }) => {
+  test("use_case_sign_out", async ({ account, newDevice, page }) => {
     const link = await newSignInLink(page, account.email);
     await logIn(page, account, SECURITY_PATH);
     const other = await anotherBrowser(newDevice, account, "/quests");
@@ -103,7 +99,7 @@ test.describe("account sessions", () => {
     await click(dialog.getByRole(...named("button", answer)));
   }
 
-  test("use_case_sign_out_everywhere", { tag: "@product-outcome" }, async ({
+  test("use_case_sign_out_everywhere", async ({
     account,
     newDevice,
     page,
@@ -158,7 +154,7 @@ test.describe("account sessions", () => {
 
   test.describe("use_case_sign_out", () => {
     test("sign out submits without JavaScript", {
-      tag: ["@product-outcome", "@webkit"],
+      tag: "@webkit",
     }, async ({ account, newDevice }) => {
       const device = await newDevice({ javaScriptEnabled: false });
       const page = await device.newPage();
@@ -174,7 +170,7 @@ test.describe("account sessions", () => {
 
   test.describe("use_case_sign_out_everywhere", () => {
     test("sign out everywhere submits without JavaScript and ends other sessions", {
-      tag: ["@product-outcome", "@webkit"],
+      tag: "@webkit",
     }, async ({ account, newDevice }) => {
       const page = await (
         await newDevice({ javaScriptEnabled: false })

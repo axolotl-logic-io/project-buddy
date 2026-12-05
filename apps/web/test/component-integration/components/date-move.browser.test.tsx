@@ -80,9 +80,7 @@ describe("date move", () => {
   });
 
   describe("use_case_date_lists: moving into a Dates list", () => {
-    test("asks for the day when moving to a Dates list, offers today first and moves the list item with the chosen day", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("asks for the day when moving to a Dates list, offers today first and moves the list item with the chosen day", async () => {
       await moveToDeadlines();
 
       await expect.element(dialog).toBeVisible();

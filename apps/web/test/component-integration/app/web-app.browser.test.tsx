@@ -80,9 +80,7 @@ describe("web app installation", () => {
   });
 
   describe("use_case_install_app", () => {
-    test("the app is Project Buddy, opening the landing page in its own window", {
-      tags: ["product-outcome"],
-    }, () => {
+    test("the app is Project Buddy, opening the landing page in its own window", () => {
       const app = manifest();
 
       expect(app.name).toBe("Project Buddy");

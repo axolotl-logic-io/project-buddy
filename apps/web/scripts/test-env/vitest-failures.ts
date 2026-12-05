@@ -26,8 +26,8 @@ function reportModule(module: TestModule): void {
   const args = [module.relativeModuleId];
   if (project === "server") {
     command = `mise run ${app}:test:server`;
-  } else if (project.startsWith("browser")) {
-    command = `mise run ${app}:test:browser`;
+  } else if (project.startsWith("ui-integration")) {
+    command = `mise run ${app}:test:ui-integration`;
     args.push(
       "--project",
       project,

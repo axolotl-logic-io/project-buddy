@@ -16,7 +16,13 @@ import {
 
 const WORKFLOWS = import.meta.glob<string>(
   [
-    "../../../../.github/workflows/ci.yml",
+    "../../../../.github/workflows/lint.yml",
+    "../../../../.github/workflows/repository-tests.yml",
+    "../../../../.github/workflows/script-tests.yml",
+    "../../../../.github/workflows/server-tests.yml",
+    "../../../../.github/workflows/ui-integration-tests.yml",
+    "../../../../.github/workflows/built-site-tests.yml",
+    "../../../../.github/workflows/migration-upgrade.yml",
     "../../../../.github/actions/setup-playwright/action.yml",
     "../../../../.github/workflows/browser-stress.yml",
     "../../../../.github/workflows/dependency-audit.yml",
@@ -24,12 +30,47 @@ const WORKFLOWS = import.meta.glob<string>(
   ],
   { query: "?raw", import: "default", eager: true },
 );
-const ciWorkflow: string =
-  WORKFLOWS["../../../../.github/workflows/ci.yml"] ?? "";
+const REQUIRED_WORKFLOWS = [
+  { file: "lint", pushBranches: ["main"], jobNames: ["lint"] },
+  {
+    file: "repository-tests",
+    pushBranches: ["main"],
+    jobNames: ["test-repository"],
+  },
+  { file: "script-tests", pushBranches: ["main"], jobNames: ["test-scripts"] },
+  { file: "server-tests", pushBranches: ["main"], jobNames: ["test-server"] },
+  {
+    file: "ui-integration-tests",
+    pushBranches: ["main"],
+    jobNames: ["test-ui-integration", "test-playwright-helpers"],
+  },
+  {
+    file: "built-site-tests",
+    pushBranches: ["main"],
+    jobNames: ["test-built-site-shards", "test-built-site"],
+  },
+  {
+    file: "migration-upgrade",
+    pushBranches: undefined,
+    jobNames: ["migration-upgrade"],
+  },
+];
+const requiredWorkflows = REQUIRED_WORKFLOWS.map((config) => {
+  const { file } = config;
+  const source = WORKFLOWS[`../../../../.github/workflows/${file}.yml`] ?? "";
+  return { ...config, source, workflow: parseWorkflow(source) };
+});
 
 const COMMENT_LINE = /^\s*#/u;
 const SECRET_REFERENCE = /\bsecrets\./u;
-const WORKFLOW = parseWorkflow(ciWorkflow);
+const WORKFLOW = {
+  jobs: Object.fromEntries(
+    requiredWorkflows
+      .map(({ workflow }) => at(workflow, "jobs"))
+      .filter(isMapping)
+      .flatMap((jobs) => Object.entries(jobs)),
+  ),
+};
 const SETUP_PATH = "./.github/actions/setup-playwright";
 const SETUP = parseWorkflow(
   WORKFLOWS["../../../../.github/actions/setup-playwright/action.yml"] ?? "",
@@ -45,28 +86,13 @@ const AUDIT = parseWorkflow(
 const MISE: string = WORKFLOWS["../../../../mise.toml"] ?? "";
 const AUDIT_LINT_DEPENDENCY = /depends.*audit:dependencies/u;
 const BROWSER_SUITE =
-  /(?:test:(?:browser|system)\b|playwright\s+test\b|vitest\b[^\n]*(?:--browser\b|--project[^\n]*browser))/gu;
+  /(?:test:(?:ui-integration|system|acceptance|built-site|playwright-helpers)\b|playwright\s+test\b|vitest\b[^\n]*(?:--browser\b|--project[^\n]*browser))/gu;
 const COMBINED_TEST_TASK =
-  /(?:test:e2e\b|^\s*mise\s+run\s+["']?(?:\/\/apps\/(?:web|\.\.\.):)?test(?:["']|\s|$))/mu;
+  /^\s*mise\s+run\s+["']?(?:\/\/apps\/(?:web|\.\.\.):)?test(?:["']|\s|$)/mu;
 const MAX_BROWSER_INSTALL_MINUTES = 6;
 // Allow a 25-minute cold apt install and time for its cleanup.
 const MIN_PACKAGE_STEP_MINUTES = 26;
 const MAX_PACKAGE_STEP_MINUTES = 30;
-const EVIDENCE_JOBS = [
-  "test-fast",
-  "test-server",
-  "test-browser",
-  "test-system-shards",
-];
-
-const REQUIRED_JOBS = [
-  "lint",
-  "test-fast",
-  "test-server",
-  "test-browser",
-  "test-system",
-  "migration-upgrade",
-];
 
 function setupStep(name: string): ReturnType<typeof stepOf> {
   const steps = at(SETUP, "runs", "steps");
@@ -87,160 +113,63 @@ function installMinutes(name: string): number {
   return Number(minutes);
 }
 
-function requiredResults(
-  event: string,
-  change?: { job: string; result: string | undefined },
-): ReturnType<typeof runGate> {
-  const entries = REQUIRED_JOBS.map((job) => {
-    let result = "success";
-    if (job === "migration-upgrade" && event === "push") {
-      result = "skipped";
-    }
-    if (change?.job === job) {
-      return [job, { result: change.result }];
-    }
-    return [job, { result }];
-  });
-  return runGate(event, JSON.stringify(Object.fromEntries(entries)));
-}
+describe("required workflows", () => {
+  test.each([
+    { job: "test-repository", task: "test:repository" },
+    { job: "test-scripts", task: "test:scripts" },
+  ])("$job runs only its matching test task", ({ job, task }) => {
+    const commands = stepsOf(WORKFLOW, job)
+      .map((step) => textAt(step, "run"))
+      .filter((run) => run.includes("//apps/web:test:"));
 
-async function runGate(
-  event: string,
-  needs: string,
-): Promise<{ status: number | null; stderr: string }> {
-  const step = stepOf(WORKFLOW, "test", "name", "Check required job results");
-  return await subprocesses().run(
-    "env",
-    [
-      `GITHUB_EVENT_NAME=${event}`,
-      `CI_NEEDS=${needs}`,
-      "bash",
-      "-e",
-      "-c",
-      textAt(step, "run"),
-    ],
-    { allowFailure: true },
-  );
-}
-
-describe("the CI workflow", () => {
-  test("reads no secret and has read-only access to the repository", () => {
-    const code = ciWorkflow
-      .split("\n")
-      .filter((line) => !COMMENT_LINE.test(line))
-      .join("\n");
-
-    expect(code).not.toBe("");
-    expect(code).not.toMatch(SECRET_REFERENCE);
-    expect(textAt(WORKFLOW, "permissions", "contents")).toBe("read");
+    expect(commands).toHaveLength(1);
+    expect(commands[0]).toContain(`mise run //apps/web:${task}`);
   });
 
-  test("test is evaluated for all required jobs regardless of their results", () => {
-    expect(textAt(WORKFLOW, "jobs", "test", "name")).toBe("test");
-    expect(textAt(WORKFLOW, "jobs", "test", "if")).toBe("always()");
-    expect(at(WORKFLOW, "jobs", "test", "needs")).toStrictEqual(REQUIRED_JOBS);
+  test.each(requiredWorkflows)(
+    "$file runs its own checks with read-only permissions",
+    ({ jobNames, source, workflow }) => {
+      expect.hasAssertions();
 
-    const step = stepOf(WORKFLOW, "test", "name", "Check required job results");
+      const code = source
+        .split("\n")
+        .filter((line) => !COMMENT_LINE.test(line))
+        .join("\n");
+      const jobs = at(workflow, "jobs");
+      requireTestCondition(isMapping(jobs), "Workflow has no jobs");
 
-    expect(textAt(step, "if")).toBe("always()");
-    expect(textAt(step, "env", "CI_NEEDS")).toContain("toJSON(needs)");
-  });
+      expect(Object.keys(jobs)).toStrictEqual(jobNames);
+      expect(code).not.toBe("");
+      expect(code).not.toMatch(SECRET_REFERENCE);
+      expect(at(workflow, "permissions")).toStrictEqual({ contents: "read" });
 
-  test.each(["pull_request", "push"])(
-    "passes a successful %s run",
-    async (event) => {
-      const { status, stderr } = await requiredResults(event);
+      for (const job of Object.values(jobs)) {
+        requireTestCondition(isMapping(job), "Invalid job configuration");
 
-      expect(status, stderr).toBe(0);
+        expect(at(job, "permissions")).toBeUndefined();
+      }
     },
   );
 
-  test.each(REQUIRED_JOBS)(
-    "rejects a non-success result from %s on a PR",
-    async (job) => {
-      expect.hasAssertions();
+  test.each(requiredWorkflows)(
+    "$file reports required checks on every PR into main",
+    ({ pushBranches, workflow }) => {
+      expect(at(workflow, "on", "pull_request")).toStrictEqual({
+        branches: ["main"],
+        types: ["opened", "synchronize", "reopened", "edited"],
+      });
+      expect(at(workflow, "on", "push", "branches")).toStrictEqual(
+        pushBranches,
+      );
 
-      await Promise.all(
-        ["failure", "cancelled", "skipped", undefined].map(async (result) => {
-          const outcome = await requiredResults("pull_request", {
-            job,
-            result,
-          });
+      const group = textAt(workflow, "concurrency", "group");
 
-          expect(outcome.status).toBe(1);
-          expect(outcome.stderr).toContain(`${job}: ${result ?? "missing"}`);
-        }),
+      expect(group).toContain("github.workflow");
+      expect(group).toContain(
+        "github.event.action == 'edited' && !github.event.changes.base && github.run_id",
       );
     },
   );
-
-  test("accepts the migration skip on a push only alongside successful test jobs", async () => {
-    const outcome = await requiredResults("push", {
-      job: "test-system",
-      result: "skipped",
-    });
-
-    expect(outcome.status).toBe(1);
-    expect(outcome.stderr).toContain("test-system: skipped");
-    expect(outcome.stderr).not.toContain("migration-upgrade");
-  });
-
-  test("rejects invalid or incomplete job results", async () => {
-    expect.hasAssertions();
-
-    const results = await Promise.all(
-      ["", "{", "{}"].map((input) => runGate("pull_request", input)),
-    );
-    for (const { status } of results) {
-      expect(status).toBe(1);
-    }
-  });
-});
-
-describe("CI for main", () => {
-  test("includes quarantined tests in the required run", () => {
-    expect(textAt(WORKFLOW, "env", "PB_QUARANTINE")).toBe("run");
-  });
-
-  test("starts a new run when a pull request is retargeted", () => {
-    expect(at(WORKFLOW, "on", "pull_request", "branches")).toStrictEqual([
-      "main",
-    ]);
-    expect(at(WORKFLOW, "on", "push", "branches")).toStrictEqual(["main"]);
-    expect(at(WORKFLOW, "on", "pull_request", "types")).toStrictEqual([
-      "opened",
-      "synchronize",
-      "reopened",
-      "edited",
-    ]);
-  });
-
-  test("lets an edit that keeps the base finish beside the PR's own run", () => {
-    const group = textAt(WORKFLOW, "concurrency", "group");
-
-    expect(group).toContain(
-      "github.event.action == 'edited' && !github.event.changes.base && github.run_id",
-    );
-  });
-
-  test("checks the quarantined tests' issues with a token that only reads", () => {
-    expect(at(WORKFLOW, "jobs", "test", "permissions")).toStrictEqual({
-      contents: "read",
-      issues: "read",
-    });
-
-    const step = stepOf(
-      WORKFLOW,
-      "test",
-      "name",
-      "Check the quarantined tests' issues",
-    );
-
-    expect(textAt(step, "env", "GITHUB_TOKEN")).toContain("github.token");
-    expect(textAt(step, "run")).toContain(
-      "scripts/test-env/quarantine-issues.ts",
-    );
-  });
 });
 
 describe("CI resilience", () => {
@@ -264,24 +193,11 @@ describe("CI resilience", () => {
     }
   });
 
-  test("gives every tool install a token while keeping CI permissions read-only", () => {
+  test("gives every tool install a token", () => {
     expect.hasAssertions();
 
     const jobs = at(WORKFLOW, "jobs");
     requireTestCondition(isMapping(jobs), "CI has no jobs");
-    const workflowPermissions = at(WORKFLOW, "permissions");
-    const jobPermissions = Object.keys(jobs).map((job) =>
-      at(WORKFLOW, "jobs", job, "permissions"),
-    );
-    const permissions = [workflowPermissions, ...jobPermissions].filter(
-      isMapping,
-    );
-
-    expect(jobPermissions).not.toContain("write-all");
-    expect(permissions.flatMap((entry) => Object.values(entry))).not.toContain(
-      "write",
-    );
-
     const installs = Object.keys(jobs)
       .flatMap((job) => stepsOf(WORKFLOW, job))
       .filter(
@@ -300,8 +216,17 @@ describe("CI resilience", () => {
   });
 
   test.each([
-    { workflow: WORKFLOW, job: "test-browser", minutesForRestOfJob: 30 },
-    { workflow: WORKFLOW, job: "test-system-shards", minutesForRestOfJob: 30 },
+    { workflow: WORKFLOW, job: "test-ui-integration", minutesForRestOfJob: 30 },
+    {
+      workflow: WORKFLOW,
+      job: "test-playwright-helpers",
+      minutesForRestOfJob: 30,
+    },
+    {
+      workflow: WORKFLOW,
+      job: "test-built-site-shards",
+      minutesForRestOfJob: 30,
+    },
     { workflow: STRESS, job: "browser-stress", minutesForRestOfJob: 60 },
   ])(
     "$job uses the cached and bounded Playwright setup",
@@ -351,10 +276,10 @@ describe("CI resilience", () => {
     ).toBeLessThanOrEqual(MAX_PACKAGE_STEP_MINUTES);
   });
 
-  test("test-system requires both Playwright shards", async () => {
+  test("test-built-site requires both Playwright shards", async () => {
     expect.hasAssertions();
 
-    const job = "test-system-shards";
+    const job = "test-built-site-shards";
 
     expect(
       at(WORKFLOW, "jobs", job, "strategy", "matrix", "shard"),
@@ -363,11 +288,12 @@ describe("CI resilience", () => {
       "false",
     );
 
-    const system = stepOf(WORKFLOW, job, "id", "system");
+    const builtSite = stepOf(WORKFLOW, job, "id", "built-site");
 
-    expect(textAt(system, "run")).toContain("--shard=$SHARD/$SHARD_TOTAL");
-    expect(textAt(system, "env", "SHARD")).toContain("matrix.shard");
-    expect(textAt(system, "env", "SHARD_TOTAL")).toContain(
+    expect(textAt(builtSite, "run")).toContain("//apps/web:test:built-site");
+    expect(textAt(builtSite, "run")).toContain("--shard=$SHARD/$SHARD_TOTAL");
+    expect(textAt(builtSite, "env", "SHARD")).toContain("matrix.shard");
+    expect(textAt(builtSite, "env", "SHARD_TOTAL")).toContain(
       "strategy.job-total",
     );
 
@@ -382,35 +308,27 @@ describe("CI resilience", () => {
       uploads.map((step) =>
         textAt(step, "with", "name").replace(SHARD_SUFFIX, ""),
       ),
-    ).toStrictEqual([
-      "use-case-evidence-system",
-      "test-timings-system",
-      "playwright-report",
+    ).toStrictEqual(["test-timings-built-site", "playwright-report"]);
+    expect(at(WORKFLOW, "jobs", "test-built-site", "needs")).toStrictEqual([
+      job,
     ]);
-
-    const evidence = stepOf(WORKFLOW, job, "name", "Upload use-case evidence");
-
-    expect(textAt(evidence, "if")).toBe(
-      "always() && steps.system.outcome == 'success'",
-    );
-    expect(at(WORKFLOW, "jobs", "test-system", "needs")).toStrictEqual([job]);
-    expect(textAt(WORKFLOW, "jobs", "test-system", "if")).toBe("always()");
+    expect(textAt(WORKFLOW, "jobs", "test-built-site", "if")).toBe("always()");
 
     const gate = stepOf(
       WORKFLOW,
-      "test-system",
+      "test-built-site",
       "name",
       "Check Playwright shard results",
     );
 
     expect(textAt(gate, "env", "SHARD_RESULT")).toContain(
-      "needs.test-system-shards.result",
+      "needs.test-built-site-shards.result",
     );
     expect(textAt(gate, "env", "SHARD_ONE")).toContain(
-      "needs.test-system-shards.outputs.shard-1",
+      "needs.test-built-site-shards.outputs.shard-1",
     );
     expect(textAt(gate, "env", "SHARD_TWO")).toContain(
-      "needs.test-system-shards.outputs.shard-2",
+      "needs.test-built-site-shards.outputs.shard-2",
     );
 
     const cases = [
@@ -441,25 +359,14 @@ describe("CI resilience", () => {
     );
   });
 
-  test.each(EVIDENCE_JOBS)(
-    "%s uploads use-case evidence for 30 days",
-    (job) => {
-      const step = stepOf(WORKFLOW, job, "name", "Upload use-case evidence");
-
-      expect(textAt(step, "if")).toContain("always()");
-      expect(textAt(step, "with", "retention-days")).toBe("30");
-      expect(textAt(step, "with", "if-no-files-found")).toBe("error");
-    },
-  );
-
   test("preserves failure attachments from the two browser runners", () => {
     expect.hasAssertions();
 
     const vitest = stepOf(
       WORKFLOW,
-      "test-browser",
+      "test-ui-integration",
       "name",
-      "Upload Vitest browser attachments",
+      "Upload UI integration attachments",
     );
 
     expect(textAt(vitest, "if")).toBe("failure()");
@@ -470,13 +377,13 @@ describe("CI resilience", () => {
 
     const playwright = stepOf(
       WORKFLOW,
-      "test-system-shards",
+      "test-built-site-shards",
       "name",
       "Upload the Playwright report",
     );
 
     expect(textAt(playwright, "if")).toBe(
-      "failure() && steps.system.outcome == 'failure'",
+      "failure() && steps.built-site.outcome == 'failure'",
     );
     expect(textAt(playwright, "with", "path")).toContain("/results/");
 
@@ -486,11 +393,10 @@ describe("CI resilience", () => {
   });
 
   test.each([
-    ...EVIDENCE_JOBS.filter((job) => job !== "test-fast").map((job) => ({
-      job,
-      count: 1,
-    })),
-    { job: "test-fast", count: 2 },
+    { job: "test-repository", count: 1 },
+    { job: "test-server", count: 1 },
+    { job: "test-ui-integration", count: 1 },
+    { job: "test-built-site-shards", count: 1 },
     { job: "migration-upgrade", count: 1 },
   ])(
     "$job uploads JSON timings for completed test commands regardless of result",

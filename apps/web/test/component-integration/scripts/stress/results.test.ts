@@ -33,7 +33,7 @@ function info(run: string): RunInfo {
     run,
     round: 1,
     copy: 1,
-    lane: "browser",
+    lane: "ui-integration",
     commit: "abc",
     seed: null,
   };
@@ -111,7 +111,7 @@ describe("stress run results", () => {
     const screenshot =
       "evidence/vitest/attachments/failure-screenshots/theme.browser.test.tsx/fails.png";
     const folder = await runFolder({
-      steps: ['{"step":"test:browser","exit":1,"duration_ms":9000}'],
+      steps: ['{"step":"test:ui-integration","exit":1,"duration_ms":9000}'],
       exit: '{"exit":1,"duration_ms":9100,"oom_kills":0}',
       vitest: {
         tests: [
@@ -152,7 +152,7 @@ describe("stress run results", () => {
     ]);
   });
 
-  test("a repository test failure leaves independent fast step failures visible", async () => {
+  test("a failed repository test leaves script failures visible", async () => {
     const folder = await runFolder({
       steps: [
         '{"step":"test:scripts","exit":1,"duration_ms":800}',
@@ -168,7 +168,7 @@ describe("stress run results", () => {
     });
 
     expect(
-      (await readRun(folder, { ...info("r001-c1"), lane: "fast" })).lines,
+      (await readRun(folder, { ...info("r001-c1"), lane: "repository" })).lines,
     ).toStrictEqual([
       matching.objectContaining({
         test: `${BROWSER_FILE} > fails`,
@@ -183,7 +183,7 @@ describe("stress run results", () => {
 
   test("an out-of-memory kill invalidates overlapping results even when the copy exits zero", async () => {
     const folder = await runFolder({
-      steps: ['{"step":"test:browser","exit":0,"duration_ms":9000}'],
+      steps: ['{"step":"test:ui-integration","exit":0,"duration_ms":9000}'],
       exit: '{"exit":0,"duration_ms":9100,"oom_kills":1}',
       vitest: {
         tests: [vitestTest("passes before the kill", "passed")],
@@ -207,7 +207,7 @@ describe("stress run results", () => {
 
   test("a killed step invalidates the run even when the wrapper reports exit 1", async () => {
     const folder = await runFolder({
-      steps: ['{"step":"test:browser","exit":137,"duration_ms":9000}'],
+      steps: ['{"step":"test:ui-integration","exit":137,"duration_ms":9000}'],
       exit: '{"exit":1,"duration_ms":9100}',
       vitest: {
         tests: [vitestTest("fails", "failed")],
@@ -294,7 +294,7 @@ describe("stress run results", () => {
         ["passed", "passed"],
       ].map(([sometimes, once]) =>
         runFolder({
-          steps: ['{"step":"test:browser","exit":0,"duration_ms":1}'],
+          steps: ['{"step":"test:ui-integration","exit":0,"duration_ms":1}'],
           exit: '{"exit":0,"duration_ms":1}',
           vitest: {
             tests: [
@@ -398,7 +398,7 @@ esac
         folder,
         mode,
         "--lane",
-        "browser",
+        "ui-integration",
         "--browser",
         "webkit",
         "--label",

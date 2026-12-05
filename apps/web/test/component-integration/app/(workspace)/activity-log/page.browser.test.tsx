@@ -70,9 +70,7 @@ describe("Activity Log", () => {
   });
 
   describe("use_case_activity_log", () => {
-    test("each day's table runs from where the day started to where it ended, with every event and the damage at midnight", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("each day's table runs from where the day started to where it ended, with every event and the damage at midnight", async () => {
       await renderLog();
 
       await expect
@@ -127,9 +125,7 @@ describe("Activity Log", () => {
       await expect.element(day(THURSDAY)).toBeVisible();
     });
 
-    test("the Health filter keeps only the rows that changed health", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("the Health filter keeps only the rows that changed health", async () => {
       await renderLog("health");
 
       await expect
@@ -155,9 +151,7 @@ describe("Activity Log", () => {
         .not.toBeInTheDocument();
     });
 
-    test("the Experience filter leaves out the damage and the days without experience", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("the Experience filter leaves out the damage and the days without experience", async () => {
       await renderLog("experience");
 
       await expect.element(day(FRIDAY)).toBeVisible();

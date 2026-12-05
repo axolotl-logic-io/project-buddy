@@ -7,7 +7,7 @@ import { suiteEnvironment } from "./scripts/test-env/suite-environment.ts";
 import { SERVER_TEST_BUDGET } from "./test/support/test-timeouts.mts";
 import { MOCK_ISOLATION } from "./vitest.mock-isolation.mts";
 
-// The server tests (test/**/*.server.test.ts): Vitest in Node against this
+// The server tests (test/component-integration/**/*.server.test.ts): Vitest in Node against this
 // branch's server test database, with real users and sessions from the kit
 // in test/*/test-database/. The global setup empties and migrates the
 // database before the first file runs.
@@ -28,7 +28,7 @@ export default defineConfig({
     tags: [{ name: QUARANTINE_TAG }],
     ...vitestTagsFilter(),
     environment: "node",
-    include: ["test/**/*.server.test.ts"],
+    include: ["test/component-integration/**/*.server.test.ts"],
     env: suiteEnvironment("server"),
     setupFiles: ["./vitest.server-setup.ts"],
     // Reset the database and start one fake Zotero for the run.

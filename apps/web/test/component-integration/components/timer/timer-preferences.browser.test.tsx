@@ -100,9 +100,7 @@ describe("Timer preferences", () => {
     }
   });
 
-  test("use_case_timer_choose_appearance", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("use_case_timer_choose_appearance", async () => {
     await setViewport({ width: DESKTOP_WIDTH, height: HEIGHT });
     // A former timer-only preference must not override the shared appearance.
     localStorage.setItem("timer-appearance", "manuscript");
@@ -145,7 +143,7 @@ describe("Timer preferences", () => {
     await expect.element(countdown()).toHaveTextContent("10:00");
   });
 
-  test("use_case_timer_copy_link", { tags: ["product-outcome"] }, async () => {
+  test("use_case_timer_copy_link", async () => {
     await setViewport({ width: DESKTOP_WIDTH, height: HEIGHT });
     await renderTimer(SCHEDULE);
 
@@ -193,9 +191,7 @@ describe("Timer preferences", () => {
     await expect.element(countdown()).toBeVisible();
   });
 
-  test("silences the Timer when Timer sounds are off in Timer preferences", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("silences the Timer when Timer sounds are off in Timer preferences", async () => {
     const played = listenForSounds();
     await setViewport({ width: DESKTOP_WIDTH, height: HEIGHT });
     const { returnToTabAt } = await renderTimer(SCHEDULE, T, {
@@ -262,9 +258,7 @@ describe("Timer preferences", () => {
     await expect.element(timerPreferences.trigger()).toHaveFocus();
   });
 
-  test("copies the Focus URL selected for a running timer", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("copies the Focus URL selected for a running timer", async () => {
     await render(<StreamUrlGenerator initialSchedule={SCHEDULE} />);
     const theme = page.getByRole(...named("combobox", TIMER_COPY.streamTheme));
     await theme.selectOptions("soot-brass");

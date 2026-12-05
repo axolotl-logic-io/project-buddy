@@ -11,9 +11,6 @@ type QuarantineSetting = (typeof QUARANTINE_MODES)[number];
 const TEXT_SETTINGS = {
   systemRunId: "BUDDY_PLAYWRIGHT_RUN_ID",
   buddySystemTestOrigin: "BUDDY_SYSTEM_TEST_ORIGIN",
-  counterTestExit: "counterTestExit",
-  counterTestRecord: "counterTestRecord",
-  counterTestReply: "counterTestReply",
   databaseUrl: "DATABASE_URL",
   emailTransport: "EMAIL_TRANSPORT",
   githubApiUrl: "GITHUB_API_URL",
@@ -23,6 +20,7 @@ const TEXT_SETTINGS = {
   nodeExtraCaCerts: "NODE_EXTRA_CA_CERTS",
   path: "PATH",
   allWebKit: "PB_PLAYWRIGHT_ALL_WEBKIT_TESTS",
+  playwrightSuite: "PB_PLAYWRIGHT_SUITE",
   evidenceDir: "PB_USE_CASE_EVIDENCE_DIR",
   evidenceLane: "PB_USE_CASE_LANE",
   piCodingAgentDir: "PI_CODING_AGENT_DIR",

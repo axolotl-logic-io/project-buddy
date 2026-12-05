@@ -30,9 +30,12 @@ const NEW_LIST: typeof QUEST_OVERVIEW_COPY.newList =
 const TITLE = "Rivers Remembered";
 
 test.describe("essays", () => {
-  test("use_case_create_essay", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
+  test("use_case_create_essay", async ({
+    account,
+    otherAccount,
+    page,
+    testData,
+  }) => {
     const quest = await testData.quest("Delta history");
     await addMember(account, quest.id, otherAccount);
     const before = await readExperience(otherAccount.id);
@@ -160,7 +163,7 @@ test.describe("essays", () => {
   });
 
   test("use_case_write_paragraph", {
-    tag: ["@product-outcome", "@webkit"],
+    tag: "@webkit",
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Delta history");
     const essay = await saveList(account.id, quest.id, {

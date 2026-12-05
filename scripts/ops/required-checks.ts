@@ -1,5 +1,4 @@
-// Compare main's branch protection with the required CI and preview jobs.
-// The test gate must depend on every CI job that can fail the run.
+// Compare main's branch protection with the required workflow jobs.
 import { readFile } from "node:fs/promises";
 import process from "node:process";
 import { createSubprocesses } from "../../apps/web/scripts/subprocesses.mts";
@@ -7,11 +6,17 @@ import { BRANCH_PROTECTION_BUDGET } from "../subprocess-budgets.ts";
 
 // The GitHub Actions app, which reports every workflow job's check.
 const GITHUB_ACTIONS = 15_368;
-// The CI job that fails unless every other CI job succeeds.
-const GATE = "test";
-const CI = ".github/workflows/ci.yml";
-const AUDIT = ".github/workflows/dependency-audit.yml";
-const PREVIEW = ".github/workflows/preview.yml";
+const REQUIRED_WORKFLOWS = [
+  "lint.yml",
+  "repository-tests.yml",
+  "script-tests.yml",
+  "server-tests.yml",
+  "ui-integration-tests.yml",
+  "built-site-tests.yml",
+  "migration-upgrade.yml",
+  "preview.yml",
+];
+const AUDIT = "dependency-audit.yml";
 const MAIN = "main";
 const REPOSITORY = "repos/{owner}/{repo}";
 
@@ -20,7 +25,6 @@ const JOBS_KEY = /^jobs:\s*$/u;
 const TOP_LEVEL_KEY = /^\S/u;
 const JOB_KEY = /^ {2}(?<id>[\w-]+):\s*$/u;
 const JOB_NAME = /^ {4}name:\s*(?<name>\S.*?)\s*$/u;
-const JOB_NEEDS = /^ {4}needs:\s*\[(?<needs>[^\]]*)\]\s*$/u;
 const JOB_ADVISORY = /^ {4}continue-on-error:\s*true\s*$/u;
 const QUOTES = /^["']|["']$/gu;
 // A branch protection response as lines: "STRICT ENFORCE_ADMINS", then
@@ -42,17 +46,12 @@ interface BranchProtection {
 }
 
 interface Workflows {
-  // .github/workflows/ci.yml
-  readonly ci: string;
-  // .github/workflows/preview.yml
-  readonly preview: string;
-  // .github/workflows/dependency-audit.yml
+  readonly required: readonly string[];
   readonly audit: string;
 }
 
 interface Job {
   readonly name: string;
-  readonly needs: readonly string[];
   // Whether the job has `continue-on-error: true`, so it can't fail the run.
   readonly advisory: boolean;
 }
@@ -76,8 +75,8 @@ function jobLines(workflow: string): string[] {
   return rest.slice(0, end);
 }
 
-// A workflow's jobs by id, each with the check name it reports, the job ids
-// it needs and whether it is advisory. Reads the block-style YAML the
+// A workflow's jobs by id, each with the check name it reports
+// and whether it is advisory. Reads the block-style YAML the
 // repository's workflows use.
 function jobsOf(workflow: string): Map<string, Job> {
   const jobs = new Map<string, Job>();
@@ -86,17 +85,12 @@ function jobsOf(workflow: string): Map<string, Job> {
     const { id: key } = JOB_KEY.exec(line)?.groups ?? {};
     if (key) {
       id = key;
-      jobs.set(id, { name: id, needs: [], advisory: false });
+      jobs.set(id, { name: id, advisory: false });
     }
     const current = jobs.get(id);
     const { name } = JOB_NAME.exec(line)?.groups ?? {};
     if (current && name) {
       jobs.set(id, { ...current, name: unquoted(name) });
-    }
-    const { needs } = JOB_NEEDS.exec(line)?.groups ?? {};
-    if (current && needs !== undefined) {
-      const list = needs.split(",").map(unquoted).filter(Boolean);
-      jobs.set(id, { ...current, needs: list });
     }
     if (current && JOB_ADVISORY.test(line)) {
       jobs.set(id, { ...current, advisory: true });
@@ -111,21 +105,6 @@ function checkNames(jobs: ReadonlyMap<string, Job>): string[] {
   return [...jobs.values()]
     .filter(({ advisory, name }) => !(advisory || name.includes("${{")))
     .map(({ name }) => name);
-}
-
-function dependenciesOf(
-  gate: Job,
-  jobs: ReadonlyMap<string, Job>,
-): ReadonlySet<string> {
-  const dependencies = new Set<string>();
-  const pending = [...gate.needs];
-  for (const id of pending) {
-    if (!dependencies.has(id)) {
-      dependencies.add(id);
-      pending.push(...(jobs.get(id)?.needs ?? []));
-    }
-  }
-  return dependencies;
 }
 
 function listed(names: readonly string[]): string {
@@ -156,30 +135,9 @@ function requiredCheckProblems(
 ): string[] {
   const problems: string[] = [];
   const auditChecks = checkNames(jobsOf(workflows.audit));
-  const ciJobs = jobsOf(workflows.ci);
-  const gate = ciJobs.get(GATE);
-  if (gate) {
-    const dependencies = dependenciesOf(gate, ciJobs);
-    const unneeded = [...ciJobs]
-      .filter(
-        ([id, { advisory }]) =>
-          id !== GATE && !advisory && !dependencies.has(id),
-      )
-      .map(([id]) => id);
-    if (unneeded.length > 0) {
-      problems.push(
-        `The CI \`${GATE}\` job doesn't need ${listed(unneeded)}. Add them to its \`needs\` and its result check in ${CI}.`,
-      );
-    }
-  } else {
-    problems.push(
-      `${CI} has no \`${GATE}\` job to check that every other job succeeded.`,
-    );
-  }
-  const expected = [
-    ...checkNames(ciJobs),
-    ...checkNames(jobsOf(workflows.preview)),
-  ];
+  const expected = workflows.required.flatMap((workflow) =>
+    checkNames(jobsOf(workflow)),
+  );
   const fromActions = rules.checks
     .filter(({ appId }) => appId === GITHUB_ACTIONS)
     .map(({ context }) => context);
@@ -257,17 +215,20 @@ async function protectionOf(
 }
 
 async function main(): Promise<void> {
-  const [ci, audit, preview] = await Promise.all([
-    readFile(CI, "utf8"),
-    readFile(AUDIT, "utf8"),
-    readFile(PREVIEW, "utf8"),
+  const [required, audit] = await Promise.all([
+    Promise.all(
+      REQUIRED_WORKFLOWS.map((file) =>
+        readFile(`.github/workflows/${file}`, "utf8"),
+      ),
+    ),
+    readFile(`.github/workflows/${AUDIT}`, "utf8"),
   ]);
   const protection = await protectionOf(MAIN);
   if (protection === undefined) {
     process.exitCode = 1;
     return;
   }
-  const problems = requiredCheckProblems({ ci, audit, preview }, protection);
+  const problems = requiredCheckProblems({ required, audit }, protection);
   if (problems.length === 0) {
     process.stdout.write(
       "Branch protection matches the required jobs on main.\n",

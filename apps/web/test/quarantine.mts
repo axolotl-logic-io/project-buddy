@@ -6,7 +6,7 @@
 //
 // docs/project-practices-tests.md says when and how to quarantine a test.
 // test/component-integration/quarantine.test.ts checks that the tags and this
-// list agree, and CI's `test` job checks that each issue is still open.
+// list agree.
 
 interface QuarantinedTest {
   // The test file, from apps/web, such as "test/system/sign-in.spec.ts".

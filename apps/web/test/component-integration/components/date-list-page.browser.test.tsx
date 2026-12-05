@@ -133,9 +133,7 @@ describe("date list page", () => {
   });
 
   describe("use_case_date_lists: the list", () => {
-    test("dates show in day order with no reorder handles, the past ones under a closed Past fold, oldest first", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("dates show in day order with no reorder handles, the past ones under a closed Past fold, oldest first", async () => {
       await render(deadlines());
       const fold = pastFold(2);
 
@@ -227,9 +225,7 @@ describe("date list page", () => {
         .toBeVisible();
     });
 
-    test("search filters the Past fold too", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("search filters the Past fold too", async () => {
       await render(deadlines());
       await searchBox.fill("draft");
 
@@ -328,9 +324,7 @@ describe("date list page", () => {
       expect(pageShape()).toStrictEqual(before);
     });
 
-    test("a date saved in the past opens the Past fold and is highlighted there", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a date saved in the past opens the Past fold and is highlighted there", async () => {
       const screen = await render(deadlines());
       await searchBox.fill("Lab meeting");
       await addButton.click();
@@ -413,9 +407,7 @@ describe("date list page", () => {
       },
     );
 
-    test("a date's leaf opens Change date, whose Save saves its text and day", {
-      tags: ["product-outcome"],
-    }, async () => {
+    test("a date's leaf opens Change date, whose Save saves its text and day", async () => {
       await render(deadlines());
       await page
         .getByRole(

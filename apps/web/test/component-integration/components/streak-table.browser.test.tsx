@@ -125,7 +125,6 @@ describe("use_case_home_streaks", () => {
     ["Mon 23 Nov", "Tue 24 Nov", markTaskPeriodAction, "2days"],
   ] as const)(
     "checking off %s changes only that period and updates the streak",
-    { tags: ["product-outcome"] },
     async (period, other, action, streak) => {
       const saved = Promise.withResolvers<Awaited<ReturnType<typeof action>>>();
       vi.mocked(action).mockReturnValueOnce(saved.promise);
@@ -248,9 +247,9 @@ describe("use_case_home_streaks", () => {
     mark.answer({ kind: "saved" });
   });
 
-  test("without a recurring task there is nothing to count yet", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("without a recurring task there is nothing to count yet", async () => {
+    expect.hasAssertions();
+
     await render(<StreakTable quests={[]} />);
 
     await expect.element(page.getByText(HOME_COPY.noStreaks)).toBeVisible();

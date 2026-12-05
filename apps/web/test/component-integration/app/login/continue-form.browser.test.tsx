@@ -79,9 +79,7 @@ describe("sign-in continuation", () => {
       .toBeEnabled();
   });
 
-  test("use_case_sign_up offers the browser's time zone, and sends the one chosen", {
-    tags: ["product-outcome"],
-  }, async () => {
+  test("use_case_sign_up offers the browser's time zone, and sends the one chosen", async () => {
     const sent = holdAction(actions.continueSignInAction);
     await render(
       <ContinueForm

@@ -149,9 +149,11 @@ function logRow(table: Locator, text: string): Locator {
 }
 
 test.describe("use_case_health", () => {
-  test("the Activity Log places a late hit before midnight", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("the Activity Log places a late hit before midnight", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await morning(account, testData);
     const { experience } = await readExperience(account.id);
     await logIn(page, account);
@@ -197,9 +199,11 @@ test.describe("use_case_health", () => {
     ).toBeVisible();
   });
 
-  test("unchecking the late check-off brings the damage back", {
-    tag: "@product-outcome",
-  }, async ({ account, page, testData }) => {
+  test("unchecking the late check-off brings the damage back", async ({
+    account,
+    page,
+    testData,
+  }) => {
     const setup = await morning(account, testData);
     const marked = await markTaskPeriod(
       account.id,
@@ -242,9 +246,12 @@ test.describe("use_case_health", () => {
     ).not.toBeAttached();
   });
 
-  test("a member's late check-off undoes the damage for everyone", {
-    tag: "@product-outcome",
-  }, async ({ account, otherAccount, page, testData }) => {
+  test("a member's late check-off undoes the damage for everyone", async ({
+    account,
+    otherAccount,
+    page,
+    testData,
+  }) => {
     const setup = await morning(account, testData);
     await addMember(account, setup.quest.id, otherAccount);
     // The member's health began with the owner's, and they had joined by

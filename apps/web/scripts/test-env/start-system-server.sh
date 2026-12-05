@@ -5,14 +5,17 @@
 # prints. Each setup failure names its rerun command before Playwright has
 # test cases to report.
 set -uo pipefail
-system='mise run //apps/web:test:system'
+case "${PB_PLAYWRIGHT_SUITE:-}" in
+  acceptance|built-site|system) task="test:$PB_PLAYWRIGHT_SUITE" ;;
+  *) task=test:system ;;
+esac
 
 run() {
   local phase="$1" status
   shift
   "$@" && return 0
   status=$?
-  printf 'System test server: %s failed (exit %s).\nRERUN: %s\n' "$phase" "$status" "$system" >&2
+  printf 'System test server: %s failed (exit %s).\nRERUN: mise run //apps/web:%s\n' "$phase" "$status" "$task" >&2
   exit "$status"
 }
 

@@ -62,4 +62,35 @@ describe("Playwright configuration", () => {
       vi.unstubAllEnvs();
     }
   });
+
+  test.each([
+    { suite: "system", files: ["system/**/*.spec.ts"], serverCount: 2 },
+    { suite: "acceptance", files: ["acceptance/**/*.spec.ts"], serverCount: 2 },
+    {
+      suite: "built-site",
+      files: ["system/**/*.spec.ts", "acceptance/**/*.spec.ts"],
+      serverCount: 2,
+    },
+    {
+      suite: "playwright-helpers",
+      files: ["component-integration/stable/*.spec.ts"],
+      serverCount: 0,
+    },
+  ])(
+    "$suite selects its own specs and starts the site when needed",
+    async ({ suite, files, serverCount }) => {
+      vi.stubEnv("PB_PLAYWRIGHT_SUITE", suite);
+      vi.resetModules();
+      try {
+        const { default: selected } = await import(
+          "../../playwright.config.ts"
+        );
+
+        expect(selected.testMatch).toStrictEqual(files);
+        expect(selected.webServer).toHaveLength(serverCount);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 });

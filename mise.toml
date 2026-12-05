@@ -2,7 +2,7 @@ min_version = "2026.9.4"
 monorepo_root = true
 
 [monorepo]
-config_roots = ["apps/web", "apps/instruction-counter"]
+config_roots = ["apps/web"]
 
 [tools]
 node = "24"
@@ -67,19 +67,8 @@ description = "Format every app's files with Biome"
 run = "mise run '//apps/...:format'"
 
 [tasks.test]
-description = "Every test: the workflow script tests and every app's tests"
-run = """
-perl scripts/test-run.pl test bash -ec '
-  bash .github/scripts/vercel-promote.test.sh
-  bash .github/scripts/deployment-workflows.test.sh
-  bash .github/scripts/ci-resilience.test.sh
-  mise run "//apps/...:test"
-'
-"""
-
-[tasks."test:e2e"]
-description = "Every app's browser and end-to-end tests"
-run = "perl scripts/test-run.pl test:e2e mise run '//apps/...:test:e2e'"
+description = "Run the default test suites for all apps"
+run = "perl scripts/test-run.pl test mise run '//apps/...:test'"
 
 [tasks.sign-in-link]
 description = "Print a sign-in link to the development site for EMAIL, or the developer account, making the account if it's missing"

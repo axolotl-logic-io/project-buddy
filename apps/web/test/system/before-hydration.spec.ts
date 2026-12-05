@@ -43,9 +43,12 @@ test.describe("use_case_new_quest", () => {
 });
 
 test.describe("use_case_perform_rite", () => {
-  test("the transcript shows formatted text before its scripts arrive", {
-    tag: "@product-outcome",
-  }, async ({ account, holdRequests, page, testData }) => {
+  test("the transcript shows formatted text before its scripts arrive", async ({
+    account,
+    holdRequests,
+    page,
+    testData,
+  }) => {
     const quest = await testData.quest("Garden");
     const [list] = await readLists(account.id, quest.id);
     const rite = await saveRite(account.id, {

@@ -19,8 +19,9 @@ const SYMBOLS = [
 describe("icon", () => {
   test.each(["light", "dark"] as const)(
     "ordinary icons fit 16 px and leave control names and keyboard focus intact in %s mode",
-    { tags: ["product-outcome"] },
     async (mode) => {
+      expect.hasAssertions();
+
       applyTheme("parchment", mode);
       await render(
         <div>
