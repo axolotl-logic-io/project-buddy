@@ -4,6 +4,7 @@ import { PageChangeBand } from "@/components/page-change-band.tsx";
 import { PanelLink, SitePanel } from "@/components/site-panel.tsx";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
+import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
@@ -67,6 +68,9 @@ function AccountLinks({
       <ul aria-labelledby={YOU_LABEL_ID} className="flex flex-col">
         <li>
           <PanelLink href="/profile">{PROFILE_COPY.headerLink}</PanelLink>
+        </li>
+        <li>
+          <PanelLink href="/activity-log">{HEALTH_COPY.logLink}</PanelLink>
         </li>
         <li>
           <PanelLink href="/settings">{SETTINGS_COPY.headerLink}</PanelLink>

@@ -112,15 +112,7 @@ function TodayCard({ totals }: { readonly totals: TodayTotals }): JSX.Element {
   const { damage, healing } = totals;
   return (
     <div className="today-card">
-      <p className="today-card-head">
-        <span>{HEALTH_COPY.todayHeading}</span>
-        <Link
-          className="inline-flex min-h-6 items-center text-link"
-          href="/activity-log"
-        >
-          {HEALTH_COPY.logLink}
-        </Link>
-      </p>
+      <p className="today-card-head">{HEALTH_COPY.todayHeading}</p>
       <ul aria-label={HEALTH_COPY.todayLabel} className="today-lines">
         <TodayLine
           amount={damage.amount}

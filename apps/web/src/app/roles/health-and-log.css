@@ -73,11 +73,7 @@
   }
 
   .today-card-head {
-    @apply flex items-baseline justify-between font-heading text-muted text-[0.8125rem] uppercase tracking-[0.06em];
-  }
-
-  .today-card-head a {
-    @apply font-body normal-case tracking-normal;
+    @apply font-heading text-muted text-[0.8125rem] uppercase tracking-[0.06em];
   }
 
   .today-lines {
