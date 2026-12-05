@@ -110,6 +110,15 @@ function mainText(text: string): Marker {
     page.getByRole("main").getByText(text, { exact: true });
 }
 
+// A list item's text in the main content, not the quest panel's next task.
+function mainItem(text: string): Marker {
+  return (page: Page): Locator =>
+    page
+      .getByRole("main")
+      .getByRole("listitem")
+      .getByText(text, { exact: true });
+}
+
 function mainLink(name: string): Marker {
   return (page: Page): Locator =>
     page.getByRole("main").getByRole(...named("link", name));
@@ -170,7 +179,7 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
     },
     overview: {
       path: `/quests/${seed.questId}`,
-      marker: mainText(seed.task),
+      marker: mainItem(seed.task),
       ownContent: true,
       change: { from: "/quests", openScope: main, link: seed.quest },
       dialog: {

@@ -21,7 +21,7 @@ import {
   fixtureActivity,
   fixtureFight,
 } from "../../support/fights-test-kit.ts";
-import { questIdFixture } from "../../support/id-fixtures.ts";
+import { listIdFixture, questIdFixture } from "../../support/id-fixtures.ts";
 
 const LIFE: QuestRef = {
   id: questIdFixture("162f94f7-e88c-4978-bd9d-77d5703b3255"),
@@ -60,6 +60,7 @@ function daily(text: string, done = false): WatchedTask {
   return {
     key: text,
     quest: LIFE,
+    list: listIdFixture(),
     text,
     cadence: "daily",
     recurringSince: undefined,

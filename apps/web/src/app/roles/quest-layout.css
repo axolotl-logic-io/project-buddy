@@ -25,7 +25,28 @@
     @apply text-muted text-xs;
   }
 
-  .quest-panel-members + .fight-card {
+  /* The quest's next task, under its manicule, as on its list. */
+  .quest-panel-next {
+    @apply mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-3;
+  }
+
+  .quest-panel-next .next-task-mark {
+    @apply me-0;
+  }
+
+  .quest-panel-next-label {
+    @apply text-muted text-xs uppercase tracking-wider;
+  }
+
+  .quest-panel-next-task {
+    @apply inline-flex min-h-(--target-size) max-w-full items-center wrap-anywhere;
+  }
+
+  .quest-panel-next-none {
+    @apply text-muted text-sm;
+  }
+
+  :is(.quest-panel-members, .quest-panel-next) + .fight-card {
     @apply mt-3;
   }
 

@@ -61,7 +61,7 @@ const PAIRS: readonly Pair[] = [
   ...pairs("danger", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("experience-ink", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("health-ink", TEXT_SURFACES, TEXT_CONTRAST),
-  ...pairs("damage-ink", TEXT_SURFACES, TEXT_CONTRAST),
+  ...pairs("heal-ink", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("primary", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("action-ink", ["action-paper", ...TEXT_SURFACES], TEXT_CONTRAST),
   ...pairs("on-action", ["action-fill"], TEXT_CONTRAST),

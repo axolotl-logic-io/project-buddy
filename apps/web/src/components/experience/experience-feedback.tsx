@@ -117,14 +117,14 @@ function ExperienceFeedback({
               </span>
             )}
             {gain.healing > 0 && (
-              <span className="icon-line text-health">
+              <span className="icon-line text-heal">
                 <Icon name="heart" />
                 {EXPERIENCE_COPY.healthRestored(gain.healing)}
               </span>
             )}
             {gain.damage.map(({ monster, amount }) => (
               <span
-                className="inline-flex items-center gap-1 text-damage"
+                className="inline-flex items-center gap-1 text-health"
                 key={monster.id}
               >
                 <span

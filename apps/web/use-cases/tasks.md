@@ -7,8 +7,8 @@ A task is a list item in a task list ([`use_case_list_types`](lists.md#use_case_
 The user finds the quest's next task.
 
 - **Prerequisites:** a quest with open tasks in its lists.
-- **Steps:** open the quest's Overview and look for the pointing hand.
-- **Outcome:** the next task is the first open task in the quest, taking its lists in order and each list's list items in their saved order, and a pointing hand, read as Next task, marks it in its list's section. A quest with no open tasks has no next task.
+- **Steps:** open the quest's Overview and look for the pointing hand, or read **Next task** in the quest panel.
+- **Outcome:** the next task is the first open task in the quest, taking its lists in order and each list's list items in their saved order, and a pointing hand, read as Next task, marks it in its list's section. The quest panel shows it under **Next task** and links to its task list. A quest with no open tasks has no next task, and the quest panel says there is no open task.
 
 ## use_case_change_tasks
 
