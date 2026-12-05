@@ -105,11 +105,27 @@ function jobsOf(workflow: string): Map<string, Job> {
   return jobs;
 }
 
-// The checks of the jobs that can fail the run.
+// A matrix job can report dynamic check names. Its stable dependent check
+// is what branch protection requires.
 function checkNames(jobs: ReadonlyMap<string, Job>): string[] {
   return [...jobs.values()]
-    .filter(({ advisory }) => !advisory)
+    .filter(({ advisory, name }) => !(advisory || name.includes("${{")))
     .map(({ name }) => name);
+}
+
+function dependenciesOf(
+  gate: Job,
+  jobs: ReadonlyMap<string, Job>,
+): ReadonlySet<string> {
+  const dependencies = new Set<string>();
+  const pending = [...gate.needs];
+  for (const id of pending) {
+    if (!dependencies.has(id)) {
+      dependencies.add(id);
+      pending.push(...(jobs.get(id)?.needs ?? []));
+    }
+  }
+  return dependencies;
 }
 
 function listed(names: readonly string[]): string {
@@ -143,10 +159,11 @@ function requiredCheckProblems(
   const ciJobs = jobsOf(workflows.ci);
   const gate = ciJobs.get(GATE);
   if (gate) {
+    const dependencies = dependenciesOf(gate, ciJobs);
     const unneeded = [...ciJobs]
       .filter(
         ([id, { advisory }]) =>
-          id !== GATE && !advisory && !gate.needs.includes(id),
+          id !== GATE && !advisory && !dependencies.has(id),
       )
       .map(([id]) => id);
     if (unneeded.length > 0) {

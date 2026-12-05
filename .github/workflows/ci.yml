@@ -16,8 +16,9 @@
 # CI needs no repository secrets. The server and Playwright jobs start
 # their own database servers from apps/web/compose.test-db.yml and use
 # the mock model and email outbox. Branch protection on main requires
-# every job here; README.md lists the required checks, and
-# `mise run ops:required-checks` compares them with this file.
+# the named checks. The test-system check covers both Playwright shards.
+# README.md lists the required checks, and `mise run ops:required-checks`
+# compares them with this file.
 name: CI
 
 on:
@@ -209,46 +210,8 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      - name: Identify Playwright and the runner image
-        id: playwright-cache
-        run: bash .github/scripts/playwright-cache-keys.sh
-
-      - name: Cache Playwright browsers
-        id: playwright-browsers
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.playwright-cache.outputs.browsers }}
-
-      - name: Install Playwright browsers
-        if: steps.playwright-browsers.outputs.cache-hit != 'true'
-        timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit firefox
-
-      - name: Save Playwright browsers
-        if: steps.playwright-browsers.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.playwright-cache.outputs.browsers }}
-
-      - name: Cache Playwright system packages
-        id: playwright-packages
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: ${{ steps.playwright-cache.outputs.packages }}
-
-      - name: Install Playwright system packages
-        timeout-minutes: 27
-        run: bash .github/scripts/playwright-system-packages.sh
-
-      - name: Save Playwright system packages
-        if: steps.playwright-packages.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: ${{ steps.playwright-cache.outputs.packages }}
+      # The checkout above pins this path to the running commit. actionlint 1.7.12 rejects $/.
+      - uses: ./.github/actions/setup-playwright # zizmor: ignore[self-repository]
 
       - id: browser
         run: mise run --skip-deps //apps/web:test:browser -- --reporter=json --outputFile.json="$RUNNER_TEMP/browser.json"
@@ -286,9 +249,18 @@ jobs:
           retention-days: 30
           overwrite: true
 
-  test-system:
+  test-system-shards:
+    name: test-system shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    # Each matrix job sets only its own output.
+    outputs:
+      shard-1: ${{ matrix.shard == 1 && job.status == 'success' && 'passed' || '' }}
+      shard-2: ${{ matrix.shard == 2 && job.status == 'success' && 'passed' || '' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -305,61 +277,25 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      - name: Identify Playwright and the runner image
-        id: playwright-cache
-        run: bash .github/scripts/playwright-cache-keys.sh
-
-      - name: Cache Playwright browsers
-        id: playwright-browsers
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.playwright-cache.outputs.browsers }}
-
-      - name: Install Playwright browsers
-        if: steps.playwright-browsers.outputs.cache-hit != 'true'
-        timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit firefox
-
-      - name: Save Playwright browsers
-        if: steps.playwright-browsers.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.playwright-cache.outputs.browsers }}
-
-      - name: Cache Playwright system packages
-        id: playwright-packages
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: ${{ steps.playwright-cache.outputs.packages }}
-
-      - name: Install Playwright system packages
-        timeout-minutes: 27
-        run: bash .github/scripts/playwright-system-packages.sh
-
-      - name: Save Playwright system packages
-        if: steps.playwright-packages.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: ${{ steps.playwright-cache.outputs.packages }}
+      # The checkout above pins this path to the running commit. actionlint 1.7.12 rejects $/.
+      - uses: ./.github/actions/setup-playwright # zizmor: ignore[self-repository]
 
       - run: docker compose --file compose.test-db.yml up --detach --wait
         working-directory: apps/web
 
       - id: system
-        run: mise run --skip-deps //apps/web:test:system
+        run: mise run --skip-deps //apps/web:test:system -- "--shard=$SHARD/$SHARD_TOTAL"
         env:
           NEXT_TELEMETRY_DISABLED: 1
+          SHARD: ${{ matrix.shard }}
+          SHARD_TOTAL: ${{ strategy.job-total }}
           PB_USE_CASE_LANE: system
           PB_USE_CASE_EVIDENCE_DIR: ${{ runner.temp }}/use-case-evidence-system
       - name: Upload use-case evidence
-        if: always()
+        if: always() && steps.system.outcome == 'success'
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
-          name: use-case-evidence-system
+          name: use-case-evidence-system-${{ matrix.shard }}
           path: ${{ runner.temp }}/use-case-evidence-system/evidence.json
           if-no-files-found: error
           retention-days: 30
@@ -370,7 +306,7 @@ jobs:
         if: always() && contains(fromJSON('["success","failure"]'), steps.system.outcome)
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
-          name: test-timings-system
+          name: test-timings-system-${{ matrix.shard }}
           path: apps/web/playwright-runs/*/timings.json
           if-no-files-found: error
           retention-days: 30
@@ -378,15 +314,33 @@ jobs:
 
       # Upload only Playwright diagnostics. Suite outboxes live outside this tree.
       - name: Upload the Playwright report
-        if: failure()
+        if: failure() && steps.system.outcome == 'failure'
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             apps/web/playwright-runs/*/report/
             apps/web/playwright-runs/*/results/
           retention-days: 30
           overwrite: true
+
+  test-system:
+    name: test-system
+    needs: [test-system-shards]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Playwright shard results
+        env:
+          SHARD_RESULT: ${{ needs.test-system-shards.result }}
+          SHARD_ONE: ${{ needs.test-system-shards.outputs.shard-1 }}
+          SHARD_TWO: ${{ needs.test-system-shards.outputs.shard-2 }}
+        run: |
+          if [[ "$SHARD_RESULT" != success || "$SHARD_ONE" != passed || "$SHARD_TWO" != passed ]]; then
+            echo "Playwright shards: $SHARD_RESULT (1: ${SHARD_ONE:-missing}, 2: ${SHARD_TWO:-missing})" >&2
+            exit 1
+          fi
 
   test:
     name: test

@@ -90,9 +90,11 @@ function* collectCaseEvidence(suite: Suite): Generator<UseCaseEvidence> {
 
 class PlaywrightFailures implements Reporter {
   private suite: Suite | undefined;
+  private shard: FullConfig["shard"] | undefined;
 
-  onBegin(_config: FullConfig, suite: Suite): void {
+  onBegin(config: FullConfig, suite: Suite): void {
     this.suite = suite;
+    this.shard = config.shard;
   }
 
   readonly onError = reportFileError;
@@ -126,7 +128,11 @@ class PlaywrightFailures implements Reporter {
       result.status === "passed" &&
       lane === "system" &&
       this.suite !== undefined &&
-      checkUseCaseEvidence(lane, collectCaseEvidence(this.suite))
+      checkUseCaseEvidence(
+        lane,
+        collectCaseEvidence(this.suite),
+        this.shard ?? undefined,
+      )
     ) {
       return Promise.resolve({ status: "failed" });
     }

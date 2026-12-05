@@ -47,12 +47,15 @@ port. Each suite makes its own
 
 If a stage fails, run the rerun commands the summary prints. Run `mise run test` again after fixing the failures. To run only the browser and Playwright suites, use `mise run test:e2e`.
 
-In GitHub Actions, Vitest browser tests and built-site Playwright tests run
-on separate runners. The `test` check verifies the other jobs' results and
-the current run's use-case evidence. Open an individual job for its test
-output. Download the `test-timings-*` artifacts for each run's JSON reports,
-or download the Playwright report and Vitest browser attachments when a browser
-suite fails. Actions keeps these artifacts for 30 days.
+In GitHub Actions, Vitest browser tests run on their own runner, and the
+built-site Playwright suite runs in two parallel shards. The `test-system`
+check requires both shards to pass. The `test` check verifies job results
+and combines the shards' use-case evidence for the current run.
+
+Open an individual job for its test output. Download the `test-timings-*`
+artifacts for JSON reports, including one report per Playwright shard.
+Failed browser tests also publish a Playwright report per failed shard or
+Vitest browser attachments. Actions keeps these artifacts for 30 days.
 
 To exercise a suspect test on Linux under CPU load, open **Browser stress**
 in Actions and select **Run workflow**. Give it the test file path relative to

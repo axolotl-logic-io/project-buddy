@@ -125,6 +125,20 @@ describe("required checks", () => {
     ]);
   });
 
+  test("a required check can cover jobs with matrix-specific names", () => {
+    const ci = `${CI.replace(
+      "  test-fast:\n    name: test-fast",
+      "  test-fast:\n    name: test-fast\n    needs: [test-shards]",
+    )}  test-shards:
+    name: shard \${{ matrix.shard }}
+    runs-on: ubuntu-latest
+`;
+
+    expect(
+      requiredCheckProblems({ ...WORKFLOWS, ci }, complete()),
+    ).toStrictEqual([]);
+  });
+
   test("an advisory job is neither required nor needed by the test gate", () => {
     const ci = `${CI}  test-quarantined:
     continue-on-error: true

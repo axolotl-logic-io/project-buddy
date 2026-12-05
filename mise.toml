@@ -46,7 +46,7 @@ run = [
 [tasks."lint:workflows"]
 description = "Check workflow syntax and security"
 tools = { actionlint = "1.7.12", shellcheck = "0.11.0", zizmor = "1.33.1" }
-run = ["actionlint", "zizmor --offline .github/workflows"]
+run = ["actionlint", "zizmor --offline .github/workflows .github/actions"]
 
 [tasks."lint:shell"]
 description = "Check repository shell scripts, including the Kindle entry points"
