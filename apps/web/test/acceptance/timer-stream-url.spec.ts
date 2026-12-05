@@ -19,8 +19,9 @@ test.describe("use_case_timer_stream_url", () => {
   }, async ({ page }) => {
     await page.setViewportSize({ width: PHONE_WIDTH, height: PHONE_HEIGHT });
     await open(page, "/timer");
+    await click(page.getByRole(...named("button", TIMER_COPY.makeStreamUrl)));
     const generator = page.getByRole(
-      ...named("region", TIMER_COPY.streamGenerator),
+      ...named("dialog", TIMER_COPY.makeStreamUrl),
     );
     const work = generator.getByRole(
       ...named("spinbutton", TIMER_COPY.streamWork),
@@ -42,7 +43,7 @@ test.describe("use_case_timer_stream_url", () => {
     await select(theme, "soot-brass");
 
     await expect(theme).toContainText(THEME_COPY.modes["soot-brass"]);
-    await expect(generator.getByRole("figure")).toHaveCSS(
+    await expect(generator.getByRole("timer")).toHaveCSS(
       "color",
       "rgb(238, 228, 210)",
     );
@@ -68,12 +69,13 @@ test.describe("use_case_timer_stream_url", () => {
     await open(page, STARTED_TIMER);
     const preferences = await timerPreferences.open(page);
     await click(
-      preferences.getByRole(...named("link", TIMER_COPY.streamGenerator)),
+      preferences.getByRole(...named("button", TIMER_COPY.makeStreamUrl)),
     );
     const generator = page.getByRole(
-      ...named("region", TIMER_COPY.streamGenerator),
+      ...named("dialog", TIMER_COPY.makeStreamUrl),
     );
     await expect(generator).toBeVisible();
+    await expect(page).toHaveURL(STARTED_TIMER);
     await select(
       generator.getByRole(...named("combobox", TIMER_COPY.streamTheme)),
       "dark",

@@ -238,13 +238,25 @@ describe("Timer preferences", () => {
 
     const generator = timerPreferences
       .dialog()
-      .getByRole(...named("link", TIMER_COPY.streamGenerator));
+      .getByRole(...named("button", TIMER_COPY.makeStreamUrl));
 
+    await generator.click();
+    const streamDialog = page.getByRole(
+      ...named("dialog", TIMER_COPY.makeStreamUrl),
+    );
+
+    await expect.element(streamDialog).toBeVisible();
     await expect
-      .element(generator)
-      .toHaveAttribute("href", `${timerPath(SCHEDULE)}?mode=stream`);
+      .element(
+        streamDialog.getByRole(...named("button", TIMER_COPY.closeStreamUrl)),
+      )
+      .toHaveFocus();
 
-    generator.element().focus();
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(streamDialog).not.toBeInTheDocument();
+    await expect.element(generator).toHaveFocus();
+
     await tabForward();
     const timerSounds = timerPreferences
       .dialog()
@@ -266,6 +278,7 @@ describe("Timer preferences", () => {
     tags: ["product-outcome"],
   }, async () => {
     await render(<StreamUrlGenerator initialSchedule={SCHEDULE} />);
+    await page.getByRole(...named("button", TIMER_COPY.makeStreamUrl)).click();
     const theme = page.getByRole(...named("combobox", TIMER_COPY.streamTheme));
     await theme.selectOptions("soot-brass");
     const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
@@ -283,6 +296,40 @@ describe("Timer preferences", () => {
     }
   });
 
+  test.each([
+    { mode: "light", countdownBeside: true, nextBelow: false },
+    { mode: "soot-brass", countdownBeside: false, nextBelow: true },
+    { mode: "dark", countdownBeside: false, nextBelow: true },
+  ])(
+    "the $mode preview lays out the readout like a running Timer",
+    { tags: ["visual-pointer"] },
+    async ({ mode, countdownBeside, nextBelow }) => {
+      await setViewport({ width: DESKTOP_WIDTH, height: HEIGHT });
+      applyTheme("parchment", "dark");
+      await render(<StreamUrlGenerator initialSchedule={SCHEDULE} />);
+      await page
+        .getByRole(...named("button", TIMER_COPY.makeStreamUrl))
+        .click();
+      const dialog = page.getByRole(
+        ...named("dialog", TIMER_COPY.makeStreamUrl),
+      );
+      await dialog
+        .getByRole(...named("combobox", TIMER_COPY.streamTheme))
+        .selectOptions(mode);
+      const preview = dialog.getByRole("figure");
+      const art = boxOfNow(timerIllustration(preview.element()));
+      const readout = boxOfNow(preview.getByRole("timer"));
+      const next = boxOfNow(
+        preview.getByText(TIMER_COPY.next("break"), { exact: true }),
+      );
+
+      expect(readout.left > art.right).toBe(countdownBeside);
+      expect(readout.top).toBeGreaterThan(art.top);
+      expect(readout.bottom).toBeLessThan(art.bottom);
+      expect(next.top > art.bottom).toBe(nextBelow);
+    },
+  );
+
   test.each([PHONE_WIDTH, DESKTOP_WIDTH])(
     "shows Timer preferences actions on separate rows at %i CSS pixels",
     { tags: ["visual-pointer"] },
@@ -297,7 +344,7 @@ describe("Timer preferences", () => {
       const close = timerPreferences.closeButton();
       const copy = panel.getByRole(...named("button", TIMER_COPY.copyLink));
       const generator = panel.getByRole(
-        ...named("link", TIMER_COPY.streamGenerator),
+        ...named("button", TIMER_COPY.makeStreamUrl),
       );
 
       await expect.element(copy).toBeVisible();

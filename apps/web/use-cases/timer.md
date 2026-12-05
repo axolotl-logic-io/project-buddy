@@ -84,16 +84,16 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Prerequisites:** a running timer is open, signed in or not.
 - **Steps:**
   - They open Timer preferences and choose Copy link.
-- **Outcome:** Timer preferences shows Back to controls, Copy link, Stream URL generator and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
+- **Outcome:** Timer preferences shows Back to controls, Copy link, Make Stream URL and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
 
 ## use_case_timer_stream_url
 
 - **Intent:** Add a Focus Timer to a stream as a browser source.
 - **Steps:**
-  - The user opens Stream URL generator in Timer setup or from a running timer's preferences.
-  - They enter the work and break lengths and choose a Focus theme. The preview shows the theme and the start of a work period.
+  - The user chooses Make Stream URL in Timer setup or from a running timer's preferences. The dialog opens on the current page.
+  - They enter the work and break lengths and choose a Focus theme. The preview shows the Focus Timer in that theme at the start of a work period.
   - They copy the Focus URL into an OBS Browser Source or open it in the browser.
-- **Outcome:** The Focus URL opens the timer alone in the chosen theme. From a running timer, the generator starts with that timer's lengths and keeps its fixed start time. From Timer setup, the URL follows the global schedule for the chosen lengths. Reloading the browser source follows the same schedule.
+- **Outcome:** The Focus URL opens the timer alone in the chosen theme. From a running timer, the generator starts with that timer's lengths and keeps its fixed start time. From Timer setup, the URL follows the global schedule for the chosen lengths. Reloading the browser source follows the same schedule. Closing the dialog returns focus to Make Stream URL.
 - **Next:**
   - [`use_case_timer_link_theme`](#use_case_timer_link_theme): leave the Focus Timer and return to the browser's saved theme.
 
