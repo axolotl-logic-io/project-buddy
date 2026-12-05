@@ -94,15 +94,6 @@
       translate: calc(100% - var(--line-width)) 0;
     }
 
-    /* The trigger stays hidden until the panel's own tab is back over it. */
-    .side-panel-trigger {
-      transition: visibility 0s linear var(--panel-slide-time);
-    }
-
-    .side-panel-trigger[aria-expanded="true"] {
-      transition-delay: 0s;
-    }
-
     .trail-band:has(.side-panel[data-slides]) .trail-content,
     html:has(.quest-sidebar-frame[data-slides])
       .trail-band:has(.quest-sidebar-expand)

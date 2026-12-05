@@ -181,7 +181,11 @@
     inset-inline-end: 0;
   }
 
-  .side-panel-trigger[aria-expanded="true"] {
+  /* An open panel's trigger hides, under the panel's own tab, and shows
+     the moment the panel closes, before React hears of it, so the browser
+     can give it focus back. The panel slides back over it. */
+  .side-panel-trigger:has(+ .side-panel[open]),
+  html:has(.quest-sidebar-frame[open]) .quest-sidebar-expand {
     visibility: hidden;
   }
 
