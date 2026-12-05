@@ -771,6 +771,13 @@
       "when": 1796399749636,
       "tag": "0109_monster_roster",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796429183931,
+      "tag": "0110_fight_deadlines",
+      "breakpoints": true
     }
   ]
 }

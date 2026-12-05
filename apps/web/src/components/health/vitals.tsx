@@ -25,7 +25,7 @@ function Vitals({
     <>
       <div className="vitals">
         <span className="vital-label" data-kind="health">
-          <Icon className="text-(--health-ink)" name="heart" />
+          <Icon className="text-health" name="heart" />
           {HEALTH_COPY.health}
         </span>
         <meter
@@ -36,16 +36,18 @@ function Vitals({
           value={health}
         />
         <span className="vital-value">
-          <strong>{formatCount(health)}</strong>{" "}
+          <strong className="text-health">{formatCount(health)}</strong>{" "}
           <span className="text-muted">{HEALTH_COPY.outOf}</span>
         </span>
         <span className="vital-label" data-kind="experience">
-          <Icon className="text-accent" name="sparkle" />
+          <Icon className="text-experience" name="sparkle" />
           {HEALTH_COPY.circle(circle)}
         </span>
         <CircleProgress experience={experience} />
         <span className="vital-value">
-          <strong>{formatCount(experience.experience)}</strong>{" "}
+          <strong className="text-experience">
+            {formatCount(experience.experience)}
+          </strong>{" "}
           <span className="text-muted">{HEALTH_COPY.experienceUnit}</span>
         </span>
       </div>

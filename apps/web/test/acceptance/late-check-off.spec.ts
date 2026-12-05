@@ -1,7 +1,7 @@
 // Issue #1296's scenarios, one test each, through the built site: a
 // check-off from Home's Streaks for an earlier period counts as made in
-// it. It undoes that period's damage for everyone it hit, heals and hits the monster
-// at the end of the period, and unchecking it brings the damage back.
+// it. It undoes that period's damage for everyone it hit, can hit the monster
+// at the end of the period, and heals when made. Unchecking takes those back.
 //
 // The Background: the quest "Morning" has a daily task, Stretch, added
 // yesterday and missed. An older daily task, Floss, missed on each of the
@@ -21,6 +21,7 @@ import { listItems } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
 import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
+import { HEALING } from "@/health/health.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import type { Quest } from "@/quests/store.ts";
@@ -169,7 +170,10 @@ test.describe("use_case_health", () => {
 
     await click(stretchSquare(page, setup));
 
-    await expect(healthBar(page)).toHaveAttribute("value", String(WORN));
+    await expect(healthBar(page)).toHaveAttribute(
+      "value",
+      String(WORN + HEALING),
+    );
     await expect(
       experienceShown(page, experience + EVENT_KIND_WEIGHTS["checking-off"]),
     ).toBeVisible();
@@ -186,12 +190,22 @@ test.describe("use_case_health", () => {
     );
     await expect(midnight).toContainText("Floss");
     await expect(midnight).not.toContainText("Stretch");
-    await expect(logRow(yesterday, "Stretch")).toContainText(
+    const checkOffRow = logRow(
+      yesterday,
+      `${ACTIVITY_LOG_COPY.checkedOff}Stretch`,
+    );
+    await expect(checkOffRow).toContainText(
       ACTIVITY_LOG_COPY.madeOn(periodName("daily", setup.today)),
     );
+    await expect(checkOffRow).toContainText(
+      ACTIVITY_LOG_COPY.hit(DAWDLE_IMP.name),
+    );
+    const today = page.getByRole(
+      ...named("table", containing(ACTIVITY_LOG_COPY.today)),
+    );
     await expect(
-      logRow(logDay(page, setup.today), "Stretch"),
-    ).not.toBeAttached();
+      logRow(today, `${ACTIVITY_LOG_COPY.healedBy}Stretch`),
+    ).toBeVisible();
   });
 
   test("unchecking the late check-off brings the damage back", {
@@ -214,7 +228,10 @@ test.describe("use_case_health", () => {
     expect(marked).toBe(true);
     const { experience } = await readExperience(account.id);
     await logIn(page, account);
-    await expect(healthBar(page)).toHaveAttribute("value", String(WORN));
+    await expect(healthBar(page)).toHaveAttribute(
+      "value",
+      String(WORN + HEALING),
+    );
     await expect(experienceShown(page, experience)).toBeVisible();
 
     await click(stretchSquare(page, setup));
@@ -260,7 +277,10 @@ test.describe("use_case_health", () => {
 
     await click(stretchSquare(page, setup));
 
-    await expect(healthBar(page)).toHaveAttribute("value", String(WORN));
+    await expect(healthBar(page)).toHaveAttribute(
+      "value",
+      String(WORN + HEALING),
+    );
     await logIn(page, account, HOME_PATH);
     await expect(healthBar(page)).toHaveAttribute("value", String(WORN));
   });

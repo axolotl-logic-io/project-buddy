@@ -30,7 +30,7 @@ export const HEALTH_COPY = {
   },
   healing: (amount: number): string => {
     if (amount === 0) {
-      return "No healing yet. Check off a one-off task to heal.";
+      return "No healing yet. Check off a recurring task to heal.";
     }
     return `Healed ${formatCount(amount)} health from tasks: `;
   },

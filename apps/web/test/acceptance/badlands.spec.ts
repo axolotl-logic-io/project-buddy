@@ -4,6 +4,7 @@ import type { User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
 import { recordEvents } from "@/experience/experience-store.ts";
 import { badlandsHref } from "@/fights/fight-view.ts";
+import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
@@ -38,7 +39,9 @@ const SECOND_SLAYING = 3;
 const SLAYING_DAYS = [FIRST_SLAYING, SECOND_SLAYING] as const;
 const IMP_HP = 7;
 const WISP_HP = 10;
-const MISSES_BEFORE_HEALING = 17;
+const WISP_DAYS = 3;
+const EXPIRED_FIGHT_AGE = 4;
+const MISSES_BEFORE_FIGHT = 17;
 const MISSES_TO_DEFEAT = 34;
 const PHONE = { width: 390, height: 844 };
 
@@ -50,7 +53,7 @@ async function prepare(
   const setup = await life(account, data);
   const { quest, timeZone } = setup;
   let additions = EXTRA_ADDITIONS;
-  let misses = MISSES_BEFORE_HEALING;
+  let misses = MISSES_BEFORE_FIGHT;
   if (defeated) {
     misses = MISSES_TO_DEFEAT;
     additions = ADDITIONS_WHEN_DEFEATED;
@@ -69,8 +72,8 @@ async function prepare(
     },
   });
   if (!defeated) {
-    const firstAid = await data.task(quest, "First aid");
-    await checkOffAt(account, quest, taskIdentity(firstAid), {
+    const completed = await data.task(quest, "Completed task");
+    await checkOffAt(account, quest, taskIdentity(completed), {
       at: daysAgo(setup, 1, MORNING),
       timeZone,
     });
@@ -198,6 +201,41 @@ test.describe("use_case_home_fight", () => {
     ).toBeVisible();
   });
 
+  test("an expired Home fight shows its result and frees the user to fight again", {
+    tag: "@feedback-recovery",
+  }, async ({ account, page, testData }) => {
+    const setup = await life(account, testData);
+    await seedFight(
+      account,
+      BURNOUT_WISP.id,
+      daysAgo(setup, EXPIRED_FIGHT_AGE, 1),
+      {
+        deadline: daysAgo(setup, EXPIRED_FIGHT_AGE - WISP_DAYS, 1),
+      },
+    );
+    await logIn(page, account);
+    await expect(
+      page.getByText(FIGHTS_COPY.expired(BURNOUT_WISP.name)),
+    ).toBeVisible();
+    await open(page, "/activity-log");
+    await expect(
+      page.getByRole(
+        ...named(
+          "row",
+          containing(`${BURNOUT_WISP.name}${ACTIVITY_LOG_COPY.escaped}`),
+        ),
+      ),
+    ).toBeVisible();
+    await open(page, badlandsHref());
+    await expect(
+      page.getByText(FIGHTS_COPY.expired(BURNOUT_WISP.name)),
+    ).toBeVisible();
+    await click(choose(page, DAWDLE_IMP.name));
+    await expect(
+      page.getByText(FIGHTS_COPY.hitPointsLeft(IMP_HP, IMP_HP)),
+    ).toBeVisible();
+  });
+
   test("the Badlands says why a fight can't start", {
     tag: "@feedback-recovery",
   }, async ({ account, page, testData }) => {
@@ -272,8 +310,12 @@ test.describe("use_case_quest_fight", () => {
     await expect(
       page.getByRole(...named("link", FIGHTS_COPY.back(QUEST))),
     ).toHaveAttribute("href", questHref);
+    await expect(
+      withinReach(page).getByText(FIGHTS_COPY.timeLimit(WISP_DAYS)),
+    ).toBeVisible();
     await click(choose(page, BURNOUT_WISP.name));
     await expect(page).toHaveURL(`${questHref}?panel=fight`);
+    await expect(page.getByText("3 days left")).toBeVisible();
     await expect(
       page.getByText(FIGHTS_COPY.hitPointsLeft(WISP_HP, WISP_HP)),
     ).toBeVisible();

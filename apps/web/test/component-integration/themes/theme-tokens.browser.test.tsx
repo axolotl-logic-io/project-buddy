@@ -59,6 +59,9 @@ const PAIRS: readonly Pair[] = [
   ...pairs("foreground", [...TEXT_SURFACES, "code-surface"], TEXT_CONTRAST),
   ...pairs("muted", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("danger", TEXT_SURFACES, TEXT_CONTRAST),
+  ...pairs("experience-ink", TEXT_SURFACES, TEXT_CONTRAST),
+  ...pairs("health-ink", TEXT_SURFACES, TEXT_CONTRAST),
+  ...pairs("damage-ink", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("primary", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("action-ink", ["action-paper", ...TEXT_SURFACES], TEXT_CONTRAST),
   ...pairs("on-action", ["action-fill"], TEXT_CONTRAST),
@@ -76,7 +79,7 @@ const PAIRS: readonly Pair[] = [
   ...pairs("focus", TEXT_SURFACES, BOUNDARY_CONTRAST),
   ...pairs("label-ink", ["background", "field", "surface"], TEXT_CONTRAST),
   ...pairs("ring-ink", ["ring-disc"], TEXT_CONTRAST),
-  ...pairs("ring-arc", ["ring-disc"], BOUNDARY_CONTRAST),
+  ...pairs("experience-ink", ["ring-disc"], BOUNDARY_CONTRAST),
   ...pairs("header-paper", ["header-ink"], TEXT_CONTRAST),
   ...pairs("header-gold", ["header-ink"], TEXT_CONTRAST),
   ...pairs("header-ink", ["header-gold"], TEXT_CONTRAST),
@@ -109,7 +112,6 @@ const COLOR_TOKENS: readonly string[] = [
   "shadow",
   "label-ink",
   "ring-ink",
-  "ring-arc",
   "ring-disc",
 ];
 const THEME_SET_TOKENS = themeSetTokens();

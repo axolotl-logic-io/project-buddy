@@ -62,7 +62,7 @@
   /* The bar toward the next circle: gold filling a faint track. */
   .profile-progress {
     @apply mt-2 h-3.5 w-full appearance-none overflow-hidden rounded-full border-0;
-    background: color-mix(in oklab, var(--shadow) 15%, transparent);
+    background: var(--experience-track);
   }
 
   .profile-progress::-webkit-progress-bar {
@@ -71,16 +71,20 @@
 
   .profile-progress::-webkit-progress-value {
     @apply rounded-full;
-    background: linear-gradient(90deg, var(--hud-gold), var(--accent));
+    background: var(--experience-ink);
   }
 
   .profile-progress::-moz-progress-bar {
     @apply rounded-full;
-    background: linear-gradient(90deg, var(--hud-gold), var(--accent));
+    background: var(--experience-ink);
   }
 
   .profile-standing {
     @apply flex w-full flex-wrap justify-between gap-x-3 text-sm;
+  }
+
+  .profile-standing > strong {
+    @apply text-experience;
   }
 
   .profile-next {
@@ -153,9 +157,9 @@
   }
 
   .event-worth {
-    @apply self-center justify-self-end rounded-full px-2 py-0.5 font-extrabold text-accent text-xs;
+    @apply self-center justify-self-end rounded-full px-2 py-0.5 font-extrabold text-experience text-xs;
     grid-area: worth;
-    background: color-mix(in oklab, var(--accent) 12%, transparent);
+    background: var(--experience-track);
   }
 
   .event-hint {
@@ -186,6 +190,7 @@
   }
 
   .bestiary-mastery .fight-meter {
+    --fight-meter-ink: var(--primary);
     @apply outline outline-line;
   }
 

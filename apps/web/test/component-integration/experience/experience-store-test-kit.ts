@@ -20,4 +20,16 @@ const readExperience = vi.fn<typeof store.readExperience>(() =>
   Promise.resolve(MABEL_EXPERIENCE),
 );
 
-export { MABEL_EXPERIENCE, readExperience };
+const readFeedbackTotals = vi.fn<typeof store.readFeedbackTotals>(
+  async (user) => {
+    const experience = await readExperience(user);
+    return {
+      experience: experience.experience,
+      checkOffs: experience.counts["checking-off"],
+      healing: 0,
+      damage: 0,
+    };
+  },
+);
+
+export { MABEL_EXPERIENCE, readExperience, readFeedbackTotals };
