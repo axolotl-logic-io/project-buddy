@@ -85,7 +85,7 @@ function useListChangeAction(): Omit<ListChanges, "runOn"> & {
     const list = lastListRef.current;
     if (undoVersion !== undefined && list !== undefined) {
       const change: ListItemChange = { kind: "undo", version: undoVersion };
-      await runOn(list, change, { status: LISTS_COPY.changed(change, "task") });
+      await runOn(list, change, { status: LISTS_COPY.savedChange });
     }
   }, [runOn, undoVersion]);
   let undo: (() => Promise<void>) | undefined;
