@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type SubmitEvent,
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -45,7 +46,7 @@ function TaskEntry({
   readonly onAdd: AddTask;
   readonly close: (returnFocus: boolean) => void;
 }): JSX.Element {
-  const [picked, pick] = useState(defaultList);
+  const [picked, setPicked] = useState(defaultList);
   const list = choices.find(({ id }) => id === picked) ?? choices[0];
   const add = useCallback(
     (entry: string): Promise<boolean> => {
@@ -68,7 +69,7 @@ function TaskEntry({
   const choose = useCallback(
     (event: ChangeEvent<HTMLSelectElement>): void => {
       const choice = choices.find(({ id }) => id === event.currentTarget.value);
-      pick(choice?.id);
+      setPicked(choice?.id);
     },
     [choices],
   );
@@ -87,6 +88,45 @@ function TaskEntry({
     },
     [busy, close],
   );
+  const formRef = useRef<HTMLFormElement>(null);
+  const outsidePressRef = useRef(false);
+  const empty = text === "" && !busy;
+  useEffect(() => {
+    if (!empty) {
+      return;
+    }
+    function outside(target: EventTarget | null): boolean {
+      return (
+        target instanceof Node && formRef.current?.contains(target) !== true
+      );
+    }
+    // A press outside can blur the field before it clicks. Leave the row
+    // in place until click has a target, so a control below it can be used.
+    function press(event: PointerEvent): void {
+      outsidePressRef.current = outside(event.target);
+    }
+    function click(event: MouseEvent): void {
+      outsidePressRef.current = false;
+      if (outside(event.target)) {
+        close(false);
+      }
+    }
+    function cancel(): void {
+      outsidePressRef.current = false;
+      if (outside(document.activeElement)) {
+        close(false);
+      }
+    }
+    document.addEventListener("pointerdown", press, true);
+    document.addEventListener("click", click, true);
+    document.addEventListener("pointercancel", cancel, true);
+    return (): void => {
+      document.removeEventListener("pointerdown", press, true);
+      document.removeEventListener("click", click, true);
+      document.removeEventListener("pointercancel", cancel, true);
+      outsidePressRef.current = false;
+    };
+  }, [close, empty]);
   const onLeave = useCallback(
     (
       event: FocusEvent<
@@ -94,21 +134,21 @@ function TaskEntry({
       >,
     ): void => {
       if (
-        text === "" &&
-        !busy &&
+        empty &&
+        !outsidePressRef.current &&
         event.currentTarget.form?.contains(event.relatedTarget) !== true
       ) {
         close(false);
       }
     },
-    [busy, close, text],
+    [close, empty],
   );
   let describedBy = hintId;
   if (problem !== undefined) {
     describedBy = `${hintId} ${errorId}`;
   }
   return (
-    <form className="streak-add" onSubmit={submitTask}>
+    <form className="streak-add" onSubmit={submitTask} ref={formRef}>
       <input
         aria-describedby={describedBy}
         aria-invalid={problem !== undefined}
@@ -169,7 +209,9 @@ function StreakTaskAdd({
   const [open, setOpen] = useState<boolean>(false);
   const returnFocusRef = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const show = useCallback((): void => setOpen(true), []);
+  const show = useCallback((): void => {
+    setOpen(true);
+  }, []);
   const close = useCallback((focus: boolean): void => {
     returnFocusRef.current = focus;
     setOpen(false);

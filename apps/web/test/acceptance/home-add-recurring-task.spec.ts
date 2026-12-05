@@ -209,11 +209,9 @@ test.describe("use_case_home_add_recurring_task", () => {
     await expect(menu(row)).toHaveValue(background.chores.id);
   });
 
-  test("Undo takes the added task back", { tag: "@feedback-recovery" }, async ({
-    account,
-    background,
-    page,
-  }) => {
+  test("choosing Undo takes the added task back", {
+    tag: "@feedback-recovery",
+  }, async ({ account, background, page }) => {
     await logIn(page, account);
     const row = await addRow(page, "weekly");
     await select(menu(row), { label: "Garden › Chores" });
@@ -234,7 +232,7 @@ test.describe("use_case_home_add_recurring_task", () => {
     await expect(page.getByText(SHARPEN, { exact: true })).not.toBeAttached();
   });
 
-  test("Esc closes an empty row", { tag: "@keyboard-focus" }, async ({
+  test("pressing Esc closes an empty row", { tag: "@keyboard-focus" }, async ({
     account,
     background,
     page,

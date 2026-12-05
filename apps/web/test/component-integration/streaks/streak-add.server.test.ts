@@ -63,6 +63,7 @@ describe("use_case_home_add_recurring_task", () => {
     ).resolves.toBe(true);
 
     const [streak] = await readStreakQuests(owner.id);
+
     expect(streak?.tasks).toStrictEqual([
       matching.objectContaining({
         text: "Prune the roses",
@@ -102,10 +103,12 @@ describe("use_case_home_add_recurring_task", () => {
     expect((await readExperience(owner.id)).experience).toBe(
       experience.experience + 1,
     );
+
     const undone = await writeListContents(owner.id, tasks.questId, tasks.id, {
       kind: "undo",
       version,
     });
+
     expect(undone.list?.listItems.map(({ text }) => text)).toStrictEqual([
       "Buy gloves",
     ]);
@@ -156,6 +159,7 @@ describe("use_case_home_add_recurring_task", () => {
       fromStatus: "active",
       toStatus: "completed",
     });
+
     expect((await readStreakTaskLists(member.id)).defaults.monthly).toBe(
       first.id,
     );

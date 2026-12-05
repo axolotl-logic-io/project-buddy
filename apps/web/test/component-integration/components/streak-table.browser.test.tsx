@@ -99,11 +99,13 @@ describe("use_case_home_add_recurring_task", () => {
       ...named("heading", HOME_COPY.streaksHeading),
     );
     await heading.click();
+
     await expect.element(addDaily()).toBeVisible();
 
     await addDaily().click();
     await taskField().fill(CALL);
     await heading.click();
+
     await expect.element(taskField()).toHaveValue(CALL);
   });
 
@@ -329,6 +331,7 @@ describe("use_case_home_streaks", () => {
         const card = page.getByRole(
           ...named("region", CADENCE_COPY.words(cadence).heading),
         );
+
         await expect
           .element(card.getByText(HOME_COPY.noTasks(cadence)))
           .toBeVisible();
@@ -339,6 +342,7 @@ describe("use_case_home_streaks", () => {
           .not.toBeInTheDocument();
       }),
     );
+
     await expect.element(page.getByRole("table")).not.toBeInTheDocument();
   });
 });
