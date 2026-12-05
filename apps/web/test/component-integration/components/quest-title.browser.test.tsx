@@ -6,6 +6,7 @@ import { QuestTitle } from "@/components/quest-title.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
 import { renameQuestAction } from "@/quests/rename-quest-action.ts";
 import { QUEST_COPY } from "@/ui/copy/quests.ts";
+import { settled } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 
@@ -93,6 +94,10 @@ describe("use_case_rename_quest", () => {
       });
       await render(<QuestTitle quest={FOX_QUEST} />);
       await rename().click();
+
+      const editor = page.getByRole("dialog");
+      await settled(editor, "The quest title editor");
+
       await field().fill("My draft");
       await page.getByRole(...named("button", QUEST_COPY.saveTitle)).click();
 
@@ -104,6 +109,7 @@ describe("use_case_rename_quest", () => {
         kind: "saved",
         name: "My draft",
       });
+      await settled(editor, "The quest title editor");
       await page.getByRole(...named("button", QUEST_COPY.saveTitle)).click();
 
       await expect
