@@ -123,7 +123,7 @@ describe("use_case_home_add_recurring_task", () => {
     ).resolves.toStrictEqual({ result: "missing" });
   });
 
-  test("adding a recurring task to a Done quest is refused", async () => {
+  test("adding a recurring task to a Completed quest is refused", async () => {
     const owner = await testUser();
     const { tasks } = await newQuestLists(owner);
     await changeQuestStatus(owner.id, {

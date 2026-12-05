@@ -1,6 +1,11 @@
 // Home's destinations for a recurring task, in quest and list order.
 import { and, desc, eq, sql } from "drizzle-orm";
-import { listOpenTo, questOpenTo } from "@/accounts/owner-scope.ts";
+import {
+  eventOwnedBy,
+  listItemOpenTo,
+  listOpenTo,
+  questOpenTo,
+} from "@/accounts/owner-scope.ts";
 import { getDb } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
@@ -72,10 +77,10 @@ async function readStreakTaskLists(user: UserId): Promise<StreakTaskLists> {
           eq(events.source, sql`${listItems.id}::text`),
           eq(events.questId, listItems.questId),
           eq(events.event, "adding"),
-          eq(events.userId, user),
+          eventOwnedBy(user),
         ),
       )
-      .where(eq(listItems.recurring, true))
+      .where(and(eq(listItems.recurring, true), listItemOpenTo(user)))
       .orderBy(listItems.cadence, desc(events.recordedAt), desc(listItems.id));
     const life = rows.find(
       ({ life: ownLife, owner, name }) =>
