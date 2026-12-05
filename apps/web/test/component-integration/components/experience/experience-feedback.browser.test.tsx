@@ -92,12 +92,26 @@ describe("experience feedback", () => {
     await expect
       .element(status.getByText("1 damage dealt"))
       .toBeInViewport({ ratio: 1 });
-    await expect
-      .element(status.getByRole(...named("img", DAWDLE_IMP.name)))
-      .toBeVisible();
+
+    const drawing = status.getByRole(...named("img", DAWDLE_IMP.name));
+
+    await expect.element(drawing).toBeInTheDocument();
 
     await settled(status);
 
+    expect(boxOfNow(drawing).width).toBeLessThanOrEqual(1);
+    expect(boxOfNow(status.getByText("1 damage dealt")).top).toBeCloseTo(
+      boxOfNow(status.getByText("+3 experience")).top,
+      0,
+    );
+
+    await setViewport({ ...NARROWEST_VIEWPORT, width: 360 });
+
+    await expect.element(drawing).toBeVisible();
+
+    await settled(status);
+
+    expect(boxOfNow(drawing).width).toBeGreaterThan(1);
     expect(boxOfNow(status.getByText("1 damage dealt")).top).toBeCloseTo(
       boxOfNow(status.getByText("+3 experience")).top,
       0,
