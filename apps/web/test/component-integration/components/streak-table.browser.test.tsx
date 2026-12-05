@@ -96,7 +96,7 @@ describe("use_case_home_add_recurring_task", () => {
     );
     await addDaily().click();
     const heading = page.getByRole(
-      ...named("heading", HOME_COPY.streaksHeading),
+      ...named("heading", CADENCE_COPY.words("daily").heading),
     );
     await heading.click();
 
@@ -254,16 +254,18 @@ describe("use_case_home_streaks", () => {
 
     await expect.element(tables).toHaveLength(CADENCES.length);
 
-    await Promise.all(
-      tables.all().map(async (table, index) => {
-        const cadence = CADENCES[index];
-        if (cadence === undefined) {
-          throw new Error("Found more tables than cadences");
-        }
+    await expect
+      .element(page.getByRole("heading", { level: 2 }))
+      .toHaveLength(CADENCES.length);
 
+    await Promise.all(
+      ["Dailies", "Weeklies", "Monthlies"].map(async (name) => {
         await expect
-          .element(table)
-          .toHaveAccessibleName(CADENCE_COPY.words(cadence).heading);
+          .element(page.getByRole(...named("heading", name, { level: 2 })))
+          .toBeVisible();
+        await expect
+          .element(page.getByRole(...named("table", name)))
+          .toBeVisible();
       }),
     );
 

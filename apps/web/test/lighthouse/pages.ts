@@ -4,6 +4,7 @@ import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
+import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
@@ -109,6 +110,15 @@ function mainText(text: string): Marker {
     page.getByRole("main").getByText(text, { exact: true });
 }
 
+// A list item's text in the main content, not the quest panel's next task.
+function mainItem(text: string): Marker {
+  return (page: Page): Locator =>
+    page
+      .getByRole("main")
+      .getByRole("listitem")
+      .getByText(text, { exact: true });
+}
+
 function mainLink(name: string): Marker {
   return (page: Page): Locator =>
     page.getByRole("main").getByRole(...named("link", name));
@@ -119,7 +129,7 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
     path: "/",
     marker: (page: Page): Locator =>
       page
-        .getByRole(...named("region", HOME_COPY.streaksHeading))
+        .getByRole(...named("table", CADENCE_COPY.words("daily").heading))
         .getByText(seed.task, { exact: true }),
     ownContent: true,
     change: {
@@ -169,7 +179,7 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
     },
     overview: {
       path: `/quests/${seed.questId}`,
-      marker: mainText(seed.task),
+      marker: mainItem(seed.task),
       ownContent: true,
       change: { from: "/quests", openScope: main, link: seed.quest },
       dialog: {

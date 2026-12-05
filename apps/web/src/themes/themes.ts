@@ -54,9 +54,10 @@
 //   on-danger                                          text-on-danger
 //   experience-ink gold for experience totals, gains, text-experience
 //                   bars and rings
-//   health-ink     green for player health and healing text-health
-//   damage-ink     rose for monster hit points and    text-damage
-//                   combat damage in either direction
+//   health-ink     the danger red for player health,  text-health
+//                   monster hit points and combat
+//                   damage in either direction
+//   heal-ink       green for healing                  text-heal
 //   focus           the focus outline (contract.css    outline-focus,
 //                   draws it on every :focus-visible)  ring-focus
 //   shadow          the colour of shadows, used by     (no utility)

@@ -1,38 +1,60 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { type JSX, use, useCallback, useId, useRef, useState } from "react";
+import { FightBlockers } from "@/components/fight-blockers.tsx";
 import { FightTimeLeft } from "@/components/fight-time-left.tsx";
 import { Attack, MonsterArt } from "@/components/monster-details.tsx";
 import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
+import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { FightId } from "@/fights/fight.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
 import { badlandsHref, type FightView } from "@/fights/fight-view.ts";
-import type { AtStake } from "@/health/health.ts";
+import type { AtStake, FightResult } from "@/health/health.ts";
 import type { QuestId } from "@/ids.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 
+// A recurring task at stake, as a link to the task list that holds it.
+interface StakeLink {
+  readonly key: string;
+  readonly text: string;
+  readonly href: Route;
+}
+
+// Tonight's damage at stake in the fight: each task not done yet, linked
+// to its task list, and the health they will cost at midnight.
 function Stake({
   atStake,
 }: {
   readonly atStake: readonly AtStake[];
 }): JSX.Element {
+  const follow = use(QuestPanelNavigationContext);
   if (atStake.length === 0) {
     return <p className="fight-stake">{FIGHTS_COPY.noStake}</p>;
   }
-  const tasks = atStake.flatMap((entry) => entry.tasks);
-  const names = [...new Set(tasks)];
+  const links = new Map<string, StakeLink>();
+  for (const { quest, tasks } of atStake) {
+    for (const { text, list } of tasks) {
+      const key = `${list}:${text}`;
+      links.set(key, {
+        key,
+        text,
+        href: `/quests/${quest.id}?section=${list}`,
+      });
+    }
+  }
+  const names = [...links.values()];
   const amount = atStake.reduce((sum, entry) => sum - entry.health, 0);
   return (
     <p className="fight-stake">
       {FIGHTS_COPY.tonight}
-      {names.map((task, index) => {
+      {names.map(({ key, text, href }, index) => {
         let separator = "";
         if (index > 0) {
           separator = FIGHTS_COPY.comma;
@@ -41,9 +63,15 @@ function Stake({
           }
         }
         return (
-          <span key={task}>
+          <span key={key}>
             {separator}
-            <b>{task}</b>
+            <Link
+              className="fight-stake-task text-link"
+              href={href}
+              onNavigate={follow}
+            >
+              {text}
+            </Link>
           </span>
         );
       })}
@@ -54,8 +82,60 @@ function Stake({
   );
 }
 
+// What the end of a fight did to the reader: the experience a Slaying gave
+// and the damage the fight's missed periods did.
+function ResultEffects({
+  result: { experience, health },
+}: {
+  readonly result: FightResult;
+}): JSX.Element {
+  if (experience === 0 && health === 0) {
+    return <p className="fight-effects">{FIGHTS_COPY.noEffects}</p>;
+  }
+  return (
+    <ul aria-label={FIGHTS_COPY.effects} className="fight-effects">
+      {experience > 0 && (
+        <li className="health-change" data-kind="experience">
+          {FIGHTS_COPY.experienceGained(experience)}
+        </li>
+      )}
+      {health < 0 && (
+        <li className="health-change" data-kind="damage">
+          {FIGHTS_COPY.healthLost(-health)}
+        </li>
+      )}
+    </ul>
+  );
+}
+
+// The last fight's result, in the card's place for the monster: how it
+// ended, and on a quest's card how it ended for the reader when that
+// differs.
+function ResultLine({
+  result,
+  questFight,
+}: {
+  readonly result: FightResult;
+  readonly questFight: boolean;
+}): JSX.Element {
+  const { monster, outcome, yours } = result;
+  let yoursLine = "";
+  if (questFight && yours !== undefined && yours !== outcome) {
+    yoursLine = FIGHTS_COPY.yourOutcome(yours, monster.name);
+  }
+  return (
+    <p className="fight-line fight-result-line">
+      {FIGHTS_COPY.result(outcome, monster.name, questFight)}
+      {yoursLine !== "" && <> {yoursLine}</>}
+    </p>
+  );
+}
+
+// The Fight card, on Home or in a quest's panel: the fight in progress, or
+// the last one's result with what to do next. Without a fight or a result,
+// Home shows no card.
 function FightCard({
-  view: { fight, expired, taskCount, atStake, reasons },
+  view: { fight, result, taskCount, atStake, blockers },
   quest,
   onHome = false,
 }: {
@@ -77,15 +157,19 @@ function FightCard({
     changeFightAction,
     FIGHTS_COPY.unavailable,
   );
+  let shown = result;
+  if (fight !== undefined) {
+    shown = undefined;
+  }
   let label: string = FIGHTS_COPY.heading;
   const fightQuest = fight?.quest;
-  if (
+  if (shown !== undefined) {
+    label = FIGHTS_COPY.resultHeading;
+  } else if (
     fightQuest !== undefined ||
     (fight === undefined && quest !== undefined)
   ) {
     label = FIGHTS_COPY.questHeading;
-  } else if (fight === undefined && expired !== undefined) {
-    label = FIGHTS_COPY.resultHeading;
   }
   const focusHeading = useCallback((): void => {
     headingRef.current?.focus({ preventScroll: true });
@@ -135,24 +219,33 @@ function FightCard({
   if (
     onHome === true &&
     fight === undefined &&
-    expired === undefined &&
+    shown === undefined &&
     status === undefined &&
     problem === undefined
   ) {
     return null;
   }
+  let here: string | undefined;
+  if (quest !== undefined) {
+    here = `/quests/${quest}`;
+  }
   let body: JSX.Element | undefined;
-  if (onHome === false && fight === undefined) {
+  if (fight === undefined && (onHome === false || shown !== undefined)) {
     body = (
       <>
-        {reasons.length > 0 && (
-          <p className="fight-empty">
-            {FIGHTS_COPY.emptyQuestFight} {reasons.join(" ")}
-          </p>
+        {shown === undefined && blockers.length > 0 && (
+          <p className="fight-empty">{FIGHTS_COPY.emptyQuestFight}</p>
         )}
-        {reasons.length === 0 && (
+        {blockers.length > 0 && (
+          <FightBlockers blockers={blockers} here={here} />
+        )}
+        {blockers.length === 0 && (
           <>
-            <p className="fight-empty">{FIGHTS_COPY.scopePreview(taskCount)}</p>
+            {shown === undefined && (
+              <p className="fight-empty">
+                {FIGHTS_COPY.scopePreview(taskCount)}
+              </p>
+            )}
             <Button asChild={true} className="self-start" variant="secondary">
               <Link href={badlandsHref(quest)} onNavigate={follow}>
                 {FIGHTS_COPY.choose} <ArrowRight aria-hidden="true" />
@@ -176,18 +269,17 @@ function FightCard({
         {!participating && fight.defeated && (
           <p className="fight-empty">{FIGHTS_COPY.defeated(monster.name)}</p>
         )}
-        {!participating &&
-          reasons.map((reason) => (
-            <p className="fight-empty" key={reason}>
-              {reason}
-            </p>
-          ))}
+        {!participating && blockers.length > 0 && (
+          <FightBlockers blockers={blockers} here={here} />
+        )}
       </>
     );
   }
-  const plain = fight === undefined && onHome === true;
+  const monster = fight?.monster ?? shown?.monster;
+  const labelQuest = fightQuest ?? shown?.quest;
+  const plain = monster === undefined && onHome === true;
   let headingClass = "fight-label";
-  if (fight !== undefined) {
+  if (monster !== undefined) {
     headingClass = "fight-monster";
   } else if (plain) {
     headingClass = "sr-only";
@@ -203,24 +295,28 @@ function FightCard({
       data-plain={plain}
     >
       <NoticeSlot>
-        <div className="fight-summary" data-active={fight !== undefined}>
-          {fight !== undefined && (
+        <div
+          className="fight-summary"
+          data-active={monster !== undefined}
+          data-outcome={shown?.outcome}
+        >
+          {monster !== undefined && (
             <div className="fight-portrait">
-              <MonsterArt monster={fight.monster} />
+              <MonsterArt monster={monster} />
             </div>
           )}
           <div className="fight-identity">
-            {fight !== undefined && (
+            {monster !== undefined && (
               <p className="fight-label">
                 {label}
-                {fightQuest !== undefined && quest !== fightQuest.id && (
+                {labelQuest !== undefined && quest !== labelQuest.id && (
                   <>
                     {FIGHTS_COPY.questLabelSeparator}
                     <Link
                       className="text-link"
-                      href={`/quests/${fightQuest.id}`}
+                      href={`/quests/${labelQuest.id}`}
                     >
-                      {fightQuest.name}
+                      {labelQuest.name}
                     </Link>
                   </>
                 )}
@@ -232,9 +328,22 @@ function FightCard({
               ref={headingRef}
               tabIndex={-1}
             >
-              {fight?.monster.name ?? label}
+              {monster?.name ?? label}
             </Heading>
           </div>
+          {shown !== undefined && (
+            <>
+              <p className="fight-outcome">
+                {FIGHTS_COPY.outcome[shown.outcome]}
+              </p>
+              <ResultLine questFight={quest !== undefined} result={shown} />
+              <div className="fight-progress">
+                {(onHome === true || shown.yours !== undefined) && (
+                  <ResultEffects result={shown} />
+                )}
+              </div>
+            </>
+          )}
           {fight !== undefined && (
             <>
               {fight.participating === true && (
@@ -250,7 +359,7 @@ function FightCard({
               {!fight.participating && (
                 <Button
                   className="fight-action"
-                  disabled={busy || reasons.length > 0}
+                  disabled={busy || blockers.length > 0}
                   onClick={join}
                   variant="secondary"
                 >
@@ -267,7 +376,7 @@ function FightCard({
                   value={fight.hitPointsLeft}
                 />
                 <div className="fight-meta">
-                  <span className="text-damage">
+                  <span className="text-health">
                     {FIGHTS_COPY.hitPointsLeft(
                       fight.hitPointsLeft,
                       fight.monster.hitPoints,
@@ -282,9 +391,6 @@ function FightCard({
             </>
           )}
         </div>
-        {fight === undefined && expired !== undefined && (
-          <Notice>{FIGHTS_COPY.expired(expired.name)}</Notice>
-        )}
         {body}
         {problem !== undefined && <Alert>{problem}</Alert>}
         <FormStatus>{status}</FormStatus>

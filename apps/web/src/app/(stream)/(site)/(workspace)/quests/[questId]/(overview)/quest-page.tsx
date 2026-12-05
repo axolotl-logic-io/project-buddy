@@ -277,7 +277,7 @@ async function QuestContent({
   if (quest === undefined) {
     return <QuestNotFound />;
   }
-  const [people, history, lists, performances, today, activity] =
+  const [people, history, lists, performances, today, activity, nextTasks] =
     await Promise.all([
       listQuestPeople(user, quest.id),
       readTaskHistoryNow(user, quest.id),
@@ -285,6 +285,7 @@ async function QuestContent({
       listPerformances(user, quest.id),
       readQuestToday(user, quest.id),
       readActivityNow(user),
+      readNextTasks(user, quest.id, 1),
     ]);
   const zoteroLists = await readZoteroLists(
     user,
@@ -344,9 +345,8 @@ async function QuestContent({
     if (list.type === "tally") {
       talliesRead = readQuestTallies(user, quest.id);
     }
-    const [contents, nextTasks, rites, tallies] = await Promise.all([
+    const [contents, rites, tallies] = await Promise.all([
       readListItemsNow(user, quest.id, list.id),
-      readNextTasks(user, quest.id, 1),
       listRites(user),
       talliesRead,
     ]);
@@ -447,6 +447,7 @@ async function QuestContent({
         <QuestPanel
           account={user}
           activity={activity}
+          nextTask={nextTasks[0]}
           quest={quest}
           people={1 + (people?.members.length ?? 0)}
           essay={essayTools}

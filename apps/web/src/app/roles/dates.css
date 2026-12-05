@@ -1,5 +1,5 @@
 /* Dates lists: a date's calendar leaf and when-line, the Past fold, the
-   Add a date dialog and its calendar, and Home's Coming up. */
+   Add a date dialog and its calendar, and Home's Coming Up. */
 @layer components {
   /* A date's calendar leaf (src/components/date-leaf.tsx): its month on a
      dark band over its day of the month, in the heading face. A past
@@ -47,7 +47,7 @@
     @apply block text-muted text-xs;
   }
 
-  /* Home's Coming up: each date's leaf beside its text, with when it is
+  /* Home's Coming Up: each date's leaf beside its text, with when it is
      and its quest under it. A long text wraps beside its leaf. */
   .coming-dates {
     @apply grid;

@@ -60,7 +60,7 @@
   --color-focus: var(--focus);
   --color-experience: var(--experience-ink);
   --color-health: var(--health-ink);
-  --color-damage: var(--damage-ink);
+  --color-heal: var(--heal-ink);
   --color-code-comment: var(--code-comment);
   --color-code-keyword: var(--code-keyword);
   --color-code-string: var(--code-string);
@@ -148,8 +148,7 @@
     --on-accent: var(--light-on-accent);
     --danger: var(--light-danger);
     --experience-ink: var(--light-experience);
-    --health-ink: var(--light-health);
-    --damage-ink: var(--light-damage);
+    --heal-ink: var(--light-heal);
     --on-danger: var(--light-on-danger);
     --focus: var(--light-focus);
     --shadow: var(--light-shadow);
@@ -187,8 +186,7 @@
     --on-accent: var(--soot-brass-on-accent);
     --danger: var(--soot-brass-danger);
     --experience-ink: var(--soot-brass-experience);
-    --health-ink: var(--soot-brass-health);
-    --damage-ink: var(--soot-brass-damage);
+    --heal-ink: var(--soot-brass-heal);
     --on-danger: var(--soot-brass-on-danger);
     --focus: var(--soot-brass-focus);
     --shadow: var(--soot-brass-shadow);
@@ -226,8 +224,7 @@
     --on-accent: var(--dark-on-accent);
     --danger: var(--dark-danger);
     --experience-ink: var(--dark-experience);
-    --health-ink: var(--dark-health);
-    --damage-ink: var(--dark-damage);
+    --heal-ink: var(--dark-heal);
     --on-danger: var(--dark-on-danger);
     --focus: var(--dark-focus);
     --shadow: var(--dark-shadow);
@@ -415,6 +412,10 @@
        inks; the disc is the ring's centre. */
     --ring-disc: var(--surface);
     --ring-ink: var(--foreground);
+
+    /* Player health, monster hit points and combat damage share the
+       danger red; healing keeps its own green. */
+    --health-ink: var(--danger);
 
     /* Progress and fight meter tracks use a faint tint of their fill. */
     --experience-track: color-mix(

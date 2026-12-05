@@ -1,5 +1,5 @@
 // Issue #1296's scenarios, one test each, through the built site: a
-// check-off from Home's Streaks for an earlier period counts as made in
+// check-off from Home's recurring task grids for an earlier period counts as made in
 // it. It undoes that period's damage for everyone it hit, can hit the monster
 // at the end of the period, and heals when made. Unchecking takes those back.
 //

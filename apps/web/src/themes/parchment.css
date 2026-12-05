@@ -21,6 +21,12 @@
     --timer-phase-size: clamp(1.25rem, 5vw, 2rem);
     --timer-number-size: clamp(4.25rem, 14vw, 6rem);
     --timer-hours-size: clamp(2.25rem, 10vw, 4.75rem);
+    --timer-hours-fit: var(--timer-hours-size);
+    --timer-page-face-container: normal;
+    --timer-page-readout-align: stretch;
+    --timer-page-next-line: 0px;
+    --timer-page-number-fit: 22cqi;
+    --timer-page-hours-fit: 16cqi;
     --timer-panel-columns: auto minmax(0, 1fr);
     --timer-panel-align: start;
     --timer-panel-stage-end: 0px;
@@ -79,8 +85,7 @@
     --light-on-accent: rgb(255 246 226);
     --light-danger: rgb(128 26 36);
     --light-experience: rgb(120 80 0);
-    --light-health: rgb(40 97 70);
-    --light-damage: rgb(145 54 75);
+    --light-heal: rgb(40 97 70);
     --light-on-danger: rgb(255 244 225);
     --light-focus: rgb(115 65 18);
     --light-shadow: rgb(70 43 19);
@@ -103,8 +108,7 @@
     --dark-on-accent: rgb(42 27 14);
     --dark-danger: rgb(255 160 130);
     --dark-experience: rgb(244 207 125);
-    --dark-health: rgb(153 217 178);
-    --dark-damage: rgb(255 173 183);
+    --dark-heal: rgb(153 217 178);
     --dark-on-danger: rgb(42 22 14);
     --dark-focus: rgb(250 213 139);
     --dark-shadow: rgb(10 6 3);
@@ -144,8 +148,7 @@
     --soot-brass-on-accent: rgb(43 35 32);
     --soot-brass-danger: rgb(236 168 148);
     --soot-brass-experience: rgb(244 207 125);
-    --soot-brass-health: rgb(153 217 178);
-    --soot-brass-damage: rgb(255 173 183);
+    --soot-brass-heal: rgb(153 217 178);
     --soot-brass-on-danger: rgb(45 22 22);
     --soot-brass-focus: rgb(236 214 160);
     --soot-brass-shadow: rgb(12 9 10);
@@ -276,6 +279,8 @@
     --timer-next-margin: 0;
     --timer-next-padding: 0;
     --timer-next-rule: none;
+    --timer-page-face-container: inline-size;
+    --timer-page-readout-align: center;
     --timer-page-next-line: 2.5rem;
     --timer-page-number-fit: 18cqi;
     --timer-page-hours-fit: 13cqi;

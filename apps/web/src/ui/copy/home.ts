@@ -22,7 +22,6 @@ const HOME_COPY = {
   title: pageTitle("Home"),
   heading: "Home",
   headerLink: "Home",
-  streaksHeading: "Streaks",
   // The table's first column, which names each task, for screen readers.
   taskColumn: "Task",
   streakColumn: "Streak",

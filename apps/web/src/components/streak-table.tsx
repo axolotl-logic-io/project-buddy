@@ -16,6 +16,7 @@ import { periodName } from "@/components/calendar-days.ts";
 import { PeriodHeading } from "@/components/date-heading.tsx";
 import { useListChangeAction } from "@/components/list-changes.ts";
 import { StreakTaskAdd } from "@/components/streak-task-add.tsx";
+import { STREAKS_ID } from "@/components/streaks-id.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
@@ -225,9 +226,9 @@ function CadenceTable({
   return (
     <section aria-labelledby={headingId} className="card streak-cadence">
       <header className="streak-cadence-head">
-        <h3 className="card-title" id={headingId}>
+        <h2 className="card-title" id={headingId}>
           {heading}
-        </h3>
+        </h2>
         <p className="text-muted text-sm">{starts}</p>
       </header>
       {quests.length === 0 && (
@@ -291,13 +292,12 @@ function questsOf(
 }
 
 // The streaks of every recurring task across the user's Active quests, in
-// a card for each cadence: Every day over the last seven
-// days, Every week over the last seven weeks and Every month over the last
-// seven months, each grouped by quest. Any square since a task was added
-// can be checked off in place: in its quest's current period it is the
-// task's own check, and in an earlier one it adds or takes back that
-// period's check-off. On a phone each task's name stands above its
-// squares.
+// a grid for each cadence: Dailies, Weeklies and Monthlies, each ending
+// with a row that adds a task of its cadence to a chosen task list.
+// Each grid covers the last seven periods and groups tasks by quest.
+// Checking a square in its quest's current period checks off the task.
+// In an earlier period, the square adds or takes back that period's
+// check-off. On a phone each task's name stands above its squares.
 function StreakTable({
   quests,
   taskLists,
@@ -305,7 +305,6 @@ function StreakTable({
   readonly quests: readonly StreakQuest[];
   readonly taskLists: StreakTaskLists;
 }): JSX.Element {
-  const headingId = useId();
   const [shown, showMark] = useOptimistic(quests, marked);
   const today = useBrowserToday();
   // Today, in the browser's time zone, is known once hydrated.
@@ -391,14 +390,7 @@ function StreakTable({
     return undefined;
   }
   return (
-    <section
-      aria-labelledby={headingId}
-      className="streak-panel"
-      data-settling={settling}
-    >
-      <h2 className="section-heading" id={headingId}>
-        {HOME_COPY.streaksHeading}
-      </h2>
+    <div className="streak-panel" data-settling={settling} id={STREAKS_ID}>
       {CADENCES.map((cadence) => (
         <CadenceTable
           busy={busy}
@@ -433,7 +425,7 @@ function StreakTable({
         <FormStatus>{markStatus}</FormStatus>
         {markProblem !== undefined && <Alert>{markProblem}</Alert>}
       </NoticeSlot>
-    </section>
+    </div>
   );
 }
 

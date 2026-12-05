@@ -60,7 +60,7 @@ The **Essay** tab of the [quest panel](GLOSSARY.md#quest-panel) on an essay's pa
 
 ### Word count
 
-The number of words in the essay's paragraphs. Topic names and citations don't count. Like a [tally](GLOSSARY.md#tally), an essay has a **day total** on each quest day: how much its word count rose or fell since the end of the previous quest day. Home's **Tallies** shows an essay's day totals beside the quest's tallies, read-only, since only writing changes them.
+The number of words in the essay's paragraphs. Topic names and citations don't count. Like a [tally](GLOSSARY.md#tally), an essay has a **day total** on each quest day: how much its word count rose or fell since the end of the previous quest day. The Essay tab of the quest panel shows those totals.
 
 ### Writing experience
 

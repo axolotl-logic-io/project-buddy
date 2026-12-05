@@ -12,6 +12,7 @@ import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { type BadlandsView, readBadlands } from "@/fights/badlands.ts";
 import type { Bestiary } from "@/fights/bestiary.ts";
+import { fightView } from "@/fights/fight-view.ts";
 import {
   type Activity,
   type ActivityEntry,
@@ -37,6 +38,7 @@ import {
   localDate,
   startOfDate,
 } from "@/streaks/streaks.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { BURNOUT_WISP, DAWDLE_IMP } from "../../support/fights-test-kit.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
@@ -175,7 +177,7 @@ function healing(activity: Activity, quest: Quest): readonly ActivityEntry[] {
 describe("use_case_health", () => {
   test("each midnight a recurring task passed unchecked does damage on the day it ended", async () => {
     const morningQuest = await morning();
-    const { owner, quest } = morningQuest;
+    const { owner, quest, tasksList } = morningQuest;
     await atFixedInstants(morningQuest);
     const activity = await readActivity(owner.id, NOW);
     const today = "2026-03-10";
@@ -203,7 +205,10 @@ describe("use_case_health", () => {
     ]);
     expect(activity.atStake).toStrictEqual([
       expect.objectContaining({
-        tasks: ["Stretch", "Floss"],
+        tasks: [
+          { text: "Stretch", list: tasksList },
+          { text: "Floss", list: tasksList },
+        ],
         health: -2 * DAWDLE_IMP.attack,
       }),
     ]);
@@ -232,7 +237,9 @@ describe("use_case_health", () => {
     ]);
     expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - 2);
     expect(activity.atStake).toStrictEqual([
-      expect.objectContaining({ tasks: ["Floss"] }),
+      expect.objectContaining({
+        tasks: [expect.objectContaining({ text: "Floss" })],
+      }),
     ]);
   });
 
@@ -456,9 +463,10 @@ describe("use_case_health", () => {
     const visibleToMember = await readActivityNow(member.id);
 
     expect(visibleToMember.questFights).toStrictEqual([]);
-    expect(visibleToMember.expiredQuestFights?.get(quest.id)).toStrictEqual(
-      BURNOUT_WISP,
-    );
+    expect(visibleToMember.questFightResults.get(quest.id)).toMatchObject({
+      monster: BURNOUT_WISP,
+      outcome: "expired",
+    });
     await expect(changeFight(member.id, start)).resolves.toBe(true);
   });
 
@@ -578,7 +586,7 @@ describe("use_case_health", () => {
     );
     const slain = await readActivityNow(owner.id);
 
-    expect(slain.result?.outcome).toBe("slaying");
+    expect(slain.fightResult?.outcome).toBe("slaying");
     expect(slain.experience.slayingExperience).toBe(DAWDLE_IMP.hitPoints);
     await expect(
       changeFight(owner.id, {
@@ -642,6 +650,29 @@ describe("Badlands quest access", () => {
 
     expect(view.quest).toBeUndefined();
     expect(view.fight?.monster.name).toBe(DAWDLE_IMP.name);
+  });
+});
+
+describe("fight blockers", () => {
+  test("a member fighting at Home is told to flee there before joining", async () => {
+    const { owner, quest } = await morning();
+    const member = await testUser();
+    await addMember(owner, quest.id, member);
+    await changeFight(owner.id, {
+      kind: "start",
+      quest: quest.id,
+      monster: BURNOUT_WISP.id,
+    });
+    await changeFight(member.id, { kind: "start", monster: DAWDLE_IMP.id });
+    const activity = await readActivityNow(member.id);
+    requireTestCondition(activity.fight !== undefined, "No Home fight");
+
+    expect(fightView(activity, quest).blockers).toStrictEqual([
+      {
+        text: FIGHTS_COPY.fleeToJoin(activity.fight),
+        action: { label: FIGHTS_COPY.fightOnHome, href: "/" },
+      },
+    ]);
   });
 });
 

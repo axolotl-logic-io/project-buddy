@@ -195,7 +195,7 @@ function Row({
               <span key={quest?.id ?? monster.id}>
                 {" "}
                 {ACTIVITY_LOG_COPY.separator}{" "}
-                <span className="text-damage">
+                <span className="text-health">
                   {ACTIVITY_LOG_COPY.hit(monster.name, quest?.name)}
                 </span>
               </span>
@@ -286,7 +286,7 @@ function AtStakeRow({ stake }: { readonly stake: AtStake }): JSX.Element {
       <td className="log-time">{ACTIVITY_LOG_COPY.tonight}</td>
       <EventCell
         lead=""
-        named={HEALTH_COPY.taskList(stake.tasks)}
+        named={HEALTH_COPY.taskList(stake.tasks.map(({ text }) => text))}
         note={ACTIVITY_LOG_COPY.atStakeNote(stake.monster.attack)}
         quest={stake.quest}
         trail={ACTIVITY_LOG_COPY.atStake}

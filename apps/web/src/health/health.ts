@@ -26,6 +26,7 @@ import type {
 } from "@/fights/fight.ts";
 import type { Monster } from "@/fights/monsters.ts";
 import type { QuestId, UserId } from "@/ids.ts";
+import type { ListId } from "@/lists/list.ts";
 import {
   addDays,
   addPeriods,
@@ -58,13 +59,14 @@ interface RecordedEvent {
   readonly list: string | undefined;
 }
 
-// A task in a quest open to the user. Only recurring tasks have a cadence
-// and can cost health. watchedFrom marks when health began or the user
+// A task in a quest open to the user, in one of the quest's task lists.
+// Only recurring tasks have a cadence and can cost health. watchedFrom marks when health began or the user
 // joined the quest. done describes the current period for recurring tasks.
 // checkOffs holds when each check-off counts.
 interface WatchedTask {
   readonly key: string;
   readonly quest: QuestRef;
+  readonly list: ListId;
   readonly text: string;
   readonly cadence: Cadence | undefined;
   readonly recurringSince: Date | undefined;
@@ -172,13 +174,34 @@ interface ActivityDay {
   readonly end: Standing;
 }
 
+// A recurring task at stake tonight and the task list that holds it.
+interface AtStakeTask {
+  readonly text: string;
+  readonly list: ListId;
+}
+
 // The damage one quest's recurring tasks will do at the coming midnight
 // unless someone checks them off first.
 interface AtStake {
   readonly fightId: FightId;
   readonly monster: Monster;
   readonly quest: QuestRef;
-  readonly tasks: readonly string[];
+  readonly tasks: readonly AtStakeTask[];
+  readonly health: number;
+}
+
+// How a fight ended, as the Activity Log records it for the reader.
+// outcome is the fight's own, or on Home the reader's, who can be defeated
+// while a quest fight goes on. yours is the reader's outcome when the log
+// records one for them; experience is their Slaying's and health the
+// damage the fight's missed periods did them.
+interface FightResult {
+  readonly fightId: FightId;
+  readonly monster: Monster;
+  readonly quest: QuestRef | undefined;
+  readonly outcome: SettledFight["outcome"];
+  readonly yours: SettledFight["outcome"] | undefined;
+  readonly experience: number;
   readonly health: number;
 }
 
@@ -189,9 +212,10 @@ interface Activity {
   readonly experience: Experience;
   readonly bestiary: Bestiary;
   readonly fight: FightInProgress | undefined;
-  readonly result: SettledFight | undefined;
-  readonly expiredFight?: Monster | undefined;
-  readonly expiredQuestFights?: ReadonlyMap<QuestId, Monster>;
+  // The reader's latest fight once it has ended for them.
+  readonly fightResult: FightResult | undefined;
+  // Each quest's latest fight once it has ended.
+  readonly questFightResults: ReadonlyMap<QuestId, FightResult>;
   readonly questFights: readonly QuestFight[];
   readonly questFightTasks: ReadonlyMap<QuestId, number>;
   readonly homeFightTasks: number;
@@ -947,7 +971,7 @@ function atStakeTonight(
     return [];
   }
   const { monster } = fight;
-  const grouped = new Map<QuestId, { quest: QuestRef; tasks: string[] }>();
+  const grouped = new Map<QuestId, { quest: QuestRef; tasks: AtStakeTask[] }>();
   for (const task of tasks) {
     const today = localDate(now, task.timeZone);
     if (
@@ -961,7 +985,7 @@ function atStakeTonight(
         quest: task.quest,
         tasks: [],
       };
-      group.tasks.push(task.text);
+      group.tasks.push({ text: task.text, list: task.list });
       grouped.set(task.quest.id, group);
     }
   }
@@ -989,6 +1013,62 @@ function fighterNames(battle: Battle, reader: Player): readonly FighterName[] {
   return others;
 }
 
+// A fight's result for the reader, from their Activity Log entries.
+function fightResultOf(
+  entries: readonly ActivityEntry[],
+  fight: Fight,
+  outcome: SettledFight["outcome"],
+): FightResult {
+  let yours: SettledFight["outcome"] | undefined;
+  let experience = 0;
+  let health = 0;
+  for (const entry of entries) {
+    if (entry.kind === "missing") {
+      if (entry.fightId === fight.id) {
+        health += entry.health;
+      }
+    } else if (
+      "fightId" in entry &&
+      entry.fightId === fight.id &&
+      entry.kind !== "fight-started"
+    ) {
+      yours = entry.kind;
+      experience += entry.experience;
+    }
+  }
+  return {
+    fightId: fight.id,
+    monster: fight.monster,
+    quest: fight.quest ?? undefined,
+    outcome,
+    yours,
+    experience,
+    health,
+  };
+}
+
+// The reader's latest fight, once the Activity Log records its end for
+// them: their own outcome, which for a quest fight can differ from the
+// fight's.
+function yourFightResult(
+  entries: readonly ActivityEntry[],
+  fights: readonly Fight[],
+): FightResult | undefined {
+  const started = entries.findLast((entry) => entry.kind === "fight-started");
+  if (started === undefined || !("fightId" in started)) {
+    return undefined;
+  }
+  const fight = fights.find((each) => each.id === started.fightId);
+  if (fight === undefined) {
+    return undefined;
+  }
+  const result = fightResultOf(entries, fight, "fled");
+  if (result.yours === undefined) {
+    return undefined;
+  }
+  return { ...result, outcome: result.yours };
+}
+
 // The user's health and Activity Log from the facts.
 function activityOf(
   player: Player,
@@ -998,9 +1078,7 @@ function activityOf(
   const { facts, entries } = player;
   const { now, timeZone } = facts;
   let fight: FightInProgress | undefined;
-  let result: SettledFight | undefined;
-  let expiredFight: Monster | undefined;
-  const expiredQuestFights = new Map<QuestId, Monster>();
+  const questFightResults = new Map<QuestId, FightResult>();
   const questFights: QuestFight[] = [];
   const questFightTasks = new Map<QuestId, number>();
   const homeTasks = facts.tasks.filter((task) => task.active !== false);
@@ -1020,17 +1098,13 @@ function activityOf(
   for (const record of facts.fights) {
     const battle = battles.get(record.id);
     const outcome = record.settled ?? results.get(record.id);
-    const { [player.id]: participant } = outcome?.participants ?? {};
-    if (record.fighters.length > 0 || participant !== undefined) {
-      expiredFight = undefined;
-      if (participant?.outcome === "expired") {
-        expiredFight = record.monster;
-      }
-    }
     if (record.quest !== undefined && record.quest !== null) {
-      expiredQuestFights.delete(record.quest.id);
-      if (outcome?.outcome === "expired") {
-        expiredQuestFights.set(record.quest.id, record.monster);
+      questFightResults.delete(record.quest.id);
+      if (outcome !== undefined) {
+        questFightResults.set(
+          record.quest.id,
+          fightResultOf(entries, record, outcome.outcome),
+        );
       }
     }
     if (battle !== undefined) {
@@ -1072,8 +1146,6 @@ function activityOf(
             ),
           );
         }
-      } else if (quest === undefined) {
-        result = results.get(id);
       }
     }
   }
@@ -1129,9 +1201,8 @@ function activityOf(
     experience: experienceNow,
     bestiary: bestiaryOf(slayings, experienceNow.circle, timeZone),
     fight,
-    result,
-    expiredFight,
-    expiredQuestFights,
+    fightResult: yourFightResult(entries, facts.fights),
+    questFightResults,
     questFights,
     questFightTasks,
     homeFightTasks,
@@ -1146,6 +1217,8 @@ export type {
   ActivityFacts,
   ActivityReplay,
   AtStake,
+  AtStakeTask,
+  FightResult,
   RecordedEvent,
   Standing,
   WatchedTask,

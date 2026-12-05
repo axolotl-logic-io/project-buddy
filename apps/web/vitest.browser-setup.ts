@@ -316,9 +316,6 @@ vi.mock(import("@/tallies/tally-store.ts"), () => ({
   readQuestTallies: vi.fn<
     typeof import("@/tallies/tally-store.ts").readQuestTallies
   >(() => Promise.resolve(undefined)),
-  readTallyQuests: vi.fn<
-    typeof import("@/tallies/tally-store.ts").readTallyQuests
-  >(() => Promise.resolve([])),
 }));
 
 // Home reads the dates coming up and a quest's page its today. Tests of

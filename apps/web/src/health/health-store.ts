@@ -63,6 +63,7 @@ import {
   type WatchedTask,
 } from "@/health/health.ts";
 import { parseQuestId, parseUserId, type QuestId, type UserId } from "@/ids.ts";
+import { LIST_ID } from "@/lists/list.ts";
 import { checkedOffAt } from "@/lists/quest-today.ts";
 import {
   addDays,
@@ -244,6 +245,7 @@ async function watchedTasks(
       timeZone: users.timeZone,
       joinedAt: questMembers.joinedAt,
       number: listItems.taskNumber,
+      list: listItems.listId,
       text: listItems.text,
       recurring: listItems.recurring,
       cadence: listItems.cadence,
@@ -308,7 +310,8 @@ async function watchedTasks(
   }
   return rows.flatMap((row) => {
     const questId = parseQuestId(row.questId);
-    if (questId === undefined || row.number === null) {
+    const list = LIST_ID.safeParse(row.list).data;
+    if (questId === undefined || list === undefined || row.number === null) {
       return [];
     }
     let watchedFrom = since;
@@ -323,6 +326,7 @@ async function watchedTasks(
       {
         key: `${row.questId} ${row.number}`,
         quest: { id: questId, name: row.questName },
+        list,
         text: row.text,
         cadence,
         recurringSince: row.recurringSince ?? undefined,

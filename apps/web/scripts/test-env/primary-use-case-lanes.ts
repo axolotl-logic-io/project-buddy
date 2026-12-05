@@ -17,7 +17,6 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_follow_latest_messages",
     "use_case_grimoire_page",
     "use_case_home_streaks",
-    "use_case_home_tallies",
     "use_case_insert_citation",
     "use_case_install_app",
     "use_case_life",
