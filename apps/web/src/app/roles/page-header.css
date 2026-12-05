@@ -64,7 +64,7 @@
     background: var(--field);
     border-color: var(--experience-ink);
     color: var(--experience-ink);
-    @apply flex flex-wrap items-center gap-x-0.5 gap-y-1 px-1 py-2 font-semibold text-xs shadow-raised sm:gap-x-1.5 sm:px-2.5 sm:text-sm;
+    @apply flex flex-wrap items-center gap-x-0.5 gap-y-1 px-1 py-2 font-medium text-xs shadow-raised sm:gap-x-1.5 sm:px-2.5 sm:font-semibold sm:text-sm;
   }
 
   .experience-feedback > .notice > span {
@@ -75,9 +75,12 @@
     @apply border-line/60 border-s ps-0.5 sm:ps-1.5;
   }
 
-  /* Leave room for the monster drawing alongside the gains on phones. */
-  .experience-feedback > .notice .icon {
-    @apply hidden sm:flex;
+  .experience-feedback > .notice > .icon-line {
+    @apply gap-0.5 sm:gap-2;
+  }
+
+  .experience-feedback > .notice .icon > svg {
+    @apply size-3 sm:size-4;
   }
 
   @media (width >= --theme(--breakpoint-lg)) {

@@ -136,7 +136,7 @@
   }
 
   .experience-feedback .monster-art {
-    @apply size-3.5 shrink-0;
+    @apply sr-only sm:not-sr-only sm:size-3.5 sm:shrink-0;
   }
 
   @supports (mask: none) {
