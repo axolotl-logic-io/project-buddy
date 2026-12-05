@@ -24,6 +24,7 @@ import { THEME_IDS } from "@/themes/themes.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
+import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
@@ -85,7 +86,11 @@ const PLACES = [
   TIMER_COPY.panelLink,
   FIGHTS_COPY.badlands,
 ] as const;
-const YOU = [PROFILE_COPY.headerLink, SETTINGS_COPY.headerLink] as const;
+const YOU = [
+  PROFILE_COPY.headerLink,
+  HEALTH_COPY.logLink,
+  SETTINGS_COPY.headerLink,
+] as const;
 
 // The screens the header is checked on.
 const SCREENS: readonly { name: string; viewport: ViewportSize }[] = [
@@ -297,7 +302,7 @@ describe("site header", () => {
   );
 
   describe("the site panel", () => {
-    test("groups Home, Quests and Grimoire apart from Profile and Settings, above the appearance choices and Credits", {
+    test("groups Home, Quests and Grimoire apart from Profile, Activity Log and Settings, above the appearance choices and Credits", {
       tags: ["discoverability"],
     }, async () => {
       await renderSignedIn();
