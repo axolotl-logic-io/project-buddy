@@ -17,7 +17,6 @@ import {
   type ActivityEntry,
   HEALING,
   MAX_HEALTH,
-  todayTotals,
 } from "@/health/health.ts";
 import {
   changeFight,
@@ -266,7 +265,6 @@ describe("use_case_health", () => {
         tasks: ["Stretch"],
       }),
     ]);
-    expect(todayTotals(activity).damage.tasks).toStrictEqual(["Stretch"]);
   });
 
   // Issue #1296's second scenario.

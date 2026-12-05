@@ -1,6 +1,6 @@
 /* A quest's layout: the quest panel's Members link and status actions,
-   Home's one-off tasks, the quest timer, the quest sidebar, and the
-   buttons that open and close side panels. */
+   the quest timer, the quest sidebar, and the buttons that open and
+   close side panels. */
 @layer components {
   /* The quest panel's link to the quest's Members, with how many are in
      it, above Complete and Abandon. */
@@ -53,23 +53,6 @@
 
   .quest-panel-label .icon {
     @apply text-primary;
-  }
-
-  .quest-today {
-    @apply grid;
-  }
-
-  /* Home's one-off tasks: each quest's name above its tasks. */
-  .home-task-quest {
-    @apply wrap-anywhere border-line border-t-2 pt-2 font-semibold;
-  }
-
-  .quest-today-task {
-    @apply flex flex-wrap items-center justify-between gap-x-3 border-line/40 border-t first:border-t-0;
-  }
-
-  .quest-today-check {
-    @apply grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-1;
   }
 
   .quest-timer {

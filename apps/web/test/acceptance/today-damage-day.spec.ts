@@ -1,6 +1,5 @@
-// Issue #1397's scenario, through the built site: Home's Today damage line
-// opens the Activity Log day that lists the damage, which for a shared
-// quest can be the member's today.
+// The Activity Log lists damage on the member's today when the quest
+// owner's midnight falls during that day.
 //
 // The site's clock is real, and the zones are chosen by their hour now.
 // The owner's last midnight came about eight hours ago, and the member's
@@ -10,20 +9,18 @@
 // either way, which is what the scenario turns on. No midnight passes in
 // either zone during the test.
 
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { and, eq } from "drizzle-orm";
 import { saveTimeZone, type User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
-import { logDayId } from "@/health/activity-log.ts";
-import { type LocalDate, localDate } from "@/streaks/streaks.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
-import { containing, named } from "../support/stable/named.ts";
+import { named } from "../support/stable/named.ts";
 import { click } from "../support/stable/playwright.ts";
 import {
   testDatabaseTime,
@@ -37,9 +34,8 @@ const MEMBER_HOUR = 14;
 const TODAY_TABLE = new RegExp(`^${ACTIVITY_LOG_COPY.today}`, "u");
 
 // Makes member, in the zone where it is about MEMBER_HOUR now, a member of
-// the owner's quest, in a fight since an hour into the owner's yesterday,
-// and gives their today.
-async function joinLife(setup: Life, member: User): Promise<LocalDate> {
+// the owner's quest, in a fight since an hour into the owner's yesterday.
+async function joinLife(setup: Life, member: User): Promise<void> {
   const now = await testDatabaseTime();
   const timeZone = zoneAt(now, MEMBER_HOUR);
   if (!(await saveTimeZone(member.id, timeZone))) {
@@ -57,30 +53,27 @@ async function joinLife(setup: Life, member: User): Promise<LocalDate> {
         eq(questMembers.userId, member.id),
       ),
     );
-  return localDate(now, timeZone);
-}
-
-function damageLine(page: Page): Locator {
-  return page
-    .getByRole(...named("list", HEALTH_COPY.todayLabel))
-    .getByRole(...named("link", containing(STRETCH)));
 }
 
 test.describe("use_case_health", () => {
-  test("the damage line opens the day the damage is on", {
-    tag: "@navigation-context",
+  test("the Activity Log groups shared quest damage by the member’s day", {
+    tag: "@product-outcome",
   }, async ({ account, otherAccount, page, testData }) => {
     // The owner's quest Life, whose daily task Stretch the member saw
     // missed in the owner's yesterday.
     const setup = await life(account, testData, OWNER_HOUR);
-    const memberToday = await joinLife(setup, otherAccount);
+    await joinLife(setup, otherAccount);
     await logIn(page, otherAccount);
 
-    await click(damageLine(page));
+    const vitals = page.getByRole(...named("region", HEALTH_COPY.heading));
+    const logLink = vitals.getByRole(...named("link", HEALTH_COPY.logLink));
+    await expect(logLink).toBeVisible();
+    await expect(
+      vitals.getByText(ACTIVITY_LOG_COPY.today, { exact: true }),
+    ).toHaveCount(0);
+    await click(logLink);
 
-    await expect(page).toHaveURL(
-      (url) => url.hash === `#${logDayId(memberToday)}`,
-    );
+    await expect(page).toHaveURL("/activity-log");
     await expect(
       page
         .getByRole(...named("table", TODAY_TABLE))
