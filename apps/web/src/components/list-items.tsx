@@ -21,7 +21,7 @@ import {
   useListChanges,
   useTallyCards,
 } from "@/components/list-changes.ts";
-import { holds, sameText } from "@/components/list-filters.ts";
+import { holds } from "@/components/list-filters.ts";
 import { LocalTime } from "@/components/local-time.tsx";
 import { TallyCard } from "@/components/tally-card.tsx";
 import { MenuAction, MenuHeading } from "@/components/ui/actions-menu.tsx";
@@ -37,6 +37,7 @@ import { Icon } from "@/components/ui/icon.tsx";
 import { useEntry } from "@/components/use-entry.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
+import { sameText } from "@/lists/list.ts";
 import {
   LIST_ITEM_CHANGE,
   type ListItemChange,

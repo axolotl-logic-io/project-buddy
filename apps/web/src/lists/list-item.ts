@@ -12,11 +12,12 @@ const LIST_ITEM_DAY = z.iso.date();
 const SPLIT_PARTS = { min: 2, max: 20 } as const;
 
 const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
-  // A new list item; on a Dates list, a date on day, or today without one.
+  // A new list item, with an optional day for a date or cadence for a task.
   z.object({
     kind: z.literal("add"),
     text: z.string(),
     day: LIST_ITEM_DAY.optional(),
+    cadence: z.enum(CADENCES).optional(),
   }),
   z.object({ kind: z.literal("undo"), version: z.number().int().positive() }),
   // A task made recurring with a cadence, or one-off with none.

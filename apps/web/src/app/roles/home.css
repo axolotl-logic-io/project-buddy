@@ -49,6 +49,41 @@
     @apply flex flex-wrap items-baseline gap-x-2;
   }
 
+  .streak-empty {
+    @apply py-2 ps-3 italic;
+  }
+
+  .streak-add {
+    @apply grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_auto] items-center gap-2 py-2;
+  }
+
+  .streak-table + .streak-add {
+    @apply mt-2 border-line border-t-2;
+  }
+
+  .streak-add-text,
+  .streak-add-list {
+    @apply min-h-(--target-size) min-w-0;
+  }
+
+  .streak-add-list {
+    @apply w-full max-w-64;
+  }
+
+  .streak-add > :is(.streak-add-hint, [role="alert"]) {
+    @apply col-span-full;
+  }
+
+  @container (width < 30rem) {
+    .streak-add {
+      @apply grid-cols-[minmax(0,auto)_auto_minmax(0,1fr)];
+    }
+
+    .streak-add-text {
+      @apply col-span-full;
+    }
+  }
+
   /* Every row is a grid of the same columns, so the columns line up. */
   .streak-table {
     --streak-columns: minmax(0, 1fr)

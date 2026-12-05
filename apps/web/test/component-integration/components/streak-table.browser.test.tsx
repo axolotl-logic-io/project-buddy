@@ -9,10 +9,12 @@ import { StreakTable } from "@/components/streak-table.tsx";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { markTaskPeriodAction } from "@/streaks/streak-actions.ts";
+import type { StreakTaskLists } from "@/streaks/streak-add-store.ts";
 import type { StreakQuest } from "@/streaks/streak-store.ts";
 import { CADENCES } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { containing, named } from "../../support/stable/named.ts";
@@ -22,6 +24,19 @@ import {
   STREAK_QUEST,
   STRETCH,
 } from "../streaks/streak-quest-fixtures.ts";
+
+const NO_LISTS = { choices: [], defaults: {} };
+const TASK_LISTS: StreakTaskLists = {
+  choices: [
+    {
+      questId: STREAK_QUEST.quest.id,
+      questName: STREAK_QUEST.quest.name,
+      id: STREAK_LIST_ID,
+      name: "Tasks",
+    },
+  ],
+  defaults: { daily: STREAK_LIST_ID },
+};
 
 const STREAK_UNIT = /[a-z]+/u;
 
@@ -64,6 +79,58 @@ const LONGER_QUEST: StreakQuest = {
   ],
 };
 
+function addDaily(): ReturnType<typeof page.getByRole> {
+  return page.getByRole(...named("button", HOME_COPY.addTask("daily")));
+}
+
+function taskField(): ReturnType<typeof page.getByRole> {
+  return page.getByRole(...named("textbox", HOME_COPY.taskField));
+}
+
+describe("use_case_home_add_recurring_task", () => {
+  test("leaving an empty row closes it and leaving a draft keeps the text", {
+    tags: ["keyboard-focus"],
+  }, async () => {
+    await render(
+      <StreakTable quests={[STREAK_QUEST]} taskLists={TASK_LISTS} />,
+    );
+    await addDaily().click();
+    const heading = page.getByRole(
+      ...named("heading", CADENCE_COPY.words("daily").heading),
+    );
+    await heading.click();
+
+    await expect.element(addDaily()).toBeVisible();
+
+    await addDaily().click();
+    await taskField().fill(CALL);
+    await heading.click();
+
+    await expect.element(taskField()).toHaveValue(CALL);
+  });
+
+  test("a refused add keeps the draft and announces the problem", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    vi.mocked(changeListItemAction).mockResolvedValue({
+      kind: "problem",
+      text: LISTS_COPY.changeProblems.missing,
+    });
+    await render(
+      <StreakTable quests={[STREAK_QUEST]} taskLists={TASK_LISTS} />,
+    );
+    await addDaily().click();
+    await taskField().fill(CALL);
+    await page.getByRole(...named("button", HOME_COPY.add)).click();
+
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent(LISTS_COPY.changeProblems.missing);
+    await expect.element(taskField()).toHaveValue(CALL);
+    await expect.element(taskField()).toHaveFocus();
+  });
+});
+
 function square(
   task: string,
   period: string,
@@ -75,7 +142,7 @@ describe("use_case_home_streaks", () => {
   test("the table links each quest and shows each task's week and streak", {
     tags: ["discoverability"],
   }, async () => {
-    await render(<StreakTable quests={[STREAK_QUEST]} />);
+    await render(<StreakTable quests={[STREAK_QUEST]} taskLists={NO_LISTS} />);
 
     const table = page.getByRole(
       ...named("table", CADENCE_COPY.words("daily").heading),
@@ -128,7 +195,9 @@ describe("use_case_home_streaks", () => {
     async (period, other, action, streak) => {
       const saved = Promise.withResolvers<Awaited<ReturnType<typeof action>>>();
       vi.mocked(action).mockReturnValueOnce(saved.promise);
-      await render(<StreakTable quests={[STREAK_QUEST]} />);
+      await render(
+        <StreakTable quests={[STREAK_QUEST]} taskLists={NO_LISTS} />,
+      );
 
       await square(SKETCH, period).click();
 
@@ -161,7 +230,7 @@ describe("use_case_home_streaks", () => {
       kind: "problem",
       text: HOME_COPY.markUnavailable,
     });
-    await render(<StreakTable quests={[STREAK_QUEST]} />);
+    await render(<StreakTable quests={[STREAK_QUEST]} taskLists={NO_LISTS} />);
 
     await square(STRETCH, "Wed 18 Nov").click();
 
@@ -174,7 +243,12 @@ describe("use_case_home_streaks", () => {
     tags: ["discoverability"],
   }, async () => {
     const mark = holdAction(vi.mocked(markTaskPeriodAction));
-    await render(<StreakTable quests={[STREAK_QUEST, LONGER_QUEST]} />);
+    await render(
+      <StreakTable
+        quests={[STREAK_QUEST, LONGER_QUEST]}
+        taskLists={NO_LISTS}
+      />,
+    );
 
     const tables = page.getByRole("table");
 
@@ -252,9 +326,25 @@ describe("use_case_home_streaks", () => {
   test("without a recurring task there is nothing to count yet", async () => {
     expect.hasAssertions();
 
-    await render(<StreakTable quests={[]} />);
+    await render(<StreakTable quests={[]} taskLists={NO_LISTS} />);
 
-    await expect.element(page.getByText(HOME_COPY.noStreaks)).toBeVisible();
+    await Promise.all(
+      CADENCES.map(async (cadence) => {
+        const card = page.getByRole(
+          ...named("region", CADENCE_COPY.words(cadence).heading),
+        );
+
+        await expect
+          .element(card.getByText(HOME_COPY.noTasks(cadence)))
+          .toBeVisible();
+        await expect
+          .element(
+            card.getByRole(...named("button", HOME_COPY.addTask(cadence))),
+          )
+          .not.toBeInTheDocument();
+      }),
+    );
+
     await expect.element(page.getByRole("table")).not.toBeInTheDocument();
   });
 });

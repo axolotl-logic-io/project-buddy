@@ -12,6 +12,7 @@ import { readExperience } from "@/experience/experience-store.ts";
 import { fightView } from "@/fights/fight-view.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import { readComingUp } from "@/lists/date-store.ts";
+import { readStreakTaskLists } from "@/streaks/streak-add-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
@@ -26,10 +27,11 @@ export const instant = true;
 // and Fight card, followed by recurring tasks and dates across their Active quests.
 export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
-  const [experience, activity, quests, dates] = await Promise.all([
+  const [experience, activity, quests, taskLists, dates] = await Promise.all([
     readExperience(user.id),
     readActivityNow(user.id),
     readStreakQuests(user.id),
+    readStreakTaskLists(user.id),
     readComingUp(user.id),
   ]);
   return (
@@ -41,7 +43,7 @@ export default async function HomePage(): Promise<JSX.Element> {
             <Vitals experience={experience} health={activity.health} />
             <FightCard onHome={true} view={fightView(activity)} />
           </section>
-          <StreakTable quests={quests} />
+          <StreakTable quests={quests} taskLists={taskLists} />
           <ComingUp dates={dates} />
         </div>
       </PageWorkspace>

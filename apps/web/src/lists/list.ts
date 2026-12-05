@@ -39,16 +39,18 @@ const NAMED_LIST_SETTINGS = LIST_SETTINGS.extend({
 });
 type NamedListSettings = z.infer<typeof NAMED_LIST_SETTINGS>;
 
+const STARTING_TASKS_NAME = "Tasks";
+
 // The lists a new quest starts with, in order.
 const QUEST_STARTING_LISTS: readonly ListSettings[] = [
-  { name: "Tasks", type: "task" },
+  { name: STARTING_TASKS_NAME, type: "task" },
   { name: "Ideas", type: "plain" },
 ];
 
 // The lists a new Life starts with, in order. Kept apart from a new
 // quest's, so that changing one leaves the other alone.
 const LIFE_STARTING_LISTS: readonly ListSettings[] = [
-  { name: "Tasks", type: "task" },
+  { name: STARTING_TASKS_NAME, type: "task" },
   { name: "Ideas", type: "plain" },
   { name: "Dates", type: "date" },
 ];
@@ -74,6 +76,11 @@ function listItemText(type: ListType): z.ZodType<string> {
     .refine((value) => !LINE_BREAK.test(value), "Use one line.");
 }
 
+// Whether an item already has this text, ignoring case.
+function sameText({ text }: { readonly text: string }, entry: string): boolean {
+  return text.toLocaleLowerCase() === entry.toLocaleLowerCase();
+}
+
 export type { ItemListType, ListId, ListSettings, ListType, NamedListSettings };
 export {
   ITEM_LIST_TYPE,
@@ -86,4 +93,6 @@ export {
   listItemText,
   NAMED_LIST_SETTINGS,
   QUEST_STARTING_LISTS,
+  STARTING_TASKS_NAME,
+  sameText,
 };

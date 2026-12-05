@@ -12,12 +12,14 @@ type QuestActionResult =
 // What an action shows the moment the user acts, before the server replies:
 // its change to the page, made with useOptimistic setters, and its status.
 // The server's reply takes their place, so a refusal undoes the change.
+// savedStatus speaks only after the save, when there is no pending status.
 // keep makes the change to the component's own state that a save keeps,
 // and refused the one a refusal makes, such as opening a form again; each
 // shows with the page the server sends back.
 interface Outcome {
   readonly show?: () => void;
   readonly status?: string;
+  readonly savedStatus?: string;
   readonly keep?: () => void;
   readonly refused?: () => void;
 }
@@ -52,7 +54,7 @@ function settle(result: QuestActionResult, outcome: Outcome): Feedback {
     return { problem: result.text };
   }
   return {
-    status: outcome.status ?? result.message,
+    status: outcome.savedStatus ?? outcome.status ?? result.message,
     undoVersion: result.undoVersion,
   };
 }

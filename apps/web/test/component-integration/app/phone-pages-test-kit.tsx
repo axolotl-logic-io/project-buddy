@@ -55,6 +55,7 @@ import { readLife, readQuestEntries } from "@/quests/quest-index-store.ts";
 import { getQuest, listQuests } from "@/quests/store.ts";
 import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
 import { listRites, readRite } from "@/rites/rite-store.ts";
+import { readStreakTaskLists } from "@/streaks/streak-add-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -291,6 +292,10 @@ const PHONE_PAGES: readonly PhonePage[] = [
             quest: { ...STREAK_QUEST.quest, name: LONG_QUEST_NAME },
           },
         ]);
+        vi.mocked(readStreakTaskLists).mockResolvedValue({
+          choices: [],
+          defaults: {},
+        });
         vi.mocked(readStreakQuests).mockResolvedValue([
           {
             ...STREAK_QUEST,

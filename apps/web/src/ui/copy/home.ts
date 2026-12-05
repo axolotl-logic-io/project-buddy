@@ -14,7 +14,11 @@ const MARK_TEXT: Readonly<Record<DayMark, string>> = {
   untracked: "not added yet",
 };
 
-export const HOME_COPY = {
+function taskListName(quest: string, list: string): string {
+  return `${quest} › ${list}`;
+}
+
+const HOME_COPY = {
   title: pageTitle("Home"),
   heading: "Home",
   headerLink: "Home",
@@ -39,10 +43,22 @@ export const HOME_COPY = {
   // A square's period and mark, for screen readers.
   period: (period: string, mark: DayMark): string =>
     `${period}: ${MARK_TEXT[mark]}`,
-  noStreaks:
-    "No streaks yet. To count a task here, open its menu in a quest’s list and choose Repeat daily, weekly or monthly.",
+  noTasks: (cadence: Cadence): string =>
+    `No ${CADENCE_COPY.words(cadence).adverb} tasks yet.`,
+  addTask: (cadence: Cadence): string =>
+    `Add ${CADENCE_COPY.words(cadence).adverb} task`,
+  add: "Add",
+  taskField: "Task",
+  listField: "List",
+  taskListName,
+  addHint: (cadence: Cadence): string =>
+    `${CADENCE_COPY.repeats(cadence)}. Esc to close.`,
+  taskAdded: (text: string, quest: string, list: string): string =>
+    `Added “${text}” to ${taskListName(quest, list)}.`,
   legend:
     "Check a square to mark a task done in that day, week or month. One without a check-off ends a streak. Each starts at midnight in the quest owner’s time zone.",
   markUnavailable:
     "That can’t be changed. Only the last seven days, weeks or months since the task was added can be marked.",
 } as const;
+
+export { HOME_COPY };
