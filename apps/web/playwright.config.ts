@@ -30,23 +30,19 @@ const ALL_TESTS = /.*/u;
 const WEBKIT_TESTS = /@webkit/u;
 const SYSTEM_SPECS = "system/**/*.spec.ts";
 const ACCEPTANCE_SPECS = "acceptance/**/*.spec.ts";
-const TEST_FILES = {
-  system: [SYSTEM_SPECS],
-  acceptance: [ACCEPTANCE_SPECS],
-  "built-site": [SYSTEM_SPECS, ACCEPTANCE_SPECS],
-  "playwright-helpers": ["component-integration/stable/*.spec.ts"],
-};
 
 function testFiles(): string[] {
   const suite = processSetting("playwrightSuite");
   switch (suite) {
     case "system":
+      return [SYSTEM_SPECS];
     case "acceptance":
+      return [ACCEPTANCE_SPECS];
     case "playwright-helpers":
+      return ["component-integration/stable/*.spec.ts"];
     case "built-site":
-      return TEST_FILES[suite];
     case undefined:
-      return TEST_FILES["built-site"];
+      return [SYSTEM_SPECS, ACCEPTANCE_SPECS];
     default:
       throw new Error(`Unknown Playwright suite: ${suite}`);
   }
