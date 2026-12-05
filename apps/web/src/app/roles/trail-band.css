@@ -53,17 +53,26 @@
     --trail-end: calc(var(--panel-tab-width) + var(--header-gutter));
   }
 
-  /* Docked panels cover the row's ends, not its breadcrumb actions. */
+  /* Docked panels and their tabs cover the row's ends, not its breadcrumb
+     actions. */
   @media (width >= 64rem) {
     /* A panel leaving for a link keeps the room until that page shows. */
     .trail-band:has(
         .site-panel:where(:not(.timer-panel)):is([open], [data-leaving])
       ) .trail-content {
-      margin-inline-start: calc(var(--site-panel-width) + var(--header-gutter));
+      margin-inline-start: calc(
+        var(--site-panel-width) +
+        var(--panel-tab-width) +
+        var(--header-gutter)
+      );
     }
 
     .trail-band:has(.quest-sidebar-expand[aria-expanded="true"]) {
-      --trail-end: calc(var(--quest-panel-width) + var(--header-gutter));
+      --trail-end: calc(
+        var(--quest-panel-width) +
+        var(--panel-tab-width) +
+        var(--header-gutter)
+      );
     }
   }
 

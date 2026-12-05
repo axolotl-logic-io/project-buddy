@@ -43,10 +43,10 @@ async function HeaderLinksAt({
           action: <TimerTrailTools schedule={timer} signedIn={signedIn} />,
         };
       }
-      if (path[0] === "timer" && path.length === 1) {
+      const current = place === resolved.length - 1;
+      if (current && path[0] === "timer" && path.length === 1) {
         return { ...item, action: <TimerPreferences /> };
       }
-      const current = place === resolved.length - 1;
       if (current && signedIn && path[0] === "quests" && path.length === 1) {
         return { ...item, action: <NewQuest /> };
       }
