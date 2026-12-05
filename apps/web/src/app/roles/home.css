@@ -1,4 +1,4 @@
-/* Home's ribbon of places, its streaks, and its ledger of tallies. */
+/* Home's ribbon of places, its recurring task grids, and tally cards in quests. */
 @layer components {
   /* The ribbon at the top of Home: its links to Quests, the Grimoire and
      the Timer in a row, a rule between each. Too narrow for the rules, as
@@ -28,8 +28,8 @@
     @apply ps-0;
   }
 
-  /* Home's streaks: a card for each cadence, Every day, Every week and
-     Every month, with one row a recurring task, under its quest, a square
+  /* Home's recurring tasks: Dailies, Weeklies and Monthlies, with one
+     row per task under its quest, a square
      for each of the last seven periods and its streak at the end. On a
      narrow card a task's name stands above its squares, and its streak
      beside both. */
@@ -109,8 +109,7 @@
     @apply grid place-items-center self-stretch;
   }
 
-  .streak-table:not([data-read-only="true"]) .streak-date:nth-last-child(2),
-  .tally-ledger[data-read-only="true"] .streak-date:last-child,
+  .streak-date:nth-last-child(2),
   .streak-cell[data-current="true"] {
     background: color-mix(in oklab, var(--hud-gold) 16%, transparent);
   }
@@ -184,46 +183,6 @@
 
     .streak-unit {
       @apply not-sr-only block text-muted text-xs;
-    }
-  }
-
-  /* Home's ledger of tallies: the streaks' rows and columns, with each
-     day's total in place of a square and Increment at the end. */
-  .tally-ledger {
-    --streak-columns: minmax(0, 1fr) repeat(7, 3.25rem) var(--target-size);
-  }
-
-  .tally-ledger[data-read-only="true"] {
-    --streak-columns: minmax(0, 1fr) repeat(7, 3.25rem);
-  }
-
-  .tally-cell-value {
-    @apply wrap-anywhere px-0.5 text-center text-xs tabular-nums;
-  }
-
-  .tally-cell-value[data-zero="true"] {
-    @apply text-muted;
-  }
-
-  .tally-increment {
-    @apply grid size-6.5 place-items-center rounded-control border-2 border-primary text-primary;
-  }
-
-  .streak-target:hover .tally-increment {
-    @apply bg-primary text-on-primary;
-  }
-
-  .tally-ledger-field > td {
-    @apply col-span-full py-2;
-  }
-
-  @container (width < 30rem) {
-    .tally-ledger {
-      --streak-columns: repeat(7, minmax(0, 1fr)) var(--target-size);
-    }
-
-    .tally-ledger[data-read-only="true"] {
-      --streak-columns: repeat(7, minmax(0, 1fr));
     }
   }
 

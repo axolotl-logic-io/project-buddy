@@ -38,7 +38,7 @@ function countdown(distance: DateDistance): string {
 
 // A Dates list's dates (src/lists/dates.ts): each a calendar leaf, its
 // text and when it is; the Past fold; the dialog that adds a date or
-// changes its day; and Home's Coming up.
+// changes its day; and Home's Coming Up.
 const DATES_COPY = {
   // A date's day in full: "Thursday 3 December 2026".
   dayName: ({ weekday, day, month, year }: DayParts): string =>
@@ -122,7 +122,7 @@ const DATES_COPY = {
   },
   // Home's dates of today or later, across the Active quests.
   home: {
-    heading: "Coming up",
+    heading: "Coming Up",
     // Under a date's text, before its quest's name: "in 3 days · ".
     before: (away: string): string => `${away} · `,
     row: (text: string, day: string, quest: string): string =>

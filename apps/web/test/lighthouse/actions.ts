@@ -28,6 +28,7 @@ import type { ActionName, PageName } from "./options.ts";
 const QUEST = "Lighthouse garden";
 const TASK = "Order seeds";
 const TALLY = "Waterings";
+const TALLY_LIST = "Tallies";
 const NEW_QUEST = "Lighthouse new quest";
 const RITE = "Lighthouse rite";
 const RITE_NAME = /^Lighthouse rite/u;
@@ -74,13 +75,14 @@ async function unmark(page: Page): Promise<Action> {
 }
 
 async function incrementTally(page: Page): Promise<Action> {
-  await click(button(page, `${TALLIES_COPY.increment} ${TALLY}`));
+  const list = page.getByRole(...named("list", TALLY_LIST));
+  await click(button(list, TALLIES_COPY.increment));
   await fill(
-    page.getByRole(...named("spinbutton", TALLIES_COPY.incrementBy(TALLY))),
+    list.getByRole(...named("spinbutton", TALLIES_COPY.incrementBy(TALLY))),
     "3",
   );
   return visible(
-    button(page, TALLIES_COPY.add),
+    button(list, TALLIES_COPY.add),
     page.getByText(TALLIES_COPY.saved, { exact: true }),
   );
 }
@@ -154,7 +156,7 @@ const ACTIONS: Record<
 > = {
   "check-off-task": { page: "home", prepare: checkOff },
   "uncheck-task": { page: "home", prepare: unmark },
-  "increment-tally": { page: "home", prepare: incrementTally },
+  "increment-tally": { page: "overview", prepare: incrementTally },
   "quick-add-task": { page: "home", prepare: addTask },
   "start-performance": { page: "overview", prepare: startPerformance },
   "send-performance-message": { page: "overview", prepare: sendMessage },
@@ -170,10 +172,6 @@ async function seedAction(
   const quest = await testData.quest(QUEST);
   const task = await testData.task(quest, TASK);
   const { [action]: target } = ACTIONS;
-  if (target.page === "overview") {
-    await testData.rite(RITE);
-    return `/quests/${quest.id}`;
-  }
   if (action === "check-off-task" || action === "uncheck-task") {
     const [list] = await readLists(owner, quest.id);
     if (list === undefined) {
@@ -192,7 +190,7 @@ async function seedAction(
   }
   if (action === "increment-tally") {
     const list = await saveList(owner, quest.id, {
-      name: "Tallies",
+      name: TALLY_LIST,
       type: "tally",
     });
     if (typeof list !== "object") {
@@ -205,6 +203,11 @@ async function seedAction(
     if (seeded.result !== "saved") {
       throw new Error("Could not seed a tally");
     }
+    return `/quests/${quest.id}`;
+  }
+  if (target.page === "overview") {
+    await testData.rite(RITE);
+    return `/quests/${quest.id}`;
   }
   if (target.page === "home") {
     return "/";

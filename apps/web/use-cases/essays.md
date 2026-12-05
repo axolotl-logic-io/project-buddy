@@ -139,7 +139,5 @@ The user's writing counts like a tally and earns experience.
 - **Prerequisites:** `use_case_write_paragraph`.
 - **Steps:**
   - They write and save paragraphs over several quest days.
-  - They open Home.
-- **Outcome:** the word count counts the words of the essay's paragraphs; topic names and citations don't count. The essay's day total for a quest day is how far its word count rose or fell from the end of the previous quest day, shown with its sign, such as _+412_ or _−40_. Each time a save lifts the essay's highest day total for the day past a new hundred, the user who saved earns 1 experience for each hundred passed, as a **Writing** event. Words cut take no experience back, and words cut and written again earn nothing until the day total passes its highest point that day. Days are the quest owner's quest days. On Home, **Tallies** shows the essay in its quest with its day totals over the last seven dates, read-only, with no Increment. Profile's Events counts Writing with the other kinds.
-- **Next:**
-  - [`use_case_home_tallies`](home.md#use_case_home_tallies): see every tally and essay together.
+  - They open the Essay tab of the quest panel.
+- **Outcome:** the word count counts the words of the essay's paragraphs; topic names and citations don't count. The essay's day total for a quest day is how far its word count rose or fell from the end of the previous quest day, shown with its sign, such as _+412_ or _−40_. Each time a save lifts the essay's highest day total for the day past a new hundred, the user who saved earns 1 experience for each hundred passed, as a **Writing** event. Words cut take no experience back, and words cut and written again earn nothing until the day total passes its highest point that day. Days are the quest owner's quest days. The Essay tab shows the word count and day totals for the last seven quest days. Profile's Events counts Writing with the other kinds.
