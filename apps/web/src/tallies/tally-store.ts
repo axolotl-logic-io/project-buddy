@@ -2,7 +2,7 @@
 // (src/tallies/tally.ts). Increments and day totals earn no experience, and
 // stay outside a list's undo.
 
-import { and, asc, eq, exists, gte, inArray, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import {
   listItemOpenTo,
   listOpenTo,
@@ -17,18 +17,13 @@ import { quests } from "@/db/tables/quests.ts";
 import { tallyDays } from "@/db/tables/tallies.ts";
 import { users } from "@/db/tables/users.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
-import { readQuestEssayWords } from "@/essays/essay-word-store.ts";
-import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
+import type { QuestId, UserId } from "@/ids.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID, type ListItemId } from "@/lists/list-item.ts";
 import { dateInTimeZone, QUEST_TODAY } from "@/lists/quest-today.ts";
-import {
-  keepQuestReadToday,
-  keepQuestsReadToday,
-} from "@/quests/quest-reads.ts";
+import { keepQuestReadToday } from "@/quests/quest-reads.ts";
 import { addDays, type LocalDate } from "@/streaks/streaks.ts";
 import {
-  type HomeTallyQuest,
   TALLY_DAYS,
   type Tally,
   type TallyDay,
@@ -152,67 +147,6 @@ async function readQuestTallies(
   });
 }
 
-// Every Active quest open to the user with tallies or essays, oldest first.
-async function readTallyQuests(
-  user: UserId,
-  now?: Date,
-): Promise<readonly HomeTallyQuest[]> {
-  "use cache";
-  await keepQuestsReadToday(user);
-  return await withAppErrors("readTallyQuests", async () => {
-    const db = getDb();
-    const rows = await db
-      .select({ id: quests.id })
-      .from(quests)
-      .where(
-        and(
-          questOpenTo(user),
-          eq(quests.status, "active"),
-          or(
-            exists(
-              db
-                .select({ id: listItems.id })
-                .from(listItems)
-                .innerJoin(lists, eq(lists.id, listItems.listId))
-                .where(
-                  and(
-                    eq(listItems.questId, quests.id),
-                    eq(lists.type, "tally"),
-                  ),
-                ),
-            ),
-            exists(
-              db
-                .select({ id: lists.id })
-                .from(lists)
-                .where(
-                  and(eq(lists.questId, quests.id), eq(lists.type, "essay")),
-                ),
-            ),
-          ),
-        ),
-      )
-      .orderBy(asc(quests.createdAt), asc(quests.id));
-    const found = await Promise.all(
-      rows.map(async ({ id }) => {
-        const questId = parseQuestId(id);
-        if (questId === undefined) {
-          return [];
-        }
-        const [tallies, essays] = await Promise.all([
-          readQuestTallies(user, questId, now),
-          readQuestEssayWords(user, questId, now),
-        ]);
-        if (tallies === undefined) {
-          return [];
-        }
-        return [{ ...tallies, essays }];
-      }),
-    );
-    return found.flat();
-  });
-}
-
 // Adds to, or sets, a tally's total on a date: the date must be one of the
 // last TALLY_DAYS up to the quest's today, and the new total must fit a
 // day.
@@ -305,4 +239,4 @@ function setTallyDay(
 }
 
 export type { TallyResult };
-export { incrementTally, readQuestTallies, readTallyQuests, setTallyDay };
+export { incrementTally, readQuestTallies, setTallyDay };

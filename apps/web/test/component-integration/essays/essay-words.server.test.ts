@@ -9,7 +9,6 @@ import type { ParagraphResult, ParagraphView } from "@/essays/paragraph.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { saveList } from "@/lists/list-store.ts";
 import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
-import { readTallyQuests } from "@/tallies/tally-store.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
@@ -165,12 +164,8 @@ describe("essay words", () => {
       ),
     ).resolves.toBe(true);
 
-    function home(): ReturnType<typeof readTallyQuests> {
-      return readTallyQuests(member.id, midnight);
-    }
-
     await expect(
-      writeExpiresRead(home, async () => {
+      writeExpiresRead(readTools, async () => {
         const results = await Promise.all([
           saveParagraph(
             owner.id,
@@ -234,17 +229,5 @@ describe("essay words", () => {
       FINAL_DAY_TOTAL,
     ]);
     expect(tools?.days.at(-2)?.date).toBe(addDays(today, -1));
-    await expect(home()).resolves.toStrictEqual([
-      expect.objectContaining({
-        quest: { id: quest.id, name: quest.name },
-        essays: [
-          expect.objectContaining({
-            id: essay.id,
-            count: 470,
-            days: tools?.days,
-          }),
-        ],
-      }),
-    ]);
   });
 });

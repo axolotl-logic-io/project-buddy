@@ -68,8 +68,6 @@ The user counts something every day, such as words written, mantras recited or b
   - They choose Increment on its card, enter an amount and add it.
   - They choose Edit today, enter today's new day total and save it.
 - **Outcome:** each tally is a card: its name, its day total for today in large type, a bar for each of its last seven quest days by the size of that day's total, and its total over every day. Increment adds the amount to today's day total; Edit today replaces it. The card follows at once, before the server replies; if the server refuses the change, the card goes back, the field opens again with the amount, and the page says why. Both take any number with up to 12 digits before the decimal point and 6 after, fractional or negative; anything else is refused with the reason, and the field keeps it. Numbers show decimal places only when they aren't 0, so 2.50 shows as 2.5 and 3.0 as 3. A below-zero day's bar has the danger color. Escape or Cancel closes the field without saving. The card's menu offers Split, Move to another list and Remove, and its name can be edited like any list item's. A removed tally that is restored by Undo has its counts again. Changing a tally earns no experience; adding one earns the experience of adding a list item. Everyone in the quest shares its tallies, with days in the owner's time zone; other users cannot read or change them.
-- **Next:**
-  - [`use_case_home_tallies`](home.md#use_case_home_tallies): keep every tally up to date from Home.
 
 ## use_case_date_lists
 

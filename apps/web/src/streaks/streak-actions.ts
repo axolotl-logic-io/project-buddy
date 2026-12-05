@@ -16,7 +16,7 @@ const MARK_REQUEST = z.object({
 });
 
 // Home's change of whether a recurring task was done in an earlier day, week
-// or month, by the database's clock, which Home's Streaks are read by, so a
+// or month, by the database's clock, which Home's recurring task grids are read by, so a
 // mark made near midnight lands on the day they show.
 async function markTaskPeriodAction(
   request: unknown,

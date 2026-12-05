@@ -4,6 +4,7 @@ import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
+import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
@@ -128,7 +129,7 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
     path: "/",
     marker: (page: Page): Locator =>
       page
-        .getByRole(...named("region", HOME_COPY.streaksHeading))
+        .getByRole(...named("table", CADENCE_COPY.words("daily").heading))
         .getByText(seed.task, { exact: true }),
     ownContent: true,
     change: {
