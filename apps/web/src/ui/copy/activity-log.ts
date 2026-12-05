@@ -12,7 +12,7 @@ export const ACTIVITY_LOG_COPY = {
   heading: "Activity Log",
   intro:
     "Every event and every attack since your health began, a row each, with what it did to your health and experience.",
-  rules: `During a fight, missing a recurring task costs the monster’s attack power. Checking off any task in scope hits the monster if it counts during your fight. A late check-off counts in its period and takes back that period’s damage. Checking off a one-off task heals ${formatCount(HEALING)}.`,
+  rules: `During a fight, missing a recurring task costs the monster’s attack power. Checking off any task in scope hits the monster if it counts during your fight. A late check-off counts in its period and can take back that period’s damage. To hit a timed monster, check off the task before the deadline. Checking off a recurring task heals ${formatCount(HEALING)} when you do it, up to 100.`,
   filterLabel: "Show",
   filters: {
     everything: "Everything",
@@ -36,6 +36,8 @@ export const ACTIVITY_LOG_COPY = {
   tonight: "Tonight",
   // Each row's event, before what it names in bold.
   checkedOff: "Checked off ",
+  healedBy: "Healed by checking off ",
+  escaped: " escaped when time ran out",
   // A check-off's note, before its quest. A late one is at the end of the
   // period it was for, and names the day it was made.
   onTime: "on time",

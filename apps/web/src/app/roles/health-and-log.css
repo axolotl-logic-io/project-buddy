@@ -23,7 +23,7 @@
     @apply mt-0 h-2.5;
   }
 
-  /* The health bar: red filling a faint red track. */
+  /* The health bar and its tinted track. */
   .health-bar {
     @apply block h-2.5 w-full appearance-none overflow-hidden rounded-full border-0;
     background: var(--health-track);
@@ -36,41 +36,32 @@
 
   .health-bar::-webkit-meter-optimum-value {
     @apply rounded-full;
-    background: linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--health-ink) 70%, white),
-      var(--health-ink)
-    );
+    background: var(--health-ink);
   }
 
   .health-bar::-moz-meter-bar {
     @apply rounded-full;
-    background: linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--health-ink) 70%, white),
-      var(--health-ink)
-    );
+    background: var(--health-ink);
   }
 
-  /* A change of health or experience: damage in the health ink, healing
-     in green, experience in gold and what is only at stake muted. */
+  /* Changes use the same inks as the meters they affect. */
   .health-change {
     @apply whitespace-nowrap font-bold tabular-nums;
   }
 
-  .health-change[data-kind="damage"] {
-    color: var(--health-ink);
+  .health-change:is([data-kind="damage"], [data-kind="at-stake"]) {
+    @apply text-damage;
   }
 
   .health-change[data-kind="healing"] {
-    color: var(--heal-ink);
+    @apply text-health;
   }
 
   .health-change[data-kind="experience"] {
-    @apply text-primary;
+    @apply text-experience;
   }
 
-  .health-change:is([data-kind="at-stake"], [data-kind="none"]) {
+  .health-change[data-kind="none"] {
     @apply text-muted;
   }
 
@@ -169,6 +160,12 @@
     @apply block text-muted text-[0.8125rem];
   }
 
+  @media (pointer: coarse) {
+    .log-event .text-link {
+      @apply inline-flex min-h-(--target-size) min-w-(--target-size) max-w-full items-center wrap-anywhere;
+    }
+  }
+
   .log-table tfoot td {
     border-block-start: 3px double var(--line);
     @apply border-b-0 font-bold;
@@ -186,13 +183,13 @@
   .log-table tr[data-kind="at-stake"] td {
     background: repeating-linear-gradient(
       -45deg,
-      color-mix(in oklab, var(--health-ink) 7%, transparent) 0 6px,
+      color-mix(in oklab, var(--damage-ink) 7%, transparent) 0 6px,
       transparent 6px 12px
     );
   }
 
   .log-table tr[data-kind="circle"] td {
-    background: color-mix(in oklab, var(--primary) 6%, transparent);
+    background: color-mix(in oklab, var(--experience-ink) 6%, transparent);
   }
 
   .log-circle {
@@ -200,7 +197,7 @@
   }
 
   .log-circle .icon {
-    @apply size-3.5 text-primary;
+    @apply size-3.5;
   }
 
   .log-table tr[data-kind="circle"] .log-note {

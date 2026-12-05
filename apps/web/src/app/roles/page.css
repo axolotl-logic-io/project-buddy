@@ -98,11 +98,11 @@
 
   .experience-ring .progress-track {
     fill: var(--ring-disc);
-    stroke: var(--ring-track);
+    stroke: var(--experience-track);
   }
 
   .experience-ring .progress-arc {
-    stroke: var(--ring-arc);
+    stroke: var(--experience-ink);
     stroke-linecap: round;
   }
 }

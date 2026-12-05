@@ -36,8 +36,9 @@
   }
 
   .fight-meter {
+    --fight-meter-ink: var(--damage-ink);
     @apply block h-2.5 w-full appearance-none overflow-hidden rounded-full;
-    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    background: color-mix(in oklab, var(--fight-meter-ink) 14%, transparent);
   }
 
   .fight-meter::-webkit-meter-bar {
@@ -47,12 +48,12 @@
 
   .fight-meter::-webkit-meter-optimum-value {
     @apply rounded-full;
-    background: var(--primary);
+    background: var(--fight-meter-ink);
   }
 
   .fight-meter::-moz-meter-bar {
     @apply rounded-full;
-    background: var(--primary);
+    background: var(--fight-meter-ink);
   }
 
   .fight-meta {
@@ -64,7 +65,7 @@
   }
 
   .fight-stake-damage {
-    @apply text-danger;
+    @apply text-damage;
   }
 
   :is(.fight-card, .badlands-tile) .button-secondary {

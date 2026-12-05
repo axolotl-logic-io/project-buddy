@@ -20,6 +20,7 @@ interface Monster {
   readonly circle: number;
   readonly attack: number;
   readonly hitPoints: number;
+  readonly fightDays?: number;
 }
 
 const MONSTERS: readonly Monster[] = [
@@ -38,6 +39,7 @@ const MONSTERS: readonly Monster[] = [
     circle: 1,
     attack: 6,
     hitPoints: 10,
+    fightDays: 3,
   },
   {
     id: "clutter-gnome",
@@ -54,6 +56,7 @@ const MONSTERS: readonly Monster[] = [
     circle: 6,
     attack: 9,
     hitPoints: 30,
+    fightDays: 7,
   },
   {
     id: "blank-book",

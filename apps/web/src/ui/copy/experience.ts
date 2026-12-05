@@ -36,6 +36,9 @@ export const EXPERIENCE_COPY = {
   // The experience an event's counts are worth, on its tile.
   worth: (experience: number): string =>
     `+${formatCount(experience)} experience`,
+  healthRestored: (health: number): string => `+${formatCount(health)} health`,
+  damageDealt: (damage: number): string =>
+    `${formatCount(damage)} damage dealt`,
   // The first thing to do in each event, for an untried event's tile.
   firstSteps: {
     adding: "Add your first list item",

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type JSX, useCallback, useState } from "react";
 import { FightCard } from "@/components/fight-card.tsx";
+import { FightTimeLeft } from "@/components/fight-time-left.tsx";
 import {
   MonsterDetails,
   MonsterMedallion,
@@ -76,9 +77,17 @@ function JoinRow({
             {quest.name}
           </Link>
           {FIGHTS_COPY.questLabelSeparator}
-          {FIGHTS_COPY.hitPointsLeft(hitPointsLeft, monster.hitPoints)}
+          <span className="text-damage">
+            {FIGHTS_COPY.hitPointsLeft(hitPointsLeft, monster.hitPoints)}
+          </span>
           {FIGHTS_COPY.questLabelSeparator}
           {FIGHTS_COPY.fighterNames(fighters)}
+          {fight.deadline !== undefined && (
+            <>
+              {FIGHTS_COPY.questLabelSeparator}
+              <FightTimeLeft {...fight.deadline} />
+            </>
+          )}
         </p>
       </div>
       <Button
@@ -204,6 +213,9 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
                 <MonsterMedallion monster={monster} small={true} />
                 <b>{monster.name}</b>
                 <UnlockCircle circle={monster.circle} />
+                {monster.fightDays !== undefined && (
+                  <span>{FIGHTS_COPY.timeLimit(monster.fightDays)}</span>
+                )}
               </li>
             ))}
           </ul>

@@ -18,10 +18,12 @@ async function seedFight(
   startedAt: Date,
   {
     quest,
+    deadline,
     members = [],
     result,
   }: {
     readonly quest?: QuestId;
+    readonly deadline?: Date;
     readonly members?: readonly User[];
     readonly result?: Omit<ParticipantResult, "joinedAt">;
   } = {},
@@ -57,6 +59,7 @@ async function seedFight(
         startedBy: user.id,
         monster,
         startedAt,
+        deadline,
         settled,
       })
       .returning({ id: fightRecords.id });
