@@ -4,18 +4,13 @@ import { type JSX, useCallback, useEffect, useState } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { PanelLink } from "@/components/site-panel.tsx";
 import { SoundChoices } from "@/components/sound-choices.tsx";
+import { StreamUrlGenerator } from "@/components/timer/stream-url-generator.tsx";
 import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { useTimerPresence } from "@/components/timer/use-timer-presence.ts";
 import { Button } from "@/components/ui/button.tsx";
 import type { SoundKind } from "@/sounds/sound-effects.ts";
 import type { TimerPresence } from "@/timer/presence.ts";
-import {
-  TIMER_MODE_PARAM,
-  TIMER_PATH,
-  TIMER_STREAM_VALUE,
-  type TimerSchedule,
-  timerPath,
-} from "@/timer/schedule.ts";
+import { TIMER_PATH, type TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
 // How long Copy link shows what became of the copy before it reads Copy
@@ -89,21 +84,6 @@ function CopyLink(): JSX.Element {
   );
 }
 
-// Opens the generator with this timer's schedule.
-function StreamUrlLink({
-  schedule,
-}: {
-  readonly schedule: TimerSchedule;
-}): JSX.Element {
-  return (
-    <PanelLink
-      href={`${timerPath(schedule)}?${TIMER_MODE_PARAM}=${TIMER_STREAM_VALUE}`}
-    >
-      {TIMER_COPY.streamGenerator}
-    </PanelLink>
-  );
-}
-
 // How many others follow schedule, which reports the schedule as the
 // page's presence.
 function OthersFollowing({
@@ -135,7 +115,7 @@ function TimerTrailTools({
       <TimerPreferences>
         <PanelLink href={TIMER_PATH}>{TIMER_COPY.backToControls}</PanelLink>
         <CopyLink />
-        <StreamUrlLink schedule={schedule} />
+        <StreamUrlGenerator initialSchedule={schedule} />
         <SoundChoices kinds={TIMER_SOUNDS} />
       </TimerPreferences>
     </div>
