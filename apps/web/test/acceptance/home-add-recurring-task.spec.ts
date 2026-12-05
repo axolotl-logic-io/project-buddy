@@ -182,7 +182,7 @@ test.describe("use_case_home_add_recurring_task", () => {
 
     const life = row
       .getByRole("rowgroup")
-      .filter({ has: row.getByRole(...named("link", "Life")) });
+      .filter({ has: page.getByRole(...named("link", "Life")) });
     await expect(life.getByRole(...named("rowheader", CLEAN))).toBeVisible();
     await expect(row.getByRole("status")).toHaveText(
       HOME_COPY.taskAdded(CLEAN, "Life", "Tasks"),
@@ -219,7 +219,7 @@ test.describe("use_case_home_add_recurring_task", () => {
     await press(field(row), "Enter");
     const garden = row
       .getByRole("rowgroup")
-      .filter({ has: row.getByRole(...named("link", "Garden")) });
+      .filter({ has: page.getByRole(...named("link", "Garden")) });
     await expect(
       garden.getByRole(...named("rowheader", SHARPEN)),
     ).toBeVisible();
