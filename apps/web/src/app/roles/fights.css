@@ -1,6 +1,6 @@
 @layer components {
   .fight-card {
-    @apply relative min-w-0 rounded-box border border-line bg-surface p-3.5;
+    @apply @container min-w-0 rounded-box border border-line bg-surface p-3.5;
   }
 
   .fight-card[data-plain="true"] {
@@ -15,12 +15,43 @@
     @apply font-heading font-semibold text-lg text-primary wrap-anywhere;
   }
 
-  .fight-card:has(.fight-flee) > :is(.fight-label, .fight-monster) {
-    padding-inline-end: calc(var(--target-size) + 2rem);
+  .fight-summary[data-active="true"] {
+    @apply mb-2.5 grid items-center gap-x-3 gap-y-1.5;
+    grid-template:
+      "portrait identity action"
+      "portrait line line"
+      "portrait progress progress"
+      / auto minmax(0, 1fr) auto;
   }
 
-  .fight-flee {
-    @apply absolute end-3.5 top-3.5;
+  .fight-portrait {
+    @apply aspect-square rounded-box border border-line bg-background p-2.5 text-foreground;
+    grid-area: portrait;
+    inline-size: clamp(3.5rem, 15cqi, 6.5rem);
+  }
+
+  .fight-identity {
+    grid-area: identity;
+  }
+
+  .fight-action {
+    @apply self-start justify-self-end;
+    grid-area: action;
+  }
+
+  .fight-progress {
+    grid-area: progress;
+  }
+
+  @container (width < 16rem) {
+    .fight-summary[data-active="true"] {
+      grid-template:
+        "portrait identity"
+        "portrait line"
+        "portrait progress"
+        ". action"
+        / auto minmax(0, 1fr);
+    }
   }
 
   .fight-line {
@@ -28,7 +59,7 @@
   }
 
   .fight-card .fight-line {
-    @apply mt-0.5 mb-2.5;
+    grid-area: line;
   }
 
   .fight-empty {
@@ -56,7 +87,7 @@
   }
 
   .fight-meta {
-    @apply mt-1 mb-2.5 flex flex-wrap justify-between gap-x-2 text-muted text-sm;
+    @apply mt-1 flex flex-wrap justify-between gap-x-2 text-muted text-sm;
   }
 
   .fight-stake {
@@ -95,7 +126,8 @@
     @apply @container flex flex-col gap-4;
   }
 
-  .badlands-back {
+  .badlands-back,
+  .badlands-fight-link {
     @apply inline-flex min-h-(--target-size) min-w-(--target-size) items-center self-start wrap-anywhere;
   }
 

@@ -63,6 +63,8 @@ const FIGHTS_COPY = {
   higherCircle: "Reach a higher circle to face these.",
   finishFight: (monster: string): string =>
     `Slay or flee from the ${monster} to choose another.`,
+  fightOnHome: "View fight on Home",
+  fightInQuest: (quest: string): string => `View fight in ${quest}`,
   slain: (count: number): string => `Slain ${formatCount(count)}`,
   // The credit at the foot of the Badlands. The links need keys, because the
   // sentence comes back as a list.

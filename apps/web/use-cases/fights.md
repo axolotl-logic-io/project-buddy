@@ -10,12 +10,12 @@ The user fights a monster while keeping up their tasks.
 - **Steps:**
   - They choose **Badlands** from Home or the site panel.
   - They choose **Fight** for a monster under **Within reach**.
-- **Outcome:** the Home fight starts immediately. The Fight card on the Badlands and Home shows the monster's name and line, a meter of its hit points, its attack power, Flee and the health at stake at each quest's next midnight. Focus moves to the monster's name on the Badlands. The fight covers every task of the Active quests open to the user, including tasks added during the fight. The Badlands intro counts recurring tasks and open one-off tasks. A missed period costs the monster's attack power. The user's own check-offs in scope that count after the fight starts deal 1 hit point each. A late check-off counts in its period. A check-off from another member saves the period.
+- **Outcome:** the Home fight starts immediately and focus moves to **View fight on Home** in the Badlands. The Fight card on Home shows the monster's portrait beside its name, line, hit point meter and attack power. It also shows Flee and the health at stake at each quest's next midnight. The fight covers every task of the Active quests open to the user, including tasks added during the fight. The Badlands intro counts recurring tasks and open one-off tasks. A missed period costs the monster's attack power. The user's own check-offs in scope that count after the fight starts deal 1 hit point each. A late check-off counts in its period. A check-off from another member saves the period.
 - **Variations:**
   - The unlocked monsters show their drawing in a medallion, their attack power, hit points and any slaying count from the Bestiary. Locked monsters show a faded drawing and their unlock circles under **Farther out**. The foot of the Badlands credits the monster art.
   - When health is 0 or there are no recurring or open one-off tasks in scope, the Badlands explains how to heal or add a task.
   - A one-off task checked off before the fight can hit if the user unchecks it and checks it off again during the fight.
-  - When the user is already fighting, the Badlands shows their fight above the other monsters and tells them to slay or flee from it before choosing another.
+  - When the user is already fighting, the Badlands links to their Fight card on Home or in the quest panel and tells them to slay or flee from the monster before choosing another.
 - **Next:**
   - `use_case_slay_monster`: wear down the monster's hit points.
   - [`use_case_activity_log`](health.md#use_case_activity_log): read the fight's events and what is at stake tonight.
@@ -28,7 +28,7 @@ The owner or a member starts a fight using the quest’s tasks.
 - **Steps:**
   - From the quest panel's Fight card, the owner or a member chooses **Fight a monster**.
   - In the Badlands for the quest, they choose **Fight** for a monster their circle unlocks.
-- **Outcome:** the user becomes the first fighter and returns to the quest. Its Fight card shows the monster, hit points left, attack power, fighters and the damage at stake. The current fight also appears on Home and the Badlands. The fight covers all tasks in this quest. Before a fight starts, the Fight card and Badlands intro count the quest’s recurring tasks and open one-off tasks.
+- **Outcome:** the user becomes the first fighter and returns to the quest. Its Fight card shows the monster's portrait and name, hit points left, attack power, fighters and the damage at stake. The current fight also appears on Home. The Badlands links to the Fight card in the quest panel. The fight covers all tasks in this quest. Before a fight starts, the Fight card and Badlands intro count the quest’s recurring tasks and open one-off tasks.
 - **Variations:**
   - Life can have a quest fight.
   - If the user is fighting elsewhere, the Fight card names their fight and tells them to flee before starting one here.
@@ -43,7 +43,7 @@ The user chooses to join an existing quest fight.
 - **Steps:**
   - They open the quest panel or find the fight under **Quest fights** in the Badlands.
   - They choose **Join**.
-- **Outcome:** the card lists the user among the fighters. Home shows the quest fight and links to the quest. In the Badlands, the current fight replaces the Quest fights list. Only fighters take damage from missed periods and deal hits with their check-offs of tasks in scope. A late join counts only check-offs and periods ending after the user joined.
+- **Outcome:** the card lists the user among the fighters. Home shows the quest fight and links to the quest. In the Badlands, a link to the Fight card in the quest panel replaces the Quest fights list. Focus moves to that link when the user joins from the Badlands. Only fighters take damage from missed periods and deal hits with their check-offs of tasks in scope. A late join counts only check-offs and periods ending after the user joined.
 - **Variations:**
   - When the user already has a fight, the quest panel disables Join and names the fight to flee from.
   - Leaving the quest or being removed takes the user out of the fight.
@@ -81,7 +81,7 @@ The user leaves their fight.
 
 - **Prerequisites:** `use_case_home_fight`.
 - **Steps:**
-  - They choose **Flee** on the Fight card.
+  - They choose **Flee** on the Fight card on Home or in the quest panel.
   - They choose **Undo** if they want to return to the fight.
 - **Outcome:** Flee ends the fight immediately and damage stops. The Activity Log records that they fled. Undo takes back Flee and the fight replays with the periods that ended since then.
 - **Variation:** in a quest fight, Flee gives the user no fight result. The fight continues for the other fighters. If the last fighter flees, the fight ends as fled, or as defeat if a fighter was defeated. The user can undo their departure while the fight is available and they have stayed out of other fights.

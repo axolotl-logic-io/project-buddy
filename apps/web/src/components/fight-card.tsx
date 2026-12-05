@@ -2,17 +2,8 @@
 
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import {
-  type JSX,
-  type ReactNode,
-  use,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
-import { Attack } from "@/components/monster-details.tsx";
+import { type JSX, use, useCallback, useId, useRef, useState } from "react";
+import { Attack, MonsterArt } from "@/components/monster-details.tsx";
 import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
@@ -65,14 +56,10 @@ function Stake({
 function FightCard({
   view: { fight, taskCount, atStake, reasons },
   quest,
-  introduction,
-  focusFight,
   onHome = false,
 }: {
   readonly view: FightView;
   readonly quest?: QuestId | undefined;
-  readonly introduction?: ReactNode;
-  readonly focusFight?: boolean;
   readonly onHome?: boolean;
 }): JSX.Element | null {
   const follow = use(QuestPanelNavigationContext);
@@ -100,18 +87,6 @@ function FightCard({
   const focusHeading = useCallback((): void => {
     headingRef.current?.focus({ preventScroll: true });
   }, []);
-  const fightId = fight?.id;
-  const focusedNewFightRef = useRef(false);
-  useEffect(() => {
-    if (
-      focusFight === true &&
-      fightId !== undefined &&
-      !focusedNewFightRef.current
-    ) {
-      focusedNewFightRef.current = true;
-      focusHeading();
-    }
-  }, [fightId, focusFight, focusHeading]);
   const flee = useCallback((): void => {
     if (fight === undefined) {
       return;
@@ -162,8 +137,8 @@ function FightCard({
   ) {
     return null;
   }
-  let body = introduction;
-  if (introduction === undefined && onHome === false) {
+  let body: JSX.Element | undefined;
+  if (onHome === false && fight === undefined) {
     body = (
       <>
         {reasons.length > 0 && (
@@ -185,43 +160,9 @@ function FightCard({
     );
   }
   if (fight !== undefined) {
-    const { monster, hitPointsLeft, participating } = fight;
+    const { monster, participating } = fight;
     body = (
       <>
-        {participating === true && (
-          <Button
-            className="fight-flee"
-            disabled={busy}
-            onClick={flee}
-            variant="secondary"
-          >
-            {FIGHTS_COPY.flee}
-          </Button>
-        )}
-        {!participating && (
-          <Button
-            className="fight-flee"
-            disabled={busy || reasons.length > 0}
-            onClick={join}
-            variant="secondary"
-          >
-            {FIGHTS_COPY.join}
-          </Button>
-        )}
-        <p className="fight-line">{monster.line}</p>
-        <meter
-          aria-label={FIGHTS_COPY.meter(monster.name)}
-          className="fight-meter"
-          max={monster.hitPoints}
-          min={0}
-          value={hitPointsLeft}
-        />
-        <div className="fight-meta">
-          <span>
-            {FIGHTS_COPY.hitPointsLeft(hitPointsLeft, monster.hitPoints)}
-          </span>
-          <Attack power={monster.attack} />
-        </div>
         {fightQuest !== undefined && (
           <p className="fight-fighters">
             {FIGHTS_COPY.fighters(fight.fighters)}
@@ -240,8 +181,7 @@ function FightCard({
       </>
     );
   }
-  const plain =
-    fight === undefined && (onHome === true || introduction !== undefined);
+  const plain = fight === undefined && onHome === true;
   let headingClass = "fight-label";
   if (fight !== undefined) {
     headingClass = "fight-monster";
@@ -249,7 +189,7 @@ function FightCard({
     headingClass = "sr-only";
   }
   let Heading: "h2" | "h3" = "h2";
-  if (introduction === undefined && onHome === false) {
+  if (onHome === false) {
     Heading = "h3";
   }
   return (
@@ -258,28 +198,83 @@ function FightCard({
       className="fight-card"
       data-plain={plain}
     >
-      {fight !== undefined && (
-        <p className="fight-label">
-          {label}
-          {fightQuest !== undefined && quest !== fightQuest.id && (
+      <NoticeSlot>
+        <div className="fight-summary" data-active={fight !== undefined}>
+          {fight !== undefined && (
+            <div className="fight-portrait">
+              <MonsterArt monster={fight.monster} />
+            </div>
+          )}
+          <div className="fight-identity">
+            {fight !== undefined && (
+              <p className="fight-label">
+                {label}
+                {fightQuest !== undefined && quest !== fightQuest.id && (
+                  <>
+                    {FIGHTS_COPY.questLabelSeparator}
+                    <Link
+                      className="text-link"
+                      href={`/quests/${fightQuest.id}`}
+                    >
+                      {fightQuest.name}
+                    </Link>
+                  </>
+                )}
+              </p>
+            )}
+            <Heading
+              className={headingClass}
+              id={headingId}
+              ref={headingRef}
+              tabIndex={-1}
+            >
+              {fight?.monster.name ?? label}
+            </Heading>
+          </div>
+          {fight !== undefined && (
             <>
-              {FIGHTS_COPY.questLabelSeparator}
-              <Link className="text-link" href={`/quests/${fightQuest.id}`}>
-                {fightQuest.name}
-              </Link>
+              {fight.participating === true && (
+                <Button
+                  className="fight-action"
+                  disabled={busy}
+                  onClick={flee}
+                  variant="secondary"
+                >
+                  {FIGHTS_COPY.flee}
+                </Button>
+              )}
+              {!fight.participating && (
+                <Button
+                  className="fight-action"
+                  disabled={busy || reasons.length > 0}
+                  onClick={join}
+                  variant="secondary"
+                >
+                  {FIGHTS_COPY.join}
+                </Button>
+              )}
+              <p className="fight-line">{fight.monster.line}</p>
+              <div className="fight-progress">
+                <meter
+                  aria-label={FIGHTS_COPY.meter(fight.monster.name)}
+                  className="fight-meter"
+                  max={fight.monster.hitPoints}
+                  min={0}
+                  value={fight.hitPointsLeft}
+                />
+                <div className="fight-meta">
+                  <span>
+                    {FIGHTS_COPY.hitPointsLeft(
+                      fight.hitPointsLeft,
+                      fight.monster.hitPoints,
+                    )}
+                  </span>
+                  <Attack power={fight.monster.attack} />
+                </div>
+              </div>
             </>
           )}
-        </p>
-      )}
-      <Heading
-        className={headingClass}
-        id={headingId}
-        ref={headingRef}
-        tabIndex={-1}
-      >
-        {fight?.monster.name ?? label}
-      </Heading>
-      <NoticeSlot>
+        </div>
         {body}
         {problem !== undefined && <Alert>{problem}</Alert>}
         <FormStatus>{status}</FormStatus>

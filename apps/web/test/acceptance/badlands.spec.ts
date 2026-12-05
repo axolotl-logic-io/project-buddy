@@ -6,8 +6,6 @@ import { recordEvents } from "@/experience/experience-store.ts";
 import { badlandsHref } from "@/fights/fight-view.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
-import { HOME_COPY } from "@/ui/copy/home.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
@@ -178,19 +176,21 @@ test.describe("use_case_home_fight", () => {
     await prepare(account, testData);
     await logIn(page, account, badlandsHref());
     await click(choose(page, DAWDLE_IMP.name));
+    const currentFight = page.getByRole(
+      ...named("link", FIGHTS_COPY.fightOnHome),
+    );
+    await expect(currentFight).toBeFocused();
     await expect(
-      page.getByText(FIGHTS_COPY.hitPointsLeft(IMP_HP, IMP_HP)),
-    ).toBeVisible();
+      page.getByRole(...named("meter", FIGHTS_COPY.meter(DAWDLE_IMP.name))),
+    ).toHaveCount(0);
     await expect(
-      page.getByRole(...named("heading", DAWDLE_IMP.name)),
-    ).toBeFocused();
+      page.getByRole(...named("button", FIGHTS_COPY.flee)),
+    ).toHaveCount(0);
     await expect(fightButtons(page)).toHaveCount(0);
     await expect(
       withinReach(page).getByRole(...named("heading", DAWDLE_IMP.name)),
-    ).toHaveCount(0);
-    await click(
-      page.getByRole(...named("link", FIGHTS_COPY.back(HOME_COPY.heading))),
-    );
+    ).toBeVisible();
+    await click(currentFight);
     await expect(
       page
         .getByRole(...named("region", HEALTH_COPY.heading))
@@ -236,23 +236,21 @@ test.describe("use_case_bestiary", () => {
 });
 
 test.describe("use_case_flee", () => {
-  test("fleeing on the Badlands", {
+  test("fleeing on Home makes another fight available in the Badlands", {
     tag: "@feedback-recovery",
   }, async ({ account, page, testData }) => {
     const setup = await prepare(account, testData);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account, badlandsHref());
+    await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
     await click(page.getByRole(...named("button", FIGHTS_COPY.flee)));
-    await expect(fightButtons(page)).toHaveCount(REACHABLE.length);
+    await click(page.getByRole(...named("link", FIGHTS_COPY.badlands)));
     await Promise.all(
       REACHABLE.map(async (monster) => {
         await expect(choose(page, monster)).toBeEnabled();
       }),
     );
-    await click(page.getByRole(...named("button", LISTS_COPY.undo)));
-    await expect(
-      page.getByText(FIGHTS_COPY.hitPointsLeft(IMP_HP, IMP_HP)),
-    ).toBeVisible();
+    await expect(fightButtons(page)).toHaveCount(REACHABLE.length);
   });
 });
 
@@ -279,6 +277,13 @@ test.describe("use_case_quest_fight", () => {
     ).toBeVisible();
     await questPanel.close(page);
     await open(page, badlandsHref(quest.id));
+    await expect(
+      page.getByRole(...named("meter", FIGHTS_COPY.meter(BURNOUT_WISP.name))),
+    ).toHaveCount(0);
+    await click(
+      page.getByRole(...named("link", FIGHTS_COPY.fightInQuest(QUEST))),
+    );
+    await expect(page).toHaveURL(`${questHref}?panel=fight`);
     await expect(
       page.getByText(FIGHTS_COPY.hitPointsLeft(WISP_HP, WISP_HP)),
     ).toBeVisible();

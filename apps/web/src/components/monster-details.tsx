@@ -12,8 +12,17 @@ function Attack({ power }: { readonly power: number }): JSX.Element {
   );
 }
 
-// The monster's ink drawing in a round medallion. The drawing is decoration:
-// the monster's name, beside it, is what screen readers read.
+// The monster's name beside the drawing gives it its meaning.
+function MonsterArt({ monster }: { readonly monster: Monster }): JSX.Element {
+  return (
+    <span
+      aria-hidden="true"
+      className="monster-art"
+      data-monster={monster.id}
+    />
+  );
+}
+
 function MonsterMedallion({
   monster,
   small = false,
@@ -22,8 +31,8 @@ function MonsterMedallion({
   readonly small?: boolean;
 }): JSX.Element {
   return (
-    <span aria-hidden="true" className="monster-medallion" data-small={small}>
-      <span className="monster-art" data-monster={monster.id} />
+    <span className="monster-medallion" data-small={small}>
+      <MonsterArt monster={monster} />
     </span>
   );
 }
@@ -67,4 +76,4 @@ function UnlockCircle({ circle }: { readonly circle: number }): JSX.Element {
   );
 }
 
-export { Attack, MonsterDetails, MonsterMedallion, UnlockCircle };
+export { Attack, MonsterArt, MonsterDetails, MonsterMedallion, UnlockCircle };

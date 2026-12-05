@@ -114,7 +114,13 @@ test.describe("use_case_join_fight", () => {
         ...named("button", FIGHTS_COPY.joinMonster(BURNOUT_WISP.name)),
       ),
     );
-    await expect(wisp(page)).toBeVisible();
+    const currentFight = page.getByRole(
+      ...named("link", FIGHTS_COPY.fightInQuest(QUEST)),
+    );
+    await expect(currentFight).toBeFocused();
+    await expect(
+      page.getByRole(...named("list", FIGHTS_COPY.questFights)),
+    ).toHaveCount(0);
     await open(page, "/");
     await expect(wisp(page)).toBeVisible();
     await expect(page.getByText("Quest fight · Thesis")).toBeVisible();
