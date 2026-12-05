@@ -4,19 +4,15 @@ import {
   type JSX,
   type ReactNode,
   type RefObject,
-  type SyntheticEvent,
   useCallback,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
 import { HYDRATED_ATTRIBUTE } from "@/components/header-panel-control-attribute.ts";
-import { slideFromNow } from "@/components/panel-slide.ts";
 import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
-import { Button } from "@/components/ui/button.tsx";
-import { Icon } from "@/components/ui/icon.tsx";
+import { SidePanel } from "@/components/side-panel.tsx";
+import type { Icon } from "@/components/ui/icon.tsx";
 import { useHydrated, useSettling } from "@/components/use-hydrated.ts";
 import { usePanelLocation } from "@/components/use-panel-location.ts";
 import { useWideScreen } from "@/components/use-wide-screen.ts";
@@ -125,75 +121,26 @@ function QuestSidePanel({
     ({ expanded } = choice);
     open = expanded;
   }
-  const panelId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog === null) {
-      return;
+    if (open === true && initiallyOpen === true && dialogRef.current !== null) {
+      dialogRef.current.scrollTop = 0;
     }
-    if (dialog.open) {
-      dialog.close();
-    }
-    if (open === true) {
-      if (wide) {
-        // Nonmodal desktop navigation must not take focus from the composer.
-        dialog.setAttribute("open", "");
-      } else {
-        dialog.showModal();
-      }
-      if (initiallyOpen === true) {
-        dialog.scrollTop = 0;
-      }
-    }
-    // Next can keep the previous page mounted while hiding it. Close its
-    // modal before it leaves the screen so it releases the new page.
-    return (): void => {
-      dialog.close();
-    };
-  }, [open, wide, initiallyOpen]);
-  const expand = useCallback((): void => {
-    slideFromNow(dialogRef.current);
-    setChoice({ location, expanded: true });
-  }, [location]);
-  const collapse = useCallback((): void => {
-    slideFromNow(dialogRef.current);
-    setChoice({ location, expanded: false });
-    queueMicrotask(() => {
-      toggleRef.current?.focus();
-    });
-  }, [location]);
-  const follow = useCallback((): void => {
-    if (wide === false) {
-      setChoice({ location, expanded: false });
-    }
-  }, [location, wide]);
-  const cancel = useCallback(
-    (event: SyntheticEvent<HTMLDialogElement>): void => {
-      event.preventDefault();
-      collapse();
+  }, [initiallyOpen, open]);
+  const changeOpen = useCallback(
+    (next: boolean): void => {
+      setChoice({ location, expanded: next });
     },
-    [collapse],
+    [location],
   );
-  const expandButton = (
-    <Button
-      ref={toggleRef}
-      variant="quiet"
-      className="panel-toggle panel-edge-tab quest-sidebar-expand"
-      aria-label={labels.expand}
-      title={labels.expand}
-      aria-expanded={open}
-      aria-controls={panelId}
-      hidden={open}
-      onClick={expand}
-    >
-      <Icon name="sidebar" />
-    </Button>
-  );
-  let expandControl = expandButton;
-  if (isHydrated && headerSlot !== null) {
-    expandControl = createPortal(expandButton, headerSlot);
+  const follow = useCallback((): void => {
+    if (!wide) {
+      changeOpen(false);
+    }
+  }, [changeOpen, wide]);
+  let triggerHost: HTMLElement | null = null;
+  if (isHydrated) {
+    triggerHost = headerSlot;
   }
   return (
     <div
@@ -203,39 +150,25 @@ function QuestSidePanel({
       ref={layoutRef}
     >
       <div className="quest-main">{children}</div>
-      {expandControl}
-      <dialog
-        id={panelId}
-        ref={dialogRef}
-        onCancel={cancel}
+      <SidePanel
         className="quest-sidebar-frame"
-        aria-label={labels.label}
+        dialogRef={dialogRef}
+        triggerClassName="quest-sidebar-expand"
+        triggerHost={triggerHost}
+        side="right"
+        title={title}
+        headingIcon={icon}
+        label={labels.label}
+        openLabel={labels.expand}
+        closeLabel={labels.collapse}
+        open={open}
+        wide={wide}
+        onOpenChange={changeOpen}
       >
-        <aside className="quest-sidebar" aria-label={labels.label}>
-          <div className="quest-panel-heading">
-            <Button
-              variant="quiet"
-              className="panel-toggle panel-edge-tab quest-sidebar-collapse"
-              aria-label={labels.collapse}
-              title={labels.collapse}
-              aria-expanded={open}
-              aria-controls={panelId}
-              onClick={collapse}
-            >
-              <Icon name="sidebar" />
-            </Button>
-            <h2 className="flex min-w-0 items-center gap-2 font-heading text-lg">
-              {icon !== undefined && (
-                <Icon name={icon} className="text-primary" />
-              )}
-              <span className="truncate">{title}</span>
-            </h2>
-          </div>
-          <QuestPanelNavigationContext value={follow}>
-            {panel}
-          </QuestPanelNavigationContext>
-        </aside>
-      </dialog>
+        <QuestPanelNavigationContext value={follow}>
+          {panel}
+        </QuestPanelNavigationContext>
+      </SidePanel>
     </div>
   );
 }

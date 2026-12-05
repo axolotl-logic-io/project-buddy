@@ -1,12 +1,14 @@
 import type { JSX } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { PageHeader } from "@/components/page-header.tsx";
 import { QuestSidePanel } from "@/components/quest-side-panel.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
+import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
+import { TimerFrame } from "@/components/ui/page-frame.tsx";
 import {
   questLayoutContent,
   trailContent,
@@ -18,20 +20,25 @@ import {
   sitePanel,
   sitePanelFrame,
 } from "../../support/parts/site-panel/browser.ts";
+import { timerPreferences } from "../../support/parts/timer-preferences/browser.ts";
 import {
+  boxOfNow,
   LAPTOP_VIEWPORT,
   nextRenderingUpdate,
   PHONE_VIEWPORT,
   reduceMotion,
   settled,
   setViewport,
+  tabForward,
 } from "../../support/stable/browser.ts";
+import { named } from "../../support/stable/named.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
 vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
 
 const SLIDE_MS = 125;
 const MS_PER_SECOND = 1000;
+const BESIDE = 8;
 // A panel speeds up as it goes, arriving or leaving.
 const EASING = "ease-in";
 
@@ -68,11 +75,33 @@ function questFrame(): JSX.Element {
       <PageHeader trail={<TrailBand items={QUEST_TRAIL} />} />
       <QuestSidePanel
         labels={QUEST_PANEL_LABELS}
-        panel={<p>{PANEL_TEXT}</p>}
+        panel={<a href="/quests">{PANEL_TEXT}</a>}
         title={QUEST_TITLE}
       >
         <p>{OVERVIEW_TEXT}</p>
       </QuestSidePanel>
+    </>
+  );
+}
+
+function timerFrame(): JSX.Element {
+  return (
+    <>
+      <PageHeader
+        trail={
+          <TrailBand
+            items={[
+              {
+                label: "Timer",
+                action: <TimerPreferences />,
+              },
+            ]}
+          />
+        }
+      />
+      <TimerFrame>
+        <p>{PAGE_TEXT}</p>
+      </TimerFrame>
     </>
   );
 }
@@ -147,7 +176,8 @@ function slideOf(dialog: HTMLDialogElement): {
 // Where each of `dialog`'s rows is laid out inside it, and how big it is,
 // wherever its slide has moved it to.
 function rowsOf(dialog: HTMLDialogElement): readonly string[] {
-  return [...dialog.children].map((row) => {
+  const rows = dialog.firstElementChild?.children ?? [];
+  return [...rows].map((row) => {
     if (!(row instanceof HTMLElement)) {
       return row.tagName;
     }
@@ -306,6 +336,88 @@ describe("side panel slide", () => {
         .poll(() => onScreen(dialog), { message: "it has slid back in" })
         .toBe(true);
     });
+  });
+
+  describe("use_case_use_on_phone: quest panel drawer", () => {
+    beforeEach(async () => {
+      await reduceMotion();
+      await setViewport(PHONE_VIEWPORT);
+      await render(questFrame());
+    });
+
+    test("wraps keyboard focus and returns it to the opening tab on Escape", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      await questPanel.open();
+      const close = questPanel.closeButton(QUEST_PANEL_LABELS.collapse);
+      const members = questPanel
+        .dialog(QUEST_PANEL_LABELS.label)
+        .getByRole(...named("link", PANEL_TEXT));
+
+      await expect.element(close).toHaveFocus();
+
+      await tabForward();
+
+      await expect.element(members).toHaveFocus();
+
+      await tabForward();
+
+      await expect.element(close).toHaveFocus();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect
+        .element(questPanel.trigger(QUEST_PANEL_LABELS.expand))
+        .toHaveFocus();
+    });
+
+    test("closes when the user taps beside it", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await questPanel.open();
+      const panel = questPanel.dialog(QUEST_PANEL_LABELS.label);
+      const bounds = boxOfNow(panel);
+      await userEvent.click(page.elementLocator(document.documentElement), {
+        force: true,
+        position: { x: bounds.left - BESIDE, y: bounds.top + BESIDE },
+      });
+
+      await expect.element(panel).not.toBeInTheDocument();
+      await expect
+        .element(questPanel.trigger(QUEST_PANEL_LABELS.expand))
+        .toHaveFocus();
+    });
+  });
+
+  test("docked Timer preferences leaves the page in reach and reopens when the user returns", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    await reduceMotion();
+    await setViewport(LAPTOP_VIEWPORT);
+    const shown = await render(timerFrame());
+    const content = page.getByText(PAGE_TEXT, { exact: true });
+    const panel = timerPreferences.dialog();
+    const fullWidth = boxOfNow(content).width;
+
+    await timerPreferences.open();
+
+    expect(boxOfNow(content).right).toBeLessThanOrEqual(boxOfNow(panel).left);
+    expect(boxOfNow(content).width).toBeLessThan(fullWidth);
+
+    await content.click();
+
+    await expect.element(panel).toBeVisible();
+
+    await shown.unmount();
+    await render(timerFrame());
+
+    await expect.element(panel).toBeVisible();
+    expect(boxOfNow(content).right).toBeLessThanOrEqual(boxOfNow(panel).left);
+
+    await timerPreferences.closeButton().click();
+
+    await expect.element(panel).not.toBeInTheDocument();
+    expect(boxOfNow(content).width).toBe(fullWidth);
   });
 
   describe("use_case_use_on_phone: side panels with reduced motion", () => {
