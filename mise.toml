@@ -46,7 +46,7 @@ run = [
 [tasks."lint:workflows"]
 description = "Check workflow syntax and security"
 tools = { actionlint = "1.7.12", shellcheck = "0.11.0", zizmor = "1.33.1" }
-run = ["actionlint", "zizmor --offline .github/workflows"]
+run = ["actionlint", "zizmor --offline .github/workflows .github/actions"]
 
 [tasks."lint:shell"]
 description = "Check repository shell scripts, including the Kindle entry points"
@@ -112,17 +112,10 @@ arg "[sql]" help="One SQL statement, quoted"
 run = 'node scripts/ops/query.ts "$usage_environment" "$usage_sql"'
 
 # Compares the workflow jobs with the checks branch protection requires on
-# integration and main. Needs `gh auth login`; see scripts/ops/required-checks.ts.
+# main. Needs `gh auth login`; see scripts/ops/required-checks.ts.
 [tasks."ops:required-checks"]
-description = "List the CI and preview jobs that integration's or main's branch protection doesn't require, and print the commands that fix it; changes nothing"
+description = "List the CI and preview jobs that main's branch protection doesn't require, and print the commands that fix it; changes nothing"
 run = 'node scripts/ops/required-checks.ts'
-
-# Releases integration to production: checks, release PR, merge, and the
-# Release workflow. Needs `gh auth login`; see scripts/ops/deploy.ts.
-[tasks.deploy]
-description = "Check integration, open and merge the release PR into main, and follow the production release; --dry-run prints the PR instead"
-usage = 'flag "--dry-run" help="Run the checks and print the release PR without opening or merging it"'
-run = 'node scripts/ops/deploy.ts {% if usage.dry_run %}--dry-run{% endif %}'
 
 # Which local scripts recent T3 Code threads for this project ran, and which
 # they did not, read from T3 Code's local database.

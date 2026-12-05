@@ -1,5 +1,5 @@
 // PB_QUARANTINE chooses whether a run runs, skips or runs only the
-// quarantined tests, and CI's choice follows the pull request's base branch
+// quarantined tests
 // (scripts/test-env/quarantine.mts).
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -31,14 +31,7 @@ function selected(filter: { grep?: RegExp; grepInvert?: RegExp }): string[] {
 
 describe("quarantine", () => {
   beforeEach(() => {
-    for (const name of [
-      "PB_QUARANTINE",
-      "GITHUB_EVENT_NAME",
-      "GITHUB_BASE_REF",
-      "GITHUB_REF_NAME",
-    ]) {
-      vi.stubEnv(name, "");
-    }
+    vi.stubEnv("PB_QUARANTINE", "");
   });
 
   afterEach(() => {
@@ -59,62 +52,11 @@ describe("quarantine", () => {
       expect(quarantineChoice().mode).toBe(mode);
     });
 
-    test.each([
-      {
-        event: "pull_request",
-        base: "integration",
-        ref: "",
-        mode: "skip",
-        reason: "a pull request into integration",
-      },
-      {
-        event: "push",
-        base: "",
-        ref: "integration",
-        mode: "run",
-        reason: "a push event on integration",
-      },
-      {
-        event: "pull_request",
-        base: "main",
-        ref: "",
-        mode: "run",
-        reason: "a pull request into main",
-      },
-      {
-        event: "push",
-        base: "",
-        ref: "main",
-        mode: "run",
-        reason: "a push event on main",
-      },
-      {
-        event: "",
-        base: "",
-        ref: "",
-        mode: "run",
-        reason: "no GitHub Actions event",
-      },
-    ])(
-      "on CI, selects $mode for $reason",
-      ({ event, base, ref, mode, reason }) => {
-        vi.stubEnv("PB_QUARANTINE", "ci");
-        vi.stubEnv("GITHUB_EVENT_NAME", event);
-        vi.stubEnv("GITHUB_BASE_REF", base);
-        vi.stubEnv("GITHUB_REF_NAME", ref);
-
-        expect(quarantineChoice()).toStrictEqual({
-          mode,
-          reason: `PB_QUARANTINE=ci, for ${reason}`,
-        });
-      },
-    );
-
     test("refuses a mode it doesn't know, so a typo never skips tests", () => {
       vi.stubEnv("PB_QUARANTINE", "skipped");
 
       expect(() => quarantineChoice()).toThrow(
-        'PB_QUARANTINE must be run, skip, only or ci, not "skipped"',
+        'PB_QUARANTINE must be run, skip, or only, not "skipped"',
       );
     });
   });

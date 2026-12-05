@@ -182,8 +182,8 @@ interface AtStake {
   readonly health: number;
 }
 
-// The user's health now and their Activity Log: today, which began at
-// todayBegan, first, always, then each earlier day with an entry, back to
+// The user's health now and their Activity Log: today first, then each
+// earlier day with an entry, back to
 // when their health began. Its days are in the user's time zone.
 interface Activity {
   readonly experience: Experience;
@@ -198,28 +198,8 @@ interface Activity {
   readonly health: number;
   readonly timeZone: string;
   readonly today: LocalDate;
-  readonly todayBegan: Date;
   readonly days: readonly ActivityDay[];
   readonly atStake: readonly AtStake[];
-}
-
-// Today's damage and healing, for Home: how much, from which tasks, and
-// the Activity Log day that lists it. Damage lands at its quest owner's
-// midnight, so it can sit on the user's yesterday, today or both; day is
-// the newest of those, which sits above the other in the log, or today
-// when there is none.
-interface TodayTotals {
-  readonly damage: {
-    readonly amount: number;
-    readonly tasks: readonly string[];
-    readonly monsters: readonly string[];
-    readonly day: LocalDate;
-  };
-  readonly healing: {
-    readonly amount: number;
-    readonly tasks: readonly string[];
-    readonly day: LocalDate;
-  };
 }
 
 function clampHealth(health: number): number {
@@ -1144,7 +1124,6 @@ function activityOf(
     health,
     timeZone,
     today,
-    todayBegan: startOfDate(today, timeZone),
     days,
     atStake,
     experience: experienceNow,
@@ -1159,56 +1138,6 @@ function activityOf(
   };
 }
 
-// The names of the tasks some entries name, each once, in order.
-function taskNames(entries: readonly ActivityEntry[]): readonly string[] {
-  const names = entries.flatMap((entry) => {
-    if (entry.kind === "missing") {
-      return entry.tasks;
-    }
-    if (
-      (entry.kind === "checking-off" || entry.kind === "healing") &&
-      entry.task !== undefined
-    ) {
-      return [entry.task];
-    }
-    return [];
-  });
-  return [...new Set(names)];
-}
-
-// Today's damage, from periods that ended since today began, and today's
-// healing, from recurring check-offs made today.
-function todayTotals(activity: Activity): TodayTotals {
-  const { today } = activity;
-  const began = activity.todayBegan.getTime();
-  // Newest day first, as the log lists them.
-  const recent = activity.days
-    .filter((day) => day.date >= addDays(today, -1))
-    .map(({ date, entries }) => ({
-      date,
-      entries: entries.filter((entry) => entry.at.getTime() >= began),
-    }));
-  const damageDays = recent.filter(({ entries }) =>
-    entries.some((entry) => entry.kind === "missing"),
-  );
-  const counted = recent.flatMap((day) => day.entries);
-  const damage = counted.filter((entry) => entry.kind === "missing");
-  const healing = counted.filter((entry) => entry.health > 0);
-  return {
-    damage: {
-      amount: damage.reduce((sum, each) => sum - each.health, 0),
-      tasks: taskNames(damage),
-      monsters: [...new Set(damage.map(({ monster }) => monster.name))],
-      day: damageDays.at(0)?.date ?? today,
-    },
-    healing: {
-      amount: healing.reduce((sum, each) => sum + each.health, 0),
-      tasks: taskNames(healing),
-      day: today,
-    },
-  };
-}
-
 export type { QuestRef } from "@/fights/fight.ts";
 export type {
   Activity,
@@ -1219,7 +1148,6 @@ export type {
   AtStake,
   RecordedEvent,
   Standing,
-  TodayTotals,
   WatchedTask,
 };
-export { HEALING, MAX_HEALTH, replayActivity, todayTotals };
+export { HEALING, MAX_HEALTH, replayActivity };

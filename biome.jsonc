@@ -9,10 +9,6 @@
   "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
   "plugins": [
     {
-      "path": "./lint/deploy-workflow-wait.grit",
-      "includes": ["**/scripts/ops/deploy.ts"]
-    },
-    {
       "path": "./lint/mise-tasks.grit",
       "includes": ["**/package.json"]
     },
@@ -301,19 +297,6 @@
       }
     },
 
-    // `mise run deploy` loads integration's quarantine list from a scratch
-    // file, so its loader needs Node modules.
-    {
-      "includes": ["scripts/ops/release-quarantine.ts"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noNodejsModules": "off"
-          }
-        }
-      }
-    },
-
     // `mise run ops:required-checks` is a standalone Node command that reads
     // the workflows and runs gh, so it needs Node modules.
     {
@@ -322,23 +305,6 @@
         "rules": {
           "correctness": {
             "noNodejsModules": "off"
-          }
-        }
-      }
-    },
-
-    // `mise run deploy` is a standalone Node command that drives git and gh, so it
-    // needs Node modules. It waits on GitHub one step at a time, so its
-    // polling loops await in turn on purpose.
-    {
-      "includes": ["scripts/ops/deploy.ts"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noNodejsModules": "off"
-          },
-          "performance": {
-            "noAwaitInLoops": "off"
           }
         }
       }

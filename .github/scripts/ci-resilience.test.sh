@@ -10,7 +10,7 @@ mkdir -p bin node_modules/.bin apps/web/test/system "apps/web/test/components/[q
 mkdir -p temporary apps/web/scripts/test-env
 cp "$here/../../apps/web/scripts/test-env/rerun-command.mts" apps/web/scripts/test-env/
 export PATH="$work/bin:$PATH" FIXTURES="$work" RUNNER_TEMP="$work/temporary"
-export GITHUB_OUTPUT="$work/outputs" GITHUB_REF_NAME=integration GITHUB_SHA=abcdef
+export GITHUB_OUTPUT="$work/outputs" GITHUB_REF_NAME=main GITHUB_SHA=abcdef
 export GITHUB_SERVER_URL=https://github.example GITHUB_REPOSITORY=owner/repo GITHUB_RUN_ID=123
 
 cat > bin/mise <<'FAKE'

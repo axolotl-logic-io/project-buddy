@@ -1,7 +1,7 @@
-/* Health and experience bars, Home's Today card, and the Activity Log. */
+/* Health and experience bars and the Activity Log. */
 @layer components {
   /* Home's head, and the Activity Log's: the user's health and experience
-     as two bars, then on Home the Today card. Each bar has its name before
+     as two bars. Each bar has its name before
      it and its value after, in columns the two share, so they line up. */
   .home-vitals {
     @apply @container flex flex-col gap-3 border-line/40 border-b pb-6;
@@ -63,50 +63,6 @@
 
   .health-change[data-kind="none"] {
     @apply text-muted;
-  }
-
-  /* Home's Today card: its heading and the Activity Log link, then a line
-     for today's damage and one for its healing. Each line is one line
-     high, cut off with an ellipsis, so the card never changes height. */
-  .today-card {
-    @apply rounded-box border border-line/55 bg-field/60 px-3 pt-2 pb-1.5;
-  }
-
-  .today-card-head {
-    @apply font-heading text-muted text-[0.8125rem] uppercase tracking-[0.06em];
-  }
-
-  .today-lines {
-    @apply flex flex-col;
-  }
-
-  .today-line {
-    min-block-size: var(--target-size);
-    @apply grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-2 rounded-control text-foreground text-sm no-underline @max-sm:grid-cols-[1.75rem_minmax(0,1fr)_auto];
-  }
-
-  .today-line > .icon {
-    @apply size-3.5 text-muted;
-  }
-
-  .today-line:has(:where([data-kind="damage"])) > .icon {
-    @apply text-damage;
-  }
-
-  .today-line:has(:where([data-kind="healing"])) > .icon {
-    @apply text-health;
-  }
-
-  .today-line-text {
-    @apply truncate;
-  }
-
-  .today-line-text b {
-    @apply font-semibold;
-  }
-
-  .today-line:hover .today-line-text {
-    @apply underline underline-offset-3;
   }
 
   /* The Activity Log's filters, as one segmented control of links. */

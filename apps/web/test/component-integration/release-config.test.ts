@@ -16,7 +16,7 @@ import {
 const WORKFLOWS = import.meta.glob<string>(
   [
     "../../../../.github/workflows/release.yml",
-    "../../../../.github/workflows/integration.yml",
+    "../../../../.github/workflows/preview.yml",
   ],
   {
     query: "?raw",
@@ -26,11 +26,11 @@ const WORKFLOWS = import.meta.glob<string>(
 );
 const releaseWorkflow: string =
   WORKFLOWS["../../../../.github/workflows/release.yml"] ?? "";
-const integrationWorkflow: string =
-  WORKFLOWS["../../../../.github/workflows/integration.yml"] ?? "";
+const previewWorkflow: string =
+  WORKFLOWS["../../../../.github/workflows/preview.yml"] ?? "";
 
 const release = parseWorkflow(releaseWorkflow);
-const integration = parseWorkflow(integrationWorkflow);
+const preview = parseWorkflow(previewWorkflow);
 
 const PUSH_COMMIT = /^\$\{\{ github\.sha \}\}$/u;
 // The keys under the workflow's `on:`.
@@ -93,16 +93,23 @@ describe("release configuration", () => {
     expect(textAt(stepOf(release, "release", "id", "migrate"), "if")).toBe("");
   });
 
-  test("the integration workflow deploys only a preview of integration", () => {
-    expect(triggers(integration)).toStrictEqual(["push", "workflow_dispatch"]);
-    expect(at(integration, "on", "push", "branches")).toStrictEqual([
-      "integration",
+  test("pull requests into main deploy and smoke-test a preview", () => {
+    expect(triggers(preview)).toStrictEqual(["pull_request"]);
+    expect(at(preview, "on", "pull_request", "branches")).toStrictEqual([
+      "main",
     ]);
-    expect(textAt(integration, "concurrency", "cancel-in-progress")).toBe(
-      "true",
+    expect(at(preview, "on", "pull_request", "types")).toStrictEqual([
+      "opened",
+      "synchronize",
+      "reopened",
+      "edited",
+    ]);
+    expect(textAt(preview, "jobs", "preview", "if")).toBe(
+      "github.event.pull_request.head.repo.full_name == github.repository",
     );
+    expect(textAt(preview, "concurrency", "cancel-in-progress")).toBe("true");
 
-    const stages = stepsOf(integration, "preview")
+    const stages = stepsOf(preview, "preview")
       .map((step) => textAt(step, "id"))
       .filter((id) => id !== "");
 
@@ -113,11 +120,11 @@ describe("release configuration", () => {
     const permissions = { contents: "read", issues: "write" };
 
     expect(textAt(release, "permissions")).toBe("{}");
-    expect(textAt(integration, "permissions")).toBe("{}");
+    expect(textAt(preview, "permissions")).toBe("{}");
     expect(at(release, "jobs", "release", "permissions")).toStrictEqual(
       permissions,
     );
-    expect(at(integration, "jobs", "preview", "permissions")).toStrictEqual(
+    expect(at(preview, "jobs", "preview", "permissions")).toStrictEqual(
       permissions,
     );
   });
@@ -136,7 +143,7 @@ describe("release failure reports", () => {
   // failure report runs too.
   test.each([
     { workflow: release, job: "release" },
-    { workflow: integration, job: "preview" },
+    { workflow: preview, job: "preview" },
   ])("every $job step finishes before the job limit", ({ workflow, job }) => {
     expect.hasAssertions();
 
@@ -183,7 +190,7 @@ describe("release failure reports", () => {
   });
 
   test("the preview reports failures", () => {
-    const report = stepOf(integration, "preview", "name", "Report the failure");
+    const report = stepOf(preview, "preview", "name", "Report the failure");
 
     expect(textAt(report, "if")).toBe("failure()");
   });

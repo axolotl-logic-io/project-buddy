@@ -16,7 +16,6 @@ import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FINDER_COPY } from "@/ui/copy/finder.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
@@ -144,42 +143,6 @@ test.describe("use_case_open_quest", () => {
       ]);
       await expect(page).toHaveURL(`/grimoire/${rite.id}`);
     });
-  });
-});
-
-test.describe("use_case_home_tasks", () => {
-  test("a task checked off in its quest has left Home after Back", {
-    tag: ["@navigation-context", "@webkit"],
-  }, async ({ account, page, testData }) => {
-    const quest = await testData.quest("Garden");
-    await testData.task(quest, "Order seeds");
-    await logIn(page, account);
-    const tasks = page.getByRole(...named("region", HOME_COPY.tasksHeading));
-    await expect(
-      tasks.getByRole(...named("checkbox", "Order seeds")),
-    ).toBeVisible();
-
-    await click(tasks.getByRole(...named("link", "Garden")));
-    const checkOff = page
-      .getByRole(...named("list", LISTS_COPY.types.task))
-      .getByRole(...named("checkbox", LISTS_COPY.checkOff));
-    await click(checkOff);
-    await expect(
-      page.getByRole(...named("list", LISTS_COPY.types.task)),
-    ).toHaveCount(0);
-    // The quest can hide the task as soon as it is checked. Undo needs
-    // the saved check-off, after which Back should see the updated Home.
-    await expect(
-      page.getByRole(...named("button", LISTS_COPY.undo)),
-    ).toBeEnabled();
-
-    await revisit(page, "back");
-
-    await expect(trailHeading(page)).toHaveText(HOME_COPY.heading);
-    await expect(tasks.getByText(HOME_COPY.noTasks)).toBeVisible();
-    await expect(
-      tasks.getByRole(...named("checkbox", "Order seeds")),
-    ).toHaveCount(0);
   });
 });
 

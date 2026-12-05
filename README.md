@@ -33,7 +33,7 @@ also checks whether the site's tables need a migration. To generate one, run
 reviews dependency changes against the PR base.
 
 The **Dependency audit** workflow checks the npm lockfile daily and on lockfile
-changes pushed to `integration` or `main`. It opens or updates an issue when
+changes pushed to `main`. It opens or updates an issue when
 npm reports vulnerable dependencies. Run `mise run audit:dependencies` to
 audit the lockfile locally.
 
@@ -47,12 +47,15 @@ port. Each suite makes its own
 
 If a stage fails, run the rerun commands the summary prints. Run `mise run test` again after fixing the failures. To run only the browser and Playwright suites, use `mise run test:e2e`.
 
-In GitHub Actions, Vitest browser tests and built-site Playwright tests run
-on separate runners. The `test` check verifies the other jobs' results and
-the current run's use-case evidence. Open an individual job for its test
-output. Download the `test-timings-*` artifacts for each run's JSON reports,
-or download the Playwright report and Vitest browser attachments when a browser
-suite fails. Actions keeps these artifacts for 30 days.
+In GitHub Actions, Vitest browser tests run on their own runner, and the
+built-site Playwright suite runs in two parallel shards. The `test-system`
+check requires both shards to pass. The `test` check verifies job results
+and combines the shards' use-case evidence for the current run.
+
+Open an individual job for its test output. Download the `test-timings-*`
+artifacts for JSON reports, including one report per Playwright shard.
+Failed browser tests also publish a Playwright report per failed shard or
+Vitest browser attachments. Actions keeps these artifacts for 30 days.
 
 To exercise a suspect test on Linux under CPU load, open **Browser stress**
 in Actions and select **Run workflow**. Give it the test file path relative to
@@ -61,27 +64,21 @@ in Actions and select **Run workflow**. Give it the test file path relative to
 
 ### Required checks
 
-Branch protection requires every check below from GitHub Actions. A pull
-request can merge only when each one passes.
+Open pull requests directly into `main`. Branch protection applies to everyone
+and requires `lint`, `test-fast`, `test-server`, `test-browser`, `test-system`,
+`migration-upgrade`, `test`, and `preview`.
 
-| Branch | Required checks | Bypass |
-| --- | --- | --- |
-| `integration` | `lint`, `test-fast`, `test-server`, `test-browser`, `test-system`, `migration-upgrade` and `test` | Admins can merge past a failing or missing check. |
-| `main` | The same seven, and `preview` | None. No one can merge past a failing or missing check or push directly, admins included. A broken release needs a fix or a revert that passes the checks. |
+CI runs the full suite, including [quarantined tests](docs/project-practices-tests.md#quarantined-tests).
+For pull requests from branches in this repository, the `preview` job builds
+and smoke-tests the proposed merge in Vercel's Preview environment. Pull
+requests from forks run CI and skip the preview job.
 
-The first seven come from `.github/workflows/ci.yml`. The `preview` check
-comes from `.github/workflows/integration.yml`, which runs on each
-`integration` commit. GitHub counts a skipped check as passed, so the `test`
-job fails when any other job doesn't succeed, such as a skipped
-`migration-upgrade` on a pull request.
-
-CI's `test-quarantined` jobs run the [quarantined tests](docs/project-practices-tests.md#quarantined-tests)
-on pull requests into `integration`. Each lane has its own runner. These jobs
-are advisory.
+A merge into `main` starts the production [Release workflow](.github/workflows/release.yml).
+Follow the release from the repository's Actions tab.
 
 To add a CI job, add it to the `test` job's `needs` and to its result check.
-Then a repository admin adds it to both branches' required checks. To list
-what branch protection is missing, and the commands that fix it, run:
+Then add it to the required checks for `main`. To compare branch protection
+with the workflow jobs, run:
 
 ```sh
 mise run ops:required-checks

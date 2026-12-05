@@ -18,7 +18,7 @@ const PAGE = z.enum([
 ]);
 const ACTION = z.enum([
   "check-off-task",
-  "undo-task-check-off",
+  "uncheck-task",
   "increment-tally",
   "quick-add-task",
   "start-performance",

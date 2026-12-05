@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
+import { writeListContents } from "@/lists/list-item-store.ts";
+import { readLists } from "@/lists/list-store.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
@@ -57,8 +59,8 @@ interface LighthousePage {
   readonly dialog?: { readonly open: string; readonly name: string };
 }
 
-// A signed-in user's data for every page: a quest with an open task, a
-// rite, and a fight in progress that a checked-off task has hit.
+// A signed-in user's data for every page: a quest with a recurring task,
+// a rite, and a fight in progress that a checked-off task has hit.
 async function seedPages(
   testData: TestData & { readonly account: User },
 ): Promise<Seed> {
@@ -66,7 +68,16 @@ async function seedPages(
   const suffix = crypto.randomUUID().slice(0, SEED_SUFFIX_LENGTH);
   const quest = await testData.quest(`Lighthouse garden ${suffix}`);
   const task = `Order seeds ${suffix}`;
-  await testData.task(quest, task);
+  const recurring = await testData.task(quest, task);
+  const [tasks] = await readLists(account.id, quest.id);
+  if (tasks === undefined) {
+    throw new Error("The quest has no Tasks list");
+  }
+  await writeListContents(account.id, quest.id, tasks.id, {
+    kind: "recurring",
+    id: recurring.id,
+    cadence: "daily",
+  });
   const watered = await testData.task(quest, `Water seedlings ${suffix}`);
   const rite = await testData.rite(`Lighthouse morning pages ${suffix}`);
   const now = await testDatabaseTime();
@@ -107,7 +118,9 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
   const home = {
     path: "/",
     marker: (page: Page): Locator =>
-      page.getByRole("main").getByRole(...named("checkbox", seed.task)),
+      page
+        .getByRole(...named("region", HOME_COPY.streaksHeading))
+        .getByText(seed.task, { exact: true }),
     ownContent: true,
     change: {
       from: "/quests",
@@ -185,8 +198,6 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
     },
     "activity-log": {
       path: "/activity-log",
-      // The check-off's row. Home's Today card names the task too, and stays
-      // in the page, hidden, after the change.
       marker: (page: Page): Locator =>
         page
           .getByRole("main")
@@ -205,10 +216,7 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
     },
     badlands: {
       path: "/badlands",
-      marker: (page: Page): Locator =>
-        page
-          .getByRole("main")
-          .getByRole(...named("meter", FIGHTS_COPY.meter(DAWDLE_IMP.name))),
+      marker: mainLink(FIGHTS_COPY.fightOnHome),
       change: {
         from: "/",
         openScope: sitePanel.open,

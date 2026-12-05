@@ -1,25 +1,20 @@
-# Deploys the integration branch to a Vercel preview and smoke-tests it.
-# Feature PRs merge into integration. A tested release PR merges integration
-# into main, whose push starts release.yml. This workflow
-# never promotes, and it never migrates, because previews share the
-# production database (docs/project-practices.md).
-# Rerun it by hand with workflow_dispatch.
+# Builds and smoke-tests the proposed merge in Vercel's Preview environment.
+# The production release starts after the PR merges into main.
 #
 # Needs the repo secrets VERCEL_TOKEN and VERCEL_AUTOMATION_BYPASS_SECRET
 # (previews sit behind Vercel's Deployment Protection), and the repo variables
 # VERCEL_ORG_ID and VERCEL_PROJECT_ID. No step prints a secret: keep `set -x`
 # out of these scripts.
-name: Integration preview
+name: Pull request preview
 
 on:
-  push:
-    branches: [integration]
-  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
 
-# Only the newest integration head matters. A newer push cancels an older
-# preview, which also spends fewer of Vercel's daily deployments.
+# Cancel an obsolete build for the same PR.
 concurrency:
-  group: integration-preview
+  group: preview-${{ (github.event.action == 'edited' && !github.event.changes.base && github.run_id) || github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions: {}
@@ -30,6 +25,8 @@ env:
 jobs:
   preview:
     name: preview
+    # Fork PRs get CI, while previews need repository deployment credentials.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       issues: write # Report preview failures.
@@ -82,7 +79,6 @@ jobs:
         run: mise run release:smoke -- "https://$PREVIEW_URL"
 
       # 3. Open an issue for this commit, or comment on the open one.
-      # Check this preview before merging a release PR into main.
       - name: Report the failure
         if: failure()
         timeout-minutes: 3

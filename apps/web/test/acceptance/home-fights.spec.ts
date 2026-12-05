@@ -10,13 +10,12 @@ import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
-import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { containing, named } from "../support/stable/named.ts";
+import { named } from "../support/stable/named.ts";
 import { click, open } from "../support/stable/playwright.ts";
 import {
   checkOffAt,
@@ -76,6 +75,26 @@ async function openLog(page: Page): Promise<void> {
   await click(panel.getByRole(...named("link", HEALTH_COPY.logLink)));
 }
 
+function tasksPath({ quest, tasksId }: Life): string {
+  return `/quests/${quest.id}?section=${tasksId}`;
+}
+
+function bankCheckbox(page: Page, checked: boolean): Locator {
+  return page
+    .getByRole("listitem")
+    .filter({ has: page.getByText(BANK, { exact: true }) })
+    .getByRole("checkbox", { checked });
+}
+
+async function checkOffBank(page: Page, setup: Life): Promise<void> {
+  await open(page, tasksPath(setup));
+  await click(bankCheckbox(page, false));
+  await expect(
+    page.getByRole(...named("button", LISTS_COPY.undo)),
+  ).toBeEnabled();
+  await open(page, "/");
+}
+
 test.describe("use_case_home_fight", () => {
   test("no task in scope, no fight", { tag: "@discoverability" }, async ({
     account,
@@ -115,11 +134,12 @@ test.describe("use_case_home_fight", () => {
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "97");
+    await openLog(page);
     await expect(
-      page.getByRole(
-        ...named("link", containing("Dawdle Imp hit you for Stretch")),
-      ),
-    ).toBeVisible();
+      page
+        .getByRole("row")
+        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(DAWDLE_IMP.name) }),
+    ).toContainText(STRETCH);
   });
 
   test("a recurring check-off hits the monster", {
@@ -128,7 +148,10 @@ test.describe("use_case_home_fight", () => {
     const setup = await life(account, data);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
-    await click(stretchSquare(page, setup));
+    const today = stretchSquare(page, setup);
+    await expect(today).toBeVisible();
+    await expect(page.getByText(BANK, { exact: true })).toHaveCount(0);
+    await click(today);
     const feedback = page.getByRole(
       ...named("status", EXPERIENCE_COPY.heading),
     );
@@ -179,7 +202,7 @@ test.describe("use_case_home_fight", () => {
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "88");
-    await click(page.getByRole(...named("checkbox", BANK)));
+    await checkOffBank(page, setup);
     await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "6");
     await expect(health(page)).toHaveAttribute("value", "88");
   });
@@ -191,13 +214,12 @@ test.describe("use_case_home_fight", () => {
     await seedWounds(setup, WOUND_MISSES);
     await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
-    await click(page.getByRole(...named("checkbox", BANK)));
+    await checkOffBank(page, setup);
     await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "6");
-    await click(
-      page
-        .getByRole(...named("region", HOME_COPY.tasksHeading))
-        .getByRole(...named("button", LISTS_COPY.undo)),
-    );
+    await open(page, tasksPath(setup));
+    await click(bankCheckbox(page, true));
+    await expect(bankCheckbox(page, false)).toBeEnabled();
+    await open(page, "/");
     await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "7");
     await expect(health(page)).toHaveAttribute("value", "88");
   });
@@ -218,6 +240,7 @@ test.describe("use_case_home_fight", () => {
     await logIn(page, account, badlandsHref());
     await expect(page.getByText("which covers 1 task.")).toBeVisible();
     await click(chooseFight(page));
+    await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
     await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "7");
   });
 
@@ -312,7 +335,7 @@ test.describe("use_case_defeated", () => {
     await open(page, badlandsHref());
     await expect(page.getByText(FIGHTS_COPY.noHealth)).toBeVisible();
     await open(page, "/");
-    await click(page.getByRole(...named("checkbox", BANK)));
+    await checkOffBank(page, setup);
     await expect(health(page)).toHaveAttribute("value", "0");
     await click(stretchSquare(page, setup));
     await expect(health(page)).toHaveAttribute("value", "1");
@@ -356,12 +379,7 @@ test.describe("use_case_flee", () => {
       .update(listItems)
       .set({ createdAt: daysAgo(setup, 1) })
       .where(eq(listItems.id, setup.stretch.id));
-    await click(page.getByRole(...named("checkbox", BANK)));
-    await expect(
-      page
-        .getByRole(...named("region", HOME_COPY.tasksHeading))
-        .getByRole(...named("button", LISTS_COPY.undo)),
-    ).toBeVisible();
+    await checkOffBank(page, setup);
     await expect(health(page)).toHaveAttribute("value", "100");
     await openLog(page);
     await expect(

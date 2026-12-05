@@ -10,7 +10,7 @@ case "${1:-}" in
     deploy+=(--prod --skip-domain --meta githubCommitRef=main)
     ;;
   preview)
-    deploy+=(--meta githubCommitRef=integration)
+    deploy+=(--meta "githubCommitRef=${GITHUB_HEAD_REF:?Expected a pull request head branch}")
     ;;
   *)
     echo "Usage: vercel-build.sh <production|preview>" >&2

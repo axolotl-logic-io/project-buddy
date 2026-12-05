@@ -148,12 +148,6 @@ function logRow(table: Locator, text: string): Locator {
   return table.getByRole("row").filter({ hasText: text });
 }
 
-function damageLine(page: Page): Locator {
-  return page
-    .getByRole(...named("list", HEALTH_COPY.todayLabel))
-    .getByRole(...named("link", containing("Floss")));
-}
-
 test.describe("use_case_health", () => {
   test("the Activity Log places a late hit before midnight", {
     tag: "@product-outcome",
@@ -166,7 +160,6 @@ test.describe("use_case_health", () => {
       String(WORN - DAWDLE_IMP.attack),
     );
     await expect(experienceShown(page, experience)).toBeVisible();
-    await expect(damageLine(page)).toContainText("Floss, Stretch");
 
     await click(stretchSquare(page, setup));
 
@@ -177,10 +170,6 @@ test.describe("use_case_health", () => {
     await expect(
       experienceShown(page, experience + EVENT_KIND_WEIGHTS["checking-off"]),
     ).toBeVisible();
-    await expect(damageLine(page)).toContainText(
-      `${HEALTH_COPY.damage(DAWDLE_IMP.attack, [DAWDLE_IMP.name])}Floss`,
-    );
-    await expect(damageLine(page)).not.toContainText("Stretch");
 
     await open(page, ACTIVITY_LOG_PATH);
     const yesterday = logDay(page, addDays(setup.today, -1));

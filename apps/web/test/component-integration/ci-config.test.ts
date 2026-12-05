@@ -17,6 +17,7 @@ import {
 const WORKFLOWS = import.meta.glob<string>(
   [
     "../../../../.github/workflows/ci.yml",
+    "../../../../.github/actions/setup-playwright/action.yml",
     "../../../../.github/workflows/browser-stress.yml",
     "../../../../.github/workflows/dependency-audit.yml",
     "../../../../mise.toml",
@@ -29,6 +30,12 @@ const ciWorkflow: string =
 const COMMENT_LINE = /^\s*#/u;
 const SECRET_REFERENCE = /\bsecrets\./u;
 const WORKFLOW = parseWorkflow(ciWorkflow);
+const SETUP_PATH = "./.github/actions/setup-playwright";
+const SETUP = parseWorkflow(
+  WORKFLOWS["../../../../.github/actions/setup-playwright/action.yml"] ?? "",
+);
+const SHARD_SUFFIX = /-\$\{\{\s*matrix\.shard\s*\}\}$/u;
+const INSTALL_MINUTES = / (?<minutes>[0-9]+)m /u;
 const STRESS = parseWorkflow(
   WORKFLOWS["../../../../.github/workflows/browser-stress.yml"] ?? "",
 );
@@ -41,10 +48,6 @@ const BROWSER_SUITE =
   /(?:test:(?:browser|system)\b|playwright\s+test\b|vitest\b[^\n]*(?:--browser\b|--project[^\n]*browser))/gu;
 const COMBINED_TEST_TASK =
   /(?:test:e2e\b|^\s*mise\s+run\s+["']?(?:\/\/apps\/(?:web|\.\.\.):)?test(?:["']|\s|$))/mu;
-const QUARANTINE_LANES = ["repository", "browser", "server", "system"];
-const BROWSER_TEST_LANES: Readonly<Record<string, readonly string[]>> = {
-  "test-quarantined": QUARANTINE_LANES,
-};
 const MAX_BROWSER_INSTALL_MINUTES = 6;
 // Allow a 25-minute cold apt install and time for its cleanup.
 const MIN_PACKAGE_STEP_MINUTES = 26;
@@ -53,7 +56,7 @@ const EVIDENCE_JOBS = [
   "test-fast",
   "test-server",
   "test-browser",
-  "test-system",
+  "test-system-shards",
 ];
 
 const REQUIRED_JOBS = [
@@ -64,6 +67,25 @@ const REQUIRED_JOBS = [
   "test-system",
   "migration-upgrade",
 ];
+
+function setupStep(name: string): ReturnType<typeof stepOf> {
+  const steps = at(SETUP, "runs", "steps");
+  requireTestCondition(Array.isArray(steps), "Playwright setup has no steps");
+  const step = steps
+    .filter(isMapping)
+    .find((each) => textAt(each, "name") === name);
+  requireTestCondition(
+    step !== undefined,
+    `Playwright setup is missing ${name}`,
+  );
+  return step;
+}
+
+function installMinutes(name: string): number {
+  const { minutes } =
+    INSTALL_MINUTES.exec(textAt(setupStep(name), "run"))?.groups ?? {};
+  return Number(minutes);
+}
 
 function requiredResults(
   event: string,
@@ -175,12 +197,16 @@ describe("the CI workflow", () => {
   });
 });
 
-describe("the CI workflow's quarantine", () => {
-  test("lets each test task choose from the event and base branch", () => {
-    expect(textAt(WORKFLOW, "env", "PB_QUARANTINE")).toBe("ci");
+describe("CI for main", () => {
+  test("includes quarantined tests in the required run", () => {
+    expect(textAt(WORKFLOW, "env", "PB_QUARANTINE")).toBe("run");
   });
 
   test("starts a new run when a pull request is retargeted", () => {
+    expect(at(WORKFLOW, "on", "pull_request", "branches")).toStrictEqual([
+      "main",
+    ]);
+    expect(at(WORKFLOW, "on", "push", "branches")).toStrictEqual(["main"]);
     expect(at(WORKFLOW, "on", "pull_request", "types")).toStrictEqual([
       "opened",
       "synchronize",
@@ -201,7 +227,6 @@ describe("the CI workflow's quarantine", () => {
     expect(at(WORKFLOW, "jobs", "test", "permissions")).toStrictEqual({
       contents: "read",
       issues: "read",
-      "pull-requests": "read",
     });
 
     const step = stepOf(
@@ -216,40 +241,6 @@ describe("the CI workflow's quarantine", () => {
       "scripts/test-env/quarantine-issues.ts",
     );
   });
-
-  test("runs each quarantine lane on a separate runner that can't fail the run", () => {
-    expect.hasAssertions();
-    expect(
-      textAt(WORKFLOW, "jobs", "test-quarantined", "continue-on-error"),
-    ).toBe("true");
-    expect(at(WORKFLOW, "jobs", "test", "needs")).not.toContain(
-      "test-quarantined",
-    );
-
-    const listing = stepOf(
-      WORKFLOW,
-      "test-quarantined",
-      "name",
-      "List the quarantined tests",
-    );
-
-    expect(textAt(listing, "run")).toContain(
-      "scripts/test-env/quarantined-files.ts",
-    );
-    expect(
-      at(WORKFLOW, "jobs", "test-quarantined", "strategy", "matrix", "lane"),
-    ).toStrictEqual(QUARANTINE_LANES);
-
-    for (const lane of QUARANTINE_LANES) {
-      const step = stepOf(WORKFLOW, "test-quarantined", "id", lane);
-
-      expect(textAt(step, "env", "PB_QUARANTINE")).toBe("only");
-      expect(textAt(step, "if")).toBe(
-        `matrix.lane == '${lane}' && steps.quarantined.outputs.${lane} != ''`,
-      );
-      expect(textAt(step, "run")).toContain(`//apps/web:test:${lane}`);
-    }
-  });
 });
 
 describe("CI resilience", () => {
@@ -263,25 +254,13 @@ describe("CI resilience", () => {
       for (const step of steps) {
         expect(textAt(step, "run"), job).not.toMatch(COMBINED_TEST_TASK);
       }
-      // A matrix step's explicit lane condition applies to that runner only.
-      const { [job]: lanes = [""] } = BROWSER_TEST_LANES;
-      for (const lane of lanes) {
-        const suites = steps
-          .filter((step) => {
-            const condition = textAt(step, "if");
-            return (
-              job !== "test-quarantined" ||
-              !condition.startsWith("matrix.lane == '") ||
-              condition.startsWith(`matrix.lane == '${lane}' && `)
-            );
-          })
-          .flatMap((step) => textAt(step, "run").match(BROWSER_SUITE) ?? []);
+      const suites = steps.flatMap(
+        (step) => textAt(step, "run").match(BROWSER_SUITE) ?? [],
+      );
 
-        expect(
-          suites.length,
-          `${job} ${lane}: ${suites.join(", ")}`,
-        ).toBeLessThanOrEqual(1);
-      }
+      expect(suites.length, `${job}: ${suites.join(", ")}`).toBeLessThanOrEqual(
+        1,
+      );
     }
   });
 
@@ -322,63 +301,19 @@ describe("CI resilience", () => {
 
   test.each([
     { workflow: WORKFLOW, job: "test-browser", minutesForRestOfJob: 30 },
-    { workflow: WORKFLOW, job: "test-system", minutesForRestOfJob: 30 },
-    { workflow: WORKFLOW, job: "test-quarantined", minutesForRestOfJob: 50 },
+    { workflow: WORKFLOW, job: "test-system-shards", minutesForRestOfJob: 30 },
     { workflow: STRESS, job: "browser-stress", minutesForRestOfJob: 60 },
   ])(
-    "$job installs every test browser, caches both Playwright downloads and bounds their installs",
+    "$job uses the cached and bounded Playwright setup",
     ({ workflow, job, minutesForRestOfJob }) => {
-      const browsers = stepOf(
-        workflow,
-        job,
-        "name",
-        "Cache Playwright browsers",
-      );
-      const packages = stepOf(
-        workflow,
-        job,
-        "name",
-        "Cache Playwright system packages",
-      );
+      expect(
+        stepsOf(workflow, job).map((step) => textAt(step, "uses")),
+      ).toContain(SETUP_PATH);
 
-      expect(textAt(browsers, "with", "path")).toBe("~/.cache/ms-playwright");
-      expect(textAt(browsers, "with", "key")).toContain("outputs.browsers");
-      expect(textAt(packages, "with", "path")).toContain("/playwright-debs");
-      expect(textAt(packages, "with", "key")).toContain("outputs.packages");
-
-      const installBrowsers = stepOf(
-        workflow,
-        job,
-        "name",
-        "Install Playwright browsers",
-      );
-
-      expect(textAt(installBrowsers, "if")).toContain(
-        "outputs.cache-hit != 'true'",
-      );
-
-      const installPackages = stepOf(
-        workflow,
-        job,
-        "name",
+      const browserMinutes = installMinutes("Install Playwright browsers");
+      const packageMinutes = installMinutes(
         "Install Playwright system packages",
       );
-
-      // The suites run in every one of these browsers (#1466).
-      expect(textAt(installBrowsers, "run")).toBe(
-        "./node_modules/.bin/playwright install chromium webkit firefox",
-      );
-
-      const browserMinutes = Number(textAt(installBrowsers, "timeout-minutes"));
-
-      expect(browserMinutes).toBeGreaterThan(0);
-      expect(browserMinutes).toBeLessThanOrEqual(MAX_BROWSER_INSTALL_MINUTES);
-
-      const packageMinutes = Number(textAt(installPackages, "timeout-minutes"));
-
-      expect(packageMinutes).toBeGreaterThanOrEqual(MIN_PACKAGE_STEP_MINUTES);
-      expect(packageMinutes).toBeLessThanOrEqual(MAX_PACKAGE_STEP_MINUTES);
-
       const jobMinutes = Number(
         textAt(workflow, "jobs", job, "timeout-minutes"),
       );
@@ -389,12 +324,129 @@ describe("CI resilience", () => {
     },
   );
 
+  test("the shared setup caches all headless browsers and bounds both installs", () => {
+    const browsers = setupStep("Cache Playwright browsers");
+    const packages = setupStep("Cache Playwright system packages");
+
+    expect(textAt(browsers, "with", "path")).toBe("~/.cache/ms-playwright");
+    expect(textAt(browsers, "with", "key")).toContain("outputs.browsers");
+    expect(textAt(packages, "with", "path")).toContain("/playwright-debs");
+    expect(textAt(packages, "with", "key")).toContain("outputs.packages");
+
+    const install = setupStep("Install Playwright browsers");
+
+    expect(textAt(install, "if")).toContain("outputs.cache-hit != 'true'");
+    expect(textAt(install, "run")).toContain(
+      "./node_modules/.bin/playwright install --only-shell chromium webkit firefox",
+    );
+    expect(installMinutes("Install Playwright browsers")).toBeGreaterThan(0);
+    expect(installMinutes("Install Playwright browsers")).toBeLessThanOrEqual(
+      MAX_BROWSER_INSTALL_MINUTES,
+    );
+    expect(
+      installMinutes("Install Playwright system packages"),
+    ).toBeGreaterThanOrEqual(MIN_PACKAGE_STEP_MINUTES);
+    expect(
+      installMinutes("Install Playwright system packages"),
+    ).toBeLessThanOrEqual(MAX_PACKAGE_STEP_MINUTES);
+  });
+
+  test("test-system requires both Playwright shards", async () => {
+    expect.hasAssertions();
+
+    const job = "test-system-shards";
+
+    expect(
+      at(WORKFLOW, "jobs", job, "strategy", "matrix", "shard"),
+    ).toStrictEqual(["1", "2"]);
+    expect(textAt(WORKFLOW, "jobs", job, "strategy", "fail-fast")).toBe(
+      "false",
+    );
+
+    const system = stepOf(WORKFLOW, job, "id", "system");
+
+    expect(textAt(system, "run")).toContain("--shard=$SHARD/$SHARD_TOTAL");
+    expect(textAt(system, "env", "SHARD")).toContain("matrix.shard");
+    expect(textAt(system, "env", "SHARD_TOTAL")).toContain(
+      "strategy.job-total",
+    );
+
+    const uploads = stepsOf(WORKFLOW, job).filter((step) =>
+      textAt(step, "uses").startsWith("actions/upload-artifact@"),
+    );
+    for (const step of uploads) {
+      expect(textAt(step, "with", "name")).toMatch(SHARD_SUFFIX);
+    }
+
+    expect(
+      uploads.map((step) =>
+        textAt(step, "with", "name").replace(SHARD_SUFFIX, ""),
+      ),
+    ).toStrictEqual([
+      "use-case-evidence-system",
+      "test-timings-system",
+      "playwright-report",
+    ]);
+
+    const evidence = stepOf(WORKFLOW, job, "name", "Upload use-case evidence");
+
+    expect(textAt(evidence, "if")).toBe(
+      "always() && steps.system.outcome == 'success'",
+    );
+    expect(at(WORKFLOW, "jobs", "test-system", "needs")).toStrictEqual([job]);
+    expect(textAt(WORKFLOW, "jobs", "test-system", "if")).toBe("always()");
+
+    const gate = stepOf(
+      WORKFLOW,
+      "test-system",
+      "name",
+      "Check Playwright shard results",
+    );
+
+    expect(textAt(gate, "env", "SHARD_RESULT")).toContain(
+      "needs.test-system-shards.result",
+    );
+    expect(textAt(gate, "env", "SHARD_ONE")).toContain(
+      "needs.test-system-shards.outputs.shard-1",
+    );
+    expect(textAt(gate, "env", "SHARD_TWO")).toContain(
+      "needs.test-system-shards.outputs.shard-2",
+    );
+
+    const cases = [
+      { result: "success", one: "passed", two: "passed", status: 0 },
+      { result: "failure", one: "passed", two: "passed", status: 1 },
+      { result: "cancelled", one: "passed", two: "", status: 1 },
+      { result: "success", one: "", two: "passed", status: 1 },
+      { result: "success", one: "passed", two: "", status: 1 },
+    ];
+    await Promise.all(
+      cases.map(async ({ result, one, two, status }) => {
+        const actual = await subprocesses().run(
+          "env",
+          [
+            `SHARD_RESULT=${result}`,
+            `SHARD_ONE=${one}`,
+            `SHARD_TWO=${two}`,
+            "bash",
+            "-e",
+            "-c",
+            textAt(gate, "run"),
+          ],
+          { allowFailure: true },
+        );
+
+        expect(actual.status, actual.stderr).toBe(status);
+      }),
+    );
+  });
+
   test.each(EVIDENCE_JOBS)(
-    "%s uploads use-case evidence after failures for 30 days",
+    "%s uploads use-case evidence for 30 days",
     (job) => {
       const step = stepOf(WORKFLOW, job, "name", "Upload use-case evidence");
 
-      expect(textAt(step, "if")).toBe("always()");
+      expect(textAt(step, "if")).toContain("always()");
       expect(textAt(step, "with", "retention-days")).toBe("30");
       expect(textAt(step, "with", "if-no-files-found")).toBe("error");
     },
@@ -418,12 +470,14 @@ describe("CI resilience", () => {
 
     const playwright = stepOf(
       WORKFLOW,
-      "test-system",
+      "test-system-shards",
       "name",
       "Upload the Playwright report",
     );
 
-    expect(textAt(playwright, "if")).toBe("failure()");
+    expect(textAt(playwright, "if")).toBe(
+      "failure() && steps.system.outcome == 'failure'",
+    );
     expect(textAt(playwright, "with", "path")).toContain("/results/");
 
     for (const step of [vitest, playwright]) {
@@ -438,7 +492,6 @@ describe("CI resilience", () => {
     })),
     { job: "test-fast", count: 2 },
     { job: "migration-upgrade", count: 1 },
-    { job: "test-quarantined", count: 1 },
   ])(
     "$job uploads JSON timings for completed test commands regardless of result",
     ({ job, count }) => {
@@ -501,10 +554,7 @@ describe("CI resilience", () => {
     expect(at(AUDIT, "on", "push", "paths")).toStrictEqual([
       "package-lock.json",
     ]);
-    expect(at(AUDIT, "on", "push", "branches")).toStrictEqual([
-      "integration",
-      "main",
-    ]);
+    expect(at(AUDIT, "on", "push", "branches")).toStrictEqual(["main"]);
     expect(at(AUDIT, "on", "schedule")).toStrictEqual([
       matching.objectContaining({ cron: matching.any(String) }),
     ]);

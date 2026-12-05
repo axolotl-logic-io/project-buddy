@@ -1,4 +1,4 @@
-# Runs on each PR and on each push to integration.
+# Runs on pull requests into main and on pushes to main.
 #
 # - lint: `mise run lint`, including workflow and shell checks, schema
 #   drift, Biome, ESLint and type checks. On PRs, npm audits runtime dependencies
@@ -7,44 +7,37 @@
 #   and built-site Playwright tests to pass on their own runners. It also
 #   verifies the current run's use-case evidence from all four lanes, and
 #   that each quarantined test's issue is still open.
-# - test-quarantined: on the integration side, runs only the quarantined
-#   tests and writes their results to the job summary. It can't fail the
-#   run, so no branch requires it.
 # - migration-upgrade: on PRs that change migrations, test Release's
-#   migration command against records seeded at the integration commit
+#   migration command against records seeded at the base commit
 #   the PR merges into.
 #
-# Only PRs into integration skip quarantined tests. Pushes and other PRs
-# run every test. docs/project-practices-tests.md explains the quarantine.
+# CI runs every test, including quarantined tests.
 #
 # CI needs no repository secrets. The server and Playwright jobs start
 # their own database servers from apps/web/compose.test-db.yml and use
-# the mock model and email outbox. Branch protection on integration and
-# main requires every job here; README.md lists the required checks, and
-# `mise run ops:required-checks` compares them with this file.
+# the mock model and email outbox. Branch protection on main requires
+# the named checks. The test-system check covers both Playwright shards.
+# README.md lists the required checks, and `mise run ops:required-checks`
+# compares them with this file.
 name: CI
 
 on:
   pull_request:
+    branches: [main]
     types: [opened, synchronize, reopened, edited]
   push:
-    branches: [integration]
+    branches: [main]
 
 permissions:
   contents: read
 
 # The checkout's mise.toml files define the tasks, so mise runs them unasked.
-# PB_QUARANTINE=ci makes each test task choose from the event and base
-# branch whether to skip the quarantined tests, and say so in its log and
-# job summary (apps/web/scripts/test-env/quarantine.mts).
 env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
-  PB_QUARANTINE: ci
+  PB_QUARANTINE: run
 
-# A newer push to a PR cancels that PR's older run, since only its newest
-# head can merge. Runs on integration always finish. An edit that leaves the
-# base alone, such as mise run deploy updating the release PR's body, gets a
-# group of its own, so it can't cancel the run that deploy is watching.
+# A newer push to a PR cancels its older run. Pushes to main finish.
+# Edits that keep the same base cannot cancel a run already in progress.
 concurrency:
   group: ci-${{ (github.event.action == 'edited' && !github.event.changes.base && github.run_id) || github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -217,46 +210,8 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      - name: Identify Playwright and the runner image
-        id: playwright-cache
-        run: bash .github/scripts/playwright-cache-keys.sh
-
-      - name: Cache Playwright browsers
-        id: playwright-browsers
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.playwright-cache.outputs.browsers }}
-
-      - name: Install Playwright browsers
-        if: steps.playwright-browsers.outputs.cache-hit != 'true'
-        timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit firefox
-
-      - name: Save Playwright browsers
-        if: steps.playwright-browsers.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.playwright-cache.outputs.browsers }}
-
-      - name: Cache Playwright system packages
-        id: playwright-packages
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: ${{ steps.playwright-cache.outputs.packages }}
-
-      - name: Install Playwright system packages
-        timeout-minutes: 27
-        run: bash .github/scripts/playwright-system-packages.sh
-
-      - name: Save Playwright system packages
-        if: steps.playwright-packages.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: ${{ steps.playwright-cache.outputs.packages }}
+      # The checkout above pins this path to the running commit. actionlint 1.7.12 rejects $/.
+      - uses: ./.github/actions/setup-playwright # zizmor: ignore[self-repository]
 
       - id: browser
         run: mise run --skip-deps //apps/web:test:browser -- --reporter=json --outputFile.json="$RUNNER_TEMP/browser.json"
@@ -294,9 +249,18 @@ jobs:
           retention-days: 30
           overwrite: true
 
-  test-system:
+  test-system-shards:
+    name: test-system shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    # Each matrix job sets only its own output.
+    outputs:
+      shard-1: ${{ matrix.shard == 1 && job.status == 'success' && 'passed' || '' }}
+      shard-2: ${{ matrix.shard == 2 && job.status == 'success' && 'passed' || '' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -313,61 +277,25 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      - name: Identify Playwright and the runner image
-        id: playwright-cache
-        run: bash .github/scripts/playwright-cache-keys.sh
-
-      - name: Cache Playwright browsers
-        id: playwright-browsers
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.playwright-cache.outputs.browsers }}
-
-      - name: Install Playwright browsers
-        if: steps.playwright-browsers.outputs.cache-hit != 'true'
-        timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit firefox
-
-      - name: Save Playwright browsers
-        if: steps.playwright-browsers.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.playwright-cache.outputs.browsers }}
-
-      - name: Cache Playwright system packages
-        id: playwright-packages
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: ${{ steps.playwright-cache.outputs.packages }}
-
-      - name: Install Playwright system packages
-        timeout-minutes: 27
-        run: bash .github/scripts/playwright-system-packages.sh
-
-      - name: Save Playwright system packages
-        if: steps.playwright-packages.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: ${{ steps.playwright-cache.outputs.packages }}
+      # The checkout above pins this path to the running commit. actionlint 1.7.12 rejects $/.
+      - uses: ./.github/actions/setup-playwright # zizmor: ignore[self-repository]
 
       - run: docker compose --file compose.test-db.yml up --detach --wait
         working-directory: apps/web
 
       - id: system
-        run: mise run --skip-deps //apps/web:test:system
+        run: mise run --skip-deps //apps/web:test:system -- "--shard=$SHARD/$SHARD_TOTAL"
         env:
           NEXT_TELEMETRY_DISABLED: 1
+          SHARD: ${{ matrix.shard }}
+          SHARD_TOTAL: ${{ strategy.job-total }}
           PB_USE_CASE_LANE: system
           PB_USE_CASE_EVIDENCE_DIR: ${{ runner.temp }}/use-case-evidence-system
       - name: Upload use-case evidence
-        if: always()
+        if: always() && steps.system.outcome == 'success'
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
-          name: use-case-evidence-system
+          name: use-case-evidence-system-${{ matrix.shard }}
           path: ${{ runner.temp }}/use-case-evidence-system/evidence.json
           if-no-files-found: error
           retention-days: 30
@@ -378,7 +306,7 @@ jobs:
         if: always() && contains(fromJSON('["success","failure"]'), steps.system.outcome)
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
-          name: test-timings-system
+          name: test-timings-system-${{ matrix.shard }}
           path: apps/web/playwright-runs/*/timings.json
           if-no-files-found: error
           retention-days: 30
@@ -386,15 +314,33 @@ jobs:
 
       # Upload only Playwright diagnostics. Suite outboxes live outside this tree.
       - name: Upload the Playwright report
-        if: failure()
+        if: failure() && steps.system.outcome == 'failure'
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             apps/web/playwright-runs/*/report/
             apps/web/playwright-runs/*/results/
           retention-days: 30
           overwrite: true
+
+  test-system:
+    name: test-system
+    needs: [test-system-shards]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Playwright shard results
+        env:
+          SHARD_RESULT: ${{ needs.test-system-shards.result }}
+          SHARD_ONE: ${{ needs.test-system-shards.outputs.shard-1 }}
+          SHARD_TWO: ${{ needs.test-system-shards.outputs.shard-2 }}
+        run: |
+          if [[ "$SHARD_RESULT" != success || "$SHARD_ONE" != passed || "$SHARD_TWO" != passed ]]; then
+            echo "Playwright shards: $SHARD_RESULT (1: ${SHARD_ONE:-missing}, 2: ${SHARD_TWO:-missing})" >&2
+            exit 1
+          fi
 
   test:
     name: test
@@ -406,7 +352,6 @@ jobs:
     permissions:
       contents: read
       issues: read
-      pull-requests: read
     steps:
       # A skipped required check can satisfy branch protection. Evaluate the
       # gate even when a dependency fails, is cancelled or is skipped.
@@ -458,199 +403,15 @@ jobs:
           pattern: use-case-evidence-*
           path: ${{ runner.temp }}/use-case-evidence
 
-      # Use the PR's current base so an older event or rerun can't certify
-      # a release with evidence from a run that skipped quarantined tests.
       - name: Verify use-case evidence
         working-directory: apps/web
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            current_base="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq '.base.ref')"
-            test -n "$current_base"
-            export GITHUB_BASE_REF="$current_base"
-          fi
-          unset GH_TOKEN
-          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-env/verify-use-case-evidence.ts "$RUNNER_TEMP/use-case-evidence"
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-env/verify-use-case-evidence.ts "$RUNNER_TEMP/use-case-evidence"
 
       - name: Check the quarantined tests' issues
         working-directory: apps/web
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-env/quarantine-issues.ts
-
-  # Runs each lane's quarantined tests, which the test jobs skipped, and
-  # writes their results to the job summary. The listing step needs only
-  # Node, so the job ends there when the test jobs skipped nothing: on a PR
-  # into any other branch, on a push, or with no test quarantined.
-  test-quarantined:
-    name: test-quarantined (${{ matrix.lane }})
-    strategy:
-      fail-fast: false
-      matrix:
-        lane: [repository, browser, server, system]
-    continue-on-error: true
-    runs-on: ubuntu-24.04
-    timeout-minutes: 85
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
-        env:
-          MISE_GITHUB_TOKEN: ${{ github.token }}
-
-      - name: List the quarantined tests
-        id: quarantined
-        working-directory: apps/web
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-env/quarantined-files.ts
-
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        if: steps.quarantined.outputs[matrix.lane] != ''
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - run: npm ci --no-audit --no-fund
-        if: steps.quarantined.outputs[matrix.lane] != ''
-
-      - name: Identify Playwright and the runner image
-        id: playwright-cache
-        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != ''
-        run: bash .github/scripts/playwright-cache-keys.sh
-
-      - name: Cache Playwright browsers
-        id: playwright-browsers
-        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != ''
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.playwright-cache.outputs.browsers }}
-
-      - name: Install Playwright browsers
-        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != '' && steps.playwright-browsers.outputs.cache-hit != 'true'
-        timeout-minutes: 5
-        run: ./node_modules/.bin/playwright install chromium webkit firefox
-
-      - name: Save Playwright browsers
-        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != '' && steps.playwright-browsers.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.playwright-cache.outputs.browsers }}
-
-      - name: Cache Playwright system packages
-        id: playwright-packages
-        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != ''
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: ${{ steps.playwright-cache.outputs.packages }}
-
-      - name: Install Playwright system packages
-        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != ''
-        timeout-minutes: 27
-        run: bash .github/scripts/playwright-system-packages.sh
-
-      - name: Save Playwright system packages
-        if: (matrix.lane == 'browser' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != '' && steps.playwright-packages.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: ${{ steps.playwright-cache.outputs.packages }}
-
-      - run: docker compose --file compose.test-db.yml up --detach --wait
-        if: (matrix.lane == 'server' || matrix.lane == 'system') && steps.quarantined.outputs[matrix.lane] != ''
-        working-directory: apps/web
-
-      # Each matrix runner executes only the suite for its lane.
-      - name: Run the quarantined repository tests
-        id: repository
-        if: matrix.lane == 'repository' && steps.quarantined.outputs.repository != ''
-        continue-on-error: true
-        env:
-          PB_QUARANTINE: only
-          FILES: ${{ steps.quarantined.outputs.repository }}
-        run: |
-          read -ra files <<< "$FILES"
-          mise run //apps/web:test:repository -- "${files[@]}" --reporter=json --outputFile.json="$RUNNER_TEMP/quarantined-repository.json"
-
-      - name: Run the quarantined browser tests
-        id: browser
-        if: matrix.lane == 'browser' && steps.quarantined.outputs.browser != ''
-        continue-on-error: true
-        env:
-          PB_QUARANTINE: only
-          FILES: ${{ steps.quarantined.outputs.browser }}
-        run: |
-          read -ra files <<< "$FILES"
-          mise run --skip-deps //apps/web:test:browser -- "${files[@]}" --reporter=json --outputFile.json="$RUNNER_TEMP/quarantined-browser.json"
-
-      - name: Run the quarantined server tests
-        id: server
-        if: matrix.lane == 'server' && steps.quarantined.outputs.server != ''
-        continue-on-error: true
-        env:
-          PB_QUARANTINE: only
-          FILES: ${{ steps.quarantined.outputs.server }}
-        run: |
-          read -ra files <<< "$FILES"
-          mise run //apps/web:test:server -- "${files[@]}" --reporter=json --outputFile.json="$RUNNER_TEMP/quarantined-server.json"
-
-      - name: Run the quarantined system tests
-        id: system
-        if: matrix.lane == 'system' && steps.quarantined.outputs.system != ''
-        continue-on-error: true
-        env:
-          NEXT_TELEMETRY_DISABLED: 1
-          PB_QUARANTINE: only
-          FILES: ${{ steps.quarantined.outputs.system }}
-        run: |
-          read -ra files <<< "$FILES"
-          mise run --skip-deps //apps/web:test:system "${files[@]}"
-
-      - name: Summarize the lane
-        if: always() && steps.quarantined.outputs[matrix.lane] != ''
-        env:
-          LANE: ${{ matrix.lane }}
-          OUTCOME: ${{ steps[matrix.lane].outcome }}
-        run: |
-          echo "Quarantined test:${LANE}: ${OUTCOME}" | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload Vitest browser attachments
-        if: steps.browser.outcome == 'failure'
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
-        with:
-          name: vitest-attachments-quarantined
-          path: apps/web/.vitest/attachments/
-          include-hidden-files: true
-          retention-days: 30
-          overwrite: true
-
-      - name: Upload test timings
-        if: always() && contains(fromJSON('["success","failure"]'), steps[matrix.lane].outcome)
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
-        with:
-          name: test-timings-quarantined-${{ matrix.lane }}
-          path: |
-            ${{ runner.temp }}/quarantined-*.json
-            apps/web/playwright-runs/*/timings.json
-          if-no-files-found: error
-          retention-days: 30
-          overwrite: true
-
-      - name: Upload the Playwright report
-        if: steps.system.outcome == 'failure'
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
-        with:
-          name: playwright-report-quarantined
-          path: |
-            apps/web/playwright-runs/*/report/
-            apps/web/playwright-runs/*/results/
-          retention-days: 30
-          overwrite: true
 
   migration-upgrade:
     name: migration-upgrade
@@ -660,9 +421,9 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          # The PR merge commit and its two parents: the integration commit
+          # The PR merge commit and its two parents: the base commit
           # it merges into, then the PR head. The event's base SHA can be an
-          # older integration commit that this fetch lacks, so the job
+          # older base commit that this fetch lacks, so the job
           # upgrades from the merge commit's first parent.
           fetch-depth: 2
           persist-credentials: false
@@ -671,11 +432,11 @@ jobs:
         id: base
         run: |
           if ! git rev-parse --verify --quiet 'HEAD^2^{commit}' > /dev/null; then
-            echo "::error::HEAD is not a PR merge commit, so the integration commit it merges into is unknown."
+            echo "::error::HEAD is not a PR merge commit, so the base commit it merges into is unknown."
             exit 1
           fi
           base="$(git rev-parse --verify 'HEAD^1^{commit}')"
-          echo "Migration base, the integration commit this PR merges into: $(git log -1 --format='%H %s' "$base")"
+          echo "Migration base, the base commit this PR merges into: $(git log -1 --format='%H %s' "$base")"
           echo "sha=$base" >> "$GITHUB_OUTPUT"
 
       - name: Detect migration changes
@@ -683,6 +444,12 @@ jobs:
         env:
           MIGRATION_BASE: ${{ steps.base.outputs.sha }}
         run: |
+          git diff --name-only --no-renames --diff-filter=a "$MIGRATION_BASE" HEAD -- 'apps/web/drizzle/*.sql' > "$RUNNER_TEMP/migration-changes"
+          if [ -s "$RUNNER_TEMP/migration-changes" ]; then
+            echo "::error::Keep existing SQL migrations and add a new migration for schema changes."
+            cat "$RUNNER_TEMP/migration-changes"
+            exit 1
+          fi
           git diff --name-only "$MIGRATION_BASE" HEAD -- apps/web/drizzle/ > "$RUNNER_TEMP/migration-changes"
           cat "$RUNNER_TEMP/migration-changes"
           if [ -s "$RUNNER_TEMP/migration-changes" ]; then

@@ -1,5 +1,5 @@
 // `mise run ops:required-checks` says what to change when branch protection
-// on integration or main doesn't require every workflow job
+// on main doesn't require every workflow job
 // (scripts/ops/required-checks.ts).
 import { describe, expect, test } from "vitest";
 import {
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
 `;
 
-const PREVIEW = `name: Integration preview
+const PREVIEW = `name: Pull request preview
 jobs:
   preview:
     name: preview
@@ -57,11 +57,8 @@ function protection(
   };
 }
 
-function complete(): Map<string, BranchProtection> {
-  return new Map([
-    ["integration", protection(["lint", "test-fast", "test"], false)],
-    ["main", protection(["lint", "test-fast", "test", "preview"])],
-  ]);
+function complete(): BranchProtection {
+  return protection(["lint", "test-fast", "test", "preview"]);
 }
 
 describe("required checks", () => {
@@ -70,38 +67,35 @@ describe("required checks", () => {
   });
 
   test("a job that a branch doesn't require is named with the fix", () => {
-    const branches = complete();
-    branches.set("integration", protection(["lint", "test"]));
-    const [problem, ...rest] = requiredCheckProblems(WORKFLOWS, branches);
+    const rules = protection(["lint", "test", "preview"]);
+    const [problem, ...rest] = requiredCheckProblems(WORKFLOWS, rules);
 
     expect(rest).toStrictEqual([]);
-    expect(problem).toContain("`integration`");
+    expect(problem).toContain("`main`");
     expect(problem).toContain("doesn't require `test-fast`");
     expect(problem).toContain(
-      "branches/integration/protection/required_status_checks",
+      "branches/main/protection/required_status_checks",
     );
     expect(problem).toContain('{"context":"test-fast","app_id":15368}');
   });
 
   test("main must require the preview job too", () => {
-    const branches = complete();
-    branches.set("main", protection(["lint", "test-fast", "test"]));
-    const [problem] = requiredCheckProblems(WORKFLOWS, branches);
+    const rules = protection(["lint", "test-fast", "test"]);
+    const [problem] = requiredCheckProblems(WORKFLOWS, rules);
 
     expect(problem).toContain("`main`");
     expect(problem).toContain("doesn't require `preview`");
   });
 
   test("a check from another app doesn't count as required", () => {
-    const branches = complete();
-    branches.set("integration", {
-      ...protection(["lint", "test"]),
+    const rules = {
+      ...complete(),
       checks: [
-        ...protection(["lint", "test"]).checks,
+        ...protection(["lint", "test", "preview"]).checks,
         { context: "test-fast", appId: 1 },
       ],
-    });
-    const [problem] = requiredCheckProblems(WORKFLOWS, branches);
+    };
+    const [problem] = requiredCheckProblems(WORKFLOWS, rules);
 
     expect(problem).toContain(
       "doesn't require `test-fast` from GitHub Actions",
@@ -110,12 +104,14 @@ describe("required checks", () => {
   });
 
   test("a required check that no job reports is named", () => {
-    const branches = complete();
-    branches.set(
-      "integration",
-      protection(["lint", "test-fast", "test", "test-old"]),
-    );
-    const [problem] = requiredCheckProblems(WORKFLOWS, branches);
+    const rules = protection([
+      "lint",
+      "test-fast",
+      "test",
+      "preview",
+      "test-old",
+    ]);
+    const [problem] = requiredCheckProblems(WORKFLOWS, rules);
 
     expect(problem).toContain("requires `test-old` (app 15368)");
   });
@@ -129,6 +125,20 @@ describe("required checks", () => {
     ]);
   });
 
+  test("a required check can cover jobs with matrix-specific names", () => {
+    const ci = `${CI.replace(
+      "  test-fast:\n    name: test-fast",
+      "  test-fast:\n    name: test-fast\n    needs: [test-shards]",
+    )}  test-shards:
+    name: shard \${{ matrix.shard }}
+    runs-on: ubuntu-latest
+`;
+
+    expect(
+      requiredCheckProblems({ ...WORKFLOWS, ci }, complete()),
+    ).toStrictEqual([]);
+  });
+
   test("an advisory job is neither required nor needed by the test gate", () => {
     const ci = `${CI}  test-quarantined:
     continue-on-error: true
@@ -139,23 +149,27 @@ describe("required checks", () => {
       requiredCheckProblems({ ...WORKFLOWS, ci }, complete()),
     ).toStrictEqual([]);
 
-    const branches = complete();
-    branches.set(
-      "integration",
-      protection(["lint", "test-fast", "test", "test-quarantined"]),
-    );
-    const [problem] = requiredCheckProblems({ ...WORKFLOWS, ci }, branches);
+    const rules = protection([
+      "lint",
+      "test-fast",
+      "test",
+      "preview",
+      "test-quarantined",
+    ]);
+    const [problem] = requiredCheckProblems({ ...WORKFLOWS, ci }, rules);
 
     expect(problem).toContain("requires `test-quarantined` (app 15368)");
   });
 
   test("branch protection should drop an audit check left over from the PR path", () => {
-    const branches = complete();
-    branches.set(
-      "integration",
-      protection(["lint", "test-fast", "test", "npm-audit"]),
-    );
-    const [problem] = requiredCheckProblems(WORKFLOWS, branches);
+    const rules = protection([
+      "lint",
+      "test-fast",
+      "test",
+      "preview",
+      "npm-audit",
+    ]);
+    const [problem] = requiredCheckProblems(WORKFLOWS, rules);
 
     expect(problem).toContain(
       "requires `npm-audit` (app 15368), which runs in the standalone dependency audit.",
@@ -164,13 +178,9 @@ describe("required checks", () => {
   });
 
   test("admins who can bypass main are a problem", () => {
-    const branches = complete();
-    branches.set(
-      "main",
-      protection(["lint", "test-fast", "test", "preview"], false),
-    );
+    const rules = { ...complete(), enforceAdmins: false };
 
-    expect(requiredCheckProblems(WORKFLOWS, branches)).toStrictEqual([
+    expect(requiredCheckProblems(WORKFLOWS, rules)).toStrictEqual([
       expect.stringContaining("branches/main/protection/enforce_admins"),
     ]);
   });
