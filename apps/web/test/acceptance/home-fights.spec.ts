@@ -12,6 +12,7 @@ import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
@@ -70,7 +71,8 @@ function chooseFight(page: Page): Locator {
 }
 
 async function openLog(page: Page): Promise<void> {
-  await click(page.getByRole(...named("link", HEALTH_COPY.logLink)));
+  const panel = await sitePanel.open(page);
+  await click(panel.getByRole(...named("link", HEALTH_COPY.logLink)));
 }
 
 function tasksPath({ quest, tasksId }: Life): string {
@@ -161,6 +163,9 @@ test.describe("use_case_home_fight", () => {
     );
     await expect(feedback).toContainText("+3 experience");
     await expect(feedback).toContainText("1 damage dealt");
+    await expect(
+      feedback.getByRole(...named("img", DAWDLE_IMP.name)),
+    ).toBeVisible();
     await expect(feedback).not.toContainText("health");
     await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "6");
     await expect(health(page)).toHaveAttribute("value", "100");

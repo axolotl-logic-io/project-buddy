@@ -9,6 +9,7 @@ import type {
   Experience,
   RecordedEventKind,
 } from "@/experience/experience.ts";
+import type { Monster, MonsterId } from "@/fights/monsters.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 
@@ -97,11 +98,16 @@ async function readExperience(user: UserId): Promise<Experience> {
   return experience;
 }
 
+interface MonsterDamage {
+  readonly monster: Pick<Monster, "id" | "name">;
+  readonly amount: number;
+}
+
 interface FeedbackTotals {
   readonly experience: number;
   readonly checkOffs: number;
   readonly healing: number;
-  readonly damage: number;
+  readonly damage: readonly MonsterDamage[];
 }
 
 // Use the same replay as the Activity Log. Healing is the amount actually
@@ -109,12 +115,17 @@ interface FeedbackTotals {
 async function readFeedbackTotals(user: UserId): Promise<FeedbackTotals> {
   const { experience, days } = await readActivityNow(user);
   let healing = 0;
-  let damage = 0;
+  const damage = new Map<MonsterId, MonsterDamage>();
   for (const { entries } of days) {
     for (const entry of entries) {
       healing += Math.max(0, entry.health);
       if (entry.kind === "checking-off") {
-        damage += entry.hits.length;
+        for (const {
+          monster: { id, name },
+        } of entry.hits) {
+          const amount = (damage.get(id)?.amount ?? 0) + 1;
+          damage.set(id, { monster: { id, name }, amount });
+        }
       }
     }
   }
@@ -122,11 +133,11 @@ async function readFeedbackTotals(user: UserId): Promise<FeedbackTotals> {
     experience: experience.experience,
     checkOffs: experience.counts["checking-off"],
     healing,
-    damage,
+    damage: [...damage.values()],
   };
 }
 
-export type { FeedbackTotals };
+export type { FeedbackTotals, MonsterDamage };
 export {
   latestCheckOff,
   readExperience,

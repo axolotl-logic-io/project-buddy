@@ -12,6 +12,7 @@ import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { containing, named } from "../support/stable/named.ts";
@@ -44,7 +45,8 @@ function health(page: Page): Locator {
 }
 
 async function openLog(page: Page): Promise<void> {
-  await click(page.getByRole(...named("link", HEALTH_COPY.logLink)));
+  const panel = await sitePanel.open(page);
+  await click(panel.getByRole(...named("link", HEALTH_COPY.logLink)));
 }
 
 async function expectSharedSlayingInActivityLogs(

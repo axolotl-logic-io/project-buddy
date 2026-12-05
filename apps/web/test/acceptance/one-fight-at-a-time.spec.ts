@@ -7,6 +7,7 @@ import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
+import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test as base } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
@@ -80,7 +81,8 @@ function wisp(page: Page): Locator {
 
 async function slaying(page: Page): Promise<Locator> {
   await open(page, "/");
-  await click(page.getByRole(...named("link", HEALTH_COPY.logLink)));
+  const panel = await sitePanel.open(page);
+  await click(panel.getByRole(...named("link", HEALTH_COPY.logLink)));
   return page.getByRole("row").filter({ hasText: ACTIVITY_LOG_COPY.slain });
 }
 
