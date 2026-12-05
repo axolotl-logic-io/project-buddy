@@ -5,8 +5,10 @@ import { render } from "vitest-browser-react";
 import { ExperienceFeedback } from "@/components/experience/experience-feedback.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
 import { type Experience, experienceOf } from "@/experience/experience.ts";
+import type { MonsterDamage } from "@/experience/experience-store.ts";
 import { chooseSound } from "@/sounds/sound-effects.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
+import { DAWDLE_IMP } from "../../../support/fights-test-kit.ts";
 import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
 import {
   boxOfNow,
@@ -21,6 +23,7 @@ import {
   signOut,
 } from "../../auth/current-user-test-kit.ts";
 import { readFeedbackTotals } from "../../experience/experience-store-test-kit.ts";
+import { applyTheme } from "../../themes/theme-test-kit.ts";
 
 vi.mock(
   import("@/auth/current-user.ts"),
@@ -53,11 +56,15 @@ async function frame(
     damage = 0,
   }: { readonly healing?: number; readonly damage?: number } = {},
 ): Promise<JSX.Element> {
+  const hits: MonsterDamage[] = [];
+  if (damage > 0) {
+    hits.push({ monster: DAWDLE_IMP, amount: damage });
+  }
   readFeedbackTotals.mockResolvedValueOnce({
     experience: experience.experience,
     checkOffs: experience.counts["checking-off"],
     healing,
-    damage,
+    damage: hits,
   });
   const header = await SignedInHeader({ breadcrumbs: [{ label: route }] });
   return (
@@ -71,6 +78,7 @@ describe("experience feedback", () => {
   test("shows only the values gained in the notice", {
     tags: ["product-outcome"],
   }, async () => {
+    applyTheme("parchment");
     signInAs(SIGNED_IN_USER);
     await setViewport(NARROWEST_VIEWPORT);
     const screen = await render(await frame(BEFORE));
@@ -85,6 +93,9 @@ describe("experience feedback", () => {
     await expect
       .element(status.getByText("1 damage dealt"))
       .toBeInViewport({ ratio: 1 });
+    await expect
+      .element(status.getByRole(...named("img", DAWDLE_IMP.name)))
+      .toBeVisible();
     expect(boxOfNow(status.getByText("1 damage dealt")).top).toBe(
       boxOfNow(status.getByText("+3 experience")).top,
     );
@@ -104,6 +115,9 @@ describe("experience feedback", () => {
     await expect.element(status.getByText("+1 experience")).toBeVisible();
     expect(status.element()).not.toHaveTextContent("health");
     expect(status.element()).not.toHaveTextContent("damage");
+    expect(
+      status.getByRole(...named("img", DAWDLE_IMP.name)).query(),
+    ).toBeNull();
   });
 
   test("use_case_experience_feedback", {

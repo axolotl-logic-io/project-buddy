@@ -135,6 +135,10 @@
     @apply block size-full;
   }
 
+  .experience-feedback .monster-art {
+    @apply size-3.5 shrink-0;
+  }
+
   @supports (mask: none) {
     .monster-art {
       @apply bg-current;
