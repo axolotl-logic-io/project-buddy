@@ -212,10 +212,7 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
     },
     badlands: {
       path: "/badlands",
-      marker: (page: Page): Locator =>
-        page
-          .getByRole("main")
-          .getByRole(...named("meter", FIGHTS_COPY.meter(DAWDLE_IMP.name))),
+      marker: mainLink(FIGHTS_COPY.fightOnHome),
       change: {
         from: "/",
         openScope: sitePanel.open,
