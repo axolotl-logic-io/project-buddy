@@ -4,6 +4,7 @@ import { saveTimeZone, type User } from "@/accounts/users-store.ts";
 import { periodName } from "@/components/calendar-days.ts";
 import { getDb } from "@/db/client.ts";
 import { listItems } from "@/db/tables/lists.ts";
+import type { ListId } from "@/lists/list.ts";
 import { type ListItem, writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import type { Quest } from "@/quests/store.ts";
@@ -39,6 +40,7 @@ interface Life {
   readonly quest: Quest;
   readonly stretch: ListItem;
   readonly bank: ListItem;
+  readonly tasksId: ListId;
   readonly today: LocalDate;
   readonly timeZone: string;
 }
@@ -73,6 +75,7 @@ async function life(account: User, data: TestData, hour = NOON): Promise<Life> {
     quest,
     stretch,
     bank,
+    tasksId: tasks.id,
     today: localDate(now, timeZone),
     timeZone,
   };

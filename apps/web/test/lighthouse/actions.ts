@@ -1,7 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
+import { eq } from "drizzle-orm";
+import { periodName } from "@/components/calendar-days.ts";
+import { getDb } from "@/db/client.ts";
+import { listItems } from "@/db/tables/lists.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
-import { saveList } from "@/lists/list-store.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { readLists, saveList } from "@/lists/list-store.ts";
+import { localDate } from "@/streaks/streaks.ts";
+import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
@@ -16,6 +21,7 @@ import {
   fill,
   measureVisibility,
 } from "../support/stable/playwright.ts";
+import { testDatabaseTime } from "../support/test-database/clock-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import type { ActionName, PageName } from "./options.ts";
 
@@ -43,22 +49,28 @@ function button(page: Page | Locator, name: string): Locator {
   return page.getByRole(...named("button", name));
 }
 
-function taskBox(page: Page): Locator {
-  return page.getByRole(...named("checkbox", TASK));
+async function taskPeriodName(): Promise<string> {
+  const yesterday = localDate(await testDatabaseTime(-1), "UTC");
+  return HOME_COPY.square(TASK, periodName("daily", yesterday));
 }
 
-function checkOff(page: Page): Action {
-  const task = taskBox(page);
-  return {
-    target: task,
-    outcome: async (): Promise<void> => measureVisibility(task, "hidden"),
-  };
+function markTask(page: Page, name: string, pressed: boolean): Action {
+  return visible(
+    page.getByRole(...named("button", name)),
+    page.getByRole(...named("button", name, { pressed })),
+  );
 }
 
-async function undo(page: Page): Promise<Action> {
-  const task = taskBox(page);
-  await click(task);
-  return visible(button(page, LISTS_COPY.undo), task);
+async function checkOff(page: Page): Promise<Action> {
+  return markTask(page, await taskPeriodName(), true);
+}
+
+async function unmark(page: Page): Promise<Action> {
+  const name = await taskPeriodName();
+  const check = markTask(page, name, true);
+  await click(check.target);
+  await check.outcome();
+  return markTask(page, name, false);
 }
 
 async function incrementTally(page: Page): Promise<Action> {
@@ -141,7 +153,7 @@ const ACTIONS: Record<
   }
 > = {
   "check-off-task": { page: "home", prepare: checkOff },
-  "undo-task-check-off": { page: "home", prepare: undo },
+  "uncheck-task": { page: "home", prepare: unmark },
   "increment-tally": { page: "home", prepare: incrementTally },
   "quick-add-task": { page: "home", prepare: addTask },
   "start-performance": { page: "overview", prepare: startPerformance },
@@ -156,11 +168,27 @@ async function seedAction(
   owner: Parameters<typeof saveList>[0],
 ): Promise<string> {
   const quest = await testData.quest(QUEST);
-  await testData.task(quest, TASK);
+  const task = await testData.task(quest, TASK);
   const { [action]: target } = ACTIONS;
   if (target.page === "overview") {
     await testData.rite(RITE);
     return `/quests/${quest.id}`;
+  }
+  if (action === "check-off-task" || action === "uncheck-task") {
+    const [list] = await readLists(owner, quest.id);
+    if (list === undefined) {
+      throw new Error("The quest has no Tasks list");
+    }
+    await writeListContents(owner, quest.id, list.id, {
+      kind: "recurring",
+      id: task.id,
+      cadence: "daily",
+    });
+    const yesterday = await testDatabaseTime(-1);
+    await getDb()
+      .update(listItems)
+      .set({ createdAt: yesterday, recurringSince: yesterday })
+      .where(eq(listItems.id, task.id));
   }
   if (action === "increment-tally") {
     const list = await saveList(owner, quest.id, {
