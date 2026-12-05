@@ -356,13 +356,12 @@ describe("database migration upgrade", () => {
 
       await migrateRelease(database.url, signal);
 
-      expect(
-        (
-          await pool.query<{ readonly monster: string }>(
-            "SELECT monster FROM fights ORDER BY monster",
-          )
-        ).rows.map(({ monster }) => monster),
-      ).toStrictEqual([
+      const { rows } = await pool.query<{
+        readonly monster: string;
+        readonly deadline: Date | null;
+      }>("SELECT monster, deadline FROM fights ORDER BY monster");
+
+      expect(rows.map(({ monster }) => monster)).toStrictEqual([
         "backlog-wyvern",
         "blank-book",
         "burnout-wisp",
@@ -372,6 +371,7 @@ describe("database migration upgrade", () => {
         "half-done",
         "someday-spectre",
       ]);
+      expect(rows.every(({ deadline }) => deadline === null)).toBe(true);
     } finally {
       try {
         await pool.end();

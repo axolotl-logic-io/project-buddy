@@ -93,18 +93,18 @@ function EventCell({
   readonly lead: string;
   readonly named: ReactNode;
   readonly trail?: string;
-  readonly note: string | undefined;
+  readonly note: ReactNode;
   readonly quest: QuestRef | undefined | "named";
 }): JSX.Element {
   let noteLine: ReactNode = null;
   if (quest !== "named") {
-    let noteText = "";
-    if (note !== undefined) {
-      noteText = `${note} ${ACTIVITY_LOG_COPY.separator} `;
-    }
     noteLine = (
       <p className="log-note">
-        {noteText}
+        {note !== undefined && (
+          <>
+            {note} {ACTIVITY_LOG_COPY.separator}{" "}
+          </>
+        )}
         <QuestName quest={quest} />
       </p>
     );
@@ -134,7 +134,7 @@ function Row({
         <td className="log-time">{clockTime(row.at, timeZone)}</td>
         <td className="log-event" colSpan={3}>
           <span className="log-circle">
-            <Icon className="text-primary" name="sparkle" />
+            <Icon className="text-experience" name="sparkle" />
             {ACTIVITY_LOG_COPY.reached}
             <b>{ACTIVITY_LOG_COPY.circle(row.circle)}</b>
           </span>{" "}
@@ -184,14 +184,33 @@ function Row({
     if (entry.madeOn !== undefined) {
       note = ACTIVITY_LOG_COPY.madeOn(periodName("daily", entry.madeOn));
     }
-    for (const { monster, quest } of entry.hits) {
-      note = `${note} ${ACTIVITY_LOG_COPY.separator} ${ACTIVITY_LOG_COPY.hit(monster.name, quest?.name)}`;
-    }
     cell = (
       <EventCell
         lead={ACTIVITY_LOG_COPY.checkedOff}
         named={entry.task ?? ACTIVITY_LOG_COPY.goneTask}
-        note={note}
+        note={
+          <>
+            {note}
+            {entry.hits.map(({ monster, quest }) => (
+              <span key={quest?.id ?? monster.id}>
+                {" "}
+                {ACTIVITY_LOG_COPY.separator}{" "}
+                <span className="text-damage">
+                  {ACTIVITY_LOG_COPY.hit(monster.name, quest?.name)}
+                </span>
+              </span>
+            ))}
+          </>
+        }
+        quest={entry.quest}
+      />
+    );
+  } else if (entry.kind === "healing") {
+    cell = (
+      <EventCell
+        lead={ACTIVITY_LOG_COPY.healedBy}
+        named={entry.task ?? ACTIVITY_LOG_COPY.goneTask}
+        note={undefined}
         quest={entry.quest}
       />
     );
@@ -219,6 +238,9 @@ function Row({
     switch (entry.kind) {
       case "fight-started":
         lead = ACTIVITY_LOG_COPY.fightStarted;
+        break;
+      case "expired":
+        trail = ACTIVITY_LOG_COPY.escaped;
         break;
       case "slaying":
         lead = ACTIVITY_LOG_COPY.slain;
@@ -289,8 +311,10 @@ function StandingRow({
     <tr data-kind={kind}>
       <td className="log-time" />
       <td>{label}</td>
-      <td className="log-number">{formatCount(standing.health)}</td>
-      <td className="log-number">{formatCount(standing.experience)}</td>
+      <td className="log-number text-health">{formatCount(standing.health)}</td>
+      <td className="log-number text-experience">
+        {formatCount(standing.experience)}
+      </td>
     </tr>
   );
 }
@@ -346,13 +370,13 @@ function ActivityLogDay({
             )}
           </span>
           <span aria-hidden="true" className="log-unit" data-kind="health">
-            <Icon className="text-(--health-ink)" name="heart" />
+            <Icon className="text-health" name="heart" />
             <span className="health-change" data-kind={healthKind(health)}>
               {HEALTH_COPY.change(health)}
             </span>
           </span>
           <span aria-hidden="true" className="log-unit" data-kind="experience">
-            <Icon className="text-primary" name="sparkle" />
+            <Icon className="text-experience" name="sparkle" />
             <span className="health-change" data-kind={experienceKind}>
               {HEALTH_COPY.change(experience)}
             </span>
@@ -368,7 +392,7 @@ function ActivityLogDay({
             <th scope="col">{ACTIVITY_LOG_COPY.eventColumn}</th>
             <th className="log-number" scope="col">
               <span className="log-unit" data-kind="health">
-                <Icon className="text-(--health-ink)" name="heart" />
+                <Icon className="text-health" name="heart" />
                 <span className="log-unit-name">
                   {ACTIVITY_LOG_COPY.healthColumn}
                 </span>
@@ -376,7 +400,7 @@ function ActivityLogDay({
             </th>
             <th className="log-number" scope="col">
               <span className="log-unit" data-kind="experience">
-                <Icon className="text-primary" name="sparkle" />
+                <Icon className="text-experience" name="sparkle" />
                 <span className="log-unit-name">
                   {ACTIVITY_LOG_COPY.experienceColumn}
                 </span>
@@ -418,7 +442,7 @@ function rowKey(row: LogRow): string {
       named = `${entry.cadence} ${entry.tasks.join("\n")}`;
     } else if (entry.kind === "checking-off") {
       named = entry.task ?? "";
-    } else if (entry.kind === "writing") {
+    } else if (entry.kind === "writing" || entry.kind === "healing") {
       named = entry.eventId;
     }
     if ("fightId" in entry) {

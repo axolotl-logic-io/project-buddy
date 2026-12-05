@@ -12,10 +12,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { FightTimeLeft } from "@/components/fight-time-left.tsx";
 import { Attack } from "@/components/monster-details.tsx";
 import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { FightId } from "@/fights/fight.ts";
@@ -63,7 +64,7 @@ function Stake({
 }
 
 function FightCard({
-  view: { fight, taskCount, atStake, reasons },
+  view: { fight, expired, taskCount, atStake, reasons },
   quest,
   introduction,
   focusFight,
@@ -96,6 +97,8 @@ function FightCard({
     (fight === undefined && quest !== undefined)
   ) {
     label = FIGHTS_COPY.questHeading;
+  } else if (fight === undefined && expired !== undefined) {
+    label = FIGHTS_COPY.resultHeading;
   }
   const focusHeading = useCallback((): void => {
     headingRef.current?.focus({ preventScroll: true });
@@ -157,6 +160,7 @@ function FightCard({
   if (
     onHome === true &&
     fight === undefined &&
+    expired === undefined &&
     status === undefined &&
     problem === undefined
   ) {
@@ -217,10 +221,13 @@ function FightCard({
           value={hitPointsLeft}
         />
         <div className="fight-meta">
-          <span>
+          <span className="text-damage">
             {FIGHTS_COPY.hitPointsLeft(hitPointsLeft, monster.hitPoints)}
           </span>
           <Attack power={monster.attack} />
+          {fight.deadline !== undefined && (
+            <FightTimeLeft key={fight.id} {...fight.deadline} />
+          )}
         </div>
         {fightQuest !== undefined && (
           <p className="fight-fighters">
@@ -280,6 +287,9 @@ function FightCard({
         {fight?.monster.name ?? label}
       </Heading>
       <NoticeSlot>
+        {fight === undefined && expired !== undefined && (
+          <Notice>{FIGHTS_COPY.expired(expired.name)}</Notice>
+        )}
         {body}
         {problem !== undefined && <Alert>{problem}</Alert>}
         <FormStatus>{status}</FormStatus>
