@@ -235,6 +235,7 @@ test.describe("use_case_home_fight", () => {
     await logIn(page, account, badlandsHref());
     await expect(page.getByText("which covers 1 task.")).toBeVisible();
     await click(chooseFight(page));
+    await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
     await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "7");
   });
 

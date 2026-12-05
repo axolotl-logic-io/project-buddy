@@ -212,7 +212,7 @@ The private Profile count of distinct dates with a qualifying signed-in visit. D
 
 ### Badlands
 
-The page where the user chooses a monster and follows their [Home fight](#home-fight) or a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out**. When the user is free to join, it lists open quest fights above **Within reach**. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out**. When the user is free to join, it lists open quest fights above **Within reach**. During a fight, it links to the Fight card on Home or in the quest panel. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
 
 ### Monster
 
@@ -236,7 +236,7 @@ The action that makes the user a fighter in an Active quest's fight. It is avail
 
 ### Home fight
 
-A fight that covers the tasks of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it there or on Home. Starting needs a recurring or open one-off task in scope, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting or joining another fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+A fight that covers the tasks of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it on Home. Starting needs a recurring or open one-off task in scope, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting or joining another fight preserves the earlier result. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
 
 ### Quest fight
 
