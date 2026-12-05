@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type JSX, useCallback, useId, useOptimistic } from "react";
 import { periodName } from "@/components/calendar-days.ts";
 import { PeriodHeading } from "@/components/date-heading.tsx";
+import { STREAKS_ID } from "@/components/streaks-id.ts";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
@@ -340,6 +341,7 @@ function StreakTable({
       aria-labelledby={headingId}
       className="streak-panel"
       data-settling={settling}
+      id={STREAKS_ID}
     >
       <h2 className="section-heading" id={headingId}>
         {HOME_COPY.streaksHeading}

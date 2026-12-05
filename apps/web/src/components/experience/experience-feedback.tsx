@@ -105,12 +105,12 @@ function ExperienceFeedback({
               </span>
             )}
             {gain.healing > 0 && (
-              <span className="text-health">
+              <span className="text-heal">
                 {EXPERIENCE_COPY.healthRestored(gain.healing)}
               </span>
             )}
             {gain.damage > 0 && (
-              <span className="text-damage">
+              <span className="text-health">
                 {EXPERIENCE_COPY.damageDealt(gain.damage)}
               </span>
             )}

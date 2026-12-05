@@ -67,7 +67,7 @@
   }
 
   .fight-meter {
-    --fight-meter-ink: var(--damage-ink);
+    --fight-meter-ink: var(--health-ink);
     @apply block h-2.5 w-full appearance-none overflow-hidden rounded-full;
     background: color-mix(in oklab, var(--fight-meter-ink) 14%, transparent);
   }
@@ -96,7 +96,75 @@
   }
 
   .fight-stake-damage {
-    @apply text-damage;
+    @apply text-health;
+  }
+
+  /* Each task at stake links to its task list. */
+  .fight-stake-task {
+    @apply font-bold;
+  }
+
+  @media (pointer: coarse) {
+    .fight-stake-task,
+    .fight-blocker-action {
+      @apply inline-flex min-h-(--target-size) min-w-(--target-size) max-w-full items-center wrap-anywhere;
+    }
+  }
+
+  /* A fight's result in the card's place for the monster: its outcome as a
+     seal where the fight's action would be, how it ended on the monster's
+     line and its effects under it. */
+  .fight-outcome {
+    @apply self-start justify-self-end rounded-full border border-current px-2.5 py-0.5 font-heading font-semibold text-sm text-muted;
+    grid-area: action;
+  }
+
+  .fight-summary[data-outcome="slaying"] .fight-outcome {
+    @apply text-experience;
+  }
+
+  .fight-summary[data-outcome="defeated"] .fight-outcome {
+    @apply text-health;
+  }
+
+  .fight-summary[data-outcome] .fight-portrait {
+    @apply text-muted;
+  }
+
+  .fight-effects {
+    @apply flex flex-wrap gap-x-3 text-sm;
+  }
+
+  p.fight-effects {
+    @apply text-muted;
+  }
+
+  /* What stops a fight, each with the link that clears it. */
+  .fight-blockers {
+    @apply mb-2.5 flex flex-col gap-1 text-sm wrap-anywhere;
+  }
+
+  .badlands-intro .fight-blockers {
+    @apply mb-0;
+  }
+
+  .badlands-tile .fight-blockers {
+    @apply mt-2 mb-0;
+  }
+
+  /* A fight's briefing: what counts, what a missed period costs, what a
+     Slaying gives and the time to slay, as label and value pairs that wrap
+     two to a row, or one in a narrow tile. */
+  .fight-briefing {
+    @apply @container mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-3 gap-y-1.5 border-line/45 border-t pt-2 text-sm;
+  }
+
+  .fight-briefing dt {
+    @apply text-muted text-xs;
+  }
+
+  .fight-briefing dd {
+    @apply font-semibold wrap-anywhere;
   }
 
   :is(.fight-card, .badlands-tile) .button-secondary {
@@ -109,10 +177,6 @@
 
   .fight-fighters {
     @apply mb-2 text-muted text-sm wrap-anywhere;
-  }
-
-  .badlands-join {
-    @apply flex items-center justify-between gap-2;
   }
 
   .badlands-join-detail {
@@ -207,7 +271,16 @@
   }
 
   .badlands-tile .fight-monster-heading {
-    @apply flex items-center justify-between gap-2;
+    @apply flex items-start justify-between gap-2;
+  }
+
+  /* In a narrow tile the monster's name wraps, never its button. */
+  .badlands-tile .fight-monster-heading .fight-monster {
+    @apply min-w-0 self-center;
+  }
+
+  .badlands-tile .fight-monster-heading .button-secondary {
+    @apply shrink-0 whitespace-nowrap;
   }
 
   .badlands-tile .fight-line {
@@ -248,5 +321,9 @@
 
   .fight-stat svg {
     @apply size-3.5 shrink-0;
+  }
+
+  .fight-briefing dd .fight-stat {
+    @apply font-semibold text-foreground text-sm;
   }
 }

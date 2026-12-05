@@ -102,10 +102,10 @@ function fightButtons(page: Page): Locator {
 }
 
 test.describe("use_case_home_streaks", () => {
-  test("on Home, the ribbon links to the Badlands and shows no Fight card without a fight", {
+  test("on Home, the ribbon links to the Badlands and shows no Fight card before the first fight", {
     tag: "@discoverability",
   }, async ({ account, page, testData }) => {
-    await prepare(account, testData);
+    await life(account, testData);
     await logIn(page, account);
     const link = page
       .getByRole(...named("navigation", SITE_PANEL_COPY.placesLabel))
@@ -121,6 +121,22 @@ test.describe("use_case_home_streaks", () => {
 });
 
 test.describe("use_case_home_fight", () => {
+  test("after a fight, Home shows its result with a way to fight again", {
+    tag: "@feedback-recovery",
+  }, async ({ account, page, testData }) => {
+    await prepare(account, testData);
+    await logIn(page, account);
+    const card = page.getByRole(...named("region", DAWDLE_IMP.name));
+    await expect(
+      card.getByText(FIGHTS_COPY.outcome.fled, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      card.getByText(FIGHTS_COPY.result("fled", DAWDLE_IMP.name, false)),
+    ).toBeVisible();
+    await click(card.getByRole(...named("link", FIGHTS_COPY.choose)));
+    await expect(withinReach(page)).toBeVisible();
+  });
+
   test("the Fight card appears on Home during a Home fight", {
     tag: "@product-outcome",
   }, async ({ account, page, testData }) => {

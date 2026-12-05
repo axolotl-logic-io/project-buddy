@@ -10,7 +10,7 @@ A workspace for something the user wants to learn, make or do, or for their dail
 
 ### Quest panel
 
-The panel beside a quest's pages: a link to the quest's **Members**, the **Fight card**, the quest's status controls, and the Timer. Its Fight card offers **Flee** to a fighter, **Join** for an existing fight or **Fight a monster** to open the [Badlands](#badlands) for the quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
+The panel beside a quest's pages: a link to the quest's **Members**, the quest's [next task](#next-task), the **Fight card**, the quest's status controls, and the Timer. Its Fight card offers **Flee** to a fighter, **Join** for an existing fight or **Fight a monster** to open the [Badlands](#badlands) for the quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
 
 ### Life
 
@@ -62,7 +62,7 @@ A list item in a task list: a piece of work the user has committed to. To **chec
 
 ### Next task
 
-The first open task in the quest, taking its task lists in order and each list's tasks in their saved order. A quest with no open tasks has no next task. A pointing hand marks it on the quest's Overview. [Next task use case](../apps/web/use-cases/tasks.md#use_case_ask_whats_next)
+The first open task in the quest, taking its task lists in order and each list's tasks in their saved order. A quest with no open tasks has no next task. A pointing hand marks it on the quest's Overview and in the quest panel, which links to its task list. [Next task use case](../apps/web/use-cases/tasks.md#use_case_ask_whats_next)
 
 ### Quick note
 
@@ -212,7 +212,7 @@ The private Profile count of distinct dates with a qualifying signed-in visit. D
 
 ### Badlands
 
-The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out**. When the user is free to join, it lists open quest fights above **Within reach**. During a fight, it links to the Fight card on Home or in the quest panel. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out** with the experience still needed to unlock them. Each monster the user can fight and each quest fight they can join has a briefing: the tasks that count, the health each missed period costs, the experience a Slaying gives and the time limit or time left. When the user is free to join, it lists open quest fights above **Within reach**. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
 
 ### Monster
 
@@ -225,6 +225,10 @@ An encounter with one monster. A user can be in one fight at a time, either a Ho
 ### Fight deadline
 
 The moment a timed [Fight](#fight) expires if the monster is still standing. Its duration starts when the fight starts and uses 24-hour days. Everyone who joins shares that deadline. When time runs out, the monster escapes and the remaining fighters leave the fight. [Timed fights](../apps/web/use-cases/fights.md#timed-fights)
+
+### Fight result
+
+How the user's latest fight ended: **Slain**, **Defeated**, **Fled** or **Escaped**. The Fight card shows it in the monster's place with a sentence about how it ended, the experience and health it changed and the next thing the user can do. A quest's Fight card shows the quest fight's result and, when the user left it early, their own outcome. It comes from the same events as the Activity Log, so unchecking a task can change it. [Slay a monster use case](../apps/web/use-cases/fights.md#use_case_slay_monster)
 
 ### Fighter
 

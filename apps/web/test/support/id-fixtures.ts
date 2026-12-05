@@ -3,6 +3,7 @@
 // throws instead of returning undefined, so a test reads like the fixture it
 // builds. Add a fixture for a new id type as one more `idFixture` line.
 import { parseQuestId, parseUserId, type QuestId, type UserId } from "@/ids.ts";
+import { LIST_ID, type ListId } from "@/lists/list.ts";
 
 // Makes the id that value names, by default a new random UUID; throws,
 // naming the fixture and the value, if it names none.
@@ -31,4 +32,9 @@ const questIdFixture: IdFixture<QuestId> = idFixture(
   parseQuestId,
 );
 
-export { questIdFixture, userIdFixture };
+const listIdFixture: IdFixture<ListId> = idFixture(
+  "listIdFixture",
+  (value) => LIST_ID.safeParse(value).data,
+);
+
+export { listIdFixture, questIdFixture, userIdFixture };

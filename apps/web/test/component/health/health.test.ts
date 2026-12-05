@@ -20,7 +20,7 @@ import {
   fixtureActivity,
   fixtureFight,
 } from "../../support/fights-test-kit.ts";
-import { questIdFixture } from "../../support/id-fixtures.ts";
+import { listIdFixture, questIdFixture } from "../../support/id-fixtures.ts";
 
 const LIFE: QuestRef = {
   id: questIdFixture("162f94f7-e88c-4978-bd9d-77d5703b3255"),
@@ -74,10 +74,14 @@ function checkOff(
   });
 }
 
+// The task list the tests' tasks are in.
+const HABITS = listIdFixture();
+
 function daily(text: string, rest: Partial<WatchedTask> = {}): WatchedTask {
   return {
     key: text,
     quest: LIFE,
+    list: HABITS,
     text,
     cadence: "daily",
     recurringSince: undefined,
@@ -449,9 +453,9 @@ describe("activity replay", () => {
       facts({ tasks, events: events.slice(1), fights: [fight] }),
     );
 
-    expect(slain.result?.outcome).toBe("slaying");
-    expect(late.result?.outcome).toBe("expired");
-    expect(unchecked.result?.outcome).toBe("expired");
+    expect(slain.fightResult?.outcome).toBe("slaying");
+    expect(late.fightResult?.outcome).toBe("expired");
+    expect(unchecked.fightResult?.outcome).toBe("expired");
     expect(late.days[0]?.entries).toContainEqual(
       expect.objectContaining({ kind: "expired", at: deadline, experience: 0 }),
     );
@@ -474,7 +478,13 @@ describe("activity replay", () => {
 
     expect(activity.fight).toBeUndefined();
     expect(activity.atStake).toStrictEqual([]);
-    expect(activity.result?.outcome).toBe("expired");
+    expect(activity.fightResult).toMatchObject({
+      monster: BURNOUT_WISP,
+      outcome: "expired",
+      yours: "expired",
+      experience: 0,
+      health: -BURNOUT_WISP.attack,
+    });
     expect(activity.health).toBe(MAX_HEALTH - BURNOUT_WISP.attack + HEALING);
     expect(activity.days[2]?.entries).toContainEqual(
       expect.objectContaining({ kind: "checking-off", hits: [] }),
@@ -499,9 +509,15 @@ describe("activity replay", () => {
       facts({ tasks, events: checkOffs.slice(0, -1) }),
     );
 
-    expect(slain.result?.outcome).toBe("slaying");
+    expect(slain.fightResult).toMatchObject({
+      monster: DAWDLE_IMP,
+      outcome: "slaying",
+      yours: "slaying",
+      experience: DAWDLE_IMP.hitPoints,
+      health: 0,
+    });
     expect(slain.fight).toBeUndefined();
-    expect(restored.result).toBeUndefined();
+    expect(restored.fightResult).toBeUndefined();
     expect(restored.fight?.hitPointsLeft).toBe(1);
     expect(restored.days[0]?.entries).not.toContainEqual(
       expect.objectContaining({ kind: "slaying" }),
@@ -519,9 +535,11 @@ describe("activity replay", () => {
       facts({ now: deadline, tasks, fights: [fight] }),
     );
 
-    expect(before.atStake).toMatchObject([{ tasks: ["Stretch"] }]);
+    expect(before.atStake).toMatchObject([
+      { tasks: [{ text: "Stretch", list: HABITS }] },
+    ]);
     expect(atDeadline.health).toBe(MAX_HEALTH - BURNOUT_WISP.attack);
-    expect(atDeadline.result?.outcome).toBe("expired");
+    expect(atDeadline.fightResult?.outcome).toBe("expired");
   });
 
   test("a one-off check-off before the fight cannot hit", () => {
@@ -628,14 +646,14 @@ describe("activity replay", () => {
     expect(activity.atStake).toStrictEqual([
       {
         quest: LIFE,
-        tasks: ["Floss"],
+        tasks: [{ text: "Floss", list: HABITS }],
         health: -DAWDLE_IMP.attack,
         monster: DAWDLE_IMP,
         fightId: fixtureFight(SINCE).id,
       },
       {
         quest: SPANISH,
-        tasks: ["Repaso"],
+        tasks: [{ text: "Repaso", list: HABITS }],
         health: -DAWDLE_IMP.attack,
         monster: DAWDLE_IMP,
         fightId: fixtureFight(SINCE).id,

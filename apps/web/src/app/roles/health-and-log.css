@@ -23,7 +23,7 @@
     @apply mt-0 h-2.5;
   }
 
-  /* The health bar and its tinted track. */
+  /* The health bar: red filling a faint red track. */
   .health-bar {
     @apply block h-2.5 w-full appearance-none overflow-hidden rounded-full border-0;
     background: var(--health-track);
@@ -36,12 +36,20 @@
 
   .health-bar::-webkit-meter-optimum-value {
     @apply rounded-full;
-    background: var(--health-ink);
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--health-ink) 70%, white),
+      var(--health-ink)
+    );
   }
 
   .health-bar::-moz-meter-bar {
     @apply rounded-full;
-    background: var(--health-ink);
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--health-ink) 70%, white),
+      var(--health-ink)
+    );
   }
 
   /* Changes use the same inks as the meters they affect. */
@@ -50,11 +58,11 @@
   }
 
   .health-change:is([data-kind="damage"], [data-kind="at-stake"]) {
-    @apply text-damage;
+    @apply text-health;
   }
 
   .health-change[data-kind="healing"] {
-    @apply text-health;
+    @apply text-heal;
   }
 
   .health-change[data-kind="experience"] {
@@ -183,7 +191,7 @@
   .log-table tr[data-kind="at-stake"] td {
     background: repeating-linear-gradient(
       -45deg,
-      color-mix(in oklab, var(--damage-ink) 7%, transparent) 0 6px,
+      color-mix(in oklab, var(--health-ink) 7%, transparent) 0 6px,
       transparent 6px 12px
     );
   }
