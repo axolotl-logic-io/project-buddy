@@ -278,18 +278,17 @@
     --side-panel-surface: var(--sidebar-surface);
   }
 
-  .timer-panel-toggle {
-    inset-inline: auto 0;
-    @apply bg-sidebar-surface;
-  }
-
   .trail-band:has(.timer-panel) {
     --trail-end: calc(var(--panel-tab-width) + var(--header-gutter));
   }
 
   @media (width >= 64rem) {
     .trail-band:has(.timer-panel[open]) {
-      --trail-end: calc(var(--site-panel-width) + var(--header-gutter));
+      --trail-end: calc(
+        var(--site-panel-width) +
+        var(--panel-tab-width) +
+        var(--header-gutter)
+      );
     }
 
     html:has(.timer-panel[open]) .page-frame-timer {

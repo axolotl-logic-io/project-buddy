@@ -123,8 +123,10 @@ function QuestSidePanel({
   }
   const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
-    if (open === true && initiallyOpen === true && dialogRef.current !== null) {
-      dialogRef.current.scrollTop = 0;
+    if (open === true && initiallyOpen === true) {
+      dialogRef.current
+        ?.querySelector(".side-panel-body")
+        ?.scrollTo({ top: 0 });
     }
   }, [initiallyOpen, open]);
   const changeOpen = useCallback(

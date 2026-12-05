@@ -61,8 +61,10 @@ function onBackdrop(event: MouseEvent<HTMLDialogElement>): boolean {
 
 type IconName = Parameters<typeof Icon>[0]["name"];
 
-// A controlled side panel. The caller places the panel and decides when it
-// opens. The shell owns the dialog, edge tabs, motion and keyboard focus.
+// A controlled side panel, which opens like a drawer: a tab at the screen's
+// edge opens it, and the open panel carries the same tab out on its inner
+// edge, where it closes it. The caller places the panel and decides when it
+// opens. The shell owns the dialog, the tabs, motion and keyboard focus.
 function SidePanel({
   children,
   className,
@@ -204,7 +206,8 @@ function SidePanel({
       aria-controls={panelId}
       aria-expanded={open}
       aria-label={openLabel}
-      className={`panel-toggle panel-edge-tab ${triggerClassName}`}
+      className={`panel-toggle panel-edge-tab side-panel-trigger ${triggerClassName}`}
+      data-side={side}
       onClick={expand}
       title={openLabel}
       variant="quiet"
@@ -240,20 +243,24 @@ function SidePanel({
         onKeyDown={containDrawerFocus}
         ref={dialogRef}
       >
+        {/* The handle: the open panel's tab, out past its inner edge. It
+            stands where the trigger stood as the panel slides, so the user
+            pulls the drawer out by it and pushes it back. */}
+        <Button
+          aria-controls={panelId}
+          aria-expanded={open}
+          aria-label={closeLabel}
+          className="panel-toggle panel-edge-tab side-panel-close"
+          data-side={side}
+          onClick={collapse}
+          ref={closeRef}
+          title={closeLabel}
+          variant="quiet"
+        >
+          <Icon name={icon} />
+        </Button>
         <Body className="side-panel-body" aria-label={label}>
           <div className="side-panel-heading">
-            <Button
-              aria-controls={panelId}
-              aria-expanded={open}
-              aria-label={closeLabel}
-              className="panel-toggle panel-edge-tab side-panel-close"
-              onClick={collapse}
-              ref={closeRef}
-              title={closeLabel}
-              variant="quiet"
-            >
-              <Icon name={icon} />
-            </Button>
             <h2 className="header-title" id={titleId}>
               {headingIcon !== undefined && (
                 <Icon name={headingIcon} className="text-primary" />

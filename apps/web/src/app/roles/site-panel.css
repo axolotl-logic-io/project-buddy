@@ -5,56 +5,47 @@
     --side-panel-surface: var(--navigation-surface);
     inset-block-start: 0;
     block-size: 100dvh;
-    inline-size: min(var(--side-panel-width), calc(100% - 3rem));
+    /* On a narrow screen the panel leaves just room for its tab. */
+    inline-size: min(
+      var(--side-panel-width),
+      calc(100% - var(--panel-tab-width) - var(--line-width))
+    );
     max-block-size: none;
     inset-inline: 0 auto;
-    border-inline-end-width: 1px;
+    border-inline-end-width: var(--line-width);
     background-color: var(--side-panel-surface);
     background-image: var(--panel-decoration);
-    @apply fixed m-0 max-w-none overflow-y-auto border-line p-0 text-foreground shadow-raised;
+    /* Its tab stands out past its inner edge, so its body scrolls instead. */
+    overflow: visible;
+    @apply fixed m-0 max-w-none border-line p-0 text-foreground shadow-raised;
   }
 
   .side-panel[data-side="right"] {
     inset-inline: auto 0;
-    border-inline-width: 1px 0;
+    border-inline-width: var(--line-width) 0;
   }
 
   .side-panel-body {
-    min-block-size: 100%;
+    block-size: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding-inline: var(--header-gutter);
     @apply flex flex-col gap-1 pb-3;
   }
 
-  .site-panel-toggle,
-  .timer-panel-toggle {
-    @apply absolute inset-y-0 start-0 bg-navigation-surface;
-    block-size: auto;
-  }
-
-  :is(.site-panel-toggle, .timer-panel-toggle):has(+ .side-panel[open]) {
-    visibility: hidden;
-  }
-
+  /* The heading spans the breadcrumb row and its bottom line, like the
+     panel's tab beside it, so the three lines meet as one. The row's
+     measured height leaves out that line. */
   .side-panel-heading {
-    min-block-size: var(--panel-tab-height);
+    min-block-size: calc(var(--panel-tab-height) + var(--line-width));
     margin-inline: calc(-1 * var(--header-gutter));
-    padding-inline-end: var(--header-gutter);
+    padding-inline: var(--header-gutter);
     background-color: var(--side-panel-surface);
     @apply sticky top-0 z-10 flex items-center gap-4 border-line border-b;
   }
 
-  .side-panel[data-side="left"] .side-panel-heading {
-    flex-direction: row-reverse;
-    padding-inline: var(--header-gutter) 0;
-  }
-
   .side-panel-heading .header-title {
     @apply flex min-w-0 flex-1 items-center gap-2;
-  }
-
-  .side-panel-close {
-    background-image: none;
-    @apply m-0 bg-transparent;
   }
 
   .side-panel::backdrop {
@@ -66,9 +57,9 @@
   }
 
   /* Once the user opens or closes a side panel (src/components/panel-slide.ts),
-     it slides in from its edge and back out, docked or as a drawer, and the
-     breadcrumbs and the quest page give it room or take it back over the
-     same time. A panel the page opens itself, as it loads, shows at once.
+     it slides in from its edge and back out, docked or as a drawer, with
+     its tab on its inner edge, and the breadcrumbs and the quest page give
+     it room or take it back over the same time. A panel the page opens itself, as it loads, shows at once.
      The site panel comes from the left; the Timer panel, which is a site
      panel, and the quest panel come from the right. WebKit hides a closing
      dialog at once rather than transition the browser's own display: none,
@@ -92,15 +83,15 @@
         overlay var(--panel-slide-time) allow-discrete;
     }
 
-    /* A closed panel waits with its inner edge on its tab's divider, so
-       the seam slides out from the divider and back to it rather than
-       jumping across the tab. */
+    /* A closed panel waits beyond its edge, all but the line its tab
+       covers, so its own tab covers the trigger exactly, and the tab the
+       user pulls comes out with the panel and goes back to where it was. */
     .side-panel[data-side="left"][data-slides]:not([open]) {
-      translate: calc(-100% + var(--panel-tab-width)) 0;
+      translate: calc(-100% + var(--line-width)) 0;
     }
 
     .side-panel[data-side="right"][data-slides]:not([open]) {
-      translate: calc(100% - var(--panel-tab-width)) 0;
+      translate: calc(100% - var(--line-width)) 0;
     }
 
     .trail-band:has(.side-panel[data-slides]) .trail-content,

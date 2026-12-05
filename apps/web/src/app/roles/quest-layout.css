@@ -154,60 +154,81 @@
     @apply shrink-0 justify-center rounded-control text-muted hover:bg-field hover:text-foreground hover:no-underline;
   }
 
-  /* Edge tabs span the breadcrumb row, with an inset divider on their
-     inner side separating the icon from the adjoining content: at the
-     right edge of a tab on the left, and at the left edge of one on the
-     right. */
+  /* A panel's tab, like a folder's: the trigger at the screen's edge, and
+     the open panel's close button, out past its inner edge. Both span the
+     breadcrumb row and its bottom line, on the panel's surface, with a line
+     down the side facing the page that rounds into the bottom line. The
+     extra line's width on the side facing the screen's edge covers the
+     panel's own edge line, so the tab and the panel's heading are one
+     piece. The tabs on the right are mirrored. */
   .panel-edge-tab {
-    inline-size: var(--panel-tab-width);
-    block-size: var(--panel-tab-height);
+    inline-size: calc(var(--panel-tab-width) + var(--line-width));
+    block-size: calc(var(--panel-tab-height) + var(--line-width));
+    padding: 0;
+    padding-inline-start: var(--line-width);
+    border-style: solid;
+    border-color: var(--line);
+    border-width: 0;
+    border-block-end-width: var(--line-width);
+    border-inline-end-width: var(--line-width);
+    border-radius: 0;
+    border-end-end-radius: var(--box-radius);
     outline-offset: calc(-1 * var(--focus-offset));
-    background-image: linear-gradient(var(--line), var(--line));
-    background-position: right center;
-    background-size: 1px calc(100% - --spacing(4));
-    background-repeat: no-repeat;
-    @apply rounded-none border-0 text-foreground;
+    @apply absolute top-0 m-0 bg-(--side-panel-surface) text-foreground hover:bg-(--side-panel-surface) hover:text-primary;
+  }
+
+  .panel-edge-tab[data-side="right"] {
+    padding-inline: 0 var(--line-width);
+    border-inline-end-width: 0;
+    border-inline-start-width: var(--line-width);
+    border-end-end-radius: 0;
+    border-end-start-radius: var(--box-radius);
   }
 
   .panel-edge-tab .icon > svg {
     @apply size-7;
   }
 
-  /* The tabs on the right: the quest panel's and the Timer panel's. */
-  .quest-sidebar-expand,
-  .timer-panel-toggle {
-    background-position: left center;
+  /* The triggers, which sit on the breadcrumb row's ends, carry their
+     panel's surface. */
+  .site-panel-toggle {
+    --side-panel-surface: var(--navigation-surface);
+    inset-inline-start: 0;
   }
 
-  .quest-sidebar-expand {
-    @apply bg-sidebar-surface;
+  .quest-sidebar-expand,
+  .timer-panel-toggle {
+    --side-panel-surface: var(--sidebar-surface);
+    inset-inline-end: 0;
+  }
+
+  /* An open panel's trigger hides, under the panel's own tab, and shows
+     the moment the panel closes, before React hears of it, so the browser
+     can give it focus back. The panel slides back over it. */
+  .side-panel-trigger:has(+ .side-panel[open]),
+  html:has(.quest-sidebar-frame[open]) .quest-sidebar-expand {
+    visibility: hidden;
+  }
+
+  .side-panel-close {
+    inset-inline-start: 100%;
+  }
+
+  .side-panel-close[data-side="right"] {
+    inset-inline: auto 100%;
   }
 
   /* The quest's tab attaches to the opposite end of the breadcrumb row. */
   .header-panel-control {
-    @apply absolute inset-y-0 end-0 flex items-stretch;
+    @apply absolute inset-y-0 end-0;
   }
 
   .header-panel-control:empty {
     display: none;
   }
 
-  /* The quest panel's own slot in the header
-     (src/components/quest-side-panel.tsx), the tab's full height. */
-  .header-panel-slot {
-    @apply flex items-stretch;
-  }
-
   .header-panel-control:has(.quest-sidebar-expand) {
-    inline-size: var(--panel-tab-width);
-  }
-
-  .header-panel-control .quest-sidebar-expand {
-    block-size: auto;
-  }
-
-  .quest-sidebar-expand[aria-expanded="true"] {
-    display: none;
+    inline-size: calc(var(--panel-tab-width) + var(--line-width));
   }
 
   .quest-sidebar-frame .input-field {

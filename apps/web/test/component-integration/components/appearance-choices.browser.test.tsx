@@ -593,16 +593,20 @@ describe("appearance choices", () => {
         await resize(viewport);
         await openPanel();
         const dialog = page.getByRole("dialog").element();
-
-        expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+        const innerEdge =
+          boxOfNow(dialog).left + dialog.clientLeft + dialog.clientWidth;
 
         for (const mode of THEME_MODES) {
           const radio = choice(
             THEME_COPY.modeLabel,
             THEME_COPY.modes[mode],
           ).element();
-          const { width: targetWidth, height } = boxOfNow(radio);
+          const { width: targetWidth, height, right } = boxOfNow(radio);
 
+          expect(
+            right,
+            `the ${mode} swatch is inside the panel`,
+          ).toBeLessThanOrEqual(innerEdge);
           expect(targetWidth).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
           expect(height).toBeGreaterThanOrEqual(SWATCH_TARGET_PX);
         }

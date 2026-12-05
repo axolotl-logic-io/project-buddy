@@ -377,9 +377,13 @@ describe("side panel slide", () => {
       await questPanel.open();
       const panel = questPanel.dialog(QUEST_PANEL_LABELS.label);
       const bounds = boxOfNow(panel);
+      // Below the drawer's tab, which stands beside its top edge.
       await userEvent.click(page.elementLocator(document.documentElement), {
         force: true,
-        position: { x: bounds.left - BESIDE, y: bounds.top + BESIDE },
+        position: {
+          x: bounds.left - BESIDE,
+          y: bounds.top + bounds.height / 2,
+        },
       });
 
       await expect.element(panel).not.toBeInTheDocument();
