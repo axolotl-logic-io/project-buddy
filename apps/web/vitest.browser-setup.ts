@@ -283,6 +283,12 @@ vi.mock(import("@/streaks/streak-actions.ts"), () => ({
     typeof import("@/streaks/streak-actions.ts").markTaskPeriodAction
   >(unmocked("markTaskPeriodAction")),
 }));
+vi.mock(import("@/streaks/streak-add-store.ts"), () => ({
+  readStreakTaskLists: vi.fn<
+    typeof import("@/streaks/streak-add-store.ts").readStreakTaskLists
+  >(() => Promise.resolve({ choices: [], defaults: {} })),
+}));
+
 vi.mock(import("@/streaks/streak-store.ts"), () => ({
   readTaskHistory: vi.fn<typeof StreakStore.readTaskHistory>(() =>
     Promise.resolve(undefined),

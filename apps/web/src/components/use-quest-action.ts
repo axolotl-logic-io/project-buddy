@@ -18,6 +18,7 @@ type QuestActionResult =
 interface Outcome {
   readonly show?: () => void;
   readonly status?: string;
+  readonly savedStatus?: string;
   readonly keep?: () => void;
   readonly refused?: () => void;
 }
@@ -52,7 +53,7 @@ function settle(result: QuestActionResult, outcome: Outcome): Feedback {
     return { problem: result.text };
   }
   return {
-    status: outcome.status ?? result.message,
+    status: outcome.savedStatus ?? outcome.status ?? result.message,
     undoVersion: result.undoVersion,
   };
 }

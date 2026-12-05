@@ -8,11 +8,6 @@ function holds({ text }: ListItem, search: string): boolean {
   return text.toLocaleLowerCase().includes(search.toLocaleLowerCase());
 }
 
-// Whether an item has exactly this text, ignoring case.
-function sameText({ text }: ListItem, search: string): boolean {
-  return text.toLocaleLowerCase() === search.toLocaleLowerCase();
-}
-
 // What a list section shows of its list: a task list's open one-off tasks
 // and every recurring task, done in its current period or not; a Dates
 // list's dates of today, the quest's, or later; and every item of any
@@ -33,4 +28,4 @@ function shownItems(
   );
 }
 
-export { holds, sameText, shownItems };
+export { holds, shownItems };

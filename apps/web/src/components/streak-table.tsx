@@ -1,9 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { type JSX, useCallback, useId, useOptimistic } from "react";
+import {
+  type ComponentProps,
+  type JSX,
+  type ReactNode,
+  useCallback,
+  useId,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { periodName } from "@/components/calendar-days.ts";
 import { PeriodHeading } from "@/components/date-heading.tsx";
+import { useListChangeAction } from "@/components/list-changes.ts";
+import { StreakTaskAdd } from "@/components/streak-task-add.tsx";
+import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
@@ -11,8 +24,13 @@ import { useBrowserToday } from "@/components/use-browser-today.ts";
 import { useSettling } from "@/components/use-hydrated.ts";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
+import type { ListItemChange } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { markTaskPeriodAction } from "@/streaks/streak-actions.ts";
+import type {
+  StreakTaskList,
+  StreakTaskLists,
+} from "@/streaks/streak-add-store.ts";
 import type { StreakQuest } from "@/streaks/streak-store.ts";
 import {
   CADENCES,
@@ -35,6 +53,8 @@ import { LISTS_COPY } from "@/ui/copy/lists.ts";
 // The marks a square can be checked or unchecked on: the task had been
 // added by the end of that period, and the period isn't after the quest's
 // current one.
+type AddTask = ComponentProps<typeof StreakTaskAdd>["onAdd"];
+
 const CHECKABLE: ReadonlySet<DayMark> = new Set(["done", "missed", "pending"]);
 
 // One task's mark in one period in one quest, checked or unchecked.
@@ -180,11 +200,19 @@ function CadenceTable({
   cadence,
   quests,
   today,
+  taskLists,
+  busy,
+  notice,
+  onAdd,
   onMark,
 }: {
   readonly cadence: Cadence;
   readonly quests: readonly StreakQuest[];
   readonly today: string;
+  readonly taskLists: StreakTaskLists;
+  readonly busy: boolean;
+  readonly notice: ReactNode;
+  readonly onAdd: AddTask;
   readonly onMark: (change: Mark) => void;
 }): JSX.Element {
   const headingId = useId();
@@ -202,35 +230,48 @@ function CadenceTable({
         </h3>
         <p className="text-muted text-sm">{starts}</p>
       </header>
-      <table aria-labelledby={headingId} className="streak-table">
-        <thead>
-          <tr className="streak-row streak-head">
-            <th className="streak-task-head" scope="col">
-              <span className="sr-only">{HOME_COPY.taskColumn}</span>
-            </th>
-            {dates.map((date) => (
-              <PeriodHeading
-                cadence={cadence}
-                key={date}
-                start={date}
-                today={today}
-              />
-            ))}
-            <th className="streak-count-head" scope="col">
-              {HOME_COPY.streakColumn}
-            </th>
-          </tr>
-        </thead>
-        {quests.map((entry) => (
-          <QuestRows
-            cadence={cadence}
-            dates={dates}
-            entry={entry}
-            key={entry.quest.id}
-            onMark={onMark}
-          />
-        ))}
-      </table>
+      {quests.length === 0 && (
+        <p className="streak-empty text-muted">{HOME_COPY.noTasks(cadence)}</p>
+      )}
+      {quests.length > 0 && (
+        <table aria-labelledby={headingId} className="streak-table">
+          <thead>
+            <tr className="streak-row streak-head">
+              <th className="streak-task-head" scope="col">
+                <span className="sr-only">{HOME_COPY.taskColumn}</span>
+              </th>
+              {dates.map((date) => (
+                <PeriodHeading
+                  cadence={cadence}
+                  key={date}
+                  start={date}
+                  today={today}
+                />
+              ))}
+              <th className="streak-count-head" scope="col">
+                {HOME_COPY.streakColumn}
+              </th>
+            </tr>
+          </thead>
+          {quests.map((entry) => (
+            <QuestRows
+              cadence={cadence}
+              dates={dates}
+              entry={entry}
+              key={entry.quest.id}
+              onMark={onMark}
+            />
+          ))}
+        </table>
+      )}
+      <StreakTaskAdd
+        cadence={cadence}
+        choices={taskLists.choices}
+        defaultList={taskLists.defaults[cadence]}
+        busy={busy}
+        onAdd={onAdd}
+      />
+      {notice}
     </section>
   );
 }
@@ -250,7 +291,7 @@ function questsOf(
 }
 
 // The streaks of every recurring task across the user's Active quests, in
-// a grid for each cadence that has any: Every day over the last seven
+// a card for each cadence: Every day over the last seven
 // days, Every week over the last seven weeks and Every month over the last
 // seven months, each grouped by quest. Any square since a task was added
 // can be checked off in place: in its quest's current period it is the
@@ -259,8 +300,10 @@ function questsOf(
 // squares.
 function StreakTable({
   quests,
+  taskLists,
 }: {
   readonly quests: readonly StreakQuest[];
+  readonly taskLists: StreakTaskLists;
 }): JSX.Element {
   const headingId = useId();
   const [shown, showMark] = useOptimistic(quests, marked);
@@ -270,6 +313,30 @@ function StreakTable({
   const { start: startCheck, ...check } = useQuestAction(changeListItemAction);
   const { start: startRecord, ...record } =
     useQuestAction(markTaskPeriodAction);
+  const { runOn, undo, busy, ...add } = useListChangeAction();
+  const [latest, setLatest] = useState<"check" | "record" | Cadence>("check");
+  const noticesRef = useRef<HTMLDivElement>(null);
+  const onAdd = useCallback(
+    (
+      cadence: Cadence,
+      { questId, questName, id, name }: StreakTaskList,
+      text: string,
+    ): Promise<boolean> => {
+      setLatest(cadence);
+      return runOn(
+        { questId, listId: id },
+        { kind: "add", text, cadence },
+        {
+          savedStatus: HOME_COPY.taskAdded(text, questName, name),
+        },
+      );
+    },
+    [runOn],
+  );
+  const undoAdd = useCallback((): void => {
+    noticesRef.current?.focus();
+    reportAsyncEventFailure(undo?.());
+  }, [undo]);
   const onMark = useCallback(
     (change: Mark): void => {
       const entry = quests.find(({ quest }) => quest.id === change.questId);
@@ -284,17 +351,19 @@ function StreakTable({
         periodOf(change.date, task.cadence) ===
         periodOf(entry.history.today, task.cadence)
       ) {
-        const checked = {
+        const checked: ListItemChange = {
           kind: "check",
           id: task.id,
           checkedOff: change.done,
-        } as const;
+        };
+        setLatest("check");
         startCheck(
           { questId: change.questId, listId: task.listId, change: checked },
           { status: LISTS_COPY.changed(checked, "task"), show },
         );
         return;
       }
+      setLatest("record");
       startRecord(
         {
           questId: change.questId,
@@ -308,33 +377,19 @@ function StreakTable({
     [quests, showMark, startCheck, startRecord],
   );
 
-  const tables = CADENCES.flatMap((cadence) => {
-    const repeating = questsOf(shown, cadence);
-    if (repeating.length === 0) {
-      return [];
-    }
-    return [
-      <CadenceTable
-        cadence={cadence}
-        key={cadence}
-        onMark={onMark}
-        quests={repeating}
-        today={today}
-      />,
-    ];
-  });
-  let body: JSX.Element;
-  if (tables.length === 0) {
-    body = <p className="text-muted text-sm">{HOME_COPY.noStreaks}</p>;
-  } else {
-    body = (
-      <>
-        {tables}
-        <p className="text-muted text-sm">{HOME_COPY.legend}</p>
-      </>
-    );
+  const checking = latest === "check" || latest === "record";
+  const markFeedback = { check, record };
+  let markStatus: string | undefined;
+  let markProblem: string | undefined;
+  if (checking) {
+    ({ status: markStatus, problem: markProblem } = markFeedback[latest]);
   }
-  const problem = check.problem ?? record.problem;
+  function focusFor(cadence: Cadence): typeof noticesRef | undefined {
+    if (latest === cadence) {
+      return noticesRef;
+    }
+    return undefined;
+  }
   return (
     <section
       aria-labelledby={headingId}
@@ -344,10 +399,39 @@ function StreakTable({
       <h2 className="section-heading" id={headingId}>
         {HOME_COPY.streaksHeading}
       </h2>
+      {CADENCES.map((cadence) => (
+        <CadenceTable
+          busy={busy}
+          cadence={cadence}
+          key={cadence}
+          notice={
+            <NoticeSlot fresh={latest}>
+              <div ref={focusFor(cadence)} tabIndex={-1}>
+                <FormStatus>{latest === cadence && add.status}</FormStatus>
+                {latest === cadence && undo !== undefined && (
+                  <Button variant="quiet" onClick={undoAdd} disabled={busy}>
+                    {LISTS_COPY.undo}
+                  </Button>
+                )}
+                {latest === cadence && add.problem !== undefined && (
+                  <Alert>{add.problem}</Alert>
+                )}
+              </div>
+            </NoticeSlot>
+          }
+          onAdd={onAdd}
+          onMark={onMark}
+          quests={questsOf(shown, cadence)}
+          taskLists={taskLists}
+          today={today}
+        />
+      ))}
+      {shown.length > 0 && (
+        <p className="text-muted text-sm">{HOME_COPY.legend}</p>
+      )}
       <NoticeSlot>
-        {body}
-        {problem !== undefined && <Alert>{problem}</Alert>}
-        <FormStatus>{check.status}</FormStatus>
+        <FormStatus>{markStatus}</FormStatus>
+        {markProblem !== undefined && <Alert>{markProblem}</Alert>}
       </NoticeSlot>
     </section>
   );

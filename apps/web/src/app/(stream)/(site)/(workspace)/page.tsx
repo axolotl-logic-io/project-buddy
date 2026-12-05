@@ -14,6 +14,7 @@ import { readExperience } from "@/experience/experience-store.ts";
 import { fightView } from "@/fights/fight-view.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import { readComingUp } from "@/lists/date-store.ts";
+import { readStreakTaskLists } from "@/streaks/streak-add-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 import { readTallyQuests } from "@/tallies/tally-store.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
@@ -31,13 +32,15 @@ export const instant = true;
 // across their Active quests.
 export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
-  const [experience, activity, quests, tallies, dates] = await Promise.all([
-    readExperience(user.id),
-    readActivityNow(user.id),
-    readStreakQuests(user.id),
-    readTallyQuests(user.id),
-    readComingUp(user.id),
-  ]);
+  const [experience, activity, quests, taskLists, tallies, dates] =
+    await Promise.all([
+      readExperience(user.id),
+      readActivityNow(user.id),
+      readStreakQuests(user.id),
+      readStreakTaskLists(user.id),
+      readTallyQuests(user.id),
+      readComingUp(user.id),
+    ]);
   return (
     <PageFrame>
       <PageWorkspace>
@@ -53,7 +56,7 @@ export default async function HomePage(): Promise<JSX.Element> {
               {HEALTH_COPY.logLink}
             </Link>
           </section>
-          <StreakTable quests={quests} />
+          <StreakTable quests={quests} taskLists={taskLists} />
           <TallyLedger quests={tallies} />
           <ComingUp dates={dates} />
         </div>

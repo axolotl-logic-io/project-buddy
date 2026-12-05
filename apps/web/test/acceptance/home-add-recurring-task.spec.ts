@@ -1,0 +1,270 @@
+// Issue #1509's seven scenarios through the built site.
+import { expect, type Locator, type Page } from "@playwright/test";
+import type { User } from "@/accounts/users-store.ts";
+import type { QuestId } from "@/ids.ts";
+import type { ListId } from "@/lists/list.ts";
+import {
+  readListItemsNow,
+  writeListContents,
+} from "@/lists/list-item-store.ts";
+import { readLists, saveList } from "@/lists/list-store.ts";
+import { readLife } from "@/quests/quest-index-store.ts";
+import { ensureLife } from "@/quests/store.ts";
+import type { Cadence } from "@/streaks/streaks.ts";
+import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
+import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { test as base } from "../support/playwright/fixtures.ts";
+import { logIn } from "../support/playwright/log-in.ts";
+import { addMember } from "../support/quests/quest-members-test-kit.ts";
+import { named } from "../support/stable/named.ts";
+import {
+  click,
+  fill,
+  open,
+  press,
+  select,
+} from "../support/stable/playwright.ts";
+import { requireTestCondition } from "../support/test-condition.ts";
+import {
+  testData as dataFor,
+  type TestData,
+} from "../support/test-database/data-test-kit.ts";
+
+const CALL = "Call Mum";
+const CLEAN = "Clean the bathroom";
+const SHARPEN = "Sharpen the shears";
+
+interface Destination {
+  readonly questId: QuestId;
+  readonly id: ListId;
+}
+
+async function listNamed(
+  user: User,
+  questId: QuestId,
+  name: string,
+): Promise<Destination> {
+  const list = (await readLists(user.id, questId)).find(
+    (row) => row.name === name,
+  );
+  requireTestCondition(list !== undefined, `No list named ${name}`);
+  return { id: list.id, questId };
+}
+
+async function makeRecurring(
+  user: User,
+  list: Destination,
+  text: string,
+  cadence: Cadence,
+): Promise<void> {
+  await writeListContents(user.id, list.questId, list.id, {
+    kind: "add",
+    text,
+  });
+  const added = (await readListItemsNow(user.id, list.questId, list.id)).at(-1);
+  requireTestCondition(added?.text === text, `No task named ${text}`);
+  await writeListContents(user.id, list.questId, list.id, {
+    kind: "recurring",
+    id: added.id,
+    cadence,
+  });
+}
+
+interface Background {
+  readonly tasks: Destination;
+  readonly chores: Destination;
+}
+
+const test = base.extend<{ background: Background }>({
+  background: async (
+    {
+      account,
+      testData,
+    }: { readonly account: User; readonly testData: TestData },
+    use: (background: Background) => Promise<void>,
+  ): Promise<void> => {
+    await ensureLife(account.id);
+    const life = (await readLife(account.id))?.quest;
+    requireTestCondition(life !== undefined, "The account has no Life");
+    const tasks = await listNamed(account, life.id, "Tasks");
+    await makeRecurring(account, tasks, CALL, "weekly");
+
+    const garden = await testData.quest("Garden");
+    const starting = await listNamed(account, garden.id, "Tasks");
+    const ideas = await listNamed(account, garden.id, "Ideas");
+    const chores = await saveList(
+      account.id,
+      garden.id,
+      { name: "Chores", type: "task" },
+      starting.id,
+    );
+    requireTestCondition(
+      typeof chores === "object",
+      "Garden has no Chores list",
+    );
+    await saveList(account.id, garden.id, { name: "Planting", type: "task" });
+    await saveList(
+      account.id,
+      garden.id,
+      { name: "Seeds", type: "plain" },
+      ideas.id,
+    );
+    await use({ tasks, chores: { id: chores.id, questId: garden.id } });
+  },
+});
+
+function card(page: Page, cadence: Cadence): Locator {
+  return page.getByRole(
+    ...named("region", CADENCE_COPY.words(cadence).heading),
+  );
+}
+
+async function addRow(page: Page, cadence: Cadence): Promise<Locator> {
+  const selected = card(page, cadence);
+  await click(
+    selected.getByRole(...named("button", HOME_COPY.addTask(cadence))),
+  );
+  return selected;
+}
+
+function field(row: Locator): Locator {
+  return row.getByRole(...named("textbox", HOME_COPY.taskField));
+}
+
+function menu(row: Locator): Locator {
+  return row.getByRole(...named("combobox", HOME_COPY.listField));
+}
+
+function listPage(list: Destination): string {
+  return `/quests/${list.questId}?section=${list.id}`;
+}
+
+test.describe("use_case_home_add_recurring_task", () => {
+  test("every cadence has a card", { tag: "@discoverability" }, async ({
+    account,
+    background,
+    page,
+  }) => {
+    await logIn(page, account);
+
+    await expect(card(page, "daily")).toBeVisible();
+    await expect(
+      card(page, "weekly").getByRole(...named("link", "Life")),
+    ).toHaveAttribute("href", `/quests/${background.tasks.questId}`);
+    await expect(
+      card(page, "monthly").getByText(HOME_COPY.noTasks("monthly")),
+    ).toBeVisible();
+  });
+
+  test("the list menu offers task lists only", {
+    tag: "@discoverability",
+  }, async ({ account, background, page }) => {
+    await logIn(page, account);
+    const row = await addRow(page, "weekly");
+
+    await expect(menu(row)).toHaveValue(background.tasks.id);
+    await expect(menu(row).getByRole("option")).toHaveText([
+      "Life › Tasks",
+      "Garden › Chores",
+      "Garden › Planting",
+    ]);
+  });
+
+  test("adds a weekly task to the default list", {
+    tag: "@keyboard-focus",
+  }, async ({ account, background, page }) => {
+    await logIn(page, account);
+    const row = await addRow(page, "weekly");
+    await expect(field(row)).toBeFocused();
+    await fill(field(row), CLEAN);
+    await click(row.getByRole(...named("button", HOME_COPY.add)));
+
+    const life = row
+      .getByRole("rowgroup")
+      .filter({ has: row.getByRole(...named("link", "Life")) });
+    await expect(life.getByRole(...named("rowheader", CLEAN))).toBeVisible();
+    await expect(row.getByRole("status")).toHaveText(
+      HOME_COPY.taskAdded(CLEAN, "Life", "Tasks"),
+    );
+    await expect(field(row)).toHaveValue("");
+    await expect(field(row)).toBeFocused();
+    await expect(menu(row)).toHaveValue(background.tasks.id);
+
+    await open(page, listPage(background.tasks));
+    const task = page.getByRole("listitem").filter({ hasText: CLEAN });
+    await expect(
+      task.getByRole(...named("img", CADENCE_COPY.repeats("weekly"))),
+    ).toBeVisible();
+  });
+
+  test("starts on the list of the newest task of that cadence", {
+    tag: "@discoverability",
+  }, async ({ account, background, page }) => {
+    await makeRecurring(account, background.tasks, "Read a novel", "monthly");
+    await makeRecurring(account, background.chores, "Pay rent", "monthly");
+    await logIn(page, account);
+    const row = await addRow(page, "monthly");
+
+    await expect(menu(row)).toHaveValue(background.chores.id);
+  });
+
+  test("Undo takes the added task back", { tag: "@feedback-recovery" }, async ({
+    account,
+    background,
+    page,
+  }) => {
+    await logIn(page, account);
+    const row = await addRow(page, "weekly");
+    await select(menu(row), { label: "Garden › Chores" });
+    await fill(field(row), SHARPEN);
+    await press(field(row), "Enter");
+    const garden = row
+      .getByRole("rowgroup")
+      .filter({ has: row.getByRole(...named("link", "Garden")) });
+    await expect(
+      garden.getByRole(...named("rowheader", SHARPEN)),
+    ).toBeVisible();
+    await expect(menu(row)).toHaveValue(background.chores.id);
+
+    await click(row.getByRole(...named("button", LISTS_COPY.undo)));
+    await expect(garden).not.toBeAttached();
+    await open(page, listPage(background.chores));
+    await expect(page.getByRole(...named("heading", "Chores"))).toBeVisible();
+    await expect(page.getByText(SHARPEN, { exact: true })).not.toBeAttached();
+  });
+
+  test("Esc closes an empty row", { tag: "@keyboard-focus" }, async ({
+    account,
+    background,
+    page,
+  }) => {
+    await logIn(page, account);
+    const row = await addRow(page, "daily");
+    await expect(menu(row)).toHaveValue(background.tasks.id);
+
+    await press(field(row), "Escape");
+
+    await expect(
+      row.getByRole(...named("button", HOME_COPY.addTask("daily"))),
+    ).toBeFocused();
+  });
+
+  test("a shared quest's task lists are offered", {
+    tag: "@discoverability",
+  }, async ({ account, background, otherAccount, page }) => {
+    const band = await dataFor(otherAccount).quest("Band");
+    await saveList(otherAccount.id, band.id, {
+      name: "Practice",
+      type: "task",
+    });
+    await addMember(otherAccount, band.id, account);
+    await logIn(page, account);
+    const row = await addRow(page, "daily");
+
+    await expect(menu(row)).toHaveValue(background.tasks.id);
+    await expect(
+      menu(row).getByRole(...named("option", "Band › Practice")),
+    ).toBeAttached();
+  });
+});

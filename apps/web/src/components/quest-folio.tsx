@@ -17,7 +17,7 @@ import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import type { DateDraft } from "@/components/dated.ts";
 import { FolioDivider } from "@/components/folio-divider.tsx";
 import { editorFor, useListChanges } from "@/components/list-changes.ts";
-import { holds, sameText, shownItems } from "@/components/list-filters.ts";
+import { holds, shownItems } from "@/components/list-filters.ts";
 import { ListChangeNotices } from "@/components/list-items.tsx";
 import { NewListDialog } from "@/components/new-list-dialog.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
@@ -28,7 +28,12 @@ import { useEntry } from "@/components/use-entry.ts";
 import { ZoteroListSection } from "@/components/zotero/zotero-list-section.tsx";
 import type { outlineSummary } from "@/essays/outline.ts";
 import type { QuestId } from "@/ids.ts";
-import { ITEM_LIST_TYPE, LIST_ID, type ListId } from "@/lists/list.ts";
+import {
+  ITEM_LIST_TYPE,
+  LIST_ID,
+  type ListId,
+  sameText,
+} from "@/lists/list.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";

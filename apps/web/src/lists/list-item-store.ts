@@ -27,6 +27,7 @@ import {
   LIST_ID,
   type ListId,
   listItemText,
+  sameText,
 } from "./list.ts";
 import { LIST_ITEM_ID, type ListItemChange } from "./list-item.ts";
 import { type List, readList } from "./list-store.ts";
@@ -161,6 +162,10 @@ async function applyChange(
     if (text === undefined) {
       return "invalid-text";
     }
+    const { cadence } = change;
+    if (cadence !== undefined && rows.some((item) => sameText(item, text))) {
+      return "unchanged";
+    }
     let taskNumber: number | null = null;
     if (type === "task") {
       [taskNumber = null] = await takeTaskNumbers(write, 1);
@@ -175,6 +180,10 @@ async function applyChange(
     if (type === "date") {
       day = change.day ?? questTodayOf(questId);
     }
+    let recurringSince: ReturnType<typeof sql> | null = null;
+    if (cadence !== undefined) {
+      recurringSince = sql`now()`;
+    }
     const [added] = await tx
       .insert(listItems)
       .values({
@@ -184,6 +193,9 @@ async function applyChange(
         taskNumber,
         position,
         day,
+        cadence,
+        recurring: cadence !== undefined,
+        recurringSince,
       })
       .returning({ id: listItems.id });
     if (added === undefined) {
@@ -543,9 +555,10 @@ async function changeWithin(
     .from(quests)
     .where(and(eq(quests.id, questId), questOpenTo(user)))
     .for("update");
+  const recurringAdd = change.kind === "add" && change.cadence !== undefined;
   if (
     quest === undefined ||
-    (activeOnly === true && quest.status !== "active")
+    ((activeOnly === true || recurringAdd) && quest.status !== "active")
   ) {
     return "missing";
   }
@@ -557,7 +570,7 @@ async function changeWithin(
     );
   // A Zotero Collection list's references are read-only.
   const type = ITEM_LIST_TYPE.safeParse(list?.type).data;
-  if (type === undefined) {
+  if (type === undefined || (recurringAdd && type !== "task")) {
     return "missing";
   }
   if (change.kind === "undo") {

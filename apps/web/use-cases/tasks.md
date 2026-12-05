@@ -34,6 +34,7 @@ The user marks a task to do every day, every week or every month.
 - **Steps:** the user opens the task's menu and chooses Repeat daily, Repeat weekly or Repeat monthly. Later, they can choose another of them, or Make one-off to change it back.
 - **Outcome:** the task shows a repeat icon, named by its cadence, such as "Repeats weekly". The page says what changed, with Undo, as for any task change. When the task's next period starts in the quest owner's time zone ([`use_case_set_time_zone`](accounts.md#use_case_set_time_zone)), a checked-off recurring task reads as unchecked again, keeping its text, number and place: a daily task at midnight, a weekly one at midnight on Monday and a monthly one at midnight on the 1st. A checked-off one-off task stays checked off. Starting a new period takes back no experience, and checking the task off again earns it again.
 - **Variations:**
+  - The user can add a task already recurring from a Streaks card on Home ([`use_case_home_add_recurring_task`](home.md#use_case_home_add_recurring_task)).
   - A list item in a plain or quick-note list has no Repeat choices.
   - A task checked off this week that changes from daily to weekly stays checked off until Monday.
   - Midnight is the same for everyone in a shared quest: the owner's.

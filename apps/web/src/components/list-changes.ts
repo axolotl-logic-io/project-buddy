@@ -2,9 +2,14 @@
 
 import { useCallback, useOptimistic, useRef } from "react";
 import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
-import { useQuestAction } from "@/components/use-quest-action.ts";
+import { type Outcome, useQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
-import { type ListType, listItemLimit, listItemText } from "@/lists/list.ts";
+import {
+  type ListId,
+  type ListType,
+  listItemLimit,
+  listItemText,
+} from "@/lists/list.ts";
 import type { ListItemChange, ListItemId } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
@@ -49,33 +54,38 @@ interface ListChanges {
   readonly problem: string | undefined;
 }
 
-function useListChanges(questId: QuestId): ListChanges {
+interface ListTarget {
+  readonly questId: QuestId;
+  readonly listId: ListId;
+}
+
+// Runs an item change and remembers which list receives its versioned Undo.
+function useListChangeAction(): Omit<ListChanges, "runOn"> & {
+  readonly runOn: (
+    target: ListTarget,
+    change: ListItemChange,
+    outcome?: Outcome,
+  ) => Promise<boolean>;
+} {
   const { run, undoVersion, busy, status, problem } =
     useQuestAction(changeListItemAction);
-  // The list the last change was in, which its undo goes to.
-  const lastListRef = useRef<ListOf | undefined>(undefined);
+  const lastListRef = useRef<ListTarget | undefined>(undefined);
   const runOn = useCallback(
     (
-      list: ListOf,
+      target: ListTarget,
       change: ListItemChange,
-      {
-        show,
-        status: says = LISTS_COPY.changed(change, list.type),
-      }: ChangeShown = {},
+      outcome?: Outcome,
     ): Promise<boolean> => {
-      lastListRef.current = list;
-      const request = { questId, listId: list.id, change };
-      if (show === undefined) {
-        return run(request, { status: says });
-      }
-      return run(request, { status: says, show });
+      lastListRef.current = target;
+      return run({ ...target, change }, outcome);
     },
-    [questId, run],
+    [run],
   );
   const undoLast = useCallback(async (): Promise<void> => {
     const list = lastListRef.current;
     if (undoVersion !== undefined && list !== undefined) {
-      await runOn(list, { kind: "undo", version: undoVersion });
+      const change: ListItemChange = { kind: "undo", version: undoVersion };
+      await runOn(list, change, { status: LISTS_COPY.changed(change, "task") });
     }
   }, [runOn, undoVersion]);
   let undo: (() => Promise<void>) | undefined;
@@ -83,6 +93,28 @@ function useListChanges(questId: QuestId): ListChanges {
     undo = undoLast;
   }
   return { runOn, undo, busy, status, problem };
+}
+
+function useListChanges(questId: QuestId): ListChanges {
+  const { runOn: run, ...feedback } = useListChangeAction();
+  const runOn = useCallback(
+    (
+      list: ListOf,
+      change: ListItemChange,
+      {
+        show,
+        status = LISTS_COPY.changed(change, list.type),
+      }: ChangeShown = {},
+    ): Promise<boolean> => {
+      const outcome: Outcome = { status };
+      if (show !== undefined) {
+        return run({ questId, listId: list.id }, change, { ...outcome, show });
+      }
+      return run({ questId, listId: list.id }, change, outcome);
+    },
+    [questId, run],
+  );
+  return { ...feedback, runOn };
 }
 
 // A tally list's counter card for a list item, with its quest's today and
@@ -197,4 +229,4 @@ function editorFor(type: ListType): EditorOptions {
 }
 
 export type { ChangeShown, ListChanges, TallyCards, TallyOf };
-export { editorFor, useListChanges, useTallyCards };
+export { editorFor, useListChangeAction, useListChanges, useTallyCards };
