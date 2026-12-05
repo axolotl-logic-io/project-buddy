@@ -20,7 +20,7 @@ import {
   signInAs,
   signOut,
 } from "../../auth/current-user-test-kit.ts";
-import { readExperience } from "../../experience/experience-store-test-kit.ts";
+import { readFeedbackTotals } from "../../experience/experience-store-test-kit.ts";
 
 vi.mock(
   import("@/auth/current-user.ts"),
@@ -48,8 +48,17 @@ const LATEST = experienceOf({ ...LATER.counts, adding: 3 });
 async function frame(
   experience: Experience,
   route = "Tasks",
+  {
+    healing = 0,
+    damage = 0,
+  }: { readonly healing?: number; readonly damage?: number } = {},
 ): Promise<JSX.Element> {
-  readExperience.mockResolvedValueOnce(experience);
+  readFeedbackTotals.mockResolvedValueOnce({
+    experience: experience.experience,
+    checkOffs: experience.counts["checking-off"],
+    healing,
+    damage,
+  });
   const header = await SignedInHeader({ breadcrumbs: [{ label: route }] });
   return (
     <ExperienceFeedback>
@@ -59,6 +68,44 @@ async function frame(
 }
 
 describe("experience feedback", () => {
+  test("shows only the values gained in the notice", {
+    tags: ["product-outcome"],
+  }, async () => {
+    signInAs(SIGNED_IN_USER);
+    await setViewport(NARROWEST_VIEWPORT);
+    const screen = await render(await frame(BEFORE));
+    const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
+
+    await screen.rerender(
+      await frame(AFTER, "Tasks", { healing: 1, damage: 1 }),
+    );
+
+    await expect.element(status.getByText("+3 experience")).toBeVisible();
+    await expect.element(status.getByText("+1 health")).toBeVisible();
+    await expect
+      .element(status.getByText("1 damage dealt"))
+      .toBeInViewport({ ratio: 1 });
+    expect(boxOfNow(status.getByText("1 damage dealt")).top).toBe(
+      boxOfNow(status.getByText("+3 experience")).top,
+    );
+
+    await screen.rerender(
+      await frame(LATER, "Tasks", { healing: 1, damage: 2 }),
+    );
+
+    await expect.element(status.getByText("+3 experience")).toBeVisible();
+    await expect.element(status.getByText("1 damage dealt")).toBeVisible();
+    expect(status.element()).not.toHaveTextContent("health");
+
+    await screen.rerender(
+      await frame(LATEST, "Tasks", { healing: 1, damage: 2 }),
+    );
+
+    await expect.element(status.getByText("+1 experience")).toBeVisible();
+    expect(status.element()).not.toHaveTextContent("health");
+    expect(status.element()).not.toHaveTextContent("damage");
+  });
+
   test("use_case_experience_feedback", {
     tags: ["discoverability"],
   }, async () => {

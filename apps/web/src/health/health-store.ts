@@ -48,6 +48,7 @@ import {
   type Fighter,
   type FightId,
   type FightScope,
+  fightDeadline,
   SETTLED_FIGHT,
   type SettledFight,
 } from "@/fights/fight.ts";
@@ -350,6 +351,21 @@ async function fightFacts(
   open: ReadonlyMap<QuestId, OpenQuest>,
   { since, now }: { readonly since: Date; readonly now: Date },
 ): Promise<readonly StoreFight[]> {
+  const openQuestIds = [...open.keys()];
+  const latestQuestFights = db
+    .selectDistinctOn([fightRecords.questId], { id: fightRecords.id })
+    .from(fightRecords)
+    .where(
+      and(
+        inArray(fightRecords.questId, openQuestIds),
+        lte(fightRecords.startedAt, now),
+      ),
+    )
+    .orderBy(
+      asc(fightRecords.questId),
+      desc(fightRecords.startedAt),
+      desc(fightRecords.id),
+    );
   const rows = await db
     .select({
       record: fightRecords,
@@ -373,7 +389,7 @@ async function fightFacts(
           ),
           and(
             isNull(fightRecords.settled),
-            inArray(fightRecords.questId, [...open.keys()]),
+            inArray(fightRecords.questId, openQuestIds),
           ),
           inArray(
             fightRecords.id,
@@ -382,6 +398,7 @@ async function fightFacts(
               .from(fighters)
               .where(eq(fighters.userId, user)),
           ),
+          inArray(fightRecords.id, latestQuestFights),
           sql`${fightRecords.settled}->'participants' ? ${user}`,
         ),
         lte(fightRecords.startedAt, now),
@@ -445,6 +462,7 @@ async function fightFacts(
       id,
       monster,
       startedAt: record.startedAt,
+      deadline: record.deadline ?? undefined,
       fledAt,
       settled,
       fighters: byFight.get(id) ?? [],
@@ -617,16 +635,26 @@ async function replayFrom(
       timeZones.add(quest.timeZone);
     }
   }
+  const deadlines = [...facts.values()].flatMap(({ fights }) =>
+    fights.flatMap(({ deadline, settled }) => {
+      if (settled === undefined && deadline !== undefined && deadline > now) {
+        return [deadline];
+      }
+      return [];
+    }),
+  );
+  const nextChanges = [...timeZones].map((zone) =>
+    startOfDate(addDays(localDate(now, zone), 1), zone),
+  );
   const secondsLeft = Math.min(
-    ...[...timeZones].map((zone) => {
-      const midnight = startOfDate(addDays(localDate(now, zone), 1), zone);
-      return Math.max(
+    ...[...nextChanges, ...deadlines].map((change) =>
+      Math.max(
         1,
         Math.floor(
-          (midnight.getTime() - now.getTime()) / MILLISECONDS_PER_SECOND,
+          (change.getTime() - now.getTime()) / MILLISECONDS_PER_SECOND,
         ),
-      );
-    }),
+      ),
+    ),
   );
   return {
     ...replayActivity(user, facts),
@@ -771,7 +799,12 @@ async function startFight(
   if (!(await releaseFightSlot(tx, replay, now, latest?.id))) {
     return;
   }
-  const values = { startedBy: user, monster: monster.id, startedAt: now };
+  const values = {
+    startedBy: user,
+    monster: monster.id,
+    startedAt: now,
+    deadline: fightDeadline(monster, now),
+  };
   let owner: UserId | undefined;
   if (scope === undefined) {
     owner = user;
@@ -794,6 +827,7 @@ async function undoFlee(
 ): Promise<boolean> {
   if (
     fight.fledAt !== null ||
+    (fight.deadline !== undefined && fight.deadline <= now) ||
     replay.activity.fight !== undefined ||
     replay.activity.health === 0
   ) {

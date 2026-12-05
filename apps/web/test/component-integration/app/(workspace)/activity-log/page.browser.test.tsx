@@ -77,7 +77,7 @@ describe("Activity Log", () => {
 
       await expect
         .element(page.getByRole(...named("meter", HEALTH_COPY.health)))
-        .toHaveAttribute("value", "84");
+        .toHaveAttribute("value", "85");
 
       const today = day(TODAY);
 
@@ -92,7 +92,7 @@ describe("Activity Log", () => {
         .toMatchTextContent("Floss, Take vitamins, Stretch not done yet");
       await expect
         .element(row(today, ACTIVITY_LOG_COPY.now))
-        .toMatchTextContent("8478");
+        .toMatchTextContent("8578");
 
       const friday = day(FRIDAY);
 
@@ -118,7 +118,9 @@ describe("Activity Log", () => {
       await expect
         .element(row(friday, ACTIVITY_LOG_COPY.reached))
         .toMatchTextContent(`${ACTIVITY_LOG_COPY.reached}circle 6`);
-      await expect.element(row(today, "Journal")).not.toBeInTheDocument();
+      await expect
+        .element(row(today, "Journal"))
+        .toMatchTextContent(ACTIVITY_LOG_COPY.healedBy);
       await expect
         .element(row(friday, ACTIVITY_LOG_COPY.endedDay))
         .toMatchTextContent("8375");

@@ -6,7 +6,8 @@ import type { UserId } from "@/ids.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
-interface BadlandsView extends Pick<FightView, "taskCount" | "reasons"> {
+interface BadlandsView
+  extends Pick<FightView, "taskCount" | "reasons" | "expired"> {
   readonly fight: FightInProgress | undefined;
   readonly quest: Pick<Quest, "id" | "name"> | undefined;
   readonly questFights: readonly QuestFight[];
@@ -29,7 +30,7 @@ async function readBadlands(
   const { fight } = activity;
   const scoped = fightView(activity, selected);
   let { reasons } = scoped;
-  const { taskCount } = scoped;
+  const { taskCount, expired } = scoped;
   if (
     fight === undefined &&
     scoped.fight !== undefined &&
@@ -49,6 +50,7 @@ async function readBadlands(
   return {
     fight,
     taskCount,
+    expired,
     reasons,
     quest: destination,
     questFights,

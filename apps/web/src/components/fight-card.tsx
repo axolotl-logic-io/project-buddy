@@ -3,10 +3,11 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { type JSX, use, useCallback, useId, useRef, useState } from "react";
+import { FightTimeLeft } from "@/components/fight-time-left.tsx";
 import { Attack, MonsterArt } from "@/components/monster-details.tsx";
 import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { FightId } from "@/fights/fight.ts";
@@ -54,7 +55,7 @@ function Stake({
 }
 
 function FightCard({
-  view: { fight, taskCount, atStake, reasons },
+  view: { fight, expired, taskCount, atStake, reasons },
   quest,
   onHome = false,
 }: {
@@ -83,6 +84,8 @@ function FightCard({
     (fight === undefined && quest !== undefined)
   ) {
     label = FIGHTS_COPY.questHeading;
+  } else if (fight === undefined && expired !== undefined) {
+    label = FIGHTS_COPY.resultHeading;
   }
   const focusHeading = useCallback((): void => {
     headingRef.current?.focus({ preventScroll: true });
@@ -132,6 +135,7 @@ function FightCard({
   if (
     onHome === true &&
     fight === undefined &&
+    expired === undefined &&
     status === undefined &&
     problem === undefined
   ) {
@@ -263,18 +267,24 @@ function FightCard({
                   value={fight.hitPointsLeft}
                 />
                 <div className="fight-meta">
-                  <span>
+                  <span className="text-damage">
                     {FIGHTS_COPY.hitPointsLeft(
                       fight.hitPointsLeft,
                       fight.monster.hitPoints,
                     )}
                   </span>
                   <Attack power={fight.monster.attack} />
+                  {fight.deadline !== undefined && (
+                    <FightTimeLeft key={fight.id} {...fight.deadline} />
+                  )}
                 </div>
               </div>
             </>
           )}
         </div>
+        {fight === undefined && expired !== undefined && (
+          <Notice>{FIGHTS_COPY.expired(expired.name)}</Notice>
+        )}
         {body}
         {problem !== undefined && <Alert>{problem}</Alert>}
         <FormStatus>{status}</FormStatus>

@@ -19,6 +19,11 @@ interface UseCaseEvidence {
   readonly skippedAsQuarantined?: boolean;
 }
 
+interface EvidenceShard {
+  readonly current: number;
+  readonly total: number;
+}
+
 const KNOWN_SLUGS = new Set<string>(
   Object.values(PRIMARY_USE_CASE_LANES).flat(),
 );
@@ -103,6 +108,7 @@ function reportUseCaseProblems(
 function checkUseCaseEvidence(
   lane: UseCaseLane,
   tests: Iterable<UseCaseEvidence>,
+  shard?: EvidenceShard,
 ): boolean {
   const directory = processSetting("evidenceDir");
   if (directory === undefined) {
@@ -118,13 +124,14 @@ function checkUseCaseEvidence(
       evidence.push({ ...observation, titles: slugs });
     }
   }
-  if (reportUseCaseProblems(lane, evidence)) {
+  // The CI gate verifies system coverage across all shards.
+  if (shard === undefined && reportUseCaseProblems(lane, evidence)) {
     return true;
   }
   mkdirSync(directory, { recursive: true });
   writeFileSync(
     join(directory, "evidence.json"),
-    JSON.stringify({ lane, mode: quarantineChoice().mode, evidence }),
+    JSON.stringify({ lane, mode: quarantineChoice().mode, shard, evidence }),
   );
   return false;
 }

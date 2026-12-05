@@ -62,10 +62,18 @@
   }
 
   .experience-feedback > .notice {
-    background: var(--hud-ink);
-    border-color: var(--hud-gold);
-    color: var(--hud-paper);
-    @apply px-3 py-2 font-semibold text-sm shadow-raised;
+    background: var(--field);
+    border-color: var(--experience-ink);
+    color: var(--experience-ink);
+    @apply flex flex-wrap items-center gap-x-1.5 gap-y-1 px-2.5 py-2 font-semibold text-xs shadow-raised sm:text-sm;
+  }
+
+  .experience-feedback > .notice > span {
+    @apply whitespace-nowrap;
+  }
+
+  .experience-feedback > .notice > span + span {
+    @apply border-line/60 border-s ps-1.5;
   }
 
   @media (width >= --theme(--breakpoint-lg)) {

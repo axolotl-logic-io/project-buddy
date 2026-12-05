@@ -31,12 +31,16 @@ const WORKFLOW = parseWorkflow(
 
 let root: string;
 
-function laneDirectory(lane: UseCaseLane): string {
-  return join(root, "use-case-evidence", `use-case-evidence-${lane}`);
+function laneDirectory(lane: UseCaseLane, shard?: number): string {
+  let name = `use-case-evidence-${lane}`;
+  if (shard !== undefined) {
+    name = `${name}-${shard}`;
+  }
+  return join(root, "use-case-evidence", name);
 }
 
-function artifact(lane: UseCaseLane): string {
-  return join(laneDirectory(lane), "evidence.json");
+function artifact(lane: UseCaseLane, shard?: number): string {
+  return join(laneDirectory(lane, shard), "evidence.json");
 }
 
 async function verify(): Promise<{ status: number | null; stderr: string }> {
@@ -46,14 +50,18 @@ async function verify(): Promise<{ status: number | null; stderr: string }> {
   });
 }
 
-function reportPassingLane(lane: UseCaseLane): void {
-  const evidence = PRIMARY_USE_CASE_LANES[lane].map((slug) => ({
+function reportPassingLane(
+  lane: UseCaseLane,
+  cases: readonly string[] = PRIMARY_USE_CASE_LANES[lane],
+  shard?: { current: number; total: number },
+): void {
+  const evidence = cases.map((slug) => ({
     titles: [slug, "test description"],
     at: "test/example",
     passed: true,
   }));
-  vi.stubEnv("PB_USE_CASE_EVIDENCE_DIR", laneDirectory(lane));
-  if (checkUseCaseEvidence(lane, evidence)) {
+  vi.stubEnv("PB_USE_CASE_EVIDENCE_DIR", laneDirectory(lane, shard?.current));
+  if (checkUseCaseEvidence(lane, evidence, shard)) {
     throw new Error(`Could not write test evidence for ${lane}`);
   }
 }
@@ -66,7 +74,9 @@ describe("use case evidence", () => {
     reportPassingLane("repository");
     reportPassingLane("browser");
     reportPassingLane("server");
-    reportPassingLane("system");
+    const [first, ...rest] = PRIMARY_USE_CASE_LANES.system;
+    reportPassingLane("system", [first], { current: 1, total: 2 });
+    reportPassingLane("system", rest, { current: 2, total: 2 });
   });
 
   afterEach(() => {
@@ -74,7 +84,7 @@ describe("use case evidence", () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  test("verifies passing evidence from all four lanes", async () => {
+  test("verifies all four lanes when the two system shards together cover the system use cases", async () => {
     const { status, stderr } = await verify();
 
     expect(status, stderr).toBe(0);
@@ -155,12 +165,21 @@ describe("use case evidence", () => {
     );
   });
 
+  test("rejects system evidence when a shard is missing", async () => {
+    rmSync(artifact("system", 1));
+    const { status, stderr } = await verify();
+
+    expect(status).toBe(1);
+    expect(stderr).toContain("Missing or mismatched system shard evidence");
+  });
+
   test("rejects system evidence for a test without a use-case title", async () => {
     writeFileSync(
-      artifact("system"),
+      artifact("system", 1),
       JSON.stringify({
         lane: "system",
         mode: "run",
+        shard: { current: 1, total: 2 },
         evidence: [
           ...PRIMARY_USE_CASE_LANES.system.map((slug) => ({
             titles: [slug],

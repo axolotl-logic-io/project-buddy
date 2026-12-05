@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { type JSX, useCallback, useState } from "react";
+import { FightTimeLeft } from "@/components/fight-time-left.tsx";
 import {
   MonsterDetails,
   MonsterMedallion,
   UnlockCircle,
 } from "@/components/monster-details.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Alert } from "@/components/ui/form-message.tsx";
+import { Alert, Notice } from "@/components/ui/form-message.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { BadlandsView } from "@/fights/badlands.ts";
 import type { BestiaryRow } from "@/fights/bestiary.ts";
@@ -75,9 +76,17 @@ function JoinRow({
             {quest.name}
           </Link>
           {FIGHTS_COPY.questLabelSeparator}
-          {FIGHTS_COPY.hitPointsLeft(hitPointsLeft, monster.hitPoints)}
+          <span className="text-damage">
+            {FIGHTS_COPY.hitPointsLeft(hitPointsLeft, monster.hitPoints)}
+          </span>
           {FIGHTS_COPY.questLabelSeparator}
           {FIGHTS_COPY.fighterNames(fighters)}
+          {fight.deadline !== undefined && (
+            <>
+              {FIGHTS_COPY.questLabelSeparator}
+              <FightTimeLeft {...fight.deadline} />
+            </>
+          )}
         </p>
       </div>
       <Button
@@ -93,7 +102,15 @@ function JoinRow({
 }
 
 function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
-  const { quest, fight, reasons, withinReach, fartherOut, questFights } = view;
+  const {
+    quest,
+    fight,
+    expired,
+    reasons,
+    withinReach,
+    fartherOut,
+    questFights,
+  } = view;
   const { start, busy, problem } = useQuestAction(
     changeFightAction,
     FIGHTS_COPY.unavailable,
@@ -159,6 +176,12 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
             >
               {fightPlace}
             </Link>
+            {fight.deadline !== undefined && (
+              <>
+                {FIGHTS_COPY.questLabelSeparator}
+                <FightTimeLeft key={fight.id} {...fight.deadline} />
+              </>
+            )}
           </p>
         )}
         {fight === undefined && reasons.length === 0 && (
@@ -173,6 +196,9 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
         {fight === undefined &&
           reasons.map((reason) => <p key={reason}>{reason}</p>)}
       </div>
+      {fight === undefined && expired !== undefined && (
+        <Notice>{FIGHTS_COPY.expired(expired.name)}</Notice>
+      )}
       {problem !== undefined && <Alert>{problem}</Alert>}
       {questFights.length > 0 && (
         <section aria-label={FIGHTS_COPY.questFights}>
@@ -207,6 +233,9 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
                 <MonsterMedallion monster={monster} small={true} />
                 <b>{monster.name}</b>
                 <UnlockCircle circle={monster.circle} />
+                {monster.fightDays !== undefined && (
+                  <span>{FIGHTS_COPY.timeLimit(monster.fightDays)}</span>
+                )}
               </li>
             ))}
           </ul>

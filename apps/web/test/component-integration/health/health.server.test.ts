@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { saveUserName, type User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
-import { fighters } from "@/db/tables/fights.ts";
+import { fighters, fightRecords } from "@/db/tables/fights.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
 import { users } from "@/db/tables/users.ts";
@@ -49,6 +49,7 @@ import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 
 const DAILY: Cadence = "daily";
 const TASK_AGE_DAYS = 20;
+const PAST_FIGHT_DAYS = 5;
 
 interface Morning {
   readonly owner: User;
@@ -225,7 +226,10 @@ describe("use_case_health", () => {
     await markFloss(morningQuest, "2026-03-09", true);
     const activity = await readActivity(owner.id, NOW);
 
-    expect(healing(activity, quest)).toStrictEqual([]);
+    expect(healing(activity, quest)).toStrictEqual([
+      expect.objectContaining({ task: "Stretch", health: HEALING }),
+      expect.objectContaining({ task: "Floss", health: HEALING }),
+    ]);
     expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - 2);
     expect(activity.atStake).toStrictEqual([
       expect.objectContaining({ tasks: ["Floss"] }),
@@ -244,7 +248,7 @@ describe("use_case_health", () => {
     await markFloss(morningQuest, addDays(today, -1), true);
     const activity = await readActivity(owner.id, NOW);
 
-    expect(activity.health).toBe(before.health + DAWDLE_IMP.attack);
+    expect(activity.health).toBe(before.health + DAWDLE_IMP.attack + HEALING);
     expect((await readExperience(owner.id)).experience).toBe(
       experience + EVENT_KIND_WEIGHTS["checking-off"],
     );
@@ -293,7 +297,7 @@ describe("use_case_health", () => {
         tasks: ["Stretch"],
       }),
     ]);
-    expect(activity.health).toBe(damaged + 2 * DAWDLE_IMP.attack);
+    expect(activity.health).toBe(damaged + 2 * (DAWDLE_IMP.attack + HEALING));
 
     await markFloss(morningQuest, addDays(today, -2), false);
     activity = await readActivity(owner.id, NOW);
@@ -301,7 +305,7 @@ describe("use_case_health", () => {
     expect(missed(activity, quest)[1]).toStrictEqual(
       expect.objectContaining({ tasks: ["Stretch", "Floss"] }),
     );
-    expect(activity.health).toBe(damaged + DAWDLE_IMP.attack);
+    expect(activity.health).toBe(damaged + DAWDLE_IMP.attack + HEALING);
 
     await markFloss(morningQuest, addDays(today, -1), false);
     activity = await readActivity(owner.id, NOW);
@@ -357,28 +361,105 @@ describe("use_case_health", () => {
     );
     expect(activity.health).toBe(ownerBefore.health + DAWDLE_IMP.attack);
     expect(healing(activity, quest)).toStrictEqual([]);
-    expect(theirs.health).toBe(memberBefore.health + DAWDLE_IMP.attack);
+    expect(theirs.health).toBe(
+      memberBefore.health + DAWDLE_IMP.attack + HEALING,
+    );
     expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints);
     expect(theirs.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - 1);
   });
 
-  // Checking off and unchecking are writes, which stamp the database's
-  // clock, so this reads by that clock too, and asserts nothing that
-  // depends on the date.
-  test("unchecking a task takes its healing back", async () => {
-    const morningQuest = await morning();
-    const { owner, quest } = morningQuest;
-    const bank = await testData(owner).task(quest, "Call the bank");
+  test("unchecking takes back healing outside a fight", async () => {
+    const setup = await morning();
+    const { owner, quest } = setup;
+    await atFixedInstants(setup, false);
+    await seedFight(owner, DAWDLE_IMP.id, HEALTH_SINCE, {
+      result: {
+        endedAt: NOW,
+        outcome: "defeated",
+        hits: [],
+        damage: [
+          {
+            at: NOW,
+            quest: { id: quest.id, name: quest.name },
+            tasks: Array.from({ length: MAX_HEALTH }, () => "Floss"),
+            cadence: "daily",
+          },
+        ],
+      },
+    });
 
-    await check(morningQuest, bank, true);
+    await markFloss(setup, "2026-03-09", true);
+    const healed = await readActivity(owner.id, NOW);
 
-    expect(healing(await readActivityNow(owner.id), quest)).toStrictEqual([
-      expect.objectContaining({ task: "Call the bank", health: HEALING }),
+    expect(healed.health).toBe(HEALING);
+    expect(healed.fight).toBeUndefined();
+    expect(healing(healed, quest)).toStrictEqual([
+      expect.objectContaining({ task: "Floss", health: HEALING }),
     ]);
 
-    await check(morningQuest, bank, false);
+    await markFloss(setup, "2026-03-09", false);
 
-    expect(healing(await readActivityNow(owner.id), quest)).toStrictEqual([]);
+    expect((await readActivity(owner.id, NOW)).health).toBe(0);
+  });
+
+  test("a quest fight shares one deadline and releases its slot on expiration", async () => {
+    const { owner, quest } = await morning();
+    const member = await testUser();
+    await addMember(owner, quest.id, member);
+    const start = {
+      kind: "start",
+      monster: BURNOUT_WISP.id,
+      quest: quest.id,
+    } as const;
+
+    await expect(changeFight(owner.id, start)).resolves.toBe(true);
+
+    const { fight } = await readActivityNow(owner.id);
+    requireTestCondition(
+      fight?.deadline !== undefined,
+      "The timed fight started",
+    );
+
+    expect(fight.deadline.timeLeft).toBeGreaterThan(0);
+
+    const { questFights } = await readActivityNow(member.id);
+    const [memberFight] = questFights;
+
+    expect(memberFight?.id).toBe(fight.id);
+    expect(memberFight?.deadline?.at).toStrictEqual(fight.deadline.at);
+
+    // Move the fight as a whole into the past so the action's real clock
+    // sees an expiration without the test waiting for one.
+    const db = getDb();
+    const startedAt = await testDatabaseTime(-PAST_FIGHT_DAYS);
+    const deadline = await testDatabaseTime(-2);
+    await db
+      .update(fightRecords)
+      .set({ startedAt, deadline })
+      .where(eq(fightRecords.id, fight.id));
+    await db
+      .update(fighters)
+      .set({ joinedAt: startedAt })
+      .where(eq(fighters.fightId, fight.id));
+
+    await expect(
+      changeFight(member.id, {
+        kind: "join",
+        fight: fight.id,
+        quest: quest.id,
+      }),
+    ).resolves.toBe(false);
+    await expect(
+      changeFight(owner.id, { kind: "start", monster: DAWDLE_IMP.id }),
+    ).resolves.toBe(true);
+
+    const visibleToMember = await readActivityNow(member.id);
+
+    expect(visibleToMember.questFights).toStrictEqual([]);
+    expect(visibleToMember.expiredQuestFights?.get(quest.id)).toStrictEqual(
+      BURNOUT_WISP,
+    );
+    await expect(changeFight(member.id, start)).resolves.toBe(true);
   });
 
   test("a fighter takes no damage and deals no hits before joining a quest fight", async () => {

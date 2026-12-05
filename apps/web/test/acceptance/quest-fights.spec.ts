@@ -16,8 +16,6 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { containing, named } from "../support/stable/named.ts";
 import { click, open, revisit } from "../support/stable/playwright.ts";
-import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
-import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
 
 import {
@@ -65,8 +63,8 @@ async function expectSharedSlayingInActivityLogs(
   );
 }
 
-async function nearDefeat(setup: Thesis, data: TestData): Promise<void> {
-  const { member, quest, timeZone } = setup;
+async function nearDefeat(setup: Thesis): Promise<void> {
+  const { member, quest } = setup;
   await seedFight(member, BURNOUT_WISP.id, daysAgo(setup, WOUND_DAYS + 2), {
     result: {
       outcome: "fled",
@@ -80,25 +78,6 @@ async function nearDefeat(setup: Thesis, data: TestData): Promise<void> {
       })),
     },
   });
-  const repairs = await Promise.all(
-    ["Send the draft", "File the notes"].map((text) => data.task(quest, text)),
-  );
-  await Promise.all(
-    repairs.map(async (task, index) => {
-      if (task.taskNumber === null) {
-        throw new Error("The one-off task needs a task number");
-      }
-      await checkOffAt(
-        member,
-        quest,
-        { id: task.id, number: task.taskNumber },
-        {
-          at: daysAgo(setup, 2, index + 1),
-          timeZone,
-        },
-      );
-    }),
-  );
 }
 
 test.describe("use_case_quest_fight", () => {
@@ -203,7 +182,7 @@ test.describe("use_case_quest_fight", () => {
     tag: "@product-outcome",
   }, async ({ account, otherAccount, page, newDevice, testData }) => {
     const setup = await thesis(account, otherAccount, testData);
-    await nearDefeat(setup, testData);
+    await nearDefeat(setup);
     await fighting(setup, 1);
     await logIn(page, otherAccount);
     await expect(health(page)).toHaveAttribute("value", "0");

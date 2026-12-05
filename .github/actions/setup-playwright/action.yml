@@ -1,0 +1,46 @@
+name: Set up Playwright
+description: Restore or install the browser binaries and Linux packages for headless tests
+runs:
+  using: composite
+  steps:
+    - name: Identify Playwright and the runner image
+      id: playwright-cache
+      shell: bash
+      run: bash .github/scripts/playwright-cache-keys.sh
+
+    - name: Cache Playwright browsers
+      id: playwright-browsers
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.playwright-cache.outputs.browsers }}
+
+    - name: Install Playwright browsers
+      if: steps.playwright-browsers.outputs.cache-hit != 'true'
+      shell: bash
+      run: timeout --kill-after=5s 5m ./node_modules/.bin/playwright install --only-shell chromium webkit firefox
+
+    - name: Save Playwright browsers
+      if: steps.playwright-browsers.outputs.cache-hit != 'true'
+      uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.playwright-cache.outputs.browsers }}
+
+    - name: Cache Playwright system packages
+      id: playwright-packages
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ${{ runner.temp }}/playwright-debs
+        key: ${{ steps.playwright-cache.outputs.packages }}
+
+    - name: Install Playwright system packages
+      shell: bash
+      run: timeout --kill-after=5s 27m bash .github/scripts/playwright-system-packages.sh
+
+    - name: Save Playwright system packages
+      if: steps.playwright-packages.outputs.cache-hit != 'true'
+      uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ${{ runner.temp }}/playwright-debs
+        key: ${{ steps.playwright-cache.outputs.packages }}
