@@ -143,9 +143,8 @@
 
   .timer-phase {
     position: var(--timer-phase-position);
-    margin-block-end: var(--timer-phase-gap);
     inset-inline: 0;
-    inset-block-end: calc(100% + --spacing(1));
+    inset-block-end: 100%;
     font-family: var(--timer-phase-font);
     font-size: var(--timer-phase-size);
     font-weight: 400;
@@ -158,7 +157,8 @@
     font-weight: 500;
     font-variant-numeric: lining-nums tabular-nums;
     letter-spacing: -0.05em;
-    line-height: var(--timer-number-leading);
+    /* The line hugs the digits, so the phase sits directly on them. */
+    line-height: 0.8;
   }
 
   /* Hours share one size in every appearance; an appearance whose dial
@@ -170,13 +170,25 @@
     );
   }
 
+  /* A dial's sprint words sit on the first line below it, out of the flow,
+     and its next period on the line after; the dial makes room for them. */
   .timer-sprint-words {
     @apply font-semibold text-sm tabular-nums;
+    position: var(--timer-words-position);
+    inset-inline: 0;
+    inset-block-start: var(--timer-next-offset);
     margin-block-start: --spacing(1);
   }
 
+  .timer-face:has(.timer-sprint-words) {
+    margin-block-end: var(--timer-words-height);
+  }
+
+  /* A dial's next period sits below it, out of the flow; the list leaves
+     room for it. */
   .timer-sprints {
     inline-size: min(100%, 20rem);
+    margin-block-start: var(--timer-sprints-room);
     @apply border-line/50 border-t pt-3 text-sm tabular-nums;
   }
 
@@ -205,6 +217,13 @@
     inset-block-start: 0;
     inline-size: 3rem;
     border-block-start: 1px solid var(--line);
+  }
+
+  .timer-sprint-words + .timer-next {
+    inset-block-start: calc(
+      var(--timer-next-offset) +
+      var(--timer-words-height)
+    );
   }
 
   .timer-hourglass {

@@ -21,11 +21,16 @@
     --timer-phase-size: clamp(1.25rem, 5vw, 2rem);
     --timer-number-size: clamp(4.25rem, 14vw, 6rem);
     --timer-hours-size: clamp(2.25rem, 10vw, 4.75rem);
-    --timer-number-leading: 1;
     --timer-panel-columns: auto minmax(0, 1fr);
     --timer-panel-align: start;
     --timer-panel-stage-end: 0px;
     --timer-panel-next-position: static;
+    --timer-panel-phase-size: 1.25rem;
+    --timer-panel-number-size: 2.5rem;
+    --timer-words-position: static;
+    --timer-words-height: 0px;
+    --timer-sprints-room: 0px;
+    --timer-panel-sprints-room: 0px;
     --timer-next-font: var(--timer-body-font);
     --timer-hourglass-display: block;
     --timer-ring-display: none;
@@ -37,7 +42,6 @@
     --timer-face-padding: 2.5rem 3.4375rem;
     --timer-readout-align: start;
     --timer-phase-position: static;
-    --timer-phase-gap: 0.8125rem;
     --timer-next-position: relative;
     --timer-next-offset: auto;
     --timer-next-margin: 2.1875rem;
@@ -225,7 +229,6 @@
       --timer-face-height: 32.5rem;
       --timer-face-padding: 2.5rem 1.5rem;
       --timer-readout-align: center;
-      --timer-phase-gap: 0.3125rem;
       --timer-next-margin: 1.125rem;
       --timer-next-padding: 0.75rem;
     }
@@ -257,15 +260,19 @@
     --timer-stage-padding: 1.5rem 4rem;
     --timer-face-padding: 0;
     --timer-readout-align: center;
+    /* The countdown stays at the dial's centre, with the phase above it. */
     --timer-phase-position: absolute;
-    --timer-number-leading: 1.1;
     --timer-next-font: var(--heading-font);
-    --timer-phase-gap: 0;
     --timer-next-position: absolute;
     --timer-next-offset: calc(100% + 1.25rem);
     --timer-next-margin: 0;
     --timer-next-padding: 0;
     --timer-next-rule: none;
+    /* The sprint's words sit below the dial, above the next period. */
+    --timer-words-position: absolute;
+    --timer-words-height: 1.75rem;
+    --timer-sprints-room: 2.25rem;
+    --timer-panel-sprints-room: 1.5rem;
   }
 
   [data-mode="soot-brass"] {
@@ -348,6 +355,10 @@
     --timer-seal-display: block;
     /* Hours fit inside the seal's square, which is a share of the face. */
     --timer-hours-fit: 12cqi;
+    /* The panel's small seal frames the phase and countdown, sized as a
+       share of the face. */
+    --timer-panel-phase-size: 7.5cqi;
+    --timer-panel-number-size: 15cqi;
 
     /* Display, frame and ornament roles. */
     --label-font: var(--typeface-source-serif-4);

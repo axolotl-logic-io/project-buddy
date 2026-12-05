@@ -80,8 +80,10 @@
     --timer-face-padding: 0;
     --timer-face-columns: var(--timer-panel-columns);
     --timer-readout-align: var(--timer-panel-align);
-    --timer-phase-size: 1.25rem;
-    --timer-number-size: 2.5rem;
+    --timer-phase-size: var(--timer-panel-phase-size);
+    --timer-number-size: var(--timer-panel-number-size);
+    --timer-sprints-room: var(--timer-panel-sprints-room);
+    --timer-next-offset: 100%;
     --timer-hours-size: 2rem;
     --timer-next-position: var(--timer-panel-next-position);
     --timer-next-margin: 0;
@@ -99,7 +101,6 @@
 
   .quest-timer .timer-next {
     inset-inline: 0;
-    inset-block-start: 100%;
     margin-block-start: --spacing(2);
     text-align: var(--timer-panel-align);
   }
