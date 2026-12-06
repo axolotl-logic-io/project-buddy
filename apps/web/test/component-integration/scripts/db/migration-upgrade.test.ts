@@ -270,6 +270,7 @@ describe("database migration upgrade", () => {
         WHERE u.email = 'list-owner@example.test'
         ORDER BY q.name, l.position
       `);
+
       expect(rows).toStrictEqual([
         { quest: "Garden", name: "Tasks" },
         { quest: "Workshop", name: "Tasks" },

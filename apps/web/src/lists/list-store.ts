@@ -183,11 +183,7 @@ async function saveList(
           .update(lists)
           .set(settings)
           .where(
-            and(
-              eq(lists.questId, questId),
-              eq(lists.id, id),
-              listOpenTo(user),
-            ),
+            and(eq(lists.questId, questId), eq(lists.id, id), listOpenTo(user)),
           )
           .returning();
         if (updated !== undefined) {

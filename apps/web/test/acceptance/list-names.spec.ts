@@ -14,7 +14,8 @@ import { click, fill } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
 
 const NAME_TAKEN = "Life already has a list named Tasks.";
-const NEW_LIST: typeof QUEST_OVERVIEW_COPY.newList = QUEST_OVERVIEW_COPY.newList;
+const NEW_LIST: typeof QUEST_OVERVIEW_COPY.newList =
+  QUEST_OVERVIEW_COPY.newList;
 
 async function lifeOf(account: User): Promise<QuestId> {
   await ensureLife(account.id);
