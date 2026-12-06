@@ -485,7 +485,7 @@ function ActivityLogDay({
         <thead>
           <tr>
             <th className="log-time" scope="col">
-              <span className="sr-only">{ACTIVITY_LOG_COPY.timeColumn}</span>
+              {ACTIVITY_LOG_COPY.timeColumn}
             </th>
             <th scope="col">{ACTIVITY_LOG_COPY.eventColumn}</th>
             <th className="log-number" scope="col">
