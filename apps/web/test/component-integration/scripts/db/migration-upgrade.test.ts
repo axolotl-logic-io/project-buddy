@@ -231,6 +231,72 @@ describe("database migration upgrade", () => {
     }
   });
 
+  test("renames duplicate lists at release and protects their new names", async ({
+    signal,
+  }) => {
+    const directory = scratchDirectory("pre-list-name-migrations");
+    const suffix = randomBytes(DATABASE_SUFFIX_BYTES).toString("hex");
+    const database = scratchDatabase(`upg_${suffix}`);
+    const pool = openPool(database.url);
+    try {
+      await copyLegacyMigrations(directory, "0113_list_names_unique");
+      await resetDatabase(database, directory);
+      await pool.query(`
+        WITH owner AS (
+          INSERT INTO users (email, name)
+          VALUES ('list-owner@example.test', 'Owner') RETURNING id
+        ), made AS (
+          INSERT INTO quests (user_id, name)
+          SELECT id, quest FROM owner CROSS JOIN (VALUES ('Workshop'), ('Garden')) q(quest)
+          RETURNING id, name
+        )
+        INSERT INTO lists (quest_id, position, name, type)
+        SELECT id, position, list_name, 'plain'
+        FROM made JOIN (VALUES
+          ('Workshop', 0, 'Tasks'),
+          ('Workshop', 1, U&'\\00A0Tasks\\0009'),
+          ('Workshop', 2, 'Tasks'),
+          ('Workshop', 3, 'tasks 2'),
+          ('Garden', 0, 'Tasks')
+        ) AS seed(quest, position, list_name) ON made.name = seed.quest
+      `);
+
+      await migrateRelease(database.url, signal);
+
+      const { rows } = await pool.query(`
+        SELECT q.name AS quest, l.name
+        FROM lists l JOIN quests q ON q.id = l.quest_id
+        JOIN users u ON u.id = q.user_id
+        WHERE u.email = 'list-owner@example.test'
+        ORDER BY q.name, l.position
+      `);
+      expect(rows).toStrictEqual([
+        { quest: "Garden", name: "Tasks" },
+        { quest: "Workshop", name: "Tasks" },
+        { quest: "Workshop", name: "Tasks 3" },
+        { quest: "Workshop", name: "Tasks 4" },
+        { quest: "Workshop", name: "tasks 2" },
+      ]);
+      await expect(
+        pool.query(`
+        INSERT INTO lists (quest_id, position, name, type)
+        SELECT q.id, 4, U&'\\0009tAsKs 3\\00A0', 'plain'
+        FROM quests q JOIN users u ON u.id = q.user_id
+        WHERE u.email = 'list-owner@example.test' AND q.name = 'Workshop'
+      `),
+      ).rejects.toMatchObject({ code: "23505" });
+    } finally {
+      try {
+        await pool.end();
+      } finally {
+        await Promise.all([
+          dropDatabase(database),
+          rm(directory, { recursive: true }),
+        ]);
+      }
+    }
+  });
+
   test("keeps one fighter record per user in overlapping fights at release", async ({
     signal,
   }) => {
