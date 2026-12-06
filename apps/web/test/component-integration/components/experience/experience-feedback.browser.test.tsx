@@ -5,7 +5,10 @@ import { render } from "vitest-browser-react";
 import { ExperienceFeedback } from "@/components/experience/experience-feedback.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
 import { type Experience, experienceOf } from "@/experience/experience.ts";
-import type { MonsterDamage } from "@/experience/experience-store.ts";
+import type {
+  MonsterDamage,
+  MonsterSlayings,
+} from "@/experience/experience-store.ts";
 import { chooseSound } from "@/sounds/sound-effects.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { SNOOZE_IMP } from "../../../support/fights-test-kit.ts";
@@ -55,17 +58,30 @@ async function frame(
   {
     healing = 0,
     damage = 0,
-  }: { readonly healing?: number; readonly damage?: number } = {},
+    wordSaves = 0,
+    slayings = 0,
+  }: {
+    readonly healing?: number;
+    readonly damage?: number;
+    readonly wordSaves?: number;
+    readonly slayings?: number;
+  } = {},
 ): Promise<JSX.Element> {
   const hits: MonsterDamage[] = [];
   if (damage > 0) {
     hits.push({ monster: SNOOZE_IMP, amount: damage });
   }
+  const slain: MonsterSlayings[] = [];
+  if (slayings > 0) {
+    slain.push({ monster: SNOOZE_IMP, count: slayings });
+  }
   readFeedbackTotals.mockResolvedValueOnce({
     experience: experience.experience,
     checkOffs: experience.counts["checking-off"],
+    wordSaves,
     healing,
     damage: hits,
+    slain,
   });
   const header = await SignedInHeader({ breadcrumbs: [{ label: route }] });
   return (
@@ -80,11 +96,14 @@ describe("experience feedback", () => {
     applyTheme("parchment");
     signInAs(SIGNED_IN_USER);
     await setViewport(NARROWEST_VIEWPORT);
-    const screen = await render(await frame(BEFORE));
+    // These gains stay inside circle 2, so no circle line joins them.
+    const further = experienceOf({ ...LATER.counts, "checking-off": 3 });
+    const furthest = experienceOf({ ...further.counts, adding: 3 });
+    const screen = await render(await frame(AFTER));
     const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
 
     await screen.rerender(
-      await frame(AFTER, "Tasks", { healing: 1, damage: 1 }),
+      await frame(LATER, "Tasks", { healing: 1, damage: 1 }),
     );
 
     await expect.element(status.getByText("+3 experience")).toBeVisible();
@@ -118,7 +137,7 @@ describe("experience feedback", () => {
     );
 
     await screen.rerender(
-      await frame(LATER, "Tasks", { healing: 1, damage: 2 }),
+      await frame(further, "Tasks", { healing: 1, damage: 2 }),
     );
 
     await expect.element(status.getByText("+3 experience")).toBeVisible();
@@ -126,7 +145,7 @@ describe("experience feedback", () => {
     expect(status.element()).not.toHaveTextContent("health");
 
     await screen.rerender(
-      await frame(LATEST, "Tasks", { healing: 1, damage: 2 }),
+      await frame(furthest, "Tasks", { healing: 1, damage: 2 }),
     );
 
     await expect.element(status.getByText("+1 experience")).toBeVisible();
@@ -135,6 +154,58 @@ describe("experience feedback", () => {
     expect(
       status.getByRole(...named("img", SNOOZE_IMP.name)).query(),
     ).toBeNull();
+  });
+
+  test("names the circle a gain reaches and its title", async () => {
+    signInAs(SIGNED_IN_USER);
+    const screen = await render(await frame(BEFORE));
+    const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
+
+    await screen.rerender(await frame(AFTER));
+
+    await expect
+      .element(status.getByText("Reached Circle 2 · Initiate"))
+      .toBeVisible();
+
+    await screen.rerender(await frame(LATER));
+
+    await expect.element(status.getByText("+3 experience")).toBeVisible();
+    expect(status.element()).not.toHaveTextContent("Reached");
+  });
+
+  test("shows the damage saved words deal", async () => {
+    signInAs(SIGNED_IN_USER);
+    const screen = await render(await frame(BEFORE, "Essay", { damage: 1 }));
+    const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
+
+    await screen.rerender(
+      await frame(BEFORE, "Essay", { damage: 3.5, wordSaves: 1 }),
+    );
+
+    await expect.element(status.getByText("2.5 damage dealt")).toBeVisible();
+    expect(status.element()).not.toHaveTextContent("experience");
+  });
+
+  test("names the monster an action slays", async () => {
+    signInAs(SIGNED_IN_USER);
+    const screen = await render(await frame(BEFORE, "Tasks", { damage: 6 }));
+    const status = page.getByRole(...named("status", EXPERIENCE_COPY.heading));
+
+    await screen.rerender(
+      await frame(AFTER, "Tasks", { damage: 7, slayings: 1 }),
+    );
+
+    await expect.element(status.getByText("1 damage dealt")).toBeVisible();
+    await expect
+      .element(status.getByText(`Slew the ${SNOOZE_IMP.name}`))
+      .toBeVisible();
+
+    await screen.rerender(
+      await frame(LATER, "Tasks", { damage: 7, slayings: 1 }),
+    );
+
+    await expect.element(status.getByText("+3 experience")).toBeVisible();
+    expect(status.element()).not.toHaveTextContent("Slew");
   });
 
   test("use_case_experience_feedback", {

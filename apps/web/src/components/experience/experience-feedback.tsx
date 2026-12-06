@@ -12,9 +12,11 @@ import {
 } from "react";
 import { Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { circleAt, titleOf } from "@/experience/experience.ts";
 import type {
   FeedbackTotals,
   MonsterDamage,
+  MonsterSlayings,
 } from "@/experience/experience-store.ts";
 import type { UserId } from "@/ids.ts";
 import { experienceSound, playSound } from "@/sounds/sound-effects.ts";
@@ -24,11 +26,18 @@ interface ExperienceSnapshot extends FeedbackTotals {
   readonly user: UserId;
 }
 
-interface ExperienceGain {
-  readonly revision: number;
+// What one action changed, for the notice.
+interface Gain {
   readonly experience: number;
+  // The circle the gain reached, when it reached a new one.
+  readonly circle: number | undefined;
   readonly healing: number;
   readonly damage: readonly MonsterDamage[];
+  readonly slain: readonly MonsterSlayings["monster"][];
+}
+
+interface ExperienceGain extends Gain {
+  readonly revision: number;
 }
 
 const GAIN_DISPLAY_MS = 2500;
@@ -36,6 +45,66 @@ const ExperienceContext = createContext<
   ((snapshot: ExperienceSnapshot | undefined) => void) | undefined
 >(undefined);
 ExperienceContext.displayName = "Experience";
+
+function circleReached(before: number, after: number): number | undefined {
+  const circle = circleAt(after);
+  if (circle > circleAt(before)) {
+    return circle;
+  }
+  return undefined;
+}
+
+// The damage the user dealt each monster since before, only the monsters hit.
+function damageSince(
+  before: readonly MonsterDamage[],
+  after: readonly MonsterDamage[],
+): readonly MonsterDamage[] {
+  const previous = new Map(
+    before.map(({ monster, amount }) => [monster.id, amount]),
+  );
+  return after.flatMap(({ monster, amount }) => {
+    const dealt = amount - (previous.get(monster.id) ?? 0);
+    if (dealt > 0) {
+      return [{ monster, amount: dealt }];
+    }
+    return [];
+  });
+}
+
+function slainSince(
+  before: readonly MonsterSlayings[],
+  after: readonly MonsterSlayings[],
+): readonly MonsterSlayings["monster"][] {
+  const previous = new Map(
+    before.map(({ monster, count }) => [monster.id, count]),
+  );
+  return after.flatMap(({ monster, count }) => {
+    if (count > (previous.get(monster.id) ?? 0)) {
+      return [monster];
+    }
+    return [];
+  });
+}
+
+// Healing and damage count only after the user's own check-off or word save,
+// so a replay that moves them for another reason stays quiet.
+function gainBetween(before: FeedbackTotals, after: FeedbackTotals): Gain {
+  const acted =
+    after.checkOffs > before.checkOffs || after.wordSaves > before.wordSaves;
+  let healing = 0;
+  let damage: readonly MonsterDamage[] = [];
+  if (acted) {
+    healing = Math.max(0, after.healing - before.healing);
+    damage = damageSince(before.damage, after.damage);
+  }
+  return {
+    experience: after.experience - before.experience,
+    circle: circleReached(before.experience, after.experience),
+    healing,
+    damage,
+    slain: slainSince(before.slain, after.slain),
+  };
+}
 
 // Keep the previous total in the shared site layout so replacing a route's header
 // preserves the baseline. The first total for each account sets that baseline.
@@ -55,33 +124,21 @@ function ExperienceFeedback({
         setGain(undefined);
         return;
       }
-      const experience = snapshot.experience - before.experience;
-      let healing = 0;
-      let damage: readonly MonsterDamage[] = [];
-      if (snapshot.checkOffs > before.checkOffs) {
-        healing = Math.max(0, snapshot.healing - before.healing);
-        const previousDamage = new Map(
-          before.damage.map(({ monster, amount }) => [monster.id, amount]),
-        );
-        damage = snapshot.damage.flatMap(({ monster, amount }) => {
-          const dealt = amount - (previousDamage.get(monster.id) ?? 0);
-          if (dealt > 0) {
-            return [{ monster, amount: dealt }];
-          }
-          return [];
-        });
-      }
-      if (experience > 0 || healing > 0 || damage.length > 0) {
+      const next = gainBetween(before, snapshot);
+      if (
+        next.experience > 0 ||
+        next.healing > 0 ||
+        next.damage.length > 0 ||
+        next.slain.length > 0
+      ) {
         setGain((previous) => ({
+          ...next,
           revision: (previous?.revision ?? 0) + 1,
-          experience,
-          healing,
-          damage,
         }));
-        if (experience > 0) {
+        if (next.experience > 0) {
           playSound(experienceSound(before.experience, snapshot.experience));
         }
-      } else if (experience < 0 || snapshot.checkOffs < before.checkOffs) {
+      } else if (next.experience < 0 || snapshot.checkOffs < before.checkOffs) {
         setGain(undefined);
       }
     },
@@ -116,6 +173,14 @@ function ExperienceFeedback({
                 {EXPERIENCE_COPY.worth(gain.experience)}
               </span>
             )}
+            {gain.circle !== undefined && (
+              <span className="text-experience">
+                {EXPERIENCE_COPY.circleReached(
+                  gain.circle,
+                  titleOf(gain.circle),
+                )}
+              </span>
+            )}
             {gain.healing > 0 && (
               <span className="icon-line text-heal">
                 <Icon name="heart" />
@@ -134,6 +199,19 @@ function ExperienceFeedback({
                   role="img"
                 />
                 {EXPERIENCE_COPY.damageDealt(amount)}
+              </span>
+            ))}
+            {gain.slain.map((monster) => (
+              <span
+                className="inline-flex items-center gap-1 text-experience"
+                key={monster.id}
+              >
+                <span
+                  aria-hidden="true"
+                  className="monster-art"
+                  data-monster={monster.id}
+                />
+                {EXPERIENCE_COPY.slew(monster.name)}
               </span>
             ))}
           </Notice>
