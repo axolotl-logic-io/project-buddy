@@ -214,10 +214,10 @@ describe("Home's table", () => {
     ]);
   });
 
-  test("marks each date done, missed, pending today, or before the task was added", () => {
+  test("marks each date done, missed, pending today, or not done before the task was added", () => {
     const [d1, d2, d3] = ["2026-11-17", "2026-11-18", "2026-11-19"];
     const rows = markRows(
-      history({ [STRETCH]: [d1, d3], [SKETCH]: [d3] }),
+      history({ [STRETCH]: [d1, d3], [SKETCH]: [d1, d3] }),
       [
         tracked(STRETCH, false, new Date(`${d1}T09:00:00Z`)),
         tracked(SKETCH, true, new Date(`${d3}T09:00:00Z`)),
@@ -234,7 +234,7 @@ describe("Home's table", () => {
       {
         number: SKETCH,
         text: "Task 2",
-        marks: ["untracked", "untracked", "done", "done"],
+        marks: ["done", "unadded", "done", "done"],
       },
     ]);
   });
@@ -246,7 +246,7 @@ describe("Home's table", () => {
       ["2026-11-18", "2026-11-19", TODAY],
     );
 
-    expect(rows[0]?.marks).toStrictEqual(["untracked", "missed", "pending"]);
+    expect(rows[0]?.marks).toStrictEqual(["unadded", "missed", "pending"]);
   });
 
   test("a date after a quest's today is untracked", () => {
