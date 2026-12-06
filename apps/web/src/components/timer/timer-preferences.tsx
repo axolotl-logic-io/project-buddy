@@ -1,49 +1,13 @@
 "use client";
 
-import {
-  type JSX,
-  type ReactNode,
-  useCallback,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type JSX, type ReactNode, useRef, useState } from "react";
 import { SidePanel } from "@/components/side-panel.tsx";
 import { useWideScreen } from "@/components/use-wide-screen.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
-const DOCK_KEY = "timer-panel";
-const DOCKED = "docked";
-const dockListeners = new Set<() => void>();
-
-function subscribeDock(notify: () => void): () => void {
-  dockListeners.add(notify);
-  globalThis.addEventListener("storage", notify);
-  return (): void => {
-    dockListeners.delete(notify);
-    globalThis.removeEventListener("storage", notify);
-  };
-}
-
-function readDock(): boolean {
-  return localStorage.getItem(DOCK_KEY) === DOCKED;
-}
-
-function serverDock(): boolean {
-  return false;
-}
-
-function rememberDock(open: boolean): void {
-  if (open) {
-    localStorage.setItem(DOCK_KEY, DOCKED);
-  } else {
-    localStorage.removeItem(DOCK_KEY);
-  }
-  for (const notify of dockListeners) {
-    notify();
-  }
-}
-
+// Timer preferences start closed on every Timer page, docked on a wide
+// screen or a drawer on a narrow one, so starting or running a timer shows
+// the timer alone.
 function TimerPreferences({
   children,
 }: {
@@ -51,23 +15,7 @@ function TimerPreferences({
 }): JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const wide = useWideScreen();
-  const docked = useSyncExternalStore(subscribeDock, readDock, serverDock);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  let open = drawerOpen;
-  if (wide) {
-    open = docked;
-  }
-
-  const changeOpen = useCallback(
-    (next: boolean): void => {
-      if (wide) {
-        rememberDock(next);
-      } else {
-        setDrawerOpen(next);
-      }
-    },
-    [wide],
-  );
+  const [open, setOpen] = useState(false);
 
   return (
     <SidePanel
@@ -75,11 +23,11 @@ function TimerPreferences({
       dialogRef={dialogRef}
       triggerClassName="timer-panel-toggle"
       side="right"
-      title={TIMER_COPY.preferences}
+      openLabel={TIMER_COPY.preferences}
       closeLabel={TIMER_COPY.closePreferences}
       open={open}
       wide={wide}
-      onOpenChange={changeOpen}
+      onOpenChange={setOpen}
     >
       {children}
     </SidePanel>
