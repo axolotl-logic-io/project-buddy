@@ -462,6 +462,7 @@ async function QuestContent({
           quest={quest}
           people={1 + (people?.members.length ?? 0)}
           essay={essayTools}
+          onList={list !== undefined}
         />
       }
     >
