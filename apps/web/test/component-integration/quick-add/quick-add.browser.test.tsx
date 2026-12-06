@@ -87,7 +87,9 @@ function quickAddHeader({
 }: Partial<QuickAddInputs>): JSX.Element {
   const add = <QuickAdd loadAction={loadAction} saveAction={saveAction} />;
   return (
-    <PageHeader panel={<SitePanel links={<AccountLinks quickAdd={add} />} />} />
+    <PageHeader
+      panel={<SitePanel links={<AccountLinks quickAdd={add} rites={true} />} />}
+    />
   );
 }
 

@@ -10,7 +10,8 @@ import type { User } from "@/accounts/users-store.ts";
 import type * as currentUserModule from "@/auth/current-user.ts";
 import { userIdFixture } from "../../support/id-fixtures.ts";
 
-// The user the tests sign in as.
+// The user the tests sign in as. They turned on Rites, like the test
+// database's users (user-test-kit.ts).
 const SIGNED_IN_USER: User = {
   id: userIdFixture("7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d"),
   email: "fox@example.com",
@@ -19,6 +20,7 @@ const SIGNED_IN_USER: User = {
   name: undefined,
   accountState: "signed_up",
   timeZone: "UTC",
+  ritesEnabled: true,
 };
 
 // What requireUser throws for a signed-out request, as redirect() would.

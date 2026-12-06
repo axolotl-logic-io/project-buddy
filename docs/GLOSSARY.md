@@ -160,7 +160,11 @@ During the active performance, users in the quest send messages. Each message ad
 
 ### Grimoire
 
-The collection where a user finds built-in rites and manages their own rites. A **built-in rite** is a read-only definition supplied by the site. An **own rite** is a private definition that its owner creates or copies and can edit. Quest members share the performances in a quest according to quest access. They do not acquire access to the original private definition. [Grimoire use cases](../apps/web/use-cases/grimoire.md)
+The collection where a user finds built-in rites and manages their own rites. It, and performing rites, is open only to a user who turned on [Rites](#rites-setting) in Settings. A **built-in rite** is a read-only definition supplied by the site. An **own rite** is a private definition that its owner creates or copies and can edit. Quest members share the performances in a quest according to quest access. They do not acquire access to the original private definition. [Grimoire use cases](../apps/web/use-cases/grimoire.md)
+
+### Rites setting
+
+The Features choice in Settings that shows a user the Grimoire and lets them perform rites on their quests' lists. It is off for every account until its user turns it on. With it off, the user sees no rite buttons and no active performance, though list items other members add through a performance still appear in the list. [Turn on Rites use case](../apps/web/use-cases/accounts.md#use_case_turn_on_rites)
 
 ### Forgotten rite
 

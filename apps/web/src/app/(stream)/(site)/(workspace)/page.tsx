@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: HOME_COPY.title };
 export const instant = true;
 
 // Home, where a signed-in user lands: a ribbon of links to Quests, the
-// Grimoire, the Timer and the Badlands, then their health, experience
+// Grimoire if they turned on Rites, the Timer and the Badlands, then their health, experience
 // and Fight card, followed by recurring tasks and dates across their Active quests.
 export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
@@ -38,7 +38,7 @@ export default async function HomePage(): Promise<JSX.Element> {
     <PageFrame>
       <PageWorkspace>
         <div className="workspace-content flex flex-col gap-6">
-          <HomePlaces />
+          <HomePlaces rites={user.ritesEnabled} />
           <section aria-label={HEALTH_COPY.heading} className="home-vitals">
             <Vitals experience={experience} health={activity.health} />
             <FightCard onHome={true} view={fightView(activity)} />

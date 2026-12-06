@@ -90,6 +90,7 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_sync_zotero_collection_list",
     "use_case_tally_lists",
     "use_case_timer_see_others",
+    "use_case_turn_on_rites",
   ],
   system: [
     "use_case_accessible_pages",

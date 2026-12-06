@@ -1,6 +1,7 @@
 // The header's trail for each path: the Timer's public trails, Home and
 // the signed-in sections, with Quests, the Grimoire and the Timer under
-// Home, and what a quest or rite page's crumb names. The
+// Home, and what a quest or rite page's crumb names. The Grimoire has a
+// trail only for a user who turned on Rites. The
 // stores are stand-ins, so a foreign or unknown id reads as missing, as the
 // acting-user stores answer it.
 
@@ -41,12 +42,14 @@ vi.mock(import("next/server"), () => ({
 
 const USER = parseUserId("00000000-0000-4000-8000-000000000001");
 
-// The fixture user, signed in.
-function signedIn(): Pick<User, "id" | "role"> {
+// The fixture user, signed in, with Rites on unless ritesEnabled says.
+function signedIn(
+  ritesEnabled = true,
+): Pick<User, "id" | "role" | "ritesEnabled"> {
   if (USER === undefined) {
     throw new Error("Invalid fixture user");
   }
-  return { id: USER, role: "user" };
+  return { id: USER, role: "user", ritesEnabled };
 }
 
 const MEMBER = signedIn();
@@ -183,6 +186,24 @@ describe("header breadcrumbs", () => {
       { label: "Grimoire", href: "/grimoire" },
       { label: "New rite" },
     ]);
+  });
+
+  test("gives the Grimoire no trail to a user who hasn't turned on Rites", async () => {
+    const brainstorm = BUILT_IN_RITES.find(({ id }) => id === "brainstorm");
+    requireTestCondition(
+      brainstorm !== undefined,
+      "Missing built-in rite Brainstorm",
+    );
+    stores.readRite.mockResolvedValue(brainstorm);
+    const withoutRites = signedIn(false);
+
+    const trails = await Promise.all(
+      [["grimoire"], ["grimoire", "brainstorm"], ["grimoire", "new"]].map(
+        (path) => headerBreadcrumbs(withoutRites, path),
+      ),
+    );
+
+    expect(trails).toStrictEqual(trails.map(() => []));
   });
 
   test("exposes no private name or parent for foreign or unknown ids", async () => {
