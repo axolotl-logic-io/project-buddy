@@ -268,9 +268,7 @@ test.describe("use_case_quest_lists", () => {
     await click(
       task(page).getByRole(...named("checkbox", LISTS_COPY.checkOff)),
     );
-    const checked = task(page).getByRole(
-      ...named("checkbox", "Uncheck", { checked: true }),
-    );
+    const checked = task(page).getByRole("checkbox", { checked: true });
     await expect(checked).toBeVisible();
     await moveAcross(page);
     await click(

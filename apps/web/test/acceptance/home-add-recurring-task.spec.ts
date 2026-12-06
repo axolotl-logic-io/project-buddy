@@ -228,7 +228,9 @@ test.describe("use_case_home_add_recurring_task", () => {
     await click(row.getByRole(...named("button", LISTS_COPY.undo)));
     await expect(garden).not.toBeAttached();
     await open(page, listPage(background.chores));
-    await expect(page.getByRole(...named("heading", "Chores"))).toBeVisible();
+    await expect(
+      page.getByRole(...named("heading", "Chores", { level: 1 })),
+    ).toBeVisible();
     await expect(page.getByText(SHARPEN, { exact: true })).not.toBeAttached();
   });
 
