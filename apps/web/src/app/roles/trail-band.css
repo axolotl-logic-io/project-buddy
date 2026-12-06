@@ -144,12 +144,15 @@
     line-height: calc(var(--target-size) / 2);
   }
 
+  /* On a phone a quest's title, or a list's name under its quest's
+     link, fits one line beside the trail. */
   @media (width < 32rem) {
-    .trail-content:has(.quest-title) {
+    .trail-content:is(:has(.quest-title), :has(.trail-parents a[href^="/quests/"])) {
       @apply gap-0;
     }
 
-    .trail-content:has(.quest-title) .trail-heading {
+    .trail-content:is(:has(.quest-title), :has(.trail-parents a[href^="/quests/"]))
+      .trail-heading {
       @apply block truncate text-base;
     }
   }
