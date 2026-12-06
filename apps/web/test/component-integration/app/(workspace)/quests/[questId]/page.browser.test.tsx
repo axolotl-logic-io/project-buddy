@@ -669,6 +669,36 @@ describe("quest Overview", () => {
     await expect.element(opener).toHaveFocus();
   });
 
+  test("use_case_open_quest: a task list's editor adds tasks that repeat with its cadence menu", async () => {
+    mockQuestOverview();
+    vi.mocked(changeListItemAction)
+      .mockReset()
+      .mockResolvedValue({ kind: "saved" });
+    await open(FOX_QUEST);
+    const section = page.getByRole(...named("region", TASKS_SECTION));
+    const label = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
+    await section.getByRole(...named("button", label)).click();
+    const field = section.getByRole(...named("textbox", label));
+
+    await section.getByRole(...named("button", "Repeat: One-off")).click();
+    await page.getByRole(...named("menuitemradio", "Repeat weekly")).click();
+    const weekly = section.getByRole(...named("button", "Repeat: Weekly"));
+
+    await expect.element(weekly).toBeVisible();
+    await expect.element(field).toHaveFocus();
+
+    await field.fill("Brush the fox");
+    await userEvent.keyboard("{Enter}");
+
+    expect(changeListItemAction).toHaveBeenLastCalledWith({
+      questId: FOX_QUEST.id,
+      listId: TASKS.id,
+      change: { kind: "add", text: "Brush the fox", cadence: "weekly" },
+    });
+    await expect.element(field).toHaveValue("");
+    await expect.element(weekly).toBeVisible();
+  });
+
   describe("use_case_perform_rite", () => {
     function riteDialog(): ReturnType<typeof page.getByRole> {
       return page.getByRole(

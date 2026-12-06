@@ -80,10 +80,19 @@
     @apply flex items-baseline gap-2 px-2.5 pb-1 font-heading text-lg font-semibold;
   }
 
-  /* The editor above a section's items: a field, Add and Done, with its
-     hint under them. On a phone the field takes its own row. */
+  /* The editor above a section's items: a field, a task list's cadence
+     menu, Add and Done, with its hint under them. On a phone the field
+     takes its own row. */
   .list-adder {
     @apply grid grid-cols-2 items-center gap-2 pt-1 pb-2 sm:grid-cols-[minmax(0,1fr)_auto_auto];
+  }
+
+  .list-adder:has(> .cadence-button) {
+    @apply grid-cols-[minmax(0,1fr)_auto_auto] sm:grid-cols-[minmax(0,1fr)_auto_auto_auto];
+  }
+
+  .list-adder > .cadence-button {
+    @apply justify-start bg-field font-normal;
   }
 
   .list-adder + .editable-list {
