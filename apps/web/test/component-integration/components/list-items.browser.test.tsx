@@ -180,7 +180,9 @@ describe("list items", () => {
       const button = page.getByRole(...named("button", "Repeat: Monthly"));
       const field = await boxOf(page.getByRole("searchbox"));
       const cadence = await boxOf(button);
-      const add = await boxOf(page.getByRole(...named("button", "Add")));
+      const add = await boxOf(
+        page.getByRole(...named("button", LIST_PAGE_COPY.add)),
+      );
 
       expect(cadence.top).toBeGreaterThanOrEqual(field.bottom);
       expect(cadence.top).toBe(add.top);
