@@ -28,7 +28,12 @@ import {
   zoneAt,
 } from "../support/test-database/clock-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
-import { daysAgo, type Life, life, STRETCH } from "./home-fight-test-kit.ts";
+import {
+  daysAgo,
+  type Life,
+  life,
+  STRETCH,
+} from "./badlands-fight-test-kit.ts";
 
 const OWNER_HOUR = 8;
 const MEMBER_HOUR = 14;

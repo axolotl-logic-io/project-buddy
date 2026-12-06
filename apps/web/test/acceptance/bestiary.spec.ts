@@ -24,7 +24,7 @@ import {
   life,
   seedHits,
   stretchSquare,
-} from "./home-fight-test-kit.ts";
+} from "./badlands-fight-test-kit.ts";
 import {
   checkOff,
   fighting,

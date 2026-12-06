@@ -212,7 +212,7 @@ The private Profile count of distinct dates with a qualifying signed-in visit. D
 
 ### Badlands
 
-The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out** with the experience still needed to unlock them. Each available monster displays its stat sheet. When the scope has no work that can hit a monster, its Fight button gives the reason. When the user is free to join, it lists open quest fights above **Within reach**. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out** with the experience still needed to unlock them. Each available monster displays its stat sheet. When the scope has no work that can hit a monster, its Fight button gives the reason. When the user is free to join, it lists open quest fights above **Within reach**. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Badlands fight use case](../apps/web/use-cases/fights.md#use_case_badlands_fight)
 
 ### Monster
 
@@ -244,7 +244,7 @@ A decorative drawing in the corner of a monster's medallion or Fight card portra
 
 ### Fight
 
-An encounter with one monster. A user can be in one fight at a time, either a Home fight or a quest fight. Starting a fight needs work in scope that can hit that monster. The stat sheet determines how the fighter and monster deal damage. The fight ends when the monster is slain, no fighters remain or the fight’s deadline arrives.
+An encounter with one monster. A user can be in one fight at a time, either a Badlands fight or a quest fight. Starting a fight needs work in scope that can hit that monster. The stat sheet determines how the fighter and monster deal damage. The fight ends when the monster is slain, no fighters remain or the fight’s deadline arrives.
 
 ### Fight deadline
 
@@ -262,9 +262,9 @@ A user who starts or joins a fight. Only its fighters take damage, deal hits and
 
 The action that makes the user a fighter in an Active quest's fight. It is available from the quest panel and the Badlands to a user the quest is open to who has health above 0 and no fight in progress. [Join a fight use case](../apps/web/use-cases/fights.md#use_case_join_fight)
 
-### Home fight
+### Badlands fight
 
-A fight that covers the tasks and essays of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it on Home. Starting needs work in scope that can hit the monster, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting another fight closes the previous slot. The result still replays from stored facts. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+A fight that covers the tasks and essays of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it on Home. Starting needs work in scope that can hit the monster, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting another fight closes the previous slot. The result still replays from stored facts. [Badlands fight use case](../apps/web/use-cases/fights.md#use_case_badlands_fight)
 
 ### Quest fight
 

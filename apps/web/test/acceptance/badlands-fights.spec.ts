@@ -31,7 +31,7 @@ import {
   seedHits,
   seedWounds,
   stretchSquare,
-} from "./home-fight-test-kit.ts";
+} from "./badlands-fight-test-kit.ts";
 
 const OLDER_FIGHT_DAYS_AGO = 3;
 const NEAR_SLAYING = 6;
@@ -78,7 +78,7 @@ async function checkOffBank(page: Page, setup: Life): Promise<void> {
   await open(page, "/");
 }
 
-test.describe("use_case_home_fight", () => {
+test.describe("use_case_badlands_fight", () => {
   test("no task in scope, no fight", { tag: "@discoverability" }, async ({
     account,
     page,

@@ -229,7 +229,7 @@ test.describe("use_case_accessible_pages", () => {
           );
           await expectNoAccessibilityViolations(
             page,
-            "Badlands with a Home fight",
+            "Badlands with a Badlands fight",
             {
               title: pageTitle(FIGHTS_COPY.badlands),
               destination: page.getByRole(

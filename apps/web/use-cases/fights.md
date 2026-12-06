@@ -2,7 +2,7 @@
 
 The conventions for these cases are in [the index](README.md#conventions).
 
-## use_case_home_fight
+## use_case_badlands_fight
 
 The user fights a monster while keeping up their tasks.
 
@@ -10,7 +10,7 @@ The user fights a monster while keeping up their tasks.
 - **Steps:**
   - They choose **Badlands** from Home or the site panel.
   - They choose **Fight** for a monster under **Within reach**.
-- **Outcome:** the Home fight starts immediately and focus moves to **View fight on Home**. The Fight card shows the portrait and badge, name, line, meter, attacks, Flee and any time left. Today shows progress toward the daily word goal or check-offs and the healing that keeps pace with a bite. Tonight shows the health each attack can take, with the recurring tasks linked to their lists. The Hit by line ends the card. The fight covers tasks and essays in Active quests open to the user.
+- **Outcome:** the Badlands fight starts immediately and focus moves to **View fight on Home**. The Fight card shows the portrait and badge, name, line, meter, attacks, Flee and any time left. Today shows progress toward the daily word goal or check-offs and the healing that keeps pace with a bite. Tonight shows the health each attack can take, with the recurring tasks linked to their lists. The Hit by line ends the card. The fight covers tasks and essays in Active quests open to the user.
 - **Variations:**
   - The Badlands counts recurring tasks, open one-off tasks and essays. Within reach shows each medallion, what hits the monster, its attacks, its hit points or words, any time limit and any slayings. Farther out shows when the rest unlock. The foot of the page credits the art.
   - The Badlands disables a monster's Fight button when its scope offers no work that hits it and says what to add. At 0 health it links to recurring tasks on Home.
@@ -56,7 +56,7 @@ The user chooses to join an existing quest fight.
 
 The user slays a monster by dealing enough damage with work in scope.
 
-- **Prerequisites:** `use_case_home_fight`.
+- **Prerequisites:** `use_case_badlands_fight`.
 - **Steps:**
   - They deal enough damage with check-offs or saved essay words to reach the monster's hit points.
   - They read the Slaying in the Activity Log.
@@ -80,7 +80,7 @@ Check-offs must be made before the deadline to hit. A late check-off can still s
 
 The user sees that a monster defeated them and learns how to recover.
 
-- **Prerequisites:** `use_case_home_fight`.
+- **Prerequisites:** `use_case_badlands_fight`.
 - **Steps:**
   - A midnight attack brings their health to 0.
   - They open the Badlands and see how to heal.
@@ -91,7 +91,7 @@ The user sees that a monster defeated them and learns how to recover.
 
 The user leaves their fight.
 
-- **Prerequisites:** `use_case_home_fight`.
+- **Prerequisites:** `use_case_badlands_fight`.
 - **Steps:**
   - They choose **Flee** on the Fight card on Home or in the quest panel.
   - They choose **Undo** if they want to return to the fight.

@@ -16,7 +16,7 @@ import { click, open } from "../support/stable/playwright.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
 import { testUser } from "../support/test-database/user-test-kit.ts";
-import { life } from "./home-fight-test-kit.ts";
+import { life } from "./badlands-fight-test-kit.ts";
 import {
   checkOff,
   daysAgo,
@@ -88,7 +88,7 @@ async function slaying(page: Page): Promise<Locator> {
 test.describe("use_case_join_fight", () => {
   test.use({ viewport: PHONE });
 
-  test("a user in a Home fight can't start or join another", {
+  test("a user in a Badlands fight can't start or join another", {
     tag: "@feedback-recovery",
   }, async ({ shared, account, page }) => {
     await mothFight(shared);
