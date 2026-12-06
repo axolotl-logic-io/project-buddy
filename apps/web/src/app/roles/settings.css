@@ -1,4 +1,4 @@
-/* Settings: appearance, sound, and sessions. */
+/* Settings: appearance, sound, features and sessions. */
 @layer components {
   /* Only browsers without scripting parse the native submit as a button. */
   form:has(> noscript > button) > .sign-out-confirmation-trigger {
@@ -13,17 +13,18 @@
     @apply flex flex-col gap-2 border-0 p-0;
   }
 
-  .sound-choice-label {
+  /* A switch with its hint, such as a sound's or a feature's. */
+  .setting-choice-label {
     min-block-size: var(--target-size);
     @apply flex cursor-pointer items-center gap-2;
   }
 
   /* The checkbox itself is a target a finger can hit. */
-  .sound-choice-label input {
+  .setting-choice-label input {
     @apply m-0 size-6 shrink-0 cursor-pointer accent-accent;
   }
 
-  .sound-choice-hint {
+  .setting-choice-hint {
     @apply text-muted text-sm;
   }
 }

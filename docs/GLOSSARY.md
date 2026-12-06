@@ -136,7 +136,7 @@ A run of consecutive periods of a recurring task's cadence (days, weeks or month
 
 ### Home
 
-The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. Then **Dailies**, **Weeklies** and **Monthlies** always show, each with the recurring tasks of its cadence in the Active quests open to them. Each grid covers the last seven periods of its cadence. The user can check off tasks in those periods since the task was added. Each card can add a recurring task of its cadence to a chosen task list. **Coming Up** follows with every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
+The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. Then **Dailies**, **Weeklies** and **Monthlies** always show, each with the recurring tasks of its cadence in the Active quests open to them. Each grid covers the last seven periods of its cadence. The user can check off tasks in those periods, including before the task was added. Each card can add a recurring task of its cadence to a chosen task list. **Coming Up** follows with every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
 
 ## Rites and performances
 
@@ -160,7 +160,11 @@ During the active performance, users in the quest send messages. Each message ad
 
 ### Grimoire
 
-The collection where a user finds built-in rites and manages their own rites. A **built-in rite** is a read-only definition supplied by the site. An **own rite** is a private definition that its owner creates or copies and can edit. Quest members share the performances in a quest according to quest access. They do not acquire access to the original private definition. [Grimoire use cases](../apps/web/use-cases/grimoire.md)
+The collection where a user finds built-in rites and manages their own rites. It, and performing rites, is open only to a user who turned on [Rites](#rites-setting) in Settings. A **built-in rite** is a read-only definition supplied by the site. An **own rite** is a private definition that its owner creates or copies and can edit. Quest members share the performances in a quest according to quest access. They do not acquire access to the original private definition. [Grimoire use cases](../apps/web/use-cases/grimoire.md)
+
+### Rites setting
+
+The Features choice in Settings that shows a user the Grimoire and lets them perform rites on their quests' lists. It is off for every account until its user turns it on. With it off, the user sees no rite buttons and no active performance, though list items other members add through a performance still appear in the list. [Turn on Rites use case](../apps/web/use-cases/accounts.md#use_case_turn_on_rites)
 
 ### Forgotten rite
 

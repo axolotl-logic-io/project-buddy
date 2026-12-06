@@ -15,17 +15,20 @@ import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
 
 // Shared header rendering for streamed and complete pages.
 // A signed-out visitor gets the trail of a page anyone may open,
-// such as a timer link's, and no other.
+// such as a timer link's, and no other. A quest names the quest a
+// Badlands page was opened for.
 async function HeaderLinksAt({
   path,
+  quest: questId,
 }: {
   readonly path: readonly string[];
+  readonly quest?: string | undefined;
 }): Promise<JSX.Element> {
   const user = await currentUser();
   const signedIn = user !== undefined;
   let resolved: readonly HeaderBreadcrumb[];
   if (signedIn) {
-    resolved = await headerBreadcrumbs(user, path);
+    resolved = await headerBreadcrumbs(user, path, { quest: questId });
   } else {
     resolved = await publicBreadcrumbs(path);
   }

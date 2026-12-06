@@ -39,7 +39,13 @@ export default async function DocumentLayout({
       appearance={appearance}
       themeOverride={timerThemeOverride(pathname, search)}
     >
-      <SiteLayout header={<HeaderLinksAt path={path} />}>{children}</SiteLayout>
+      <SiteLayout
+        header={
+          <HeaderLinksAt path={path} quest={search.get("quest") ?? undefined} />
+        }
+      >
+        {children}
+      </SiteLayout>
     </SiteDocument>
   );
 }

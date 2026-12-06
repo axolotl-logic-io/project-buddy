@@ -422,12 +422,14 @@ test.describe("use_case_accessible_pages", () => {
           await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
           await expectNoAccessibilityViolations(page, "Badlands for a quest", {
             title: pageTitle(FIGHTS_COPY.badlands),
-            destination: page.getByRole(
-              ...named("link", FIGHTS_COPY.back(quest.name)),
-            ),
+            destination: page
+              .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
+              .getByRole(...named("link", quest.name)),
           });
           await click(
-            page.getByRole(...named("link", FIGHTS_COPY.back(quest.name))),
+            page
+              .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
+              .getByRole(...named("link", quest.name)),
           );
           await expect(
             page.getByRole(...named("region", TASKS_SECTION)),

@@ -1,6 +1,6 @@
 # Grimoire
 
-The Grimoire offers the built-in rites, Capture and Brainstorm, and the user's own rites. Capture confirms each message. Brainstorm replies with brainstorming cues that help the user think of more. Either can be performed on any list. Built-in pages are read-only and offer Make a copy. Own rites can be created, edited, copied and forgotten.
+The Grimoire offers the built-in rites, Capture and Brainstorm, and the user's own rites. Capture confirms each message. Brainstorm replies with brainstorming cues that help the user think of more. Either can be performed on any list. Built-in pages are read-only and offer Make a copy. Own rites can be created, edited, copied and forgotten. The Grimoire, and performing its rites, is open only to a user who turned on Rites in Settings ([`use_case_turn_on_rites`](accounts.md#use_case_turn_on_rites)).
 
 ## use_case_grimoire_page
 

@@ -500,11 +500,31 @@ describe("use_case_home_streaks", () => {
     ]);
   });
 
+  test("a date before the task was added can be marked", async () => {
+    const { owner, quest, stretch } = await morningTasks();
+    // Added today.
+    await addedAt(quest, NOW);
+    const number = stretch.taskNumber ?? 0;
+    const today = localDate(NOW, "UTC");
+    const earlier = addDays(today, -2);
+
+    await expect(
+      markTaskPeriod(
+        owner.id,
+        quest.id,
+        { localDate: earlier, number, done: true },
+        NOW,
+      ),
+    ).resolves.toBe(true);
+    await expect(checkOffDates(owner, quest, number)).resolves.toStrictEqual([
+      earlier,
+    ]);
+  });
+
   test("a mark is refused for today, a date out of the table, a one-off task, a closed quest or a stranger", async () => {
     const { owner, quest, stretch, water } = await morningTasks();
     const stranger = await testUser();
-    // Added today.
-    await addedAt(quest, NOW);
+    await addedAt(quest, ADDED);
     const number = stretch.taskNumber ?? 0;
     await checkOffAt(
       owner,
@@ -515,12 +535,6 @@ describe("use_case_home_streaks", () => {
     const today = localDate(NOW, "UTC");
     const yesterday = addDays(today, -1);
     const mark = { localDate: yesterday, number, done: true };
-
-    await expect(markTaskPeriod(owner.id, quest.id, mark, NOW)).resolves.toBe(
-      false,
-    );
-
-    await addedAt(quest, ADDED);
 
     await expect(
       Promise.all([

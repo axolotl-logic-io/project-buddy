@@ -51,12 +51,16 @@ import { formatCount } from "@/ui/copy/count.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 
-// The marks a square can be checked or unchecked on: the task had been
-// added by the end of that period, and the period isn't after the quest's
-// current one.
 type AddTask = ComponentProps<typeof StreakTaskAdd>["onAdd"];
 
-const CHECKABLE: ReadonlySet<DayMark> = new Set(["done", "missed", "pending"]);
+// The marks a square can be checked or unchecked on: every period up to the
+// quest's current one, before the task was added too.
+const CHECKABLE: ReadonlySet<DayMark> = new Set([
+  "done",
+  "missed",
+  "pending",
+  "unadded",
+]);
 
 // One task's mark in one period in one quest, checked or unchecked.
 interface Mark extends MarkChange {
@@ -75,9 +79,9 @@ function marked(
   });
 }
 
-// One task's square in one period, named by its first date. A period
-// since the task was added, up to the quest's current one, is a button
-// that checks it, or unchecks it, there and then; any other period only
+// One task's square in one period, named by its first date. A period up
+// to the quest's current one, before the task was added too, is a button
+// that checks it, or unchecks it, there and then; a later period only
 // shows its mark.
 function Square({
   questId,

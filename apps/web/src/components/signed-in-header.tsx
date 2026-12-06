@@ -34,6 +34,7 @@ async function readHeaderAccount(): Promise<HeaderAccount> {
         quickAdd={
           <QuickAdd loadAction={listQuickAddQuests} saveAction={saveQuickAdd} />
         }
+        rites={user.ritesEnabled}
       />
     ),
     feedback: (

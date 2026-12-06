@@ -11,7 +11,8 @@ const MARK_TEXT: Readonly<Record<DayMark, string>> = {
   done: "done",
   missed: "not done",
   pending: "not done yet",
-  untracked: "not added yet",
+  unadded: "not added yet",
+  untracked: "not started yet",
 };
 
 function taskListName(quest: string, list: string): string {
@@ -58,7 +59,7 @@ const HOME_COPY = {
   legend:
     "Check a square to mark a task done in that day, week or month. One without a check-off ends a streak. Each starts at midnight in the quest owner’s time zone.",
   markUnavailable:
-    "That can’t be changed. Only the last seven days, weeks or months since the task was added can be marked.",
+    "That can’t be changed. Only the last seven days, weeks or months can be marked.",
 } as const;
 
 export { HOME_COPY };

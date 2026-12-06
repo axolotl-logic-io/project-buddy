@@ -184,7 +184,6 @@
     @apply @container flex flex-col gap-4;
   }
 
-  .badlands-back,
   .badlands-fight-link {
     @apply inline-flex min-h-(--target-size) min-w-(--target-size) items-center self-start wrap-anywhere;
   }

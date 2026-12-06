@@ -118,6 +118,19 @@ The user changes the time zone whose midnight starts a new day in their quests.
   - A time zone the site doesn't know is refused: the field says to choose one from the list, and the saved time zone stays.
   - An account made before time zones has UTC until the user changes it.
 
+## use_case_turn_on_rites
+
+The user turns on Rites, to find rites in the Grimoire and perform them on their lists.
+
+- **Prerequisites:** `use_case_sign_in_by_link`.
+- **Steps:** on Settings, under Features, the user checks Rites and chooses Save features.
+- **Outcome:** the page says the features are saved, and Settings shows Rites checked after a reload. The Grimoire appears under Places in the site panel and on Home, and its pages open ([`use_case_grimoire_page`](grimoire.md#use_case_grimoire_page)). Each list section on a quest's Overview, and each list's page, offers Perform a rite, and the quest's active performance shows ([`use_case_perform_rite`](performances.md#use_case_perform_rite)). Another user's features are never changed.
+- **Variations:**
+  - A new account, and one made before Rites, has Rites off. With Rites off, neither Places nor Home links to the Grimoire, its pages and rite pages say the page can't be found, and quests offer no rite and show no performance, though other members' performances still add list items to their lists. Unchecking Rites and saving turns it off again.
+- **Next:**
+  - [`use_case_grimoire_page`](grimoire.md#use_case_grimoire_page): find a rite.
+  - [`use_case_perform_rite`](performances.md#use_case_perform_rite): perform one on a list.
+
 ## use_case_sign_out
 
 The user signs out of the browser the user is using.
