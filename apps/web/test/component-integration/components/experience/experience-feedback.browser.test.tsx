@@ -11,6 +11,7 @@ import type {
 } from "@/experience/experience-store.ts";
 import { chooseSound } from "@/sounds/sound-effects.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
+import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { SNOOZE_IMP } from "../../../support/fights-test-kit.ts";
 import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
 import {
@@ -183,7 +184,7 @@ describe("experience feedback", () => {
     );
 
     await expect.element(status.getByText("2.5 damage dealt")).toBeVisible();
-    expect(status.element()).not.toHaveTextContent("experience");
+    expect(status.element()).not.toHaveTextContent(HEALTH_COPY.experienceUnit);
   });
 
   test("names the monster an action slays", async () => {
