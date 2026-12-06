@@ -423,6 +423,7 @@ describe("side panel slide", () => {
         await render(siteFrame());
         const button = boxOfNow(panelButton());
         await panelButton().click();
+
         await expect.element(sitePanel()).toBeVisible();
 
         expect(
@@ -442,6 +443,7 @@ describe("side panel slide", () => {
     }, async () => {
       await render(questFrame());
       const panel = questPanel.dialog(QUEST_PANEL_LABELS.label);
+
       await expect.element(panel).toBeVisible();
 
       await panel.getByRole(...named("heading", QUEST_TITLE)).click();
