@@ -35,9 +35,11 @@
 
   /* The heading spans the breadcrumb row and its bottom line, like the
      panel's tab beside it, so the three lines meet as one. The row's
-     measured height leaves out that line. */
+     measured height leaves out that line. It lies where the panel's
+     trigger stood, so a click anywhere on it closes the panel. */
   .side-panel-heading {
     min-block-size: calc(var(--panel-tab-height) + var(--line-width));
+    cursor: pointer;
     margin-inline: calc(-1 * var(--header-gutter));
     padding-inline: var(--header-gutter);
     background-color: var(--side-panel-surface);

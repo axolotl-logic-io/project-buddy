@@ -79,7 +79,7 @@ test.describe("site access", () => {
       const missingHtml = await missing.text();
       const missingPage = await later.evaluate(readMissingPage, missingHtml);
       expect(missingPage.heading).toBe(PROBLEMS_COPY.notFoundHeading);
-      expect(missingPage.header).toContain(SITE_PANEL_COPY.title);
+      expect(missingPage.header).toContain(SITE_PANEL_COPY.placesLabel);
     });
   });
 });

@@ -185,6 +185,17 @@ function rowsOf(dialog: HTMLDialogElement): readonly string[] {
   });
 }
 
+// Clicks the middle of box, wherever the page has put something there.
+async function clickAt(box: DOMRect): Promise<void> {
+  await userEvent.click(page.elementLocator(document.documentElement), {
+    force: true,
+    position: {
+      x: box.left + box.width / 2,
+      y: box.top + box.height / 2,
+    },
+  });
+}
+
 // The breadcrumbs, which give the docked panels room at their ends.
 function breadcrumbs(): Element {
   const trail = trailContent();
@@ -393,7 +404,91 @@ describe("side panel slide", () => {
     });
   });
 
-  test("docked Timer preferences leaves the page in reach and reopens when the user returns", {
+  describe("use_case_use_on_phone: a panel's heading closes it", () => {
+    beforeEach(async () => {
+      await reduceMotion();
+    });
+
+    afterEach(async () => {
+      await setViewport(LAPTOP_VIEWPORT);
+    });
+
+    test.for([LAPTOP_VIEWPORT, PHONE_VIEWPORT])(
+      "a click where the site panel's button stood closes it at $width px",
+      {
+        tags: ["visual-pointer"],
+      },
+      async (viewport) => {
+        await setViewport(viewport);
+        await render(siteFrame());
+        const button = boxOfNow(panelButton());
+        await panelButton().click();
+        await expect.element(sitePanel()).toBeVisible();
+
+        expect(
+          sitePanel().getByRole("heading").query(),
+          "the heading carries no title",
+        ).toBeNull();
+
+        await clickAt(button);
+
+        await expect.element(sitePanel()).not.toBeInTheDocument();
+        await expect.element(panelButton()).toHaveFocus();
+      },
+    );
+
+    test("a click on the docked quest panel's title closes it", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await render(questFrame());
+      const panel = questPanel.dialog(QUEST_PANEL_LABELS.label);
+      await expect.element(panel).toBeVisible();
+
+      await panel.getByRole(...named("heading", QUEST_TITLE)).click();
+
+      await expect.element(panel).not.toBeInTheDocument();
+      await expect
+        .element(questPanel.trigger(QUEST_PANEL_LABELS.expand))
+        .toHaveFocus();
+    });
+
+    test("a click on the quest panel drawer's title closes it", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await setViewport(PHONE_VIEWPORT);
+      await render(questFrame());
+      await questPanel.open();
+      const panel = questPanel.dialog(QUEST_PANEL_LABELS.label);
+
+      await panel.getByRole(...named("heading", QUEST_TITLE)).click();
+
+      await expect.element(panel).not.toBeInTheDocument();
+      await expect
+        .element(questPanel.trigger(QUEST_PANEL_LABELS.expand))
+        .toHaveFocus();
+    });
+
+    test("a click where the Timer preferences' button stood, on their empty heading, closes them", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await render(timerFrame());
+      const button = boxOfNow(timerPreferences.trigger());
+      await timerPreferences.open();
+      const panel = timerPreferences.dialog();
+
+      expect(
+        panel.getByRole("heading").query(),
+        "the heading carries no title",
+      ).toBeNull();
+
+      await clickAt(button);
+
+      await expect.element(panel).not.toBeInTheDocument();
+      await expect.element(timerPreferences.trigger()).toHaveFocus();
+    });
+  });
+
+  test("docked Timer preferences leaves the page in reach and starts closed when the user returns", {
     tags: ["visual-pointer"],
   }, async () => {
     await reduceMotion();
@@ -412,14 +507,16 @@ describe("side panel slide", () => {
 
     await expect.element(panel).toBeVisible();
 
+    await timerPreferences.closeButton().click();
+
+    await expect.element(panel).not.toBeInTheDocument();
+    expect(boxOfNow(content).width).toBe(fullWidth);
+
+    await timerPreferences.open();
     await shown.unmount();
     await render(timerFrame());
 
-    await expect.element(panel).toBeVisible();
-    expect(boxOfNow(content).right).toBeLessThanOrEqual(boxOfNow(panel).left);
-
-    await timerPreferences.closeButton().click();
-
+    await expect.element(timerPreferences.trigger()).toBeVisible();
     await expect.element(panel).not.toBeInTheDocument();
     expect(boxOfNow(content).width).toBe(fullWidth);
   });

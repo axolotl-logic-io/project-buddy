@@ -18,7 +18,7 @@ export const SITE_COPY = {
 } as const;
 
 // The site panel, which a button under the header opens on the left: its
-// title, which also names the button, the name of the button in the panel
+// name, which also names the button, the name of the button in the panel
 // that closes it, and the names of its two groups of links.
 export const SITE_PANEL_COPY = {
   title: "Site panel",
