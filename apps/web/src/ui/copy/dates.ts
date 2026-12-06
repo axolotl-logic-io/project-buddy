@@ -129,6 +129,13 @@ const DATES_COPY = {
       `${text}, ${day}, ${quest}`,
     empty:
       "Nothing coming up. To see dates here, add them to Life's Dates list, or to a Dates list in another Active quest.",
+    // The row under the dates that adds one to a chosen Dates list, and
+    // its status once the date is added.
+    addDate: "Add date",
+    field: "Date",
+    hint: "Add or Enter chooses its day. Esc to close.",
+    added: (text: string, list: string, day: string): string =>
+      `Added “${text}” to ${list} for ${day}.`,
   },
 } as const;
 

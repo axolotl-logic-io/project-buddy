@@ -102,6 +102,7 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_date_lists",
     "use_case_defeated",
     "use_case_flee",
+    "use_case_home_add_date",
     "use_case_home_add_recurring_task",
     "use_case_home_dates",
     "use_case_home_fight",
