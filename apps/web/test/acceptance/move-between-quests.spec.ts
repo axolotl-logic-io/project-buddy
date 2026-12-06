@@ -19,6 +19,7 @@ import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
 import {
   click,
+  fill,
   open,
   press,
   select,
@@ -31,7 +32,7 @@ const PHRASEBOOK = "Buy a Portuguese phrasebook";
 const PHRASEBOOK_NUMBER = 4;
 const MOVE = LISTS_COPY.move("task");
 const IDEAS_HEADING = /^Ideas\b/u;
-const LIST_HEADING = /^(?:Tasks|Ideas)\b/u;
+const LIST_HEADING = /^(?:Tasks|Ideas|Poetry)\b/u;
 
 interface Pages {
   readonly life: string;
@@ -353,6 +354,27 @@ test.describe("use_case_move_list", () => {
       ),
     ).toBeVisible();
     await click(page.getByRole(...named("button", LISTS_COPY.save)));
+    // Learn Portuguese starts with its own Ideas list.
+    await expect(
+      page.getByText(
+        LISTS_COPY.nameTaken({
+          questName: "Learn Portuguese",
+          listName: "Ideas",
+        }),
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByRole(...named("combobox", LISTS_COPY.fields.quest)),
+    ).toHaveValue(pages.portuguese.replace("/quests/", ""));
+    await expect(
+      page.getByRole(...named("textbox", LISTS_COPY.fields.name)),
+    ).toHaveValue("Ideas");
+    await fill(
+      page.getByRole(...named("textbox", LISTS_COPY.fields.name)),
+      "Poetry",
+    );
+    await click(page.getByRole(...named("button", LISTS_COPY.save)));
     const movedList = `${pages.portuguese}?section=${pages.ideasId}`;
     await expect(page).toHaveURL(movedList);
     await expect(
@@ -376,7 +398,7 @@ test.describe("use_case_move_list", () => {
     await expect(listHeadings).toHaveText([
       "Tasks 3 open",
       "Ideas 0 items",
-      "Ideas 1 item",
+      "Poetry 1 item",
     ]);
     await open(page, pages.life);
     await expect(listHeadings.filter({ hasText: IDEAS_HEADING })).toHaveCount(

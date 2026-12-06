@@ -3,6 +3,8 @@
 import {
   type ChangeEvent,
   type JSX,
+  type SubmitEvent,
+  startTransition,
   useActionState,
   useCallback,
   useState,
@@ -36,11 +38,24 @@ function ListSettings({
   const choose = useCallback((event: ChangeEvent<HTMLSelectElement>): void => {
     setDestination(event.currentTarget.value);
   }, []);
+  // Once hydrated, the form isn't reset after a save, so a refused save
+  // keeps the chosen quest and its notice in step.
+  const submit = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      startTransition(() => {
+        action(form);
+      });
+    },
+    [action],
+  );
   const source = quests.find(({ id }) => id === questId);
   const target = quests.find(({ id }) => id === destination);
   return (
     <form
       action={action}
+      onSubmit={submit}
       className="list-settings-form"
       aria-label={LISTS_COPY.settings}
     >
