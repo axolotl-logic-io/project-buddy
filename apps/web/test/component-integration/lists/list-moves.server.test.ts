@@ -24,6 +24,10 @@ import {
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { seedFight } from "../../support/test-database/fight-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
+import {
+  tagsExpiredBy,
+  tagsKeptBy,
+} from "../test-database/read-cache-test-kit.ts";
 
 async function twoQuests(): Promise<{
   readonly owner: User;
@@ -84,11 +88,21 @@ describe("use_case_quest_lists", () => {
       writeListContents(owner.id, origin.id, tasks.id, change),
     ).resolves.toMatchObject({ result: "missing" });
     await expect(
+      saveList(
+        owner.id,
+        origin.id,
+        { name: tasks.name, type: "task" },
+        { listId: tasks.id, destination: destination.id },
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
       readListItemsNow(owner.id, origin.id, tasks.id),
     ).resolves.toMatchObject([{ id: task.id }]);
   });
 
   test("moving between shared quests changes who sees the task and recalculates next task", async () => {
+    expect.hasAssertions();
+
     const { owner, origin, destination, tasks, incoming, task } =
       await twoQuests();
     const [mover, oldMember, newMember] = await Promise.all([
@@ -109,20 +123,34 @@ describe("use_case_quest_lists", () => {
       readNextTasks(newMember.id, destination.id, 1),
     ).resolves.toStrictEqual([]);
 
-    const moved = await writeListContents(mover.id, origin.id, tasks.id, {
-      kind: "move",
-      id: task.id,
-      destination: incoming.id,
-      destinationQuest: destination.id,
+    const originReads = await tagsKeptBy(() =>
+      readNextTasks(oldMember.id, origin.id, 1),
+    );
+    const destinationReads = await tagsKeptBy(() =>
+      readNextTasks(newMember.id, destination.id, 1),
+    );
+    const expired = await tagsExpiredBy(async () => {
+      await expect(
+        writeListContents(mover.id, origin.id, tasks.id, {
+          kind: "move",
+          id: task.id,
+          destination: incoming.id,
+          destinationQuest: destination.id,
+        }),
+      ).resolves.toMatchObject({ result: "saved" });
     });
 
-    expect(moved.result).toBe("saved");
+    expect([...originReads].some((tag) => expired.has(tag))).toBe(true);
+    expect([...destinationReads].some((tag) => expired.has(tag))).toBe(true);
     await expect(
       readListItemsNow(oldMember.id, origin.id, tasks.id),
     ).resolves.toMatchObject([{ id: following.id }]);
     await expect(
       readListItemsNow(oldMember.id, destination.id, incoming.id),
     ).resolves.toStrictEqual([]);
+    await expect(
+      readListItemsNow(newMember.id, destination.id, incoming.id),
+    ).resolves.toMatchObject([{ id: task.id }]);
     await expect(
       readNextTasks(oldMember.id, origin.id, 1),
     ).resolves.toMatchObject([{ id: following.id }]);
