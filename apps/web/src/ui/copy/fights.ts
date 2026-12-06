@@ -196,11 +196,11 @@ function fighterNames(names: readonly FighterName[]): string {
 }
 
 const FIGHTS_COPY = {
-  heading: "Home fight",
+  heading: "Badlands fight",
   questHeading: "Quest fight",
   resultHeading: "Fight result",
   badlands: "Badlands",
-  homeScope: "your Home fight",
+  badlandsScope: "your Badlands fight",
   questScope: "this quest’s fight",
   questFights: "Quest fights",
   questLabelSeparator: " · ",

@@ -15,7 +15,7 @@ import {
   type Life,
   life,
   stretchSquare,
-} from "./home-fight-test-kit.ts";
+} from "./badlands-fight-test-kit.ts";
 
 const MORNING = 8;
 const FIRST_SAVE_WORDS = 120;

@@ -596,7 +596,7 @@ async function fightersIn(
   return rows.flatMap(({ id }) => parseUserId(id) ?? []);
 }
 
-// The persisted events. Slaying is replayed with the Home fight.
+// The persisted events. Slaying is replayed with the Badlands fight.
 async function countRecordedEvents(
   db: Database,
   user: UserId,
@@ -854,7 +854,7 @@ async function startFight(
   const { quest: scope, monster: monsterId } = change;
   const { activity } = replay;
   const monster = monsterById(monsterId);
-  let work = activity.homeFightWork;
+  let work = activity.badlandsFightWork;
   if (scope !== undefined) {
     if (activity.questFights.some(({ quest }) => quest.id === scope)) {
       return;

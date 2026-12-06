@@ -264,7 +264,7 @@ interface Activity {
   // Each quest's latest fight once it has ended.
   readonly questFightResults: ReadonlyMap<QuestId, FightResult>;
   readonly questFights: readonly QuestFight[];
-  readonly homeFightWork: DamageKinds;
+  readonly badlandsFightWork: DamageKinds;
   readonly questFightWork: ReadonlyMap<QuestId, DamageKinds>;
   readonly health: number;
   readonly timeZone: string;
@@ -1292,7 +1292,7 @@ function activityOf(
   const questFightResults = new Map<QuestId, FightResult>();
   const questFights: QuestFight[] = [];
   const questFightWork = new Map<QuestId, DamageKinds>();
-  const homeFightWork = { recurring: 0, oneOff: 0, words: 0 };
+  const badlandsFightWork = { recurring: 0, oneOff: 0, words: 0 };
   const noWork = { recurring: 0, oneOff: 0, words: 0 };
   function countWork(
     quest: QuestId,
@@ -1302,7 +1302,7 @@ function activityOf(
     const work = questFightWork.get(quest) ?? noWork;
     questFightWork.set(quest, { ...work, [kind]: work[kind] + 1 });
     if (active) {
-      homeFightWork[kind] += 1;
+      badlandsFightWork[kind] += 1;
     }
   }
   for (const task of facts.tasks) {
@@ -1438,7 +1438,7 @@ function activityOf(
     fightResult: yourFightResult(entries, facts.fights),
     questFightResults,
     questFights,
-    homeFightWork,
+    badlandsFightWork,
     questFightWork,
   };
 }

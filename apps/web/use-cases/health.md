@@ -8,7 +8,7 @@ The user keeps up their tasks to protect and restore their health.
 
 - **Prerequisites:** [`use_case_recurring_tasks`](tasks.md#use_case_recurring_tasks).
 - **Steps:**
-  - They start a Home fight and let a day pass without checking off a daily task.
+  - They start a Badlands fight and let a day pass without checking off a daily task.
   - They check off the missed period in its cadence grid on Home.
   - They check off a recurring task for the current period and a one-off task.
   - They open the Activity Log from the site panel.

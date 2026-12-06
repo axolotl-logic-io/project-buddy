@@ -20,7 +20,12 @@ import {
 } from "../support/test-database/check-off-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
-import { daysAgo, type Life, life, seedWounds } from "./home-fight-test-kit.ts";
+import {
+  daysAgo,
+  type Life,
+  life,
+  seedWounds,
+} from "./badlands-fight-test-kit.ts";
 import { QUEST, thesis } from "./quest-fight-test-kit.ts";
 
 const REACHABLE: readonly string[] = [
@@ -109,7 +114,7 @@ test.describe("use_case_home_streaks", () => {
   });
 });
 
-test.describe("use_case_home_fight", () => {
+test.describe("use_case_badlands_fight", () => {
   test("after a fight, Home shows its result with a way to fight again", {
     tag: "@feedback-recovery",
   }, async ({ account, page, testData }) => {
@@ -126,7 +131,7 @@ test.describe("use_case_home_fight", () => {
     await expect(withinReach(page)).toBeVisible();
   });
 
-  test("the Fight card appears on Home during a Home fight", async ({
+  test("the Fight card appears on Home during a Badlands fight", async ({
     account,
     page,
     testData,
@@ -186,7 +191,7 @@ test.describe("use_case_home_fight", () => {
     ).toHaveAttribute("href", "/licenses/monster-art.txt");
   });
 
-  test("starting a Home fight from the Badlands", {
+  test("starting a Badlands fight from the Badlands", {
     tag: "@keyboard-focus",
   }, async ({ account, page, testData }) => {
     await prepare(account, testData);
@@ -214,7 +219,7 @@ test.describe("use_case_home_fight", () => {
     ).toBeVisible();
   });
 
-  test("an expired Home fight shows its result and frees the user to fight again", {
+  test("an expired Badlands fight shows its result and frees the user to fight again", {
     tag: "@feedback-recovery",
   }, async ({ account, page, testData }) => {
     const setup = await life(account, testData);
