@@ -61,12 +61,14 @@ export const CREDITS_COPY = {
   ],
   soundLicense: "Creative Commons Attribution 4.0 International License",
   artCredit: (sourceLink: ReactNode, licenseLink: ReactNode): ReactNode[] => [
-    "Monster art by Lorc, Cathelineau and Delapouite, from ",
+    "Monster and badge art by Lorc, Cathelineau and Delapouite, from ",
     sourceLink,
     ", licensed under the ",
     licenseLink,
     ".",
   ],
+  artDrawings:
+    "Lorc drew Hound, Scarab beetle, Worm mouth, Squid, Sprint and Quill and ink. Delapouite drew Alarm clock.",
   artSource: "https://game-icons.net",
   artSourceName: "game-icons.net",
   artLicense: "Creative Commons Attribution 3.0 Unported License",

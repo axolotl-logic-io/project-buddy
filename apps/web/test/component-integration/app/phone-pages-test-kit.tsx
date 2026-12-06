@@ -242,7 +242,9 @@ function questPageFor(
       vi.mocked(listQuestPeople).mockResolvedValue(QUEST_PEOPLE);
       vi.mocked(readActivityNow).mockResolvedValue({
         ...MABEL_ACTIVITY,
-        questFightTasks: new Map([[FOX_QUEST.id, taskCount]]),
+        questFightWork: new Map([
+          [FOX_QUEST.id, { recurring: taskCount, oneOff: 0, words: 0 }],
+        ]),
       });
       mockQuestOverview();
       setup();

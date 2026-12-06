@@ -5,7 +5,7 @@ import { badlandsHref } from "@/fights/fight-view.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
-import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
+import { BURNOUT_WISP, SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test as base } from "../support/playwright/fixtures.ts";
@@ -22,15 +22,16 @@ import {
   daysAgo,
   openThesis,
   QUEST,
-  seedThesisHits,
+  seedErrandHits,
   type Thesis,
   thesis,
 } from "./quest-fight-test-kit.ts";
 
 const PHONE = { width: 390, height: 844 };
 const FULL_HEALTH = "100";
-const MISSED_DAY_HEALTH = "94";
-const NEAR_SLAYING = 9;
+const MISSED_DAY_HEALTH = "97";
+const BITE_HEALTH = "98";
+const NEAR_SLAYING: number = BURNOUT_WISP.hitPoints - 1;
 
 const test = base.extend<{ readonly shared: Thesis }>({
   shared: async (
@@ -74,9 +75,7 @@ function health(page: Page): Locator {
 }
 
 function wisp(page: Page): Locator {
-  return page.getByRole(
-    ...named("meter", FIGHTS_COPY.meter(BURNOUT_WISP.name)),
-  );
+  return page.getByRole(...named("meter", FIGHTS_COPY.meter(BURNOUT_WISP)));
 }
 
 async function slaying(page: Page): Promise<Locator> {
@@ -93,7 +92,7 @@ test.describe("use_case_join_fight", () => {
     tag: "@feedback-recovery",
   }, async ({ shared, account, page }) => {
     await mothFight(shared);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(shared, 0, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(shared, 0, 1));
     await openThesis(page, account, shared);
     await questPanel.open(page);
     await expect(
@@ -101,7 +100,7 @@ test.describe("use_case_join_fight", () => {
     ).toBeDisabled();
     await expect(
       page.getByText(
-        "You’re fighting the Dawdle Imp on Home. Flee from it to join.",
+        "You’re fighting the Snooze Imp on Home. Flee from it to join.",
       ),
     ).toBeVisible();
   });
@@ -146,7 +145,7 @@ test.describe("use_case_join_fight", () => {
     const sam = await (await newDevice()).newPage();
     await logIn(sam, shared.member);
     await logIn(page, account);
-    await expect(health(sam)).toHaveAttribute("value", MISSED_DAY_HEALTH);
+    await expect(health(sam)).toHaveAttribute("value", BITE_HEALTH);
     await expect(health(page)).toHaveAttribute("value", FULL_HEALTH);
   });
 
@@ -155,8 +154,8 @@ test.describe("use_case_join_fight", () => {
     await openThesis(page, account, shared);
     await click(checkOff(page));
     await questPanel.open(page);
-    await expect(wisp(page)).toHaveAttribute("max", "10");
-    await expect(wisp(page)).toHaveAttribute("value", "10");
+    await expect(wisp(page)).toHaveAttribute("max", "6");
+    await expect(wisp(page)).toHaveAttribute("value", "6");
   });
 
   test("a quest fight counts only its quest's tasks", async ({
@@ -164,7 +163,10 @@ test.describe("use_case_join_fight", () => {
     account,
     page,
   }) => {
-    await mothFight(shared, { days: 1, both: true });
+    await seedFight(shared.member, SNOOZE_IMP.id, daysAgo(shared, 1, 1), {
+      quest: shared.quest.id,
+      members: [shared.owner],
+    });
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", MISSED_DAY_HEALTH);
   });
@@ -200,11 +202,12 @@ test.describe("use_case_join_fight", () => {
     shared,
     page,
     newDevice,
+    testData,
   }) => {
     const thirdMember = await testUser();
     await addMember(shared.owner, shared.quest.id, thirdMember);
-    await mothFight(shared, { days: NEAR_SLAYING, both: true });
-    await seedThesisHits(shared, NEAR_SLAYING);
+    await mothFight(shared, { both: true });
+    await seedErrandHits(shared, testData, NEAR_SLAYING);
     await openThesis(page, shared.member, shared);
     await questPanel.open(page);
     await expect(wisp(page)).toHaveAttribute("value", "1");
@@ -215,10 +218,10 @@ test.describe("use_case_join_fight", () => {
     await logIn(owner, shared.owner);
     await logIn(bystander, thirdMember);
     await expect(
-      (await slaying(page)).getByRole(...named("cell", "+10")),
+      (await slaying(page)).getByRole(...named("cell", "+6")),
     ).toBeVisible();
     await expect(
-      (await slaying(owner)).getByRole(...named("cell", "+10")),
+      (await slaying(owner)).getByRole(...named("cell", "+6")),
     ).toBeVisible();
     await expect(await slaying(bystander)).toHaveCount(0);
   });

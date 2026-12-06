@@ -8,7 +8,7 @@ import { type Experience, experienceOf } from "@/experience/experience.ts";
 import type { MonsterDamage } from "@/experience/experience-store.ts";
 import { chooseSound } from "@/sounds/sound-effects.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
-import { DAWDLE_IMP } from "../../../support/fights-test-kit.ts";
+import { SNOOZE_IMP } from "../../../support/fights-test-kit.ts";
 import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
 import {
   boxOfNow,
@@ -59,7 +59,7 @@ async function frame(
 ): Promise<JSX.Element> {
   const hits: MonsterDamage[] = [];
   if (damage > 0) {
-    hits.push({ monster: DAWDLE_IMP, amount: damage });
+    hits.push({ monster: SNOOZE_IMP, amount: damage });
   }
   readFeedbackTotals.mockResolvedValueOnce({
     experience: experience.experience,
@@ -93,7 +93,7 @@ describe("experience feedback", () => {
       .element(status.getByText("1 damage dealt"))
       .toBeInViewport({ ratio: 1 });
 
-    const drawing = status.getByRole(...named("img", DAWDLE_IMP.name));
+    const drawing = status.getByRole(...named("img", SNOOZE_IMP.name));
 
     await expect.element(drawing).toBeInTheDocument();
 
@@ -133,7 +133,7 @@ describe("experience feedback", () => {
     expect(status.element()).not.toHaveTextContent("health");
     expect(status.element()).not.toHaveTextContent("damage");
     expect(
-      status.getByRole(...named("img", DAWDLE_IMP.name)).query(),
+      status.getByRole(...named("img", SNOOZE_IMP.name)).query(),
     ).toBeNull();
   });
 

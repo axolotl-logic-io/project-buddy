@@ -1,18 +1,24 @@
 Project Buddy's monster art
 
-Every monster drawing Project Buddy shows comes from game-icons.net and is
+Every drawing Project Buddy shows comes from game-icons.net and is
 licensed under the Creative Commons Attribution 3.0 Unported License
 (CC BY 3.0):
 https://creativecommons.org/licenses/by/3.0/
 
 Lorc
 
-  Imp            https://game-icons.net/1x1/lorc/imp.html             /monsters/dawdle-imp.svg
+  Imp            https://game-icons.net/1x1/lorc/imp.html             /monsters/snooze-imp.svg
   Spark spirit   https://game-icons.net/1x1/lorc/spark-spirit.html    /monsters/burnout-wisp.svg
   Spectre        https://game-icons.net/1x1/lorc/spectre.html         /monsters/someday-spectre.svg
   Evil book      https://game-icons.net/1x1/lorc/evil-book.html       /monsters/blank-book.svg
   Wyvern         https://game-icons.net/1x1/lorc/wyvern.html          /monsters/backlog-wyvern.svg
   Hydra          https://game-icons.net/1x1/lorc/hydra.html           /monsters/busywork-hydra.svg
+  Hound             https://game-icons.net/1x1/lorc/hound.html    /monsters/heel-hound.svg
+  Scarab beetle     https://game-icons.net/1x1/lorc/scarab-beetle.html    /monsters/spine-beetle.svg
+  Worm mouth        https://game-icons.net/1x1/lorc/worm-mouth.html    /monsters/page-worm.svg
+  Squid             https://game-icons.net/1x1/lorc/squid.html    /monsters/ink-kraken.svg
+  Sprint            https://game-icons.net/1x1/lorc/sprint.html    /monsters/sprint.svg
+  Quill and ink     https://game-icons.net/1x1/lorc/quill-ink.html    /monsters/quill-ink.svg
 
 Cathelineau
 
@@ -20,10 +26,11 @@ Cathelineau
 
 Delapouite
 
-  Half body crawling    https://game-icons.net/1x1/delapouite/half-body-crawling.html    /monsters/half-done.svg
+  Half body crawling    https://game-icons.net/1x1/delapouite/half-body-crawling.html    /monsters/lapse-crawler.svg
+  Alarm clock       https://game-icons.net/1x1/delapouite/alarm-clock.html    /monsters/alarm-clock.svg
 
 Changes: Project Buddy downloaded each drawing as a black shape on a
 transparent background, renamed it as listed and added a title naming the
 drawing, its author and its licence. The site uses the shape as a mask, so
-each drawing shows in the page's text colour inside a round medallion. The
+each drawing shows in the page's text colour on medallions, portraits and badges. The
 shapes are otherwise unchanged.

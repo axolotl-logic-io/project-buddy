@@ -1,14 +1,101 @@
-import { Clock, Heart, LockKeyhole, Swords } from "lucide-react";
-import type { JSX } from "react";
+import {
+  Clock,
+  Crosshair,
+  Feather,
+  Heart,
+  LockKeyhole,
+  Swords,
+  Target,
+} from "lucide-react";
+import type { JSX, ReactNode } from "react";
 import type { Monster } from "@/fights/monsters.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
-function Attack({ power }: { readonly power: number }): JSX.Element {
+function MonsterAttacks({
+  monster,
+  nightly = false,
+}: {
+  readonly monster: Monster;
+  readonly nightly?: boolean;
+}): JSX.Element {
+  let missed = FIGHTS_COPY.attack(monster.missedRecurring);
+  let bite = FIGHTS_COPY.bite(monster.bite);
+  let shortfall = FIGHTS_COPY.upTo(monster.wordShortfall?.attack ?? 0);
+  if (nightly === true) {
+    missed = FIGHTS_COPY.missedRecurring(monster.missedRecurring);
+    bite = FIGHTS_COPY.nightly(bite);
+    shortfall = FIGHTS_COPY.nightly(shortfall);
+  }
   return (
-    <span className="fight-stat text-health">
-      <Swords aria-hidden="true" />
-      {FIGHTS_COPY.attack(power)}
+    <>
+      {monster.missedRecurring > 0 && (
+        <span className="fight-stat fight-damage">
+          <Swords aria-hidden="true" />
+          {missed}
+        </span>
+      )}
+      {monster.bite > 0 && (
+        <span className="fight-stat fight-damage">
+          <Swords aria-hidden="true" />
+          {bite}
+        </span>
+      )}
+      {monster.wordShortfall !== undefined && (
+        <>
+          {nightly === true && (
+            <span className="fight-stat">
+              <Target aria-hidden="true" />
+              {FIGHTS_COPY.wordsPerDay(monster.wordShortfall.goal)}
+            </span>
+          )}
+          <span className="fight-stat fight-damage">
+            <Swords aria-hidden="true" />
+            {shortfall}
+          </span>
+        </>
+      )}
+    </>
+  );
+}
+
+function MonsterBadge({ monster }: { readonly monster: Monster }): JSX.Element {
+  return (
+    <span aria-hidden="true" className="monster-badge">
+      <span className="monster-badge-art" data-drawing={monster.badge} />
     </span>
+  );
+}
+
+function MonsterStats({
+  monster,
+  children,
+}: {
+  readonly monster: Monster;
+  readonly children?: ReactNode;
+}): JSX.Element {
+  let PointsIcon = Heart;
+  if (FIGHTS_COPY.countsWords(monster)) {
+    PointsIcon = Feather;
+  }
+  return (
+    <div className="fight-stats">
+      <span className="fight-stat fight-hit-by">
+        <Crosshair aria-hidden="true" />
+        {FIGHTS_COPY.hitBy(monster)}
+      </span>
+      <MonsterAttacks monster={monster} nightly={true} />
+      <span className="fight-stat fight-damage">
+        <PointsIcon aria-hidden="true" />
+        {FIGHTS_COPY.capacity(monster)}
+      </span>
+      {monster.fightDays !== undefined && (
+        <span className="fight-stat">
+          <Clock aria-hidden="true" />
+          {FIGHTS_COPY.dayCount(monster.fightDays)}
+        </span>
+      )}
+      {children}
+    </div>
   );
 }
 
@@ -33,6 +120,7 @@ function MonsterMedallion({
   return (
     <span className="monster-medallion" data-small={small}>
       <MonsterArt monster={monster} />
+      <MonsterBadge monster={monster} />
     </span>
   );
 }
@@ -48,19 +136,7 @@ function MonsterDetails({
         <h3 className="fight-monster">{monster.name}</h3>
       </div>
       <p className="fight-line">{monster.line}</p>
-      <div className="fight-stats">
-        <Attack power={monster.attack} />
-        <span className="fight-stat text-health">
-          <Heart aria-hidden="true" />
-          {FIGHTS_COPY.hitPoints(monster.hitPoints)}
-        </span>
-        {monster.fightDays !== undefined && (
-          <span className="fight-stat">
-            <Clock aria-hidden="true" />
-            {FIGHTS_COPY.timeLimit(monster.fightDays)}
-          </span>
-        )}
-      </div>
+      <MonsterStats monster={monster} />
     </div>
   );
 }
@@ -74,4 +150,12 @@ function UnlockCircle({ circle }: { readonly circle: number }): JSX.Element {
   );
 }
 
-export { Attack, MonsterArt, MonsterDetails, MonsterMedallion, UnlockCircle };
+export {
+  MonsterArt,
+  MonsterAttacks,
+  MonsterBadge,
+  MonsterDetails,
+  MonsterMedallion,
+  MonsterStats,
+  UnlockCircle,
+};

@@ -78,6 +78,7 @@ export default function CreditsPage(): JSX.Element {
             </Link>,
           )}
         </p>
+        <p>{CREDITS_COPY.artDrawings}</p>
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ import {
   startOfDate,
 } from "@/streaks/streaks.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { named } from "../support/stable/named.ts";
 import {
   checkOffAt,
@@ -27,6 +28,7 @@ import {
   zoneAt,
 } from "../support/test-database/clock-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
+import { seedFight } from "../support/test-database/fight-test-kit.ts";
 
 const HOUR = 3_600_000;
 const WEEK = 7;
@@ -105,10 +107,21 @@ async function seedHits(
   await checkOffAt(account, quest, taskIdentity(stretch), ...moments);
 }
 
+async function seedWounds(setup: Life, missed: number): Promise<void> {
+  const startedAt = daysAgo(setup, missed + 2);
+  await getDb()
+    .update(listItems)
+    .set({ createdAt: startedAt, recurringSince: startedAt })
+    .where(eq(listItems.id, setup.stretch.id));
+  await seedFight(setup.account, SNOOZE_IMP.id, startedAt, {
+    fledAt: daysAgo(setup, 2),
+  });
+}
+
 function stretchSquare(page: Page, setup: Life, days = 0): Locator {
   const period = periodName("daily", addDays(setup.today, -days));
   return page.getByRole(...named("button", HOME_COPY.square(STRETCH, period)));
 }
 
 export type { Life };
-export { BANK, daysAgo, life, STRETCH, seedHits, stretchSquare };
+export { BANK, daysAgo, life, STRETCH, seedHits, seedWounds, stretchSquare };

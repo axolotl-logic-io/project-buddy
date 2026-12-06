@@ -11,7 +11,7 @@ import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
+import { BURNOUT_WISP, SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -29,44 +29,27 @@ import {
   life,
   STRETCH,
   seedHits,
+  seedWounds,
   stretchSquare,
 } from "./home-fight-test-kit.ts";
 
 const OLDER_FIGHT_DAYS_AGO = 3;
 const NEAR_SLAYING = 6;
-const DAWDLE_IMP_HIT_POINTS = 7;
+const SNOOZE_IMP_HIT_POINTS = 7;
 const WOUND_MISSES = 4;
 const MISSES_TO_ONE = 33;
-
-async function seedWounds(setup: Life, missed: number): Promise<void> {
-  const { account, quest } = setup;
-  const endedAt = daysAgo(setup, 2);
-  await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, missed + 2), {
-    result: {
-      outcome: "fled",
-      endedAt,
-      hits: [],
-      damage: Array.from({ length: missed }, (_, index) => ({
-        at: daysAgo(setup, missed + 1 - index),
-        quest: { id: quest.id, name: quest.name },
-        cadence: "daily",
-        tasks: [STRETCH],
-      })),
-    },
-  });
-}
 
 function health(page: Page): Locator {
   return page.getByRole(...named("meter", HEALTH_COPY.health));
 }
 
 function hitPoints(page: Page, monster: Monster): Locator {
-  return page.getByRole(...named("meter", FIGHTS_COPY.meter(monster.name)));
+  return page.getByRole(...named("meter", FIGHTS_COPY.meter(monster)));
 }
 
 function chooseFight(page: Page): Locator {
   return page.getByRole(
-    ...named("button", FIGHTS_COPY.fightMonster(DAWDLE_IMP.name)),
+    ...named("button", FIGHTS_COPY.fightMonster(SNOOZE_IMP.name)),
   );
 }
 
@@ -102,8 +85,10 @@ test.describe("use_case_home_fight", () => {
   }) => {
     await logIn(page, account);
     await open(page, badlandsHref());
-    await expect(page.getByText(FIGHTS_COPY.noTasks)).toBeVisible();
-    await expect(chooseFight(page)).toHaveCount(0);
+    await expect(
+      page.getByText(FIGHTS_COPY.requiredWork(SNOOZE_IMP, false)),
+    ).toBeVisible();
+    await expect(chooseFight(page)).toBeDisabled();
   });
 
   test("a missed day outside a fight does no damage", async ({
@@ -114,15 +99,10 @@ test.describe("use_case_home_fight", () => {
     const setup = await life(account, data);
     await seedFight(
       account,
-      DAWDLE_IMP.id,
+      SNOOZE_IMP.id,
       daysAgo(setup, OLDER_FIGHT_DAYS_AGO),
       {
-        result: {
-          outcome: "fled",
-          endedAt: daysAgo(setup, OLDER_FIGHT_DAYS_AGO, 1),
-          hits: [],
-          damage: [],
-        },
+        fledAt: daysAgo(setup, OLDER_FIGHT_DAYS_AGO, 1),
       },
     );
     await logIn(page, account);
@@ -135,14 +115,14 @@ test.describe("use_case_home_fight", () => {
     testData: data,
   }) => {
     const setup = await life(account, data);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 1, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "97");
     await openLog(page);
     await expect(
       page
         .getByRole("row")
-        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(DAWDLE_IMP.name) }),
+        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(SNOOZE_IMP.name) }),
     ).toContainText(STRETCH);
   });
 
@@ -152,7 +132,7 @@ test.describe("use_case_home_fight", () => {
     testData: data,
   }) => {
     const setup = await life(account, data);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     const today = stretchSquare(page, setup);
     await expect(today).toBeVisible();
@@ -164,10 +144,10 @@ test.describe("use_case_home_fight", () => {
     await expect(feedback).toContainText("+3 experience");
     await expect(feedback).toContainText("1 damage dealt");
     await expect(
-      feedback.getByRole(...named("img", DAWDLE_IMP.name)),
+      feedback.getByRole(...named("img", SNOOZE_IMP.name)),
     ).toBeVisible();
     await expect(feedback).not.toContainText("health");
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "6");
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "6");
     await expect(health(page)).toHaveAttribute("value", "100");
   });
 
@@ -177,11 +157,11 @@ test.describe("use_case_home_fight", () => {
     testData: data,
   }) => {
     const setup = await life(account, data);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 1, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "97");
     await click(stretchSquare(page, setup, 1));
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "6");
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "6");
     await expect(health(page)).toHaveAttribute("value", "100");
   });
 
@@ -204,18 +184,18 @@ test.describe("use_case_home_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "89");
   });
 
-  test("a one-off check-off hits the monster without healing", async ({
+  test("an immune one-off check-off deals no damage and gives no healing", async ({
     account,
     page,
     testData: data,
   }) => {
     const setup = await life(account, data);
     await seedWounds(setup, WOUND_MISSES);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "88");
     await checkOffBank(page, setup);
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "6");
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "7");
     await expect(health(page)).toHaveAttribute("value", "88");
   });
 
@@ -224,15 +204,15 @@ test.describe("use_case_home_fight", () => {
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
     await seedWounds(setup, WOUND_MISSES);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
+    await seedFight(account, BURNOUT_WISP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     await checkOffBank(page, setup);
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "6");
+    await expect(hitPoints(page, BURNOUT_WISP)).toHaveAttribute("value", "5");
     await open(page, tasksPath(setup));
     await click(bankCheckbox(page, true));
     await expect(bankCheckbox(page, false)).toBeEnabled();
     await open(page, "/");
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "7");
+    await expect(hitPoints(page, BURNOUT_WISP)).toHaveAttribute("value", "6");
     await expect(health(page)).toHaveAttribute("value", "88");
   });
 
@@ -255,7 +235,7 @@ test.describe("use_case_home_fight", () => {
     await expect(page.getByText("which covers 1 task.")).toBeVisible();
     await click(chooseFight(page));
     await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "7");
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "7");
   });
 
   test("tonight counts only tasks in a fight", async ({
@@ -270,9 +250,8 @@ test.describe("use_case_home_fight", () => {
     const tonight = page
       .getByRole("row")
       .filter({ hasText: ACTIVITY_LOG_COPY.tonight });
-    await expect(tonight).toContainText(STRETCH);
-    await expect(tonight).toContainText("6 each at midnight");
-    await expect(tonight).toContainText("−6");
+    await expect(tonight).toContainText("Burnout Wisp bites at midnight");
+    await expect(tonight).toContainText("−2");
   });
 });
 
@@ -284,7 +263,7 @@ test.describe("use_case_activity_log", () => {
   }) => {
     const setup = await life(account, data);
     await seedWounds(setup, WOUND_MISSES);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     await click(stretchSquare(page, setup));
     await expect(health(page)).toHaveAttribute("value", "89");
@@ -292,7 +271,7 @@ test.describe("use_case_activity_log", () => {
     const row = page
       .getByRole("row")
       .filter({ hasText: `Checked off ${STRETCH}` });
-    await expect(row).toContainText("hit the Dawdle Imp");
+    await expect(row).toContainText("hit the Snooze Imp");
     await expect(row.getByRole(...named("cell", "+1"))).toBeVisible();
   });
 });
@@ -300,18 +279,18 @@ test.describe("use_case_activity_log", () => {
 test.describe("use_case_slay_monster", () => {
   test("slaying a monster", async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, NEAR_SLAYING, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, NEAR_SLAYING, 1));
     await seedHits(setup, NEAR_SLAYING);
     await logIn(page, account);
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "1");
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "1");
     await click(stretchSquare(page, setup));
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveCount(0);
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveCount(0);
     await open(page, badlandsHref());
     await expect(chooseFight(page)).toBeVisible();
     await open(page, "/");
     await openLog(page);
     await expect(
-      page.getByRole("row").filter({ hasText: "Slew the Dawdle Imp" }),
+      page.getByRole("row").filter({ hasText: "Slew the Snooze Imp" }),
     ).toContainText("+7");
   });
 
@@ -321,20 +300,20 @@ test.describe("use_case_slay_monster", () => {
     testData: data,
   }) => {
     const setup = await life(account, data);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, NEAR_SLAYING, 1));
-    await seedHits(setup, DAWDLE_IMP_HIT_POINTS, true);
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, NEAR_SLAYING, 1));
+    await seedHits(setup, SNOOZE_IMP_HIT_POINTS, true);
     await logIn(page, account);
     await expect(
       page.getByText("30 experience", { exact: true }),
     ).toBeVisible();
     await click(stretchSquare(page, setup));
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "1");
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "1");
     await expect(
       page.getByText("20 experience", { exact: true }),
     ).toBeVisible();
     await openLog(page);
     await expect(
-      page.getByRole("row").filter({ hasText: "Slew the Dawdle Imp" }),
+      page.getByRole("row").filter({ hasText: "Slew the Snooze Imp" }),
     ).toHaveCount(0);
   });
 });
@@ -345,7 +324,7 @@ test.describe("use_case_defeated", () => {
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
     await seedWounds(setup, MISSES_TO_ONE);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 1, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "0");
     await open(page, badlandsHref());
@@ -355,10 +334,10 @@ test.describe("use_case_defeated", () => {
     await expect(health(page)).toHaveAttribute("value", "0");
     await click(stretchSquare(page, setup));
     await expect(health(page)).toHaveAttribute("value", "1");
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveCount(0);
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveCount(0);
     await openLog(page);
     await expect(
-      page.getByRole("row").filter({ hasText: "Dawdle Imp defeated you" }),
+      page.getByRole("row").filter({ hasText: "Snooze Imp defeated you" }),
     ).toBeVisible();
   });
 });
@@ -370,7 +349,7 @@ test.describe("use_case_flee", () => {
     testData: data,
   }) => {
     const setup = await life(account, data);
-    const fight = await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 1, 1));
+    const fight = await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 1, 1));
     await getDb()
       .update(listItems)
       .set({ createdAt: daysAgo(setup, 0) })
@@ -380,7 +359,7 @@ test.describe("use_case_flee", () => {
     await expect(
       page
         .getByRole("status")
-        .filter({ hasText: FIGHTS_COPY.fled(DAWDLE_IMP.name) }),
+        .filter({ hasText: FIGHTS_COPY.fled(SNOOZE_IMP.name) }),
     ).toBeVisible();
     await expect(
       page.getByRole(...named("button", LISTS_COPY.undo)),
@@ -401,7 +380,7 @@ test.describe("use_case_flee", () => {
     await expect(
       page
         .getByRole("row")
-        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(DAWDLE_IMP.name) }),
+        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(SNOOZE_IMP.name) }),
     ).toHaveCount(0);
   });
 
@@ -411,12 +390,12 @@ test.describe("use_case_flee", () => {
     testData: data,
   }) => {
     const setup = await life(account, data);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 2, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 2, 1));
     await seedHits(setup, 2);
     await logIn(page, account);
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "5");
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "5");
     await click(page.getByRole(...named("button", FIGHTS_COPY.flee)));
     await click(page.getByRole(...named("button", LISTS_COPY.undo)));
-    await expect(hitPoints(page, DAWDLE_IMP)).toHaveAttribute("value", "5");
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "5");
   });
 });

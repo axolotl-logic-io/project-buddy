@@ -25,7 +25,7 @@
   }
 
   .fight-portrait {
-    @apply aspect-square rounded-box border border-line bg-background p-2.5 text-foreground;
+    @apply relative aspect-square rounded-box border border-line bg-background p-2.5 text-foreground;
     grid-area: portrait;
     inline-size: clamp(3.5rem, 15cqi, 6.5rem);
   }
@@ -152,21 +152,6 @@
     @apply mt-2 mb-0;
   }
 
-  /* A fight's briefing: what counts, what a missed period costs, what a
-     Slaying gives and the time to slay, as label and value pairs that wrap
-     two to a row, or one in a narrow tile. */
-  .fight-briefing {
-    @apply @container mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-3 gap-y-1.5 border-line/45 border-t pt-2 text-sm;
-  }
-
-  .fight-briefing dt {
-    @apply text-muted text-xs;
-  }
-
-  .fight-briefing dd {
-    @apply font-semibold wrap-anywhere;
-  }
-
   :is(.fight-card, .badlands-tile) .button-secondary {
     @apply bg-transparent text-primary text-sm;
   }
@@ -220,7 +205,7 @@
   /* A round medallion holds each monster's ink drawing. The drawing is a
      mask, so it takes the text colour of every appearance. */
   .monster-medallion {
-    @apply block size-13 shrink-0 rounded-full border-[1.5px] border-line bg-background p-2 text-foreground;
+    @apply relative block size-13 shrink-0 rounded-full border-[1.5px] border-line bg-background p-2 text-foreground;
   }
 
   .monster-medallion[data-small="true"] {
@@ -242,8 +227,8 @@
     }
   }
 
-  .monster-art[data-monster="dawdle-imp"] {
-    --monster-art: url("/monsters/dawdle-imp.svg");
+  .monster-art[data-monster="snooze-imp"] {
+    --monster-art: url("/monsters/snooze-imp.svg");
   }
 
   .monster-art[data-monster="burnout-wisp"] {
@@ -262,8 +247,8 @@
     --monster-art: url("/monsters/blank-book.svg");
   }
 
-  .monster-art[data-monster="half-done"] {
-    --monster-art: url("/monsters/half-done.svg");
+  .monster-art[data-monster="lapse-crawler"] {
+    --monster-art: url("/monsters/lapse-crawler.svg");
   }
 
   .monster-art[data-monster="backlog-wyvern"] {
@@ -327,7 +312,88 @@
     @apply size-3.5 shrink-0;
   }
 
-  .fight-briefing dd .fight-stat {
-    @apply font-semibold text-foreground text-sm;
+  .fight-hit-by {
+    @apply w-full text-foreground;
+  }
+
+  .fight-damage,
+  .fight-stat.fight-damage {
+    @apply text-health;
+  }
+
+  .fight-rule {
+    @apply mt-2 text-sm text-muted;
+  }
+
+  .fight-today {
+    @apply mb-2 flex flex-col gap-1 rounded-box bg-field/50 p-2 text-sm;
+  }
+
+  .fight-today > div {
+    @apply flex flex-wrap justify-between gap-x-2;
+  }
+
+  .fight-today progress {
+    @apply block h-1.5 w-full appearance-none overflow-hidden rounded-full;
+    background: color-mix(in oklab, var(--primary) 15%, transparent);
+  }
+
+  .fight-today progress::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  .fight-today progress::-webkit-progress-value {
+    background: var(--primary);
+  }
+
+  .fight-today progress::-moz-progress-bar {
+    background: var(--primary);
+  }
+
+  .badlands-disabled-reason {
+    @apply col-span-full text-muted text-sm;
+  }
+
+  .monster-badge {
+    @apply absolute -end-1 -bottom-1 grid size-5 place-items-center rounded-full border border-line bg-surface text-foreground;
+  }
+
+  .monster-medallion[data-small="true"] .monster-badge {
+    @apply size-4;
+  }
+
+  @supports (mask: none) {
+    .monster-badge-art {
+      @apply block size-3/4 bg-current;
+      mask: var(--badge-art) center / contain no-repeat;
+    }
+  }
+
+  .monster-art[data-monster="heel-hound"] {
+    --monster-art: url("/monsters/heel-hound.svg");
+  }
+
+  .monster-art[data-monster="spine-beetle"] {
+    --monster-art: url("/monsters/spine-beetle.svg");
+  }
+
+  .monster-art[data-monster="page-worm"] {
+    --monster-art: url("/monsters/page-worm.svg");
+  }
+
+  .monster-art[data-monster="ink-kraken"] {
+    --monster-art: url("/monsters/ink-kraken.svg");
+  }
+
+  .monster-badge-art[data-drawing="alarm-clock"] {
+    --badge-art: url("/monsters/alarm-clock.svg");
+  }
+
+  .monster-badge-art[data-drawing="sprint"] {
+    --badge-art: url("/monsters/sprint.svg");
+  }
+
+  .monster-badge-art[data-drawing="quill-ink"] {
+    --badge-art: url("/monsters/quill-ink.svg");
   }
 }

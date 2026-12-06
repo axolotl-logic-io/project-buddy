@@ -3,7 +3,7 @@ import { HEALING } from "@/health/health.ts";
 import type { Cadence } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { pageTitle } from "@/ui/copy/site.ts";
-import { formatCount } from "./count.ts";
+import { formatAmount, formatCount } from "./count.ts";
 
 // The Activity Log, under Home: a table for each day of the user's events
 // and damage, with what each did to their health and experience.
@@ -12,7 +12,7 @@ export const ACTIVITY_LOG_COPY = {
   heading: "Activity Log",
   intro:
     "Every event and every attack since your health began, a row each, with what it did to your health and experience.",
-  rules: `During a fight, missing a recurring task costs the monster’s attack power. Checking off any task in scope hits the monster if it counts during your fight. A late check-off counts in its period and can take back that period’s damage. To hit a timed monster, check off the task before the deadline. Checking off a recurring task heals ${formatCount(HEALING)} when you do it, up to 100.`,
+  rules: `A monster’s stat sheet tells you what hits it and how it attacks at midnight. A late check-off counts in its period and can take back damage for a missed recurring task. Recurring check-offs heal ${formatCount(HEALING)} when you do them, up to 100. A monster’s stat sheet can make one-off check-offs heal too.`,
   filterLabel: "Show",
   filters: {
     everything: "Everything",
@@ -43,6 +43,20 @@ export const ACTIVITY_LOG_COPY = {
   onTime: "on time",
   madeOn: (day: string): string => `late, checked off ${day}`,
   wrote: "Wrote a hundred words",
+  wordSave: "Wrote ",
+  words: (words: number): string => `${formatCount(words)} words`,
+  wordHit: (monster: string, amount: string): string =>
+    `hit the ${monster} for ${amount}`,
+  hitPoints: (amount: number): string => `${formatAmount(amount)} hit points`,
+  bit: " bit you at midnight",
+  bitesTonight: " bites at midnight",
+  biteNote: (amount: number): string =>
+    `${formatCount(amount)} every night of the fight, whatever you do`,
+  wordsShort: (amount: number): string => `${formatCount(amount)} words short`,
+  wordsWritten: (words: number, goal: number): string =>
+    `${formatCount(words)} of ${formatCount(goal)} words written`,
+  shortfallTonight: (monster: string): string => `${monster} can hit you for `,
+  preset: (preset: string): string => ` · ${preset}`,
   completedQuest: "Completed quest ",
   added: (count: number): string => {
     if (count === 1) {

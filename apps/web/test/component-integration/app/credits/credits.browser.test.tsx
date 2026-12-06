@@ -191,7 +191,7 @@ describe("Credits", () => {
       await expect
         .element(page.getByRole("paragraph").filter({ has: artLicense }))
         .toHaveTextContent(
-          `Monster art by Lorc, Cathelineau and Delapouite, from ${CREDITS_COPY.artSourceName}, licensed under the ${CREDITS_COPY.artLicense}.`,
+          `Monster and badge art by Lorc, Cathelineau and Delapouite, from ${CREDITS_COPY.artSourceName}, licensed under the ${CREDITS_COPY.artLicense}.`,
         );
     });
   });

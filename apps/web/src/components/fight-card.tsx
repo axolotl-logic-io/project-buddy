@@ -6,16 +6,25 @@ import Link from "next/link";
 import { type JSX, use, useCallback, useId, useRef, useState } from "react";
 import { FightBlockers } from "@/components/fight-blockers.tsx";
 import { FightTimeLeft } from "@/components/fight-time-left.tsx";
-import { Attack, MonsterArt } from "@/components/monster-details.tsx";
+import {
+  MonsterArt,
+  MonsterAttacks,
+  MonsterBadge,
+} from "@/components/monster-details.tsx";
 import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
-import type { FightId } from "@/fights/fight.ts";
+import type { FightId, FightInProgress } from "@/fights/fight.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
 import { badlandsHref, type FightView } from "@/fights/fight-view.ts";
-import type { AtStake, FightResult } from "@/health/health.ts";
+import type {
+  AtStake,
+  FightResult,
+  MissedStake,
+  NightlyAttack,
+} from "@/health/health.ts";
 import type { QuestId } from "@/ids.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -29,15 +38,12 @@ interface StakeLink {
 
 // Tonight's damage at stake in the fight: each task not done yet, linked
 // to its task list, and the health they will cost at midnight.
-function Stake({
+function MissedTasks({
   atStake,
 }: {
-  readonly atStake: readonly AtStake[];
+  readonly atStake: readonly MissedStake[];
 }): JSX.Element {
   const follow = use(QuestPanelNavigationContext);
-  if (atStake.length === 0) {
-    return <p className="fight-stake">{FIGHTS_COPY.noStake}</p>;
-  }
   const links = new Map<string, StakeLink>();
   for (const { quest, tasks } of atStake) {
     for (const { text, list } of tasks) {
@@ -79,6 +85,101 @@ function Stake({
       <b className="fight-stake-damage">{FIGHTS_COPY.healthAtStake(amount)}</b>
       {FIGHTS_COPY.atMidnight}
     </p>
+  );
+}
+
+function NightlyStake({
+  attack,
+}: {
+  readonly attack: NightlyAttack;
+}): JSX.Element {
+  let lead: string = FIGHTS_COPY.biteTonight;
+  let trail: string = FIGHTS_COPY.biteRegardless;
+  if (attack.kind === "word-shortfall") {
+    lead = FIGHTS_COPY.shortTonight(attack.goal - attack.words);
+    trail = FIGHTS_COPY.atMidnight;
+  }
+  return (
+    <p className="fight-stake">
+      {FIGHTS_COPY.tonight}
+      {lead}
+      <b className="fight-stake-damage">
+        {FIGHTS_COPY.healthAtStake(-attack.health)}
+      </b>
+      {trail}
+    </p>
+  );
+}
+
+function FightToday({
+  fight,
+  atStake,
+}: {
+  readonly fight: FightInProgress;
+  readonly atStake: readonly AtStake[];
+}): JSX.Element {
+  const { monster, wordsToday, checkOffsToday, healingToday } = fight;
+  const { wordShortfall, bite } = monster;
+  const missed = atStake.filter((entry) => entry.kind === "missing");
+  const nightly = atStake.filter((entry) => entry.kind !== "missing");
+  const biteTonight = nightly.some((entry) => entry.kind === "bite");
+  return (
+    <>
+      {wordShortfall !== undefined && (
+        <div className="fight-today">
+          <div>
+            <span>
+              {FIGHTS_COPY.today}
+              <b>{FIGHTS_COPY.wordsToday(wordsToday, wordShortfall.goal)}</b>
+            </span>
+            <span className="text-muted">
+              {wordsToday < wordShortfall.goal &&
+                FIGHTS_COPY.wordsToGo(wordShortfall.goal - wordsToday)}
+              {wordsToday >= wordShortfall.goal && FIGHTS_COPY.wordGoalMet}
+            </span>
+          </div>
+          <progress
+            aria-label={FIGHTS_COPY.wordsToday(wordsToday, wordShortfall.goal)}
+            max={wordShortfall.goal}
+            value={Math.min(wordsToday, wordShortfall.goal)}
+          />
+        </div>
+      )}
+      {bite > 0 && (
+        <div className="fight-today">
+          <div>
+            <span>
+              {FIGHTS_COPY.today}
+              <b>{FIGHTS_COPY.checkOffs(checkOffsToday)}</b>
+            </span>
+            <span className="text-heal">
+              {FIGHTS_COPY.healthGained(healingToday)}
+            </span>
+          </div>
+          {biteTonight && (
+            <>
+              <progress
+                aria-label={FIGHTS_COPY.bitePace(
+                  Math.max(0, bite - healingToday),
+                )}
+                max={bite}
+                value={Math.min(healingToday, bite)}
+              />
+              <small className="text-muted">
+                {FIGHTS_COPY.bitePace(Math.max(0, bite - healingToday))}
+              </small>
+            </>
+          )}
+        </div>
+      )}
+      {missed.length > 0 && <MissedTasks atStake={missed} />}
+      {nightly.map((attack) => (
+        <NightlyStake attack={attack} key={attack.kind} />
+      ))}
+      {atStake.length === 0 && (
+        <p className="fight-stake">{FIGHTS_COPY.noStake}</p>
+      )}
+    </>
   );
 }
 
@@ -135,7 +236,7 @@ function ResultLine({
 // the last one's result with what to do next. Without a fight or a result,
 // Home shows no card.
 function FightCard({
-  view: { fight, result, taskCount, atStake, blockers },
+  view: { fight, result, work, atStake, blockers },
   quest,
   onHome = false,
 }: {
@@ -242,9 +343,7 @@ function FightCard({
         {blockers.length === 0 && (
           <>
             {shown === undefined && (
-              <p className="fight-empty">
-                {FIGHTS_COPY.scopePreview(taskCount)}
-              </p>
+              <p className="fight-empty">{FIGHTS_COPY.scopePreview(work)}</p>
             )}
             <Button asChild={true} className="self-start" variant="secondary">
               <Link href={badlandsHref(quest)} onNavigate={follow}>
@@ -265,7 +364,10 @@ function FightCard({
             {FIGHTS_COPY.fighters(fight.fighters)}
           </p>
         )}
-        {participating === true && <Stake atStake={atStake} />}
+        {participating === true && (
+          <FightToday atStake={atStake} fight={fight} />
+        )}
+        <p className="fight-rule">{FIGHTS_COPY.hitBySentence(monster)}</p>
         {!participating && fight.defeated && (
           <p className="fight-empty">{FIGHTS_COPY.defeated(monster.name)}</p>
         )}
@@ -303,6 +405,7 @@ function FightCard({
           {monster !== undefined && (
             <div className="fight-portrait">
               <MonsterArt monster={monster} />
+              <MonsterBadge monster={monster} />
             </div>
           )}
           <div className="fight-identity">
@@ -369,20 +472,20 @@ function FightCard({
               <p className="fight-line">{fight.monster.line}</p>
               <div className="fight-progress">
                 <meter
-                  aria-label={FIGHTS_COPY.meter(fight.monster.name)}
+                  aria-label={FIGHTS_COPY.meter(fight.monster)}
                   className="fight-meter"
-                  max={fight.monster.hitPoints}
+                  max={FIGHTS_COPY.points(
+                    fight.monster,
+                    fight.monster.hitPoints,
+                  )}
                   min={0}
-                  value={fight.hitPointsLeft}
+                  value={FIGHTS_COPY.points(fight.monster, fight.hitPointsLeft)}
                 />
                 <div className="fight-meta">
-                  <span className="text-health">
-                    {FIGHTS_COPY.hitPointsLeft(
-                      fight.hitPointsLeft,
-                      fight.monster.hitPoints,
-                    )}
+                  <span className="fight-damage">
+                    {FIGHTS_COPY.remaining(fight.monster, fight.hitPointsLeft)}
                   </span>
-                  <Attack power={fight.monster.attack} />
+                  <MonsterAttacks monster={fight.monster} />
                   {fight.deadline !== undefined && (
                     <FightTimeLeft key={fight.id} {...fight.deadline} />
                   )}

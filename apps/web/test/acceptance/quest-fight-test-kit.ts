@@ -20,7 +20,10 @@ import { BURNOUT_WISP } from "../support/fights-test-kit.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
 import { named } from "../support/stable/named.ts";
-import { checkOffAt } from "../support/test-database/check-off-test-kit.ts";
+import {
+  checkOffAt,
+  taskIdentity,
+} from "../support/test-database/check-off-test-kit.ts";
 import {
   noonZone,
   testDatabaseTime,
@@ -58,6 +61,7 @@ async function thesis(
   const now = await testDatabaseTime();
   const timeZone = noonZone(now);
   await saveTimeZone(owner.id, timeZone);
+  await saveTimeZone(member.id, timeZone);
   const quest = await data.quest(QUEST);
   const path = (await readLists(owner.id, quest.id)).at(0);
   const task = await data.task(quest, TASK);
@@ -125,6 +129,28 @@ async function seedThesisHits(setup: Thesis, hits: number): Promise<void> {
   );
 }
 
+async function seedErrandHits(
+  setup: Thesis,
+  data: TestData,
+  hits: number,
+): Promise<void> {
+  const { owner, quest, timeZone } = setup;
+  const at = daysAgo(setup, 0, MORNING_HOUR);
+  const errands = Array.from(
+    { length: hits },
+    (_, index) => `Errand ${index + 1}`,
+  );
+  await errands.reduce(async (previous, text): Promise<void> => {
+    await previous;
+    const task = await data.task(quest, text);
+    await getDb()
+      .update(listItems)
+      .set({ createdAt: at })
+      .where(eq(listItems.id, task.id));
+    await checkOffAt(owner, quest, taskIdentity(task), { at, timeZone });
+  }, Promise.resolve());
+}
+
 export type { Thesis };
 export {
   checkOff,
@@ -132,6 +158,7 @@ export {
   fighting,
   openThesis,
   QUEST,
+  seedErrandHits,
   seedThesisHits,
   TASK,
   thesis,

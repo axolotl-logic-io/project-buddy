@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // Every monster has a drawing in public/monsters/ that the licence notice
 // Credits links to names, and a style rule that shows it, and every file
-// there is a monster's drawing (#1474).
+// there is a monster or badge drawing.
 import { describe, expect, test } from "vitest";
 import { MONSTERS } from "@/fights/monsters.ts";
 
@@ -22,12 +22,14 @@ const STYLES: string = Object.values(
     eager: true,
   }),
 ).join("");
-const DRAWINGS: readonly string[] = MONSTERS.map(
-  ({ id }) => `/monsters/${id}.svg`,
-);
+const BADGES = new Set(MONSTERS.map(({ badge }) => badge));
+const DRAWINGS: readonly string[] = [
+  ...MONSTERS.map(({ id }) => `/monsters/${id}.svg`),
+  ...Array.from(BADGES, (badge) => `/monsters/${badge}.svg`),
+];
 
 describe("the monster drawings", () => {
-  test("are the files in public/monsters/, one for each monster", () => {
+  test("include every monster and badge drawing in public/monsters/", () => {
     expect([...FILES].sort()).toStrictEqual([...DRAWINGS].sort());
   });
 
@@ -46,6 +48,13 @@ describe("the monster drawings", () => {
         ),
     ).map(({ id }) => id);
 
-    expect(unshown).toStrictEqual([]);
+    const unshownBadges = [...BADGES].filter(
+      (badge) =>
+        !STYLES.includes(
+          `.monster-badge-art[data-drawing="${badge}"] {\n    --badge-art: url("/monsters/${badge}.svg");`,
+        ),
+    );
+
+    expect([...unshown, ...unshownBadges]).toStrictEqual([]);
   });
 });

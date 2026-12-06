@@ -25,24 +25,22 @@ function fixtureActivity(facts: ActivityFacts): Activity {
   return replayActivity(user, new Map([[user, facts]])).activity;
 }
 
-const DAWDLE_IMP = fixtureMonster("dawdle-imp");
+const SNOOZE_IMP = fixtureMonster("snooze-imp");
 const BURNOUT_WISP = fixtureMonster("burnout-wisp");
 const EXAMPLE_FIGHT_ID = FIGHT_ID.parse("6a12f405-0462-4ef5-b12a-fdec8273ed22");
 
 function fixtureFight(startedAt: Date): Fight {
   return {
     id: EXAMPLE_FIGHT_ID,
-    monster: DAWDLE_IMP,
+    monster: SNOOZE_IMP,
     startedAt,
     fledAt: null,
-    settled: undefined,
     fighters: [
       {
         id: FIGHTER_ID.parse(EXAMPLE_FIGHT_ID),
         joinedAt: startedAt,
         leftAt: null,
         reason: null,
-        history: undefined,
       },
     ],
   };
@@ -50,8 +48,8 @@ function fixtureFight(startedAt: Date): Fight {
 
 export {
   BURNOUT_WISP,
-  DAWDLE_IMP,
   fixtureActivity,
   fixtureFight,
   fixtureMonster,
+  SNOOZE_IMP,
 };

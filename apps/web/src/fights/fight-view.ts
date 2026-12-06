@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import { STREAKS_ID } from "@/components/streaks-id.ts";
 import type { FightInProgress } from "@/fights/fight.ts";
+import type { DamageKinds } from "@/fights/monsters.ts";
 import type { Activity, AtStake, FightResult } from "@/health/health.ts";
 import type { QuestId } from "@/ids.ts";
 import type { Quest } from "@/quests/store.ts";
@@ -25,7 +26,7 @@ interface FightBlocker {
 interface FightView {
   readonly fight: FightInProgress | undefined;
   readonly result: FightResult | undefined;
-  readonly taskCount: number;
+  readonly work: DamageKinds;
   readonly atStake: readonly AtStake[];
   readonly blockers: readonly FightBlocker[];
 }
@@ -77,12 +78,16 @@ function fightView(
   quest?: Pick<Quest, "id" | "name" | "status">,
 ): FightView {
   let { fight, fightResult: result } = activity;
-  let taskCount = activity.homeFightTasks;
+  let work = activity.homeFightWork;
   const blockers: FightBlocker[] = [];
   if (quest !== undefined) {
     result = activity.questFightResults.get(quest.id);
     fight = activity.questFights.find((each) => each.quest.id === quest.id);
-    taskCount = activity.questFightTasks.get(quest.id) ?? 0;
+    work = activity.questFightWork.get(quest.id) ?? {
+      recurring: 0,
+      oneOff: 0,
+      words: 0,
+    };
     if (fight?.participating === false) {
       if (activity.fight !== undefined) {
         blockers.push(
@@ -100,15 +105,8 @@ function fightView(
         );
       } else if (quest.status !== "active") {
         blockers.push(questBlocker(quest, FIGHTS_COPY.inactive));
-      } else if (taskCount === 0) {
-        blockers.push(questBlocker(quest, FIGHTS_COPY.questNoTasks));
       }
     }
-  } else if (taskCount === 0) {
-    blockers.push({
-      text: FIGHTS_COPY.noTasks,
-      action: { label: FIGHTS_COPY.openQuests, href: "/quests" },
-    });
   }
   if (fight === undefined && activity.health === 0) {
     blockers.push(healBlocker(FIGHTS_COPY.noHealth));
@@ -116,7 +114,7 @@ function fightView(
   return {
     fight,
     result,
-    taskCount,
+    work,
     atStake: activity.atStake.filter(({ fightId }) => fightId === fight?.id),
     blockers,
   };

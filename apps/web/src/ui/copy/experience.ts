@@ -1,5 +1,5 @@
 import type { Event, RecordedEventKind } from "@/experience/experience.ts";
-import { formatCount } from "./count.ts";
+import { formatAmount, formatCount } from "./count.ts";
 
 // Home's experience strip and Profile's experience card and Events:
 // the user's circle and its title, their experience, and their event counts.
@@ -38,7 +38,7 @@ export const EXPERIENCE_COPY = {
     `+${formatCount(experience)} experience`,
   healthRestored: (health: number): string => `+${formatCount(health)} health`,
   damageDealt: (damage: number): string =>
-    `${formatCount(damage)} damage dealt`,
+    `${formatAmount(damage)} damage dealt`,
   // The first thing to do in each event, for an untried event's tile.
   firstSteps: {
     adding: "Add your first list item",
