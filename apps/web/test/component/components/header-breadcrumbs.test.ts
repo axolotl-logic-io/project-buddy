@@ -112,7 +112,9 @@ describe("header breadcrumbs", () => {
     const later = String(now.getTime() + DAY_MS);
 
     await expect(
-      headerBreadcrumbs(MEMBER, ["timer", "25", "15", later], () => now),
+      headerBreadcrumbs(MEMBER, ["timer", "25", "15", later], {
+        clock: () => now,
+      }),
     ).resolves.toStrictEqual([
       HOME,
       { label: "Timer", href: "/timer" },
@@ -159,6 +161,28 @@ describe("header breadcrumbs", () => {
       expect(stores.getQuest).toHaveBeenCalledWith(USER, MORNINGS_ID);
     },
   );
+
+  test("the Badlands for a quest sits under that quest", async () => {
+    stores.getQuest.mockResolvedValue(MORNINGS);
+
+    await expect(
+      headerBreadcrumbs(MEMBER, ["badlands"], { quest: MORNINGS_ID }),
+    ).resolves.toStrictEqual([
+      HOME,
+      QUESTS,
+      { label: "Mornings", href: `/quests/${MORNINGS_ID}` },
+      { label: "Badlands" },
+    ]);
+    expect(stores.getQuest).toHaveBeenCalledWith(USER, MORNINGS_ID);
+  });
+
+  test("the Badlands for a foreign or unknown quest sits under Home", async () => {
+    stores.getQuest.mockResolvedValue(undefined);
+
+    await expect(
+      headerBreadcrumbs(MEMBER, ["badlands"], { quest: "foreign" }),
+    ).resolves.toStrictEqual([HOME, { label: "Badlands" }]);
+  });
 
   test("a rite leads to Home and the Grimoire, and a new rite is named New rite", async () => {
     const brainstorm = BUILT_IN_RITES.find(({ id }) => id === "brainstorm");
