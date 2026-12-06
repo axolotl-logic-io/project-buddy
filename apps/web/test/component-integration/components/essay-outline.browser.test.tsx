@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import React, { type JSX } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -46,6 +46,7 @@ const NODES: readonly OutlineNode[] = [INTRO, FIRST, SECOND, FLOODS];
 const MARKS_FIRST = /Marks on the wall.*Maps of the river/su;
 const MAPS_FIRST = /Maps of the river.*Marks on the wall/su;
 const FLOODS_FIRST = /Floods.*Maps of the river/su;
+const Activity: typeof React.Activity = React.Activity;
 
 function shown(nodes = NODES): JSX.Element {
   return (
@@ -150,6 +151,29 @@ describe("essay outline", () => {
     move.answer({ kind: "destination" });
 
     await expect.element(addTopic).toBeEnabled();
+    await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
+  });
+
+  test("ignores a late refusal after returning to a cached essay", {
+    tags: ["navigation-context"],
+  }, async () => {
+    const move = holdAction(vi.mocked(changeOutlineAction));
+    const essay = shown();
+    const view = await render(<Activity mode="visible">{essay}</Activity>);
+    const handle = page.getByRole(
+      ...named("button", REORDER_COPY.reorder(SECOND.content)),
+    );
+    handle.element().focus();
+    await userEvent.keyboard("{ArrowUp}");
+    await move.called;
+
+    await view.rerender(<Activity mode="hidden">{essay}</Activity>);
+    await view.rerender(<Activity mode="visible">{essay}</Activity>);
+    move.answer({ kind: "destination" });
+
+    await expect
+      .element(page.getByRole(...named("button", ESSAY_COPY.topic)))
+      .toBeEnabled();
     await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
   });
 
