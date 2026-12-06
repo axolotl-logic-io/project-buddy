@@ -24,8 +24,20 @@ function capitalized(word: string): string {
 const LISTS_COPY = {
   heading: "Lists",
   settings: "List settings",
+  closeSettings: "Close list settings",
   save: "Save list",
   saved: "List saved.",
+  // The pencil beside the list's name in the trail, and its dialog.
+  rename: {
+    open: "Rename list",
+    label: "List name",
+    save: "Save name",
+    cancel: "Cancel name edit",
+    saved: "List name saved.",
+    needsName: "A list needs a name.",
+    tooLong: (maxLength: number): string =>
+      `A list name has at most ${formatCount(maxLength)} characters. Choose a shorter one.`,
+  },
   nameTaken: ({
     questName,
     listName,

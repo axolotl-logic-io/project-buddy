@@ -9,7 +9,6 @@ import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
@@ -378,8 +377,10 @@ test.describe("use_case_move_list", () => {
     const movedList = `${pages.portuguese}?section=${pages.ideasId}`;
     await expect(page).toHaveURL(movedList);
     await expect(
-      page.getByRole(...named("link", LIST_PAGE_COPY.back("Learn Portuguese"))),
-    ).toBeVisible();
+      page
+        .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
+        .getByRole(...named("link", "Learn Portuguese")),
+    ).toHaveAttribute("href", pages.portuguese);
     await expect(
       page.getByRole(
         ...named(

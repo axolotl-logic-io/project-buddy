@@ -9,9 +9,11 @@ import {
   useCallback,
   useState,
 } from "react";
+import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField, TextField } from "@/components/ui/field.tsx";
-import { FormStatus, Notice } from "@/components/ui/form-message.tsx";
+import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
+import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
 import { ITEM_LIST_TYPE } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
@@ -20,19 +22,38 @@ import type { List } from "@/lists/list-store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 
-// A list's settings: its name and type.
-function ListSettings({
+interface ListSettingsProps {
+  readonly questId: QuestId;
+  readonly list: List;
+  // The quests the list can move to, its own among them.
+  readonly quests: readonly MoveQuest[];
+  // How many items the list holds, for the move's notice.
+  readonly count: number;
+}
+
+// The dialog's form mounts each time the dialog opens, so it starts from
+// the list's settings with no earlier error.
+function ListSettingsForm({
   questId,
   list,
   quests,
   count,
-}: {
-  readonly questId: QuestId;
-  readonly list: List;
-  readonly quests: readonly MoveQuest[];
-  readonly count: number;
-}): JSX.Element {
-  const [state, action, pending] = useActionState(saveListAction, {});
+  saved,
+}: ListSettingsProps & { readonly saved: () => void }): JSX.Element {
+  const save = useCallback(
+    async (
+      previous: Awaited<ReturnType<typeof saveListAction>>,
+      form: FormData,
+    ): ReturnType<typeof saveListAction> => {
+      const next = await saveListAction(previous, form);
+      if (next.saved === true) {
+        saved();
+      }
+      return next;
+    },
+    [saved],
+  );
+  const [state, action, pending] = useActionState(save, {});
   const { name: nameDraft, type: typeDraft } = state.draft ?? {};
   const [destination, setDestination] = useState<string>(questId);
   const choose = useCallback((event: ChangeEvent<HTMLSelectElement>): void => {
@@ -92,9 +113,6 @@ function ListSettings({
           ))}
         </SelectField>
       )}
-      <Button type="submit" disabled={pending}>
-        {LISTS_COPY.save}
-      </Button>
       {source !== undefined &&
         target !== undefined &&
         target.id !== source.id && (
@@ -102,11 +120,56 @@ function ListSettings({
             {LISTS_COPY.listLeaves(list, source.name, target.name, count)}
           </Notice>
         )}
-      <FormStatus>
-        {state.error}
-        {state.saved === true && LISTS_COPY.saved}
-      </FormStatus>
+      {state.error !== undefined && <Alert>{state.error}</Alert>}
+      <div className="list-settings-foot">
+        <Button type="submit" aria-busy={pending} disabled={pending}>
+          {LISTS_COPY.save}
+        </Button>
+      </div>
     </form>
+  );
+}
+
+// A list's gear and the dialog it opens with the list's settings: its
+// name, type and quest. Saving closes the dialog, returns focus to the
+// gear and says the list was saved.
+function ListSettings(props: ListSettingsProps): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const changeOpen = useCallback((next: boolean): void => {
+    if (next) {
+      setSaved(false);
+    }
+    setOpen(next);
+  }, []);
+  const close = useCallback((): void => {
+    setSaved(true);
+    setOpen(false);
+  }, []);
+  return (
+    <>
+      <FormDialog
+        title={LISTS_COPY.settings}
+        closeLabel={LISTS_COPY.closeSettings}
+        open={open}
+        onOpenChange={changeOpen}
+        trigger={
+          <Button
+            variant="quiet"
+            className="list-page-settings-open"
+            aria-label={LISTS_COPY.settings}
+            title={LISTS_COPY.settings}
+          >
+            <Icon name="settings" />
+          </Button>
+        }
+      >
+        <ListSettingsForm {...props} saved={close} />
+      </FormDialog>
+      <div className="sr-only">
+        <FormStatus>{saved === true && LISTS_COPY.saved}</FormStatus>
+      </div>
+    </>
   );
 }
 

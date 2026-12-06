@@ -1,7 +1,7 @@
 // The header's trail for each path: the Timer's public trails, Home and
 // the signed-in sections, with Quests, the Grimoire and the Timer under
-// Home, and what a quest or rite page's crumb names. The Grimoire has a
-// trail only for a user who turned on Rites. The
+// Home, and what a quest, list or rite page's crumb names and whether it
+// renames. The Grimoire has a trail only for a user who turned on Rites. The
 // stores are stand-ins, so a foreign or unknown id reads as missing, as the
 // acting-user stores answer it.
 
@@ -12,6 +12,8 @@ import {
   publicBreadcrumbs,
 } from "@/components/header-breadcrumbs.ts";
 import { parseUserId } from "@/ids.ts";
+import { LIST_ID } from "@/lists/list.ts";
+import type { List } from "@/lists/list-store.ts";
 import { QUEST_STATUSES } from "@/quests/quest-status.ts";
 import type { Quest } from "@/quests/store.ts";
 import { BUILT_IN_RITES } from "@/rites/rite.ts";
@@ -29,11 +31,30 @@ const MORNINGS: Quest = {
   sharing: { kind: "private" },
 };
 
+const CHORES: List = {
+  id: LIST_ID.parse("4c1c0f2e-5f5a-4a49-9c51-3b0c8f6a2d10"),
+  position: 0,
+  name: "Chores",
+  type: "task",
+  version: 1,
+};
+const READING: List = {
+  id: LIST_ID.parse("9f0e2c44-1d2b-4e8a-a7c3-6b5d4e3f2a19"),
+  position: 1,
+  name: "Reading",
+  type: "zotero-collection",
+  version: 1,
+};
+
 const stores = vi.hoisted(() => ({
   getQuest: vi.fn<typeof import("@/quests/store.ts").getQuest>(),
+  readLists: vi.fn<typeof import("@/lists/list-store.ts").readLists>(),
   readRite: vi.fn<typeof import("@/rites/rite-store.ts").readRite>(),
 }));
 vi.mock(import("@/quests/store.ts"), () => ({ getQuest: stores.getQuest }));
+vi.mock(import("@/lists/list-store.ts"), () => ({
+  readLists: stores.readLists,
+}));
 vi.mock(import("@/rites/rite-store.ts"), () => ({ readRite: stores.readRite }));
 // A timer link's trail waits for the request, which a unit test has none of.
 vi.mock(import("next/server"), () => ({
@@ -159,11 +180,55 @@ describe("header breadcrumbs", () => {
       ).resolves.toStrictEqual([
         HOME,
         QUESTS,
-        { label: "Mornings", quest: { id: MORNINGS_ID, name: "Mornings" } },
+        {
+          label: "Mornings",
+          rename: { kind: "quest", id: MORNINGS_ID, name: "Mornings" },
+        },
       ]);
       expect(stores.getQuest).toHaveBeenCalledWith(USER, MORNINGS_ID);
     },
   );
+
+  test("a list's crumb names the list under its quest and renames the list", async () => {
+    stores.getQuest.mockResolvedValue(MORNINGS);
+    stores.readLists.mockResolvedValue([CHORES, READING]);
+
+    await expect(
+      headerBreadcrumbs(MEMBER, ["quests", MORNINGS_ID], {
+        section: CHORES.id,
+      }),
+    ).resolves.toStrictEqual([
+      HOME,
+      QUESTS,
+      { label: "Mornings", href: `/quests/${MORNINGS_ID}` },
+      {
+        label: "Chores",
+        rename: {
+          kind: "list",
+          questId: MORNINGS_ID,
+          id: CHORES.id,
+          name: "Chores",
+        },
+      },
+    ]);
+    expect(stores.readLists).toHaveBeenCalledWith(USER, MORNINGS_ID);
+  });
+
+  test("a Zotero collection's crumb has no pencil", async () => {
+    stores.getQuest.mockResolvedValue(MORNINGS);
+    stores.readLists.mockResolvedValue([CHORES, READING]);
+
+    await expect(
+      headerBreadcrumbs(MEMBER, ["quests", MORNINGS_ID], {
+        section: READING.id,
+      }),
+    ).resolves.toStrictEqual([
+      HOME,
+      QUESTS,
+      { label: "Mornings", href: `/quests/${MORNINGS_ID}` },
+      { label: "Reading" },
+    ]);
+  });
 
   test("the Badlands for a quest sits under that quest", async () => {
     stores.getQuest.mockResolvedValue(MORNINGS);

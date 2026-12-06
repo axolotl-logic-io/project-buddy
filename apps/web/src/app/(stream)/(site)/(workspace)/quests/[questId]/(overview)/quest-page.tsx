@@ -372,8 +372,6 @@ async function QuestContent({
       <ListPage
         key={list.id}
         questId={quest.id}
-        quest={quest.name}
-        back={sectionPath(quest.id)}
         list={list}
         contents={contents}
         moveQuests={moveQuests}
@@ -462,6 +460,7 @@ async function QuestContent({
           quest={quest}
           people={1 + (people?.members.length ?? 0)}
           essay={essayTools}
+          onList={list !== undefined}
         />
       }
     >

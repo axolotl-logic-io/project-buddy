@@ -12,7 +12,6 @@ import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -441,13 +440,14 @@ test.describe("use_case_accessible_pages", () => {
               .getByRole(...named("link", TASKS_SECTION)),
           );
           await click(page.getByRole(...named("button", LISTS_COPY.settings)));
+          const settings = page.getByRole(
+            ...named("dialog", LISTS_COPY.settings),
+          );
           await expect(
-            page.getByRole(...named("form", LISTS_COPY.settings)),
+            settings.getByRole(...named("form", LISTS_COPY.settings)),
           ).toBeVisible();
           await expectNoAccessibilityViolations(page, "List settings", {
-            destination: page.getByRole(
-              ...named("link", LIST_PAGE_COPY.back(quest.name)),
-            ),
+            destination: settings,
             title: SITE_COPY.name,
           });
         });

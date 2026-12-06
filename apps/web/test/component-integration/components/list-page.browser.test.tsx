@@ -1,6 +1,7 @@
 // "use_case_quest_lists" in use-cases/lists.md, in the browser: a list's
 // page searches and adds its items from one box, reorders items with the
-// keyboard, shows done items under Done and keeps its settings behind a gear.
+// keyboard, shows done items under Done and keeps its settings in a dialog
+// behind a gear.
 // What each change saves is the server tests'.
 
 import type { JSX } from "react";
@@ -9,6 +10,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ListPage } from "@/components/list-page.tsx";
 import { LIST_ID } from "@/lists/list.ts";
+import { saveListAction } from "@/lists/list-actions.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
@@ -22,7 +24,6 @@ import { tabForward } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
-const QUEST = "Life";
 const TASKS: List = {
   id: LIST_ID.parse(crypto.randomUUID()),
   position: 0,
@@ -68,8 +69,6 @@ function shownList(contents: readonly ListItem[]): JSX.Element {
   return (
     <ListPage
       questId={QUEST_ID}
-      quest={QUEST}
-      back={`/quests/${QUEST_ID}`}
       list={TASKS}
       contents={contents}
       moveQuests={[
@@ -115,14 +114,9 @@ function row(text: string): ReturnType<typeof page.getByRole> {
 }
 
 describe("use_case_quest_lists", () => {
-  test("the page links back to the quest and shows done tasks under Done, open", {
-    tags: ["navigation-context"],
-  }, async () => {
+  test("the page names the list and shows done tasks under Done, open", async () => {
     await renderPage();
 
-    await expect
-      .element(page.getByRole(...named("link", LIST_PAGE_COPY.back(QUEST))))
-      .toHaveAttribute("href", `/quests/${QUEST_ID}`);
     await expect
       .element(page.getByRole(...named("heading", TASKS.name)))
       .toBeVisible();
@@ -135,24 +129,75 @@ describe("use_case_quest_lists", () => {
     await expect.element(done.getByText(INK)).toBeVisible();
   });
 
-  test("the gear shows and hides the list's settings", {
-    tags: ["discoverability"],
+  test("the gear opens the list's settings in a dialog, and Escape closes it", {
+    tags: ["discoverability", "keyboard-focus"],
   }, async () => {
     await renderPage();
     const gear = page.getByRole(...named("button", LISTS_COPY.settings));
-    const settings = page.getByRole(...named("form", LISTS_COPY.settings));
+    const dialog = page.getByRole(...named("dialog", LISTS_COPY.settings));
 
-    await expect.element(gear).toHaveAttribute("aria-expanded", "false");
-    await expect.element(settings).not.toBeInTheDocument();
-
-    await gear.click();
-
-    await expect.element(gear).toHaveAttribute("aria-expanded", "true");
-    await expect.element(settings).toBeVisible();
+    await expect.element(dialog).not.toBeInTheDocument();
 
     await gear.click();
 
-    await expect.element(settings).not.toBeInTheDocument();
+    await expect
+      .element(dialog.getByRole(...named("form", LISTS_COPY.settings)))
+      .toBeVisible();
+    await expect
+      .element(dialog.getByRole(...named("textbox", LISTS_COPY.fields.name)))
+      .toHaveValue(TASKS.name);
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(gear).toHaveFocus();
+  });
+
+  test("saving the settings closes the dialog and says the list was saved", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    vi.mocked(saveListAction).mockResolvedValue({ saved: true });
+    await renderPage();
+    const gear = page.getByRole(...named("button", LISTS_COPY.settings));
+    const dialog = page.getByRole(...named("dialog", LISTS_COPY.settings));
+    await gear.click();
+    await dialog
+      .getByRole(...named("combobox", LISTS_COPY.fields.type))
+      .selectOptions(LISTS_COPY.types.plain);
+    await dialog.getByRole(...named("button", LISTS_COPY.save)).click();
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(gear).toHaveFocus();
+    await expect
+      .element(page.getByRole("status").filter({ hasText: LISTS_COPY.saved }))
+      .toBeInTheDocument();
+
+    const [, sent] = vi.mocked(saveListAction).mock.lastCall ?? [];
+
+    expect(sent?.get("listId")).toBe(TASKS.id);
+    expect(sent?.get("type")).toBe("plain");
+  });
+
+  test("a refused save keeps the dialog open with the reason", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    const refused = LISTS_COPY.nameTaken({
+      questName: "Travel",
+      listName: "Errands",
+    });
+    vi.mocked(saveListAction).mockResolvedValue({
+      draft: { name: "Errands", type: "task" },
+      error: refused,
+    });
+    await renderPage();
+    await page.getByRole(...named("button", LISTS_COPY.settings)).click();
+    const dialog = page.getByRole(...named("dialog", LISTS_COPY.settings));
+    const name = dialog.getByRole(...named("textbox", LISTS_COPY.fields.name));
+    await name.fill("Errands");
+    await dialog.getByRole(...named("button", LISTS_COPY.save)).click();
+
+    await expect.element(dialog.getByRole("alert")).toHaveTextContent(refused);
+    await expect.element(name).toHaveValue("Errands");
   });
 
   test("typing narrows the list, marks each match and hides the drag handles", async () => {

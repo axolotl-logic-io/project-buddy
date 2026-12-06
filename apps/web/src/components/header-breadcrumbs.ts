@@ -3,9 +3,9 @@ import { connection } from "next/server";
 import type { User } from "@/accounts/users-store.ts";
 import { type Clock, systemNow } from "@/clock.ts";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
-import { LIST_ID } from "@/lists/list.ts";
+import { LIST_ID, NAMED_LIST_SETTINGS } from "@/lists/list.ts";
 import { readLists } from "@/lists/list-store.ts";
-import { getQuest, type Quest } from "@/quests/store.ts";
+import { getQuest } from "@/quests/store.ts";
 import { readRite } from "@/rites/rite-store.ts";
 import {
   parseTimerSchedule,
@@ -21,9 +21,11 @@ import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import type { RenameSubject } from "@/ui/rename-state.ts";
 
 interface HeaderBreadcrumb extends Breadcrumb {
-  readonly quest?: Pick<Quest, "id" | "name">;
+  // What the crumb's pencil renames: the quest or list the page shows.
+  readonly rename?: RenameSubject;
   // A running timer's schedule, whose tools the band shows at its right.
   readonly timer?: TimerSchedule;
 }
@@ -192,18 +194,34 @@ async function headerBreadcrumbs(
       const lists = await readLists(user.id, quest.id);
       const list = lists.find(({ id: each }) => each === listId);
       if (list !== undefined) {
+        const parent = { label: quest.name, href: `/quests/${quest.id}` };
+        // A Zotero collection keeps its name in its own settings.
+        if (!NAMED_LIST_SETTINGS.shape.type.safeParse(list.type).success) {
+          return [HOME, QUESTS, parent, { label: list.name }];
+        }
         return [
           HOME,
           QUESTS,
-          { label: quest.name, href: `/quests/${quest.id}` },
-          { label: list.name },
+          parent,
+          {
+            label: list.name,
+            rename: {
+              kind: "list",
+              questId: quest.id,
+              id: list.id,
+              name: list.name,
+            },
+          },
         ];
       }
     }
     return [
       HOME,
       QUESTS,
-      { label: quest.name, quest: { id: quest.id, name: quest.name } },
+      {
+        label: quest.name,
+        rename: { kind: "quest", id: quest.id, name: quest.name },
+      },
     ];
   }
   if (root === undefined || path.length !== DETAIL_DEPTH) {

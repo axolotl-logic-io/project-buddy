@@ -215,6 +215,12 @@ vi.mock(import("@/lists/list-actions.ts"), () => ({
   >(unmocked("saveListAction")),
 }));
 
+vi.mock(import("@/lists/rename-list-action.ts"), () => ({
+  renameListAction: vi.fn<
+    typeof import("@/lists/rename-list-action.ts").renameListAction
+  >(unmocked("renameListAction")),
+}));
+
 vi.mock(import("@/lists/list-item-store.ts"), () => ({
   readListItems: vi.fn<typeof ListItemStore.readListItems>(() =>
     Promise.resolve([]),

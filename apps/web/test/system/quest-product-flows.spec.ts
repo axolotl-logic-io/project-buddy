@@ -1,12 +1,13 @@
 import { expect } from "@playwright/test";
 import { saveList } from "@/lists/list-store.ts";
-import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { SITE_COPY } from "@/ui/copy/site.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -23,6 +24,7 @@ import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 
 const RITE_CHOICE = /^Garden rite/u;
 const TASKS_SECTION_LINK = /^Tasks /u;
+const MEMBERS_LINK = /^Members /u;
 
 test.describe("quest workflows", () => {
   test("use_case_join_quest_by_link", async ({
@@ -127,9 +129,9 @@ test.describe("quest workflows", () => {
     await click(page.getByRole(...named("link", TASKS_SECTION_LINK)));
     // The overview shows the same Tasks list and row, so the list page must
     // have replaced it before the row's menu opens, or the menu goes with it.
-    const back = page.getByRole(
-      ...named("link", LIST_PAGE_COPY.back(quest.name)),
-    );
+    const back = page
+      .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
+      .getByRole(...named("link", quest.name));
     await expect(back).toBeVisible();
     const tasks = page.getByRole(...named("list", LISTS_COPY.types.task));
     const taskRow = tasks.getByRole("listitem").filter({ hasText: task.text });
@@ -158,5 +160,33 @@ test.describe("quest workflows", () => {
     await revisit(page, "reload");
     await expect(moved).toHaveCount(1);
     await expect(taskRow).toHaveCount(0);
+  });
+
+  test("use_case_quest_panel", async ({ account, page, testData }) => {
+    const quest = await testData.quest("Garden");
+    await testData.task(quest, "Water the beans");
+    await logIn(page, account, `/quests/${quest.id}`);
+    // Desktop browsers dock the quest panel beside the page.
+    const panel = page.getByRole(
+      ...named("dialog", QUEST_OVERVIEW_COPY.panel.label),
+    );
+    const status = panel.getByRole(
+      ...named("region", QUEST_OVERVIEW_COPY.status),
+    );
+    await expect(
+      status.getByRole(...named("button", QUEST_STATUS_COPY.complete)),
+    ).toBeVisible();
+    await expect(
+      status.getByRole(...named("button", QUEST_STATUS_COPY.abandon)),
+    ).toBeVisible();
+
+    await click(page.getByRole(...named("link", TASKS_SECTION_LINK)));
+    await expect(
+      page
+        .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
+        .getByRole(...named("link", quest.name)),
+    ).toBeVisible();
+    await expect(panel.getByRole(...named("link", MEMBERS_LINK))).toBeVisible();
+    await expect(status).toHaveCount(0);
   });
 });

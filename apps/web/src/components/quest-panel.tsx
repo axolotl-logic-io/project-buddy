@@ -19,9 +19,10 @@ import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
 // The panel beside a quest: a link to its Members, with how many are in
-// it, its next task, then the Fight card, Complete and Abandon or Restore quest, and
-// the Timer. Life has no status controls, since it stays Active. Beside an
-// Essay, the Essay tools, the Timer and those controls each get a tab.
+// it, its next task, then the Fight card, Complete and Abandon or Restore
+// quest, and the Timer. Those status controls show only on the quest itself,
+// not beside one of its lists, and never on Life, since it stays Active.
+// Beside an Essay, the Essay tools, the Timer and the rest each get a tab.
 function QuestPanel({
   quest,
   people,
@@ -29,6 +30,7 @@ function QuestPanel({
   essay,
   activity,
   nextTask,
+  onList,
 }: {
   readonly quest: Pick<
     Quest,
@@ -43,6 +45,8 @@ function QuestPanel({
   readonly activity: Activity;
   // The quest's next task and its task list, if it has an open task.
   readonly nextTask: OpenTask | undefined;
+  // Whether one of the quest's lists is open beside the panel.
+  readonly onList: boolean;
 }): JSX.Element {
   let next: Parameters<typeof QuestPanelNextTask>[0]["task"];
   if (nextTask !== undefined) {
@@ -70,7 +74,7 @@ function QuestPanel({
       </Link>
       <QuestPanelNextTask task={next} />
       <FightCard quest={quest.id} view={fightView(activity, quest)} />
-      {!quest.life && (
+      {!(quest.life || onList) && (
         <section
           aria-label={QUEST_OVERVIEW_COPY.status}
           className="quest-panel-status"

@@ -13,7 +13,7 @@
   }
 
   .essay-settings .list-settings-form {
-    @apply sm:grid-cols-[minmax(0,1fr)_auto];
+    @apply sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end;
   }
 
   .essay-settings > .button,

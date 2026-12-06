@@ -559,7 +559,11 @@ test.describe("use_case_date_lists", () => {
     });
     await click(form.getByRole(...named("button", LISTS_COPY.save)));
 
-    await expect(form.getByText(LISTS_COPY.saved)).toBeVisible();
+    await expect(
+      page.getByRole(...named("dialog", LISTS_COPY.settings)),
+    ).toBeHidden();
+    await expect(page.getByText(LISTS_COPY.saved)).toBeAttached();
+    await expect(settings).toBeFocused();
     expect(await datesOf(setup, someday.id)).toStrictEqual([
       { text: "Visit Lisbon", day: setup.today },
     ]);
