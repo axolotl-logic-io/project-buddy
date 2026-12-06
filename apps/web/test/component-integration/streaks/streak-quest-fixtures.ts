@@ -1,6 +1,6 @@
 // A quest's streaks as Home reads them: today is 2026-11-24 in UTC, and two
 // recurring tasks, one done today and one with a long name, added on
-// 2026-11-19, so earlier dates are untracked for it.
+// 2026-11-19, so earlier dates are before it was added.
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import type { StreakQuest } from "@/streaks/streak-store.ts";

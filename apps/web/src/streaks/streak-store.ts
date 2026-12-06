@@ -223,8 +223,8 @@ async function readStreakQuests(
 // and unchecking it takes back every check-off in it. The current period is
 // the task's own check, so it is not changed here. False when the quest
 // isn't open to the user and Active, it has no such recurring task, or the
-// period is outside the table's earlier periods or before the one the task
-// was added in. The current period is the one that holds the instant now,
+// period is outside the table's earlier periods, which include those before
+// the task was added. The current period is the one that holds the instant now,
 // and a check-off this adds is recorded then.
 async function markTaskPeriod(
   user: UserId,
@@ -279,8 +279,7 @@ async function markTaskPeriod(
       const added = localDate(task.createdAt, timeZone);
       if (
         period >= periodOf(today, cadence) ||
-        period < addPeriods(today, cadence, 1 - STREAK_TABLE_PERIODS) ||
-        period < periodOf(added, cadence)
+        period < addPeriods(today, cadence, 1 - STREAK_TABLE_PERIODS)
       ) {
         return false;
       }
@@ -302,9 +301,9 @@ async function markTaskPeriod(
         .where(inPeriod)
         .limit(1);
       // The period's first date, or the date the task was added when that
-      // falls inside the period.
+      // falls inside the period, so the check-off counts after it.
       let date = period;
-      if (added > period) {
+      if (periodOf(added, cadence) === period) {
         date = added;
       }
       if (already === undefined) {

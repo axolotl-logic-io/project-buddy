@@ -1,6 +1,6 @@
 // "use_case_home_streaks": Home's tables of streaks, one for each cadence,
-// checked off in place in any of the last seven periods since a task was
-// added.
+// checked off in place in any of the last seven periods, before a task was
+// added too.
 
 import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -176,9 +176,11 @@ describe("use_case_home_streaks", () => {
     await expect
       .element(square(STRETCH, "Fri 20 Nov"))
       .toHaveAttribute("aria-pressed", "false");
-    // Sketch was added on Thursday the 19th, so Wednesday only shows it was
-    // not added yet.
-    await expect.element(square(SKETCH, "Wed 18 Nov")).not.toBeInTheDocument();
+    // Sketch was added on Thursday the 19th, and Wednesday can still be
+    // checked off.
+    await expect
+      .element(square(SKETCH, "Wed 18 Nov"))
+      .toHaveAttribute("aria-pressed", "false");
 
     const stretchRow = page.getByRole(...named("row", containing(STRETCH)));
 
@@ -295,11 +297,14 @@ describe("use_case_home_streaks", () => {
     await expect
       .element(square(CALL, "week of Mon 23 Nov"))
       .toHaveAttribute("aria-pressed", "false");
-    // Added on 15 September, so it has squares from September on.
+    // Added on 15 September, and August, before it, can still be checked
+    // off.
     await expect
       .element(square(REVIEW, "October 2026"))
       .toHaveAttribute("aria-pressed", "true");
-    await expect.element(square(REVIEW, "August 2026")).not.toBeInTheDocument();
+    await expect
+      .element(square(REVIEW, "August 2026"))
+      .toHaveAttribute("aria-pressed", "false");
 
     const review = page.getByRole(...named("row", containing(REVIEW)));
 

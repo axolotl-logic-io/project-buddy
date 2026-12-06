@@ -48,8 +48,9 @@ interface TrackedTask {
 }
 
 // What a grid cell says about a recurring task in a period: done, not
-// done, not done yet in the current period, or not yet added.
-type DayMark = "done" | "missed" | "pending" | "untracked";
+// done, not done yet in the current period, not done in a period before
+// the task was added, or after the quest's current period.
+type DayMark = "done" | "missed" | "pending" | "unadded" | "untracked";
 
 // A recurring task's mark in each of a run of periods.
 interface MarkRow {
@@ -143,10 +144,11 @@ function addPeriods(
   return addDays(date, count);
 }
 
-// A task's mark in the period that holds a date: before the period it was
-// added in, or after the quest's current one, untracked; in the current
-// period, done once checked off and pending until then; before it, done
-// when someone checked it off on a date in it and missed otherwise.
+// A task's mark in the period that holds a date: after the quest's current
+// one, untracked; in the current period, done once checked off and pending
+// until then; before it, done when someone checked it off on a date in it,
+// and otherwise unadded before the period the task was added in and missed
+// from it.
 function markOn(
   history: TaskHistory,
   done: ReadonlySet<LocalDate>,
@@ -155,11 +157,7 @@ function markOn(
 ): DayMark {
   const period = periodOf(date, task.cadence);
   const current = periodOf(history.today, task.cadence);
-  if (
-    period <
-      periodOf(localDate(task.createdAt, history.timeZone), task.cadence) ||
-    period > current
-  ) {
+  if (period > current) {
     return "untracked";
   }
   if (period === current) {
@@ -170,6 +168,11 @@ function markOn(
   }
   if (done.has(period)) {
     return "done";
+  }
+  if (
+    period < periodOf(localDate(task.createdAt, history.timeZone), task.cadence)
+  ) {
+    return "unadded";
   }
   return "missed";
 }
