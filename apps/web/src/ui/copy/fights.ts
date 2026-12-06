@@ -298,7 +298,6 @@ const FIGHTS_COPY = {
   meter: (monster: Monster): string =>
     `${monster.name}’s ${meterUnit(monster)}`,
   circle: (circle: number): string => `Circle ${formatCount(circle)}`,
-  back: (destination: string): string => `← ${destination}`,
   withinReach: "Within reach",
   fartherOut: "Farther out",
   higherCircle: "Reach a higher circle to face these.",

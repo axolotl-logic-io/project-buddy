@@ -120,8 +120,9 @@ async function publicBreadcrumbs(
 }
 
 // A signed-in user's trail: Home, then Quests, the Grimoire or the Timer
-// and what is open under it. Profile and Settings stand alone. The Grimoire
-// has a trail only for a user who turned on Rites.
+// and what is open under it. Profile and Settings stand alone. The
+// Badlands opened for a quest sits under that quest. The Grimoire has a
+// trail only for a user who turned on Rites.
 // Resolve names only through the same acting-user stores as the page. Unknown
 // or inaccessible destinations, such as Invitations for anyone but an admin,
 // expose no trail. The last item is the page's heading, so it is worded as
@@ -131,7 +132,10 @@ async function publicBreadcrumbs(
 async function headerBreadcrumbs(
   user: Pick<User, "id" | "role" | "ritesEnabled">,
   path: readonly string[],
-  clock: Clock = systemNow,
+  {
+    clock = systemNow,
+    quest: questId,
+  }: { readonly clock?: Clock; readonly quest?: string | undefined } = {},
 ): Promise<readonly HeaderBreadcrumb[]> {
   const [section = "", id, child] = path;
   if (section === "grimoire" && !user.ritesEnabled) {
@@ -148,6 +152,17 @@ async function headerBreadcrumbs(
     return [{ label: HOME.label }];
   }
   const root = ROOTS.get(section);
+  if (root === BADLANDS && id === undefined && questId !== undefined) {
+    const quest = await getQuest(user.id, questId);
+    if (quest !== undefined) {
+      return [
+        HOME,
+        QUESTS,
+        { label: quest.name, href: `/quests/${quest.id}` },
+        { label: BADLANDS.label },
+      ];
+    }
+  }
   if (id === undefined) {
     if (root === undefined) {
       return [];
