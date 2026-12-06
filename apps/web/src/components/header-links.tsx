@@ -20,15 +20,17 @@ import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
 async function HeaderLinksAt({
   path,
   quest: questId,
+  section,
 }: {
   readonly path: readonly string[];
   readonly quest?: string | undefined;
+  readonly section?: string | undefined;
 }): Promise<JSX.Element> {
   const user = await currentUser();
   const signedIn = user !== undefined;
   let resolved: readonly HeaderBreadcrumb[];
   if (signedIn) {
-    resolved = await headerBreadcrumbs(user, path, { quest: questId });
+    resolved = await headerBreadcrumbs(user, path, { quest: questId, section });
   } else {
     resolved = await publicBreadcrumbs(path);
   }

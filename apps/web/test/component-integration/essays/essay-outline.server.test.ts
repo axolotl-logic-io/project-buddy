@@ -29,7 +29,7 @@ describe("essay outline", () => {
       name: "River towns",
     });
     requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
+      typeof essay === "object" && "id" in essay,
       "Essay not created",
     );
     const address = { questId: quest.id, essayId: essay.id };
@@ -38,7 +38,12 @@ describe("essay outline", () => {
     }
 
     await expect(
-      saveList(writer.id, quest.id, { type: "plain", name: "Items" }, essay.id),
+      saveList(
+        writer.id,
+        quest.id,
+        { type: "plain", name: "Items" },
+        { listId: essay.id },
+      ),
     ).resolves.toBeUndefined();
 
     await Promise.all([
@@ -150,7 +155,7 @@ describe("essay outline", () => {
       name: "River towns",
     });
     requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
+      typeof essay === "object" && "id" in essay,
       "Essay not created",
     );
     const address = { questId: quest.id, essayId: essay.id };

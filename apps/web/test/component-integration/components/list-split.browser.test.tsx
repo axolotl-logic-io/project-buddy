@@ -47,12 +47,7 @@ function task(text: string, more: Partial<ListItem> = {}): ListItem {
 
 function list(contents: readonly ListItem[]): React.JSX.Element {
   return (
-    <ListItems
-      questId={QUEST_ID}
-      list={LIST}
-      contents={contents}
-      destinations={[]}
-    />
+    <ListItems questId={QUEST_ID} list={LIST} contents={contents} quests={[]} />
   );
 }
 

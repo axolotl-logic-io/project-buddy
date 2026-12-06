@@ -56,7 +56,7 @@ interface Thesis {
 
 // The list, saved, or a failure.
 function saved(list: Awaited<ReturnType<typeof saveList>>): List {
-  if (list === undefined || list === "invalid-text") {
+  if (typeof list !== "object" || !("id" in list)) {
     throw new Error("The list was not saved");
   }
   return list;
@@ -285,7 +285,7 @@ describe("date lists", () => {
         owner.id,
         questId,
         { name: "Someday", type: "date" },
-        someday.id,
+        { listId: someday.id },
       ),
     );
 
@@ -298,7 +298,7 @@ describe("date lists", () => {
         owner.id,
         questId,
         { name: "Someday", type: "plain" },
-        someday.id,
+        { listId: someday.id },
       ),
     );
 

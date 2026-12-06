@@ -59,7 +59,7 @@ async function renderList(): Promise<void> {
       questId={TALLY_QUEST.quest.id}
       list={LIST}
       contents={CONTENTS}
-      destinations={[]}
+      quests={[]}
       tallies={TALLY_QUEST}
     />,
   );

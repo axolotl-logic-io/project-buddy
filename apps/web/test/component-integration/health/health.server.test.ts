@@ -959,7 +959,7 @@ describe("word hits from saved prose", () => {
       name: "Chapter 2",
     });
     requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
+      typeof essay === "object" && "id" in essay,
       "The essay did not save",
     );
     const address = { questId: quest.id, essayId: essay.id };

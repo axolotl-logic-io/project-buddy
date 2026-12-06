@@ -30,6 +30,7 @@ const ICON_PATHS = {
   filter: { stroke: "M2.5 3h11L9.25 8.25v4.25l-2.5 1.25v-5.5z" },
   // Arrows for moving an item up or down a list, such as Tasks.
   // A left-pointing arrow, back to where a page sits.
+  "move-item": { stroke: "M2.5 8h8M8 5l3 3-3 3M13.5 2.5v11" },
   "arrow-left": { stroke: "M13 8H3M7 4 3 8l4 4" },
   // An open book, for the manual's sections.
   book: {

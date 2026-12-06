@@ -13,6 +13,7 @@ import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
+import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
 import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
@@ -31,7 +32,7 @@ function ListPage({
   back,
   list,
   contents,
-  destinations,
+  moveQuests,
   history,
   tallies,
   next,
@@ -44,7 +45,7 @@ function ListPage({
   readonly back: Route;
   readonly list: List;
   readonly contents: readonly ListItem[];
-  readonly destinations: readonly List[];
+  readonly moveQuests: readonly MoveQuest[];
   readonly history: TaskHistory | undefined;
   readonly tallies: TallyQuest | undefined;
   readonly next: ListItemId | undefined;
@@ -100,7 +101,12 @@ function ListPage({
           className="list-page-settings"
           hidden={!settingsOpen}
         >
-          <ListSettings questId={questId} list={list} />
+          <ListSettings
+            questId={questId}
+            list={list}
+            quests={moveQuests}
+            count={contents.length}
+          />
         </div>
       </header>
       {list.type === "date" && today !== undefined && (
@@ -108,7 +114,7 @@ function ListPage({
           questId={questId}
           list={list}
           contents={contents}
-          destinations={destinations}
+          quests={moveQuests}
           today={today}
         />
       )}
@@ -117,7 +123,7 @@ function ListPage({
           questId={questId}
           list={list}
           contents={contents}
-          destinations={destinations}
+          quests={moveQuests}
           history={history}
           tallies={tallies}
           next={next}

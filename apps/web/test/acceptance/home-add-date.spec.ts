@@ -71,7 +71,7 @@ const test = base.extend<{ background: Background }>({
       type: "date",
     });
     requireTestCondition(
-      typeof deadlines === "object",
+      typeof deadlines === "object" && "id" in deadlines,
       "Thesis has no Deadlines list",
     );
     await use({
@@ -196,7 +196,7 @@ test.describe("use_case_home_add_date", () => {
       `/quests/${background.deadlines.questId}?section=${background.deadlines.id}`,
     );
     await expect(
-      page.getByRole(...named("heading", "Deadlines")),
+      page.getByRole(...named("heading", "Deadlines", { level: 1 })),
     ).toBeVisible();
     await expect(page.getByText(DEFENCE, { exact: true })).not.toBeAttached();
   });

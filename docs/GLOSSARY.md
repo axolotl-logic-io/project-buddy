@@ -10,7 +10,7 @@ A workspace for something the user wants to learn, make or do, or for their dail
 
 ### Quest panel
 
-The panel beside a quest's pages: a link to the quest's **Members**, the quest's [next task](#next-task), the **Fight card**, the quest's status controls, and the Timer. Its Fight card offers **Flee** to a fighter, **Join** for an existing fight or **Fight a monster** to open the [Badlands](#badlands) for the quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
+The panel beside a quest's pages. Its top band holds only the toggle. The panel starts with a link to the quest's **Members**, followed by the quest's [next task](#next-task), the **Fight card**, the quest's status controls, and the Timer. Its Fight card offers **Flee** to a fighter, **Join** for an existing fight or **Fight a monster** to open the [Badlands](#badlands) for the quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
 
 ### Life
 
@@ -48,17 +48,17 @@ A quest the user owns or has joined as a quest member. Use **open to** for acces
 
 ### List
 
-A named, ordered collection of list items in a quest. Every list belongs to one quest. The site supports **plain**, **task**, **quick note**, **tally** and **Dates** lists. Each list type names its list items on screen: items, tasks, notes, tallies or dates. Changing between these types converts every list item in the list. The site refuses the change when an item's text is too long for the new type. A list changed to Dates gives every list item today's quest day, and a list changed from Dates drops their days. Themed wording belongs in a rite's replies rather than in the glossary. [List use cases](../apps/web/use-cases/lists.md)
+A named, ordered collection of list items in a quest. Every list belongs to one quest, and its name is unique in that quest, ignoring case and surrounding spaces. A user can move an item list to another Active quest from its settings. The site supports **plain**, **task**, **quick note**, **tally** and **Dates** lists. Each list type names its list items on screen: items, tasks, notes, tallies or dates. Changing between these types converts every list item in the list. The site refuses the change when an item's text is too long for the new type. A list changed to Dates gives every list item today's quest day, and a list changed from Dates drops their days. Themed wording belongs in a rite's replies rather than in the glossary. [List use cases](../apps/web/use-cases/lists.md)
 
 A [Zotero Collection list](#zotero-collection-list) is a list of another kind: its list items are references that come from Zotero. An [Essay](ESSAY-GLOSSARY.md#essay) is another: an outline of topics and paragraphs that cites those references. The [Essay glossary](ESSAY-GLOSSARY.md) defines its terms.
 
 ### List item
 
-Anything in a list. A list item has its list's type. To **move** a list item is to place it in another list of the same quest. It keeps its text and takes the new list's type, and the site refuses the move when the text is too long for that type. To **split** a list item is to replace it with two or more list items in its place. The first keeps its identity, such as its task number, and the others are new. [List types use case](../apps/web/use-cases/lists.md#use_case_list_types) and [Split use case](../apps/web/use-cases/lists.md#use_case_split_list_item)
+Anything in a list. A list item has its list's type. To **move** a list item is to place it in another list within an Active quest open to the user. The source quest must also be open to them. It keeps its text and takes the new list's type, and the site refuses the move when the text is too long for that type. To **split** a list item is to replace it with two or more list items in its place. The first keeps its identity, such as its task number, and the others are new. [List types use case](../apps/web/use-cases/lists.md#use_case_list_types) and [Split use case](../apps/web/use-cases/lists.md#use_case_split_list_item)
 
 ### Task
 
-A list item in a task list: a piece of work the user has committed to. To **check off** a task is to mark it done. To **uncheck** it is to make it open again. A task number identifies a task within its quest and stays the same when the task moves to another task list. [Task use cases](../apps/web/use-cases/tasks.md)
+A list item in a task list: a piece of work the user has committed to. To **check off** a task is to mark it done. To **uncheck** it is to make it open again. A task number identifies a task within its quest and stays the same when the task moves to another task list in the same quest. A task that moves to another quest gets the next task number there and keeps its repeat, checkmarks and streak. [Task use cases](../apps/web/use-cases/tasks.md)
 
 ### Next task
 

@@ -12,7 +12,6 @@ import {
 import { HYDRATED_ATTRIBUTE } from "@/components/header-panel-control-attribute.ts";
 import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { SidePanel } from "@/components/side-panel.tsx";
-import type { Icon } from "@/components/ui/icon.tsx";
 import { useHydrated, useSettling } from "@/components/use-hydrated.ts";
 import { usePanelLocation } from "@/components/use-panel-location.ts";
 import { useWideScreen } from "@/components/use-wide-screen.ts";
@@ -81,15 +80,11 @@ function newHeaderSlot(): HTMLElement | null {
 function QuestSidePanel({
   children,
   panel,
-  title,
   initiallyOpen = false,
   labels,
-  icon,
 }: {
   readonly children?: ReactNode;
   readonly panel: ReactNode;
-  readonly title: string;
-  readonly icon?: Parameters<typeof Icon>[0]["name"];
   readonly initiallyOpen?: boolean;
   readonly labels: {
     readonly label: string;
@@ -158,8 +153,6 @@ function QuestSidePanel({
         triggerClassName="quest-sidebar-expand"
         triggerHost={triggerHost}
         side="right"
-        title={title}
-        headingIcon={icon}
         label={labels.label}
         openLabel={labels.expand}
         closeLabel={labels.collapse}

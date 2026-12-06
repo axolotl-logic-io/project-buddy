@@ -37,6 +37,7 @@ import {
 } from "@/lists/list.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
+import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
 import type { Cadence, LocalDate, TaskHistory } from "@/streaks/streaks.ts";
@@ -47,6 +48,8 @@ import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { entryHolds } from "@/zotero/works-cited.ts";
 import type { ZoteroList } from "@/zotero/zotero-list-store.ts";
+
+const NO_MOVE_QUESTS: readonly MoveQuest[] = [];
 
 const COPY: typeof QUEST_OVERVIEW_COPY.addBox = QUEST_OVERVIEW_COPY.addBox;
 
@@ -128,7 +131,7 @@ function AddBox({
       if (target === undefined) {
         return false;
       }
-      const saved = await addTo(target, taken, entry, cadence);
+      const saved = await addTo(target, taken, entry, { cadence });
       if (saved) {
         setSaid(COPY.added(entry, target.name));
       }
@@ -322,6 +325,7 @@ function QuestFolio({
   questId,
   lists,
   history,
+  moveQuests = NO_MOVE_QUESTS,
   tallies,
   next,
   rites,
@@ -331,6 +335,7 @@ function QuestFolio({
   readonly questId: QuestId;
   readonly lists: readonly FolioList[];
   readonly history: TaskHistory | undefined;
+  readonly moveQuests?: readonly MoveQuest[];
   readonly tallies: TallyQuest | undefined;
   readonly next: ListItemId | undefined;
   readonly rites: readonly Rite[] | undefined;
@@ -433,6 +438,7 @@ function QuestFolio({
             questId={questId}
             list={list}
             contents={contents}
+            moveQuests={moveQuests}
             href={href}
             history={history}
             tallies={tallies}

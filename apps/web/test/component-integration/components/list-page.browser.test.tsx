@@ -72,7 +72,17 @@ function shownList(contents: readonly ListItem[]): JSX.Element {
       back={`/quests/${QUEST_ID}`}
       list={TASKS}
       contents={contents}
-      destinations={[ERRANDS]}
+      moveQuests={[
+        {
+          id: QUEST_ID,
+          name: "Travel",
+          active: true,
+          sharing: { kind: "private" },
+          nextTaskNumber: 4,
+          today: "2026-12-01",
+          lists: [ERRANDS],
+        },
+      ]}
       history={undefined}
       tallies={undefined}
       next={undefined}

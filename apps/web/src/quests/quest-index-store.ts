@@ -133,7 +133,7 @@ async function readQuestEntries(
           not(CHECKED_OFF_NOW),
         ),
       );
-    const checkedOffOn = sql`(${events.gainedAt} at time zone ${OUTER_QUEST_ZONE})`;
+    const checkedOffOn = sql`coalesce(${events.checkOffDay}, (${events.gainedAt} at time zone ${OUTER_QUEST_ZONE})::date)::timestamp`;
     const doneThisWeek = db
       .select({
         count: sql`count(distinct (${events.source}, ${checkedOffOn}::date))`,

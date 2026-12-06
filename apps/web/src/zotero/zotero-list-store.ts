@@ -51,6 +51,10 @@ import {
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import { LIST_ID, LIST_WORD, type ListId } from "@/lists/list.ts";
+import {
+  findListNameConflict,
+  type ListNameConflict,
+} from "@/lists/list-name-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import { formatCount } from "@/ui/copy/count.ts";
 import { NOTE_MAX, noteFromHtml, tidyNote } from "./note-text.ts";
@@ -428,6 +432,19 @@ function noteValues(
   });
 }
 
+async function lockOwnedQuest(
+  tx: Transaction,
+  owner: UserId,
+  questId: QuestId,
+): Promise<boolean> {
+  const [quest] = await tx
+    .select({ id: quests.id })
+    .from(quests)
+    .where(and(eq(quests.id, questId), questOwnedBy(owner)))
+    .for("update");
+  return quest !== undefined;
+}
+
 // Adds a Zotero Collection list at the end of the owner's quest, holding
 // the items in their order with their notes, as one successful import.
 // Undefined when the quest isn't the owner's.
@@ -449,16 +466,16 @@ async function insertZoteroList(
     readonly notes: readonly ZoteroNote[];
     readonly syncedAt: Date;
   },
-): Promise<ListId | undefined> {
+): Promise<ListId | ListNameConflict | undefined> {
   const created = await withAppErrors("insertZoteroList", () =>
     inTransaction(async (tx) => {
-      const [quest] = await tx
-        .select({ id: quests.id })
-        .from(quests)
-        .where(and(eq(quests.id, questId), questOwnedBy(owner)))
-        .for("update");
-      if (quest === undefined) {
+      if (!(await lockOwnedQuest(tx, owner, questId))) {
         return;
+      }
+      const name = listNameOf(source.collectionName);
+      const conflict = await findListNameConflict(tx, questId, name);
+      if (conflict !== undefined) {
+        return conflict;
       }
       const [last] = await tx
         .select({ position: lists.position })
@@ -470,7 +487,7 @@ async function insertZoteroList(
         .insert(lists)
         .values({
           questId,
-          name: listNameOf(source.collectionName),
+          name,
           type: "zotero-collection",
           position: (last?.position ?? -1) + 1,
         })
@@ -512,7 +529,7 @@ async function insertZoteroList(
       return listId;
     }),
   );
-  if (created !== undefined) {
+  if (typeof created === "string") {
     expireReads({ quests: [questId] });
   }
   return created;
@@ -917,12 +934,24 @@ async function saveZoteroListSettings(
     readonly name: string;
     readonly checkmarkTag: string | undefined;
   },
-): Promise<"saved" | "missing" | "pending" | "needs-write"> {
+): Promise<"saved" | "missing" | "pending" | "needs-write" | ListNameConflict> {
   const outcome = await withAppErrors("saveZoteroListSettings", () =>
     inTransaction(async (tx) => {
+      if (!(await lockOwnedQuest(tx, owner, questId))) {
+        return "missing";
+      }
       const zotero = await lockOwned(tx, owner, questId, listId);
       if (zotero === undefined) {
         return "missing";
+      }
+      const conflict = await findListNameConflict(
+        tx,
+        questId,
+        settings.name,
+        listId,
+      );
+      if (conflict !== undefined) {
+        return conflict;
       }
       const checkmarkTag = settings.checkmarkTag ?? null;
       if (checkmarkTag !== zotero.checkmarkTag) {
@@ -1465,10 +1494,14 @@ async function applySynced(
     })
     .where(and(eq(zoteroLists.listId, listId), zoteroListOwnedBy(owner)))
     .returning({ customName: zoteroLists.customName });
-  if (zotero?.customName === false) {
+  const name = listNameOf(end.collectionName);
+  if (
+    zotero?.customName === false &&
+    (await findListNameConflict(tx, questId, name, listId)) === undefined
+  ) {
     await tx
       .update(lists)
-      .set({ name: listNameOf(end.collectionName) })
+      .set({ name })
       .where(and(eq(lists.id, listId), listOwnedBy(owner)));
   }
 }
@@ -1569,7 +1602,13 @@ async function finishZoteroSync(
 ): Promise<void> {
   await withAppErrors("finishZoteroSync", () =>
     inTransaction(async (tx) => {
-      // The list's row first, as a move locks it before the references.
+      if (
+        end.kind === "synced" &&
+        !(await lockOwnedQuest(tx, owner, start.questId))
+      ) {
+        return;
+      }
+      // Lock the list before its references, as a move does.
       const zotero = await lockOwned(tx, owner, start.questId, start.listId);
       if (zotero === undefined) {
         return;

@@ -99,9 +99,9 @@ async function sectionsAlongsideLongName(): Promise<boolean> {
   // The quest opens on its latest message; the frame is at the page's top.
   window.scrollTo(0, 0);
   const heading = page.getByRole(...named("heading", LONG_NAME, { level: 1 }));
-  const link = questPanel.sidebar().getByRole("heading", { level: 2 });
+  const toggle = questPanel.closeButton();
   const header = page.getByRole("banner");
-  const sectionBounds = boxOfNow(link);
+  const sectionBounds = boxOfNow(toggle);
   return (
     sectionBounds.top >= boxOfNow(header).top &&
     sectionBounds.top <= boxOfNow(heading).bottom

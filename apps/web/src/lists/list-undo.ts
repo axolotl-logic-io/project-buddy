@@ -15,6 +15,7 @@ import { CADENCES } from "@/streaks/streaks.ts";
 import type { ListId } from "./list.ts";
 import { LIST_ITEM_ID } from "./list-item.ts";
 import { LIST_ITEM_RECORD, SAVED_INSTANT } from "./list-item-record.ts";
+import { moveItemHistory } from "./list-moves.ts";
 import { LIST_ITEM_COLUMNS } from "./quest-today.ts";
 
 const CHECK_OFF = z.object({
@@ -26,6 +27,9 @@ const CHECK_OFF = z.object({
   gainedAt: SAVED_INSTANT,
   recordedAt: SAVED_INSTANT.optional(),
   checkOffCadence: z.enum(CADENCES).nullable().optional(),
+  earnedQuestId: QUEST_ID.nullable().optional(),
+  earnedSource: z.string().nullable().optional(),
+  checkOffDay: z.iso.date().nullable().optional(),
 });
 
 const LIST_INVERSE = z.object({
@@ -67,7 +71,7 @@ interface Scope {
 }
 
 async function undoCheckOff(
-  { tx, questId, checkOffAccount }: Scope,
+  { tx, checkOffAccount }: Scope,
   { after, checkOff, checkOffAfter }: Inverse,
 ): Promise<void> {
   if (checkOffAfter?.id === checkOff?.id) {
@@ -76,7 +80,9 @@ async function undoCheckOff(
   if (after?.checkedOff === true && checkOffAfter !== undefined) {
     await tx
       .delete(events)
-      .where(and(eq(events.id, checkOffAfter.id), eq(events.questId, questId)));
+      .where(
+        and(eq(events.id, checkOffAfter.id), eq(events.questId, after.questId)),
+      );
   }
   if (
     after?.checkedOff !== true &&
@@ -241,20 +247,31 @@ async function reverseExisting(
     case "place": {
       if (
         current.listId !== after.listId ||
+        (before.questId !== after.questId && current.text !== after.text) ||
         current.position !== after.position ||
         !sameTask(current, after)
       ) {
         return false;
       }
       const position = await restoredPosition(
-        scope,
+        { ...scope, questId: before.questId },
         before.listId,
         inverse.neighbour,
       );
+      if (before.questId !== after.questId) {
+        await moveItemHistory(
+          tx,
+          { source: after.questId, destination: before.questId },
+          current,
+          before.taskNumber,
+        );
+      }
       await tx
         .update(listItems)
         .set({
+          questId: before.questId,
           listId: before.listId,
+          movedAt: before.movedAt ?? null,
           position,
           taskNumber: before.taskNumber,
           ...savedCheckOff(before),
@@ -282,13 +299,21 @@ async function reverse(scope: Scope, inverse: Inverse): Promise<boolean> {
   }
   const target = and(
     eq(listItems.id, id),
-    eq(listItems.questId, questId),
+    eq(listItems.questId, after?.questId ?? questId),
     listItemOpenTo(user),
   );
+  let columns = { ...LIST_ITEM_COLUMNS };
+  if (inverse.kind === "move") {
+    columns = {
+      ...columns,
+      checkedOff: sql<boolean>`${listItems.checkedOff}`.mapWith(Boolean),
+    };
+  }
   const [current] = await tx
-    .select(LIST_ITEM_COLUMNS)
+    .select(columns)
     .from(listItems)
-    .where(target);
+    .where(target)
+    .for("update");
   if (after === undefined && before !== undefined && current === undefined) {
     const position = await restoredPosition(
       scope,
@@ -302,6 +327,19 @@ async function reverse(scope: Scope, inverse: Inverse): Promise<boolean> {
     return false;
   }
   if (before !== undefined) {
+    const [source] = await tx
+      .select({ id: lists.id })
+      .from(lists)
+      .where(
+        and(
+          eq(lists.id, before.listId),
+          eq(lists.questId, before.questId),
+          listOpenTo(user),
+        ),
+      );
+    if (source === undefined) {
+      return false;
+    }
     return reverseExisting(scope, inverse, { before, after, current });
   }
   if (
@@ -323,6 +361,7 @@ interface ListTarget {
 interface PreparedUndo {
   readonly id: string;
   readonly version: number;
+  readonly quests: readonly QuestId[];
   readonly checkOffAccount: UserId | undefined;
 }
 
@@ -373,7 +412,18 @@ async function prepareListUndo(
       checkOffAccount = actor;
     }
   }
-  return { id: row.id, version, checkOffAccount };
+  const sides = [inverse?.before, inverse?.after];
+  return {
+    id: row.id,
+    version,
+    checkOffAccount,
+    quests: sides.flatMap((side) => {
+      if (side === undefined) {
+        return [];
+      }
+      return [side.questId];
+    }),
+  };
 }
 
 async function undoListChange(

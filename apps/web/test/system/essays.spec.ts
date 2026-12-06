@@ -52,7 +52,9 @@ test.describe("essays", () => {
     );
     await fill(details.getByRole(...named("textbox", ESSAY_COPY.title)), TITLE);
     await click(details.getByRole(...named("button", NEW_LIST.create)));
-    await expect(page.getByRole(...named("heading", TITLE))).toBeVisible();
+    await expect(
+      page.getByRole(...named("heading", TITLE, { level: 1 })),
+    ).toBeVisible();
     await expect(page.getByText(ESSAY_COPY.empty)).toBeVisible();
     const after = await readExperience(otherAccount.id);
     expect(after.experience).toBe(before.experience + 1);
@@ -86,7 +88,7 @@ test.describe("essays", () => {
     );
     await click(page.getByRole(...named("button", LISTS_COPY.save)));
     await expect(
-      page.getByRole(...named("heading", "Rivers Revisited")),
+      page.getByRole(...named("heading", "Rivers Revisited", { level: 1 })),
     ).toBeVisible();
     await expect(dialog).toHaveCount(0);
     await expect(settings).toBeFocused();
@@ -114,7 +116,7 @@ test.describe("essays", () => {
         name: TITLE,
       });
       requireTestCondition(
-        essay !== undefined && essay !== "invalid-text",
+        typeof essay === "object" && "id" in essay,
         "Essay not created",
       );
       const address = { questId: quest.id, essayId: essay.id };
@@ -157,7 +159,9 @@ test.describe("essays", () => {
 
       await revisit(page, "back");
 
-      await expect(page.getByRole(...named("heading", TITLE))).toBeVisible();
+      await expect(
+        page.getByRole(...named("heading", TITLE, { level: 1 })),
+      ).toBeVisible();
       await expect(refusal).toHaveCount(0);
     });
   });
@@ -171,7 +175,7 @@ test.describe("essays", () => {
       name: TITLE,
     });
     requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
+      typeof essay === "object" && "id" in essay,
       "Essay not created",
     );
     const address = { questId: quest.id, essayId: essay.id };

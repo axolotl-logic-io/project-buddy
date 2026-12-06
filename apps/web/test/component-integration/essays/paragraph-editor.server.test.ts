@@ -38,7 +38,7 @@ describe("paragraph editor", () => {
       name: "Floods and memory",
     });
     requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
+      typeof essay === "object" && "id" in essay,
       "Essay not created",
     );
     const address = { questId: quest.id, essayId: essay.id };
@@ -140,7 +140,7 @@ describe("paragraph editor", () => {
       name: "River records",
     });
     requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
+      typeof essay === "object" && "id" in essay,
       "Essay not created",
     );
     const address = { questId: quest.id, essayId: essay.id };
@@ -262,7 +262,7 @@ describe("paragraph editor", () => {
       name: "Floods and memory",
     });
     requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
+      typeof essay === "object" && "id" in essay,
       "Essay not created",
     );
     const essayId = essay.id;

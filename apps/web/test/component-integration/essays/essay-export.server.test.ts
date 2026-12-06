@@ -39,7 +39,7 @@ describe("essay export", () => {
       name: "Rivers Remembered",
     });
     requireTestCondition(
-      list !== undefined && list !== "invalid-text",
+      typeof list === "object" && "id" in list,
       "Essay not created",
     );
     const address = { questId: quest.id, essayId: list.id };

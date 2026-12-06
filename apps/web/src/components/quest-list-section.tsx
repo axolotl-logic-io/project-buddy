@@ -26,6 +26,7 @@ import {
 } from "@/components/list-changes.ts";
 import { holds, shownItems } from "@/components/list-filters.ts";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
+import { useItemMove } from "@/components/move-item-dialog.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -39,6 +40,7 @@ import { useEntry } from "@/components/use-entry.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListItemChange, ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
+import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
 import {
@@ -51,6 +53,8 @@ import type { TallyQuest } from "@/tallies/tally.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+
+const NO_MOVE_QUESTS: readonly MoveQuest[] = [];
 
 // How many of a list's items its section shows when the page opens; the
 // rest are a link away. Items added since stay in view.
@@ -194,6 +198,7 @@ function QuestListSection({
   questId,
   list,
   contents,
+  moveQuests = NO_MOVE_QUESTS,
   href,
   history,
   tallies,
@@ -206,6 +211,7 @@ function QuestListSection({
   readonly questId: QuestId;
   readonly list: List;
   readonly contents: readonly ListItem[];
+  readonly moveQuests?: readonly MoveQuest[];
   readonly href: Route;
   readonly history: TaskHistory | undefined;
   readonly tallies: TallyQuest | undefined;
@@ -238,7 +244,15 @@ function QuestListSection({
     changes,
     onSaved: savedNothing,
   });
-  const { add: addDate, change: changeDate, fresh } = dates;
+  const { add: addDate, change: changeDate, fresh, move } = dates;
+  const itemMove = useItemMove({
+    questId,
+    list,
+    quests: moveQuests,
+    changes,
+    toDate: move,
+    fallback: openRef,
+  });
   const runHere = useCallback(
     (change: ListItemChange): Promise<boolean> => runOn(list, change),
     [runOn, list],
@@ -382,7 +396,7 @@ function QuestListSection({
                     key={item.id}
                     item={item}
                     list={list}
-                    destinations={[]}
+                    showMove={itemMove.show}
                     card={tally.cardOf(item)}
                     run={run}
                     busy={busy}
@@ -409,6 +423,7 @@ function QuestListSection({
             <Icon name="chevron-right" />
           </Link>
         )}
+        {itemMove.dialog}
         {dates.dialog}
       </section>
     </EditableListScope>

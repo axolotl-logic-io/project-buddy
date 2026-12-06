@@ -76,7 +76,7 @@ async function readTaskHistory(
     const rows = await db
       .selectDistinct({
         source: events.source,
-        date: sql<string>`(${events.gainedAt} at time zone ${quest.timeZone})::date::text`,
+        date: sql<string>`coalesce(${events.checkOffDay}, (${events.gainedAt} at time zone ${quest.timeZone})::date)::text`,
       })
       .from(events)
       .where(
@@ -283,7 +283,7 @@ async function markTaskPeriod(
       ) {
         return false;
       }
-      const ownerDate = sql`(${events.gainedAt} at time zone ${timeZone})::date`;
+      const ownerDate = sql`coalesce(${events.checkOffDay}, (${events.gainedAt} at time zone ${timeZone})::date)`;
       const inPeriod = and(
         eq(events.questId, questId),
         eq(events.event, "checking-off"),

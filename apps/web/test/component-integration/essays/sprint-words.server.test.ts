@@ -53,10 +53,10 @@ describe("sprint words", () => {
       name: "A Mountain",
     });
     requireTestCondition(
-      essay !== undefined &&
-        essay !== "invalid-text" &&
-        second !== undefined &&
-        second !== "invalid-text",
+      typeof essay === "object" &&
+        "id" in essay &&
+        typeof second === "object" &&
+        "id" in second,
       "Essays were not created",
     );
     const address = { essayId: essay.id, questId: quest.id };

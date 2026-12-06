@@ -792,6 +792,20 @@
       "when": 1796563412124,
       "tag": "0112_rites_enabled",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1796581197480,
+      "tag": "0113_move_lists_between_quests",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796586468211,
+      "tag": "0114_list_names_unique",
+      "breakpoints": true
     }
   ]
 }

@@ -45,11 +45,7 @@ function QuestPage({
       </React.Suspense>
       <React.Suspense>
         <main>
-          <QuestSidePanel
-            labels={labels}
-            panel={<p>{QUEST_PANEL}</p>}
-            title={QUEST_TITLE}
-          >
+          <QuestSidePanel labels={labels} panel={<p>{QUEST_PANEL}</p>}>
             <p>{QUEST_OVERVIEW}</p>
           </QuestSidePanel>
         </main>
