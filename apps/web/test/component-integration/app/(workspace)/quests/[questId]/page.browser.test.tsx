@@ -274,6 +274,44 @@ describe("quest Overview", () => {
         .mockResolvedValue({ kind: "saved" });
     });
 
+    test("keeps the add box's cadence across task lists and hides it on other lists", {
+      tags: ["discoverability"],
+    }, async () => {
+      const chores: List = {
+        ...LIST,
+        id: LIST_ID.parse(crypto.randomUUID()),
+        position: 2,
+        name: "Chores",
+      };
+      vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES, chores]);
+      await open(FOX_QUEST);
+      const box = addBox();
+      await box.getByRole(...named("button", "Repeat: One-off")).click();
+      await box.getByRole(...named("menuitemradio", "Repeat monthly")).click();
+      const monthly = box.getByRole(...named("button", "Repeat: Monthly"));
+
+      await box.getByRole(...named("radio", PHRASES.name)).click();
+
+      await expect.element(monthly).not.toBeInTheDocument();
+
+      await box.getByRole(...named("radio", chores.name)).click();
+
+      await expect.element(monthly).toBeVisible();
+
+      const field = box.getByRole(
+        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", chores.name)),
+      );
+      await field.fill("Pay rent");
+      await userEvent.keyboard("{Enter}");
+
+      expect(changeListItemAction).toHaveBeenLastCalledWith({
+        questId: FOX_QUEST.id,
+        listId: chores.id,
+        change: { kind: "add", text: "Pay rent", cadence: "monthly" },
+      });
+      await expect.element(monthly).toBeVisible();
+    });
+
     test("adds to the first task list and stays ready for the next", async () => {
       await open(FOX_QUEST);
       const field = addBox().getByRole(

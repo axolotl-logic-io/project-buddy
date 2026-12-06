@@ -5,7 +5,7 @@
 // server tests'.
 
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ListItems } from "@/components/list-items.tsx";
 import { LIST_ID } from "@/lists/list.ts";
@@ -13,12 +13,22 @@ import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
-import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
+import {
+  CADENCES,
+  type LocalDate,
+  type TaskHistory,
+} from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
+import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
-import { boxOf, boxOfNow } from "../../support/stable/browser.ts";
+import {
+  boxOf,
+  boxOfNow,
+  NARROWEST_VIEWPORT,
+  setViewport,
+} from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
@@ -93,6 +103,106 @@ describe("list items", () => {
   });
 
   describe("use_case_recurring_tasks", () => {
+    test("the search box's cadence menu works with the keyboard", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      await render(list([]));
+      const field = page.getByRole("searchbox");
+      const oneOff = page.getByRole(...named("button", "Repeat: One-off"));
+      await field.fill(STRETCH);
+      await userEvent.keyboard("{Tab}");
+      await userEvent.keyboard("{ArrowDown}");
+
+      await expect
+        .element(page.getByRole(...named("menuitemradio", "One-off")))
+        .toHaveFocus();
+      await expect
+        .element(page.getByRole(...named("menuitemradio", "One-off")))
+        .toBeChecked();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(oneOff).toHaveFocus();
+
+      await userEvent.keyboard("{ArrowDown}");
+      await userEvent.keyboard("{ArrowDown}");
+      await userEvent.keyboard("{Enter}");
+
+      const daily = page.getByRole(...named("button", "Repeat: Daily"));
+
+      await expect.element(daily).toHaveTextContent("Daily");
+      await expect.element(field).toHaveFocus();
+      await expect
+        .element(field)
+        .toHaveAccessibleDescription(
+          `Enter adds “${STRETCH}” as a new task that repeats daily.`,
+        );
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(field).toHaveValue("");
+
+      await daily.click();
+
+      await expect
+        .element(page.getByRole(...named("menuitemradio", "Repeat daily")))
+        .toBeChecked();
+    });
+
+    test("a matching task keeps its cadence", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await render(
+        list([task(STRETCH, 1, { recurring: true, cadence: "weekly" })]),
+      );
+      await page.getByRole(...named("button", "Repeat: One-off")).click();
+      await page.getByRole(...named("menuitemradio", "Repeat daily")).click();
+      const field = page.getByRole("searchbox");
+      await field.fill(STRETCH);
+      await userEvent.keyboard("{Enter}");
+
+      await expect
+        .element(field)
+        .toHaveAccessibleDescription(LIST_PAGE_COPY.already(STRETCH, false));
+      await expect
+        .element(row(STRETCH).getByRole(...named("img", "Repeats weekly")))
+        .toBeVisible();
+      expect(changeListItemAction).not.toHaveBeenCalled();
+    });
+
+    test("the longest cadence and its choices fit at 320 px", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await setViewport(NARROWEST_VIEWPORT);
+      await render(list([]));
+      await page.getByRole(...named("button", "Repeat: One-off")).click();
+      await page.getByRole(...named("menuitemradio", "Repeat monthly")).click();
+      const button = page.getByRole(...named("button", "Repeat: Monthly"));
+      const field = await boxOf(page.getByRole("searchbox"));
+      const cadence = await boxOf(button);
+      const add = await boxOf(
+        page.getByRole(...named("button", LIST_PAGE_COPY.add)),
+      );
+
+      expect(cadence.top).toBeGreaterThanOrEqual(field.bottom);
+      expect(cadence.top).toBe(add.top);
+
+      await button.click();
+      const menu = page.getByRole("menu");
+      const { left, right } = await boxOf(menu);
+      const choices = menu.getByRole("menuitemradio").elements();
+
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(NARROWEST_VIEWPORT.width);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+        NARROWEST_VIEWPORT.width,
+      );
+      expect(choices).toHaveLength(CADENCES.length + 1);
+      expect(
+        Math.min(...choices.map((choice) => boxOfNow(choice).height)),
+      ).toBeGreaterThanOrEqual(add.height);
+    });
+
     test("a task's menu makes it recurring, with Undo, and back to one-off", {
       tags: ["feedback-recovery"],
     }, async () => {

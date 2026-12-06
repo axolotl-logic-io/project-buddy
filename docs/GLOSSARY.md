@@ -82,11 +82,11 @@ The panel, open from any page, that adds a list item to a list of an Active ques
 
 ### Add box
 
-The field under a quest's name on its Overview that searches the quest's lists and adds list items to whichever of them is chosen under it, one after another. Its New list opens a two-step dialog: the first step chooses the list's type, and the second names the list or sets up a Zotero Collection list. It works as the search box on a List page does: into a Dates list, it opens the dialog that chooses the new date's day. Unlike Quick Add, it adds only to the quest that is open. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest)
+The field under a quest's name on its Overview that searches the quest's lists and adds list items to whichever of them is chosen under it, one after another. While the chosen list is a task list, a cadence menu beside Add chooses whether the next task is one-off or repeats daily, weekly or monthly. Its New list opens a two-step dialog: the first step chooses the list's type, and the second names the list or sets up a Zotero Collection list. It works as the search box on a List page does: into a Dates list, it opens the dialog that chooses the new date's day. Unlike Quick Add, it adds only to the quest that is open. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest)
 
 ### List page
 
-The page for one of a quest's lists, open from its section on Overview. Its **search box** narrows the list to the list items that contain what the user types, and Enter adds that text as a new list item unless the list already has it. The gear beside the list's name shows its settings. [Quest lists use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
+The page for one of a quest's lists, open from its section on Overview. Its **search box** narrows the list to the list items that contain what the user types, and Enter adds that text as a new list item unless the list already has it. On a task list, the search box has the same cadence menu as the add box on Overview. The gear beside the list's name shows its settings. [Quest lists use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
 
 ## Zotero lists
 

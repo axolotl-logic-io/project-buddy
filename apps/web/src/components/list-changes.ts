@@ -9,11 +9,13 @@ import {
   type ListType,
   listItemLimit,
   listItemText,
+  sameText,
 } from "@/lists/list.ts";
 import type { ListItemChange, ListItemId } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
+import type { Cadence } from "@/streaks/streaks.ts";
 import {
   type Tally,
   type TallyChange,
@@ -41,6 +43,14 @@ interface ChangeShown {
 // Changes to the quest's list items, in any of its lists, with the last
 // change's status or problem and, when it can be undone, its undo.
 interface ListChanges {
+  // Adds to the chosen list unless it already has the text. A cadence
+  // applies only to a task list.
+  readonly addTo: (
+    list: ListOf,
+    contents: readonly ListItem[],
+    text: string,
+    cadence?: Cadence,
+  ) => Promise<boolean>;
   // Runs a change, showing shown's change to the page and its status at
   // once: shown's status, or the change's own.
   readonly runOn: (
@@ -60,7 +70,7 @@ interface ListTarget {
 }
 
 // Runs an item change and remembers which list receives its versioned Undo.
-function useListChangeAction(): Omit<ListChanges, "runOn"> & {
+function useListChangeAction(): Omit<ListChanges, "addTo" | "runOn"> & {
   readonly runOn: (
     target: ListTarget,
     change: ListItemChange,
@@ -114,7 +124,24 @@ function useListChanges(questId: QuestId): ListChanges {
     },
     [questId, run],
   );
-  return { ...feedback, runOn };
+  const addTo = useCallback(
+    (
+      list: ListOf,
+      contents: readonly ListItem[],
+      text: string,
+      cadence?: Cadence,
+    ): Promise<boolean> => {
+      if (contents.some((item) => sameText(item, text))) {
+        return Promise.resolve(false);
+      }
+      if (list.type === "task" && cadence !== undefined) {
+        return runOn(list, { kind: "add", text, cadence });
+      }
+      return runOn(list, { kind: "add", text });
+    },
+    [runOn],
+  );
+  return { ...feedback, runOn, addTo };
 }
 
 // A tally list's counter card for a list item, with its quest's today and
