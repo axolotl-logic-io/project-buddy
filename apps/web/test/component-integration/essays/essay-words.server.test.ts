@@ -55,7 +55,7 @@ describe("essay words", () => {
       name: "Rivers Remembered",
     });
     requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
+      typeof essay === "object" && "id" in essay,
       "Essay not created",
     );
     const address = { questId: quest.id, essayId: essay.id };

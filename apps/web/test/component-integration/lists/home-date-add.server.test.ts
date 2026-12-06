@@ -29,7 +29,10 @@ async function datesList(
   name: string,
 ): Promise<Destination> {
   const list = await saveList(owner.id, questId, { name, type: "date" });
-  requireTestCondition(typeof list === "object", `${name} was not saved`);
+  requireTestCondition(
+    typeof list === "object" && "id" in list,
+    `${name} was not saved`,
+  );
   return { questId, id: list.id };
 }
 

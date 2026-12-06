@@ -48,7 +48,7 @@ A quest the user owns or has joined as a quest member. Use **open to** for acces
 
 ### List
 
-A named, ordered collection of list items in a quest. Every list belongs to one quest. The site supports **plain**, **task**, **quick note**, **tally** and **Dates** lists. Each list type names its list items on screen: items, tasks, notes, tallies or dates. Changing between these types converts every list item in the list. The site refuses the change when an item's text is too long for the new type. A list changed to Dates gives every list item today's quest day, and a list changed from Dates drops their days. Themed wording belongs in a rite's replies rather than in the glossary. [List use cases](../apps/web/use-cases/lists.md)
+A named, ordered collection of list items in a quest. Every list belongs to one quest, and its name is unique in that quest, ignoring case and surrounding spaces. The site supports **plain**, **task**, **quick note**, **tally** and **Dates** lists. Each list type names its list items on screen: items, tasks, notes, tallies or dates. Changing between these types converts every list item in the list. The site refuses the change when an item's text is too long for the new type. A list changed to Dates gives every list item today's quest day, and a list changed from Dates drops their days. Themed wording belongs in a rite's replies rather than in the glossary. [List use cases](../apps/web/use-cases/lists.md)
 
 A [Zotero Collection list](#zotero-collection-list) is a list of another kind: its list items are references that come from Zotero. An [Essay](ESSAY-GLOSSARY.md#essay) is another: an outline of topics and paragraphs that cites those references. The [Essay glossary](ESSAY-GLOSSARY.md) defines its terms.
 

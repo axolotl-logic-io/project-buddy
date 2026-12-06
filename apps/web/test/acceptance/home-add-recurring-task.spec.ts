@@ -100,7 +100,7 @@ const test = base.extend<{ background: Background }>({
       starting.id,
     );
     requireTestCondition(
-      typeof chores === "object",
+      typeof chores === "object" && "id" in chores,
       "Garden has no Chores list",
     );
     await saveList(account.id, garden.id, { name: "Planting", type: "task" });

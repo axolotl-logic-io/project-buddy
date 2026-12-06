@@ -47,6 +47,9 @@ async function saveListAction(
     if (list === "invalid-text") {
       return { draft, error: LISTS_COPY.typeTooLong };
     }
+    if ("kind" in list) {
+      return { draft, error: LISTS_COPY.nameTaken(list) };
+    }
     if (list.type === "essay" && listId === undefined) {
       return { saved: true, listId: list.id };
     }

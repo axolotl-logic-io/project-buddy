@@ -203,7 +203,7 @@ describe("Quick Add", () => {
       type: "quick-note",
     });
     requireTestCondition(
-      notes !== undefined && notes !== "invalid-text",
+      typeof notes === "object" && "id" in notes,
       "The notes list was not saved",
     );
     const listId = notes.id;
@@ -266,7 +266,7 @@ describe("Quick Add", () => {
       type: "date",
     });
     requireTestCondition(
-      deadlines !== undefined && deadlines !== "invalid-text",
+      typeof deadlines === "object" && "id" in deadlines,
       "The Dates list was not saved",
     );
     const [offered] = await listQuickAddQuests();

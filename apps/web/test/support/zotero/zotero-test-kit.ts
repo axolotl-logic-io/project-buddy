@@ -153,7 +153,9 @@ async function zoteroQuest(
   );
   const listId = LIST_ID.safeParse(imported).data;
   if (listId === undefined) {
-    throw new Error(`Importing the collection answered ${imported}`);
+    throw new Error(
+      `Importing the collection answered ${JSON.stringify(imported)}`,
+    );
   }
   return { owner, account, apiKey, questId, collectionKey, listId, itemKeys };
 }

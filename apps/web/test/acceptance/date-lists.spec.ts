@@ -70,7 +70,7 @@ interface Thesis {
 }
 
 function saved(list: Awaited<ReturnType<typeof saveList>>): List {
-  if (list === undefined || list === "invalid-text") {
+  if (typeof list !== "object" || !("id" in list)) {
     throw new Error("The list was not saved");
   }
   return list;

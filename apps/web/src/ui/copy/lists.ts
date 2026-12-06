@@ -26,6 +26,13 @@ const LISTS_COPY = {
   settings: "List settings",
   save: "Save list",
   saved: "List saved.",
+  nameTaken: ({
+    questName,
+    listName,
+  }: {
+    readonly questName: string;
+    readonly listName: string;
+  }): string => `${questName} already has a list named ${listName.trim()}.`,
   unavailable: "This list is unavailable.",
   invalidChange: "This change is invalid.",
   changeProblems: {
