@@ -1,13 +1,12 @@
 "use client";
 
-import { Heart } from "lucide-react";
 import Link from "next/link";
-import { type JSX, useCallback, useState } from "react";
+import { type JSX, useCallback, useId, useState } from "react";
 import { FightBlockers } from "@/components/fight-blockers.tsx";
-import { FightBriefing } from "@/components/fight-briefing.tsx";
 import { FightTimeLeft } from "@/components/fight-time-left.tsx";
 import {
   MonsterMedallion,
+  MonsterStats,
   UnlockCircle,
 } from "@/components/monster-details.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -18,7 +17,7 @@ import type { BestiaryRow } from "@/fights/bestiary.ts";
 import type { QuestFight } from "@/fights/fight.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
 import { fightHref, fightPlace } from "@/fights/fight-view.ts";
-import type { MonsterId } from "@/fights/monsters.ts";
+import { canHit, type MonsterId } from "@/fights/monsters.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 
@@ -26,15 +25,20 @@ import { HOME_COPY } from "@/ui/copy/home.ts";
 // would start.
 function MonsterTile({
   row: { monster, slayings },
-  tasks,
+  reason,
   choose,
   busy,
 }: {
   readonly row: BestiaryRow;
-  readonly tasks: string;
+  readonly reason: string | undefined;
   readonly choose: ((monster: MonsterId) => void) | undefined;
   readonly busy: boolean;
 }): JSX.Element {
+  const reasonId = useId();
+  let description: string | undefined;
+  if (reason !== undefined) {
+    description = reasonId;
+  }
   const fight = useCallback((): void => {
     choose?.(monster.id);
   }, [choose, monster.id]);
@@ -46,8 +50,9 @@ function MonsterTile({
           <h3 className="fight-monster">{monster.name}</h3>
           {choose !== undefined && (
             <Button
+              aria-describedby={description}
               aria-label={FIGHTS_COPY.fightMonster(monster.name)}
-              disabled={busy}
+              disabled={busy || reason !== undefined}
               onClick={fight}
               variant="secondary"
             >
@@ -56,19 +61,19 @@ function MonsterTile({
           )}
         </div>
         <p className="fight-line">{monster.line}</p>
-        <div className="fight-stats">
-          <span className="fight-stat text-health">
-            <Heart aria-hidden="true" />
-            {FIGHTS_COPY.hitPoints(monster.hitPoints)}
-          </span>
+        <MonsterStats monster={monster}>
           {slayings !== undefined && (
             <strong className="badlands-slain">
               {FIGHTS_COPY.slain(slayings.count)}
             </strong>
           )}
-        </div>
-        <FightBriefing monster={monster} tasks={tasks} />
+        </MonsterStats>
       </div>
+      {reason !== undefined && (
+        <p className="badlands-disabled-reason" id={reasonId}>
+          {reason}
+        </p>
+      )}
     </li>
   );
 }
@@ -76,7 +81,7 @@ function MonsterTile({
 // A quest fight the user can join, with its briefing and the time it has
 // left, or what stops them joining.
 function JoinRow({
-  joinable: { fight, taskCount, blockers },
+  joinable: { fight, blockers },
   busy,
   join,
 }: {
@@ -111,16 +116,13 @@ function JoinRow({
           </Link>
           {FIGHTS_COPY.questLabelSeparator}
           <span className="text-health">
-            {FIGHTS_COPY.hitPointsLeft(hitPointsLeft, monster.hitPoints)}
+            {FIGHTS_COPY.remaining(monster, hitPointsLeft)}
           </span>
           {FIGHTS_COPY.questLabelSeparator}
           {FIGHTS_COPY.fighterNames(fighters)}
         </p>
-        <FightBriefing
-          deadline={fight.deadline}
-          monster={monster}
-          tasks={FIGHTS_COPY.questTasks(taskCount, quest.name)}
-        />
+        <MonsterStats monster={monster} />
+        {fight.deadline !== undefined && <FightTimeLeft {...fight.deadline} />}
         {blockers.length > 0 && <FightBlockers blockers={blockers} />}
       </div>
     </li>
@@ -133,7 +135,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
     fight,
     result,
     blockers,
-    taskCount,
+    work,
     withinReach,
     fartherOut,
     questFights,
@@ -176,12 +178,10 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
   let backHref: "/" | `/quests/${string}` = "/";
   let backName: string = HOME_COPY.heading;
   let scope: string = FIGHTS_COPY.homeScope;
-  let tasks = FIGHTS_COPY.homeTasks(taskCount);
   if (quest !== undefined) {
     backHref = `/quests/${quest.id}`;
     backName = quest.name;
     scope = FIGHTS_COPY.questScope;
-    tasks = FIGHTS_COPY.questTasks(taskCount, quest.name);
   }
   return (
     <div className="workspace-content badlands">
@@ -208,9 +208,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
           </p>
         )}
         {fight === undefined && blockers.length === 0 && (
-          <p>
-            {FIGHTS_COPY.introduction(scope, taskCount, questFights.length > 0)}
-          </p>
+          <p>{FIGHTS_COPY.introduction(scope, work, questFights.length > 0)}</p>
         )}
         {fight === undefined && blockers.length > 0 && (
           <FightBlockers blockers={blockers} />
@@ -238,15 +236,24 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
       <section aria-label={FIGHTS_COPY.withinReach}>
         <h2 className="badlands-heading">{FIGHTS_COPY.withinReach}</h2>
         <ul className="badlands-within">
-          {withinReach.map((row) => (
-            <MonsterTile
-              busy={busy}
-              choose={fightChoice}
-              key={row.monster.id}
-              row={row}
-              tasks={tasks}
-            />
-          ))}
+          {withinReach.map((row) => {
+            let reason: string | undefined;
+            if (fightChoice !== undefined && !canHit(row.monster, work)) {
+              reason = FIGHTS_COPY.requiredWork(
+                row.monster,
+                quest !== undefined,
+              );
+            }
+            return (
+              <MonsterTile
+                busy={busy}
+                choose={fightChoice}
+                key={row.monster.id}
+                reason={reason}
+                row={row}
+              />
+            );
+          })}
         </ul>
       </section>
       {fartherOut.length > 0 && (

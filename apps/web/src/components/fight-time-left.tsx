@@ -28,7 +28,7 @@ function FightTimeLeft({ at, timeLeft }: FightDeadline): JSX.Element {
     };
   }, [deadline, router]);
   return (
-    <span className="fight-stat">
+    <span className="fight-stat fight-time-left">
       <Clock aria-hidden="true" />
       {FIGHTS_COPY.timeLeft(remaining)}
     </span>

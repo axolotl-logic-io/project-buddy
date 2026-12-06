@@ -16,7 +16,7 @@ import { getDb } from "@/db/client.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
-import { DAWDLE_IMP } from "../support/fights-test-kit.ts";
+import { SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -44,7 +44,7 @@ async function joinLife(setup: Life, member: User): Promise<void> {
   }
   await addMember(setup.account, setup.quest.id, member);
   const joined = daysAgo(setup, 1, 1);
-  await seedFight(member, DAWDLE_IMP.id, joined);
+  await seedFight(member, SNOOZE_IMP.id, joined);
   await getDb()
     .update(questMembers)
     .set({ joinedAt: joined })
@@ -84,7 +84,7 @@ test.describe("use_case_health", () => {
       page
         .getByRole(...named("table", TODAY_TABLE))
         .getByRole("row")
-        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(DAWDLE_IMP.name) }),
+        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(SNOOZE_IMP.name) }),
     ).toContainText(STRETCH);
   });
 });

@@ -3,8 +3,8 @@ import { bestiaryOf } from "@/fights/bestiary.ts";
 import type { Monster, MonsterId } from "@/fights/monsters.ts";
 import {
   BURNOUT_WISP,
-  DAWDLE_IMP,
   fixtureMonster,
+  SNOOZE_IMP,
 } from "../../support/fights-test-kit.ts";
 
 const CIRCLE_FIVE = 5;
@@ -30,9 +30,9 @@ describe("Bestiary mastery", () => {
     readonly mastery: number;
   }[] = [
     { monster: BURNOUT_WISP, count: 3, mastery: 3 },
-    { monster: DAWDLE_IMP, count: 9, mastery: 9 },
-    { monster: DAWDLE_IMP, count: 10, mastery: 10 },
-    { monster: DAWDLE_IMP, count: 12, mastery: 10 },
+    { monster: SNOOZE_IMP, count: 9, mastery: 9 },
+    { monster: SNOOZE_IMP, count: 10, mastery: 10 },
+    { monster: SNOOZE_IMP, count: 12, mastery: 10 },
     { monster: SPECTRE, count: 1, mastery: 1 },
   ];
 

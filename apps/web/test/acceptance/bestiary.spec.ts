@@ -10,7 +10,7 @@ import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
-import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
+import { BURNOUT_WISP, SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -30,6 +30,7 @@ import {
   fighting,
   openThesis,
   QUEST,
+  seedErrandHits,
   seedThesisHits,
   thesis,
   daysAgo as thesisDaysAgo,
@@ -65,12 +66,7 @@ async function seedSlayings(
     Array.from({ length: count }, (_, index) => {
       const day = EARLIER_SLAYING_DAYS_AGO + index;
       return seedFight(setup.account, monster.id, daysAgo(setup, day), {
-        result: {
-          outcome: "slaying",
-          endedAt: daysAgo(setup, day, 1),
-          hits: [],
-          damage: [],
-        },
+        slainAt: daysAgo(setup, day, 1),
       });
     }),
   );
@@ -113,18 +109,13 @@ test.describe("use_case_bestiary", () => {
   test("counting slain monsters", async ({ account, page }) => {
     const today = localDate(await testDatabaseTime(), "UTC");
     await Promise.all(
-      [DAWDLE_IMP, DAWDLE_IMP, DAWDLE_IMP, BURNOUT_WISP].map((monster, index) =>
+      [SNOOZE_IMP, SNOOZE_IMP, SNOOZE_IMP, BURNOUT_WISP].map((monster, index) =>
         seedFight(
           account,
           monster.id,
           startOfDate(addDays(today, -2 * (index + 1)), "UTC"),
           {
-            result: {
-              outcome: "slaying",
-              endedAt: startOfDate(addDays(today, -2 * index - 1), "UTC"),
-              hits: [],
-              damage: [],
-            },
+            slainAt: startOfDate(addDays(today, -2 * index - 1), "UTC"),
           },
         ),
       ),
@@ -137,15 +128,15 @@ test.describe("use_case_bestiary", () => {
     await expect(card.getByRole("heading", { level: 3 })).toHaveText(
       MONSTERS.map(({ name }) => name),
     );
-    const imp = row(page, DAWDLE_IMP.name);
+    const imp = row(page, SNOOZE_IMP.name);
     await expect(imp.getByText("Slain 3 times", { exact: true })).toBeVisible();
     await expect(imp.getByText(HOME_COPY.heading)).toBeVisible();
-    await expect(imp.getByText(DAWDLE_IMP.line)).toBeVisible();
+    await expect(imp.getByText(SNOOZE_IMP.line)).toBeVisible();
     await expect(
-      imp.getByText(FIGHTS_COPY.attack(DAWDLE_IMP.attack)),
+      imp.getByText(FIGHTS_COPY.attack(SNOOZE_IMP.missedRecurring)),
     ).toBeVisible();
     await expect(
-      imp.getByText(FIGHTS_COPY.hitPoints(DAWDLE_IMP.hitPoints)),
+      imp.getByText(FIGHTS_COPY.hitPoints(SNOOZE_IMP.hitPoints)),
     ).toBeVisible();
     await expect(
       row(page, BURNOUT_WISP.name).getByText("Slain once", { exact: true }),
@@ -165,19 +156,14 @@ test.describe("use_case_bestiary", () => {
     const setup = await thesis(account, otherAccount, testData);
     await seedFight(
       account,
-      DAWDLE_IMP.id,
+      SNOOZE_IMP.id,
       thesisDaysAgo(setup, EARLIER_SLAYING_DAYS_AGO + 1),
       {
-        result: {
-          outcome: "slaying",
-          endedAt: thesisDaysAgo(setup, EARLIER_SLAYING_DAYS_AGO),
-          hits: [],
-          damage: [],
-        },
+        slainAt: thesisDaysAgo(setup, EARLIER_SLAYING_DAYS_AGO),
       },
     );
-    const previousHits = DAWDLE_IMP.hitPoints - 1;
-    await fighting(setup, previousHits, DAWDLE_IMP);
+    const previousHits = SNOOZE_IMP.hitPoints - 1;
+    await fighting(setup, previousHits, SNOOZE_IMP);
     await seedThesisHits(setup, previousHits);
     await openThesis(page, account, setup);
     await click(checkOff(page));
@@ -186,7 +172,7 @@ test.describe("use_case_bestiary", () => {
       page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
     await open(page, PROFILE);
-    const imp = row(page, DAWDLE_IMP.name);
+    const imp = row(page, SNOOZE_IMP.name);
     await expect(imp.getByText("Slain 2 times", { exact: true })).toBeVisible();
     await expect(
       imp.getByText(DATE.format(new Date(setup.today)), { exact: true }),
@@ -206,8 +192,8 @@ test.describe("use_case_bestiary", () => {
   }) => {
     const setup = await thesis(account, otherAccount, testData);
     const previousHits = BURNOUT_WISP.hitPoints - 1;
-    await fighting(setup, previousHits);
-    await seedThesisHits(setup, previousHits);
+    await fighting(setup);
+    await seedErrandHits(setup, testData, previousHits);
     await openThesis(page, otherAccount, setup);
     await click(checkOff(page));
     await questPanel.open(page, { docked: true });
@@ -233,22 +219,22 @@ test.describe("use_case_bestiary", () => {
     const setup = await life(account, testData);
     await seedFight(
       account,
-      DAWDLE_IMP.id,
-      daysAgo(setup, DAWDLE_IMP.hitPoints - 1, 1),
+      SNOOZE_IMP.id,
+      daysAgo(setup, SNOOZE_IMP.hitPoints - 1, 1),
     );
-    await seedHits(setup, DAWDLE_IMP.hitPoints, true);
+    await seedHits(setup, SNOOZE_IMP.hitPoints, true);
     await logIn(page, account, PROFILE);
     await expect(
-      row(page, DAWDLE_IMP.name).getByText("Slain once", { exact: true }),
+      row(page, SNOOZE_IMP.name).getByText("Slain once", { exact: true }),
     ).toBeVisible();
     await open(page, HOME_PATH);
     await click(stretchSquare(page, setup));
     await expect(
-      page.getByRole(...named("meter", FIGHTS_COPY.meter(DAWDLE_IMP.name))),
+      page.getByRole(...named("meter", FIGHTS_COPY.meter(SNOOZE_IMP))),
     ).toBeVisible();
     await open(page, PROFILE);
     await expect(
-      row(page, DAWDLE_IMP.name).getByText("Not yet slain", { exact: true }),
+      row(page, SNOOZE_IMP.name).getByText("Not yet slain", { exact: true }),
     ).toBeVisible();
     await expect(
       bestiary(page).getByText("0 monsters slain", { exact: true }),
@@ -290,13 +276,13 @@ test.describe("use_case_bestiary", () => {
 
   test("ten slayings master a monster", async ({ account, page, testData }) => {
     const setup = await life(account, testData);
-    await seedSlayings(setup, DAWDLE_IMP, FULL_SLAYINGS);
+    await seedSlayings(setup, SNOOZE_IMP, FULL_SLAYINGS);
     await logIn(page, account, PROFILE);
-    const imp = row(page, DAWDLE_IMP.name);
+    const imp = row(page, SNOOZE_IMP.name);
     await expect(
       imp.getByText("Slain 12 times", { exact: true }),
     ).toBeVisible();
-    await expectMastery(imp, DAWDLE_IMP.name, "★ Mastered", 10);
+    await expectMastery(imp, SNOOZE_IMP.name, "★ Mastered", 10);
   });
 
   test("an unslain unlocked monster shows an empty meter", async ({
@@ -332,25 +318,25 @@ test.describe("use_case_bestiary", () => {
     testData,
   }) => {
     const setup = await life(account, testData);
-    await seedSlayings(setup, DAWDLE_IMP, SLAYINGS_BEFORE_LAST_HIT);
+    await seedSlayings(setup, SNOOZE_IMP, SLAYINGS_BEFORE_LAST_HIT);
     await seedFight(
       account,
-      DAWDLE_IMP.id,
-      daysAgo(setup, DAWDLE_IMP.hitPoints - 1, 1),
+      SNOOZE_IMP.id,
+      daysAgo(setup, SNOOZE_IMP.hitPoints - 1, 1),
     );
-    await seedHits(setup, DAWDLE_IMP.hitPoints, true);
+    await seedHits(setup, SNOOZE_IMP.hitPoints, true);
     await logIn(page, account, PROFILE);
-    const imp = row(page, DAWDLE_IMP.name);
-    await expectMastery(imp, DAWDLE_IMP.name, "★ Mastered", 10);
+    const imp = row(page, SNOOZE_IMP.name);
+    await expectMastery(imp, SNOOZE_IMP.name, "★ Mastered", 10);
     await open(page, HOME_PATH);
     await click(stretchSquare(page, setup));
     await expect(
-      page.getByRole(...named("meter", FIGHTS_COPY.meter(DAWDLE_IMP.name))),
+      page.getByRole(...named("meter", FIGHTS_COPY.meter(SNOOZE_IMP))),
     ).toBeVisible();
     await open(page, PROFILE);
     await expectMastery(
       imp,
-      DAWDLE_IMP.name,
+      SNOOZE_IMP.name,
       "Mastery",
       SLAYINGS_BEFORE_LAST_HIT,
     );

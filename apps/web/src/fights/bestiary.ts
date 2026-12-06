@@ -30,7 +30,7 @@ interface Bestiary {
   readonly rows: readonly BestiaryRow[];
 }
 
-// Summarize the reader's slayings in replay order, including saved results.
+// Summarize the reader's slayings in replay order.
 function bestiaryOf(
   slayings: readonly Slaying[],
   circle: number,

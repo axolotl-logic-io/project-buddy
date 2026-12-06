@@ -19,7 +19,7 @@ import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
 import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
-import { DAWDLE_IMP } from "../support/fights-test-kit.ts";
+import { SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { containing, named } from "../support/stable/named.ts";
@@ -84,7 +84,7 @@ async function seedPages(
   const now = await testDatabaseTime();
   await seedFight(
     account,
-    DAWDLE_IMP.id,
+    SNOOZE_IMP.id,
     new Date(now.getTime() - FIGHT_LEAD_MS),
   );
   await checkOffAt(account, quest, taskIdentity(watered), {

@@ -131,6 +131,7 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_too_many_sign_in_requests",
     "use_case_view_quests",
     "use_case_visit_signed_out",
+    "use_case_word_fight",
     "use_case_write_paragraph",
   ],
 } as const;

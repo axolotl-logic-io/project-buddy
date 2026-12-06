@@ -347,7 +347,11 @@ describe("database migration upgrade", () => {
       VALUES ('roster-owner@example.test', 'Owner', '2025-01-01') RETURNING id
     )
     INSERT INTO fights (user_id, started_by, monster, started_at, closed_at, settled)
-    SELECT id, id, old.monster, '2025-01-02'::timestamptz, '2025-01-03'::timestamptz, '{}'::jsonb
+    SELECT id, id, old.monster, '2025-01-02'::timestamptz,
+           CASE WHEN old.monster <> 'ink-imp' THEN '2025-01-03'::timestamptz END,
+           jsonb_build_object('participants', jsonb_build_object(id::text, jsonb_build_object(
+             'joinedAt', '2025-01-02T00:00:00Z', 'endedAt', '2025-01-02T12:00:00Z', 'outcome', 'slaying'
+           )))
     FROM owner CROSS JOIN (VALUES
       ('ink-imp'), ('candle-moth'), ('dust-wraith'), ('margin-gremlin'),
       ('hollow-clerk'), ('ledger-wyrm'), ('snooze-hydra'), ('the-unfinished')
@@ -361,17 +365,31 @@ describe("database migration upgrade", () => {
         readonly deadline: Date | null;
       }>("SELECT monster, deadline FROM fights ORDER BY monster");
 
+      const participation = await pool.query(`
+        SELECT f.monster, p.reason
+        FROM fighters p JOIN fights f ON f.id = p.fight_id
+        WHERE f.monster = 'snooze-imp' AND f.closed_at IS NOT NULL
+      `);
+
+      expect(participation.rows).toStrictEqual([
+        { monster: "snooze-imp", reason: "closed" },
+      ]);
+
       expect(rows.map(({ monster }) => monster)).toStrictEqual([
         "backlog-wyvern",
         "blank-book",
         "burnout-wisp",
         "busywork-hydra",
         "clutter-gnome",
-        "dawdle-imp",
-        "half-done",
+        "lapse-crawler",
+        "snooze-imp",
         "someday-spectre",
       ]);
-      expect(rows.every(({ deadline }) => deadline === null)).toBe(true);
+      expect(
+        rows
+          .filter(({ deadline }) => deadline !== null)
+          .map(({ monster }) => monster),
+      ).toStrictEqual(["backlog-wyvern", "burnout-wisp", "someday-spectre"]);
     } finally {
       try {
         await pool.end();

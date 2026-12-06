@@ -184,8 +184,19 @@
     @apply bg-field/50 text-muted text-sm;
   }
 
-  .log-table tr:is([data-kind="missing"], [data-kind="at-stake"]) .log-time {
+  .log-table
+    tr:is(
+      [data-kind="missing"],
+      [data-kind="bite"],
+      [data-kind="word-shortfall"],
+      [data-kind="at-stake"]
+    )
+    .log-time {
     @apply italic;
+  }
+
+  .log-preset {
+    @apply text-muted text-sm;
   }
 
   .log-table tr[data-kind="at-stake"] td {

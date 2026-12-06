@@ -1,8 +1,11 @@
 // Issues #1387 and #1446, one acceptance test per scenario.
 import { expect, type Locator, type Page } from "@playwright/test";
 import { and, eq, isNotNull } from "drizzle-orm";
+import { saveTimeZone } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
 import { fightRecords } from "@/db/tables/fights.ts";
+import { listItems } from "@/db/tables/lists.ts";
+import { questMembers } from "@/db/tables/quest-members.ts";
 import { badlandsHref } from "@/fights/fight-view.ts";
 import type { Monster } from "@/fights/monsters.ts";
 import { HOME_PATH } from "@/routes.ts";
@@ -10,7 +13,7 @@ import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
-import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
+import { BURNOUT_WISP, SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
@@ -25,19 +28,18 @@ import {
   fighting,
   openThesis,
   QUEST,
-  seedThesisHits,
-  TASK,
+  seedErrandHits,
   type Thesis,
   thesis,
 } from "./quest-fight-test-kit.ts";
 
 const PHONE = { width: 390, height: 844 };
 const MORNING_HOUR = 8;
-const NEAR_SLAYING = 9;
-const WOUND_DAYS = 16;
+const NEAR_SLAYING: number = BURNOUT_WISP.hitPoints - 1;
+const WOUND_DAYS = 33;
 
 function meter(page: Page, monster: Monster): Locator {
-  return page.getByRole(...named("meter", FIGHTS_COPY.meter(monster.name)));
+  return page.getByRole(...named("meter", FIGHTS_COPY.meter(monster)));
 }
 
 function health(page: Page): Locator {
@@ -60,25 +62,25 @@ async function expectSharedSlayingInActivityLogs(
         .filter({ hasText: ACTIVITY_LOG_COPY.slain });
       await expect(slaying).toContainText(BURNOUT_WISP.name);
       await expect(slaying.getByRole(...named("link", QUEST))).toBeVisible();
-      await expect(slaying.getByRole(...named("cell", "+10"))).toBeVisible();
+      await expect(slaying.getByRole(...named("cell", "+6"))).toBeVisible();
     }),
   );
 }
 
 async function nearDefeat(setup: Thesis): Promise<void> {
-  const { member, quest } = setup;
-  await seedFight(member, BURNOUT_WISP.id, daysAgo(setup, WOUND_DAYS + 2), {
-    result: {
-      outcome: "fled",
-      endedAt: daysAgo(setup, 2),
-      hits: [],
-      damage: Array.from({ length: WOUND_DAYS }, (_, index) => ({
-        at: daysAgo(setup, WOUND_DAYS + 1 - index),
-        quest: { id: quest.id, name: quest.name },
-        tasks: [TASK],
-        cadence: "daily",
-      })),
-    },
+  const { member, quest, task } = setup;
+  const startedAt = daysAgo(setup, WOUND_DAYS + 2);
+  await saveTimeZone(member.id, setup.timeZone);
+  await getDb()
+    .update(listItems)
+    .set({ createdAt: startedAt, recurringSince: startedAt })
+    .where(eq(listItems.id, task.id));
+  await getDb()
+    .update(questMembers)
+    .set({ joinedAt: startedAt })
+    .where(eq(questMembers.questId, quest.id));
+  await seedFight(member, SNOOZE_IMP.id, startedAt, {
+    fledAt: daysAgo(setup, 2),
   });
 }
 
@@ -96,11 +98,11 @@ test.describe("use_case_quest_fight", () => {
     await expect(page.getByText("which covers 1 task.")).toBeVisible();
     await click(
       page.getByRole(
-        ...named("button", FIGHTS_COPY.fightMonster(DAWDLE_IMP.name)),
+        ...named("button", FIGHTS_COPY.fightMonster(BURNOUT_WISP.name)),
       ),
     );
     await expect(page).toHaveURL(`/quests/${errands.id}?panel=fight`);
-    await expect(meter(page, DAWDLE_IMP)).toHaveAttribute("value", "7");
+    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "6");
   });
 
   test("starting a quest fight from the quest panel", async ({
@@ -126,11 +128,11 @@ test.describe("use_case_quest_fight", () => {
       ),
     );
     await expect(page).toHaveURL(`/quests/${setup.quest.id}?panel=fight`);
-    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "10");
-    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("max", "10");
+    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "6");
+    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("max", "6");
     await revisit(member, "reload");
     await questPanel.open(member);
-    await expect(meter(member, BURNOUT_WISP)).toHaveAttribute("value", "10");
+    await expect(meter(member, BURNOUT_WISP)).toHaveAttribute("value", "6");
   });
 
   test("members' check-offs hit the same monster", async ({
@@ -144,15 +146,15 @@ test.describe("use_case_quest_fight", () => {
     await fighting(setup);
     await openThesis(page, account, setup);
     await questPanel.open(page);
-    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "10");
+    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "6");
     const member = await (await newDevice({ viewport: PHONE })).newPage();
     await openThesis(member, otherAccount, setup);
     await click(checkOff(member));
     await questPanel.open(member);
-    await expect(meter(member, BURNOUT_WISP)).toHaveAttribute("value", "9");
+    await expect(meter(member, BURNOUT_WISP)).toHaveAttribute("value", "5");
     await revisit(page, "reload");
     await questPanel.open(page);
-    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "9");
+    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "5");
   });
 
   test("a missed day damages everyone in the fight", async ({
@@ -167,8 +169,8 @@ test.describe("use_case_quest_fight", () => {
     const member = await (await newDevice({ viewport: PHONE })).newPage();
     await logIn(page, account);
     await logIn(member, otherAccount);
-    await expect(health(page)).toHaveAttribute("value", "94");
-    await expect(health(member)).toHaveAttribute("value", "94");
+    await expect(health(page)).toHaveAttribute("value", "98");
+    await expect(health(member)).toHaveAttribute("value", "98");
   });
 
   test("slaying together", async ({
@@ -179,8 +181,8 @@ test.describe("use_case_quest_fight", () => {
     testData,
   }) => {
     const setup = await thesis(account, otherAccount, testData);
-    await fighting(setup, NEAR_SLAYING);
-    await seedThesisHits(setup, NEAR_SLAYING);
+    await fighting(setup);
+    await seedErrandHits(setup, testData, NEAR_SLAYING);
     await openThesis(page, otherAccount, setup);
     await click(checkOff(page));
     await questPanel.open(page);
@@ -213,7 +215,7 @@ test.describe("use_case_quest_fight", () => {
     const owner = await (await newDevice({ viewport: PHONE })).newPage();
     await openThesis(owner, account, setup);
     await questPanel.open(owner);
-    await expect(meter(owner, BURNOUT_WISP)).toHaveAttribute("value", "10");
+    await expect(meter(owner, BURNOUT_WISP)).toHaveAttribute("value", "6");
     await expect(
       owner.getByRole(...named("button", FIGHTS_COPY.flee)),
     ).toBeVisible();
@@ -280,7 +282,7 @@ test.describe("use_case_quest_fight", () => {
     );
     await expect(fights.getByRole("listitem")).toContainText(BURNOUT_WISP.name);
     await expect(fights.getByRole("listitem")).toContainText(
-      FIGHTS_COPY.hitPointsLeft(10, 10),
+      FIGHTS_COPY.capacity(BURNOUT_WISP),
     );
   });
 });

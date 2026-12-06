@@ -1,3 +1,4 @@
+import { saveList } from "@/lists/list-store.ts";
 // Health and Home fight replay through the real stores.
 
 import { eq } from "drizzle-orm";
@@ -8,6 +9,7 @@ import { fighters, fightRecords } from "@/db/tables/fights.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
 import { users } from "@/db/tables/users.ts";
+import { saveParagraph } from "@/essays/essay-store.ts";
 import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { type BadlandsView, readBadlands } from "@/fights/badlands.ts";
@@ -39,7 +41,11 @@ import {
   startOfDate,
 } from "@/streaks/streaks.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
-import { BURNOUT_WISP, DAWDLE_IMP } from "../../support/fights-test-kit.ts";
+import {
+  BURNOUT_WISP,
+  fixtureMonster,
+  SNOOZE_IMP,
+} from "../../support/fights-test-kit.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { checkOffAt } from "../../support/test-database/check-off-test-kit.ts";
@@ -124,7 +130,7 @@ async function atFixedInstants(
     .set({ createdAt: ADDED, recurringSince: ADDED })
     .where(eq(listItems.questId, quest.id));
   if (home) {
-    await seedFight(owner, DAWDLE_IMP.id, HEALTH_SINCE);
+    await seedFight(owner, SNOOZE_IMP.id, HEALTH_SINCE);
   }
 }
 
@@ -187,17 +193,19 @@ describe("use_case_health", () => {
     expect(missed(activity, quest)).toStrictEqual([
       expect.objectContaining({
         at: new Date(`${today}T00:00:00Z`),
-        health: -2 * DAWDLE_IMP.attack,
+        health: -2 * SNOOZE_IMP.missedRecurring,
         tasks: ["Stretch", "Floss"],
         cadence: "daily",
       }),
       expect.objectContaining({
         at: new Date(`${addDays(today, -1)}T00:00:00Z`),
-        health: -2 * DAWDLE_IMP.attack,
+        health: -2 * SNOOZE_IMP.missedRecurring,
         tasks: ["Stretch", "Floss"],
       }),
     ]);
-    expect(activity.health).toBe(MAX_HEALTH - 2 * 2 * DAWDLE_IMP.attack);
+    expect(activity.health).toBe(
+      MAX_HEALTH - 2 * 2 * SNOOZE_IMP.missedRecurring,
+    );
     expect(activity.days.map((day) => day.date)).toStrictEqual([
       today,
       addDays(today, -1),
@@ -209,7 +217,7 @@ describe("use_case_health", () => {
           { text: "Stretch", list: tasksList },
           { text: "Floss", list: tasksList },
         ],
-        health: -2 * DAWDLE_IMP.attack,
+        health: -2 * SNOOZE_IMP.missedRecurring,
       }),
     ]);
   });
@@ -235,7 +243,7 @@ describe("use_case_health", () => {
       expect.objectContaining({ task: "Stretch", health: HEALING }),
       expect.objectContaining({ task: "Floss", health: HEALING }),
     ]);
-    expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - 2);
+    expect(activity.fight?.hitPointsLeft).toBe(SNOOZE_IMP.hitPoints - 2);
     expect(activity.atStake).toStrictEqual([
       expect.objectContaining({
         tasks: [expect.objectContaining({ text: "Floss" })],
@@ -255,7 +263,9 @@ describe("use_case_health", () => {
     await markFloss(morningQuest, addDays(today, -1), true);
     const activity = await readActivity(owner.id, NOW);
 
-    expect(activity.health).toBe(before.health + DAWDLE_IMP.attack + HEALING);
+    expect(activity.health).toBe(
+      before.health + SNOOZE_IMP.missedRecurring + HEALING,
+    );
     expect((await readExperience(owner.id)).experience).toBe(
       experience + EVENT_KIND_WEIGHTS["checking-off"],
     );
@@ -284,7 +294,7 @@ describe("use_case_health", () => {
     const { owner, quest } = morningQuest;
     await atFixedInstants(morningQuest);
     const today = "2026-03-10";
-    const damaged = MAX_HEALTH - 2 * 2 * DAWDLE_IMP.attack;
+    const damaged = MAX_HEALTH - 2 * 2 * SNOOZE_IMP.missedRecurring;
     const { experience } = await readExperience(owner.id);
 
     // Yesterday, and the day before it, two days late.
@@ -295,16 +305,18 @@ describe("use_case_health", () => {
     expect(missed(activity, quest)).toStrictEqual([
       expect.objectContaining({
         at: new Date(`${today}T00:00:00Z`),
-        health: -DAWDLE_IMP.attack,
+        health: -SNOOZE_IMP.missedRecurring,
         tasks: ["Stretch"],
       }),
       expect.objectContaining({
         at: new Date(`${addDays(today, -1)}T00:00:00Z`),
-        health: -DAWDLE_IMP.attack,
+        health: -SNOOZE_IMP.missedRecurring,
         tasks: ["Stretch"],
       }),
     ]);
-    expect(activity.health).toBe(damaged + 2 * (DAWDLE_IMP.attack + HEALING));
+    expect(activity.health).toBe(
+      damaged + 2 * (SNOOZE_IMP.missedRecurring + HEALING),
+    );
 
     await markFloss(morningQuest, addDays(today, -2), false);
     activity = await readActivity(owner.id, NOW);
@@ -312,7 +324,9 @@ describe("use_case_health", () => {
     expect(missed(activity, quest)[1]).toStrictEqual(
       expect.objectContaining({ tasks: ["Stretch", "Floss"] }),
     );
-    expect(activity.health).toBe(damaged + DAWDLE_IMP.attack + HEALING);
+    expect(activity.health).toBe(
+      damaged + SNOOZE_IMP.missedRecurring + HEALING,
+    );
 
     await markFloss(morningQuest, addDays(today, -1), false);
     activity = await readActivity(owner.id, NOW);
@@ -345,7 +359,7 @@ describe("use_case_health", () => {
       .update(questMembers)
       .set({ joinedAt: HEALTH_SINCE })
       .where(eq(questMembers.userId, member.id));
-    await seedFight(member, DAWDLE_IMP.id, HEALTH_SINCE);
+    await seedFight(member, SNOOZE_IMP.id, HEALTH_SINCE);
     const [ownerBefore, memberBefore] = await Promise.all([
       readActivity(owner.id, NOW),
       readActivity(member.id, NOW),
@@ -364,36 +378,29 @@ describe("use_case_health", () => {
     );
     // Both missed the 8th; only Stretch missed the 9th.
     expect(activity.health).toBe(
-      MAX_HEALTH - 2 * DAWDLE_IMP.attack - DAWDLE_IMP.attack,
+      MAX_HEALTH - 2 * SNOOZE_IMP.missedRecurring - SNOOZE_IMP.missedRecurring,
     );
-    expect(activity.health).toBe(ownerBefore.health + DAWDLE_IMP.attack);
+    expect(activity.health).toBe(
+      ownerBefore.health + SNOOZE_IMP.missedRecurring,
+    );
     expect(healing(activity, quest)).toStrictEqual([]);
     expect(theirs.health).toBe(
-      memberBefore.health + DAWDLE_IMP.attack + HEALING,
+      memberBefore.health + SNOOZE_IMP.missedRecurring + HEALING,
     );
-    expect(activity.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints);
-    expect(theirs.fight?.hitPointsLeft).toBe(DAWDLE_IMP.hitPoints - 1);
+    expect(activity.fight?.hitPointsLeft).toBe(SNOOZE_IMP.hitPoints);
+    expect(theirs.fight?.hitPointsLeft).toBe(SNOOZE_IMP.hitPoints - 1);
   });
 
   test("unchecking takes back healing outside a fight", async () => {
     const setup = await morning();
     const { owner, quest } = setup;
     await atFixedInstants(setup, false);
-    await seedFight(owner, DAWDLE_IMP.id, HEALTH_SINCE, {
-      result: {
-        endedAt: NOW,
-        outcome: "defeated",
-        hits: [],
-        damage: [
-          {
-            at: NOW,
-            quest: { id: quest.id, name: quest.name },
-            tasks: Array.from({ length: MAX_HEALTH }, () => "Floss"),
-            cadence: "daily",
-          },
-        ],
-      },
-    });
+    const startedAt = new Date("2026-01-01T00:00:00Z");
+    await getDb()
+      .update(listItems)
+      .set({ createdAt: startedAt, recurringSince: startedAt })
+      .where(eq(listItems.questId, quest.id));
+    await seedFight(owner, SNOOZE_IMP.id, startedAt);
 
     await markFloss(setup, "2026-03-09", true);
     const healed = await readActivity(owner.id, NOW);
@@ -457,7 +464,7 @@ describe("use_case_health", () => {
       }),
     ).resolves.toBe(false);
     await expect(
-      changeFight(owner.id, { kind: "start", monster: DAWDLE_IMP.id }),
+      changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
     ).resolves.toBe(true);
 
     const visibleToMember = await readActivityNow(member.id);
@@ -480,7 +487,7 @@ describe("use_case_health", () => {
       .update(questMembers)
       .set({ joinedAt: HEALTH_SINCE })
       .where(eq(questMembers.userId, member.id));
-    const fight = await seedFight(owner, DAWDLE_IMP.id, HEALTH_SINCE, {
+    const fight = await seedFight(owner, SNOOZE_IMP.id, HEALTH_SINCE, {
       quest: quest.id,
       members: [member],
     });
@@ -501,10 +508,10 @@ describe("use_case_health", () => {
     const activity = await readActivity(member.id, NOW);
 
     expect(missed(activity, quest)).toHaveLength(1);
-    expect(activity.health).toBe(MAX_HEALTH - 2 * DAWDLE_IMP.attack);
+    expect(activity.health).toBe(MAX_HEALTH - 2 * SNOOZE_IMP.missedRecurring);
     expect(activity.fight).toMatchObject({
       id: fight,
-      hitPointsLeft: DAWDLE_IMP.hitPoints,
+      hitPointsLeft: SNOOZE_IMP.hitPoints,
     });
   });
 
@@ -516,7 +523,7 @@ describe("use_case_health", () => {
 
     await expect(
       writeExpiresRead(read, () =>
-        changeFight(owner.id, { kind: "start", monster: DAWDLE_IMP.id }),
+        changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
       ),
     ).resolves.toBe(true);
 
@@ -558,7 +565,7 @@ describe("use_case_health", () => {
   test("concurrent starts only allow one Home fight", async () => {
     const { owner } = await morning();
     const started = await Promise.all([
-      changeFight(owner.id, { kind: "start", monster: DAWDLE_IMP.id }),
+      changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
       changeFight(owner.id, { kind: "start", monster: BURNOUT_WISP.id }),
     ]);
 
@@ -566,12 +573,12 @@ describe("use_case_health", () => {
     expect((await readActivityNow(owner.id)).fight).toBeDefined();
   });
 
-  test("a new Home fight preserves the last slaying after an uncheck", async () => {
+  test("an uncheck removes an earlier slaying without reopening its slot", async () => {
     const morningQuest = await morning();
     const { owner, quest, floss } = morningQuest;
     await atFixedInstants(morningQuest);
     const moments = Array.from(
-      { length: DAWDLE_IMP.hitPoints },
+      { length: SNOOZE_IMP.hitPoints },
       (_, index) => ({
         at: new Date(`${addDays("2026-03-08", index)}T12:00:00Z`),
         timeZone: "UTC",
@@ -587,7 +594,7 @@ describe("use_case_health", () => {
     const slain = await readActivityNow(owner.id);
 
     expect(slain.fightResult?.outcome).toBe("slaying");
-    expect(slain.experience.slayingExperience).toBe(DAWDLE_IMP.hitPoints);
+    expect(slain.experience.slayingExperience).toBe(SNOOZE_IMP.hitPoints);
     await expect(
       changeFight(owner.id, {
         kind: "start",
@@ -599,18 +606,20 @@ describe("use_case_health", () => {
     const { fight, experience, health } = await readActivityNow(owner.id);
 
     expect(fight?.monster.id).toBe(BURNOUT_WISP.id);
-    expect(experience.slayingExperience).toBe(DAWDLE_IMP.hitPoints);
+    expect(experience.slayingExperience).toBe(0);
     expect(experience.experience).toBe(
-      slain.experience.experience - EVENT_KIND_WEIGHTS["checking-off"],
+      slain.experience.experience -
+        EVENT_KIND_WEIGHTS["checking-off"] -
+        SNOOZE_IMP.hitPoints,
     );
-    expect(health).toBe(slain.health);
+    expect(health).toBeLessThan(slain.health);
   });
 
   test("a completed quest does no damage", async () => {
     const { owner, quest } = await morning();
 
     await expect(
-      changeFight(owner.id, { kind: "start", monster: DAWDLE_IMP.id }),
+      changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
     ).resolves.toBe(true);
 
     await changeQuestStatus(owner.id, {
@@ -630,17 +639,17 @@ describe("use_case_health", () => {
 describe("Badlands quest access", () => {
   test("uses the Home fight when the requested quest is missing", async () => {
     const { owner } = await morning();
-    await changeFight(owner.id, { kind: "start", monster: DAWDLE_IMP.id });
+    await changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id });
     const view = await readBadlands(owner.id, crypto.randomUUID());
 
     expect(view.quest).toBeUndefined();
-    expect(view.fight?.monster.name).toBe(DAWDLE_IMP.name);
+    expect(view.fight?.monster.name).toBe(SNOOZE_IMP.name);
   });
 
   test("uses the Home fight when the requested quest is closed to the reader", async () => {
     const { owner } = await morning();
     const other = await morning();
-    await changeFight(owner.id, { kind: "start", monster: DAWDLE_IMP.id });
+    await changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id });
     await changeFight(other.owner.id, {
       kind: "start",
       quest: other.quest.id,
@@ -649,7 +658,7 @@ describe("Badlands quest access", () => {
     const view = await readBadlands(owner.id, other.quest.id);
 
     expect(view.quest).toBeUndefined();
-    expect(view.fight?.monster.name).toBe(DAWDLE_IMP.name);
+    expect(view.fight?.monster.name).toBe(SNOOZE_IMP.name);
   });
 });
 
@@ -663,7 +672,7 @@ describe("fight blockers", () => {
       quest: quest.id,
       monster: BURNOUT_WISP.id,
     });
-    await changeFight(member.id, { kind: "start", monster: DAWDLE_IMP.id });
+    await changeFight(member.id, { kind: "start", monster: SNOOZE_IMP.id });
     const activity = await readActivityNow(member.id);
     requireTestCondition(activity.fight !== undefined, "No Home fight");
 
@@ -824,10 +833,15 @@ describe("quest fight replay", () => {
       [owner, member].map(({ id }) => readActivityNow(id)),
     );
 
-    expect(a?.questFights).toHaveLength(1);
-    expect(b?.questFights[0]?.id).toBe(a?.questFights[0]?.id);
+    requireTestCondition(
+      a !== undefined && b !== undefined,
+      "Both fighters must have activity",
+    );
+
+    expect(a.questFights).toHaveLength(1);
+    expect(b.questFights[0]?.id).toBe(a.questFights[0]?.id);
     expect(
-      [a?.fight, b?.fight].filter((fight) => fight !== undefined),
+      [a.fight, b.fight].filter((fight) => fight !== undefined),
     ).toHaveLength(1);
   });
 
@@ -844,7 +858,7 @@ describe("quest fight replay", () => {
       },
     );
     const outcomes = await Promise.all([
-      changeFight(owner.id, { kind: "start", monster: DAWDLE_IMP.id }),
+      changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
       changeFight(owner.id, { kind: "join", fight, quest: quest.id }),
     ]);
 
@@ -853,13 +867,13 @@ describe("quest fight replay", () => {
     const { fight: current } = await readActivityNow(owner.id);
 
     expect([
-      current?.monster.id === DAWDLE_IMP.id,
+      current?.monster.id === SNOOZE_IMP.id,
       current?.id === fight,
     ]).toStrictEqual(outcomes);
   });
 
   test.each<"owner" | "member">(["owner", "member"])(
-    "the deciding quest hit expires the %s's Bestiary and the settled slaying survives unchecking",
+    "the deciding quest hit expires the %s's Bestiary and replay takes back the slaying after unchecking",
     async (reader) => {
       expect.hasAssertions();
 
@@ -872,7 +886,7 @@ describe("quest fight replay", () => {
         .update(questMembers)
         .set({ joinedAt: HEALTH_SINCE })
         .where(eq(questMembers.questId, quest.id));
-      await seedFight(owner, DAWDLE_IMP.id, HEALTH_SINCE, {
+      await seedFight(owner, SNOOZE_IMP.id, HEALTH_SINCE, {
         quest: quest.id,
         members: [member],
       });
@@ -880,7 +894,7 @@ describe("quest fight replay", () => {
         member,
         quest,
         { id: floss.id, number: floss.taskNumber ?? 0 },
-        ...Array.from({ length: DAWDLE_IMP.hitPoints }, (_, index) => ({
+        ...Array.from({ length: SNOOZE_IMP.hitPoints }, (_, index) => ({
           at: new Date(`${addDays("2026-03-08", index)}T12:00:00Z`),
           timeZone: "UTC",
           cadence: DAILY,
@@ -918,22 +932,92 @@ describe("quest fight replay", () => {
         [owner, member].map(({ id }) => readActivityNow(id)),
       );
       for (const { bestiary, experience, questFights } of activities) {
-        expect(bestiary.total).toBe(1);
-        expect(experience.slayingExperience).toBe(DAWDLE_IMP.hitPoints);
+        expect(bestiary.total).toBe(0);
+        expect(experience.slayingExperience).toBe(0);
         expect(questFights[0]?.monster.id).toBe(BURNOUT_WISP.id);
       }
       await removeFromQuest(owner.id, { questId: quest.id, person: member.id });
       const formerMember = await readActivityNow(member.id);
 
-      expect(formerMember.experience.slayingExperience).toBe(
-        DAWDLE_IMP.hitPoints,
-      );
+      expect(formerMember.experience.slayingExperience).toBe(0);
       expect(formerMember.questFights).toStrictEqual([]);
       expect(
         formerMember.bestiary.rows.find(
-          ({ monster }) => monster.id === DAWDLE_IMP.id,
+          ({ monster }) => monster.id === SNOOZE_IMP.id,
         )?.slayings,
-      ).toMatchObject({ count: 1, quest: undefined, questName: quest.name });
+      ).toBeUndefined();
     },
   );
+});
+
+describe("word hits from saved prose", () => {
+  test("counts only words that raise the quest day's high", async () => {
+    const { owner, quest } = await morning();
+    const monster = fixtureMonster("spine-beetle");
+    const essay = await saveList(owner.id, quest.id, {
+      type: "essay",
+      name: "Chapter 2",
+    });
+    requireTestCondition(
+      essay !== undefined && essay !== "invalid-text",
+      "The essay did not save",
+    );
+    const address = { questId: quest.id, essayId: essay.id };
+    const midnight = startOfDate(
+      localDate(await testDatabaseTime(), "UTC"),
+      "UTC",
+    );
+    const hourMs = 3_600_000;
+    const firstSaveHour = 9;
+    const cutHour = 10;
+    const rewriteHour = 11;
+    const readHour = 12;
+    await seedFight(owner, monster.id, midnight);
+
+    const initialWords = 120;
+    const high = 200;
+    const first = await saveParagraph(
+      owner.id,
+      address,
+      { text: "draft ".repeat(initialWords).trim() },
+      new Date(midnight.getTime() + firstSaveHour * hourMs),
+    );
+    requireTestCondition(
+      first.kind === "saved" && first.current !== undefined,
+      "The paragraph did not save",
+    );
+    const { id, version } = first.current;
+    const cut = await saveParagraph(
+      owner.id,
+      address,
+      { id, version, text: "draft" },
+      new Date(midnight.getTime() + cutHour * hourMs),
+    );
+    requireTestCondition(
+      cut.kind === "saved" && cut.current !== undefined,
+      "The cut did not save",
+    );
+    const rewrite = await saveParagraph(
+      owner.id,
+      address,
+      { id, version: cut.current.version, text: "draft ".repeat(high).trim() },
+      new Date(midnight.getTime() + rewriteHour * hourMs),
+    );
+
+    expect(rewrite.kind).toBe("saved");
+
+    const { days, fight } = await readActivity(
+      owner.id,
+      new Date(midnight.getTime() + readHour * hourMs),
+    );
+    const remainingHitPoints = 8;
+
+    expect(fight?.hitPointsLeft).toBe(remainingHitPoints);
+    expect(
+      days[0]?.entries.filter(({ kind }) => kind === "word-save"),
+    ).toMatchObject([
+      { words: 120, experience: 1 },
+      { words: 80, experience: 1 },
+    ]);
+  });
 });

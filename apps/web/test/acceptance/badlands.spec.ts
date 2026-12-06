@@ -8,7 +8,7 @@ import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
-import { BURNOUT_WISP, DAWDLE_IMP } from "../support/fights-test-kit.ts";
+import { BURNOUT_WISP, SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -20,23 +20,24 @@ import {
 } from "../support/test-database/check-off-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
-import { daysAgo, type Life, life, STRETCH } from "./home-fight-test-kit.ts";
+import { daysAgo, type Life, life, seedWounds } from "./home-fight-test-kit.ts";
 import { QUEST, thesis } from "./quest-fight-test-kit.ts";
 
 const REACHABLE: readonly string[] = [
-  DAWDLE_IMP.name,
+  SNOOZE_IMP.name,
   BURNOUT_WISP.name,
   "Clutter Gnome",
+  "Heel Hound",
 ];
 const EXTRA_ADDITIONS = 44;
 const ADDITIONS_WHEN_DEFEATED = 48;
 const MORNING = 8;
 const SPECTRE_CIRCLE = 6;
-const FIRST_SLAYING = 5;
-const SECOND_SLAYING = 3;
+const FIRST_SLAYING = 24;
+const SECOND_SLAYING = 22;
 const SLAYING_DAYS = [FIRST_SLAYING, SECOND_SLAYING] as const;
 const IMP_HP = 7;
-const WISP_HP = 10;
+const WISP_HP: number = BURNOUT_WISP.hitPoints;
 const WISP_DAYS = 3;
 const EXPIRED_FIGHT_AGE = 4;
 const MISSES_BEFORE_FIGHT = 17;
@@ -56,19 +57,7 @@ async function prepare(
     misses = MISSES_TO_DEFEAT;
     additions = ADDITIONS_WHEN_DEFEATED;
   }
-  await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, misses + 2), {
-    result: {
-      outcome: "fled",
-      endedAt: daysAgo(setup, 2),
-      hits: [],
-      damage: Array.from({ length: misses }, (_, index) => ({
-        at: daysAgo(setup, misses + 1 - index),
-        quest: { id: quest.id, name: quest.name },
-        cadence: "daily",
-        tasks: [STRETCH],
-      })),
-    },
-  });
+  await seedWounds(setup, misses);
   if (!defeated) {
     const completed = await data.task(quest, "Completed task");
     await checkOffAt(account, quest, taskIdentity(completed), {
@@ -126,12 +115,12 @@ test.describe("use_case_home_fight", () => {
   }, async ({ account, page, testData }) => {
     await prepare(account, testData);
     await logIn(page, account);
-    const card = page.getByRole(...named("region", DAWDLE_IMP.name));
+    const card = page.getByRole(...named("region", SNOOZE_IMP.name));
     await expect(
       card.getByText(FIGHTS_COPY.outcome.fled, { exact: true }),
     ).toBeVisible();
     await expect(
-      card.getByText(FIGHTS_COPY.result("fled", DAWDLE_IMP.name, false)),
+      card.getByText(FIGHTS_COPY.result("fled", SNOOZE_IMP.name, false)),
     ).toBeVisible();
     await click(card.getByRole(...named("link", FIGHTS_COPY.choose)));
     await expect(withinReach(page)).toBeVisible();
@@ -143,7 +132,7 @@ test.describe("use_case_home_fight", () => {
     testData,
   }) => {
     const setup = await prepare(account, testData);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     await expect(
       page.getByText(FIGHTS_COPY.hitPointsLeft(IMP_HP, IMP_HP)),
@@ -161,12 +150,18 @@ test.describe("use_case_home_fight", () => {
   }, async ({ account, page, testData }) => {
     await prepare(account, testData);
     await logIn(page, account, badlandsHref());
-    await expect(fightButtons(page)).toHaveCount(REACHABLE.length);
+    await expect(fightButtons(page)).toHaveCount(REACHABLE.length + 1);
     await Promise.all(
       REACHABLE.map(async (monster) => {
         await expect(choose(page, monster)).toBeEnabled();
       }),
     );
+    await expect(choose(page, "Spine Beetle")).toBeDisabled();
+    await expect(
+      page.getByText(
+        "Add an essay to an Active quest to fight the Spine Beetle.",
+      ),
+    ).toBeVisible();
     const farther = page.getByRole(...named("region", FIGHTS_COPY.fartherOut));
     const spectre = farther
       .getByRole("listitem")
@@ -196,20 +191,20 @@ test.describe("use_case_home_fight", () => {
   }, async ({ account, page, testData }) => {
     await prepare(account, testData);
     await logIn(page, account, badlandsHref());
-    await click(choose(page, DAWDLE_IMP.name));
+    await click(choose(page, SNOOZE_IMP.name));
     const currentFight = page.getByRole(
       ...named("link", FIGHTS_COPY.fightOnHome),
     );
     await expect(currentFight).toBeFocused();
     await expect(
-      page.getByRole(...named("meter", FIGHTS_COPY.meter(DAWDLE_IMP.name))),
+      page.getByRole(...named("meter", FIGHTS_COPY.meter(SNOOZE_IMP))),
     ).toHaveCount(0);
     await expect(
       page.getByRole(...named("button", FIGHTS_COPY.flee)),
     ).toHaveCount(0);
     await expect(fightButtons(page)).toHaveCount(0);
     await expect(
-      withinReach(page).getByRole(...named("heading", DAWDLE_IMP.name)),
+      withinReach(page).getByRole(...named("heading", SNOOZE_IMP.name)),
     ).toBeVisible();
     await click(currentFight);
     await expect(
@@ -248,7 +243,7 @@ test.describe("use_case_home_fight", () => {
     await expect(
       page.getByText(FIGHTS_COPY.expired(BURNOUT_WISP.name)),
     ).toBeVisible();
-    await click(choose(page, DAWDLE_IMP.name));
+    await click(choose(page, SNOOZE_IMP.name));
     await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
     await expect(
       page.getByText(FIGHTS_COPY.hitPointsLeft(IMP_HP, IMP_HP)),
@@ -274,13 +269,8 @@ test.describe("use_case_bestiary", () => {
     const setup = await prepare(account, testData);
     await Promise.all(
       SLAYING_DAYS.map((day) =>
-        seedFight(account, DAWDLE_IMP.id, daysAgo(setup, day), {
-          result: {
-            outcome: "slaying",
-            endedAt: daysAgo(setup, day, MORNING),
-            hits: [],
-            damage: [],
-          },
+        seedFight(account, SNOOZE_IMP.id, daysAgo(setup, day), {
+          slainAt: daysAgo(setup, day, MORNING),
         }),
       ),
     );
@@ -288,7 +278,7 @@ test.describe("use_case_bestiary", () => {
     const imp = withinReach(page)
       .getByRole("listitem")
       .filter({
-        has: page.getByRole(...named("heading", DAWDLE_IMP.name)),
+        has: page.getByRole(...named("heading", SNOOZE_IMP.name)),
       });
     await expect(imp.getByText("Slain 2", { exact: true })).toBeVisible();
   });
@@ -299,7 +289,7 @@ test.describe("use_case_flee", () => {
     tag: "@feedback-recovery",
   }, async ({ account, page, testData }) => {
     const setup = await prepare(account, testData);
-    await seedFight(account, DAWDLE_IMP.id, daysAgo(setup, 0, 1));
+    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account, badlandsHref());
     await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
     await click(page.getByRole(...named("button", FIGHTS_COPY.flee)));
@@ -309,7 +299,7 @@ test.describe("use_case_flee", () => {
         await expect(choose(page, monster)).toBeEnabled();
       }),
     );
-    await expect(fightButtons(page)).toHaveCount(REACHABLE.length);
+    await expect(fightButtons(page)).toHaveCount(REACHABLE.length + 1);
   });
 });
 
@@ -330,7 +320,7 @@ test.describe("use_case_quest_fight", () => {
       page.getByRole(...named("link", FIGHTS_COPY.back(QUEST))),
     ).toHaveAttribute("href", questHref);
     await expect(
-      withinReach(page).getByText(FIGHTS_COPY.timeLimit(WISP_DAYS)),
+      withinReach(page).getByText(FIGHTS_COPY.dayCount(WISP_DAYS)),
     ).toBeVisible();
     await click(choose(page, BURNOUT_WISP.name));
     await expect(page).toHaveURL(`${questHref}?panel=fight`);
@@ -342,7 +332,7 @@ test.describe("use_case_quest_fight", () => {
     await open(page, badlandsHref(quest.id));
     await expect(page.getByText("3 days left")).toBeVisible();
     await expect(
-      page.getByRole(...named("meter", FIGHTS_COPY.meter(BURNOUT_WISP.name))),
+      page.getByRole(...named("meter", FIGHTS_COPY.meter(BURNOUT_WISP))),
     ).toHaveCount(0);
     await click(
       page.getByRole(...named("link", FIGHTS_COPY.fightInQuest(QUEST))),

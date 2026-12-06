@@ -2,7 +2,6 @@ import { sql } from "drizzle-orm";
 import {
   check,
   index,
-  jsonb,
   pgTable,
   text,
   timestamp,
@@ -34,7 +33,6 @@ const fightRecords = pgTable(
     closedBy: uuid("closed_by").references(() => users.id, {
       onDelete: "set null",
     }),
-    settled: jsonb("settled"),
   },
   (table) => [
     check(
@@ -43,12 +41,12 @@ const fightRecords = pgTable(
     ),
     index("fights_user_started_idx").on(table.userId, table.startedAt),
     index("fights_quest_started_idx").on(table.questId, table.startedAt),
-    uniqueIndex("fights_one_unsettled_home_idx")
+    uniqueIndex("fights_one_open_home_idx")
       .on(table.userId)
-      .where(sql`${table.settled} is null and ${table.questId} is null`),
-    uniqueIndex("fights_one_unsettled_quest_idx")
+      .where(sql`${table.closedAt} is null and ${table.questId} is null`),
+    uniqueIndex("fights_one_open_quest_idx")
       .on(table.questId)
-      .where(sql`${table.settled} is null and ${table.questId} is not null`),
+      .where(sql`${table.closedAt} is null and ${table.questId} is not null`),
   ],
 );
 
@@ -65,17 +63,8 @@ const fighters = pgTable(
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull(),
     leftAt: timestamp("left_at", { withTimezone: true }),
     reason: text("reason", {
-      enum: [
-        "fled",
-        "defeated",
-        "slaying",
-        "expired",
-        "closed",
-        "removed",
-        "release",
-      ],
+      enum: ["fled", "closed", "removed", "release"],
     }),
-    history: jsonb("history"),
   },
   (table) => [
     check(
@@ -85,7 +74,7 @@ const fighters = pgTable(
     ),
     check(
       "fighters_valid_reason",
-      sql`${table.reason} in ('fled', 'defeated', 'slaying', 'expired', 'closed', 'removed', 'release')`,
+      sql`${table.reason} in ('fled', 'closed', 'removed', 'release')`,
     ),
     index("fighters_fight_idx").on(table.fightId),
     index("fighters_user_joined_idx").on(table.userId, table.joinedAt),

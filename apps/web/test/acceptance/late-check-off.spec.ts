@@ -36,7 +36,7 @@ import {
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { DAWDLE_IMP } from "../support/fights-test-kit.ts";
+import { SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
@@ -109,7 +109,7 @@ async function morning(owner: User, testData: TestData): Promise<Morning> {
     .update(listItems)
     .set({ recurringSince: healthSince })
     .where(eq(listItems.questId, quest.id));
-  await seedFight(owner, DAWDLE_IMP.id, healthSince);
+  await seedFight(owner, SNOOZE_IMP.id, healthSince);
   return {
     quest,
     stretchNumber: stretch.taskNumber,
@@ -159,7 +159,7 @@ test.describe("use_case_health", () => {
     await logIn(page, account);
     await expect(healthBar(page)).toHaveAttribute(
       "value",
-      String(WORN - DAWDLE_IMP.attack),
+      String(WORN - SNOOZE_IMP.missedRecurring),
     );
     await expect(experienceShown(page, experience)).toBeVisible();
 
@@ -177,7 +177,7 @@ test.describe("use_case_health", () => {
     const yesterday = logDay(page, addDays(setup.today, -1));
     const midnight = logRow(
       yesterday,
-      ACTIVITY_LOG_COPY.attacked(DAWDLE_IMP.name),
+      ACTIVITY_LOG_COPY.attacked(SNOOZE_IMP.name),
     );
     await expect(midnight).toContainText("Floss");
     await expect(midnight).not.toContainText("Stretch");
@@ -189,7 +189,7 @@ test.describe("use_case_health", () => {
       ACTIVITY_LOG_COPY.madeOn(periodName("daily", setup.today)),
     );
     await expect(checkOffRow).toContainText(
-      ACTIVITY_LOG_COPY.hit(DAWDLE_IMP.name),
+      ACTIVITY_LOG_COPY.hit(SNOOZE_IMP.name),
     );
     const today = page.getByRole(
       ...named("table", containing(ACTIVITY_LOG_COPY.today)),
@@ -231,7 +231,7 @@ test.describe("use_case_health", () => {
 
     await expect(healthBar(page)).toHaveAttribute(
       "value",
-      String(WORN - DAWDLE_IMP.attack),
+      String(WORN - SNOOZE_IMP.missedRecurring),
     );
     await expect(
       experienceShown(page, experience - EVENT_KIND_WEIGHTS["checking-off"]),
@@ -239,7 +239,7 @@ test.describe("use_case_health", () => {
     await open(page, ACTIVITY_LOG_PATH);
     const yesterday = logDay(page, addDays(setup.today, -1));
     await expect(
-      logRow(yesterday, ACTIVITY_LOG_COPY.attacked(DAWDLE_IMP.name)),
+      logRow(yesterday, ACTIVITY_LOG_COPY.attacked(SNOOZE_IMP.name)),
     ).toContainText("Floss, Stretch");
     await expect(
       logRow(yesterday, ACTIVITY_LOG_COPY.checkedOff),
@@ -257,7 +257,7 @@ test.describe("use_case_health", () => {
     // The member's health began with the owner's, and they had joined by
     // then, so the quest's missed tasks damaged them as much.
     const db = getDb();
-    await seedFight(otherAccount, DAWDLE_IMP.id, setup.healthSince);
+    await seedFight(otherAccount, SNOOZE_IMP.id, setup.healthSince);
     await db
       .update(questMembers)
       .set({ joinedAt: setup.healthSince })
@@ -268,7 +268,7 @@ test.describe("use_case_health", () => {
         ),
       );
     await logIn(page, otherAccount);
-    const before = WORN - DAWDLE_IMP.attack;
+    const before = WORN - SNOOZE_IMP.missedRecurring;
     await expect(healthBar(page)).toHaveAttribute("value", String(before));
 
     await click(stretchSquare(page, setup));

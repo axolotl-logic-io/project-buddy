@@ -16,7 +16,6 @@ import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 // what stops them joining it now.
 interface JoinableFight {
   readonly fight: QuestFight;
-  readonly taskCount: number;
   readonly blockers: readonly FightBlocker[];
 }
 
@@ -26,8 +25,7 @@ interface LockedMonster {
   readonly experienceToGo: number;
 }
 
-interface BadlandsView
-  extends Pick<FightView, "taskCount" | "blockers" | "result"> {
+interface BadlandsView extends Pick<FightView, "work" | "blockers" | "result"> {
   readonly fight: FightInProgress | undefined;
   readonly quest: Pick<Quest, "id" | "name"> | undefined;
   readonly questFights: readonly JoinableFight[];
@@ -50,7 +48,7 @@ async function readBadlands(
   const { fight } = activity;
   const scoped = fightView(activity, selected);
   let { blockers } = scoped;
-  const { taskCount, result } = scoped;
+  const { work, result } = scoped;
   if (
     fight === undefined &&
     scoped.fight !== undefined &&
@@ -68,7 +66,6 @@ async function readBadlands(
     }
     questFights = activity.questFights.map((each) => ({
       fight: each,
-      taskCount: activity.questFightTasks.get(each.quest.id) ?? 0,
       blockers: joinBlockers,
     }));
   }
@@ -78,7 +75,7 @@ async function readBadlands(
   const { experience } = activity.experience;
   return {
     fight,
-    taskCount,
+    work,
     result,
     blockers,
     quest: destination,

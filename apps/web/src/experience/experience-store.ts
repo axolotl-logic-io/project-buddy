@@ -111,7 +111,7 @@ interface FeedbackTotals {
 }
 
 // Use the same replay as the Activity Log. Healing is the amount actually
-// restored after the cap, and each hit is one point of damage dealt.
+// restored after the cap, and a hit can deal fractional damage.
 async function readFeedbackTotals(user: UserId): Promise<FeedbackTotals> {
   const { experience, days } = await readActivityNow(user);
   let healing = 0;
@@ -119,11 +119,12 @@ async function readFeedbackTotals(user: UserId): Promise<FeedbackTotals> {
   for (const { entries } of days) {
     for (const entry of entries) {
       healing += Math.max(0, entry.health);
-      if (entry.kind === "checking-off") {
+      if (entry.kind === "checking-off" || entry.kind === "word-save") {
         for (const {
           monster: { id, name },
+          damage: dealt,
         } of entry.hits) {
-          const amount = (damage.get(id)?.amount ?? 0) + 1;
+          const amount = (damage.get(id)?.amount ?? 0) + dealt;
           damage.set(id, { monster: { id, name }, amount });
         }
       }

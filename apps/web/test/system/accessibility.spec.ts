@@ -224,7 +224,7 @@ test.describe("use_case_accessible_pages", () => {
           );
           await click(
             page.getByRole(
-              ...named("button", FIGHTS_COPY.fightMonster("Dawdle Imp")),
+              ...named("button", FIGHTS_COPY.fightMonster("Snooze Imp")),
             ),
           );
           await expectNoAccessibilityViolations(
@@ -246,7 +246,7 @@ test.describe("use_case_accessible_pages", () => {
             {
               title: HOME_COPY.title,
               destination: page.getByRole(
-                ...named("meter", FIGHTS_COPY.meter("Dawdle Imp")),
+                ...named("meter", "Snooze Imp’s hit points"),
               ),
             },
           );

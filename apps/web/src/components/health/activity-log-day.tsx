@@ -6,11 +6,18 @@ import {
   weekdayOf,
 } from "@/components/calendar-days.ts";
 import { Icon } from "@/components/ui/icon.tsx";
+import { WORDS_PER_EXPERIENCE } from "@/essays/essay-words.ts";
 import { type LogDay, type LogRow, logDayId } from "@/health/activity-log.ts";
-import type { AtStake, QuestRef, Standing } from "@/health/health.ts";
+import type {
+  AtStake,
+  NightlyAttack,
+  QuestRef,
+  Standing,
+} from "@/health/health.ts";
 import type { LocalDate } from "@/streaks/streaks.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { formatCount } from "@/ui/copy/count.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 
 const MONTH = new Intl.DateTimeFormat("en", {
@@ -92,12 +99,14 @@ function EventCell({
 }: {
   readonly lead: string;
   readonly named: ReactNode;
-  readonly trail?: string;
+  readonly trail?: ReactNode;
   readonly note: ReactNode;
   readonly quest: QuestRef | undefined | "named";
 }): JSX.Element {
   let noteLine: ReactNode = null;
-  if (quest !== "named") {
+  if (quest === "named" && note !== undefined) {
+    noteLine = <p className="log-note">{note}</p>;
+  } else if (quest !== "named") {
     noteLine = (
       <p className="log-note">
         {note !== undefined && (
@@ -118,6 +127,42 @@ function EventCell({
       </span>
       {noteLine}
     </td>
+  );
+}
+
+function AttackCell({
+  attack,
+  tonight = false,
+}: {
+  readonly attack: NightlyAttack;
+  readonly tonight?: boolean;
+}): JSX.Element {
+  if (attack.kind === "word-shortfall") {
+    let lead = ACTIVITY_LOG_COPY.attacked(attack.monster.name);
+    if (tonight === true) {
+      lead = ACTIVITY_LOG_COPY.shortfallTonight(attack.monster.name);
+    }
+    return (
+      <EventCell
+        lead={lead}
+        named={ACTIVITY_LOG_COPY.wordsShort(attack.goal - attack.words)}
+        note={ACTIVITY_LOG_COPY.wordsWritten(attack.words, attack.goal)}
+        quest="named"
+      />
+    );
+  }
+  let trail: string = ACTIVITY_LOG_COPY.bit;
+  if (tonight === true) {
+    trail = ACTIVITY_LOG_COPY.bitesTonight;
+  }
+  return (
+    <EventCell
+      lead=""
+      named={attack.monster.name}
+      note={ACTIVITY_LOG_COPY.biteNote(-attack.health)}
+      quest="named"
+      trail={trail}
+    />
   );
 }
 
@@ -174,11 +219,14 @@ function Row({
         note={ACTIVITY_LOG_COPY.missedEach(
           entry.cadence,
           entry.tasks.length,
-          entry.monster.attack,
+          entry.monster.missedRecurring,
         )}
         quest={entry.quest}
       />
     );
+  } else if (entry.kind === "bite" || entry.kind === "word-shortfall") {
+    when = ACTIVITY_LOG_COPY.midnight;
+    cell = <AttackCell attack={entry} />;
   } else if (entry.kind === "checking-off") {
     let note: string = ACTIVITY_LOG_COPY.onTime;
     if (entry.madeOn !== undefined) {
@@ -195,7 +243,7 @@ function Row({
               <span key={quest?.id ?? monster.id}>
                 {" "}
                 {ACTIVITY_LOG_COPY.separator}{" "}
-                <span className="text-health">
+                <span className="fight-damage">
                   {ACTIVITY_LOG_COPY.hit(monster.name, quest?.name)}
                 </span>
               </span>
@@ -211,6 +259,36 @@ function Row({
         lead={ACTIVITY_LOG_COPY.healedBy}
         named={entry.task ?? ACTIVITY_LOG_COPY.goneTask}
         note={undefined}
+        quest={entry.quest}
+      />
+    );
+  } else if (entry.kind === "word-save") {
+    cell = (
+      <EventCell
+        lead={ACTIVITY_LOG_COPY.wordSave}
+        named={ACTIVITY_LOG_COPY.words(entry.words)}
+        note={
+          <>
+            {entry.title}
+            {entry.hits.map(({ monster, quest, damage }) => {
+              let hit = ACTIVITY_LOG_COPY.hitPoints(damage);
+              if (FIGHTS_COPY.countsWords(monster)) {
+                hit = formatCount(
+                  (damage * WORDS_PER_EXPERIENCE) / monster.resistances.words,
+                );
+              }
+              return (
+                <span key={quest?.id ?? monster.id}>
+                  {" "}
+                  {ACTIVITY_LOG_COPY.separator}{" "}
+                  <span className="fight-damage">
+                    {ACTIVITY_LOG_COPY.wordHit(monster.name, hit)}
+                  </span>
+                </span>
+              );
+            })}
+          </>
+        }
         quest={entry.quest}
       />
     );
@@ -234,16 +312,26 @@ function Row({
     );
   } else {
     let lead = "";
-    let trail = "";
+    let trail: ReactNode = "";
     switch (entry.kind) {
       case "fight-started":
         lead = ACTIVITY_LOG_COPY.fightStarted;
+        trail = (
+          <span className="log-preset">
+            {ACTIVITY_LOG_COPY.preset(FIGHTS_COPY.preset(entry.monster))}
+          </span>
+        );
         break;
       case "expired":
         trail = ACTIVITY_LOG_COPY.escaped;
         break;
       case "slaying":
         lead = ACTIVITY_LOG_COPY.slain;
+        trail = (
+          <span className="log-preset">
+            {ACTIVITY_LOG_COPY.preset(FIGHTS_COPY.capacity(entry.monster))}
+          </span>
+        );
         break;
       case "defeated":
         if (entry.midnight) {
@@ -281,13 +369,23 @@ function Row({
 
 // The damage still at stake tonight, a row for each quest.
 function AtStakeRow({ stake }: { readonly stake: AtStake }): JSX.Element {
+  if (stake.kind !== "missing") {
+    return (
+      <tr data-kind="at-stake">
+        <td className="log-time">{ACTIVITY_LOG_COPY.tonight}</td>
+        <AttackCell attack={stake} tonight={true} />
+        <Change amount={stake.health} kind="at-stake" />
+        <Change amount={0} kind="none" />
+      </tr>
+    );
+  }
   return (
     <tr data-kind="at-stake">
       <td className="log-time">{ACTIVITY_LOG_COPY.tonight}</td>
       <EventCell
         lead=""
         named={HEALTH_COPY.taskList(stake.tasks.map(({ text }) => text))}
-        note={ACTIVITY_LOG_COPY.atStakeNote(stake.monster.attack)}
+        note={ACTIVITY_LOG_COPY.atStakeNote(stake.monster.missedRecurring)}
         quest={stake.quest}
         trail={ACTIVITY_LOG_COPY.atStake}
       />
@@ -387,7 +485,7 @@ function ActivityLogDay({
         <thead>
           <tr>
             <th className="log-time" scope="col">
-              <span className="sr-only">{ACTIVITY_LOG_COPY.timeColumn}</span>
+              {ACTIVITY_LOG_COPY.timeColumn}
             </th>
             <th scope="col">{ACTIVITY_LOG_COPY.eventColumn}</th>
             <th className="log-number" scope="col">
@@ -419,10 +517,7 @@ function ActivityLogDay({
           ))}
           {isToday &&
             atStake.map((stake) => (
-              <AtStakeRow
-                key={`${stake.quest.id} ${stake.fightId}`}
-                stake={stake}
-              />
+              <AtStakeRow key={stakeKey(stake)} stake={stake} />
             ))}
         </tbody>
         <tfoot>
@@ -434,6 +529,13 @@ function ActivityLogDay({
 }
 
 // A row's key: its moment and what it names, which no two rows share.
+function stakeKey(stake: AtStake): string {
+  if (stake.kind === "missing") {
+    return `${stake.fightId} ${stake.quest.id}`;
+  }
+  return `${stake.fightId} ${stake.kind}`;
+}
+
 function rowKey(row: LogRow): string {
   if (row.kind === "entry") {
     const { entry } = row;
@@ -442,8 +544,12 @@ function rowKey(row: LogRow): string {
       named = `${entry.cadence} ${entry.tasks.join("\n")}`;
     } else if (entry.kind === "checking-off") {
       named = entry.task ?? "";
-    } else if (entry.kind === "writing" || entry.kind === "healing") {
-      named = entry.eventId;
+    } else if (
+      entry.kind === "writing" ||
+      entry.kind === "healing" ||
+      entry.kind === "word-save"
+    ) {
+      named = String(entry.eventId);
     }
     if ("fightId" in entry) {
       named = `${entry.fightId} ${named}`;
