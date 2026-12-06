@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
-import type { JSX, ReactNode, Ref } from "react";
+import type { JSX, ReactElement, ReactNode, Ref } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 
@@ -16,6 +16,10 @@ function ActionsMenu({
   heading,
   disabled = false,
   triggerRef,
+  trigger,
+  menuClassName,
+  align = "end",
+  selection,
   onCloseAutoFocus,
   children,
 }: {
@@ -23,30 +27,44 @@ function ActionsMenu({
   readonly heading?: string | undefined;
   readonly disabled?: boolean;
   readonly triggerRef?: Ref<HTMLButtonElement>;
+  readonly trigger?: ReactElement | undefined;
+  readonly menuClassName?: string;
+  readonly align?: "start" | "end";
+  readonly selection?: string;
   readonly onCloseAutoFocus?: (event: Event) => void;
   readonly children: ReactNode;
 }): JSX.Element {
+  let choices = children;
+  if (selection !== undefined) {
+    choices = (
+      <DropdownMenu.RadioGroup value={selection}>
+        {children}
+      </DropdownMenu.RadioGroup>
+    );
+  }
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild={true}>
-        <Button
-          ref={triggerRef}
-          variant="quiet"
-          className="editable-more"
-          aria-label={label}
-          title={label}
-          disabled={disabled}
-        >
-          <Icon name="more" />
-        </Button>
+        {trigger ?? (
+          <Button
+            ref={triggerRef}
+            variant="quiet"
+            className="editable-more"
+            aria-label={label}
+            title={label}
+            disabled={disabled}
+          >
+            <Icon name="more" />
+          </Button>
+        )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Content
-        className="editable-menu"
-        align="end"
+        className={menuClassName ?? "editable-menu"}
+        align={align}
         onCloseAutoFocus={onCloseAutoFocus}
       >
         {heading !== undefined && <MenuHeading>{heading}</MenuHeading>}
-        {children}
+        {choices}
       </DropdownMenu.Content>
     </DropdownMenu.Root>
   );
@@ -72,13 +90,36 @@ function MenuAction({
   onSelect,
   disabled = false,
   label,
+  value,
 }: {
   readonly children: ReactNode;
-  readonly icon: Parameters<typeof Icon>[0]["name"];
+  readonly icon?: Parameters<typeof Icon>[0]["name"];
   readonly onSelect: () => void;
   readonly disabled?: boolean;
   readonly label?: string;
+  // A value makes this a radio choice inside a MenuRadioGroup.
+  readonly value?: string | undefined;
 }): JSX.Element {
+  const drawing = icon !== undefined && <Icon name={icon} />;
+  if (value !== undefined) {
+    return (
+      <DropdownMenu.RadioItem
+        className="editable-menu-item"
+        value={value}
+        onSelect={onSelect}
+        disabled={disabled}
+        aria-label={label}
+      >
+        <span className="editable-menu-tick" aria-hidden={true}>
+          <DropdownMenu.ItemIndicator>
+            <Icon name="check" />
+          </DropdownMenu.ItemIndicator>
+        </span>
+        {drawing}
+        {children}
+      </DropdownMenu.RadioItem>
+    );
+  }
   return (
     <DropdownMenu.Item
       className="editable-menu-item"
@@ -86,7 +127,7 @@ function MenuAction({
       disabled={disabled}
       aria-label={label}
     >
-      <Icon name={icon} />
+      {drawing}
       {children}
     </DropdownMenu.Item>
   );
@@ -117,4 +158,8 @@ function MenuLink({
   );
 }
 
-export { ActionsMenu, MenuAction, MenuHeading, MenuLink };
+function MenuSeparator(): JSX.Element {
+  return <DropdownMenu.Separator className="editable-menu-rule" />;
+}
+
+export { ActionsMenu, MenuAction, MenuHeading, MenuLink, MenuSeparator };

@@ -69,6 +69,49 @@
     @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5;
   }
 
+  .add-box-row:has(> .cadence-button) {
+    container-type: inline-size;
+    @apply sm:grid-cols-[auto_minmax(0,1fr)_auto_auto];
+  }
+
+  @media (width < 40rem) {
+    .add-box-row:has(> .cadence-button) > .add-box-field {
+      @apply col-span-2;
+    }
+
+    .add-box-row > .cadence-button {
+      @apply col-span-2;
+    }
+
+    .add-box-row .editable-menu.cadence-menu {
+      inline-size: 100cqi;
+    }
+  }
+
+  .add-box-row > .cadence-button {
+    @apply justify-start bg-field font-normal;
+  }
+
+  .cadence-button[data-recurring="true"] {
+    @apply border-primary bg-secondary-surface font-semibold;
+  }
+
+  .cadence-button > .icon:last-child {
+    @apply ms-auto size-4 shrink-0;
+  }
+
+  .editable-menu.cadence-menu {
+    @apply mt-1 min-w-48 max-w-[calc(100vw-2rem)] border-line bg-field;
+  }
+
+  .cadence-menu .editable-menu-item[data-state="checked"] {
+    @apply bg-secondary-surface;
+  }
+
+  .cadence-menu .editable-menu-item[data-highlighted] {
+    @apply bg-secondary-surface;
+  }
+
   .add-box-row > .icon {
     @apply px-1 text-primary;
   }
@@ -98,6 +141,12 @@
 
   .add-box-choices-label {
     @apply me-0.5 text-muted;
+  }
+
+  @media (width < 40rem) {
+    .add-box:has(.cadence-button) .add-box-choices-label {
+      @apply basis-full;
+    }
   }
 
   /* A list to add to: its radio covers the chip, unseen, and a diamond

@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
+import { CadenceMenu, RepeatAction } from "@/components/cadence-menu.tsx";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
 import type { DatedRow, MoveToDate } from "@/components/dated.ts";
@@ -164,6 +165,12 @@ function ListItemRow({
   const oneOff = useCallback(async (): Promise<void> => {
     await run({ kind: "recurring", id, cadence: null });
   }, [id, run]);
+  const repeat = useCallback(
+    (cadence: Cadence): void => {
+      reportAsyncEventFailure(run({ kind: "recurring", id, cadence }));
+    },
+    [id, run],
+  );
   let badge: JSX.Element | undefined;
   if (item.recurring) {
     badge = (
@@ -273,7 +280,7 @@ function ListItemRow({
         CADENCES.filter(
           (cadence) => !item.recurring || cadence !== item.cadence,
         ).map((cadence) => (
-          <RepeatAction cadence={cadence} id={id} key={cadence} run={run} />
+          <RepeatAction cadence={cadence} key={cadence} onRepeat={repeat} />
         ))}
       {list.type === "task" && item.recurring && (
         <MenuAction icon="repeat" onSelect={makeOneOff}>
@@ -296,29 +303,6 @@ function ListItemRow({
         {LISTS_COPY.removeListItem(list.type)}
       </MenuAction>
     </EditableListRow>
-  );
-}
-
-// A task menu's choice to make the task repeat with a cadence.
-function RepeatAction({
-  cadence,
-  id,
-  run,
-}: {
-  readonly cadence: Cadence;
-  readonly id: ListItem["id"];
-  readonly run: RunChange;
-}): JSX.Element {
-  const repeat = useCallback(async (): Promise<void> => {
-    await run({ kind: "recurring", id, cadence });
-  }, [cadence, id, run]);
-  const setRepeat = useCallback((): void => {
-    reportAsyncEventFailure(repeat());
-  }, [repeat]);
-  return (
-    <MenuAction icon="repeat" onSelect={setRepeat}>
-      {CADENCE_COPY.repeat(cadence)}
-    </MenuAction>
   );
 }
 
@@ -397,8 +381,13 @@ function ListItems({
   const hintId = useId();
   const doneId = useId();
   const changes = useListChanges(questId);
-  const { runOn, busy } = changes;
+  const { addTo, runOn, busy } = changes;
   const [said, setSaid] = useState<string | undefined>();
+  const [chosenCadence, setChosenCadence] = useState<Cadence>();
+  let addCadence: Cadence | undefined;
+  if (list.type === "task") {
+    addCadence = chosenCadence;
+  }
   // A move into a Dates list says so in its own status.
   const unsay = useCallback((): void => {
     setSaid(undefined);
@@ -419,16 +408,13 @@ function ListItems({
   const add = useCallback(
     async (entry: string): Promise<boolean> => {
       setSaid(undefined);
-      if (contents.some((item) => sameText(item, entry))) {
-        return false;
-      }
-      const saved = await run({ kind: "add", text: entry });
+      const saved = await addTo(list, contents, entry, addCadence);
       if (saved) {
         setSaid(LIST_PAGE_COPY.added(entry, listName));
       }
       return saved;
     },
-    [contents, listName, run],
+    [addCadence, addTo, contents, list, listName],
   );
   const place = useCallback(
     (id: string, before: string | undefined): Promise<boolean> => {
@@ -492,11 +478,11 @@ function ListItems({
   const open = found.filter(({ checkedOff }) => !checkedOff);
   const done = found.filter(({ checkedOff }) => checkedOff);
   const same = contents.find((item) => sameText(item, search));
-  let hint = LIST_PAGE_COPY.hint(list.type);
+  let hint = LIST_PAGE_COPY.hint(list.type, addCadence);
   if (same !== undefined) {
     hint = LIST_PAGE_COPY.already(same.text, same.checkedOff);
   } else if (search !== "") {
-    hint = LIST_PAGE_COPY.matches(list.type, found.length, search);
+    hint = LIST_PAGE_COPY.matches(list.type, found.length, search, addCadence);
   }
   let hintClass = "add-box-hint";
   if (problem !== undefined) {
@@ -562,6 +548,14 @@ function ListItems({
             onChange={change}
             onKeyDown={clearOnEscape}
           />
+          {list.type === "task" && (
+            <CadenceMenu
+              cadence={addCadence}
+              onChange={setChosenCadence}
+              inputRef={inputRef}
+              disabled={busy}
+            />
+          )}
           <Button type="submit" disabled={busy}>
             {LIST_PAGE_COPY.add}
           </Button>

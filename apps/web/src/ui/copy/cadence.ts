@@ -4,6 +4,7 @@ import { formatCount } from "./count.ts";
 interface CadenceWords {
   // The cadence on its own, as in "Repeats weekly" or "2 weekly".
   readonly adverb: string;
+  readonly label: string;
   // The period, as in "3-week streak".
   readonly one: string;
   readonly many: string;
@@ -16,6 +17,7 @@ interface CadenceWords {
 const WORDS: Readonly<Record<Cadence, CadenceWords>> = {
   daily: {
     adverb: "daily",
+    label: "Daily",
     one: "day",
     many: "days",
     heading: "Dailies",
@@ -23,6 +25,7 @@ const WORDS: Readonly<Record<Cadence, CadenceWords>> = {
   },
   weekly: {
     adverb: "weekly",
+    label: "Weekly",
     one: "week",
     many: "weeks",
     heading: "Weeklies",
@@ -30,6 +33,7 @@ const WORDS: Readonly<Record<Cadence, CadenceWords>> = {
   },
   monthly: {
     adverb: "monthly",
+    label: "Monthly",
     one: "month",
     many: "months",
     heading: "Monthlies",
@@ -44,6 +48,13 @@ const CADENCE_COPY = {
   // A task menu's choice of cadence, and the recurring badge's name.
   repeat: (cadence: Cadence): string => `Repeat ${WORDS[cadence].adverb}`,
   repeats: (cadence: Cadence): string => `Repeats ${WORDS[cadence].adverb}`,
+  choice: (cadence: Cadence | undefined): string => {
+    if (cadence === undefined) {
+      return "One-off";
+    }
+    return WORDS[cadence].label;
+  },
+  menu: (choice: string): string => `Repeat: ${choice}`,
   // A count of periods: "1 week", "3 weeks".
   periods: (cadence: Cadence, count: number): string => {
     const { one, many } = WORDS[cadence];
