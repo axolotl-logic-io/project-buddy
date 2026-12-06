@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
+import { CadenceMenu } from "@/components/cadence-menu.tsx";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DatedRow } from "@/components/dated.ts";
@@ -41,6 +42,7 @@ import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
 import {
+  type Cadence,
   type LocalDate,
   streakChains,
   type TaskHistory,
@@ -84,8 +86,9 @@ function savedNothing(): void {
   // Nothing more.
 }
 
-// The editor above a list section's items: a field, Add and Done. It stays
-// open after each item; Done or Escape closes it.
+// The editor above a list section's items: a field, Add and Done, and for
+// a task list, the menu of whether its new tasks repeat. It stays open
+// after each item, keeping the menu's choice; Done or Escape closes it.
 function ListAdder({
   list,
   busy,
@@ -94,14 +97,22 @@ function ListAdder({
 }: {
   readonly list: List;
   readonly busy: boolean;
-  readonly onAdd: (text: string) => Promise<boolean>;
+  readonly onAdd: (
+    text: string,
+    cadence: Cadence | undefined,
+  ) => Promise<boolean>;
   readonly onClose: () => void;
 }): JSX.Element {
   const hintId = useId();
   const editor = editorFor(list.type);
+  const [cadence, setCadence] = useState<Cadence>();
+  const addEntry = useCallback(
+    (entry: string): Promise<boolean> => onAdd(entry, cadence),
+    [cadence, onAdd],
+  );
   const { text, problem, inputRef, change, submit } = useEntry(
     editor.validate,
-    onAdd,
+    addEntry,
   );
   const label = QUEST_OVERVIEW_COPY.addTo(list.type, list.name);
   useEffect(() => {
@@ -148,6 +159,14 @@ function ListAdder({
         onChange={change}
         onKeyDown={closeOnEscape}
       />
+      {list.type === "task" && (
+        <CadenceMenu
+          cadence={cadence}
+          onChange={setCadence}
+          inputRef={inputRef}
+          disabled={busy}
+        />
+      )}
       <Button type="submit" disabled={busy}>
         {QUEST_OVERVIEW_COPY.adder.add}
       </Button>
@@ -242,7 +261,12 @@ function QuestListSection({
     [list, runHere, runOn, showCheck, shown],
   );
   const add = useCallback(
-    (text: string): Promise<boolean> => runHere({ kind: "add", text }),
+    (text: string, cadence: Cadence | undefined): Promise<boolean> => {
+      if (cadence === undefined) {
+        return runHere({ kind: "add", text });
+      }
+      return runHere({ kind: "add", text, cadence });
+    },
     [runHere],
   );
   const startAdding = useCallback((): void => {
