@@ -30,6 +30,10 @@
     inline-size: clamp(3.5rem, 15cqi, 6.5rem);
   }
 
+  .fight-summary:not([data-outcome]) .fight-portrait {
+    @apply self-start;
+  }
+
   .fight-identity {
     grid-area: identity;
   }
@@ -89,6 +93,10 @@
 
   .fight-meta {
     @apply mt-1 flex flex-wrap justify-between gap-x-2 text-muted text-sm;
+  }
+
+  .fight-meta .fight-time-left {
+    @apply basis-full;
   }
 
   .fight-stake {
@@ -326,7 +334,7 @@
   }
 
   .fight-today {
-    @apply mb-2 flex flex-col gap-1 rounded-box bg-field/50 p-2 text-sm;
+    @apply mb-2 flex flex-col gap-1 border-line border-t border-dashed pt-2 text-sm;
   }
 
   .fight-today > div {
@@ -343,10 +351,12 @@
   }
 
   .fight-today progress::-webkit-progress-value {
+    @apply rounded-full;
     background: var(--primary);
   }
 
   .fight-today progress::-moz-progress-bar {
+    @apply rounded-full;
     background: var(--primary);
   }
 
