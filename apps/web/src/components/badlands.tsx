@@ -19,7 +19,6 @@ import { changeFightAction } from "@/fights/fight-actions.ts";
 import { fightHref, fightPlace } from "@/fights/fight-view.ts";
 import { canHit, type MonsterId } from "@/fights/monsters.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
-import { HOME_COPY } from "@/ui/copy/home.ts";
 
 // A monster the user can choose, with its briefing for the fight they
 // would start.
@@ -175,19 +174,12 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
   if (fight === undefined && blockers.length === 0) {
     fightChoice = choose;
   }
-  let backHref: "/" | `/quests/${string}` = "/";
-  let backName: string = HOME_COPY.heading;
   let scope: string = FIGHTS_COPY.homeScope;
   if (quest !== undefined) {
-    backHref = `/quests/${quest.id}`;
-    backName = quest.name;
     scope = FIGHTS_COPY.questScope;
   }
   return (
     <div className="workspace-content badlands">
-      <Link className="badlands-back text-link" href={backHref}>
-        {FIGHTS_COPY.back(backName)}
-      </Link>
       <div className="badlands-intro">
         {fight !== undefined && (
           <p>

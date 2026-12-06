@@ -7,7 +7,7 @@ import { badlandsHref } from "@/fights/fight-view.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
-import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { BURNOUT_WISP, SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
@@ -317,7 +317,9 @@ test.describe("use_case_quest_fight", () => {
     await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
     await expect(page).toHaveURL(`/badlands?quest=${quest.id}`);
     await expect(
-      page.getByRole(...named("link", FIGHTS_COPY.back(QUEST))),
+      page
+        .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
+        .getByRole(...named("link", QUEST)),
     ).toHaveAttribute("href", questHref);
     await expect(
       withinReach(page).getByText(FIGHTS_COPY.dayCount(WISP_DAYS)),
