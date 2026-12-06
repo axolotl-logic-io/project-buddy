@@ -287,8 +287,10 @@
     @apply self-center text-primary text-xs;
   }
 
+  /* The columns wrap into rows, so each monster keeps room for its longest
+     line however many monsters are farther out. */
   .badlands-farther {
-    @apply @xl:grid @xl:grid-flow-col @xl:auto-cols-fr @xl:gap-x-4;
+    @apply @xl:grid @xl:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] @xl:gap-x-4;
   }
 
   .badlands-farther li {
