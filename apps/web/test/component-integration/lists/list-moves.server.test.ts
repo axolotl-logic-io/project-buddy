@@ -277,4 +277,26 @@ describe("use_case_move_list", () => {
       readNextTasks(owner.id, destination.id, 2),
     ).resolves.toMatchObject([{ listId: incoming.id }, { id: second.id }]);
   });
+
+  test("a list can't move to a quest that has a list with its name", async () => {
+    const { owner, origin, destination, tasks, incoming, task } =
+      await twoQuests();
+
+    await expect(
+      saveList(
+        owner.id,
+        origin.id,
+        { name: ` ${incoming.name.toUpperCase()} `, type: "task" },
+        { listId: tasks.id, destination: destination.id },
+      ),
+    ).resolves.toStrictEqual({
+      kind: "name-taken",
+      questName: destination.name,
+      listName: incoming.name,
+    });
+    expect((await readLists(owner.id, origin.id)).at(0)?.id).toBe(tasks.id);
+    await expect(
+      readListItemsNow(owner.id, origin.id, tasks.id),
+    ).resolves.toMatchObject([{ id: task.id }]);
+  });
 });

@@ -70,6 +70,7 @@ The user moves a list with all its list items to another quest.
   - On the list page, the user opens **List settings**.
   - They choose the destination in **Quest**, after **Type**. The notice names both quests and says how many list items go with the list.
   - They choose **Save list**.
+- **Name conflicts:** when the destination quest already has a list with the list’s name, the site refuses the move and changes nothing, such as “Learn Portuguese already has a list named Tasks.” The user can rename the list in the same form.
 - **Outcome:** The list and its list items move to the end of the destination quest’s lists. The site opens the list there. The destination quest’s members can see it. The source quest’s members need access to the destination to see it. Tasks get the next task numbers in list order and keep their repeats, checkmarks and streaks. The **Quest** field is unavailable for Zotero Collection lists and Essays.
 
 ## use_case_tally_lists

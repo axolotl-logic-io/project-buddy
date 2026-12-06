@@ -224,7 +224,7 @@ async function saveList(
         const items = await tx
           .select(LIST_ITEM_COLUMNS)
           .from(listItems)
-          .where(and(eq(listItems.listId, listId), listItemOpenTo(user)))
+          .where(and(eq(listItems.listId, id), listItemOpenTo(user)))
           .orderBy(asc(listItems.position), asc(listItems.id))
           .for("update");
         let retyped: "saved" | "invalid-text" = "saved";

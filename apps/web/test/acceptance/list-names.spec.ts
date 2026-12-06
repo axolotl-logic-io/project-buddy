@@ -90,7 +90,7 @@ test.describe("use_case_set_up_list", () => {
       account.id,
       quest.id,
       { name: "Practice", type: "task" },
-      tasks.id,
+      { listId: tasks.id },
     );
     await logIn(page, account, `/quests/${quest.id}`);
 
