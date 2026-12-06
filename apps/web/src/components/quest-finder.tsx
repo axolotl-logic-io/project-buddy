@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Tabs } from "radix-ui";
 import {
   type ChangeEvent,
   type JSX,
@@ -21,9 +20,9 @@ import {
   QuestStatusFeedback,
 } from "@/components/quest-status-controls.tsx";
 import { StatusFeedbackContext } from "@/components/quest-status-feedback-context.ts";
-import { POINTER_FOCUS_HANDLERS } from "@/components/tab-pointer-focus.ts";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { LedgerTabs } from "@/components/ui/ledger-tabs.tsx";
 import { TaskCheck } from "@/components/ui/task-check.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
@@ -213,6 +212,26 @@ function QuestRow({ entry }: { readonly entry: FinderQuest }): JSX.Element {
   );
 }
 
+// A status's quests as rows, or what it says when it has none.
+function StatusRows({
+  rows,
+  empty,
+}: {
+  readonly rows: readonly FinderQuest[];
+  readonly empty: string;
+}): JSX.Element {
+  if (rows.length === 0) {
+    return <p className="quest-finder-empty">{empty}</p>;
+  }
+  return (
+    <ul className="quest-finder-rows">
+      {rows.map((entry) => (
+        <QuestRow entry={entry} key={entry.quest.id} />
+      ))}
+    </ul>
+  );
+}
+
 function selectStatus(
   select: (status: QuestStatus) => void,
   value: string,
@@ -227,8 +246,8 @@ function selectStatus(
   globalThis.history.replaceState(null, "", url);
 }
 
-// The user's quests by status, each status a segment, narrowed to shared
-// ones on request and sorted by recent activity, name or newest.
+// The user's quests by status, each status a ledger tab, narrowed to
+// shared ones on request and sorted by recent activity, name or newest.
 function QuestBrowser({
   quests,
   initialStatus,
@@ -243,9 +262,12 @@ function QuestBrowser({
   const onStatus = useCallback((value: string): void => {
     selectStatus(setStatus, value);
   }, []);
-  const toggleShared = useCallback((): void => {
-    setSharedOnly((before) => !before);
-  }, []);
+  const chooseShared = useCallback(
+    (event: ChangeEvent<HTMLInputElement>): void => {
+      setSharedOnly(event.currentTarget.checked);
+    },
+    [],
+  );
   const chooseSort = useCallback(
     (event: ChangeEvent<HTMLSelectElement>): void => {
       const { value } = event.currentTarget;
@@ -263,46 +285,16 @@ function QuestBrowser({
   if (sharedOnly) {
     empty = QUEST_FINDER_COPY.noneShared;
   }
-  return (
-    <Tabs.Root
-      className="flex min-w-0 flex-col gap-3"
-      onValueChange={onStatus}
-      value={status}
-    >
-      <div className="quest-finder-filters">
-        <Tabs.List
-          aria-label={QUEST_FINDER_COPY.statuses}
-          className="quest-finder-statuses"
-        >
-          {QUEST_STATUSES.map((choice) => (
-            <Tabs.Trigger
-              className="quest-finder-status"
-              key={choice}
-              value={choice}
-              {...POINTER_FOCUS_HANDLERS}
-            >
-              {QUEST_STATUS_COPY.labels[choice]}{" "}
-              <span className="quest-finder-count">
-                {formatCount(
-                  listed.filter(({ quest }) => quest.status === choice).length,
-                )}
-              </span>
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-        <button
-          aria-pressed={sharedOnly}
-          className="quest-finder-chip"
-          onClick={toggleShared}
-          type="button"
-        >
-          <Icon name="people" />
-          {QUEST_FINDER_COPY.shared}
-        </button>
-        <div className="quest-finder-sort">
-          <label className="sr-only" htmlFor={sortId}>
-            {QUEST_FINDER_COPY.sortLabel}
-          </label>
+  const head = (
+    <>
+      <label className="quest-finder-shared">
+        <input checked={sharedOnly} onChange={chooseShared} type="checkbox" />
+        <Icon name="people" />
+        {QUEST_FINDER_COPY.sharedOnly}
+      </label>
+      <div className="quest-finder-sort">
+        <label htmlFor={sortId}>{QUEST_FINDER_COPY.sortLabel}</label>
+        <div className="quest-finder-sort-choice">
           <select id={sortId} onChange={chooseSort} value={sort}>
             {SORTS.map((choice) => (
               <option key={choice} value={choice}>
@@ -313,25 +305,28 @@ function QuestBrowser({
           <Icon name="chevron-down" />
         </div>
       </div>
-      {QUEST_STATUSES.map((choice) => {
-        const rows = sorted(
-          listed.filter(({ quest }) => quest.status === choice),
-          sort,
-        );
-        return (
-          <Tabs.Content className="min-w-0" key={choice} value={choice}>
-            {rows.length === 0 && <p className="quest-finder-empty">{empty}</p>}
-            {rows.length > 0 && (
-              <ul className="quest-finder-rows">
-                {rows.map((entry) => (
-                  <QuestRow entry={entry} key={entry.quest.id} />
-                ))}
-              </ul>
-            )}
-          </Tabs.Content>
-        );
-      })}
-    </Tabs.Root>
+    </>
+  );
+  const pages = QUEST_STATUSES.map((choice) => {
+    const rows = sorted(
+      listed.filter(({ quest }) => quest.status === choice),
+      sort,
+    );
+    return {
+      value: choice,
+      label: QUEST_STATUS_COPY.labels[choice],
+      count: rows.length,
+      content: <StatusRows empty={empty} rows={rows} />,
+    };
+  });
+  return (
+    <LedgerTabs
+      head={head}
+      label={QUEST_FINDER_COPY.statuses}
+      onValueChange={onStatus}
+      pages={pages}
+      value={status}
+    />
   );
 }
 
