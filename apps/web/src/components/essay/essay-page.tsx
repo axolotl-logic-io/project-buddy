@@ -314,6 +314,14 @@ function EssayPage({
   if (visit.location !== location) {
     setFeedback({ visit: { location } });
   }
+  useLayoutEffect(() => {
+    return (): void => {
+      // Next can hide the essay and restore it before it renders another URL.
+      setFeedback((previous) => ({
+        visit: { location: previous.visit.location },
+      }));
+    };
+  }, []);
   const [folds, setFolds] = useState<ReadonlySet<string> | undefined>(
     undefined,
   );
