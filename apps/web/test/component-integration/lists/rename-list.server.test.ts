@@ -41,7 +41,7 @@ describe("use_case_set_up_list", () => {
         form(quest.id, tasks.id, "  Chores  "),
       ),
     ).resolves.toStrictEqual({ kind: "saved", name: "Chores" });
-    expect(await listsOf(her.id, quest.id)).toStrictEqual([
+    await expect(listsOf(her.id, quest.id)).resolves.toStrictEqual([
       { name: "Chores", type: tasks.type },
       { name: "Ideas", type: "plain" },
     ]);
@@ -61,7 +61,7 @@ describe("use_case_set_up_list", () => {
     await expect(
       renameListAction({ kind: "idle" }, form(quest.id, tasks.id, name)),
     ).resolves.toStrictEqual({ kind: "invalid", message });
-    expect(await listsOf(her.id, quest.id)).toStrictEqual(before);
+    await expect(listsOf(her.id, quest.id)).resolves.toStrictEqual(before);
   });
 
   test("refuses a name another list in the quest has", async () => {
@@ -80,7 +80,7 @@ describe("use_case_set_up_list", () => {
         listName: "Ideas",
       }),
     });
-    expect(await listsOf(her.id, quest.id)).toStrictEqual(before);
+    await expect(listsOf(her.id, quest.id)).resolves.toStrictEqual(before);
   });
 
   test("another user's list stays as it was", async () => {
@@ -94,6 +94,7 @@ describe("use_case_set_up_list", () => {
       { kind: "idle" },
       form(foreign.id, tasks.id, "Stolen"),
     ).catch((error: unknown) => error);
-    expect(await listsOf(other.id, foreign.id)).toStrictEqual(before);
+
+    await expect(listsOf(other.id, foreign.id)).resolves.toStrictEqual(before);
   });
 });
