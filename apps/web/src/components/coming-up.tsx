@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { type JSX, useId } from "react";
+import { ComingDateAdd } from "@/components/coming-date-add.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
 import { dayWords } from "@/components/date-words.ts";
-import type { ComingDate } from "@/lists/date-store.ts";
+import type { ComingDate, DateLists } from "@/lists/date-store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 
 const COPY: typeof DATES_COPY.home = DATES_COPY.home;
@@ -34,11 +35,14 @@ function ComingDateRow({ date }: { readonly date: ComingDate }): JSX.Element {
 
 // Home's Coming Up (use-cases/home.md, use_case_home_dates): every date of
 // today or later in the Active quests open to the user, in one timeline in
-// day order, or how to make a Dates list when there is none.
+// day order, or how to make a Dates list when there is none; then the row
+// that adds a date to one of their Dates lists.
 function ComingUp({
   dates,
+  lists,
 }: {
   readonly dates: readonly ComingDate[];
+  readonly lists: DateLists;
 }): JSX.Element {
   const headingId = useId();
   let body = <p className="text-muted text-sm">{COPY.empty}</p>;
@@ -57,6 +61,7 @@ function ComingUp({
         {COPY.heading}
       </h2>
       {body}
+      <ComingDateAdd dates={dates} lists={lists} />
     </section>
   );
 }

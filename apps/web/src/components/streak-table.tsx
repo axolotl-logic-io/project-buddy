@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  type ComponentProps,
   type JSX,
   type ReactNode,
   useCallback,
@@ -14,8 +13,8 @@ import {
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { periodName } from "@/components/calendar-days.ts";
 import { PeriodHeading } from "@/components/date-heading.tsx";
-import { useListChangeAction } from "@/components/list-changes.ts";
-import { StreakTaskAdd } from "@/components/streak-task-add.tsx";
+import { HomeAdd } from "@/components/home-add.tsx";
+import { editorFor, useListChangeAction } from "@/components/list-changes.ts";
 import { STREAKS_ID } from "@/components/streaks-id.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
@@ -51,7 +50,13 @@ import { formatCount } from "@/ui/copy/count.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 
-type AddTask = ComponentProps<typeof StreakTaskAdd>["onAdd"];
+const TASK_EDITOR = editorFor("task");
+
+type AddTask = (
+  cadence: Cadence,
+  list: StreakTaskList,
+  text: string,
+) => Promise<boolean>;
 
 // The marks a square can be checked or unchecked on: every period up to the
 // quest's current one, before the task was added too.
@@ -222,6 +227,11 @@ function CadenceTable({
 }): JSX.Element {
   const headingId = useId();
   const { heading, starts } = CADENCE_COPY.words(cadence);
+  const add = useCallback(
+    (list: StreakTaskList, text: string): Promise<boolean> =>
+      onAdd(cadence, list, text),
+    [cadence, onAdd],
+  );
   const dates = sharedPeriods(
     quests.map(({ history }) => history.today),
     cadence,
@@ -269,12 +279,17 @@ function CadenceTable({
           ))}
         </table>
       )}
-      <StreakTaskAdd
-        cadence={cadence}
+      <HomeAdd
+        words={{
+          button: HOME_COPY.addTask(cadence),
+          field: HOME_COPY.taskField,
+          hint: HOME_COPY.addHint(cadence),
+        }}
+        validate={TASK_EDITOR.validate}
         choices={taskLists.choices}
         defaultList={taskLists.defaults[cadence]}
         busy={busy}
-        onAdd={onAdd}
+        onAdd={add}
       />
       {notice}
     </section>

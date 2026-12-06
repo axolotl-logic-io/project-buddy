@@ -84,6 +84,7 @@ The user keeps the days of things coming up, such as deadlines, meetings and bir
   - A date's leaf opens the Change date dialog, which saves its new day with **Save**. Its text edits in place like any list item's. Adding a date earns the experience of adding a list item; changing its day earns none. A split date's new dates keep its day. Days follow the quest owner's time zone, so a date becomes past when its day ends there. Everyone in the quest shares its dates; other users cannot read or change them. These controls make no model request.
 - **Next:**
   - [`use_case_home_dates`](home.md#use_case_home_dates): see every date coming up on Home.
+  - [`use_case_home_add_date`](home.md#use_case_home_add_date): add a date from Home without opening its quest.
   - `use_case_quick_add`: add a date from any page.
   - [`use_case_send_message`](performances.md#use_case_send_message): add dates by sending messages.
 

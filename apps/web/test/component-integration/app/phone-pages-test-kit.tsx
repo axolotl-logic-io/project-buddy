@@ -43,7 +43,7 @@ import {
 } from "@/essays/essay-store.ts";
 import { NODE_ID } from "@/essays/outline.ts";
 import { readActivityNow } from "@/health/health-store.ts";
-import { readComingUp } from "@/lists/date-store.ts";
+import { readComingUp, readDateLists } from "@/lists/date-store.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
@@ -297,6 +297,10 @@ const PHONE_PAGES: readonly PhonePage[] = [
         vi.mocked(readStreakTaskLists).mockResolvedValue({
           choices: [],
           defaults: {},
+        });
+        vi.mocked(readDateLists).mockResolvedValue({
+          choices: [],
+          defaultList: undefined,
         });
         vi.mocked(readStreakQuests).mockResolvedValue([
           {

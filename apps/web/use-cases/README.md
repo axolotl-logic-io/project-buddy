@@ -38,7 +38,7 @@ Every environment picks replies locally from the rite's reply list. Tests fix th
 Each area's cases are in their own file:
 
 - [Access](access.md)
-- [Home](home.md): health, experience and every recurring task's streaks, checked off in place.
+- [Home](home.md): health, experience, every recurring task's streaks, checked off in place, and the dates coming up, with rows that add to them.
 - [Accounts](accounts.md)
 - [Quests](quests.md)
 - [Quest status](quest-status.md)

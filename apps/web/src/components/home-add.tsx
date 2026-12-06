@@ -14,36 +14,44 @@ import {
   useState,
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
-import { editorFor } from "@/components/list-changes.ts";
 import { Button } from "@/components/ui/button.tsx";
+import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useEntry } from "@/components/use-entry.ts";
 import type { ListId } from "@/lists/list.ts";
-import type { StreakTaskList } from "@/streaks/streak-add-store.ts";
-import type { Cadence } from "@/streaks/streaks.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 
-const TASK_EDITOR = editorFor("task");
-type AddTask = (
-  cadence: Cadence,
-  list: StreakTaskList,
-  text: string,
-) => Promise<boolean>;
+// A list Home can add to, named in the menu as "QUEST_NAME › LIST_NAME".
+interface HomeAddChoice {
+  readonly id: ListId;
+  readonly questName: string;
+  readonly name: string;
+}
 
-function TaskEntry({
-  cadence,
+// What a Home add row says: its button, its field's name and the hint
+// under it.
+interface HomeAddWords {
+  readonly button: string;
+  readonly field: string;
+  readonly hint: string;
+}
+
+function AddEntry<Choice extends HomeAddChoice>({
+  words,
+  validate,
   choices,
   defaultList,
   busy,
   onAdd,
   close,
 }: {
-  readonly cadence: Cadence;
-  readonly choices: readonly StreakTaskList[];
+  readonly words: HomeAddWords;
+  readonly validate: EditorOptions["validate"];
+  readonly choices: readonly Choice[];
   readonly defaultList: ListId | undefined;
   readonly busy: boolean;
-  readonly onAdd: AddTask;
+  readonly onAdd: (list: Choice, text: string) => Promise<boolean>;
   readonly close: (returnFocus: boolean) => void;
 }): JSX.Element {
   const [picked, setPicked] = useState(defaultList);
@@ -53,14 +61,11 @@ function TaskEntry({
       if (list === undefined || busy) {
         return Promise.resolve(false);
       }
-      return onAdd(cadence, list, entry);
+      return onAdd(list, entry);
     },
-    [busy, cadence, list, onAdd],
+    [busy, list, onAdd],
   );
-  const { text, problem, inputRef, change, submit } = useEntry(
-    TASK_EDITOR.validate,
-    add,
-  );
+  const { text, problem, inputRef, change, submit } = useEntry(validate, add);
   const hintId = useId();
   const errorId = useId();
   useLayoutEffect(() => {
@@ -73,7 +78,7 @@ function TaskEntry({
     },
     [choices],
   );
-  const submitTask = useCallback(
+  const submitEntry = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
       reportAsyncEventFailure(submit(event));
     },
@@ -148,12 +153,12 @@ function TaskEntry({
     describedBy = `${hintId} ${errorId}`;
   }
   return (
-    <form className="streak-add" onSubmit={submitTask} ref={formRef}>
+    <form className="home-add" onSubmit={submitEntry} ref={formRef}>
       <input
         aria-describedby={describedBy}
         aria-invalid={problem !== undefined}
-        aria-label={HOME_COPY.taskField}
-        className="input-field streak-add-text"
+        aria-label={words.field}
+        className="input-field home-add-text"
         onBlur={onLeave}
         onChange={change}
         onKeyDown={onEscape}
@@ -163,7 +168,7 @@ function TaskEntry({
       />
       <select
         aria-label={HOME_COPY.listField}
-        className="input-field streak-add-list"
+        className="input-field home-add-list"
         disabled={busy}
         onBlur={onLeave}
         onChange={choose}
@@ -172,7 +177,7 @@ function TaskEntry({
       >
         {choices.map(({ id, questName, name }) => (
           <option key={id} value={id}>
-            {HOME_COPY.taskListName(questName, name)}
+            {HOME_COPY.listName(questName, name)}
           </option>
         ))}
       </select>
@@ -184,27 +189,34 @@ function TaskEntry({
       >
         {HOME_COPY.add}
       </Button>
-      <p className="streak-add-hint text-muted text-sm" id={hintId}>
-        {HOME_COPY.addHint(cadence)}
+      <p className="home-add-hint text-muted text-sm" id={hintId}>
+        {words.hint}
       </p>
       {problem !== undefined && <Alert id={errorId}>{problem}</Alert>}
     </form>
   );
 }
 
-// The add button and its field, list menu and Add, for one cadence.
-function StreakTaskAdd({
-  cadence,
+// A Home card's add button, which opens a row of a field, a menu of the
+// lists it can add to, starting on defaultList, and Add. Add or Enter
+// passes validated text to onAdd; once onAdd resolves true the field
+// empties, and either way it keeps focus with the list still chosen. Esc
+// closes the row, as does leaving it empty. Without choices there is no
+// button.
+function HomeAdd<Choice extends HomeAddChoice>({
+  words,
+  validate,
   choices,
   defaultList,
   busy,
   onAdd,
 }: {
-  readonly cadence: Cadence;
-  readonly choices: readonly StreakTaskList[];
+  readonly words: HomeAddWords;
+  readonly validate: EditorOptions["validate"];
+  readonly choices: readonly Choice[];
   readonly defaultList: ListId | undefined;
   readonly busy: boolean;
-  readonly onAdd: AddTask;
+  readonly onAdd: (list: Choice, text: string) => Promise<boolean>;
 }): JSX.Element | null {
   const [open, setOpen] = useState<boolean>(false);
   const returnFocusRef = useRef(false);
@@ -227,8 +239,9 @@ function StreakTaskAdd({
   }
   if (open) {
     return (
-      <TaskEntry
-        cadence={cadence}
+      <AddEntry
+        words={words}
+        validate={validate}
         choices={choices}
         defaultList={defaultList}
         busy={busy}
@@ -245,9 +258,9 @@ function StreakTaskAdd({
       variant="quiet"
     >
       <Icon name="plus" />
-      {HOME_COPY.addTask(cadence)}
+      {words.button}
     </Button>
   );
 }
 
-export { StreakTaskAdd };
+export { HomeAdd };
