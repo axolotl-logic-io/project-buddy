@@ -8,10 +8,10 @@ import {
 } from "@/components/header-breadcrumbs.ts";
 import { NewQuest } from "@/components/new-quest.tsx";
 import { NewRite } from "@/components/new-rite.tsx";
-import { QuestTitle } from "@/components/quest-title.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
 import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
+import { TrailRename } from "@/components/trail-rename.tsx";
 
 // Shared header rendering for streamed and complete pages.
 // A signed-out visitor gets the trail of a page anyone may open,
@@ -35,11 +35,11 @@ async function HeaderLinksAt({
     resolved = await publicBreadcrumbs(path);
   }
   const breadcrumbs: readonly Breadcrumb[] = resolved.map(
-    ({ quest, timer, ...item }, place) => {
-      if (quest !== undefined) {
+    ({ rename, timer, ...item }, place) => {
+      if (rename !== undefined) {
         return {
           ...item,
-          action: <QuestTitle quest={quest} />,
+          action: <TrailRename subject={rename} />,
         };
       }
       if (timer !== undefined) {

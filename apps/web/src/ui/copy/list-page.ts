@@ -19,8 +19,6 @@ function oneOf(type: ListType): string {
 // and adds its items, its open items and those done. The quest overview's
 // add box shares the box's field and hints.
 const LIST_PAGE_COPY = {
-  // The link back to the quest, named for it.
-  back: (quest: string): string => `Back to ${quest}`,
   // The box's field, which filters the list as it is typed in and adds
   // its text as an item on Enter.
   search: (type: ListType): string => `Search or add ${oneOf(type)}`,

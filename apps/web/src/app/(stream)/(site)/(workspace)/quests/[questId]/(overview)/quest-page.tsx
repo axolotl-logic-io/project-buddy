@@ -372,8 +372,6 @@ async function QuestContent({
       <ListPage
         key={list.id}
         questId={quest.id}
-        quest={quest.name}
-        back={sectionPath(quest.id)}
         list={list}
         contents={contents}
         moveQuests={moveQuests}

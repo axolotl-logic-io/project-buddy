@@ -1,6 +1,5 @@
 import { expect } from "@playwright/test";
 import { saveList } from "@/lists/list-store.ts";
-import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
@@ -8,6 +7,7 @@ import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
+import { SITE_COPY } from "@/ui/copy/site.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -129,9 +129,9 @@ test.describe("quest workflows", () => {
     await click(page.getByRole(...named("link", TASKS_SECTION_LINK)));
     // The overview shows the same Tasks list and row, so the list page must
     // have replaced it before the row's menu opens, or the menu goes with it.
-    const back = page.getByRole(
-      ...named("link", LIST_PAGE_COPY.back(quest.name)),
-    );
+    const back = page
+      .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
+      .getByRole(...named("link", quest.name));
     await expect(back).toBeVisible();
     const tasks = page.getByRole(...named("list", LISTS_COPY.types.task));
     const taskRow = tasks.getByRole("listitem").filter({ hasText: task.text });
@@ -182,7 +182,9 @@ test.describe("quest workflows", () => {
 
     await click(page.getByRole(...named("link", TASKS_SECTION_LINK)));
     await expect(
-      page.getByRole(...named("link", LIST_PAGE_COPY.back(quest.name))),
+      page
+        .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
+        .getByRole(...named("link", quest.name)),
     ).toBeVisible();
     await expect(panel.getByRole(...named("link", MEMBERS_LINK))).toBeVisible();
     await expect(status).toHaveCount(0);

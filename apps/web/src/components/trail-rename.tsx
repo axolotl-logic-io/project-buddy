@@ -16,27 +16,66 @@ import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import type { QuestId } from "@/ids.ts";
+import { LIST_WORD_MAX } from "@/lists/list.ts";
+import { renameListAction } from "@/lists/rename-list-action.ts";
 import { QUEST_NAME_MAX_LENGTH } from "@/quests/quest-name.ts";
-import {
-  type RenameQuestState,
-  renameQuestAction,
-} from "@/quests/rename-quest-action.ts";
-import type { Quest } from "@/quests/store.ts";
+import { renameQuestAction } from "@/quests/rename-quest-action.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_COPY } from "@/ui/copy/quests.ts";
+import type { RenameState, RenameSubject } from "@/ui/rename-state.ts";
 
-const IDLE: RenameQuestState = { kind: "idle" };
+const IDLE: RenameState = { kind: "idle" };
+
+interface Renaming {
+  readonly action: (
+    previous: RenameState,
+    form: FormData,
+  ) => Promise<RenameState>;
+  // The hidden fields that name what the form renames.
+  readonly fields: Readonly<Record<string, string>>;
+  readonly maxLength: number;
+  readonly copy: {
+    readonly open: string;
+    readonly label: string;
+    readonly save: string;
+    readonly cancel: string;
+    readonly saved: string;
+  };
+}
+
+function renamingOf(subject: RenameSubject): Renaming {
+  if (subject.kind === "list") {
+    return {
+      action: renameListAction,
+      fields: { questId: subject.questId, listId: subject.id },
+      maxLength: LIST_WORD_MAX,
+      copy: LISTS_COPY.rename,
+    };
+  }
+  return {
+    action: renameQuestAction,
+    fields: { questId: subject.id },
+    maxLength: QUEST_NAME_MAX_LENGTH,
+    copy: {
+      open: QUEST_COPY.rename,
+      label: QUEST_COPY.titleLabel,
+      save: QUEST_COPY.saveTitle,
+      cancel: QUEST_COPY.cancelTitle,
+      saved: QUEST_COPY.titleSaved,
+    },
+  };
+}
 
 function preventDismiss(event: Event): void {
   event.preventDefault();
 }
 
-function TitleEditor({
-  questId,
+function NameEditor({
+  renaming: { action: rename, fields, maxLength, copy },
   name,
   onClose,
 }: {
-  readonly questId: QuestId;
+  readonly renaming: Renaming;
   readonly name: string;
   readonly onClose: (name?: string) => void;
 }): JSX.Element {
@@ -49,17 +88,14 @@ function TitleEditor({
     [],
   );
   const save = useCallback(
-    async (
-      previous: RenameQuestState,
-      form: FormData,
-    ): Promise<RenameQuestState> => {
-      const result = await renameQuestAction(previous, form);
+    async (previous: RenameState, form: FormData): Promise<RenameState> => {
+      const result = await rename(previous, form);
       if (result.kind === "saved") {
         onClose(result.name);
       }
       return result;
     },
-    [onClose],
+    [rename, onClose],
   );
   const [state, action, pending] = useActionState(save, IDLE);
   const focus = useCallback((input: HTMLInputElement | null): void => {
@@ -84,14 +120,16 @@ function TitleEditor({
       className="flex min-w-0 flex-col gap-2"
       noValidate={true}
     >
-      <input type="hidden" name="questId" value={questId} />
+      {Object.entries(fields).map(([field, value]) => (
+        <input key={field} type="hidden" name={field} value={value} />
+      ))}
       <input
-        className="input-field quest-title-input"
+        className="input-field trail-rename-input"
         name="name"
         value={draft}
         onChange={updateDraft}
-        maxLength={QUEST_NAME_MAX_LENGTH}
-        aria-label={QUEST_COPY.titleLabel}
+        maxLength={maxLength}
+        aria-label={copy.label}
         aria-describedby={errorId}
         aria-invalid={state.kind === "invalid"}
         onKeyDown={cancelOnEscape}
@@ -105,7 +143,7 @@ function TitleEditor({
           disabled={pending}
           onKeyDown={cancelOnEscape}
         >
-          {QUEST_COPY.saveTitle}
+          {copy.save}
         </Button>
         <Button
           variant="quiet"
@@ -113,7 +151,7 @@ function TitleEditor({
           onClick={cancel}
           onKeyDown={cancelOnEscape}
         >
-          {QUEST_COPY.cancelTitle}
+          {copy.cancel}
         </Button>
       </div>
       {state.kind === "invalid" && <Alert id={errorId}>{state.message}</Alert>}
@@ -121,13 +159,15 @@ function TitleEditor({
   );
 }
 
-// A pencil beside the quest's name in the trail band. Editing happens in a
-// dialog so the navigation stays compact; saving returns focus to the pencil.
-function QuestTitle({
-  quest,
+// A pencil beside a quest's or a list's name in the trail band. Editing
+// happens in a dialog so the navigation stays compact; saving returns focus
+// to the pencil.
+function TrailRename({
+  subject,
 }: {
-  readonly quest: Pick<Quest, "id" | "name">;
+  readonly subject: RenameSubject;
 }): JSX.Element {
+  const renaming = renamingOf(subject);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState<string | undefined>(undefined);
   const renameRef = useRef<HTMLButtonElement>(null);
@@ -147,20 +187,20 @@ function QuestTitle({
     restoreFocusRef.current = true;
     setEditing(false);
   }, []);
-  let title = quest.name;
+  let shown = subject.name;
   if (saved !== undefined) {
-    title = saved;
+    shown = saved;
   }
   return (
-    <div className="quest-title">
+    <div className="trail-rename">
       <Dialog.Root open={editing} onOpenChange={setEditing}>
         <Dialog.Trigger asChild={true}>
           <Button
             ref={renameRef}
             variant="quiet"
-            className="quest-title-edit"
-            aria-label={QUEST_COPY.rename}
-            title={QUEST_COPY.rename}
+            className="trail-rename-edit"
+            aria-label={renaming.copy.open}
+            title={renaming.copy.open}
             onClick={open}
           >
             <Icon name="pencil" />
@@ -176,17 +216,17 @@ function QuestTitle({
           >
             <FrameCorners />
             <Dialog.Title className="section-heading">
-              {QUEST_COPY.titleLabel}
+              {renaming.copy.label}
             </Dialog.Title>
-            <TitleEditor questId={quest.id} name={title} onClose={close} />
+            <NameEditor renaming={renaming} name={shown} onClose={close} />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
       <div className="sr-only">
-        <FormStatus>{saved !== undefined && QUEST_COPY.titleSaved}</FormStatus>
+        <FormStatus>{saved !== undefined && renaming.copy.saved}</FormStatus>
       </div>
     </div>
   );
 }
 
-export { QuestTitle };
+export { TrailRename };

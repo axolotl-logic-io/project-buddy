@@ -90,6 +90,7 @@ export {
   LIST_SETTINGS,
   LIST_TYPE,
   LIST_WORD,
+  LIST_WORD_MAX,
   listItemLimit,
   listItemText,
   NAMED_LIST_SETTINGS,

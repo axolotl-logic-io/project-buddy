@@ -887,7 +887,7 @@ describe("quest Overview", () => {
       .toBeVisible();
     await expect
       .element(panel.getByRole(...named("button", QUEST_STATUS_COPY.complete)))
-      .toBeVisible();
+      .not.toBeInTheDocument();
 
     await questPanel.closeButton().click();
     await questPanel.open();
@@ -936,9 +936,6 @@ describe("quest Overview", () => {
         page.getByRole(...named("searchbox", "Search or add a task to Bench")),
       )
       .toBeVisible();
-    await expect
-      .element(page.getByRole(...named("link", `Back to ${FOX_QUEST.name}`)))
-      .toHaveAttribute("href", `/quests/${FOX_QUEST.id}`);
   });
 
   describe("use_case_timer_quest_panel", () => {

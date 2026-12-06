@@ -2,10 +2,14 @@ import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { PageHeader } from "@/components/page-header.tsx";
-import { QuestTitle } from "@/components/quest-title.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
+import { TrailRename } from "@/components/trail-rename.tsx";
+import { LIST_ID } from "@/lists/list.ts";
+import { renameListAction } from "@/lists/rename-list-action.ts";
 import { renameQuestAction } from "@/quests/rename-quest-action.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_COPY } from "@/ui/copy/quests.ts";
+import type { RenameSubject } from "@/ui/rename-state.ts";
 import { settled } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
@@ -20,6 +24,18 @@ vi.mock(
   import("@/auth/current-user.ts"),
   () => import("../auth/current-user-test-kit.ts"),
 );
+
+const FOX: RenameSubject = {
+  kind: "quest",
+  id: FOX_QUEST.id,
+  name: FOX_QUEST.name,
+};
+const DEN_CHORES: RenameSubject = {
+  kind: "list",
+  questId: FOX_QUEST.id,
+  id: LIST_ID.parse(crypto.randomUUID()),
+  name: "Den chores",
+};
 
 // The quest's title is the trail band's heading, which the saved title
 // reaches through the action's page refresh. Rename's editor starts from the
@@ -39,7 +55,7 @@ describe("use_case_rename_quest", () => {
       kind: "saved",
       name: "Fox den",
     });
-    await render(<QuestTitle quest={FOX_QUEST} />);
+    await render(<TrailRename subject={FOX} />);
     await rename().click();
 
     await expect.element(field()).toHaveFocus();
@@ -67,7 +83,7 @@ describe("use_case_rename_quest", () => {
         page.getByRole(...named("button", QUEST_COPY.cancelTitle)).click(),
     },
   ])("$method discards the draft", async ({ dismiss }) => {
-    await render(<QuestTitle quest={FOX_QUEST} />);
+    await render(<TrailRename subject={FOX} />);
     await rename().click();
     await field().fill("Discard me");
     await dismiss();
@@ -88,7 +104,7 @@ describe("use_case_rename_quest", () => {
         kind: "invalid",
         message,
       });
-      await render(<QuestTitle quest={FOX_QUEST} />);
+      await render(<TrailRename subject={FOX} />);
       await rename().click();
 
       const editor = page.getByRole("dialog");
@@ -121,7 +137,7 @@ describe("use_case_rename_quest", () => {
     const save =
       Promise.withResolvers<Awaited<ReturnType<typeof renameQuestAction>>>();
     vi.mocked(renameQuestAction).mockReturnValue(save.promise);
-    await render(<QuestTitle quest={FOX_QUEST} />);
+    await render(<TrailRename subject={FOX} />);
     await rename().click();
     await page.getByRole(...named("button", QUEST_COPY.saveTitle)).click();
 
@@ -144,6 +160,39 @@ describe("use_case_rename_quest", () => {
   });
 });
 
+describe("use_case_quest_lists", () => {
+  test("a list's pencil renames that list and returns focus to it", {
+    tags: ["keyboard-focus"],
+  }, async () => {
+    vi.mocked(renameListAction).mockResolvedValue({
+      kind: "saved",
+      name: "Burrow chores",
+    });
+    await render(<TrailRename subject={DEN_CHORES} />);
+    const pencil = page.getByRole(...named("button", LISTS_COPY.rename.open));
+    const name = page.getByRole(...named("textbox", LISTS_COPY.rename.label));
+    await pencil.click();
+
+    await expect.element(name).toHaveFocus();
+    await expect.element(name).toHaveValue(DEN_CHORES.name);
+
+    await name.fill("Burrow chores");
+    await userEvent.keyboard("{Enter}");
+
+    await expect.element(pencil).toHaveFocus();
+    await expect
+      .element(page.getByRole("status"))
+      .toHaveTextContent(LISTS_COPY.rename.saved);
+
+    const [, sent] = vi.mocked(renameListAction).mock.lastCall ?? [];
+
+    expect(sent?.get("questId")).toBe(DEN_CHORES.questId);
+    expect(sent?.get("listId")).toBe(DEN_CHORES.id);
+    expect(sent?.get("name")).toBe("Burrow chores");
+    expect(renameQuestAction).not.toHaveBeenCalled();
+  });
+});
+
 describe("quest title", () => {
   test("the title band offers an accessible pencil and keeps the name visible while editing", {
     tags: ["discoverability"],
@@ -155,7 +204,7 @@ describe("quest title", () => {
             items={[
               {
                 label: FOX_QUEST.name,
-                action: <QuestTitle quest={FOX_QUEST} />,
+                action: <TrailRename subject={FOX} />,
               },
             ]}
           />
