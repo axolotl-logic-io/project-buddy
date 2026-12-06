@@ -20,6 +20,7 @@ import { named } from "../support/stable/named.ts";
 import {
   click,
   open,
+  press,
   select,
   whenHydrated,
 } from "../support/stable/playwright.ts";
@@ -27,10 +28,10 @@ import { requireTestCondition } from "../support/test-condition.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 
 const PHRASEBOOK = "Buy a Portuguese phrasebook";
+const PHRASEBOOK_NUMBER = 4;
 const MOVE = LISTS_COPY.move("task");
-const TASKS_HEADING = /^Tasks/u;
-const IDEAS_HEADING = /^Ideas/u;
-const LIST_HEADING = /^(?:Tasks|Ideas)/u;
+const IDEAS_HEADING = /^Ideas\b/u;
+const LIST_HEADING = /^(?:Tasks|Ideas)\b/u;
 
 interface Pages {
   readonly life: string;
@@ -123,10 +124,20 @@ async function moveAcross(page: Page): Promise<void> {
       label: "Learn Portuguese",
     },
   );
+  await expect(
+    dialog.getByText(
+      LISTS_COPY.newTaskNumber("Learn Portuguese", PHRASEBOOK_NUMBER),
+      { exact: true },
+    ),
+  ).toBeVisible();
   await click(dialog.getByRole(...named("button", MOVE.title)));
   await expect(
     page.getByText(
-      LISTS_COPY.movedAcross(LISTS_COPY.types.task, "Learn Portuguese", 4),
+      LISTS_COPY.movedAcross(
+        LISTS_COPY.types.task,
+        "Learn Portuguese",
+        PHRASEBOOK_NUMBER,
+      ),
       {
         exact: true,
       },
@@ -161,12 +172,11 @@ test.describe("use_case_quest_lists", () => {
     await click(
       menu.getByRole(...named("menuitem", LISTS_COPY.editListItem("task"))),
     );
-    await expect(
-      page.getByRole(...named("textbox", LISTS_COPY.editListItem("task"))),
-    ).toHaveValue(PHRASEBOOK);
-    await expect(
-      page.getByRole(...named("textbox", LISTS_COPY.editListItem("task"))),
-    ).toBeFocused();
+    const editor = page
+      .getByRole(...named("list", LISTS_COPY.types.task))
+      .getByRole(...named("textbox", LISTS_COPY.editListItem("task")));
+    await expect(editor).toHaveValue(PHRASEBOOK);
+    await expect(editor).toBeFocused();
   });
 
   test("the Move dialog starts on this quest", async ({
@@ -206,6 +216,24 @@ test.describe("use_case_quest_lists", () => {
     ]);
   });
 
+  test("canceling with the button or Escape leaves the list item in place", async ({
+    account,
+    page,
+    pages,
+  }) => {
+    await logIn(page, account, pages.tasks);
+    const dialog = await chooseMove(page);
+    await click(dialog.getByRole(...named("button", LISTS_COPY.cancel)));
+    await expect(task(page)).toBeVisible();
+
+    await chooseMove(page);
+    await press(page, "Escape");
+    await expect(dialog).toBeHidden();
+    await expect(task(page)).toBeVisible();
+    await open(page, pages.ideas);
+    await expect(task(page)).toHaveCount(0);
+  });
+
   test("moving to another quest", async ({ account, page, pages }) => {
     await logIn(page, account, pages.tasks);
     await moveAcross(page);
@@ -225,7 +253,7 @@ test.describe("use_case_quest_lists", () => {
     ]);
     const menu = await openMenu(page);
     await expect(
-      menu.getByText(LISTS_COPY.taskNumber(4), { exact: true }),
+      menu.getByText(LISTS_COPY.taskNumber(PHRASEBOOK_NUMBER), { exact: true }),
     ).toBeVisible();
   });
 
@@ -240,18 +268,17 @@ test.describe("use_case_quest_lists", () => {
     await click(
       task(page).getByRole(...named("checkbox", LISTS_COPY.checkOff)),
     );
-    await expect(
-      task(page).getByRole(...named("checkbox", LISTS_COPY.uncheck)),
-    ).toBeChecked();
+    const checked = task(page).getByRole(
+      ...named("checkbox", "Uncheck", { checked: true }),
+    );
+    await expect(checked).toBeVisible();
     await moveAcross(page);
     await click(
       page.getByRole(
         ...named("link", LISTS_COPY.openMovedItemList(LISTS_COPY.types.task)),
       ),
     );
-    await expect(
-      task(page).getByRole(...named("checkbox", LISTS_COPY.uncheck)),
-    ).toBeChecked();
+    await expect(checked).toBeVisible();
     await expect(
       task(page).getByRole(...named("img", CADENCE_COPY.repeats("weekly"))),
     ).toBeVisible();
@@ -264,7 +291,7 @@ test.describe("use_case_quest_lists", () => {
     await expect(task(page)).toBeVisible();
     const menu = await openMenu(page);
     await expect(
-      menu.getByText(LISTS_COPY.taskNumber(4), { exact: true }),
+      menu.getByText(LISTS_COPY.taskNumber(PHRASEBOOK_NUMBER), { exact: true }),
     ).toBeVisible();
   });
 
@@ -328,6 +355,8 @@ test.describe("use_case_move_list", () => {
       ),
     ).toBeVisible();
     await click(page.getByRole(...named("button", LISTS_COPY.save)));
+    const movedList = `${pages.portuguese}?section=${pages.ideasId}`;
+    await expect(page).toHaveURL(movedList);
     await expect(
       page.getByRole(...named("link", LIST_PAGE_COPY.back("Learn Portuguese"))),
     ).toBeVisible();
@@ -343,19 +372,18 @@ test.describe("use_case_move_list", () => {
       ),
     ).toBeVisible();
     await open(page, pages.portuguese);
-    await expect(
-      page
-        .getByRole("main")
-        .getByRole("heading", { level: 3 })
-        .filter({ hasText: LIST_HEADING }),
-    ).toHaveText([TASKS_HEADING, IDEAS_HEADING, IDEAS_HEADING]);
+    const listHeadings = page
+      .getByRole("main")
+      .getByRole(...named("heading", LIST_HEADING, { level: 3 }));
+    await expect(listHeadings).toHaveText([
+      "Tasks 3 open",
+      "Ideas 0 items",
+      "Ideas 1 item",
+    ]);
     await open(page, pages.life);
-    await expect(
-      page
-        .getByRole("main")
-        .getByRole("heading", { level: 3 })
-        .filter({ hasText: "Ideas" }),
-    ).toHaveCount(0);
+    await expect(listHeadings.filter({ hasText: IDEAS_HEADING })).toHaveCount(
+      0,
+    );
   });
 });
 
