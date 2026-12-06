@@ -40,6 +40,7 @@ import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
 import { ITEM_LIST_TYPE, LIST_ID, type ListId } from "@/lists/list.ts";
 import { readListItemsNow, readNextTasks } from "@/lists/list-item-store.ts";
+import { type MoveQuest, readMoveQuests } from "@/lists/list-move-choices.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import {
   listPerformances,
@@ -105,6 +106,7 @@ async function overviewOf({
   lists,
   history,
   runningContent,
+  moveQuests,
   rites,
   zoteroLists,
   newListZotero,
@@ -115,6 +117,7 @@ async function overviewOf({
   readonly lists: readonly List[];
   readonly history: TaskHistory | undefined;
   readonly runningContent: ReactNode;
+  readonly moveQuests: readonly MoveQuest[];
   readonly rites: Promise<Rite[] | undefined>;
   readonly zoteroLists: readonly ZoteroList[];
   readonly newListZotero: NewListZotero | undefined;
@@ -184,6 +187,7 @@ async function overviewOf({
         <Notice>{QUEST_STATUS_COPY.effects}</Notice>
       )}
       <QuestFolio
+        moveQuests={moveQuests}
         questId={quest.id}
         lists={lists
           .map((list, index) => ({
@@ -311,6 +315,7 @@ async function QuestContent({
   const owner = quest.sharing.kind !== "joined";
   const listId = LIST_ID.safeParse(section).data;
   const list = lists.find(({ id }) => id === listId);
+  const moveQuests = await readMoveQuests(user, quest.id);
   // A viewer who hasn't turned on Rites sees no performance.
   let runningPerformance: Performance | undefined;
   if (viewer.ritesEnabled) {
@@ -371,10 +376,7 @@ async function QuestContent({
         back={sectionPath(quest.id)}
         list={list}
         contents={contents}
-        destinations={lists.filter(
-          ({ id, type }) =>
-            id !== list.id && ITEM_LIST_TYPE.safeParse(type).success,
-        )}
+        moveQuests={moveQuests}
         history={history}
         tallies={tallies}
         next={nextTasks[0]?.id}
@@ -441,6 +443,7 @@ async function QuestContent({
       lists,
       history,
       runningContent,
+      moveQuests,
       rites: performableRites(viewer, runningPerformance !== undefined),
       zoteroLists,
       newListZotero,
@@ -450,7 +453,6 @@ async function QuestContent({
   return (
     <QuestSidePanel
       initiallyOpen={panel === "fight"}
-      title={quest.name}
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={
         <QuestPanel

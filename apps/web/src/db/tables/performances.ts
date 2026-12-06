@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
-  foreignKey,
   index,
   integer,
   jsonb,
@@ -12,6 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { lists } from "./lists.ts";
+import { quests } from "./quests.ts";
 import { users } from "./users.ts";
 
 const rites = pgTable(
@@ -39,8 +39,12 @@ const performances = pgTable(
   "performances",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    questId: uuid("quest_id").notNull(),
-    listId: uuid("list_id").notNull(),
+    questId: uuid("quest_id")
+      .notNull()
+      .references(() => quests.id, { onDelete: "cascade" }),
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => lists.id, { onDelete: "cascade" }),
     riteSnapshot: jsonb("rite_snapshot").notNull(),
     startedAt: timestamp("started_at", { withTimezone: true })
       .notNull()
@@ -50,10 +54,6 @@ const performances = pgTable(
     added: integer("added").notNull().default(0),
   },
   (table) => [
-    foreignKey({
-      columns: [table.questId, table.listId],
-      foreignColumns: [lists.questId, lists.id],
-    }).onDelete("cascade"),
     index("performances_quest_started_idx").on(table.questId, table.startedAt),
     uniqueIndex("performances_active_quest_idx")
       .on(table.questId)

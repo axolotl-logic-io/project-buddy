@@ -61,6 +61,7 @@ const listItems = pgTable(
     // A date's calendar day, in its quest owner's time zone, on a Dates
     // list's items alone.
     day: date("day", { mode: "string" }),
+    movedAt: timestamp("moved_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

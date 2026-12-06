@@ -181,6 +181,8 @@ async function recordedEvents(
       cadence: events.checkOffCadence,
       questId: events.questId,
       source: events.source,
+      earnedQuestId: events.earnedQuestId,
+      earnedSource: events.earnedSource,
       gainedAt: events.gainedAt,
       recordedAt: events.recordedAt,
     })
@@ -197,7 +199,12 @@ async function recordedEvents(
     if (event === undefined || event === "slaying") {
       return [];
     }
-    const questId = parseQuestId(row.questId ?? "");
+    let scope = row.questId;
+    if (row.earnedSource !== null) {
+      scope = row.earnedQuestId;
+    }
+    const source = row.earnedSource ?? row.source;
+    const questId = parseQuestId(scope ?? "");
     let quest: OpenQuest | undefined;
     if (questId !== undefined) {
       quest = open.get(questId);
@@ -216,9 +223,10 @@ async function recordedEvents(
       {
         id: row.id,
         event,
-        source: row.source,
+        source,
         questId,
-        taskKey: `${row.questId ?? "null"} ${row.source}`,
+        taskKey: `${scope ?? "null"} ${source}`,
+        checkOffQuestId: parseQuestId(row.questId ?? ""),
         gainedAt: row.gainedAt,
         recordedAt: row.recordedAt,
         timeZone: quest?.timeZone ?? timeZone,
@@ -252,6 +260,7 @@ async function watchedTasks(
       recurring: listItems.recurring,
       cadence: listItems.cadence,
       recurringSince: listItems.recurringSince,
+      movedAt: listItems.movedAt,
       createdAt: listItems.createdAt,
       done: checkedOffAt(now).mapWith(Boolean),
     })
@@ -293,6 +302,7 @@ async function watchedTasks(
       questId: events.questId,
       source: events.source,
       gainedAt: events.gainedAt,
+      day: events.checkOffDay,
     })
     .from(events)
     .where(
@@ -306,9 +316,14 @@ async function watchedTasks(
       ),
     );
   const moments = new Map<string, Date[]>();
-  for (const { questId, source, gainedAt } of checkOffs) {
+  const days = new Map<string, string[]>();
+  for (const { questId, source, gainedAt, day } of checkOffs) {
     const key = `${questId ?? "null"} ${source}`;
-    moments.set(key, [...(moments.get(key) ?? []), gainedAt]);
+    if (day === null) {
+      moments.set(key, [...(moments.get(key) ?? []), gainedAt]);
+    } else {
+      days.set(key, [...(days.get(key) ?? []), day]);
+    }
   }
   return rows.flatMap((row) => {
     const questId = parseQuestId(row.questId);
@@ -319,6 +334,9 @@ async function watchedTasks(
     let watchedFrom = since;
     if (row.joinedAt !== null && row.joinedAt > since) {
       watchedFrom = row.joinedAt;
+    }
+    if (row.movedAt !== null && row.movedAt > watchedFrom) {
+      watchedFrom = row.movedAt;
     }
     let cadence: Cadence | undefined;
     if (row.recurring) {
@@ -338,6 +356,7 @@ async function watchedTasks(
         done: row.done,
         active: row.status === "active",
         checkOffs: moments.get(`${row.questId} ${row.number}`) ?? [],
+        movedCheckOffDays: days.get(`${row.questId} ${row.number}`),
       },
     ];
   });
@@ -714,6 +733,11 @@ async function replayFrom(
     for (const { actorIds } of each.fights) {
       for (const actor of actorIds) {
         accounts.add(actor);
+      }
+    }
+    for (const { checkOffQuestId } of each.events) {
+      if (checkOffQuestId !== undefined) {
+        open.add(checkOffQuestId);
       }
     }
     for (const quest of each.open.values()) {

@@ -97,7 +97,7 @@ const test = base.extend<{ background: Background }>({
       account.id,
       garden.id,
       { name: "Chores", type: "task" },
-      starting.id,
+      { listId: starting.id },
     );
     requireTestCondition(
       typeof chores === "object",
@@ -108,7 +108,7 @@ const test = base.extend<{ background: Background }>({
       account.id,
       garden.id,
       { name: "Seeds", type: "plain" },
-      ideas.id,
+      { listId: ideas.id },
     );
     await use({ tasks, chores: { id: chores.id, questId: garden.id } });
   },

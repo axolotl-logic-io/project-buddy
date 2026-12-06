@@ -2,7 +2,11 @@
 
 import { useCallback, useOptimistic, useRef } from "react";
 import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
-import { type Outcome, useQuestAction } from "@/components/use-quest-action.ts";
+import {
+  type ActionLink,
+  type Outcome,
+  useQuestAction,
+} from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
 import {
   type ListId,
@@ -49,7 +53,10 @@ interface ListChanges {
     list: ListOf,
     contents: readonly ListItem[],
     text: string,
-    cadence?: Cadence,
+    options?: {
+      readonly cadence?: Cadence | undefined;
+      readonly status?: string;
+    },
   ) => Promise<boolean>;
   // Runs a change, showing shown's change to the page and its status at
   // once: shown's status, or the change's own.
@@ -62,6 +69,7 @@ interface ListChanges {
   readonly busy: boolean;
   readonly status: string | undefined;
   readonly problem: string | undefined;
+  readonly link: ActionLink | undefined;
 }
 
 interface ListTarget {
@@ -77,7 +85,7 @@ function useListChangeAction(): Omit<ListChanges, "addTo" | "runOn"> & {
     outcome?: Outcome,
   ) => Promise<boolean>;
 } {
-  const { run, undoVersion, busy, status, problem } =
+  const { run, undoVersion, busy, status, problem, link } =
     useQuestAction(changeListItemAction);
   const lastListRef = useRef<ListTarget | undefined>(undefined);
   const runOn = useCallback(
@@ -102,7 +110,7 @@ function useListChangeAction(): Omit<ListChanges, "addTo" | "runOn"> & {
   if (undoVersion !== undefined) {
     undo = undoLast;
   }
-  return { runOn, undo, busy, status, problem };
+  return { runOn, undo, busy, status, problem, link };
 }
 
 function useListChanges(questId: QuestId): ListChanges {
@@ -129,15 +137,25 @@ function useListChanges(questId: QuestId): ListChanges {
       list: ListOf,
       contents: readonly ListItem[],
       text: string,
-      cadence?: Cadence,
+      {
+        cadence,
+        status,
+      }: {
+        readonly cadence?: Cadence | undefined;
+        readonly status?: string;
+      } = {},
     ): Promise<boolean> => {
       if (contents.some((item) => sameText(item, text))) {
         return Promise.resolve(false);
       }
+      let change: ListItemChange = { kind: "add", text };
       if (list.type === "task" && cadence !== undefined) {
-        return runOn(list, { kind: "add", text, cadence });
+        change = { ...change, cadence };
       }
-      return runOn(list, { kind: "add", text });
+      if (status !== undefined) {
+        return runOn(list, change, { status });
+      }
+      return runOn(list, change);
     },
     [runOn],
   );

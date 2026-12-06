@@ -1,9 +1,8 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   listChangeOpenTo,
   listItemOpenTo,
   listOpenTo,
-  questOpenTo,
 } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import {
@@ -15,7 +14,7 @@ import {
 import { expireReads } from "@/db/read-cache.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
-import { quests } from "@/db/tables/quests.ts";
+import { performances } from "@/db/tables/performances.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import { recordEvents } from "@/experience/experience-store.ts";
 import type { QuestId, UserId } from "@/ids.ts";
@@ -27,9 +26,15 @@ import {
   type ListId,
   type ListSettings,
   type ListType,
+  listItemText,
   type NamedListSettings,
 } from "./list.ts";
-import { LIST_ITEM_COLUMNS } from "./quest-today.ts";
+import {
+  lockListQuests,
+  moveItemHistory,
+  reserveTaskNumbers,
+} from "./list-moves.ts";
+import { LIST_ITEM_COLUMNS, questTodayOf } from "./quest-today.ts";
 import { retype } from "./retype.ts";
 
 interface List {
@@ -96,27 +101,78 @@ async function readList(
   return toList(row);
 }
 
+async function endPosition(
+  tx: Transaction,
+  user: UserId,
+  questId: QuestId,
+): Promise<number> {
+  const [last] = await tx
+    .select({ position: lists.position })
+    .from(lists)
+    .where(and(eq(lists.questId, questId), listOpenTo(user)))
+    .orderBy(desc(lists.position))
+    .limit(1);
+  return (last?.position ?? -1) + 1;
+}
+
+interface ListEdit {
+  readonly listId?: ListId | undefined;
+  readonly destination?: QuestId | undefined;
+}
+
+function saveList(
+  user: UserId,
+  questId: QuestId,
+  settings: NamedListSettings,
+  edit?: {
+    readonly listId?: ListId | undefined;
+    readonly destination?: undefined;
+  },
+): Promise<List | "invalid-text" | undefined>;
+function saveList(
+  user: UserId,
+  questId: QuestId,
+  settings: NamedListSettings,
+  edit: ListEdit,
+): Promise<List | "invalid-text" | "running-performance" | undefined>;
 async function saveList(
   user: UserId,
   questId: QuestId,
   settings: NamedListSettings,
-  listId?: ListId,
-): Promise<List | "invalid-text" | undefined> {
+  { listId, destination = questId }: ListEdit = {},
+): Promise<List | "invalid-text" | "running-performance" | undefined> {
   const saved = await withAppErrors("saveList", () =>
     inTransaction(async (tx) => {
-      if (
-        settings.type === "essay" &&
-        listId === undefined &&
-        !(await lockAccountForWrite(tx, user))
-      ) {
+      if (!(await lockAccountForWrite(tx, user))) {
         return;
       }
-      const [quest] = await tx
-        .select({ id: quests.id })
-        .from(quests)
-        .where(and(eq(quests.id, questId), questOpenTo(user)))
-        .for("update");
-      if (quest === undefined) {
+      const across = destination !== questId;
+      const locked = await lockListQuests(tx, user, [questId, destination]);
+      if (across) {
+        if (
+          listId === undefined ||
+          settings.type === "essay" ||
+          locked.length !== 2 ||
+          !locked.some(
+            ({ id, status }) => id === destination && status === "active",
+          )
+        ) {
+          return;
+        }
+        const [running] = await tx
+          .select({ id: performances.id })
+          .from(performances)
+          .where(
+            and(
+              eq(performances.questId, questId),
+              eq(performances.listId, listId),
+              isNull(performances.endedAt),
+            ),
+          );
+        if (running !== undefined) {
+          return "running-performance";
+        }
+      } else if (locked.length === 0) {
         return;
       }
       if (listId !== undefined) {
@@ -143,15 +199,71 @@ async function saveList(
         const items = await tx
           .select(LIST_ITEM_COLUMNS)
           .from(listItems)
-          .where(and(eq(listItems.listId, listId), listItemOpenTo(user)));
-        const retyped = await retype(tx, { user, questId }, items, {
-          from,
-          to: settings.type,
-        });
+          .where(and(eq(listItems.listId, listId), listItemOpenTo(user)))
+          .orderBy(asc(listItems.position), asc(listItems.id))
+          .for("update");
+        let retyped: "saved" | "invalid-text" = "saved";
+        const becomesTask =
+          across && from !== "task" && settings.type === "task";
+        if (!becomesTask) {
+          retyped = await retype(tx, { user, questId }, items, {
+            from,
+            to: settings.type,
+          });
+        } else if (
+          items.some(
+            ({ text }) => !listItemText("task").safeParse(text).success,
+          )
+        ) {
+          retyped = "invalid-text";
+        }
         if (retyped !== "saved") {
           return retyped;
         }
-        if (current.type !== settings.type) {
+        if (across) {
+          // The parent and all its items change quests in this transaction.
+          await tx.execute(
+            sql`set constraints list_items_quest_id_list_id_lists_quest_id_id_fk deferred`,
+          );
+          let first: number | undefined;
+          if (settings.type === "task" && !becomesTask && items.length > 0) {
+            first = await reserveTaskNumbers(tx, destination, items.length);
+          }
+          await Promise.all(
+            items.map(async (item, index) => {
+              let taskNumber: number | null = null;
+              if (first !== undefined) {
+                taskNumber = first + index;
+              }
+              await moveItemHistory(
+                tx,
+                { source: questId, destination },
+                item,
+                taskNumber,
+              );
+              let day: ReturnType<typeof questTodayOf> | undefined;
+              if (from !== "date" && settings.type === "date") {
+                day = questTodayOf(destination);
+              }
+              await tx
+                .update(listItems)
+                .set({
+                  day,
+                  questId: destination,
+                  taskNumber,
+                  movedAt: sql`now()`,
+                })
+                .where(and(eq(listItems.id, item.id), listItemOpenTo(user)));
+            }),
+          );
+          if (becomesTask) {
+            await retype(tx, { user, questId: destination }, items, {
+              from,
+              to: "task",
+            });
+          }
+        }
+        if (current.type !== settings.type || across) {
           // Undoing an earlier change would bring back items of the old
           // type.
           await tx
@@ -159,9 +271,13 @@ async function saveList(
             .set({ inverse: null })
             .where(and(eq(listChanges.listId, listId), listChangeOpenTo(user)));
         }
+        let { position } = current;
+        if (across) {
+          position = await endPosition(tx, user, destination);
+        }
         const [updated] = await tx
           .update(lists)
-          .set(settings)
+          .set({ ...settings, questId: destination, position })
           .where(
             and(
               eq(lists.questId, questId),
@@ -175,15 +291,10 @@ async function saveList(
         }
         return;
       }
-      const [last] = await tx
-        .select({ position: lists.position })
-        .from(lists)
-        .where(and(eq(lists.questId, questId), listOpenTo(user)))
-        .orderBy(desc(lists.position))
-        .limit(1);
+      const position = await endPosition(tx, user, questId);
       const [added] = await tx
         .insert(lists)
-        .values({ ...settings, questId, position: (last?.position ?? -1) + 1 })
+        .values({ ...settings, questId, position })
         .returning();
       if (added === undefined) {
         throw new Error("Inserting a list returned no list");
@@ -194,9 +305,9 @@ async function saveList(
       return toList(added);
     }),
   );
-  expireReads({ accounts: [user], quests: [questId] });
+  expireReads({ accounts: [user], quests: [questId, destination] });
   return saved;
 }
 
 export type { List };
-export { readList, readLists, saveList, seedLists };
+export { readList, readLists, saveList, seedLists, toList };

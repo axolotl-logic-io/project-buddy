@@ -7,6 +7,7 @@ import type { DateDialogPurpose, DateDraft } from "@/components/dated.ts";
 import type { ListChanges } from "@/components/list-changes.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
+import type { MoveList } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { LocalDate } from "@/streaks/streaks.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
@@ -26,7 +27,7 @@ type Opened =
   | {
       readonly kind: "move";
       readonly item: ListItem;
-      readonly destination: List;
+      readonly destination: MoveList;
       readonly draft: DateDraft;
     };
 
@@ -42,8 +43,9 @@ interface DateDialogs {
   // Opens the dialog that moves a list item into a Dates list.
   readonly move: (
     item: ListItem,
-    destination: List,
+    destination: MoveList,
     opener: HTMLElement | null,
+    fallback: HTMLElement | null,
   ) => void;
   // The date saved last, which the list marks.
   readonly fresh: DateDraft | undefined;
@@ -62,7 +64,7 @@ function purposeOf(opened: Opened, list: List): DateDialogPurpose {
     return { title: COPY.changeTitle, submit: COPY.save, saving: COPY.saving };
   }
   return {
-    title: LISTS_COPY.moveInto(opened.destination.name),
+    title: LISTS_COPY.chooseMoveDay(opened.destination.list.name),
     submit: COPY.save,
     saving: COPY.saving,
   };
@@ -79,7 +81,8 @@ function changeOf(opened: Opened, { text, day }: DateDraft): ListItemChange {
       return {
         kind: "move",
         id: opened.item.id,
-        destination: opened.destination.id,
+        destination: opened.destination.list.id,
+        destinationQuest: opened.destination.quest.id,
         day,
       };
     default: {
@@ -98,7 +101,11 @@ function statusOf(opened: Opened, draft: DateDraft, today: LocalDate): string {
     case "change":
       return DATES_COPY.changed(draft.text, inStatus);
     case "move":
-      return DATES_COPY.moved(draft.text, opened.destination.name, inStatus);
+      return DATES_COPY.moved(
+        draft.text,
+        opened.destination.list.name,
+        inStatus,
+      );
     default: {
       const exhaustive: never = opened;
       return exhaustive;
@@ -127,9 +134,11 @@ function useDateDialogs({
   const [open, setOpen] = useState<boolean>(false);
   const [fresh, setFresh] = useState<DateDraft | undefined>();
   const openerRef = useRef<HTMLElement | null>(null);
+  const fallbackRef = useRef<HTMLElement | null>(null);
   const { runOn, problem } = changes;
   const show = useCallback((next: Opened, opener: HTMLElement | null): void => {
     openerRef.current = opener;
+    fallbackRef.current = null;
     setOpened(next);
     setOpen(true);
   }, []);
@@ -153,20 +162,24 @@ function useDateDialogs({
     [show],
   );
   const move = useCallback(
-    (item: ListItem, destination: List, opener: HTMLElement | null): void => {
-      if (today !== undefined) {
-        show(
-          {
-            kind: "move",
-            item,
-            destination,
-            draft: { text: item.text, day: today },
-          },
-          opener,
-        );
-      }
+    (
+      item: ListItem,
+      destination: MoveList,
+      opener: HTMLElement | null,
+      fallback: HTMLElement | null,
+    ): void => {
+      show(
+        {
+          kind: "move",
+          item,
+          destination,
+          draft: { text: item.text, day: destination.quest.today },
+        },
+        opener,
+      );
+      fallbackRef.current = fallback;
     },
-    [show, today],
+    [show],
   );
   // Another date in the list with the same text on the same day.
   const check = useCallback(
@@ -211,9 +224,16 @@ function useDateDialogs({
     if (opener?.isConnected === true) {
       event.preventDefault();
       opener.focus();
+    } else if (fallbackRef.current !== null) {
+      event.preventDefault();
+      fallbackRef.current.focus();
     }
   }, []);
   let dialog: JSX.Element | undefined;
+  let dialogDay = today;
+  if (opened?.kind === "move") {
+    dialogDay = opened.destination.quest.today;
+  }
   if (opened !== undefined && today !== undefined && list !== undefined) {
     dialog = (
       <DateDialog
@@ -222,7 +242,7 @@ function useDateDialogs({
         purpose={purposeOf(opened, list)}
         draft={opened.draft}
         fixedText={opened.kind === "move"}
-        today={today}
+        today={dialogDay ?? today}
         check={check}
         problem={problem}
         onSave={save}

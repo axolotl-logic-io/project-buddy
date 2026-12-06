@@ -1,13 +1,13 @@
 // Giving list items a new type: when a list's type changes, or an item
 // moves to a list of another type. Every item in a list has the list's type.
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { listItemOpenTo, questOpenTo } from "@/accounts/owner-scope.ts";
+import { and, inArray, sql } from "drizzle-orm";
+import { listItemOpenTo } from "@/accounts/owner-scope.ts";
 import type { Transaction } from "@/db/client.ts";
 import { listItems } from "@/db/tables/lists.ts";
-import { quests } from "@/db/tables/quests.ts";
 import { takeBackEvents } from "@/experience/experience-store.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import { type ItemListType, listItemText } from "./list.ts";
+import { reserveTaskNumbers } from "./list-moves.ts";
 import { QUEST_TODAY } from "./quest-today.ts";
 
 interface RetypedRow {
@@ -63,15 +63,7 @@ async function retype(
       .where(target);
     return "saved";
   }
-  const [quest] = await tx
-    .update(quests)
-    .set({ nextTaskNumber: sql`${quests.nextTaskNumber} + ${rows.length}` })
-    .where(and(eq(quests.id, questId), questOpenTo(user)))
-    .returning({ next: quests.nextTaskNumber });
-  if (quest === undefined) {
-    throw new Error("Retyping list items found no quest");
-  }
-  const first = quest.next - rows.length;
+  const first = await reserveTaskNumbers(tx, questId, rows.length);
   const numbers = sql.join(
     ids.map(
       (id, index) => sql`when ${id}::uuid then ${first + index}::integer`,

@@ -81,7 +81,7 @@ function list(
       questId={QUEST_ID}
       list={shown}
       contents={contents}
-      destinations={[]}
+      quests={[]}
       history={checkOffs}
     />
   );

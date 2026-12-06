@@ -38,7 +38,12 @@ describe("essay outline", () => {
     }
 
     await expect(
-      saveList(writer.id, quest.id, { type: "plain", name: "Items" }, essay.id),
+      saveList(
+        writer.id,
+        quest.id,
+        { type: "plain", name: "Items" },
+        { listId: essay.id },
+      ),
     ).resolves.toBeUndefined();
 
     await Promise.all([

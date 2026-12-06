@@ -14,11 +14,12 @@ import {
 } from "react";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
-import type { DateDraft, DatedRow, MoveToDate } from "@/components/dated.ts";
+import type { DateDraft, DatedRow } from "@/components/dated.ts";
 import { FolioDivider } from "@/components/folio-divider.tsx";
 import { useListChanges } from "@/components/list-changes.ts";
 import { holds } from "@/components/list-filters.ts";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
+import { useItemMove } from "@/components/move-item-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   EditableList,
@@ -29,6 +30,7 @@ import type { QuestId } from "@/ids.ts";
 import { isPast, splitPast } from "@/lists/dates.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
+import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { LocalDate } from "@/streaks/streaks.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
@@ -52,13 +54,13 @@ function DateItems({
   questId,
   list,
   contents,
-  destinations,
+  quests,
   today,
 }: {
   readonly questId: QuestId;
   readonly list: List;
   readonly contents: readonly ListItem[];
-  readonly destinations: readonly List[];
+  readonly quests: readonly MoveQuest[];
   readonly today: LocalDate;
 }): JSX.Element {
   const hintId = useId();
@@ -109,12 +111,14 @@ function DateItems({
     },
     [add, text],
   );
-  const moveToDate: MoveToDate = useCallback(
-    (item: ListItem, destination: List): void => {
-      move(item, destination, inputRef.current);
-    },
-    [move],
-  );
+  const itemMove = useItemMove({
+    questId,
+    list,
+    quests,
+    changes,
+    toDate: move,
+    fallback: inputRef,
+  });
   const clearOnEscape = useCallback(
     (event: KeyboardEvent<HTMLInputElement>): void => {
       if (event.key === "Escape" && text !== "") {
@@ -151,12 +155,11 @@ function DateItems({
         key={item.id}
         item={item}
         list={list}
-        destinations={destinations}
         run={run}
         busy={busy}
         match={search}
         dated={dated}
-        moveToDate={moveToDate}
+        showMove={itemMove.show}
       />
     );
   }
@@ -211,6 +214,7 @@ function DateItems({
           {LIST_PAGE_COPY.noMatch(list.type, search)}
         </p>
       )}
+      {itemMove.dialog}
       {dates.dialog}
     </EditableListScope>
   );

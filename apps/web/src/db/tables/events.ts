@@ -1,4 +1,11 @@
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  date,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 // Relative imports: drizzle-kit loads this file without the @/ alias.
 import { quests } from "./quests.ts";
 import { users } from "./users.ts";
@@ -22,6 +29,12 @@ export const events = pgTable(
       onDelete: "set null",
     }),
     source: text("source").notNull(),
+    // A moved check-off still counts where it was earned for fight replay.
+    earnedQuestId: uuid("earned_quest_id").references(() => quests.id, {
+      onDelete: "set null",
+    }),
+    earnedSource: text("earned_source"),
+    checkOffDay: date("check_off_day", { mode: "string" }),
     checkOffCadence: text("check_off_cadence", {
       enum: ["daily", "weekly", "monthly"],
     }),

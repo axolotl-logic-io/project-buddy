@@ -33,7 +33,7 @@ async function essayFor({ account, quest }: Life): Promise<EssayAddress> {
     name: "Chapter 2",
   });
   requireTestCondition(
-    essay !== undefined && essay !== "invalid-text",
+    essay !== undefined && typeof essay !== "string",
     "The essay did not save",
   );
   return { questId: quest.id, essayId: essay.id };

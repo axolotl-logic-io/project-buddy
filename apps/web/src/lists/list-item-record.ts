@@ -22,6 +22,7 @@ const LIST_ITEM_RECORD = z.object({
   cadence: z.enum(CADENCES),
   day: LIST_ITEM_DAY.nullable(),
   createdAt: SAVED_INSTANT,
+  movedAt: SAVED_INSTANT.nullable().optional(),
   recurringSince: SAVED_INSTANT.nullable().optional(),
 });
 

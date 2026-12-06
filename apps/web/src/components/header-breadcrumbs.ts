@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import type { User } from "@/accounts/users-store.ts";
 import { type Clock, systemNow } from "@/clock.ts";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
+import { LIST_ID } from "@/lists/list.ts";
+import { readLists } from "@/lists/list-store.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { readRite } from "@/rites/rite-store.ts";
 import {
@@ -135,7 +137,12 @@ async function headerBreadcrumbs(
   {
     clock = systemNow,
     quest: questId,
-  }: { readonly clock?: Clock; readonly quest?: string | undefined } = {},
+    section: listSection,
+  }: {
+    readonly clock?: Clock;
+    readonly quest?: string | undefined;
+    readonly section?: string | undefined;
+  } = {},
 ): Promise<readonly HeaderBreadcrumb[]> {
   const [section = "", id, child] = path;
   if (section === "grimoire" && !user.ritesEnabled) {
@@ -179,6 +186,19 @@ async function headerBreadcrumbs(
     const quest = await getQuest(user.id, id);
     if (quest === undefined) {
       return [];
+    }
+    const listId = LIST_ID.safeParse(listSection).data;
+    if (listId !== undefined) {
+      const lists = await readLists(user.id, quest.id);
+      const list = lists.find(({ id: each }) => each === listId);
+      if (list !== undefined) {
+        return [
+          HOME,
+          QUESTS,
+          { label: quest.name, href: `/quests/${quest.id}` },
+          { label: list.name },
+        ];
+      }
     }
     return [
       HOME,

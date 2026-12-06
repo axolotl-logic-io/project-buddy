@@ -76,7 +76,6 @@ function questFrame(): JSX.Element {
       <QuestSidePanel
         labels={QUEST_PANEL_LABELS}
         panel={<a href="/quests">{PANEL_TEXT}</a>}
-        title={QUEST_TITLE}
       >
         <p>{OVERVIEW_TEXT}</p>
       </QuestSidePanel>
@@ -438,7 +437,7 @@ describe("side panel slide", () => {
       },
     );
 
-    test("a click on the docked quest panel's title closes it", {
+    test("the docked quest panel has no heading and its toggle closes it", {
       tags: ["visual-pointer"],
     }, async () => {
       await render(questFrame());
@@ -446,7 +445,11 @@ describe("side panel slide", () => {
 
       await expect.element(panel).toBeVisible();
 
-      await panel.getByRole(...named("heading", QUEST_TITLE)).click();
+      expect(panel.getByRole("heading").query()).toBeNull();
+
+      await panel
+        .getByRole(...named("button", QUEST_PANEL_LABELS.collapse))
+        .click();
 
       await expect.element(panel).not.toBeInTheDocument();
       await expect
@@ -454,7 +457,7 @@ describe("side panel slide", () => {
         .toHaveFocus();
     });
 
-    test("a click on the quest panel drawer's title closes it", {
+    test("the quest panel drawer has no heading and its toggle closes it", {
       tags: ["visual-pointer"],
     }, async () => {
       await setViewport(PHONE_VIEWPORT);
@@ -462,7 +465,11 @@ describe("side panel slide", () => {
       await questPanel.open();
       const panel = questPanel.dialog(QUEST_PANEL_LABELS.label);
 
-      await panel.getByRole(...named("heading", QUEST_TITLE)).click();
+      expect(panel.getByRole("heading").query()).toBeNull();
+
+      await panel
+        .getByRole(...named("button", QUEST_PANEL_LABELS.collapse))
+        .click();
 
       await expect.element(panel).not.toBeInTheDocument();
       await expect

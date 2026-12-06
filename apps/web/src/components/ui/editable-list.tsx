@@ -412,6 +412,10 @@ function EditableListRow({
   text,
   editor,
   editLabel,
+  editInMenu = false,
+  onEdit,
+  move,
+  afterMove,
   actionsLabel,
   menuLabel,
   disabled,
@@ -430,11 +434,20 @@ function EditableListRow({
   readonly text: string;
   readonly editor: EditorOptions;
   readonly editLabel: string;
+  readonly editInMenu?: boolean;
+  readonly onEdit?: ((opener: HTMLElement) => void) | undefined;
   readonly actionsLabel: string;
   readonly menuLabel?: string | undefined;
   readonly disabled: boolean;
   readonly onSave: (text: string) => Promise<boolean>;
   readonly children: ReactNode;
+  readonly afterMove?: ReactNode;
+  readonly move?:
+    | {
+        readonly label: string;
+        readonly show: (opener: HTMLElement | null) => void;
+      }
+    | undefined;
   readonly checked?: boolean | undefined;
   readonly toggleLabel?: string;
   readonly onToggle?: () => Promise<void>;
@@ -456,6 +469,7 @@ function EditableListRow({
   const [splitting, setSplitting] = useState(false);
   const editRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
+  const focusTakenRef = useRef(false);
   const startSplitting = useCallback((): void => {
     setSplitting(true);
   }, []);
@@ -463,7 +477,8 @@ function EditableListRow({
   // menu's button.
   const keepFocusForSplit = useCallback(
     (event: Event): void => {
-      if (splitting === true) {
+      if (splitting === true || focusTakenRef.current === true) {
+        focusTakenRef.current = false;
         event.preventDefault();
       }
     },
@@ -476,12 +491,39 @@ function EditableListRow({
   const startEditing = useCallback((): void => {
     setEditing(true);
   }, []);
+  const editFrom = useCallback(
+    (opener: HTMLElement | null): void => {
+      if (onEdit === undefined) {
+        startEditing();
+      } else if (opener !== null) {
+        onEdit(opener);
+      }
+    },
+    [onEdit, startEditing],
+  );
+  const editFromMenu = useCallback((): void => {
+    focusTakenRef.current = true;
+    editFrom(moreRef.current);
+  }, [editFrom]);
+  const moveFromMenu = useCallback((): void => {
+    focusTakenRef.current = true;
+    move?.show(moreRef.current);
+  }, [move]);
+  const editText = useCallback((): void => {
+    editFrom(editRef.current);
+  }, [editFrom]);
   const dismissEditing = useCallback((): void => {
     setEditing(false);
   }, []);
   const stopEditing = useCallback((): void => {
     dismissEditing();
-    queueMicrotask(() => editRef.current?.focus());
+    queueMicrotask(() => {
+      if (editRef.current?.disabled === false) {
+        editRef.current.focus();
+      } else {
+        moreRef.current?.focus();
+      }
+    });
   }, [dismissEditing]);
   const toggleItem = useCallback((): void => {
     reportAsyncEventFailure(onToggle?.());
@@ -523,7 +565,7 @@ function EditableListRow({
           variant="quiet"
           className="editable-text"
           aria-label={EDITABLE_LIST_COPY.edit(editLabel, text)}
-          onClick={startEditing}
+          onClick={editText}
           disabled={disabled || checked === true}
         >
           <Marked text={text} match={match} />
@@ -539,12 +581,23 @@ function EditableListRow({
           triggerRef={moreRef}
           onCloseAutoFocus={keepFocusForSplit}
         >
+          {editInMenu === true && (
+            <MenuAction icon="pencil" onSelect={editFromMenu}>
+              {editLabel}
+            </MenuAction>
+          )}
           {split !== undefined && (
             <MenuAction icon="split" onSelect={startSplitting}>
               {split.label}
             </MenuAction>
           )}
           {children}
+          {move !== undefined && (
+            <MenuAction icon="move-item" onSelect={moveFromMenu}>
+              {move.label}
+            </MenuAction>
+          )}
+          {afterMove}
         </ActionsMenu>
         {split !== undefined && (
           <SplitDialog

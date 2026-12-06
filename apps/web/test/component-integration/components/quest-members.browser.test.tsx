@@ -98,7 +98,6 @@ function sidebarMembers(viewer = OWNER.id): JSX.Element {
     <QuestSidePanel
       initiallyOpen={true}
       labels={MEMBERS_PANEL_LABELS}
-      title="Members"
       panel={members(viewer)}
     />
   );

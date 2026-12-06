@@ -92,10 +92,73 @@ const LISTS_COPY = {
       failed: "The split couldn’t be saved. Try again.",
     };
   },
-  // A list item's menu: a heading over the quest's other lists, each a
-  // choice that moves the item there.
-  moveTo: "Move to",
-  moveInto: (list: string): string => `Move to ${list}`,
+  move: (
+    type: ListType,
+  ): {
+    readonly title: string;
+    readonly menu: string;
+    readonly description: string;
+    readonly original: string;
+  } => {
+    const { one } = LIST_NOUNS[type];
+    const title = `Move ${one}`;
+    return {
+      title,
+      menu: `${title}…`,
+      description: `Choose a list in this quest or another. The ${one} goes to the end of it.`,
+      original: `This ${one}`,
+    };
+  },
+  thisQuest: (name: string): string => `${name} (this quest)`,
+  noMoveLists: "No lists available.",
+  sameTaskNumber: (name: string, number: number): string =>
+    `It stays task #${formatCount(number)} in ${name}.`,
+  newTaskNumber: (name: string, number: number): string =>
+    `In ${name} it becomes task #${formatCount(number)}. Its repeat, checkmarks and streak come with it.`,
+  becomesTask: (name: string, number: number): string =>
+    `In ${name} it becomes task #${formatCount(number)}.`,
+  leavesTasks: (
+    { name, type }: { readonly name: string; readonly type: ListType },
+    hasCheckmarks: boolean,
+  ): string => {
+    let article = "a";
+    if (type === "plain") {
+      article = "an";
+    }
+    const becomes = `It becomes ${article} ${LIST_NOUNS[type].one} in ${name}.`;
+    if (hasCheckmarks) {
+      return `${becomes} Its repeat, checkmarks and streak won’t carry over.`;
+    }
+    return becomes;
+  },
+  movedHere: (list: string): string => `Moved to ${list}.`,
+  movedAcross: (list: string, quest: string, number: number | null): string => {
+    if (number !== null) {
+      return `Moved to ${list} in ${quest}, as task #${formatCount(number)}.`;
+    }
+    return `Moved to ${list} in ${quest}.`;
+  },
+  openMovedItemList: (list: string): string => `Open ${list}`,
+  chooseMoveDay: (list: string): string => `Choose a day for ${list}`,
+  listLeaves: (
+    { name: list, type }: { readonly name: string; readonly type: ListType },
+    from: string,
+    to: string,
+    count: number,
+  ): string => {
+    const { one, many } = LIST_NOUNS[type];
+    if (count === 0) {
+      return `${list} will leave ${from} for ${to}.`;
+    }
+    let noun = many;
+    if (count === 1) {
+      noun = one;
+    }
+    return `${list} and its ${formatCount(count)} ${noun} will leave ${from} for ${to}.`;
+  },
+  runningPerformance: "End the performance before moving this list.",
+  cancel: "Cancel",
+  close: "Close",
   done: "Done",
   saveEdit: "Save",
   cancelEdit: "Cancel",
@@ -110,6 +173,8 @@ const LISTS_COPY = {
   fields: {
     name: "List name",
     type: "Type",
+    quest: "Quest",
+    list: "List",
   },
   types: {
     essay: "Essay",

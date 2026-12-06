@@ -41,7 +41,11 @@ export default async function DocumentLayout({
     >
       <SiteLayout
         header={
-          <HeaderLinksAt path={path} quest={search.get("quest") ?? undefined} />
+          <HeaderLinksAt
+            path={path}
+            quest={search.get("quest") ?? undefined}
+            section={search.get("section") ?? undefined}
+          />
         }
       >
         {children}

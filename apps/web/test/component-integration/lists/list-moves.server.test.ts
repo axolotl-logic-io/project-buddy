@@ -1,0 +1,252 @@
+import { describe, expect, test } from "vitest";
+import { saveTimeZone, type User } from "@/accounts/users-store.ts";
+import { readActivity } from "@/health/health-store.ts";
+import {
+  type ListItem,
+  readListItemsNow,
+  readNextTasks,
+  writeListContents,
+} from "@/lists/list-item-store.ts";
+import { type List, readLists, saveList } from "@/lists/list-store.ts";
+import { changeQuestStatus } from "@/quests/quest-status-store.ts";
+import type { Quest } from "@/quests/store.ts";
+import { readTaskHistory } from "@/streaks/streak-store.ts";
+import { BURNOUT_WISP } from "../../support/fights-test-kit.ts";
+import {
+  addInvitee,
+  addMember,
+} from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
+import {
+  noonZone,
+  testDatabaseTime,
+} from "../../support/test-database/clock-test-kit.ts";
+import { testData } from "../../support/test-database/data-test-kit.ts";
+import { seedFight } from "../../support/test-database/fight-test-kit.ts";
+import { testUser } from "../../support/test-database/user-test-kit.ts";
+
+async function twoQuests(): Promise<{
+  readonly owner: User;
+  readonly origin: Quest;
+  readonly destination: Quest;
+  readonly tasks: List;
+  readonly incoming: List;
+  readonly task: ListItem;
+}> {
+  const owner = await testUser();
+  const data = testData(owner);
+  const origin = await data.quest("Life admin");
+  const destination = await data.quest("Learn Portuguese");
+  const [tasks] = await readLists(owner.id, origin.id);
+  const [incoming] = await readLists(owner.id, destination.id);
+  requireTestCondition(
+    tasks !== undefined && incoming !== undefined,
+    "Both quests have Tasks",
+  );
+  const task = await data.task(origin, "Buy a Portuguese phrasebook");
+  return { owner, origin, destination, tasks, incoming, task };
+}
+
+describe("use_case_quest_lists", () => {
+  test("both quests must be open and the destination must be Active", async () => {
+    const { owner, origin, destination, tasks, incoming, task } =
+      await twoQuests();
+    const member = await testUser();
+    await addMember(owner, origin.id, member);
+    await addInvitee(owner, destination.id, member);
+    const change = {
+      kind: "move",
+      id: task.id,
+      destination: incoming.id,
+      destinationQuest: destination.id,
+    } as const;
+
+    await expect(
+      writeListContents(member.id, origin.id, tasks.id, change),
+    ).resolves.toMatchObject({ result: "missing" });
+    await expect(
+      saveList(
+        member.id,
+        origin.id,
+        { name: tasks.name, type: "task" },
+        { listId: tasks.id, destination: destination.id },
+      ),
+    ).resolves.toBeUndefined();
+
+    await changeQuestStatus(owner.id, {
+      questId: destination.id,
+      revision: destination.statusRevision,
+      fromStatus: "active",
+      toStatus: "completed",
+    });
+
+    await expect(
+      writeListContents(owner.id, origin.id, tasks.id, change),
+    ).resolves.toMatchObject({ result: "missing" });
+    await expect(
+      readListItemsNow(owner.id, origin.id, tasks.id),
+    ).resolves.toMatchObject([{ id: task.id }]);
+  });
+
+  test("moving between shared quests changes who sees the task and recalculates next task", async () => {
+    const { owner, origin, destination, tasks, incoming, task } =
+      await twoQuests();
+    const [mover, oldMember, newMember] = await Promise.all([
+      testUser(),
+      testUser(),
+      testUser(),
+    ]);
+    await addMember(owner, origin.id, mover);
+    await addMember(owner, destination.id, mover);
+    await addMember(owner, origin.id, oldMember);
+    await addMember(owner, destination.id, newMember);
+    const following = await testData(owner).task(origin, "Renew the passport");
+
+    await expect(
+      readNextTasks(oldMember.id, origin.id, 1),
+    ).resolves.toMatchObject([{ id: task.id }]);
+    await expect(
+      readNextTasks(newMember.id, destination.id, 1),
+    ).resolves.toStrictEqual([]);
+
+    const moved = await writeListContents(mover.id, origin.id, tasks.id, {
+      kind: "move",
+      id: task.id,
+      destination: incoming.id,
+      destinationQuest: destination.id,
+    });
+
+    expect(moved.result).toBe("saved");
+    await expect(
+      readListItemsNow(oldMember.id, origin.id, tasks.id),
+    ).resolves.toMatchObject([{ id: following.id }]);
+    await expect(
+      readListItemsNow(oldMember.id, destination.id, incoming.id),
+    ).resolves.toStrictEqual([]);
+    await expect(
+      readNextTasks(oldMember.id, origin.id, 1),
+    ).resolves.toMatchObject([{ id: following.id }]);
+    await expect(
+      readNextTasks(newMember.id, destination.id, 1),
+    ).resolves.toMatchObject([{ id: task.id }]);
+  });
+
+  test("a moved recurring check-off keeps its streak and experience and counts only in the original fight", async () => {
+    const { owner, origin, destination, tasks, incoming, task } =
+      await twoQuests();
+    const now = await testDatabaseTime();
+    await saveTimeZone(owner.id, noonZone(now));
+    const member = await testUser();
+    await addMember(owner, destination.id, member);
+    await testData(owner).task(destination, "Review flashcards");
+    await seedFight(owner, BURNOUT_WISP.id, now, { quest: origin.id });
+    await seedFight(member, BURNOUT_WISP.id, now, { quest: destination.id });
+
+    await writeListContents(owner.id, origin.id, tasks.id, {
+      kind: "recurring",
+      id: task.id,
+      cadence: "weekly",
+    });
+    await writeListContents(owner.id, origin.id, tasks.id, {
+      kind: "check",
+      id: task.id,
+      checkedOff: true,
+    });
+    const afterCheck = await testDatabaseTime();
+    const original = await readActivity(owner.id, afterCheck);
+    const oldHistory = await readTaskHistory(owner.id, origin.id, afterCheck);
+    const checkOff = oldHistory?.checkOffs[0];
+    requireTestCondition(
+      checkOff !== undefined && original.fight !== undefined,
+      "The fight and check-off are present",
+    );
+
+    expect(original.fight.hitPointsLeft).toBeLessThan(
+      original.fight.monster.hitPoints,
+    );
+
+    const moved = await writeListContents(owner.id, origin.id, tasks.id, {
+      kind: "move",
+      id: task.id,
+      destination: incoming.id,
+      destinationQuest: destination.id,
+    });
+
+    expect(moved.result).toBe("saved");
+
+    const afterMove = await testDatabaseTime();
+    const oldFight = await readActivity(owner.id, afterMove);
+    const newFight = await readActivity(member.id, afterMove);
+
+    expect(oldFight.experience).toStrictEqual(original.experience);
+    expect(oldFight.health).toBe(original.health);
+    expect(oldFight.fight?.hitPointsLeft).toBe(original.fight.hitPointsLeft);
+    expect(newFight.fight?.hitPointsLeft).toBe(BURNOUT_WISP.hitPoints);
+    await expect(
+      readTaskHistory(member.id, destination.id, afterMove),
+    ).resolves.toMatchObject({
+      checkOffs: [{ number: 2, dates: checkOff.dates }],
+    });
+    await expect(
+      readListItemsNow(member.id, destination.id, incoming.id),
+    ).resolves.toMatchObject([
+      { text: "Review flashcards" },
+      {
+        id: task.id,
+        taskNumber: 2,
+        recurring: true,
+        cadence: "weekly",
+        checkedOff: true,
+      },
+    ]);
+  });
+});
+
+describe("use_case_move_list", () => {
+  test("all tasks keep their checkmarks and repeat when their list moves, in saved order with new task numbers", async () => {
+    const { owner, origin, destination, tasks, incoming, task } =
+      await twoQuests();
+    const second = await testData(owner).task(origin, "Listen to the podcast");
+    await testData(owner).task(destination, "Review flashcards");
+    await writeListContents(owner.id, origin.id, tasks.id, {
+      kind: "recurring",
+      id: task.id,
+      cadence: "weekly",
+    });
+    await writeListContents(owner.id, origin.id, tasks.id, {
+      kind: "check",
+      id: task.id,
+      checkedOff: true,
+    });
+
+    await expect(
+      saveList(
+        owner.id,
+        origin.id,
+        { name: "Practice", type: "task" },
+        { listId: tasks.id, destination: destination.id },
+      ),
+    ).resolves.toMatchObject({ id: tasks.id, name: "Practice" });
+    await expect(
+      readListItemsNow(owner.id, origin.id, tasks.id),
+    ).resolves.toStrictEqual([]);
+    expect((await readLists(owner.id, destination.id)).at(-1)?.id).toBe(
+      tasks.id,
+    );
+    await expect(
+      readListItemsNow(owner.id, destination.id, tasks.id),
+    ).resolves.toMatchObject([
+      {
+        id: task.id,
+        taskNumber: 2,
+        recurring: true,
+        cadence: "weekly",
+        checkedOff: true,
+      },
+      { id: second.id, taskNumber: 3 },
+    ]);
+    await expect(
+      readNextTasks(owner.id, destination.id, 2),
+    ).resolves.toMatchObject([{ listId: incoming.id }, { id: second.id }]);
+  });
+});
