@@ -1,13 +1,16 @@
 import { expect, type Page } from "@playwright/test";
 import { type EssayAddress, saveParagraph } from "@/essays/essay-store.ts";
+import { paragraphPath } from "@/essays/paragraph.ts";
 import { saveList } from "@/lists/list-store.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
+import { ESSAY_COPY } from "@/ui/copy/essay.ts";
+import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
-import { click, open } from "../support/stable/playwright.ts";
+import { click, fillEditable, open } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
 import {
@@ -81,6 +84,31 @@ test.describe("use_case_word_fight", () => {
       page.getByText(ACTIVITY_LOG_COPY.wordHit("Spine Beetle", "300"), {
         exact: true,
       }),
+    ).toBeVisible();
+  });
+
+  test("saving words shows the damage they deal in the notice", async ({
+    account,
+    page,
+    testData,
+  }) => {
+    const setup = await life(account, testData);
+    const address = await essayFor(setup);
+    await seedFight(account, "spine-beetle", daysAgo(setup, 0, 1));
+
+    await logIn(page, account, paragraphPath(address, {}));
+    await fillEditable(
+      page.getByRole(...named("textbox", ESSAY_COPY.paragraphText)),
+      "draft ".repeat(TODAY_WORDS).trim(),
+    );
+    await click(page.getByRole(...named("button", ESSAY_COPY.save)));
+    const feedback = page.getByRole(
+      ...named("status", EXPERIENCE_COPY.heading),
+    );
+    await expect(feedback).toContainText("+3 experience");
+    await expect(feedback).toContainText("damage dealt");
+    await expect(
+      feedback.getByRole(...named("img", "Spine Beetle")),
     ).toBeVisible();
   });
 

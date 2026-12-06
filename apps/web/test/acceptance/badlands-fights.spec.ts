@@ -284,6 +284,11 @@ test.describe("use_case_slay_monster", () => {
     await logIn(page, account);
     await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "1");
     await click(stretchSquare(page, setup));
+    const feedback = page.getByRole(
+      ...named("status", EXPERIENCE_COPY.heading),
+    );
+    await expect(feedback).toContainText(EXPERIENCE_COPY.slew(SNOOZE_IMP.name));
+    await expect(feedback).toContainText("+10 experience");
     await expect(hitPoints(page, SNOOZE_IMP)).toHaveCount(0);
     await open(page, badlandsHref());
     await expect(chooseFight(page)).toBeVisible();

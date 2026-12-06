@@ -39,6 +39,10 @@ export const EXPERIENCE_COPY = {
   healthRestored: (health: number): string => `+${formatCount(health)} health`,
   damageDealt: (damage: number): string =>
     `${formatAmount(damage)} damage dealt`,
+  // A gain that reaches a new circle, with that circle's title.
+  circleReached: (circle: number, title: string): string =>
+    `Reached Circle ${formatCount(circle)} · ${title}`,
+  slew: (monster: string): string => `Slew the ${monster}`,
   // The first thing to do in each event, for an untried event's tile.
   firstSteps: {
     adding: "Add your first list item",
