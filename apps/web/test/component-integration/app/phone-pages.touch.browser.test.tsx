@@ -163,20 +163,35 @@ function tabRows(): ReturnType<typeof page.getByRole>[] {
   ];
 }
 
+// How many lines boxes sit on: a box starts a new line when its top is at
+// or below the bottom of the line before, so tabs staggered a little, as
+// ledger tabs not chosen are, still share one line.
+function countLines(boxes: readonly DOMRect[]): number {
+  let bottom = Number.NEGATIVE_INFINITY;
+  const lineStarts = [...boxes]
+    .sort((a, b) => a.top - b.top)
+    .filter((box) => {
+      const startsLine = Math.round(box.top) >= Math.round(bottom);
+      bottom = Math.max(bottom, box.bottom);
+      return startsLine;
+    });
+  return lineStarts.length;
+}
+
 // The names of the rows of tabs whose tabs don't all share one line.
 function measureWrappedTabRows(): string[] {
   return tabRows().flatMap((row) => {
-    const tops = new Set(
+    const lines = countLines(
       row
         .getByRole("link", { includeHidden: true })
         .or(row.getByRole("button", { includeHidden: true }))
         .or(row.getByRole("tab", { includeHidden: true }))
         .elements()
-        .map((tab) => Math.round(boxOfNow(tab).top)),
+        .map((tab) => boxOfNow(tab)),
     );
-    if (tops.size > 1) {
+    if (lines > 1) {
       return [
-        `${row.element().getAttribute("aria-label") ?? row.element().tagName}: ${tops.size}`,
+        `${row.element().getAttribute("aria-label") ?? row.element().tagName}: ${lines}`,
       ];
     }
     return [];

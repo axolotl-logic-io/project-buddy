@@ -179,16 +179,17 @@ describe("quest finder", () => {
       );
     });
 
-    test("narrows the list to shared quests on choosing Shared", async () => {
+    test("narrows the list to shared quests on choosing Shared only", async () => {
       expect.hasAssertions();
 
       await render(finder([row(), SHARED]));
       const shared = page.getByRole(
-        ...named("button", QUEST_FINDER_COPY.shared),
+        ...named("checkbox", QUEST_FINDER_COPY.sharedOnly),
       );
       await shared.click();
 
-      await expect.element(shared).toHaveAttribute("aria-pressed", "true");
+      await expect.element(shared).toBeChecked();
+      await expect.element(statusTab("active", 1)).toBeVisible();
       expect(questNames()).toStrictEqual([SHARED.quest.name]);
     });
 

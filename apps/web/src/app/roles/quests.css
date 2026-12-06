@@ -148,65 +148,50 @@
     @apply grid shrink-0 place-items-center rounded-control text-muted hover:text-foreground;
   }
 
-  .quest-finder-filters {
-    @apply flex min-w-0 flex-wrap items-center gap-2;
+  /* Shared only, on the sheet's head: narrows every status to quests with
+     others in them. */
+  .quest-finder-shared {
+    min-block-size: var(--target-size);
+    @apply flex cursor-pointer items-center gap-1.5 font-heading text-[0.9rem];
   }
 
-  /* The statuses, as one segmented control. */
-  .quest-finder-statuses {
-    @apply inline-flex max-w-full overflow-hidden rounded-control border border-line;
+  /* The checkbox itself is a target a finger can hit. */
+  .quest-finder-shared input {
+    @apply m-0 size-6 shrink-0 cursor-pointer accent-action-fill;
   }
 
-  .quest-finder-status {
-    min-block-size: 2rem;
-    @apply inline-flex items-center gap-1 border-line border-e px-2 sm:gap-1.5 sm:px-2.5 text-muted text-[0.8rem] last:border-e-0 hover:text-foreground;
+  .quest-finder-shared .icon {
+    @apply size-3.75 text-primary;
   }
 
-  .quest-finder-status[data-state="active"] {
-    @apply bg-primary font-bold text-on-primary;
-  }
-
-  .quest-finder-status[data-pointer-focus]:focus-visible {
-    outline: none;
-  }
-
-  .quest-finder-count {
-    @apply tabular-nums opacity-75;
-  }
-
-  /* Shared: narrows the list to quests with others in them. */
-  .quest-finder-chip {
-    min-block-size: 2rem;
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line/55 bg-field/60 px-2.5 text-[0.8rem];
-  }
-
-  .quest-finder-chip .icon {
-    @apply size-3.5 text-primary;
-  }
-
-  .quest-finder-chip[aria-pressed="true"] {
-    @apply border-primary bg-primary text-on-primary;
-  }
-
+  /* Sort, its name set as the theme sets labels, then its choice. */
   .quest-finder-sort {
-    @apply relative ms-auto flex items-center text-muted text-[0.8rem];
+    @apply flex items-center gap-1.5 text-[0.8rem];
+  }
+
+  .quest-finder-sort label {
+    font-family: var(--label-font);
+    color: var(--label-ink);
+    font-variant-caps: var(--label-caps);
+    letter-spacing: var(--label-tracking);
+    text-transform: var(--label-case);
+  }
+
+  .quest-finder-sort-choice {
+    @apply relative flex items-center;
   }
 
   .quest-finder-sort select {
-    min-block-size: 2rem;
-    @apply cursor-pointer appearance-none rounded-control bg-transparent ps-1 pe-5 hover:text-foreground;
+    min-block-size: var(--target-size);
+    @apply cursor-pointer appearance-none bg-transparent ps-1 pe-5 font-semibold text-foreground;
   }
 
   .quest-finder-sort .icon {
-    @apply pointer-events-none absolute end-0 size-3.5;
-  }
-
-  .quest-finder-chip[aria-pressed="true"] .icon {
-    @apply text-on-primary;
+    @apply pointer-events-none absolute end-0 size-3.5 text-muted;
   }
 
   .quest-finder-rows {
-    @apply flex min-w-0 flex-col border-line border-t;
+    @apply flex min-w-0 flex-col;
   }
 
   /* A quest: seal, name and what is happening in it, its open tasks and a

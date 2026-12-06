@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Tabs } from "radix-ui";
 import { type JSX, type ReactNode, useCallback, useState } from "react";
 import { CopyWithTime } from "@/components/copy-with-time.tsx";
 import { FinderSearch } from "@/components/finder-search.tsx";
 import { ForgottenRiteActions } from "@/components/forgotten-rite-actions.tsx";
 import { RiteSeal, RiteText } from "@/components/rite-text.tsx";
-import { POINTER_FOCUS_HANDLERS } from "@/components/tab-pointer-focus.ts";
 import { TIME_SLOT } from "@/components/time-format.ts";
 import { Icon } from "@/components/ui/icon.tsx";
+import { LedgerTabs } from "@/components/ui/ledger-tabs.tsx";
 import {
   GRIMOIRE_FILTER,
   type GrimoireFilter,
@@ -185,10 +184,10 @@ function selectFilter(
 }
 
 // The Grimoire's finder: a search over the rites' names and first
-// messages, and tabs for All, Built-in, Yours and Forgotten, each counting
-// the rites that match. The search filters as the user types, and both are
-// kept in the address. The notice, if any, sits between the tabs and the
-// rites.
+// messages, and ledger tabs for All, Built-in, Yours and Forgotten, each
+// counting the rites that match. The search filters as the user types, and
+// both are kept in the address. The notice, if any, sits on the sheet above
+// the rites.
 function RiteFinder({
   rites,
   forgotten,
@@ -227,45 +226,26 @@ function RiteFinder({
         placeholder={GRIMOIRE_COPY.searchPlaceholder}
         value={query}
       />
-      <Tabs.Root
-        className="flex min-w-0 flex-col gap-3"
+      <LedgerTabs
+        label={GRIMOIRE_COPY.filter}
         onValueChange={onFilter}
-        value={filter}
-      >
-        <div className="quest-finder-filters">
-          <Tabs.List
-            aria-label={GRIMOIRE_COPY.filter}
-            className="quest-finder-statuses"
-          >
-            {GRIMOIRE_FILTER.options.map((choice) => (
-              <Tabs.Trigger
-                className="quest-finder-status"
-                key={choice}
-                value={choice}
-                {...POINTER_FOCUS_HANDLERS}
-              >
-                {GRIMOIRE_COPY.filters[choice]}{" "}
-                <span className="quest-finder-count">
-                  {formatCount(
-                    collections[choice].filter((rite) => matches(rite, needle))
-                      .length,
-                  )}
-                </span>
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
-        </div>
-        {children}
-        {GRIMOIRE_FILTER.options.map((choice) => (
-          <Tabs.Content className="min-w-0" key={choice} value={choice}>
+        pages={GRIMOIRE_FILTER.options.map((choice) => ({
+          value: choice,
+          label: GRIMOIRE_COPY.filters[choice],
+          count: collections[choice].filter((rite) => matches(rite, needle))
+            .length,
+          content: (
             <RiteRows
               filter={choice}
               needle={needle}
               rites={collections[choice]}
             />
-          </Tabs.Content>
-        ))}
-      </Tabs.Root>
+          ),
+        }))}
+        value={filter}
+      >
+        {children}
+      </LedgerTabs>
     </div>
   );
 }
