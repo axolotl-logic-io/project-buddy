@@ -127,7 +127,8 @@ function stayOnThisPage(event: MouseEvent): void {
   event.preventDefault();
 }
 
-function signedInPanel(): JSX.Element {
+// The panel of a signed-in user, who turned on Rites unless rites says.
+function signedInPanel(rites = true): JSX.Element {
   return (
     <SitePanel
       links={
@@ -138,6 +139,7 @@ function signedInPanel(): JSX.Element {
               saveAction={saveQuickAdd}
             />
           }
+          rites={rites}
         />
       }
     />
@@ -587,6 +589,17 @@ describe("site header", () => {
       ).toBeGreaterThan(closedBox.left);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         LAPTOP_VIEWPORT.width,
+      );
+    });
+
+    test("leaves out the Grimoire for a user who hasn't turned on Rites", {
+      tags: ["discoverability"],
+    }, async () => {
+      await render(<PageHeader panel={signedInPanel(false)} />);
+      await openPanel();
+
+      expect(linkNames(SITE_PANEL_COPY.placesLabel)).toStrictEqual(
+        PLACES.filter((place) => place !== GRIMOIRE_COPY.heading),
       );
     });
 

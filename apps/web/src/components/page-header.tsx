@@ -17,50 +17,63 @@ import { TIMER_COPY } from "@/ui/copy/timer.ts";
 const PLACES_LABEL_ID = "site-panel-places";
 const YOU_LABEL_ID = "site-panel-you";
 
-// The places in the site panel, in order, and whether each needs an
-// account. A visitor gets only those anyone may open.
+// The places in the site panel, in order, and who may open each: anyone,
+// a signed-in user, or one who turned on Rites.
 const PLACES: readonly {
   readonly href: string;
   readonly label: string;
-  readonly signedInOnly: boolean;
+  readonly opens: "anyone" | "signed-in" | "rites";
 }[] = [
-  { href: "/", label: HOME_COPY.headerLink, signedInOnly: true },
-  { href: "/quests", label: QUESTS_COPY.headerLink, signedInOnly: true },
-  { href: "/grimoire", label: GRIMOIRE_COPY.heading, signedInOnly: true },
-  { href: "/timer", label: TIMER_COPY.panelLink, signedInOnly: false },
-  { href: "/badlands", label: FIGHTS_COPY.badlands, signedInOnly: true },
+  { href: "/", label: HOME_COPY.headerLink, opens: "signed-in" },
+  { href: "/quests", label: QUESTS_COPY.headerLink, opens: "signed-in" },
+  { href: "/grimoire", label: GRIMOIRE_COPY.heading, opens: "rites" },
+  { href: "/timer", label: TIMER_COPY.panelLink, opens: "anyone" },
+  { href: "/badlands", label: FIGHTS_COPY.badlands, opens: "signed-in" },
 ];
 
-function Places({ signedIn }: { readonly signedIn: boolean }): JSX.Element {
+// The places the panel offers: those anyone may open to a visitor, and to
+// a signed-in user those their features allow.
+function Places({
+  signedIn,
+  rites = false,
+}: {
+  readonly signedIn: boolean;
+  readonly rites?: boolean;
+}): JSX.Element {
+  const shown = PLACES.filter(
+    ({ opens }) =>
+      opens === "anyone" || (signedIn && (opens === "signed-in" || rites)),
+  );
   return (
     <>
       <p className="panel-label" id={PLACES_LABEL_ID}>
         {SITE_PANEL_COPY.placesLabel}
       </p>
       <ul aria-labelledby={PLACES_LABEL_ID} className="flex flex-col">
-        {PLACES.filter(({ signedInOnly }) => signedIn || !signedInOnly).map(
-          ({ href, label }) => (
-            <li key={href}>
-              <PanelLink href={href}>{label}</PanelLink>
-            </li>
-          ),
-        )}
+        {shown.map(({ href, label }) => (
+          <li key={href}>
+            <PanelLink href={href}>{label}</PanelLink>
+          </li>
+        ))}
       </ul>
     </>
   );
 }
 
-// Quick Add, then signed-in destinations, grouped into Places and You.
+// Quick Add, then signed-in destinations, grouped into Places and You. The
+// Grimoire is among them when rites is true.
 function AccountLinks({
   quickAdd,
+  rites,
 }: {
   readonly quickAdd?: ReactNode;
+  readonly rites: boolean;
 }): JSX.Element {
   return (
     <nav aria-label={SITE_PANEL_COPY.title} className="flex flex-col">
       {quickAdd}
       {quickAdd !== undefined && <hr className="panel-rule" />}
-      <Places signedIn={true} />
+      <Places rites={rites} signedIn={true} />
       <hr className="panel-rule" />
       <p className="panel-label" id={YOU_LABEL_ID}>
         {SITE_PANEL_COPY.youLabel}

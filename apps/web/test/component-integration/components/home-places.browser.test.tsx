@@ -1,6 +1,6 @@
 // "use_case_home_streaks" in use-cases: the ribbon at the top of Home links
 // to Quests, the Grimoire, the Timer and the Badlands, named as the site panel's Places
-// names them. On the narrowest phone the four links stay on one line, each
+// names them. The Grimoire's link shows only to a user who turned on Rites. On the narrowest phone the four links stay on one line, each
 // a touch target's height, and none runs past the ribbon. The theme fonts
 // are loaded, since the links' widths depend on them.
 // test/component-integration/app/phone-pages.touch.browser.test.tsx checks
@@ -56,7 +56,7 @@ describe("place names on Home", () => {
       tags: ["discoverability"],
     }, async () => {
       await setViewport(LAPTOP_VIEWPORT);
-      await render(<HomePlaces />);
+      await render(<HomePlaces rites={true} />);
       const links = ribbon().getByRole("link");
 
       expect(links.elements()).toHaveLength(PLACES.length);
@@ -71,11 +71,29 @@ describe("place names on Home", () => {
       );
     });
 
+    test("leaves out the Grimoire for a user who hasn't turned on Rites", {
+      tags: ["discoverability"],
+    }, async () => {
+      await setViewport(LAPTOP_VIEWPORT);
+      await render(<HomePlaces rites={false} />);
+
+      expect(
+        ribbon()
+          .getByRole("link")
+          .elements()
+          .map((link) => link.textContent),
+      ).toStrictEqual(
+        PLACES.filter(({ href }) => href !== "/grimoire").map(
+          ({ name }) => name,
+        ),
+      );
+    });
+
     test("keeps its links on one line on the narrowest phone", {
       tags: ["visual-pointer"],
     }, async () => {
       await setViewport(NARROWEST_VIEWPORT);
-      await render(<HomePlaces />);
+      await render(<HomePlaces rites={true} />);
       await loadFonts();
       const nav = boxOfNow(ribbon());
       const boxes = PLACES.map(({ name }) =>

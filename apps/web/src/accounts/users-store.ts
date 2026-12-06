@@ -18,6 +18,7 @@ import {
   inTransaction,
   type Transaction,
 } from "@/db/client.ts";
+import { expireReads } from "@/db/read-cache.ts";
 import { questInvitations } from "@/db/tables/quest-members.ts";
 import { signUpLinks } from "@/db/tables/sign-up-links.ts";
 import { signInLinks, users } from "@/db/tables/users.ts";
@@ -42,6 +43,9 @@ interface User {
   // Their IANA time zone, where their quests' days start
   // (src/accounts/time-zone.ts).
   readonly timeZone: string;
+  // Whether they turned on Rites in Settings: the Grimoire, and performing
+  // rites on their quests' lists. Off until they turn it on.
+  readonly ritesEnabled: boolean;
 }
 
 // What a user gives to complete sign-up: the name for rite replies to call
@@ -85,6 +89,7 @@ function toUser(row: UserRow | undefined): User | undefined {
     name: row.name ?? undefined,
     accountState: accountState(row.accountState),
     timeZone: row.timeZone,
+    ritesEnabled: row.ritesEnabled,
   };
 }
 
@@ -213,6 +218,19 @@ async function saveTimeZone(owner: UserId, timeZone: string): Promise<boolean> {
   return true;
 }
 
+// Turns Rites on or off for the owner. An owner who no longer exists saves
+// nothing. Their pages read it afresh, so the Grimoire and performances show
+// or go at once.
+async function saveRitesEnabled(
+  owner: UserId,
+  ritesEnabled: boolean,
+): Promise<void> {
+  await withAppErrors("saveRitesEnabled", () =>
+    getDb().update(users).set({ ritesEnabled }).where(eq(users.id, owner)),
+  );
+  expireReads({ accounts: [owner] });
+}
+
 // The owner's name, or undefined if they have none or no longer exist. One
 // read by primary key.
 async function readUserName(owner: UserId): Promise<string | undefined> {
@@ -318,6 +336,7 @@ export {
   normalizeEmail,
   readSessionUser,
   readUserName,
+  saveRitesEnabled,
   saveTimeZone,
   saveUserName,
   signUpTimeZone,

@@ -8,6 +8,7 @@ import { changeRiteAction } from "@/rites/rite-actions.ts";
 import { listRites, readRite } from "@/rites/rite-store.ts";
 import { FINDER_COPY } from "@/ui/copy/finder.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
+import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { TEXT_LIST_COPY } from "@/ui/copy/text-list.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import {
@@ -286,6 +287,47 @@ describe("Grimoire", () => {
         id: ACTIVE_PLAN.id,
         change: "forget",
       });
+    });
+  });
+
+  describe("use_case_turn_on_rites", () => {
+    test("a user who hasn't turned on Rites finds no Grimoire and no rite", {
+      tags: ["navigation-context"],
+    }, async () => {
+      signInAs({ ...SIGNED_IN_USER, ritesEnabled: false });
+      storeHolds([...BUILT_IN_RITES], []);
+      vi.mocked(readRite).mockResolvedValue(BUILT_IN_RITES[0]);
+      const grimoire = await render(
+        await GrimoirePage({
+          params: Promise.resolve({}),
+          searchParams: Promise.resolve({}),
+        }),
+      );
+
+      await expect
+        .element(page.getByText(PROBLEMS_COPY.pageNotFound))
+        .toBeVisible();
+      await expect
+        .element(
+          page.getByRole(...named("searchbox", GRIMOIRE_COPY.searchLabel)),
+        )
+        .not.toBeInTheDocument();
+
+      await grimoire.unmount();
+
+      await render(
+        await RitePage({
+          params: Promise.resolve({ riteId: "capture" }),
+          searchParams: Promise.resolve({}),
+        }),
+      );
+
+      await expect
+        .element(page.getByText(PROBLEMS_COPY.pageNotFound))
+        .toBeVisible();
+      await expect
+        .element(page.getByRole(...named("button", GRIMOIRE_COPY.copy)))
+        .not.toBeInTheDocument();
     });
   });
 

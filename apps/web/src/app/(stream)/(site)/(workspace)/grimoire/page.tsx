@@ -5,11 +5,13 @@ import { requireUser } from "@/auth/current-user.ts";
 import { PageWorkspace } from "@/components/page-workspace.tsx";
 import { RiteChangeNotice } from "@/components/rite-change-notice.tsx";
 import { RiteFinder } from "@/components/rite-finder.tsx";
+import { PageNotFound } from "@/components/ui/page-not-found.tsx";
 import type { UserId } from "@/ids.ts";
 import { RITE_CHANGE } from "@/rites/forgotten-tab.ts";
 import { GRIMOIRE_FILTER } from "@/rites/grimoire-filter.ts";
 import { listRites, readRite } from "@/rites/rite-store.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
+import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 
 const metadata: Metadata = { title: GRIMOIRE_COPY.title };
 
@@ -55,12 +57,16 @@ function single(value: string | string[] | undefined): string {
 
 // The Grimoire: a finder over every rite the user may perform, and the
 // ones they forgot. ?q= is the search, ?filter= the tab, and on the
-// Forgotten tab ?changed= and ?rite= report a change just made.
+// Forgotten tab ?changed= and ?rite= report a change just made. A user
+// who hasn't turned on Rites finds no Grimoire.
 async function GrimoirePage({
   searchParams,
 }: PageProps<"/grimoire">): Promise<JSX.Element> {
   const [user, { filter: filterQuery, q, changed, rite: changedRite }] =
     await Promise.all([requireUser(), searchParams]);
+  if (!user.ritesEnabled) {
+    return <PageNotFound message={PROBLEMS_COPY.pageNotFound} />;
+  }
   const filter = GRIMOIRE_FILTER.safeParse(single(filterQuery)).data ?? "all";
   let report: Promise<ChangeReport | undefined> = Promise.resolve(undefined);
   if (filter === "forgotten") {
