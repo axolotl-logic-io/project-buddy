@@ -203,6 +203,12 @@ vi.mock(import("@/lists/list-store.ts"), () => ({
   ),
 }));
 
+vi.mock(import("@/lists/list-move-choices.ts"), () => ({
+  readMoveQuests: vi.fn<
+    typeof import("@/lists/list-move-choices.ts").readMoveQuests
+  >(() => Promise.resolve([])),
+}));
+
 vi.mock(import("@/lists/list-actions.ts"), () => ({
   saveListAction: vi.fn<
     typeof import("@/lists/list-actions.ts").saveListAction
