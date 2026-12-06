@@ -30,6 +30,7 @@ The user adds a list to a quest and sets it up.
   - They choose **Next**.
   - In the second step, Details, they name the list and choose **Create list**.
   - Optional: later, they open the list's settings with the gear on its page and change its name or type.
+- **Name conflicts:** when another list in the quest already uses the name, the site refuses to create or rename the list and keeps the typed name in the form. It ignores case and surrounding spaces and shows the quest and the existing list's name, such as “Life already has a list named Tasks.” Lists in different quests can share a name.
 - **Outcome:** the dialog closes, the add box moves to the new list and says so, and the new list appears on Overview after the quest's other lists. It can be chosen for a performance. Each type in the dialog says what its list holds. Marks at the top of the dialog show which of its two steps is open, and the second step's title names the chosen type, such as "New Tallies list". **Back** returns to the first step with the type still chosen. Escape, the close button or a click outside the dialog closes it with no new list. Its pages, menus, feedback and the site's messages during a performance name its items for its type. A name that is empty, longer than one line or too long is refused with the reason, and the dialog keeps the draft. Everyone in the quest sees the same list.
 - **Next:**
   - `use_case_date_lists`: keep the days of deadlines and birthdays in a Dates list.

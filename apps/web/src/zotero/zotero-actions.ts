@@ -8,7 +8,9 @@ import { requireUser } from "@/auth/current-user.ts";
 import { AppError } from "@/errors/app-error.ts";
 import { QUEST_ID, type QuestId, type UserId } from "@/ids.ts";
 import { LIST_ID, LIST_WORD, type ListId } from "@/lists/list.ts";
+import type { ListNameConflict } from "@/lists/list-name-store.ts";
 import { getQuest } from "@/quests/store.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { NOTE_MAX, tidyNote } from "./note-text.ts";
 import {
@@ -187,7 +189,7 @@ async function createZoteroListAction(
   }
   const outcome = await withAppErrorMessage(
     draft,
-    async (): Promise<ListId | "missing" | SyncProblem> => {
+    async (): Promise<ListId | ListNameConflict | "missing" | SyncProblem> => {
       if (!(await owns(user.id, questId))) {
         return "missing";
       }
@@ -198,6 +200,9 @@ async function createZoteroListAction(
     },
   );
   if (typeof outcome !== "string") {
+    if ("kind" in outcome) {
+      return { draft, error: LISTS_COPY.nameTaken(outcome) };
+    }
     return outcome;
   }
   if (outcome === "missing") {
@@ -404,6 +409,9 @@ async function saveZoteroListSettingsAction(
     ),
   );
   if (typeof outcome !== "string") {
+    if ("kind" in outcome) {
+      return { draft, error: LISTS_COPY.nameTaken(outcome) };
+    }
     return outcome;
   }
   if (outcome === "missing") {

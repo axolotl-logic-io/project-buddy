@@ -56,7 +56,7 @@ interface Thesis {
 
 // The list, saved, or a failure.
 function saved(list: Awaited<ReturnType<typeof saveList>>): List {
-  if (list === undefined || typeof list === "string") {
+  if (typeof list !== "object" || !("id" in list)) {
     throw new Error("The list was not saved");
   }
   return list;

@@ -71,7 +71,7 @@ const test = base.extend<{ background: Background }>({
       type: "date",
     });
     requireTestCondition(
-      typeof deadlines === "object",
+      typeof deadlines === "object" && "id" in deadlines,
       "Thesis has no Deadlines list",
     );
     await use({

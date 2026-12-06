@@ -39,7 +39,7 @@ async function writing(): Promise<Writing> {
     name: "Counts",
     type: "tally",
   });
-  if (list === undefined || list === "invalid-text") {
+  if (typeof list !== "object" || !("id" in list)) {
     throw new Error("The tally list was not saved");
   }
   await writeListContents(owner.id, quest.id, list.id, {

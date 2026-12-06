@@ -55,6 +55,9 @@ async function saveListAction(
     if (list === "running-performance") {
       return { draft, error: LISTS_COPY.runningPerformance };
     }
+    if ("kind" in list) {
+      return { draft, error: LISTS_COPY.nameTaken(list) };
+    }
     if (destination !== undefined && destination !== questId) {
       redirect(`/quests/${destination}?section=${list.id}`);
     }

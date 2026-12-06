@@ -10,6 +10,7 @@
 import { type Clock, systemNow } from "@/clock.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
+import type { ListNameConflict } from "@/lists/list-name-store.ts";
 import { noteHtml } from "./note-text.ts";
 import { inWorksCitedOrder } from "./works-cited.ts";
 import type { SyncProblem } from "./zotero.ts";
@@ -425,7 +426,7 @@ async function importZoteroCollection(
     readonly checkmarkTag: string | undefined;
   },
   now: Clock = systemNow,
-): Promise<ListId | "missing" | SyncProblem> {
+): Promise<ListId | ListNameConflict | "missing" | SyncProblem> {
   let key: ZoteroConnectionKey | undefined;
   try {
     key = await connectionFor(owner, undefined);

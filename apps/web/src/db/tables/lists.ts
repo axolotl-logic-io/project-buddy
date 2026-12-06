@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import {
   boolean,
   check,
@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  type PgColumn,
   pgTable,
   text,
   timestamp,
@@ -14,6 +15,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { quests } from "./quests.ts";
+
+// Trim the same whitespace as the list name form, including nonbreaking spaces.
+function listNameKey(name: PgColumn | string): SQL<string> {
+  return sql<string>`lower(btrim(${name}, U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF'))`;
+}
 
 const lists = pgTable(
   "lists",
@@ -30,6 +36,10 @@ const lists = pgTable(
   (table) => [
     unique("lists_quest_id_id_key").on(table.questId, table.id),
     uniqueIndex("lists_quest_position_idx").on(table.questId, table.position),
+    uniqueIndex("lists_quest_name_idx").on(
+      table.questId,
+      listNameKey(table.name),
+    ),
     check(
       "lists_type_valid",
       sql`${table.type} in ('plain', 'task', 'quick-note', 'tally', 'date', 'zotero-collection', 'essay')`,
@@ -83,4 +93,4 @@ const listItems = pgTable(
   ],
 );
 
-export { listItems, lists };
+export { listItems, listNameKey, lists };

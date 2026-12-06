@@ -116,7 +116,7 @@ test.describe("essays", () => {
         name: TITLE,
       });
       requireTestCondition(
-        essay !== undefined && essay !== "invalid-text",
+        typeof essay === "object" && "id" in essay,
         "Essay not created",
       );
       const address = { questId: quest.id, essayId: essay.id };
@@ -175,7 +175,7 @@ test.describe("essays", () => {
       name: TITLE,
     });
     requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
+      typeof essay === "object" && "id" in essay,
       "Essay not created",
     );
     const address = { questId: quest.id, essayId: essay.id };

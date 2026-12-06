@@ -34,6 +34,10 @@ import {
   moveItemHistory,
   reserveTaskNumbers,
 } from "./list-moves.ts";
+import {
+  findListNameConflict,
+  type ListNameConflict,
+} from "./list-name-store.ts";
 import { LIST_ITEM_COLUMNS, questTodayOf } from "./quest-today.ts";
 import { retype } from "./retype.ts";
 
@@ -128,19 +132,23 @@ function saveList(
     readonly listId?: ListId | undefined;
     readonly destination?: undefined;
   },
-): Promise<List | "invalid-text" | undefined>;
+): Promise<List | ListNameConflict | "invalid-text" | undefined>;
 function saveList(
   user: UserId,
   questId: QuestId,
   settings: NamedListSettings,
   edit: ListEdit,
-): Promise<List | "invalid-text" | "running-performance" | undefined>;
+): Promise<
+  List | ListNameConflict | "invalid-text" | "running-performance" | undefined
+>;
 async function saveList(
   user: UserId,
   questId: QuestId,
   settings: NamedListSettings,
   { listId, destination = questId }: ListEdit = {},
-): Promise<List | "invalid-text" | "running-performance" | undefined> {
+): Promise<
+  List | ListNameConflict | "invalid-text" | "running-performance" | undefined
+> {
   const saved = await withAppErrors("saveList", () =>
     inTransaction(async (tx) => {
       if (!(await lockAccountForWrite(tx, user))) {
@@ -175,16 +183,33 @@ async function saveList(
       } else if (locked.length === 0) {
         return;
       }
+      let current: List | undefined;
       if (listId !== undefined) {
-        const current = await readList(tx, user, questId, listId);
+        current = await readList(tx, user, questId, listId);
+        if (current === undefined) {
+          return;
+        }
+      }
+      // A list moving to another quest takes its name there.
+      const conflict = await findListNameConflict(
+        tx,
+        destination,
+        settings.name,
+        listId,
+      );
+      if (conflict !== undefined) {
+        return conflict;
+      }
+      if (current !== undefined) {
+        const { id } = current;
         if (settings.type === "essay") {
-          if (current?.type !== "essay") {
+          if (current.type !== "essay") {
             return;
           }
           const [renamed] = await tx
             .update(lists)
             .set({ name: settings.name })
-            .where(eq(lists.id, listId))
+            .where(eq(lists.id, id))
             .returning();
           if (renamed !== undefined) {
             return toList(renamed);
@@ -192,8 +217,8 @@ async function saveList(
           return;
         }
         // Other list types cannot be changed into item list types.
-        const from = ITEM_LIST_TYPE.safeParse(current?.type).data;
-        if (current === undefined || from === undefined) {
+        const from = ITEM_LIST_TYPE.safeParse(current.type).data;
+        if (from === undefined) {
           return;
         }
         const items = await tx
@@ -269,7 +294,7 @@ async function saveList(
           await tx
             .update(listChanges)
             .set({ inverse: null })
-            .where(and(eq(listChanges.listId, listId), listChangeOpenTo(user)));
+            .where(and(eq(listChanges.listId, id), listChangeOpenTo(user)));
         }
         let { position } = current;
         if (across) {
@@ -279,11 +304,7 @@ async function saveList(
           .update(lists)
           .set({ ...settings, questId: destination, position })
           .where(
-            and(
-              eq(lists.questId, questId),
-              eq(lists.id, listId),
-              listOpenTo(user),
-            ),
+            and(eq(lists.questId, questId), eq(lists.id, id), listOpenTo(user)),
           )
           .returning();
         if (updated !== undefined) {
@@ -305,7 +326,9 @@ async function saveList(
       return toList(added);
     }),
   );
-  expireReads({ accounts: [user], quests: [questId, destination] });
+  if (typeof saved === "object" && "id" in saved) {
+    expireReads({ accounts: [user], quests: [questId, destination] });
+  }
   return saved;
 }
 
