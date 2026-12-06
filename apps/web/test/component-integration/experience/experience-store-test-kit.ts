@@ -26,8 +26,10 @@ const readFeedbackTotals = vi.fn<typeof store.readFeedbackTotals>(
     return {
       experience: experience.experience,
       checkOffs: experience.counts["checking-off"],
+      wordSaves: 0,
       healing: 0,
       damage: [],
+      slain: [],
     };
   },
 );
