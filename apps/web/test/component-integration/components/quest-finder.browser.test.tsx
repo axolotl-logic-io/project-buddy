@@ -181,12 +181,14 @@ describe("quest finder", () => {
 
         await expect.element(statusTab("active", names.length)).toBeVisible();
         expect(questNames()).toStrictEqual(names);
+
         const pinned = page
           .getByRole("tabpanel")
           .getByRole("listitem")
           .filter({
             has: page.getByRole(...named("img", QUEST_FINDER_COPY.pinned)),
           });
+
         await expect
           .element(pinned.getByRole(...named("link", "Life")))
           .toBeVisible();

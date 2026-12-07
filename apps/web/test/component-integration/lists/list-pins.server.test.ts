@@ -183,6 +183,7 @@ describe("use_case_pin_lists", () => {
     );
 
     requireTestCondition(typeof moved === "object", "Quotes moved");
+
     await expect(
       pinnedNames(owner, quest, [tasks, ideas, dates]),
     ).resolves.toStrictEqual([tasks.name]);
