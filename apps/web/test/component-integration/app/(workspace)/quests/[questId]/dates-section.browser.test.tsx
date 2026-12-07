@@ -128,7 +128,7 @@ describe("dates section", () => {
   });
 
   describe("use_case_date_lists: on the quest's overview", () => {
-    test("a Dates list's section shows its dates of today and later, each with its leaf, and folds the past ones", async () => {
+    test("a Dates list's section shows its dates of today and later, each with its leaf, and leaves out the past ones", async () => {
       await openThesis();
 
       await expect.element(section).toBeVisible();
@@ -144,19 +144,7 @@ describe("dates section", () => {
       expect(texts[1]).toContain("Conference abstract due");
       await expect
         .element(section.getByText("Committee meeting"))
-        .not.toBeVisible();
-
-      await section
-        .getByRole(...named("button", QUEST_OVERVIEW_COPY.pinned.past(1)))
-        .click();
-
-      await expect
-        .element(
-          section
-            .getByRole(...named("list", DATES_COPY.past))
-            .getByText("Committee meeting"),
-        )
-        .toBeVisible();
+        .not.toBeInTheDocument();
       await expect
         .element(
           section.getByRole(

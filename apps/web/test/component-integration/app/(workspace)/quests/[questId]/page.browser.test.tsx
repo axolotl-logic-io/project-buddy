@@ -256,15 +256,12 @@ describe("quest Overview", () => {
       .not.toBeInTheDocument();
   });
 
-  test("use_case_open_quest: a pinned list checks off its next task and folds it under done", async () => {
+  test("use_case_open_quest: a pinned list shows only its open tasks and drops one once it is checked off", async () => {
     mockQuestOverview();
     const checkOff = holdAction(vi.mocked(changeListItemAction));
     await open(FOX_QUEST);
     const section = page.getByRole(...named("region", TASKS.name));
     const openTasks = section.getByRole(...named("list", TASKS.name));
-    const done = section.getByRole(
-      ...named("button", QUEST_OVERVIEW_COPY.pinned.done(1)),
-    );
 
     await expect.element(section.getByText("5 open")).toBeVisible();
     await expect
@@ -276,22 +273,15 @@ describe("quest Overview", () => {
       )
       .toBeVisible();
     await expect.element(openTasks.getByText(FOURTH_TASK.text)).toBeVisible();
-    await expect.element(section.getByText(DONE_TASK.text)).not.toBeVisible();
-    await expect.element(done).toHaveAttribute("aria-expanded", "false");
+    await expect
+      .element(section.getByText(DONE_TASK.text))
+      .not.toBeInTheDocument();
+    await expect
+      .element(section.getByRole(...named("list", LISTS_COPY.done)))
+      .not.toBeInTheDocument();
     await expect
       .element(section.getByRole(...named("link", TASKS.name)))
       .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=${TASKS.id}`);
-
-    await done.click();
-
-    await expect.element(done).toHaveAttribute("aria-expanded", "true");
-    await expect
-      .element(
-        section
-          .getByRole(...named("list", LISTS_COPY.done))
-          .getByText(DONE_TASK.text),
-      )
-      .toBeVisible();
 
     await section
       .getByRole("listitem")
@@ -301,15 +291,8 @@ describe("quest Overview", () => {
 
     // Until the saved check-off comes back with the page.
     await expect
-      .element(openTasks.getByText(NEXT_TASK.text))
+      .element(section.getByText(NEXT_TASK.text))
       .not.toBeInTheDocument();
-    await expect
-      .element(
-        section
-          .getByRole(...named("list", LISTS_COPY.done))
-          .getByText(NEXT_TASK.text),
-      )
-      .toBeVisible();
     await expect.element(openTasks.getByText(FOURTH_TASK.text)).toBeVisible();
     await expect.element(section.getByText("4 open")).toBeVisible();
     await expect(checkOff.called).resolves.toStrictEqual([

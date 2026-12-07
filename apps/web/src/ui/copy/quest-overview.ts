@@ -52,10 +52,7 @@ const QUEST_OVERVIEW_COPY = {
     dragHint: { before: "drag", after: "to reorder" },
     // In place of the pinned lists while none is pinned.
     none: "Pin a list from All lists to show it here in full.",
-    // A pinned list's fold of its done tasks, of a Dates list's past
-    // dates, and of a Zotero Collection list's buried references.
-    done: (count: number): string => `${formatCount(count)} done`,
-    past: (count: number): string => `${formatCount(count)} past`,
+    // A pinned Zotero Collection list's fold of its buried references.
     buried: (count: number): string => `${formatCount(count)} buried`,
     topics: "Topics",
   },

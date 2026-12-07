@@ -30,7 +30,6 @@ import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import type { QuestId } from "@/ids.ts";
-import { splitPast } from "@/lists/dates.ts";
 import {
   LIST_ITEM_CHANGE,
   type ListItemChange,
@@ -47,7 +46,6 @@ import {
   type TaskHistory,
 } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
-import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
@@ -59,7 +57,7 @@ interface CheckChange {
 }
 
 // The list's items once a check-off is shown: the task takes its new
-// mark, and a one-off task moves between the open tasks and Done.
+// mark, and a one-off task checked off leaves the list.
 function withCheck(
   items: readonly ListItem[],
   change: CheckChange,
@@ -78,16 +76,15 @@ function savedNothing(): void {
 }
 
 // A pinned list on the quest's Overview, in full: its heading row, its
-// items, editable in place and, outside a Dates list, dragged by their
-// handles into their order, then Add, which opens a dialog that adds a
-// list item, and a candle that opens the rite dialog. Closing the dialog
-// returns focus to Add. A task list shows its open one-off tasks and its
-// recurring tasks with their streaks, and folds its done one-off tasks
-// under Done; a one-off task checked off moves there at once. rites is
+// open items, editable in place and, outside a Dates list, dragged by
+// their handles into their order, then Add, which opens a dialog that
+// adds a list item, and a candle that opens the rite dialog. Closing the
+// dialog returns focus to Add. A task list shows its open one-off tasks
+// and its recurring tasks with their streaks; a one-off task checked off
+// leaves at once, and its List page keeps it under Done. rites is
 // undefined while a performance runs, which hides the candle. A Dates
 // list shows its dates of today or later, each with its leaf, which opens
-// Change date, and folds its past dates under Past; its Add opens the Add
-// a date dialog.
+// Change date; its Add opens the Add a date dialog.
 function QuestListSection({
   questId,
   list,
@@ -116,30 +113,14 @@ function QuestListSection({
   readonly onPin: PinChanger;
 }): JSX.Element {
   const headingId = useId();
-  const foldId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState<boolean>(false);
-  const [foldOpen, setFoldOpen] = useState<boolean>(false);
   const changes = useListChanges(questId);
   const { runOn, busy, problem } = changes;
   const tally = useTallyCards(questId, tallies, busy);
   const [items, showCheck] = useOptimistic(contents, withCheck);
   const shown = shownItems(list, items, today);
-  // The items the list folds away: a task list's done one-off tasks, and
-  // a Dates list's past dates.
-  let folded: ListItem[] = [];
-  let foldLabel = QUEST_OVERVIEW_COPY.pinned.done;
-  let foldName = LISTS_COPY.done;
-  if (list.type === "task") {
-    folded = items.filter(
-      ({ checkedOff, recurring }) => checkedOff && !recurring,
-    );
-  } else if (list.type === "date" && today !== undefined) {
-    ({ past: folded } = splitPast(items, today));
-    foldLabel = QUEST_OVERVIEW_COPY.pinned.past;
-    foldName = DATES_COPY.past;
-  }
   const dates = useDateDialogs({
     list,
     contents,
@@ -165,8 +146,7 @@ function QuestListSection({
       if (change.kind !== "check") {
         return runHere(change);
       }
-      // A one-off task checked off, or one unchecked under Done, leaves
-      // its place.
+      // A one-off task checked off leaves the list.
       const item = items.find(({ id }) => id === change.id);
       if (item?.recurring === false) {
         keepFocus(sectionRef.current, openRef.current);
@@ -226,9 +206,6 @@ function QuestListSection({
   const addClosed = useCallback((event: Event): void => {
     event.preventDefault();
     openRef.current?.focus();
-  }, []);
-  const toggleFold = useCallback((): void => {
-    setFoldOpen((shownNow) => !shownNow);
   }, []);
   let chains: ReturnType<typeof streakChains> = new Map();
   if (history !== undefined) {
@@ -329,24 +306,7 @@ function QuestListSection({
           {rites === undefined && (
             <span aria-hidden={true} className="rite-open-room" />
           )}
-          {folded.length > 0 && (
-            <Button
-              variant="quiet"
-              className="pinned-fold"
-              aria-expanded={foldOpen}
-              aria-controls={foldId}
-              onClick={toggleFold}
-            >
-              <Icon name="chevron-right" />
-              {foldLabel(folded.length)}
-            </Button>
-          )}
         </div>
-        {folded.length > 0 && (
-          <div id={foldId} className="pinned-folded" hidden={!foldOpen}>
-            <EditableList label={foldName}>{folded.map(row)}</EditableList>
-          </div>
-        )}
         {list.type !== "date" && (
           <ListAddDialog
             list={list}
