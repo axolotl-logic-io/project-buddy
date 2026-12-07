@@ -33,8 +33,6 @@ jobs:
     # report still runs.
     timeout-minutes: 85
     env:
-      # The Vercel CLI links to the project through these two, and the REST
-      # API scripts in .github/scripts name the team and project with them.
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       VERCEL_RELEASE_CONFIG_ID: ${{ vars.VERCEL_RELEASE_CONFIG_ID }}
@@ -61,8 +59,7 @@ jobs:
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
 
-      # Installs the Vercel CLI that apps/web/package.json pins, and
-      # drizzle-kit, for every workspace from the root package-lock.json.
+      # Installs drizzle-kit for migrations from the root package-lock.json.
       # The recent installs took at most 24 seconds. Allow a cold npm cache.
       - run: npm ci
         timeout-minutes: 5
@@ -73,17 +70,12 @@ jobs:
       # migrated and production is unchanged.
       - name: Build, not live
         id: build
-        # vercel deploy, then up to 20 minutes waiting for READY.
+        # Create the deployment and wait up to 20 minutes for READY.
         timeout-minutes: 25
-        # From the repository root, not apps/web. The Vercel project's Root
-        # Directory is apps/web, and the CLI resolves it against the folder it
-        # runs in, so from apps/web it looks for apps/web/apps/web and stops.
-        # The root also holds the package-lock.json that the build installs
-        # from.
         working-directory: .
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: mise exec -- bash .github/scripts/vercel-build.sh production
+        run: bash .github/scripts/vercel-build.sh production
 
       - name: Show the upgrade page
         id: close

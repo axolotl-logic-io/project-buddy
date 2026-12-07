@@ -92,7 +92,8 @@ mise run ops:required-checks
 
 ## Production database
 
-After signing in with `vercel login`, run these commands from the repository root:
+Install the [Vercel CLI](https://vercel.com/docs/cli) separately for local operations.
+Sign in with `vercel login`, then run these commands from the repository root.
 
 ```sh
 mise run ops:link

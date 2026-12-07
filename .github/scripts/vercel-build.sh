@@ -1,55 +1,58 @@
 #!/usr/bin/env bash
-# Deploy from the repository root and wait for the build to be ready.
-# Publish the URL for failure reports even when Vercel reports a failed build.
+# Create a deployment from the workflow's GitHub commit and wait for its build.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-deploy=(vercel deploy --yes --json)
 case "${1:-}" in
-  production)
-    deploy+=(--prod --skip-domain --meta githubCommitRef=main)
-    ;;
-  preview)
-    deploy+=(--meta "githubCommitRef=${GITHUB_HEAD_REF:?Expected a pull request head branch}")
-    ;;
+  production) ref=main ;;
+  preview) ref="${GITHUB_HEAD_REF:?Expected a pull request head branch}" ;;
   *)
     echo "Usage: vercel-build.sh <production|preview>" >&2
     exit 2
     ;;
 esac
 : "${VERCEL_TOKEN:?VERCEL_TOKEN is not set}"
+: "${VERCEL_ORG_ID:?VERCEL_ORG_ID is not set}"
+: "${VERCEL_PROJECT_ID:?VERCEL_PROJECT_ID is not set}"
+: "${GITHUB_REPOSITORY:?Expected a GitHub repository}"
+: "${GITHUB_SHA:?Expected a GitHub commit SHA}"
 
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+# Vercel CLI uses autoAssignCustomDomains=false for --prod --skip-domain.
+request="$(jq -n --arg project "$VERCEL_PROJECT_ID" \
+  --arg org "${GITHUB_REPOSITORY%/*}" --arg repo "${GITHUB_REPOSITORY##*/}" \
+  --arg ref "$ref" --arg sha "$GITHUB_SHA" \
+  --arg environment "$1" '
+  {
+    name: $repo,
+    project: $project,
+    gitSource: {type: "github", org: $org, repo: $repo, ref: $ref, sha: $sha},
+    meta: {githubCommitRef: $ref, githubCommitSha: $sha}
+  } + if $environment == "production" then
+    {target: "production", autoAssignCustomDomains: false}
+  else {} end
+')"
 
-status=0
-for attempt in 1 2; do
-  status=0
-  "${deploy[@]}" --meta "githubCommitSha=$GITHUB_SHA" \
-    --token "$VERCEL_TOKEN" > "$work/deploy.json" 2> "$work/deploy.err" || status=$?
-  cat "$work/deploy.err" >&2
-  # The CLI prints either the deployment or a status wrapping it. A URL
-  # means Vercel accepted a deployment, so keep it for the failure report.
-  url="$(jq -r '(.deployment // .).url // empty' "$work/deploy.json" 2>/dev/null || true)"
-  if [[ "$status" -eq 0 || -n "$url" || "$attempt" -eq 2 ]] ||
-    ! grep -Eiq '^Error: (fetch failed|Reached the max retries per request limit)' "$work/deploy.err"; then
-    break
-  fi
-  echo "::warning::Vercel deploy hit a network failure. Retrying once."
-done
+answer="$(mktemp)"
+trap 'rm -f "$answer"' EXIT
+# Vercel may have accepted the deployment even if the response is lost.
+http_status="$(curl --silent --show-error --connect-timeout 5 --max-time 60 \
+  --request POST --output "$answer" --write-out '%{http_code}' \
+  -H "Authorization: Bearer $VERCEL_TOKEN" -H 'Content-Type: application/json' \
+  --data-binary "$request" \
+  "https://api.vercel.com/v13/deployments?teamId=$VERCEL_ORG_ID")"
+case "$http_status" in
+  2??) ;;
+  *)
+    echo "::error::Vercel could not create the deployment (HTTP $http_status)"
+    jq -r '.error.message // empty' "$answer" >&2
+    exit 1
+    ;;
+esac
+
+url="$(jq -er '.url | strings | select(length > 0)' "$answer")"
 url="${url#https://}"
-if [ -n "$url" ]; then
-  echo "url=$url" >> "$GITHUB_OUTPUT"
-  echo "Deployment: https://$url"
-fi
-if [ "$status" -ne 0 ]; then
-  echo "::error::vercel deploy failed with status $status"
-  exit "$status"
-fi
-if [ -z "$url" ]; then
-  echo "::error::vercel deploy printed no deployment URL"
-  exit 1
-fi
+echo "url=$url" >> "$GITHUB_OUTPUT"
+echo "Deployment: https://$url"
 
 deployment="$("$here/vercel-deployment.sh" "$url" 1200)"
 state="$(jq -r '.readyState' <<< "$deployment")"
@@ -57,7 +60,15 @@ if [ "$state" != READY ]; then
   echo "::error::The deployment is $state, not READY"
   exit 1
 fi
+if ! jq -e --arg sha "$GITHUB_SHA" '.gitSource.sha == $sha' <<< "$deployment" > /dev/null; then
+  echo "::error::Vercel built a different commit from $GITHUB_SHA"
+  exit 1
+fi
 if [ "$1" = production ]; then
+  if ! jq -e '.target == "production" and .readySubstate == "STAGED"' <<< "$deployment" > /dev/null; then
+    echo "::error::Vercel did not stage the production deployment"
+    exit 1
+  fi
   id="$(jq -er '.id | strings | select(length > 0)' <<< "$deployment")"
   echo "id=$id" >> "$GITHUB_OUTPUT"
 fi

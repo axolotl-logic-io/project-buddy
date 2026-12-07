@@ -7,27 +7,6 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin"
 
-cat > "$work/bin/vercel" <<'FAKE'
-#!/usr/bin/env bash
-set -euo pipefail
-printf '%s\n' "$@" > "$FAKE_DIR/vercel.log"
-echo deploy >> "$FAKE_DIR/deploys"
-case "${FAKE_DEPLOY_FAILURE:-}" in
-  transient)
-    if [ "$(wc -l < "$FAKE_DIR/deploys")" -eq 1 ]; then
-      echo "Error: fetch failed" >&2
-      exit 9
-    fi
-    ;;
-  network)
-    echo "Error: Reached the max retries per request limit (20)" >&2
-    exit 9
-    ;;
-esac
-printf '%s\n' "$FAKE_DEPLOY"
-exit "${FAKE_DEPLOY_EXIT:-0}"
-FAKE
-
 cat > "$work/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -39,6 +18,7 @@ while [ "$#" -gt 1 ]; do
   case "$1" in
     --output) output="$2"; shift ;;
     --request) method="$2"; shift ;;
+    --data-binary) printf '%s\n' "$2" > "$FAKE_DIR/deploy-request.json"; shift ;;
     --connect-timeout) connect_timeout="$2"; shift ;;
     --max-time) max_time="$2"; shift ;;
   esac
@@ -46,6 +26,13 @@ while [ "$#" -gt 1 ]; do
 done
 printf '%s\n' "$method $1" >> "$FAKE_DIR/events"
 case "$method $1" in
+  'POST https://api.vercel.com/v13/deployments?teamId=team_test')
+    [ "${connect_timeout:-0}" -gt 0 ]
+    [ "${max_time:-0}" -gt 0 ]
+    printf '%s' "${FAKE_DEPLOY:-}" > "$output"
+    printf '%s' "${FAKE_DEPLOY_HTTP:-200}"
+    exit "${FAKE_DEPLOY_EXIT:-0}"
+    ;;
   'POST https://api.vercel.com/v10/projects/prj_test/promote/dpl_new?teamId=team_test')
     printf '{}' > "$output"
     printf '%s' "${FAKE_PROMOTE_HTTP:-202}"
@@ -110,7 +97,7 @@ export BUILD=success CLOSE=success PROMOTE=cancelled MIGRATE=skipped
 export VERIFY=skipped SMOKE=skipped REOPEN=skipped
 
 run() {
-  rm -f "$GITHUB_OUTPUT" "$work/events" "$work/gh.log" "$work/issue.md" "$work/deploys"
+  rm -f "$GITHUB_OUTPUT" "$work/events" "$work/gh.log" "$work/issue.md" "$work/deploy-request.json"
   code=0
   "$@" > "$work/out" 2> "$work/err" || code=$?
 }
@@ -124,48 +111,56 @@ fail() {
 ready='200 {"id":"dpl_new","readyState":"READY"}'
 old='200 {"id":"dpl_old","readyState":"READY"}'
 missing='404 {"error":{"message":"not found"}}'
-printf '%s\n' "$missing" '200 {"readyState":"BUILDING"}' "$ready" > "$work/replies"
-run env FAKE_DEPLOY='{"deployment":{"url":"https://new.example.test"}}' \
-  bash "$here/vercel-build.sh" production
+production_ready='200 {"id":"dpl_new","readyState":"READY","readySubstate":"STAGED","target":"production","gitSource":{"sha":"abcdef123456"}}'
+preview_ready='200 {"id":"dpl_new","readyState":"READY","gitSource":{"sha":"abcdef123456"}}'
+deploy='{"url":"new.example.test"}'
+printf '%s\n' "$missing" '200 {"readyState":"BUILDING"}' "$production_ready" > "$work/replies"
+run env FAKE_DEPLOY="$deploy" bash "$here/vercel-build.sh" production
 [ "$code" -eq 0 ] || fail "the production build should wait through a brief 404"
-grep -qxF -- '--prod' "$work/vercel.log" || fail "deploy to the production environment"
-grep -qxF -- '--skip-domain' "$work/vercel.log" || fail "leave the production domain in place"
-grep -qxF 'githubCommitRef=main' "$work/vercel.log" || fail "tag the build with main"
-grep -qxF "githubCommitSha=$GITHUB_SHA" "$work/vercel.log" || fail "tag the build with its commit"
+jq -e --arg sha "$GITHUB_SHA" '
+  .project == "prj_test" and .target == "production" and .autoAssignCustomDomains == false
+  and .gitSource == {type: "github", org: "owner", repo: "repo", ref: "main", sha: $sha}
+  and .meta == {githubCommitRef: "main", githubCommitSha: $sha}
+' "$work/deploy-request.json" > /dev/null || fail "stage the production commit without assigning the domain"
 grep -qxF 'url=new.example.test' "$GITHUB_OUTPUT" || fail "publish the production candidate URL"
 grep -qxF 'id=dpl_new' "$GITHUB_OUTPUT" || fail "publish the production candidate ID"
 
-printf '%s\n' "$ready" > "$work/replies"
-preview_deploy='{"url":"new.example.test"}'
-run env FAKE_DEPLOY="$preview_deploy" bash "$here/vercel-build.sh" preview
+printf '%s\n' "$preview_ready" > "$work/replies"
+run env FAKE_DEPLOY="$deploy" bash "$here/vercel-build.sh" preview
 [ "$code" -eq 0 ] || fail "the preview build should succeed"
-if grep -qxF -- '--prod' "$work/vercel.log"; then fail "preview must use the preview environment"; fi
-grep -qxF 'githubCommitRef=feature/test-preview' "$work/vercel.log" || fail "tag the preview with the pull request head branch"
+jq -e --arg sha "$GITHUB_SHA" --arg ref "$GITHUB_HEAD_REF" '
+  (has("target") | not) and (has("autoAssignCustomDomains") | not)
+  and .gitSource == {type: "github", org: "owner", repo: "repo", ref: $ref, sha: $sha}
+  and .meta == {githubCommitRef: $ref, githubCommitSha: $sha}
+' "$work/deploy-request.json" > /dev/null || fail "build the proposed merge in the preview environment"
 [ "$(cat "$GITHUB_OUTPUT")" = 'url=new.example.test' ] || fail "publish the preview URL"
 
-run env FAKE_DEPLOY="$preview_deploy" FAKE_DEPLOY_FAILURE=transient bash "$here/vercel-build.sh" preview
-[ "$code" -eq 0 ] || fail "recover from one deploy network failure"
-[ "$(wc -l < "$work/deploys")" -eq 2 ] || fail "deploy twice after one network failure"
-grep -qF 'Retrying once.' "$work/out" || fail "log the deploy retry"
-[ "$(cat "$GITHUB_OUTPUT")" = 'url=new.example.test' ] || fail "publish the retry candidate"
+run env FAKE_DEPLOY_EXIT=28 bash "$here/vercel-build.sh" preview
+[ "$code" -eq 28 ] || fail "report the deployment timeout"
+[ "$(wc -l < "$work/events")" -eq 1 ] || fail "do not create a second deployment after a lost response"
 
-run env FAKE_DEPLOY="$preview_deploy" FAKE_DEPLOY_FAILURE=network bash "$here/vercel-build.sh" production
-[ "$code" -eq 9 ] || fail "keep the second network failure status"
-[ "$(wc -l < "$work/deploys")" -eq 2 ] || fail "stop after one deploy retry"
-
-run env FAKE_DEPLOY="$preview_deploy" FAKE_DEPLOY_EXIT=9 bash "$here/vercel-build.sh" preview
-[ "$code" -eq 9 ] || fail "keep the CLI failure status"
-[ "$(wc -l < "$work/deploys")" -eq 1 ] || fail "do not retry a failed deployment with a URL"
-[ "$(cat "$GITHUB_OUTPUT")" = 'url=new.example.test' ] || fail "publish the URL of a failed deploy"
-[ ! -e "$work/events" ] || fail "skip the deployment lookup when the CLI fails"
+run env FAKE_DEPLOY_HTTP=403 FAKE_DEPLOY='{"error":{"message":"Forbidden"}}' \
+  bash "$here/vercel-build.sh" preview
+[ "$code" -ne 0 ] || fail "reject an unsuccessful deployment request"
+grep -qF 'Forbidden' "$work/err" || fail "report the API error"
+[ "$(wc -l < "$work/events")" -eq 1 ] || fail "skip the lookup after a rejected request"
 
 run env FAKE_DEPLOY='{}' bash "$here/vercel-build.sh" preview
-[ "$code" -ne 0 ] && [ ! -e "$work/events" ] || fail "reject a build without a URL"
+[ "$code" -ne 0 ] && [ "$(wc -l < "$work/events")" -eq 1 ] || fail "reject a build without a URL"
 
 printf '%s\n' '200 {"id":"dpl_new","readyState":"ERROR"}' > "$work/replies"
-run env FAKE_DEPLOY="$preview_deploy" bash "$here/vercel-build.sh" production
+run env FAKE_DEPLOY="$deploy" bash "$here/vercel-build.sh" production
 [ "$code" -ne 0 ] || fail "reject a production build that failed on Vercel"
 [ "$(cat "$GITHUB_OUTPUT")" = 'url=new.example.test' ] || fail "omit the ID of an unready build"
+
+printf '%s\n' "${production_ready/STAGED/PROMOTED}" > "$work/replies"
+run env FAKE_DEPLOY="$deploy" bash "$here/vercel-build.sh" production
+[ "$code" -ne 0 ] || fail "reject a production build that was already promoted"
+[ "$(cat "$GITHUB_OUTPUT")" = 'url=new.example.test' ] || fail "omit the ID of an unstaged build"
+
+printf '%s\n' "${preview_ready/abcdef123456/123456abcdef}" > "$work/replies"
+run env FAKE_DEPLOY="$deploy" bash "$here/vercel-build.sh" preview
+[ "$code" -ne 0 ] || fail "reject a build from a different commit"
 
 printf '%s\n' '401 {"error":{"message":"Unauthorized"}}' > "$work/replies"
 run bash "$here/vercel-deployment.sh" "$DEPLOYMENT_URL" 1200

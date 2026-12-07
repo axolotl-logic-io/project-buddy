@@ -34,7 +34,6 @@ jobs:
     # Leave time for runner setup and cleanup after the bounded steps.
     timeout-minutes: 50
     env:
-      # The Vercel CLI links to the project through these two.
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     defaults:
@@ -52,21 +51,19 @@ jobs:
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
 
-      # Installs the Vercel CLI that apps/web/package.json pins.
-      - run: npm ci
+      # Install the dependencies the smoke check imports.
+      - run: npm ci --omit=dev
         timeout-minutes: 5
         working-directory: .
 
-      # 1. Build a preview with the Preview environment variables. From the
-      # repository root, as in release.yml: the project's Root Directory is
-      # apps/web.
+      # 1. Build the proposed merge with the Preview environment variables.
       - name: Build the preview
         id: build
         timeout-minutes: 25
         working-directory: .
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: mise exec -- bash .github/scripts/vercel-build.sh preview
+        run: bash .github/scripts/vercel-build.sh preview
 
       # 2. The release's smoke test, against the preview. Signed-out requests
       # only: no database writes and no Claude calls.

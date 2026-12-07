@@ -24,7 +24,7 @@ production_report() {
   verb_of() { if [ "$1" = cancelled ]; then echo "was cancelled"; else echo failed; fi; }
   if stopped "$BUILD"; then
     verb="$(verb_of "$BUILD")"
-    step="Build (vercel deploy)"
+    step="Build on Vercel"
     state="This run did not change the maintenance gate or migrate the database."
   elif stopped "$CLOSE"; then
     verb="$(verb_of "$CLOSE")"
@@ -64,7 +64,7 @@ production_report() {
 
 preview_report() {
   if [ "$BUILD" = failure ]; then
-    step="1. Build the preview (vercel deploy)"
+    step="1. Build the preview on Vercel"
   elif [ "$SMOKE" = failure ]; then
     step="2. Smoke test"
   else
