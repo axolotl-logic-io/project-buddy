@@ -145,9 +145,10 @@
     @apply mt-2 border-line border-t pt-2;
   }
 
-  /* The first quest's rule sits right under the dates. */
+  /* The first quest follows the dates with no rule, so the section rules
+     stand alone. */
   .streak-table > thead + tbody > .streak-quest {
-    @apply mt-0;
+    @apply mt-0 border-t-0;
   }
 
   .streak-quest > th {
