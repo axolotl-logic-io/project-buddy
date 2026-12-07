@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { ListChangeHandoff } from "@/components/list-change-handoff.tsx";
 import { PendingMain } from "@/components/pending-page.tsx";
 
 // The workspace supplies flex space; segment frames choose content width.
@@ -9,7 +10,9 @@ export default function WorkspaceLayout({
 }: Pick<LayoutProps<"/">, "children">): JSX.Element {
   return (
     <div className="workspace-frame">
-      <PendingMain>{children}</PendingMain>
+      <PendingMain>
+        <ListChangeHandoff>{children}</ListChangeHandoff>
+      </PendingMain>
     </div>
   );
 }

@@ -1,0 +1,114 @@
+@layer components {
+  .editable-row > .list-item-link {
+    min-block-size: var(--target-size);
+    @apply block rounded-action;
+  }
+
+  .list-item-link > span:first-child {
+    @apply underline underline-offset-4;
+  }
+
+  .list-item-note-count {
+    @apply mt-1 flex items-center gap-1.5 text-muted text-xs no-underline;
+  }
+
+  .list-item-note-count .icon {
+    @apply size-3.5 shrink-0;
+  }
+
+  .list-item-page > .list-page-back {
+    @apply mb-1;
+  }
+
+  .list-item-heading .list-item-title-block {
+    @apply py-2;
+  }
+
+  .list-item-title {
+    @apply whitespace-pre-wrap wrap-anywhere font-heading font-semibold text-page-heading-phone leading-tight sm:text-page-heading;
+  }
+
+  .list-item-number {
+    @apply mb-1 text-muted text-sm;
+  }
+
+  .list-item-heading .editable-actions {
+    @apply justify-end;
+  }
+
+  .list-item-notes {
+    @apply mt-1 grid min-w-0 gap-3 border-line border-t pt-4;
+  }
+
+  .list-item-notes h3 {
+    font-size: var(--section-heading-size);
+    @apply font-heading font-semibold;
+  }
+
+  .list-item-notes .zotero-note-list {
+    @apply gap-4;
+  }
+
+  .list-item-notes .zotero-note-text {
+    @apply text-base leading-relaxed;
+  }
+
+  .list-item-notes .zotero-note-by {
+    @apply wrap-anywhere;
+  }
+
+  .list-item-notes .zotero-note-field {
+    @apply max-h-[50vh] min-h-24 text-base;
+  }
+
+  @supports (field-sizing: content) {
+    .list-item-notes .zotero-note-field {
+      field-sizing: content;
+    }
+  }
+
+  .list-item-notes .zotero-note-editor {
+    @apply min-w-0;
+  }
+
+  .list-item-notes .zotero-note-add {
+    min-inline-size: var(--target-size);
+    @apply justify-self-start text-action-ink underline underline-offset-4;
+  }
+
+  .list-item-notes .zotero-note-add:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+
+  .list-item-notes > .button,
+  .list-note-actions .button {
+    @apply justify-self-start;
+  }
+
+  .list-note-actions {
+    @apply flex flex-wrap items-center;
+  }
+
+  .list-note-empty {
+    @apply text-muted text-sm;
+  }
+
+  @media (width < 420px) {
+    .editable-row:has(> .list-item-link) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .editable-row:has(> .list-item-link):has(> .task-check),
+    .editable-row:has(> .list-item-link):has(> .editable-leading) {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .editable-row:has(> .list-item-link) > .editable-actions {
+      @apply col-start-1 -col-end-1 justify-end;
+    }
+
+    .editable-row:has(> .list-item-link) > .editable-detail {
+      @apply -col-end-1;
+    }
+  }
+}

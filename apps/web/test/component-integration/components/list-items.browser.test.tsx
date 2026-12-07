@@ -19,7 +19,7 @@ import {
   type TaskHistory,
 } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
-import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
+import { LIST_ITEM_PAGE_COPY } from "@/ui/copy/list-item-page.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
@@ -361,10 +361,7 @@ describe("list items", () => {
       await expect.element(note).toBeVisible();
 
       const text = row(STRETCH).getByRole(
-        ...named(
-          "button",
-          EDITABLE_LIST_COPY.edit(LISTS_COPY.editListItem(LIST.type), STRETCH),
-        ),
+        ...named("link", LIST_ITEM_PAGE_COPY.link(STRETCH, 0).label),
       );
 
       expect((await boxOf(note)).top).toBeGreaterThanOrEqual(

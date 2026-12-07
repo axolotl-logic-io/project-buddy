@@ -1,11 +1,17 @@
 import type { Route } from "next";
-import type { JSX, ReactNode } from "react";
+import { redirect } from "next/navigation";
+import React, { type JSX, type ReactNode } from "react";
 import { z } from "zod";
 import type { User } from "@/accounts/users-store.ts";
 import { requireUser } from "@/auth/current-user.ts";
 import { EssayPage } from "@/components/essay/essay-page.tsx";
 import { ExportPage } from "@/components/essay/export-page.tsx";
 import { ParagraphEditor } from "@/components/essay/paragraph-editor.tsx";
+import { ListItemNotes } from "@/components/list-item-notes.tsx";
+import {
+  ItemNotesUnavailable,
+  ListItemPage,
+} from "@/components/list-item-page.tsx";
 import { ListPage } from "@/components/list-page.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
 import { PerformanceTranscript } from "@/components/performance-transcript.tsx";
@@ -23,6 +29,7 @@ import { Notice } from "@/components/ui/form-message.tsx";
 import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
+import { AppError } from "@/errors/app-error.ts";
 import {
   type EssayAddress,
   readEssayExport,
@@ -36,11 +43,23 @@ import {
   parseParagraphTarget,
 } from "@/essays/paragraph.ts";
 import { readActivityNow } from "@/health/health-store.ts";
-import type { QuestId } from "@/ids.ts";
+import type { QuestId, UserId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
-import { ITEM_LIST_TYPE, LIST_ID, type ListId } from "@/lists/list.ts";
-import { readListItemsNow, readNextTasks } from "@/lists/list-item-store.ts";
+import {
+  ITEM_LIST_TYPE,
+  LIST_ID,
+  type ListId,
+  type ListType,
+} from "@/lists/list.ts";
+import { LIST_ITEM_ID, type ListItemId } from "@/lists/list-item.ts";
+import { readListItemNotes } from "@/lists/list-item-note-store.ts";
+import {
+  readListItem,
+  readListItemsNow,
+  readNextTasks,
+} from "@/lists/list-item-store.ts";
 import { type MoveQuest, readMoveQuests } from "@/lists/list-move-choices.ts";
+import { listPath } from "@/lists/list-path.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import {
   listPerformances,
@@ -54,6 +73,8 @@ import { listRites } from "@/rites/rite-store.ts";
 import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
 import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import { readQuestTallies } from "@/tallies/tally-store.ts";
+import { LIST_ITEM_NOTES_COPY } from "@/ui/copy/list-item-notes.ts";
+import { LIST_ITEM_PAGE_COPY } from "@/ui/copy/list-item-page.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
@@ -269,6 +290,36 @@ async function essayPage(
   );
 }
 
+async function ItemNotes({
+  user,
+  questId,
+  itemId,
+  type,
+}: {
+  readonly user: UserId;
+  readonly questId: QuestId;
+  readonly itemId: ListItemId;
+  readonly type: ListType;
+}): Promise<JSX.Element> {
+  let notes: Awaited<ReturnType<typeof readListItemNotes>>;
+  try {
+    notes = await readListItemNotes(user, questId, itemId);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return <ItemNotesUnavailable />;
+    }
+    throw error;
+  }
+  return (
+    <ListItemNotes
+      questId={questId}
+      itemId={itemId}
+      notes={notes}
+      heading={LIST_ITEM_NOTES_COPY.heading(type)}
+    />
+  );
+}
+
 async function QuestContent({
   params,
   searchParams,
@@ -278,6 +329,7 @@ async function QuestContent({
     {
       panel,
       section,
+      item,
       zotero: zoteroOutcome,
       paragraph,
       after,
@@ -293,6 +345,23 @@ async function QuestContent({
   // would log React error #419.
   if (quest === undefined) {
     return <QuestNotFound />;
+  }
+  const listId = LIST_ID.safeParse(section).data;
+  const itemId = LIST_ITEM_ID.safeParse(item).data;
+  let selected: Awaited<ReturnType<typeof readListItem>>;
+  if (item !== undefined) {
+    if (itemId === undefined || listId === undefined) {
+      return <QuestNotFound />;
+    }
+    selected = await readListItem(user, quest.id, itemId);
+    if (selected === undefined) {
+      return <QuestNotFound />;
+    }
+    if (selected.list.id !== listId) {
+      redirect(
+        listPath({ questId: quest.id, listId: selected.list.id, itemId }),
+      );
+    }
   }
   const [people, history, lists, performances, today, activity, nextTasks] =
     await Promise.all([
@@ -315,8 +384,7 @@ async function QuestContent({
     }),
   );
   const owner = quest.sharing.kind !== "joined";
-  const listId = LIST_ID.safeParse(section).data;
-  const list = lists.find(({ id }) => id === listId);
+  const list = selected?.list ?? lists.find(({ id }) => id === listId);
   const moveQuests = await readMoveQuests(user, quest.id);
   // A viewer who hasn't turned on Rites sees no performance.
   let runningPerformance: Performance | undefined;
@@ -326,7 +394,43 @@ async function QuestContent({
   let listPage: JSX.Element | undefined;
   let essayTools: Parameters<typeof QuestPanel>[0]["essay"];
   const zotero = zoteroLists.find(({ list: { id } }) => id === list?.id);
-  if (zotero !== undefined) {
+  if (selected !== undefined) {
+    const { item: listItem, list: currentList } = selected;
+    let tallies: Awaited<ReturnType<typeof readQuestTallies>> | undefined;
+    let dateItems: Awaited<ReturnType<typeof readListItemsNow>> | undefined;
+    if (currentList.type === "tally") {
+      tallies = await readQuestTallies(user, quest.id);
+    } else if (currentList.type === "date") {
+      dateItems = await readListItemsNow(user, quest.id, currentList.id);
+    }
+    listPage = (
+      <ListItemPage
+        key={listItem.id}
+        questId={quest.id}
+        list={currentList}
+        item={listItem}
+        moveQuests={moveQuests}
+        today={today}
+        tallies={tallies}
+        dateItems={dateItems}
+        history={history}
+      >
+        <React.Suspense
+          fallback={
+            <Notice role="status">{LIST_ITEM_PAGE_COPY.loading}</Notice>
+          }
+        >
+          <ItemNotes
+            key={listItem.id}
+            user={user}
+            questId={quest.id}
+            itemId={listItem.id}
+            type={currentList.type}
+          />
+        </React.Suspense>
+      </ListItemPage>
+    );
+  } else if (zotero !== undefined) {
     listPage = (
       <ZoteroListPage
         key={zotero.list.id}

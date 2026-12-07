@@ -128,7 +128,7 @@ function useDateDialogs({
   readonly today: LocalDate | undefined;
   readonly changes: Pick<ListChanges, "runOn" | "problem">;
   // Called with each draft once it is saved, and the status that says so.
-  readonly onSaved: (draft: DateDraft, status: string) => void;
+  readonly onSaved?: (draft: DateDraft, status: string) => void;
 }): DateDialogs {
   const [opened, setOpened] = useState<Opened | undefined>();
   const [open, setOpen] = useState<boolean>(false);
@@ -214,7 +214,7 @@ function useDateDialogs({
       if (opened.kind !== "move") {
         setFresh(draft);
       }
-      onSaved(draft, status);
+      onSaved?.(draft, status);
       return true;
     },
     [list, onSaved, opened, runOn, today],

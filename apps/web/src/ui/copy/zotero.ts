@@ -239,6 +239,7 @@ const ZOTERO_COPY = {
     closed:
       "Notes can’t change until a sync succeeds. You can still read them.",
     problem: "Write the note in 1 to 4000 characters.",
+    failed: "The note couldn’t be saved. Try again.",
   },
   settings: {
     title: "List settings",

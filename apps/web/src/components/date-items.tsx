@@ -65,7 +65,7 @@ function DateItems({
 }): JSX.Element {
   const hintId = useId();
   const pastHeadingId = useId();
-  const changes = useListChanges(questId);
+  const changes = useListChanges(questId, { listId: list.id });
   const { runOn, busy } = changes;
   const [text, setText] = useState<string>("");
   const [pastOpen, setPastOpen] = useState<boolean>(false);
@@ -153,6 +153,7 @@ function DateItems({
     return (
       <ListItemRow
         key={item.id}
+        questId={questId}
         item={item}
         list={list}
         run={run}

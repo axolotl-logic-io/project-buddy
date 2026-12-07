@@ -7,8 +7,8 @@ import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
-import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LIST_ITEM_PAGE_COPY } from "@/ui/copy/list-item-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
@@ -383,13 +383,7 @@ test.describe("use_case_move_list", () => {
     ).toHaveAttribute("href", pages.portuguese);
     await expect(
       page.getByRole(
-        ...named(
-          "button",
-          EDITABLE_LIST_COPY.edit(
-            LISTS_COPY.editListItem("plain"),
-            "Read more poetry",
-          ),
-        ),
+        ...named("link", LIST_ITEM_PAGE_COPY.link("Read more poetry", 0).label),
       ),
     ).toBeVisible();
     await open(page, pages.portuguese);

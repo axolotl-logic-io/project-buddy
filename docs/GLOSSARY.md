@@ -58,7 +58,7 @@ A [Zotero Collection list](#zotero-collection-list) is a list of another kind: i
 
 ### List item
 
-Anything in a list. A list item has its list's type. To **move** a list item is to place it in another list within an Active quest open to the user. The source quest must also be open to them. It keeps its text and takes the new list's type, and the site refuses the move when the text is too long for that type. To **split** a list item is to replace it with two or more list items in its place. The first keeps its identity, such as its task number, and the others are new. [List types use case](../apps/web/use-cases/lists.md#use_case_list_types) and [Split use case](../apps/web/use-cases/lists.md#use_case_split_list_item)
+Anything in a list. A list item has its list's type. To **move** a list item is to place it in another list within an Active quest open to the user. The source quest must also be open to them. It keeps its text and notes and takes the new list's type, and the site refuses the move when the text is too long for that type. To **split** a list item is to replace it with two or more list items in its place. The first keeps its identity, such as its task number, and its notes. The others are new. [List types use case](../apps/web/use-cases/lists.md#use_case_list_types) and [Split use case](../apps/web/use-cases/lists.md#use_case_split_list_item)
 
 ### Task
 
@@ -70,7 +70,7 @@ The first open task in the quest, taking its task lists in order and each list's
 
 ### Quick note
 
-A list item in a quick note list: a thought of up to 1000 characters, on several lines if needed, that shows the date it was added. A plain item or a task takes one line of up to 200 characters.
+A list item in a quick note list: a thought of up to 1000 characters, on several lines if needed, that shows the date it was added. It can have [notes](#note) of its own. A plain item or a task takes one line of up to 200 characters.
 
 ### Tally
 
@@ -90,7 +90,15 @@ The field under a quest's name on its Overview that searches the quest's lists a
 
 ### List page
 
-The page for one of a quest's lists, open from its section on Overview. Its **search box** narrows the list to the list items that contain what the user types, and Enter adds that text as a new list item unless the list already has it. On a task list, the search box has the same cadence menu as the add box on Overview. The gear beside the list's name shows its settings. [Quest lists use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
+The page for one of a quest's lists, open from its section on Overview. Its **search box** narrows the list to the list items that contain what the user types, and Enter adds that text as a new list item unless the list already has it. On a task list, the search box has the same cadence menu as the add box on Overview. The gear beside the list's name shows its settings. A list item's text opens its page in a new tab, and its link shows a count when the item has notes. Its action menu has **Edit**. [Quest lists use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
+
+### List item page
+
+The page for one list item, open from its text on a List page or Overview. It shares the quest frame, links back to the item's list, and holds the item's controls and notes. [List item page use case](../apps/web/use-cases/lists.md#use_case_list_item_page)
+
+### Note
+
+A plain-text entry on a list item of up to 4000 characters, with one paragraph per line. Everyone in the quest can read and change it on the list item page. A note follows its list item when it moves. A [quick note](#quick-note) is itself a list item. Notes on a Zotero reference sync with Zotero. [Notes on list items use case](../apps/web/use-cases/lists.md#use_case_note_list_item)
 
 ## Zotero lists
 

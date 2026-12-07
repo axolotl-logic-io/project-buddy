@@ -1,28 +1,16 @@
 "use client";
 
-import {
-  type ChangeEvent,
-  type JSX,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
-import { Button } from "@/components/ui/button.tsx";
-import { Alert } from "@/components/ui/form-message.tsx";
-import { withUpdateFeedback } from "@/errors/action-error.ts";
+import { type JSX, useCallback, useState } from "react";
+import { NoteEditor } from "@/components/ui/note-editor.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
+import { NOTE_MAX, type NoteSaveResult } from "@/notes/plain-note.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
-import { NOTE_MAX } from "@/zotero/note-text.ts";
 import type { ZoteroNoteId, ZoteroReferenceId } from "@/zotero/zotero.ts";
 import { saveZoteroNoteAction } from "@/zotero/zotero-actions.ts";
 import type { ZoteroReferenceNote } from "@/zotero/zotero-list-store.ts";
 
 const COPY: typeof ZOTERO_COPY.notes = ZOTERO_COPY.notes;
-const NOTE_ROWS = 3;
 
 // Where a note is saved: its reference, and the note itself unless it is
 // new.
@@ -33,9 +21,7 @@ interface NotePlace {
   readonly noteId: ZoteroNoteId | undefined;
 }
 
-// A note's text in a field, with Save note and Cancel. A saved note waits
-// for the owner's next sync.
-function NoteEditor({
+function ReferenceNoteEditor({
   place,
   initial,
   label,
@@ -46,70 +32,20 @@ function NoteEditor({
   readonly label: string;
   readonly onDone: () => void;
 }): JSX.Element {
-  const hintId = useId();
-  const [text, setText] = useState(initial);
-  const [problem, setProblem] = useState<string | undefined>();
-  const [saving, startSaving] = useTransition();
-  const fieldRef = useRef<HTMLTextAreaElement>(null);
-  // The field opens because someone asked to write in it, from the Add or
-  // Edit button that is now gone.
-  useEffect(() => {
-    fieldRef.current?.focus();
-  }, []);
-  const change = useCallback(
-    (event: ChangeEvent<HTMLTextAreaElement>): void => {
-      setText(event.target.value);
-    },
-    [],
+  const save = useCallback(
+    (text: string): Promise<NoteSaveResult> =>
+      saveZoteroNoteAction(place, text),
+    [place],
   );
-  const save = useCallback((): void => {
-    setProblem(undefined);
-    startSaving(async () => {
-      const result = await withUpdateFeedback(
-        () => saveZoteroNoteAction(place, text),
-        (message) => ({ ok: false, message }),
-      );
-      if (result.ok) {
-        onDone();
-      } else {
-        setProblem(result.message);
-      }
-    });
-  }, [onDone, place, text]);
-  let saveLabel: string = COPY.save;
-  if (saving) {
-    saveLabel = COPY.saving;
-  }
   return (
-    <div className="zotero-note-editor">
-      <textarea
-        className="input-field zotero-note-field"
-        aria-label={label}
-        aria-describedby={hintId}
-        maxLength={NOTE_MAX}
-        rows={NOTE_ROWS}
-        value={text}
-        onChange={change}
-        disabled={saving}
-        ref={fieldRef}
-      />
-      <p className="zotero-hint" id={hintId}>
-        {COPY.hint}
-      </p>
-      <div className="zotero-note-actions">
-        <Button
-          variant="secondary"
-          onClick={save}
-          disabled={saving || text.trim() === ""}
-        >
-          {saveLabel}
-        </Button>
-        <Button variant="quiet" onClick={onDone} disabled={saving}>
-          {COPY.cancel}
-        </Button>
-      </div>
-      {problem !== undefined && <Alert>{problem}</Alert>}
-    </div>
+    <NoteEditor
+      initial={initial}
+      label={label}
+      onDone={onDone}
+      onSave={save}
+      copy={COPY}
+      maxLength={NOTE_MAX}
+    />
   );
 }
 
@@ -199,7 +135,7 @@ function ReferenceNotes({
             if (editing === note.id) {
               return (
                 <li key={note.id} className="zotero-note">
-                  <NoteEditor
+                  <ReferenceNoteEditor
                     place={{ ...place, noteId: note.id }}
                     initial={note.text}
                     label={COPY.field(entry)}
@@ -220,7 +156,7 @@ function ReferenceNotes({
         </ol>
       )}
       {editing === "new" && (
-        <NoteEditor
+        <ReferenceNoteEditor
           place={{ ...place, noteId: undefined }}
           initial=""
           label={COPY.field(entry)}

@@ -56,8 +56,9 @@ import {
   type ListNameConflict,
 } from "@/lists/list-name-store.ts";
 import type { List } from "@/lists/list-store.ts";
+import { NOTE_MAX, tidyNote } from "@/notes/plain-note.ts";
 import { formatCount } from "@/ui/copy/count.ts";
-import { NOTE_MAX, noteFromHtml, tidyNote } from "./note-text.ts";
+import { noteFromHtml } from "./note-text.ts";
 import { plainText } from "./works-cited.ts";
 import {
   SYNC_RESULT,

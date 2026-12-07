@@ -8,7 +8,6 @@ import { THEME_MODES } from "@/themes/themes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
-import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
@@ -353,15 +352,15 @@ test.describe("use_case_accessible_pages", () => {
           testData,
         }) => {
           await openQuestForAudit(page, account, testData);
+          const row = page
+            .getByRole("listitem")
+            .filter({ hasText: "Order seeds" });
+          await click(
+            row.getByRole(...named("button", LISTS_COPY.actions("task"))),
+          );
           await click(
             page.getByRole(
-              ...named(
-                "button",
-                EDITABLE_LIST_COPY.edit(
-                  LISTS_COPY.editListItem("task"),
-                  "Order seeds",
-                ),
-              ),
+              ...named("menuitem", LISTS_COPY.editListItem("task")),
             ),
           );
           const editor = page.getByRole(

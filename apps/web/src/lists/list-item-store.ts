@@ -25,13 +25,21 @@ import {
   listItemText,
   sameText,
 } from "./list.ts";
-import { LIST_ITEM_ID, type ListItemChange } from "./list-item.ts";
+import {
+  LIST_ITEM_ID,
+  type ListItemChange,
+  type ListItemId,
+} from "./list-item.ts";
+import {
+  countListItemNotes,
+  notesForItemUndo,
+} from "./list-item-note-store.ts";
 import {
   lockListQuests,
   moveItemHistory,
   reserveTaskNumbers,
 } from "./list-moves.ts";
-import { type List, readList } from "./list-store.ts";
+import { type List, readList, toList } from "./list-store.ts";
 import {
   CHECK_OFF,
   type Inverse,
@@ -81,7 +89,40 @@ function toListItem(row: Row): {
   };
 }
 
-type ListItem = ReturnType<typeof toListItem>;
+type ListItem = ReturnType<typeof toListItem> & { readonly noteCount?: number };
+
+// The item and its current list, scoped to the quest in the address.
+async function readListItem(
+  user: UserId,
+  questId: QuestId,
+  itemId: ListItemId,
+): Promise<
+  | {
+      readonly item: ListItem;
+      readonly list: List;
+    }
+  | undefined
+> {
+  "use cache";
+  await keepQuestReadToday(user, questId);
+  return await withAppErrors("readListItem", async () => {
+    const [row] = await getDb()
+      .select({ item: LIST_ITEM_COLUMNS, list: lists })
+      .from(listItems)
+      .innerJoin(lists, eq(lists.id, listItems.listId))
+      .where(
+        and(
+          eq(listItems.questId, questId),
+          eq(listItems.id, itemId),
+          listItemOpenTo(user),
+        ),
+      );
+    if (row === undefined || !ITEM_LIST_TYPE.safeParse(row.list.type).success) {
+      return;
+    }
+    return { item: toListItem(row.item), list: toList(row.list) };
+  });
+}
 
 type ChangeResult = "saved" | "missing" | "invalid-text" | "unchanged";
 type ForwardChange = Exclude<ListItemChange, { kind: "undo" }>;
@@ -128,11 +169,26 @@ async function readListItems(
   now: Date,
 ): Promise<ListItem[]> {
   await keepQuestReadToday(user, questId);
-  return await withAppErrors("readListItems", async () =>
-    (
-      await listRows(getDb(), user, { questId, listId }, listItemColumnsAt(now))
-    ).map(toListItem),
-  );
+  return await withAppErrors("readListItems", async () => {
+    const rows = await listRows(
+      getDb(),
+      user,
+      { questId, listId },
+      listItemColumnsAt(now),
+    );
+    const counts = await countListItemNotes(
+      user,
+      questId,
+      rows.map(({ id }) => id),
+    );
+    return rows.map((row) => {
+      const noteCount = counts.get(row.id);
+      if (noteCount !== undefined) {
+        return { ...toListItem(row), noteCount };
+      }
+      return toListItem(row);
+    });
+  });
 }
 
 // The list's items now, by the database's clock, for the quest's page.
@@ -534,6 +590,10 @@ async function inverseFor(
       .from(listItems)
       .where(and(eq(listItems.id, before.id), listItemOpenTo(user)));
   }
+  let notes: Awaited<ReturnType<typeof notesForItemUndo>> | undefined;
+  if (before !== undefined && change.kind === "remove") {
+    notes = await notesForItemUndo(tx, before.id);
+  }
   const result = await applyChange(write, rows, change, index);
   if (result !== "saved") {
     return { result };
@@ -582,6 +642,7 @@ async function inverseFor(
       neighbour,
       checkOff,
       checkOffAfter,
+      notes,
     }),
   };
 }
@@ -888,6 +949,7 @@ export {
   changeWithin,
   quickAdd,
   readListContents,
+  readListItem,
   readListItems,
   readListItemsNow,
   readNextTasks,

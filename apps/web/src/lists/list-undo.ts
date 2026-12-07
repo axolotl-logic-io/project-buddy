@@ -9,11 +9,15 @@ import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import type { Transaction } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
+import { listItemNotes } from "@/db/tables/list-item-notes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
+import { users } from "@/db/tables/users.ts";
 import { QUEST_ID, type QuestId, USER_ID, type UserId } from "@/ids.ts";
 import { CADENCES } from "@/streaks/streaks.ts";
 import type { ListId } from "./list.ts";
 import { LIST_ITEM_ID } from "./list-item.ts";
+import { LIST_ITEM_NOTE_RECORD } from "./list-item-note.ts";
+import { itemHasNotes } from "./list-item-note-store.ts";
 import { LIST_ITEM_RECORD, SAVED_INSTANT } from "./list-item-record.ts";
 import { moveItemHistory } from "./list-moves.ts";
 import { LIST_ITEM_COLUMNS } from "./quest-today.ts";
@@ -49,6 +53,7 @@ const LIST_INVERSE = z.object({
   // The list items a split added after the item it split.
   added: z.array(LIST_ITEM_RECORD).optional(),
   neighbour: LIST_ITEM_ID.optional(),
+  notes: z.array(LIST_ITEM_NOTE_RECORD).optional(),
   checkOff: CHECK_OFF.optional(),
   checkOffAfter: CHECK_OFF.optional(),
 });
@@ -175,7 +180,7 @@ async function unsplit(
         sameTask(row, part),
     ),
   );
-  if (!unchanged) {
+  if (!unchanged || (await itemHasNotes(tx, ids))) {
     return false;
   }
   await tx
@@ -290,9 +295,13 @@ async function reverseExisting(
   }
 }
 
-async function reverse(scope: Scope, inverse: Inverse): Promise<boolean> {
+async function reverse(
+  scope: Scope,
+  inverse: Inverse,
+  noteAuthors: ReadonlySet<UserId>,
+): Promise<boolean> {
   const { tx, user, questId } = scope;
-  const { before, after } = inverse;
+  const { before, after, notes = [] } = inverse;
   const id = after?.id ?? before?.id;
   if (id === undefined) {
     return false;
@@ -321,6 +330,16 @@ async function reverse(scope: Scope, inverse: Inverse): Promise<boolean> {
       inverse.neighbour,
     );
     await tx.insert(listItems).values({ ...before, position });
+    if (notes.length > 0) {
+      await tx.insert(listItemNotes).values(
+        notes.map((note) => {
+          if (note.authorId !== null && !noteAuthors.has(note.authorId)) {
+            return { ...note, authorId: null };
+          }
+          return note;
+        }),
+      );
+    }
     return true;
   }
   if (after === undefined || current === undefined) {
@@ -345,7 +364,8 @@ async function reverse(scope: Scope, inverse: Inverse): Promise<boolean> {
   if (
     current.text !== after.text ||
     !sameTask(current, after) ||
-    current.listId !== after.listId
+    current.listId !== after.listId ||
+    (await itemHasNotes(tx, [id]))
   ) {
     return false;
   }
@@ -363,6 +383,7 @@ interface PreparedUndo {
   readonly version: number;
   readonly quests: readonly QuestId[];
   readonly checkOffAccount: UserId | undefined;
+  readonly noteAuthors: ReadonlySet<UserId>;
 }
 
 async function readListChange(
@@ -412,11 +433,26 @@ async function prepareListUndo(
       checkOffAccount = actor;
     }
   }
+  const authors =
+    inverse?.notes?.flatMap(({ authorId }) => authorId ?? []) ?? [];
+  const noteAuthors = new Set<UserId>();
+  if (authors.length > 0) {
+    const locked = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(inArray(users.id, authors))
+      .orderBy(users.id)
+      .for("key share");
+    for (const { id } of locked) {
+      noteAuthors.add(USER_ID.parse(id));
+    }
+  }
   const sides = [inverse?.before, inverse?.after];
   return {
     id: row.id,
     version,
     checkOffAccount,
+    noteAuthors,
     quests: sides.flatMap((side) => {
       if (side === undefined) {
         return [];
@@ -451,6 +487,7 @@ async function undoListChange(
     !(await reverse(
       { tx, user, questId, checkOffAccount: prepared.checkOffAccount },
       inverse,
+      prepared.noteAuthors,
     ))
   ) {
     return "unchanged";
