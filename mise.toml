@@ -68,7 +68,7 @@ run = "mise run '//apps/...:format'"
 
 [tasks.test]
 description = "Run the default test suites for all apps"
-run = "perl scripts/test-run.pl test mise run '//apps/...:test'"
+run = "perl scripts/keep-awake.pl test mise run '//apps/...:test'"
 
 [tasks.sign-in-link]
 description = "Print a sign-in link to the development site for EMAIL, or the developer account, making the account if it's missing"

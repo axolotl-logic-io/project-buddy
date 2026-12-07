@@ -31,6 +31,10 @@ and runs them against pages supplied by the tests. Vitest runs the browser
 helper tests in the same folder through UI integration. The
 `test-playwright-helpers` job in the UI integration workflow is a required check.
 
+You can run test tasks in multiple checkouts at the same time. On macOS,
+`caffeinate` prevents idle system sleep while each local test task runs.
+GitHub Actions and other operating systems run the test command directly.
+
 ### System integration tests
 
 Use `test/system-integration/` for built-site tests against real external
@@ -50,14 +54,6 @@ mise run //apps/web:test:system-integration
 The test uses the local test database and email outbox. In the built site,
 **Create and sync** reads the collection from Zotero and opens its List page.
 
-`mise run test`, the individual test tasks, and the Lighthouse tasks share one
-lock across this user's Project Buddy checkouts on the machine. The lock
-covers runs filtered to a file, too. A second run waits and prints the task,
-process ID, checkout, and start time in UTC of the run holding the lock.
-The operating system releases the lock when the processes holding it exit,
-even after a forced stop. The lanes started by a full run share its lock.
-GitHub Actions runs without the local lock.
-
 In shell tests, match output by content. For a stage's report, use
 [block_contains_lines](../apps/web/test/component-integration/scripts/output-test-kit.sh)
 to check exact lines between the stage result and the next unindented line.
@@ -66,10 +62,6 @@ The repository lane checks shell tests for grep context options.
 To replay a shuffled Vitest failure, copy the reporter's `RERUN` command.
 It keeps the seed and reruns the whole file so earlier tests run in the
 same order.
-
-While a local task holds the lock on macOS, `caffeinate` prevents idle system
-sleep for the life of that task's process. Other operating systems need no
-extra command.
 
 ### Stress runs in Docker
 
