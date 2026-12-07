@@ -222,6 +222,9 @@ vi.mock(import("@/lists/rename-list-action.ts"), () => ({
 }));
 
 vi.mock(import("@/lists/list-item-store.ts"), () => ({
+  readListItem: vi.fn<typeof ListItemStore.readListItem>(
+    unmocked("readListItem"),
+  ),
   readListItems: vi.fn<typeof ListItemStore.readListItems>(() =>
     Promise.resolve([]),
   ),
@@ -237,6 +240,18 @@ vi.mock(import("@/lists/list-item-actions.ts"), () => ({
   changeListItemAction: vi.fn<
     typeof import("@/lists/list-item-actions.ts").changeListItemAction
   >(unmocked("changeListItemAction")),
+}));
+
+vi.mock(import("@/lists/list-item-note-store.ts"), () => ({
+  readListItemNotes: vi.fn<
+    typeof import("@/lists/list-item-note-store.ts").readListItemNotes
+  >(unmocked("readListItemNotes")),
+}));
+
+vi.mock(import("@/lists/list-item-note-actions.ts"), () => ({
+  changeListItemNoteAction: vi.fn<
+    typeof import("@/lists/list-item-note-actions.ts").changeListItemNoteAction
+  >(unmocked("changeListItemNoteAction")),
 }));
 
 vi.mock(import("@/performances/performance-store.ts"), () => ({

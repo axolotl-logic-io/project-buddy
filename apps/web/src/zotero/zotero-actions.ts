@@ -9,10 +9,10 @@ import { AppError } from "@/errors/app-error.ts";
 import { QUEST_ID, type QuestId, type UserId } from "@/ids.ts";
 import { LIST_ID, LIST_WORD, type ListId } from "@/lists/list.ts";
 import type { ListNameConflict } from "@/lists/list-name-store.ts";
+import { NOTE_TEXT } from "@/notes/plain-note.ts";
 import { getQuest } from "@/quests/store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
-import { NOTE_MAX, tidyNote } from "./note-text.ts";
 import {
   CHECKMARK_TAG,
   SYNC_PROBLEM,
@@ -97,7 +97,7 @@ const MARK_ARGUMENTS = LIST_ARGUMENTS.extend({
 const NOTE_ARGUMENTS = LIST_ARGUMENTS.extend({
   referenceId: ZOTERO_REFERENCE_ID,
   noteId: ZOTERO_NOTE_ID.optional(),
-  text: z.string().transform(tidyNote).pipe(z.string().min(1).max(NOTE_MAX)),
+  text: NOTE_TEXT,
 });
 
 function draftOf(form: FormData): Record<string, string> {

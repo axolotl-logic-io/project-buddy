@@ -394,6 +394,7 @@ function QuestListSection({
                 return (
                   <ListItemRow
                     key={item.id}
+                    questId={questId}
                     item={item}
                     list={list}
                     showMove={itemMove.show}

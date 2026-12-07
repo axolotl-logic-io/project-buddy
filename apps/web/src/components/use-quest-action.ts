@@ -8,13 +8,15 @@ interface ActionLink {
   readonly label: string;
 }
 
+interface SavedQuestAction {
+  readonly kind: "saved";
+  readonly message?: string;
+  readonly link?: ActionLink;
+  readonly undoVersion?: number;
+}
+
 type QuestActionResult =
-  | {
-      readonly kind: "saved";
-      readonly message?: string;
-      readonly link?: ActionLink;
-      readonly undoVersion?: number;
-    }
+  | SavedQuestAction
   | { readonly kind: "problem"; readonly text: string };
 
 // What an action shows the moment the user acts, before the server replies:
@@ -28,7 +30,7 @@ interface Outcome {
   readonly show?: () => void;
   readonly status?: string;
   readonly savedStatus?: string;
-  readonly keep?: () => void;
+  readonly keep?: (result: SavedQuestAction) => void;
   readonly refused?: () => void;
 }
 
@@ -70,6 +72,18 @@ function settle(result: QuestActionResult, outcome: Outcome): Feedback {
   };
 }
 
+async function sendAction<Request>(
+  action: (request: Request) => Promise<QuestActionResult>,
+  request: Request,
+  failed: string,
+): Promise<QuestActionResult> {
+  try {
+    return await action(request);
+  } catch (error) {
+    return { kind: "problem", text: updatingMessage(error) ?? failed };
+  }
+}
+
 // Runs a quest's Server Action. failed is the problem shown when the
 // server doesn't answer.
 function useQuestAction<Request>(
@@ -90,20 +104,16 @@ function useQuestAction<Request>(
       startTransition(async () => {
         showFeedback({ status: outcome.status });
         outcome.show?.();
-        let next: Feedback = { problem: failed };
-        try {
-          next = settle(await action(request), outcome);
-        } catch (error) {
-          next = { problem: updatingMessage(error) ?? failed };
-        }
+        const result = await sendAction(action, request, failed);
         // Let a closing dialog restore focus to its now-enabled control.
+        const next = settle(result, outcome);
         setBusy(false);
         // The result shows with the page the server sent back with it, so
         // a notice never stands where that page's changes will push it.
         startTransition(() => {
           setSettled(next);
-          if (next.problem === undefined) {
-            outcome.keep?.();
+          if (result.kind === "saved") {
+            outcome.keep?.(result);
           } else {
             outcome.refused?.();
           }
@@ -137,5 +147,11 @@ function useQuestAction<Request>(
   };
 }
 
-export type { ActionLink, Outcome, QuestAction, QuestActionResult };
+export type {
+  ActionLink,
+  Outcome,
+  QuestAction,
+  QuestActionResult,
+  SavedQuestAction,
+};
 export { useQuestAction };

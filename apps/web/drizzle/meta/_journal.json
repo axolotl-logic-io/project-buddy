@@ -806,6 +806,13 @@
       "when": 1796586468211,
       "tag": "0114_list_names_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796645982328,
+      "tag": "0115_list_item_notes",
+      "breakpoints": true
     }
   ]
 }

@@ -413,6 +413,8 @@ function EditableListRow({
   editor,
   editLabel,
   editInMenu = false,
+  textLink,
+  pageHeading = false,
   onEdit,
   move,
   afterMove,
@@ -435,6 +437,14 @@ function EditableListRow({
   readonly editor: EditorOptions;
   readonly editLabel: string;
   readonly editInMenu?: boolean;
+  readonly textLink?:
+    | {
+        readonly href: string;
+        readonly label: string;
+        readonly count?: string;
+      }
+    | undefined;
+  readonly pageHeading?: boolean;
   readonly onEdit?: ((opener: HTMLElement) => void) | undefined;
   readonly actionsLabel: string;
   readonly menuLabel?: string | undefined;
@@ -532,12 +542,12 @@ function EditableListRow({
   if (onToggle !== undefined) {
     toggle = toggleItem;
   }
-  return (
-    <ReorderableItem
-      id={id}
-      className="editable-row"
-      data-completed={checked === true}
-    >
+  let headingClass = "editable-text list-item-title-block";
+  if (editing === true) {
+    headingClass = "sr-only";
+  }
+  const contents = (
+    <>
       {checked !== undefined && (
         <TaskCheck
           checked={checked}
@@ -559,7 +569,31 @@ function EditableListRow({
           onDismiss={dismissEditing}
         />
       )}
-      {editing === false && (
+      {pageHeading === true && (
+        <div className={headingClass}>
+          {menuLabel !== undefined && (
+            <p className="list-item-number">{menuLabel}</p>
+          )}
+          <h2 className="list-item-title">{text}</h2>
+        </div>
+      )}
+      {editing === false && textLink !== undefined && (
+        <a
+          className="editable-text list-item-link"
+          aria-label={textLink.label}
+          href={textLink.href}
+          target="_blank"
+          rel="noopener"
+        >
+          <Marked text={text} match={match} />
+          {textLink.count !== undefined && (
+            <span className="list-item-note-count">
+              <Icon name="list-quick-note" /> {textLink.count}
+            </span>
+          )}
+        </a>
+      )}
+      {editing === false && textLink === undefined && pageHeading === false && (
         <Button
           ref={editRef}
           variant="quiet"
@@ -613,6 +647,25 @@ function EditableListRow({
       {editing === false && detail !== undefined && (
         <span className="editable-detail">{detail}</span>
       )}
+    </>
+  );
+  if (pageHeading === true) {
+    return (
+      <div
+        className="editable-row list-item-heading"
+        data-completed={checked === true}
+      >
+        {contents}
+      </div>
+    );
+  }
+  return (
+    <ReorderableItem
+      id={id}
+      className="editable-row"
+      data-completed={checked === true}
+    >
+      {contents}
     </ReorderableItem>
   );
 }

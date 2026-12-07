@@ -2,6 +2,7 @@
 // as HTML. Project Buddy writes plain text as one paragraph a line, and
 // lets someone edit a note here only while it is still that plain: a note
 // with any other formatting shows as its text, to edit in Zotero.
+import { tidyNote } from "@/notes/plain-note.ts";
 import { decoded } from "./works-cited.ts";
 
 // Zotero's wrapper around a note it saved: a div naming its note schema.
@@ -14,10 +15,6 @@ const PARAGRAPH = /<p>(?<text>[^<]*)<\/p>/gu;
 const LINE_BREAK = /<br\s*\/?>/giu;
 const BLOCK_END = /<\/(?:p|div|h[1-6]|li|blockquote|pre|tr|table|ul|ol)\s*>/giu;
 const ANY_TAG = /<[^>]*>/gu;
-const NEWLINE = /\r\n?|[\u2028\u2029]/gu;
-const BLANK_LINES = /\n{3,}/gu;
-const TRAILING_SPACE = /[ \t]+\n/gu;
-
 const ESCAPES: Readonly<Record<string, string>> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -28,19 +25,6 @@ const ESCAPED = /[&<>"]/gu;
 
 function escaped(text: string): string {
   return text.replace(ESCAPED, (mark: string): string => ESCAPES[mark] ?? mark);
-}
-
-// The longest note Project Buddy writes, in characters.
-const NOTE_MAX = 4000;
-
-// The note's text with its lines in Project Buddy's form: \n between
-// lines, no space at a line's end, and at most one blank line in a row.
-function tidyNote(text: string): string {
-  return text
-    .replace(NEWLINE, "\n")
-    .replace(TRAILING_SPACE, "\n")
-    .replace(BLANK_LINES, "\n\n")
-    .trim();
 }
 
 // The HTML Project Buddy writes for a note's text: a paragraph a line.
@@ -73,4 +57,4 @@ function noteFromHtml(html: string): {
   return { text: tidyNote(text), plain: false };
 }
 
-export { NOTE_MAX, noteFromHtml, noteHtml, tidyNote };
+export { noteFromHtml, noteHtml };

@@ -1,5 +1,9 @@
 import BadlandsLayout from "@/app/(stream)/(site)/(workspace)/badlands/layout.tsx";
 import BadlandsPage from "@/app/(stream)/(site)/(workspace)/badlands/page.tsx";
+import { ListItemNotes } from "@/components/list-item-notes.tsx";
+import { ListItemPage } from "@/components/list-item-page.tsx";
+import { LIST_ITEM_NOTE_ID } from "@/lists/list-item-note.ts";
+import { LIST_ITEM_NOTES_COPY } from "@/ui/copy/list-item-notes.ts";
 import { questPanel } from "../../support/parts/quest-panel/browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "./(workspace)/page-fixtures.ts";
@@ -403,6 +407,60 @@ const PHONE_PAGES: readonly PhonePage[] = [
         .getByRole(...named("dialog", NEW_QUEST_COPY.title))
         .getByRole(...named("textbox", QUESTS_COPY.motivationLabel))
         .findElement();
+    },
+  },
+  {
+    name: "a list item page and its note editor",
+    path: QUEST_PATH,
+    render: workspacePage(noData, () => {
+      const date = new Date("2026-11-01T09:00:00Z");
+      const item = {
+        id: LIST_ITEM_ID.parse(crypto.randomUUID()),
+        text: LONG_QUEST_NAME,
+        taskNumber: 1,
+        checkedOff: false,
+        recurring: false,
+        cadence: "daily" as const,
+        day: null,
+        createdAt: date,
+      };
+      return (
+        <QuestLayout params={QUEST_PARAMS}>
+          <ListItemPage
+            questId={FOX_QUEST.id}
+            list={TASKS}
+            item={item}
+            moveQuests={[]}
+            today={undefined}
+            tallies={undefined}
+            history={undefined}
+          >
+            <ListItemNotes
+              questId={FOX_QUEST.id}
+              itemId={item.id}
+              heading={LIST_ITEM_NOTES_COPY.heading("task")}
+              notes={[
+                {
+                  id: LIST_ITEM_NOTE_ID.parse(crypto.randomUUID()),
+                  text: LONG_QUEST_NAME,
+                  author: LONG_QUEST_NAME,
+                  createdAt: date,
+                  editedAt: null,
+                  revision: 0,
+                },
+              ]}
+            />
+          </ListItemPage>
+        </QuestLayout>
+      );
+    }),
+    open: async (): Promise<void> => {
+      await page
+        .getByRole(...named("button", LIST_ITEM_NOTES_COPY.add))
+        .click();
+      await page
+        .getByRole(...named("textbox", LIST_ITEM_NOTES_COPY.field))
+        .fill(LONG_QUEST_NAME);
     },
   },
   { name: "a quest", path: QUEST_PATH, render: questPage },

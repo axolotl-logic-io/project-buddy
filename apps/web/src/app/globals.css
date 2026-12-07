@@ -60,6 +60,7 @@
 @import "./roles/health-and-log.css" layer(components);
 @import "./roles/fights.css" layer(components);
 @import "./roles/dates.css" layer(components);
+@import "./roles/list-item-page.css" layer(components);
 @import "./roles/quick-add.css" layer(components);
 
 @import "../components/performances.css" layer(components);

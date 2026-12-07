@@ -50,7 +50,7 @@ const LISTS_COPY = {
   changeProblems: {
     missing: "This list or item is unavailable.",
     "invalid-text":
-      "Use 1 to 200 characters on one line for items, tasks, tallies and dates, or 1 to 1000 characters for notes.",
+      "Use 1 to 200 characters on one line for items, tasks, tallies and dates, or 1 to 1000 characters for quick notes.",
     unchanged: "Nothing changed.",
   },
   makeOneOff: "Make one-off",
@@ -71,6 +71,12 @@ const LISTS_COPY = {
   checkedOff: "Task checked off.",
   unchecked: "Task unchecked.",
   savedChange: "Change saved.",
+  listItemName: (type: ListType): string => {
+    if (type === "quick-note") {
+      return "quick note";
+    }
+    return LIST_NOUNS[type].one;
+  },
   addListItem: (type: ListType): string => `Add ${LIST_NOUNS[type].one}`,
   editListItem: (type: ListType): string => `Edit ${LIST_NOUNS[type].one}`,
   removeListItem: (type: ListType): string => `Remove ${LIST_NOUNS[type].one}`,

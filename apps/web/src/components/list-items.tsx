@@ -7,7 +7,9 @@ import {
   type MouseEvent,
   type SubmitEvent,
   useCallback,
+  useEffect,
   useId,
+  useRef,
   useState,
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
@@ -48,6 +50,7 @@ import {
 } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveQuest } from "@/lists/list-move-choices.ts";
+import { listPath } from "@/lists/list-path.ts";
 import type { List } from "@/lists/list-store.ts";
 import {
   CADENCES,
@@ -61,6 +64,7 @@ import type { TallyQuest } from "@/tallies/tally.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { formatCount } from "@/ui/copy/count.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
+import { LIST_ITEM_PAGE_COPY } from "@/ui/copy/list-item-page.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
@@ -87,12 +91,18 @@ type RunChange = (change: ListItemChange) => Promise<boolean>;
 // its problem. other is the status of another kind of change, such as a
 // tally's, shown when the last list change says nothing.
 function ListChangeNotices({
-  changes: { undo, busy, status, problem, link },
+  changes: { undo, busy, status, problem, link, arrived },
   other,
 }: {
   readonly changes: ListChanges;
   readonly other?: string | undefined;
 }): JSX.Element {
+  const undoRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (arrived === true) {
+      undoRef.current?.focus();
+    }
+  }, [arrived]);
   const undoChange = useCallback((): void => {
     reportAsyncEventFailure(undo?.());
   }, [undo]);
@@ -100,7 +110,12 @@ function ListChangeNotices({
     <>
       <FormStatus>{status ?? other}</FormStatus>
       {undo !== undefined && (
-        <Button variant="quiet" onClick={undoChange} disabled={busy}>
+        <Button
+          ref={undoRef}
+          variant="quiet"
+          onClick={undoChange}
+          disabled={busy}
+        >
           {LISTS_COPY.undo}
         </Button>
       )}
@@ -115,7 +130,9 @@ function ListChangeNotices({
 }
 
 function ListItemRow({
+  questId,
   item,
+  standalone = false,
   list,
   showMove,
   run,
@@ -130,7 +147,9 @@ function ListItemRow({
   ListItemsProps,
   "contents" | "questId" | "history" | "tallies" | "next" | "today" | "quests"
 > & {
+  readonly questId: QuestId;
   readonly item: ListItem;
+  readonly standalone?: boolean;
   readonly run: RunChange;
   readonly busy: boolean;
   readonly chain?: StreakChain | undefined;
@@ -166,7 +185,7 @@ function ListItemRow({
     move = { show: showItemMove, label: LISTS_COPY.move(list.type).menu };
   }
   let edit: typeof changeItemDate | undefined;
-  if (changeDate !== undefined) {
+  if (changeDate !== undefined && standalone === false) {
     edit = changeItemDate;
   }
   const openChange = useCallback(
@@ -212,7 +231,7 @@ function ListItemRow({
   let menuLabel: string | undefined;
   let leading: JSX.Element | undefined;
   let added: JSX.Element | undefined;
-  // A checked-off task's text is fixed, so it can't be split either.
+  // A checked-off task can't be split.
   let split: SplitOptions | undefined;
   if (!checkedOff) {
     split = {
@@ -277,6 +296,14 @@ function ListItemRow({
   const removeItem = useCallback((): void => {
     reportAsyncEventFailure(remove());
   }, [remove]);
+  let textLink: Parameters<typeof EditableListRow>[0]["textLink"];
+  if (standalone === false) {
+    const label = LIST_ITEM_PAGE_COPY.link(item.text, item.noteCount ?? 0);
+    textLink = {
+      href: listPath({ questId, listId: list.id, itemId: id }),
+      ...label,
+    };
+  }
   return (
     <EditableListRow
       id={id}
@@ -284,6 +311,8 @@ function ListItemRow({
       editor={editorFor(list.type)}
       editLabel={LISTS_COPY.editListItem(list.type)}
       editInMenu={true}
+      textLink={textLink}
+      pageHeading={standalone}
       onEdit={edit}
       move={move}
       afterMove={
@@ -368,7 +397,7 @@ function ListItems({
 }: ListItemsProps): JSX.Element {
   const hintId = useId();
   const doneId = useId();
-  const changes = useListChanges(questId);
+  const changes = useListChanges(questId, { listId: list.id });
   const { addTo, runOn, busy } = changes;
   const [chosenCadence, setChosenCadence] = useState<Cadence>();
   let addCadence: Cadence | undefined;
@@ -488,6 +517,7 @@ function ListItems({
     return (
       <ListItemRow
         key={item.id}
+        questId={questId}
         item={item}
         chain={chain}
         card={tally.cardOf(item)}

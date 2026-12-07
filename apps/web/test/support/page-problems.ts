@@ -12,9 +12,16 @@ declare global {
 // scripts. beforeunload comes before the browser cancels the document's
 // requests.
 function markDocument(): void {
-  globalThis.markPageDocument("started").catch(() => undefined);
+  async function tellRunner(mark: DocumentMark): Promise<void> {
+    try {
+      await globalThis.markPageDocument(mark);
+    } catch {
+      // A new tab can start before Playwright attaches its binding.
+    }
+  }
+  tellRunner("started").catch(() => undefined);
   globalThis.addEventListener("beforeunload", () => {
-    globalThis.markPageDocument("leaving").catch(() => undefined);
+    tellRunner("leaving").catch(() => undefined);
   });
 }
 
