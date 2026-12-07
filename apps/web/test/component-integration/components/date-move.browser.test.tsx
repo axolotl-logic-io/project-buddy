@@ -1,6 +1,7 @@
 // "use_case_date_lists" in use-cases/lists.md, in the browser: a list
 // item moved to a Dates list opens a dialog that chooses its day, and
-// saves the move with it; Cancel moves nothing. What the move saves is the
+// saves the move with it; Cancel moves nothing. A date moved from one
+// Dates list to another keeps its day and moves at once. What the move saves is the
 // server tests'. Today is the issue's Background's, Monday 30 November 2026.
 
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -45,6 +46,15 @@ const ABSTRACT: ListItem = {
   cadence: "daily",
   createdAt: new Date("2026-11-10T08:00:00Z"),
 };
+
+const BIRTHDAYS: List = {
+  id: LIST_ID.parse("2c4e6a8b-0d1f-4a3c-9e5b-7d9f1b3d5e7a"),
+  position: 2,
+  name: "Birthdays",
+  type: "date",
+  version: 1,
+};
+const DATED: ListItem = { ...ABSTRACT, day: "2026-12-03" };
 
 const dialog = page.getByRole(
   ...named("dialog", LISTS_COPY.chooseMoveDay(DEADLINES.name)),
@@ -135,6 +145,63 @@ describe("date move", () => {
             dayWords("2026-12-03", TODAY).inStatus,
           ),
         );
+    });
+
+    test("moves a date from another Dates list at once, keeping its day", async () => {
+      await render(
+        <ListItems
+          questId={QUEST_ID}
+          list={DEADLINES}
+          contents={[DATED]}
+          quests={[
+            {
+              id: QUEST_ID,
+              name: "Thesis",
+              active: true,
+              sharing: { kind: "private" },
+              nextTaskNumber: 1,
+              today: TODAY,
+              lists: [DEADLINES, BIRTHDAYS],
+            },
+          ]}
+          today={TODAY}
+        />,
+      );
+      const move = holdAction(vi.mocked(changeListItemAction));
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: DATED.text })
+        .getByRole(...named("button", LISTS_COPY.actions(DEADLINES.type)))
+        .click();
+      await page
+        .getByRole(...named("menuitem", LISTS_COPY.move("date").menu))
+        .click();
+      await page
+        .getByRole(...named("button", LISTS_COPY.move("date").title))
+        .click();
+
+      await expect(move.called).resolves.toStrictEqual([
+        {
+          questId: QUEST_ID,
+          listId: DEADLINES.id,
+          change: {
+            kind: "move",
+            id: DATED.id,
+            destination: BIRTHDAYS.id,
+            destinationQuest: QUEST_ID,
+          },
+        },
+      ]);
+
+      move.answer({ kind: "saved", undoVersion: DEADLINES.version + 1 });
+
+      await expect
+        .element(
+          page.getByRole(
+            ...named("dialog", LISTS_COPY.chooseMoveDay(BIRTHDAYS.name)),
+          ),
+        )
+        .not.toBeInTheDocument();
     });
 
     test("leaves the list item in place on Cancel", {

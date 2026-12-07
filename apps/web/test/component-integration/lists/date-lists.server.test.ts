@@ -269,6 +269,32 @@ describe("date lists", () => {
     ]);
   });
 
+  test("use_case_list_types: a date moved to another Dates list keeps its day", async () => {
+    const setup = await thesis();
+    const { owner, questId, deadlines, today, change } = setup;
+    const birthdays = saved(
+      await saveList(owner.id, questId, { name: "Birthdays", type: "date" }),
+    );
+    await change({
+      kind: "add",
+      text: "Draft and submit",
+      day: addDays(today, DRAFT),
+    });
+    const [draft] = await readListItemsNow(owner.id, questId, deadlines.id);
+    requireTestCondition(draft !== undefined, "The date was not added");
+
+    const moved = await change({
+      kind: "move",
+      id: draft.id,
+      destination: birthdays.id,
+    });
+
+    expect(moved.result).toBe("saved");
+    await expect(datesOf(owner, questId, birthdays.id)).resolves.toStrictEqual([
+      { text: "Draft and submit", day: addDays(today, DRAFT) },
+    ]);
+  });
+
   test("use_case_list_types: a list changed to Dates dates every item today, and changed away drops the days", async () => {
     const setup = await thesis();
     const { owner, questId, today } = setup;

@@ -59,7 +59,9 @@ function useItemMove({
       if (item === undefined) {
         return;
       }
-      if (destination.list.type === "date") {
+      // A list item becoming a date needs its day first. A date moved
+      // from another Dates list keeps its own day, so it moves at once.
+      if (destination.list.type === "date" && list.type !== "date") {
         dayRef.current = destination;
         setOpen(false);
         return;
