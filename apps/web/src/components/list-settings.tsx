@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { SelectField, TextField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import { ITEM_LIST_TYPE } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
@@ -45,7 +46,16 @@ function ListSettingsForm({
       previous: Awaited<ReturnType<typeof saveListAction>>,
       form: FormData,
     ): ReturnType<typeof saveListAction> => {
-      const next = await saveListAction(previous, form);
+      const next = await withUpdateFeedback(
+        () => saveListAction(previous, form),
+        (error) => ({
+          draft: {
+            name: String(form.get("name") ?? ""),
+            type: String(form.get("type") ?? ""),
+          },
+          error,
+        }),
+      );
       if (next.saved === true) {
         saved();
       }

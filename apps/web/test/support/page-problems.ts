@@ -34,6 +34,11 @@ function isWebKitViewportNotice(page: Page, message: ConsoleMessage): boolean {
   );
 }
 
+const SERVICE_UNAVAILABLE_DIAGNOSTIC =
+  "Failed to load resource: the server responded with a status of 503 (Service Unavailable)";
+
+type UnavailableDiagnostic = (url: string, problem: string) => void;
+
 // Records each error page logs to its console, with where it was logged, or
 // throws uncaught, with its stack, so a failure names its source, except
 // from a document the browser is leaving. WebKit cancels that document's
@@ -44,6 +49,7 @@ function watchForProblems(
   page: Page,
   problems: string[],
   leaving: WeakSet<Page>,
+  unavailable: UnavailableDiagnostic | undefined,
 ): void {
   page.on("pageerror", (error) => {
     if (!leaving.has(page)) {
@@ -56,9 +62,16 @@ function watchForProblems(
     }
     if (message.type() === "error" && !leaving.has(page)) {
       const { url, lineNumber, columnNumber } = message.location();
-      problems.push(
-        `${page.url()} logged: ${message.text()}\n    at ${url}:${lineNumber}:${columnNumber}`,
-      );
+      const problem = `${page.url()} logged: ${message.text()}\n    at ${url}:${lineNumber}:${columnNumber}`;
+      if (
+        unavailable !== undefined &&
+        message.text() === SERVICE_UNAVAILABLE_DIAGNOSTIC &&
+        message.args().length === 0
+      ) {
+        unavailable(url, problem);
+      } else {
+        problems.push(problem);
+      }
     }
   });
 }
@@ -66,6 +79,7 @@ function watchForProblems(
 // Returns the live record of errors from every page in the context.
 async function watchPageProblems(
   context: BrowserContext,
+  unavailable?: UnavailableDiagnostic,
 ): Promise<readonly string[]> {
   const problems: string[] = [];
   const leaving = new WeakSet<Page>();
@@ -84,10 +98,10 @@ async function watchPageProblems(
   );
   await context.addInitScript(markDocument);
   for (const page of context.pages()) {
-    watchForProblems(page, problems, leaving);
+    watchForProblems(page, problems, leaving, unavailable);
   }
   context.on("page", (page) => {
-    watchForProblems(page, problems, leaving);
+    watchForProblems(page, problems, leaving, unavailable);
   });
   return problems;
 }

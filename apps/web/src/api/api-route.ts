@@ -10,57 +10,11 @@
 import { connection } from "next/server";
 import type { z } from "zod";
 import type { User } from "@/accounts/users-store.ts";
+import { type ApiProblemCode, apiProblem } from "@/api/api-problem.ts";
 import { currentUser } from "@/auth/current-user.ts";
 import { AppError, type AppErrorCase } from "@/errors/app-error.ts";
 import { toAppError } from "@/errors/to-app-error.ts";
-import { HTTP_STATUS } from "@/http-status.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
-
-// The error codes the API answers with.
-const API_PROBLEM_CODES = [
-  "invalid_input",
-  "authorization_required",
-  "performance_required",
-  "not_found",
-  "conflict",
-  "server_error",
-] as const;
-
-type ApiProblemCode = (typeof API_PROBLEM_CODES)[number];
-
-// A problem's status, and whether the same request may succeed if sent
-// again later.
-interface ProblemKind {
-  readonly status: number;
-  readonly retryable: boolean;
-}
-
-function problemKind(code: ApiProblemCode): ProblemKind {
-  switch (code) {
-    case "invalid_input":
-      return { status: HTTP_STATUS.badRequest, retryable: false };
-    case "authorization_required":
-      return { status: HTTP_STATUS.unauthorized, retryable: false };
-    case "performance_required":
-      return { status: HTTP_STATUS.forbidden, retryable: false };
-    case "not_found":
-      return { status: HTTP_STATUS.notFound, retryable: false };
-    case "conflict":
-      return { status: HTTP_STATUS.conflict, retryable: false };
-    case "server_error":
-      return { status: HTTP_STATUS.internalServerError, retryable: true };
-    default:
-      return code satisfies never;
-  }
-}
-
-// A failure as the API answers with it.
-interface ProblemBody {
-  readonly code: ApiProblemCode;
-  readonly message: string;
-  readonly retryable: boolean;
-  readonly field?: string;
-}
 
 // What a route handler gets: the signed-in user, the request and its
 // path's parameters.
@@ -99,12 +53,14 @@ const NOT_FOUND_MESSAGE =
 // The problems a failure the stores raise can answer with.
 type CaseProblemCode = Extract<
   ApiProblemCode,
-  "not_found" | "authorization_required" | "server_error"
+  "not_found" | "authorization_required" | "server_error" | "updating"
 >;
 
 // The problem a failure the stores raise answers with.
 function problemOfCase(errorCase: AppErrorCase): CaseProblemCode {
   switch (errorCase) {
+    case "updating":
+      return "updating";
     case "not-found":
       return "not_found";
     case "signed-out":
@@ -126,21 +82,6 @@ function apiItems(
   meta: Readonly<Record<string, unknown>> = {},
 ): Response {
   return Response.json({ ...meta, items });
-}
-
-// A failure the caller can act on: its code, a message for people and,
-// when one input was wrong, which.
-function apiProblem(
-  code: ApiProblemCode,
-  message: string,
-  field?: string,
-): Response {
-  const { status, retryable } = problemKind(code);
-  let error: ProblemBody = { code, message, retryable };
-  if (field !== undefined && field !== "") {
-    error = { ...error, field };
-  }
-  return Response.json({ error }, { status });
 }
 
 // A record that is unknown, malformed or not open to the user: all the
@@ -232,7 +173,6 @@ export {
   apiData,
   apiItems,
   apiNotFound,
-  apiProblem,
   apiRoute,
   parseApiInput,
   questRoute,

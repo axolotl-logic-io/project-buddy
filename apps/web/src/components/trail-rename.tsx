@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { withUpdateFeedback } from "@/errors/action-error.ts";
 import { LIST_WORD_MAX } from "@/lists/list.ts";
 import { renameListAction } from "@/lists/rename-list-action.ts";
 import { QUEST_NAME_MAX_LENGTH } from "@/quests/quest-name.ts";
@@ -89,7 +90,10 @@ function NameEditor({
   );
   const save = useCallback(
     async (previous: RenameState, form: FormData): Promise<RenameState> => {
-      const result = await rename(previous, form);
+      const result = await withUpdateFeedback<RenameState>(
+        () => rename(previous, form),
+        (message) => ({ kind: "invalid", message }),
+      );
       if (result.kind === "saved") {
         onClose(result.name);
       }

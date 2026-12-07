@@ -28,7 +28,7 @@ production_report() {
     state="This run did not change the maintenance gate or migrate the database."
   elif stopped "$CLOSE"; then
     verb="$(verb_of "$CLOSE")"
-    step="Show the upgrade page"
+    step="Pause production writes"
     state="This run did not migrate the database. Check the maintenance gate before serving traffic."
   elif stopped "$PROMOTE"; then
     verb="$(verb_of "$PROMOTE")"
@@ -41,11 +41,11 @@ production_report() {
   elif stopped "$VERIFY"; then
     verb="$(verb_of "$VERIFY")"
     step="Allow release smoke checks"
-    state="The maintenance gate stays closed to public requests. Check the gate and the promoted build."
+    state="Production writes stay paused. Check the gate and the promoted build."
   elif stopped "$SMOKE"; then
     verb="$(verb_of "$SMOKE")"
     step="Smoke test"
-    state="The new build failed its smoke test. The maintenance gate stays closed to public requests."
+    state="The new build failed its smoke test. Production writes stay paused."
   elif stopped "$REOPEN"; then
     verb="$(verb_of "$REOPEN")"
     step="Reopen production"

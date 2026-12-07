@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { HTTP_STATUS } from "@/http-status.ts";
-import { releaseMaintenance, SMOKE_HEADER } from "@/release-maintenance.ts";
-import { UPGRADE_COPY } from "@/ui/copy/upgrade.ts";
+import { SMOKE_HEADER } from "@/release-headers.ts";
+import { releaseMaintenance } from "@/release-maintenance.ts";
 
 const DEPLOYMENT = "dpl_current";
 const SITE = "https://example.test";
@@ -14,7 +14,7 @@ function setReleaseState(state: unknown): void {
   );
 }
 
-describe("production upgrades", () => {
+describe("production release gate", () => {
   beforeEach(() => {
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("VERCEL_DEPLOYMENT_ID", DEPLOYMENT);
@@ -30,53 +30,102 @@ describe("production upgrades", () => {
     vi.unstubAllGlobals();
   });
 
-  test("serves the upgrade page and refuses submissions while closed", async () => {
-    setReleaseState(`closed:${DEPLOYMENT}`);
-    const page = await releaseMaintenance(
-      new Request(`${SITE}/quests`, { headers: { accept: "text/html" } }),
-    );
+  test.each(["closed", "verify"])("reads go through in %s", async (phase) => {
+    setReleaseState(`${phase}:${DEPLOYMENT}`);
 
-    expect(page?.status).toBe(HTTP_STATUS.serviceUnavailable);
-    expect(page?.headers.get("cache-control")).toBe("no-store");
-    expect(page?.headers.get("content-type")).toContain("text/html");
-    await expect(page?.text()).resolves.toContain(UPGRADE_COPY.title);
+    await expect(
+      releaseMaintenance(
+        new Request(`${SITE}/quests`, { headers: { accept: "text/html" } }),
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
+      releaseMaintenance(new Request(`${SITE}/api/v1/quests`)),
+    ).resolves.toBeUndefined();
+  });
 
-    const submission = await releaseMaintenance(
+  test.each([
+    { method: "POST", path: "/quests", headers: { "next-action": "action" } },
+    { method: "POST", path: "/login" },
+    { method: "PUT", path: "/api/appearance" },
+    { method: "PATCH", path: "/api/appearance" },
+    { method: "DELETE", path: "/api/appearance" },
+    { method: "GET", path: "/api/zotero/callback" },
+    { method: "HEAD", path: "/api/zotero/callback" },
+  ])(
+    "refuses $method $path before it can write",
+    async ({ method, path, headers }) => {
+      setReleaseState(`closed:${DEPLOYMENT}`);
+      const submission = await releaseMaintenance(
+        new Request(`${SITE}${path}`, { method, headers: headers ?? {} }),
+      );
+
+      expect(submission?.status).toBe(HTTP_STATUS.serviceUnavailable);
+      expect(submission?.headers.get("cache-control")).toBe("no-store");
+      expect(submission?.headers.get("content-type")).toBe("text/plain");
+      await expect(submission?.text()).resolves.toBe("updating");
+    },
+  );
+
+  test("the versioned API returns a retryable updating problem", async () => {
+    setReleaseState(`verify:${DEPLOYMENT}`);
+    const response = await releaseMaintenance(
       new Request(`${SITE}/api/v1/quests`, { method: "POST" }),
     );
 
-    expect(submission?.status).toBe(HTTP_STATUS.serviceUnavailable);
-    expect(submission?.headers.get("content-type")).toContain("text/plain");
+    expect(response?.status).toBe(HTTP_STATUS.serviceUnavailable);
+    await expect(response?.json()).resolves.toStrictEqual({
+      error: {
+        code: "updating",
+        message: "App is updating, try again in a few minutes.",
+        retryable: true,
+      },
+    });
   });
 
-  test("verification only allows the smoke test's signed-out GETs", async () => {
-    setReleaseState(`verify:${DEPLOYMENT}`);
+  test("a native form submission returns to its page with an updating notice", async () => {
+    setReleaseState(`closed:${DEPLOYMENT}`);
+    const submission = await releaseMaintenance(
+      new Request(`${SITE}/quests?section=tasks`, {
+        method: "POST",
+        headers: { accept: "text/html" },
+      }),
+    );
+
+    expect(submission?.status).toBe(HTTP_STATUS.seeOther);
+    expect(submission?.headers.get("location")).toBe(
+      `${SITE}/quests?section=tasks&submission=updating`,
+    );
+  });
+
+  test("smoke requests wait for verification and cannot write", async () => {
     const url = `${SITE}/login`;
-    const headers = new Headers();
-    headers.set(SMOKE_HEADER, BYPASS);
-
-    await expect(
-      releaseMaintenance(new Request(url, { headers })),
-    ).resolves.toBeUndefined();
-    expect((await releaseMaintenance(new Request(url)))?.status).toBe(
-      HTTP_STATUS.serviceUnavailable,
-    );
-
-    const submission = new Request(url, { headers, method: "POST" });
-
-    expect((await releaseMaintenance(submission))?.status).toBe(
-      HTTP_STATUS.serviceUnavailable,
-    );
-
-    headers.set("cookie", "session=example");
+    const headers = new Headers({ [SMOKE_HEADER]: BYPASS });
+    setReleaseState(`closed:${DEPLOYMENT}`);
 
     expect(
       (await releaseMaintenance(new Request(url, { headers })))?.status,
     ).toBe(HTTP_STATUS.serviceUnavailable);
+
+    setReleaseState(`verify:${DEPLOYMENT}`);
+
+    await expect(
+      releaseMaintenance(new Request(url, { headers })),
+    ).resolves.toBeUndefined();
+    expect(
+      (await releaseMaintenance(new Request(url, { headers, method: "POST" })))
+        ?.status,
+    ).toBe(HTTP_STATUS.serviceUnavailable);
+    expect(
+      (
+        await releaseMaintenance(
+          new Request(`${SITE}/api/zotero/callback`, { headers }),
+        )
+      )?.status,
+    ).toBe(HTTP_STATUS.serviceUnavailable);
   });
 
-  test("only the open deployment serves traffic", async () => {
-    const request = new Request(SITE);
+  test("only the open deployment can write and it still answers probes", async () => {
+    const request = new Request(SITE, { method: "POST" });
     setReleaseState("open:dpl_previous");
 
     expect((await releaseMaintenance(request))?.status).toBe(
@@ -92,18 +141,22 @@ describe("production upgrades", () => {
     });
     const gate = await releaseMaintenance(probe);
 
+    expect(gate?.status).toBe(HTTP_STATUS.serviceUnavailable);
     expect(gate?.headers.get("x-project-buddy-release")).toBe(
       `${DEPLOYMENT} open:${DEPLOYMENT}`,
     );
   });
 
-  test("a missing or unusable setting closes production only", async () => {
+  test("missing config refuses writes in production", async () => {
     vi.stubEnv("RELEASE_CONFIG_URL", undefined);
-    const request = new Request(SITE);
+    const request = new Request(SITE, { method: "POST" });
 
     expect((await releaseMaintenance(request))?.status).toBe(
       HTTP_STATUS.serviceUnavailable,
     );
+    await expect(
+      releaseMaintenance(new Request(SITE)),
+    ).resolves.toBeUndefined();
 
     vi.stubEnv("VERCEL_ENV", "preview");
 

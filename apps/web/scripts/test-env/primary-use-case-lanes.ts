@@ -93,6 +93,7 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_turn_on_rites",
   ],
   system: [
+    "use_case_act_during_update",
     "use_case_accessible_pages",
     "use_case_bestiary",
     "use_case_change_auth_page",

@@ -4,7 +4,7 @@
 // Imports use relative paths so Node can run it directly, without the
 // app's alias resolver.
 
-import { SMOKE_HEADER } from "../../src/release-maintenance.ts";
+import { SMOKE_HEADER } from "../../src/release-headers.ts";
 import { SIGNUP_COPY } from "../../src/ui/copy/signup.ts";
 
 // The part of fetch the checks use, so a test can pass a fake.

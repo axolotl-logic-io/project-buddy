@@ -86,7 +86,7 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 ## Site data
 
 - **Store reads are cached; store writes expire them.** A store read runs under `"use cache"`, keyed by the acting user, and calls `keepRead` or a `keepQuest*` helper (`src/db/read-cache.ts`, `src/quests/quest-reads.ts`), which tags it with the user's account and every quest it reads through, and gives a read of today a lifetime that ends at midnight. A store write calls `expireReads` with every account and quest it changed, after its transaction commits; a name, time zone or sign-up change calls `expireAccountReads`. Callers never name a tag. Server tests check that a write expires the reads it changes, for every user who reads them, with `writeExpiresRead` (`test/component-integration/test-database/read-cache-test-kit.ts`). Pages and layouts never write: a write while rendering is refused.
-- **Breaking migrations ship with the code that uses them in the same release.** The site closes during migration.
+- **Breaking migrations ship with the code that uses them in the same release.** The release gate pauses writes during migration.
 
 ## Site tests
 
@@ -107,7 +107,9 @@ See [Project Buddy test practices](project-practices-tests.md) for local test ru
 
 - Production serves <https://buddy.axolotl-logic.io>. The release workflow's `PRODUCTION_HOST` and `scripts/ops/deploy.ts` name that domain.
 - Production needs exclusive access to its Neon database. Use separate database access for Preview and Development. Keep test data out of production. Keep Claude available during smoke tests.
-- Merging a pull request into `main` starts the Release workflow. The workflow builds, shows the upgrade page, puts the new build live behind it, applies pending migrations, and verifies the applied migration history. The site reopens after the schema and smoke checks pass. A retry checks the database even when the candidate already owns the production domain.
+- Merging a pull request into `main` starts the Release workflow. The workflow promotes the candidate with production writes paused and waits for in-flight writes to finish before applying migrations. Pages and read requests can still run. The gate refuses Server Action submissions and other write requests, including the Zotero callback, until the schema and smoke checks pass. Only the deployment named in the open release state can write.
+
+A retry checks the database even when the candidate already owns the production domain.
 
 ### GitHub deployment environments
 
@@ -128,4 +130,4 @@ Create a [Vercel Global Config](https://vercel.com/global-config) for production
 
 Protect generated deployment URLs and prevent Skew Protection from routing requests to builds that predate the gate. Move Preview and Development off the production database and revoke any old credentials they can still use. Then set `PRODUCTION_DATABASE_ISOLATED` to `true` in GitHub's `production` environment.
 
-A live build from before the gate can't show the upgrade page. On the first release with the gate, the old build serves until the new build goes live behind its closed gate, and the workflow waits for the old build's requests to finish before migrating. If a migration or smoke check fails, fix the failure and retry the release. A Vercel rollback restores code only. Verify schema compatibility before reopening an earlier deployment.
+A live build from before the release gate accepts writes until the candidate takes over production. In that case, the workflow promotes the candidate with writes paused, then waits for the old build's requests to finish before migrating. If a migration or smoke check fails, fix the failure and retry the release. A Vercel rollback restores code only. Verify schema compatibility before reopening an earlier deployment.

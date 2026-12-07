@@ -16,6 +16,7 @@ import {
   usePerformanceStart,
 } from "@/components/performance-start.ts";
 import { PerformanceTranscript } from "@/components/performance-transcript.tsx";
+import { updatingMessage } from "@/errors/action-error.ts";
 import { newPerformanceId } from "@/ids.ts";
 import type { List } from "@/lists/list-store.ts";
 import { startPerformanceAction } from "@/performances/performance-actions.ts";
@@ -130,8 +131,8 @@ function PerformanceStarts({
             riteId: rite.id,
             listId: list.id,
           });
-        } catch {
-          // The server didn't answer, so the performance is taken away.
+        } catch (error) {
+          problem = updatingMessage(error) ?? problem;
         }
         if (problem !== undefined) {
           const why = problem;

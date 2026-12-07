@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
+import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
@@ -64,7 +65,10 @@ function NoteEditor({
   const save = useCallback((): void => {
     setProblem(undefined);
     startSaving(async () => {
-      const result = await saveZoteroNoteAction(place, text);
+      const result = await withUpdateFeedback(
+        () => saveZoteroNoteAction(place, text),
+        (message) => ({ ok: false, message }),
+      );
       if (result.ok) {
         onDone();
       } else {
