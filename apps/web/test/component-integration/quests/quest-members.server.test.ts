@@ -10,6 +10,7 @@ import {
   findUserByEmail,
   saveUserName,
 } from "@/accounts/users-store.ts";
+import { changeQuestStatusAction } from "@/app/(stream)/(site)/(workspace)/quests/status-actions.ts";
 import { continueSignInAction } from "@/app/(stream)/(site)/login/link/actions.ts";
 import SignInLinkPage from "@/app/(stream)/(site)/login/link/page.tsx";
 import { currentUser } from "@/auth/current-user.ts";
@@ -22,7 +23,11 @@ import {
   startPerformance,
 } from "@/performances/performance-store.ts";
 import { INVITATIONS_PER_HOUR } from "@/quests/membership.ts";
-import { answerInvitationAction } from "@/quests/membership-actions.ts";
+import {
+  answerInvitationAction,
+  inviteToQuestAction,
+  removeFromQuestAction,
+} from "@/quests/membership-actions.ts";
 import {
   answerInvitation,
   listPendingQuests,
@@ -31,14 +36,8 @@ import {
   removeFromQuest,
 } from "@/quests/membership-store.ts";
 import { readQuestEntries } from "@/quests/quest-index-store.ts";
-import { QUEST_NAME } from "@/quests/quest-name.ts";
-import { changeQuestStatus } from "@/quests/quest-status-store.ts";
-import {
-  getQuest,
-  listQuests,
-  type Quest,
-  renameQuest,
-} from "@/quests/store.ts";
+import { renameQuestAction } from "@/quests/rename-quest-action.ts";
+import { getQuest, listQuests, type Quest } from "@/quests/store.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { QUEST_INVITATION_EMAIL_COPY } from "@/ui/copy/quest-members.ts";
@@ -57,6 +56,7 @@ import {
   testUser,
 } from "../../support/test-database/user-test-kit.ts";
 import { spyOnErrorLog } from "../errors/error-log-spy.ts";
+import { formOf } from "../test-database/form-test-kit.ts";
 import { expectRedirect } from "../test-database/navigation-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 import { signIn, signOut } from "../test-database/session-test-kit.ts";
@@ -674,32 +674,44 @@ describe("quest members", () => {
     ]);
     await addMember(owner, first.id, member);
     await addMember(owner, first.id, other);
-    const name = QUEST_NAME.parse("Shared work");
+    const name = "Shared work";
+    const email = testAddress();
+    await signIn(member);
 
-    await expect(renameQuest(member.id, first.id, name)).resolves.toBe(true);
     await expect(
-      changeQuestStatus(member.id, {
-        questId: first.id,
-        fromStatus: "active",
-        toStatus: "completed",
-        revision: first.statusRevision,
-      }),
-    ).resolves.toBeDefined();
+      renameQuestAction({ kind: "idle" }, formOf({ questId: first.id, name })),
+    ).resolves.toMatchObject({ kind: "saved", name });
+    await expect(
+      changeQuestStatusAction(
+        { kind: "idle" },
+        formOf({
+          questId: first.id,
+          fromStatus: "active",
+          toStatus: "completed",
+          revision: String(first.statusRevision),
+        }),
+      ),
+    ).resolves.toMatchObject({ kind: "saved" });
     await expect(getQuest(owner.id, first.id)).resolves.toMatchObject({
       name,
       status: "completed",
     });
     await expect(
-      invite(member, first.id, testAddress()),
-    ).resolves.toStrictEqual({
-      kind: "invited",
-    });
+      inviteToQuestAction({ questId: first.id, email }),
+    ).resolves.toMatchObject({ kind: "saved" });
+
+    const invitee = await accountOf(email);
+
+    await expect(listPendingQuests(invitee.id)).resolves.toMatchObject([
+      { questId: first.id },
+    ]);
     await expect(
-      removeFromQuest(member.id, { questId: first.id, person: owner.id }),
-    ).resolves.toBe(false);
+      removeFromQuestAction({ questId: first.id, person: owner.id }),
+    ).resolves.toMatchObject({ kind: "problem" });
+    await expect(getQuest(owner.id, first.id)).resolves.toBeDefined();
     await expect(
-      removeFromQuest(member.id, { questId: first.id, person: other.id }),
-    ).resolves.toBe(true);
+      removeFromQuestAction({ questId: first.id, person: other.id }),
+    ).resolves.toMatchObject({ kind: "saved" });
     await expect(getQuest(other.id, first.id)).resolves.toBeUndefined();
   });
 });

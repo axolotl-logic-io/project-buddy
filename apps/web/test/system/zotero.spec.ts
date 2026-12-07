@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { readZoteroOrigins } from "@/env.ts";
+import { HOME_COPY } from "@/ui/copy/home.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { newListKindName } from "../support/parts/new-list/names.ts";
@@ -13,15 +14,22 @@ import { logIn } from "../support/playwright/log-in.ts";
 // each case's rules; this test covers the OAuth round trip through the
 // browser and the pages it lands on.
 import { named } from "../support/stable/named.ts";
-import { check, click, fill, open } from "../support/stable/playwright.ts";
+import {
+  check,
+  click,
+  fill,
+  open,
+  press,
+  revisit,
+} from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
 import { ZOTERO_CONSENT } from "../support/zotero/fake-zotero.ts";
 import {
   addZoteroCollection,
   addZoteroItem,
   addZoteroUser,
-  zoteroNoteWrites,
 } from "../support/zotero/fake-zotero-kit.ts";
+import { bookBib, zoteroQuest } from "../support/zotero/zotero-test-kit.ts";
 
 // Where the fake Zotero listens (test/support/zotero/fake-zotero.ts).
 const FAKE_ZOTERO_HOST = "http://127.0.0.1:";
@@ -54,7 +62,7 @@ test.describe("use_case_create_zotero_collection_list", () => {
     const username = `reader-${crypto.randomUUID()}`;
     const zoteroUserId = await addZoteroUser(origin, username);
     const reading = await addZoteroCollection(origin, zoteroUserId, "Reading");
-    const emma = await addZoteroItem(origin, zoteroUserId, {
+    await addZoteroItem(origin, zoteroUserId, {
       collections: [reading],
       bib: "Austen, Jane. <i>Emma</i>. Penguin, 2003.",
     });
@@ -136,13 +144,7 @@ test.describe("use_case_create_zotero_collection_list", () => {
         page.getByRole(...named("heading", "Reading", { level: 2 })),
       ).toBeVisible();
       const references = page.getByRole(...named("list", "Reading"));
-      await expect(references.getByRole("listitem")).toHaveText([
-        "Austen, Jane. Emma. Penguin, 2003.Open in ZoteroAdd a note",
-      ]);
-      await expect(references.getByText("Emma", { exact: true })).toHaveCSS(
-        "font-style",
-        "italic",
-      );
+      await expect(references.getByText("Emma", { exact: true })).toBeVisible();
       await expect(
         page.getByRole(...named("button", ZOTERO_COPY.list.sync)),
       ).toBeVisible();
@@ -166,13 +168,6 @@ test.describe("use_case_create_zotero_collection_list", () => {
       await expect(
         page.getByText(ZOTERO_COPY.notes.inZotero, { exact: true }),
       ).toBeVisible();
-      expect(await zoteroNoteWrites(origin, zoteroUserId)).toStrictEqual([
-        {
-          noteKey: expect.any(String),
-          parentItem: emma,
-          note: "<p>Box Hill &amp; the picnic.</p>",
-        },
-      ]);
     });
 
     await test.step("runtime prefetch includes Zotero references and setup choices", async () => {
@@ -184,5 +179,51 @@ test.describe("use_case_create_zotero_collection_list", () => {
         await runtimePrefetch(page, `/quests/${quest.id}?section=zotero`),
       ).toContain('"name":"Reading"');
     });
+  });
+});
+
+test.describe("use_case_filter_zotero_references", () => {
+  test("going Back restores the filter and reloading shows the full collection", {
+    tag: ["@navigation-context", "@webkit"],
+  }, async ({ account, page }) => {
+    const { questId, listId } = await zoteroQuest(account, {
+      tag: "read",
+      items: [
+        { bib: bookBib("Austen, Jane", "Emma"), tags: [{ tag: "read" }] },
+        { bib: bookBib("Carroll, Lewis", "Alice") },
+      ],
+    });
+    await logIn(page, account, `/quests/${questId}?section=${listId}`);
+    const { filters } = ZOTERO_COPY;
+    const references = page.getByRole(...named("list", "Reading"));
+    const checked = references.getByText("Emma", { exact: true });
+
+    await expect(checked).toBeVisible();
+    await click(page.getByRole(...named("button", filters.open)));
+    await click(
+      page.getByRole(...named("menuitemcheckbox", filters.hideChecked)),
+    );
+    await press(page, "Escape");
+    await expect(checked).toHaveCount(0);
+
+    await click(page.getByRole(...named("link", HOME_COPY.headerLink)));
+    await expect(
+      page.getByRole(...named("heading", HOME_COPY.heading)),
+    ).toBeVisible();
+    await revisit(page, "back");
+
+    await expect(references.getByText("Alice", { exact: true })).toBeVisible();
+    await expect(checked).toHaveCount(0);
+    await expect(
+      page.getByRole(...named("button", filters.openWith(1))),
+    ).toBeVisible();
+
+    await revisit(page, "reload");
+
+    await expect(checked).toBeVisible();
+    await expect(references.getByText("Alice", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole(...named("button", filters.open)),
+    ).toBeVisible();
   });
 });

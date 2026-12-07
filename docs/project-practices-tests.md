@@ -20,8 +20,35 @@ the repository root, use its task:
 
 The repository and script tasks map to the `test-repository` and `test-scripts`
 required checks, respectively. Migration upgrade runs separately when CI has a
-base revision to upgrade from. System integration tests against real external
-services are opt-in.
+base revision to upgrade from. The full local run uses `test:built-site` to
+share one build and test database between system and acceptance tests. In CI,
+the Built-site tests workflow splits both suites across two shards. The
+Playwright output and timing reports identify each test by its suite folder.
+
+The Playwright helper self-tests live in
+`test/component-integration/stable/`. The Playwright task selects their specs
+and runs them against pages supplied by the tests. Vitest runs the browser
+helper tests in the same folder through UI integration. The
+`test-playwright-helpers` job in the UI integration workflow is a required check.
+
+### System integration tests
+
+Use `test/system-integration/` for built-site tests against real external
+services. Run them explicitly. The default local run, required checks, and
+browser stress workflow use test fixtures and service substitutes.
+
+The Zotero Web API test needs a test library with a uniquely named collection
+and a reference with a recognizable title. In your local environment, set
+`PB_ZOTERO_TEST_KEY` to a read-only key for that library,
+`PB_ZOTERO_TEST_COLLECTION` to the collection name, and
+`PB_ZOTERO_TEST_REFERENCE` to the reference title. To run the test:
+
+```sh
+mise run //apps/web:test:system-integration
+```
+
+The test uses the local test database and email outbox. In the built site,
+**Create and sync** reads the collection from Zotero and opens its List page.
 
 `mise run test`, the individual test tasks, and the Lighthouse tasks share one
 lock across this user's Project Buddy checkouts on the machine. The lock
@@ -136,19 +163,25 @@ can select a specific behavior for a rerun or review:
 | `feedback-recovery` | A user can tell what happened and recover from failure. |
 | `navigation-context` | Navigation opens the intended view and restores relevant context. |
 | `visual-pointer` | Layout, motion, and pointer or touch input work where they affect use. |
-| `@accessibility-audit` | A built page or interactive state meets the axe-core checks. |
 | `@webkit` | A Playwright test also runs in WebKit, for example when the browser handles history or a form without JavaScript. |
 
-Select a tag with `--tagsFilter` in Vitest and `--grep` in Playwright:
+UI integration runs in Chromium, WebKit, and Firefox, including the touch and
+time zone projects. Chromium and Firefox run every built-site spec. WebKit runs
+the built-site tests tagged `@webkit`. Playwright helper self-tests run in all
+three engines. The opt-in Zotero Web API test runs in Chromium and Firefox.
+
+Select a tag with `--tagsFilter` in Vitest and `--grep` in Playwright. Pass a
+project to select an engine:
 
 ```sh
-mise run //apps/web:test:ui-integration -- --tagsFilter keyboard-focus
+mise run //apps/web:test:ui-integration -- --project 'ui-integration* (webkit)' --tagsFilter keyboard-focus
+mise run //apps/web:test:built-site -- --project=chromium --grep @keyboard-focus
 mise run //apps/web:test:system -- --project=webkit --grep @webkit
 ```
 
 For product flows, locate controls through their accessible roles, names, labels, or exposed text. Use keyboard input when reachability, activation, or focus is the behavior under test. Verify outcomes through exposed content, values, states, focus, or status messages. Use layout or pointer measurements when the behavior depends on them.
 
-Keep automated axe-core scans as accessibility audits of built pages and interactive states. Use a real screen reader when the behavior depends on what it announces or when it announces it. Test runner guards, broad accessibility scans, and Lighthouse runs have their own purpose. Review those against the risk they cover.
+Run the axe-core audits by file with `mise run //apps/web:test:system -- test/system/accessibility.spec.ts`. These scans cover built pages and interactive states. Use a real screen reader when the behavior depends on what it announces or when it announces it. Test runner guards, broad accessibility scans, and Lighthouse runs have their own purpose. Review those against the risk they cover.
 
 ## Mocks and observable outcomes
 

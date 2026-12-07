@@ -15,6 +15,7 @@ function project(
   return config.projects?.find((candidate) => candidate.name === name);
 }
 
+const ALL_CASES = /.*/u;
 const TIMING_REPORT = /^playwright-runs\/[^/]+\/timings\.json$/u;
 
 describe("Playwright configuration", () => {
@@ -64,6 +65,11 @@ describe("Playwright configuration", () => {
   });
 
   test.each([
+    {
+      suite: "system-integration",
+      files: ["system-integration/**/*.spec.ts"],
+      serverCount: 1,
+    },
     { suite: "system", files: ["system/**/*.spec.ts"], serverCount: 2 },
     { suite: "acceptance", files: ["acceptance/**/*.spec.ts"], serverCount: 2 },
     {
@@ -93,4 +99,18 @@ describe("Playwright configuration", () => {
       }
     },
   );
+
+  test("runs the Playwright helpers in WebKit without tags", async () => {
+    vi.stubEnv("PB_PLAYWRIGHT_SUITE", "playwright-helpers");
+    vi.resetModules();
+    try {
+      const { default: selected } = await import("../../playwright.config.ts");
+
+      expect(
+        selected.projects?.find(({ name }) => name === "webkit")?.grep,
+      ).toStrictEqual(ALL_CASES);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
