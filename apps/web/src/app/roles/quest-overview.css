@@ -286,9 +286,17 @@
   }
 
   /* A pinned list: a card with its heading row, its items, and a row of
-     Add, the rite candle and its folds. */
+     Add, the rite candle and its folds. The card's ground differs from the
+     page's veil, so each list stands out as a thing of its own: lighter
+     on light parchment, and lifted toward the text colour on dark
+     grounds. */
   .pinned-list {
-    @apply rounded-box border border-line/50 bg-surface px-3 pb-1;
+    background: var(--pinned-surface, var(--field));
+    @apply rounded-box border border-line/50 px-3 pb-1;
+  }
+
+  :is([data-mode="dark"], [data-mode="soot-brass"]) .pinned-list {
+    --pinned-surface: color-mix(in oklab, var(--surface), var(--foreground) 7%);
   }
 
   .pinned-head {
