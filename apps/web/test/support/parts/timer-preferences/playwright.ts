@@ -7,8 +7,8 @@ function trigger(page: Page): Locator {
   return page.getByRole(...named("button", TIMER_COPY.preferences));
 }
 
-function backToControls(panel: Locator): Locator {
-  return panel.getByRole(...named("link", TIMER_COPY.backToControls));
+function startNewTimer(panel: Locator): Locator {
+  return panel.getByRole(...named("link", TIMER_COPY.startNewTimer));
 }
 
 async function open(page: Page): Promise<Locator> {
@@ -21,9 +21,9 @@ async function open(page: Page): Promise<Locator> {
 }
 
 const timerPreferences: {
-  readonly backToControls: typeof backToControls;
+  readonly startNewTimer: typeof startNewTimer;
   readonly open: typeof open;
   readonly trigger: typeof trigger;
-} = { backToControls, open, trigger };
+} = { startNewTimer, open, trigger };
 
 export { timerPreferences };

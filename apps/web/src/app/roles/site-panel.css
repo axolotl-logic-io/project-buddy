@@ -141,6 +141,27 @@
     @apply bg-field text-action-ink;
   }
 
+  /* A group of related actions in a panel, framed as one box with a line
+     between its rows (.button-row), under a .panel-label. */
+  .panel-rows {
+    border-width: var(--line-width);
+    @apply overflow-hidden rounded-control border-solid border-line bg-action-paper;
+  }
+
+  .panel-rows > .button-row ~ .button-row {
+    border-block-start: var(--line-width) solid var(--line);
+  }
+
+  /* What a panel's group does, under it, in line with its label. */
+  .panel-hint {
+    @apply px-2 pt-1 text-muted text-sm;
+  }
+
+  /* A titled group in a panel: its label, its rows and its hint. */
+  .panel-section {
+    @apply flex flex-col pt-3;
+  }
+
   /* Both pickers use native radios with decorative material previews. */
   .panel-modes {
     @apply mx-2 grid max-w-md grid-cols-3 gap-3 pt-10;

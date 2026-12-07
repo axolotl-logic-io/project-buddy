@@ -28,10 +28,10 @@ const NEW_TIMER = /\/timer\/25\/10\/\d+$/u;
 
 // Measures the rows once the panel is open and its link can be followed.
 async function expectFirstRow(panel: Locator): Promise<void> {
-  const back = timerPreferences.backToControls(panel);
-  await expect(back).toBeVisible();
-  await expect(back).toHaveAttribute("href", TIMER_PATH);
-  const box = await boxOf(back);
+  const startNew = timerPreferences.startNewTimer(panel);
+  await expect(startNew).toBeVisible();
+  await expect(startNew).toHaveAttribute("href", TIMER_PATH);
+  const box = await boxOf(startNew);
   const copy = await boxOf(
     panel.getByRole(...named("button", TIMER_COPY.copyLink)),
   );
@@ -40,7 +40,7 @@ async function expectFirstRow(panel: Locator): Promise<void> {
 }
 
 test.describe("use_case_timer_return_to_setup", () => {
-  test("the docked Timer preferences offers Back to controls first", {
+  test("the docked Timer preferences offers Start new timer first", {
     tag: "@visual-pointer",
   }, async ({ account, page }) => {
     await reduceMotion(page);
@@ -57,13 +57,13 @@ test.describe("use_case_timer_return_to_setup", () => {
     { work: 25, rest: 5 },
     { work: 52, rest: 7 },
   ]) {
-    test(`choosing Back to controls opens setup with ${work} minutes of work and ${rest} of break`, {
+    test(`choosing Start new timer opens setup with ${work} minutes of work and ${rest} of break`, {
       tag: "@navigation-context",
     }, async ({ page }) => {
       await open(page, `/timer/${work}/${rest}/0`);
       await expect(page.getByRole("timer")).toBeVisible();
       await click(
-        timerPreferences.backToControls(await timerPreferences.open(page)),
+        timerPreferences.startNewTimer(await timerPreferences.open(page)),
       );
 
       await expect(page).toHaveURL(TIMER_PATH);
@@ -83,20 +83,20 @@ test.describe("use_case_timer_return_to_setup", () => {
       reducedMotion: "reduce",
     });
 
-    test("choosing Back to controls closes the drawer and setup fits on the phone", {
+    test("choosing Start new timer closes the drawer and setup fits on the phone", {
       tag: ["@visual-pointer", "@webkit"],
     }, async ({ page }) => {
       await open(page, SHARED_TIMER);
       const drawer = await timerPreferences.open(page);
       await expectFirstRow(drawer);
-      const back = timerPreferences.backToControls(drawer);
-      const fits = await back.evaluate((link) => {
+      const startNew = timerPreferences.startNewTimer(drawer);
+      const fits = await startNew.evaluate((link) => {
         const { left, right } = link.getBoundingClientRect();
         return left >= 0 && right <= document.documentElement.clientWidth;
       });
       expect(fits).toBe(true);
 
-      await tap(back);
+      await tap(startNew);
 
       await expect(page).toHaveURL(TIMER_PATH);
       await expect(drawer).toBeHidden();
@@ -110,17 +110,17 @@ test.describe("use_case_timer_return_to_setup", () => {
     });
   });
 
-  test("a signed-out visitor sees Back to controls", {
+  test("a signed-out visitor sees Start new timer", {
     tag: "@discoverability",
   }, async ({ context, page }) => {
     await open(page, SHARED_TIMER);
     const panel = await timerPreferences.open(page);
-    const back = timerPreferences.backToControls(panel);
-    await expect(back).toBeVisible();
+    const startNew = timerPreferences.startNewTimer(panel);
+    await expect(startNew).toBeVisible();
 
     const [newTab] = await Promise.all([
       context.waitForEvent("page"),
-      click(back, { modifiers: ["ControlOrMeta"] }),
+      click(startNew, { modifiers: ["ControlOrMeta"] }),
     ]);
     await expect(newTab).toHaveURL(TIMER_PATH);
     await expect(page).toHaveURL(SHARED_TIMER);
@@ -139,7 +139,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     await expect(countdown).toHaveText("10:00");
 
     await click(
-      timerPreferences.backToControls(await timerPreferences.open(page)),
+      timerPreferences.startNewTimer(await timerPreferences.open(page)),
     );
     const work = page.getByRole(...named("combobox", TIMER_COPY.workLabel));
     await select(work, "25");
@@ -178,7 +178,7 @@ test.describe("use_case_timer_return_to_setup", () => {
       page.getByRole(...named("button", TIMER_COPY.startAgain)),
     ).toBeVisible();
     await expect(
-      page.getByRole(...named("link", TIMER_COPY.backToControls)),
+      page.getByRole(...named("link", TIMER_COPY.startNewTimer)),
     ).toHaveCount(0);
   });
 });

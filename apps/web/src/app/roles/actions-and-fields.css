@@ -37,6 +37,20 @@
     @apply text-danger;
   }
 
+  /* A row in a panel's group of rows: full width, its words at the start
+     and any chevron at the end. The group draws the frame and the lines
+     between rows, so the row draws none, and its focus outline sits inside
+     it, where the group's rounded clip can't cut it off. */
+  .button-row {
+    min-block-size: var(--target-size);
+    @apply flex w-full items-center gap-2.5 border-0 bg-transparent px-3 py-2 text-start font-action text-action-ink text-base leading-tight;
+    overflow-wrap: anywhere;
+  }
+
+  .button-row:focus-visible {
+    outline-offset: calc(-2 * var(--line-width));
+  }
+
   /* Icons keep a square target. Text actions keep their visible underline;
      a pencil, handle or ellipsis needs no underline beneath its drawing. */
   :is(.button-quiet, .button-quiet-danger):has(> .icon:only-child) {
@@ -48,7 +62,8 @@
     .button-secondary,
     .button-danger,
     .button-quiet,
-    .button-quiet-danger
+    .button-quiet-danger,
+    .button-row
   ):focus-visible {
     outline: var(--focus-outline);
     outline-style: dashed;
@@ -60,7 +75,8 @@
     .button-secondary,
     .button-danger,
     .button-quiet,
-    .button-quiet-danger
+    .button-quiet-danger,
+    .button-row
   ):disabled {
     @apply cursor-not-allowed opacity-55 shadow-none;
   }
@@ -99,12 +115,67 @@
     :is(.button-quiet, .button-quiet-danger):not(:disabled):hover {
       text-decoration-thickness: var(--line-width);
     }
+
+    .button-row:not(:disabled):hover {
+      @apply bg-field underline underline-offset-4;
+    }
   }
 
   :is(.button-primary, .button-secondary, .button-danger):not(:disabled):not(
     [aria-busy="true"]
   ):active {
     box-shadow: var(--action-pressed-shadow);
+  }
+
+  /* A switch: a checkbox with role="switch" that applies at once. Its
+     knob slides to the end and the track fills with accent when on. The
+     knob is a gradient, not a pseudo-element, since not every browser draws
+     one on an input. Its label row gives it a full-size target. */
+  .switch {
+    --switch-knob: var(--muted);
+    border-width: var(--line-width);
+    @apply m-0 h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border-solid border-line bg-field;
+    background-image: radial-gradient(
+      circle closest-side,
+      var(--switch-knob) 70%,
+      transparent 75%
+    );
+    background-position: left center;
+    background-repeat: no-repeat;
+    background-size: 1.375rem 100%;
+  }
+
+  .switch:checked {
+    --switch-knob: var(--on-accent);
+    @apply border-accent bg-accent;
+    background-position: right center;
+  }
+
+  .switch:focus-visible {
+    outline: var(--focus-outline);
+    outline-style: dashed;
+    outline-offset: var(--focus-offset);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .switch {
+      transition:
+        background-position 120ms ease-out,
+        background-color 120ms ease-out;
+    }
+  }
+
+  /* Without author colors the track keeps a system color, and the knob's
+     side alone shows the state. */
+  @media (forced-colors: active) {
+    .switch {
+      --switch-knob: CanvasText;
+    }
+
+    .switch:checked {
+      --switch-knob: HighlightText;
+      background-color: Highlight;
+    }
   }
 
   /* A labelled control: its label, the control, a hint and an error, in a

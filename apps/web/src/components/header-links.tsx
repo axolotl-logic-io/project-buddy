@@ -9,7 +9,6 @@ import {
 import { NewQuest } from "@/components/new-quest.tsx";
 import { NewRite } from "@/components/new-rite.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
-import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
 import { TrailRename } from "@/components/trail-rename.tsx";
 
@@ -49,9 +48,6 @@ async function HeaderLinksAt({
         };
       }
       const current = place === resolved.length - 1;
-      if (current && path[0] === "timer" && path.length === 1) {
-        return { ...item, action: <TimerPreferences /> };
-      }
       if (current && signedIn && path[0] === "quests" && path.length === 1) {
         return { ...item, action: <NewQuest /> };
       }

@@ -47,7 +47,7 @@ test.describe("use_case_timer_link_theme", () => {
     await open(page, `${TIMER}?theme=light`);
     await expect(page.getByRole("main")).toHaveCSS("color", IVORY);
     await click(
-      timerPreferences.backToControls(await timerPreferences.open(page)),
+      timerPreferences.startNewTimer(await timerPreferences.open(page)),
     );
     await expect(
       page.getByRole(...named("combobox", TIMER_COPY.workLabel)),
