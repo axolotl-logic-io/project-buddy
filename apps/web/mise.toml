@@ -52,16 +52,16 @@ run = "biome format --write"
 
 [tasks.test]
 description = "Run the default repository, script, server, UI integration, and built-site tests"
-run = "perl ../../scripts/test-run.pl test bash scripts/test.sh"
+run = "perl ../../scripts/keep-awake.pl test bash scripts/test.sh"
 
 [tasks."test:scripts"]
 description = "Test the workflow, local test runner, and operations scripts"
 run = """
-perl ../../scripts/test-run.pl test:scripts bash -ec '
+perl ../../scripts/keep-awake.pl test:scripts bash -ec '
   bash ../../.github/scripts/vercel-promote.test.sh
   bash ../../.github/scripts/deployment-workflows.test.sh
   bash ../../.github/scripts/ci-resilience.test.sh
-  bash ../../test/component-integration/scripts/test-run.test.sh
+  bash ../../test/component-integration/scripts/keep-awake.test.sh
   bash test/component-integration/scripts/test.test.sh
   bash test/component-integration/scripts/ops/ops.test.sh
 '
@@ -69,46 +69,46 @@ perl ../../scripts/test-run.pl test:scripts bash -ec '
 
 [tasks."test:repository"]
 description = "The repository guards and the in-process Vite checks"
-run = "perl ../../scripts/test-run.pl test:repository vitest run --project repository --project vite-integration --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
+run = "perl ../../scripts/keep-awake.pl test:repository vitest run --project repository --project vite-integration --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
 
 [tasks."test:ui-integration"]
 description = "Render and interact with the UI in Chromium, WebKit, and Firefox"
 depends = ["browsers:install"]
-run = "perl ../../scripts/test-run.pl test:ui-integration node --import ./scripts/dependencies/patch-vitest-browser.mts ../../node_modules/vitest/vitest.mjs run --config vitest.ui-integration.config.mts --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
+run = "perl ../../scripts/keep-awake.pl test:ui-integration node --import ./scripts/dependencies/patch-vitest-browser.mts ../../node_modules/vitest/vitest.mjs run --config vitest.ui-integration.config.mts --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
 
 [tasks."test:server"]
 description = "The server tests, against this branch's server test database, which they empty and migrate first"
-run = "perl ../../scripts/test-run.pl test:server vitest run --config vitest.server.config.mts --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
+run = "perl ../../scripts/keep-awake.pl test:server vitest run --config vitest.server.config.mts --reporter=default --reporter=./scripts/test-env/vitest-failures.ts"
 
 [tasks."test:migration-upgrade"]
 description = "Seed a scratch database at MIGRATION_BASE and upgrade it with the Release command"
-run = "perl ../../scripts/test-run.pl test:migration-upgrade bash scripts/test-migration-upgrade.sh"
+run = "perl ../../scripts/keep-awake.pl test:migration-upgrade bash scripts/test-migration-upgrade.sh"
 
 [tasks."test:system"]
 description = "Test application behavior against the built site"
 depends = ["browsers:install"]
-run = "PB_PLAYWRIGHT_SUITE=system perl ../../scripts/test-run.pl test:system playwright test"
+run = "PB_PLAYWRIGHT_SUITE=system perl ../../scripts/keep-awake.pl test:system playwright test"
 
 [tasks."test:acceptance"]
 description = "Test acceptance scenarios against the built site"
 depends = ["browsers:install"]
-run = "PB_PLAYWRIGHT_SUITE=acceptance perl ../../scripts/test-run.pl test:acceptance playwright test"
+run = "PB_PLAYWRIGHT_SUITE=acceptance perl ../../scripts/keep-awake.pl test:acceptance playwright test"
 
 [tasks."test:built-site"]
 description = "Run system and acceptance tests together with one built site"
 depends = ["browsers:install"]
-run = "PB_PLAYWRIGHT_SUITE=built-site perl ../../scripts/test-run.pl test:built-site playwright test"
+run = "PB_PLAYWRIGHT_SUITE=built-site perl ../../scripts/keep-awake.pl test:built-site playwright test"
 
 [tasks."test:system-integration"]
 description = "Test the built site against real external services"
 depends = ["browsers:install"]
 env = { ZOTERO_API_ORIGIN = "https://api.zotero.org", ZOTERO_OAUTH_ORIGIN = "https://www.zotero.org" }
-run = "PB_PLAYWRIGHT_SUITE=system-integration perl ../../scripts/test-run.pl test:system-integration playwright test"
+run = "PB_PLAYWRIGHT_SUITE=system-integration perl ../../scripts/keep-awake.pl test:system-integration playwright test"
 
 [tasks."test:playwright-helpers"]
 description = "Test Playwright helper behavior in real browsers"
 depends = ["browsers:install"]
-run = "PB_PLAYWRIGHT_SUITE=playwright-helpers perl ../../scripts/test-run.pl test:playwright-helpers playwright test"
+run = "PB_PLAYWRIGHT_SUITE=playwright-helpers perl ../../scripts/keep-awake.pl test:playwright-helpers playwright test"
 
 # Runs one of the lanes above in Linux containers like CI's runners, again
 # and again and several at once, to measure how often each test fails
@@ -119,27 +119,27 @@ run = "perl scripts/stress/lock.pl scripts/stress.ts"
 
 [tasks."browsers:install"]
 description = "Install Playwright's Chromium, WebKit and Firefox"
-run = "perl ../../scripts/test-run.pl browsers:install playwright install chromium webkit firefox"
+run = "perl ../../scripts/keep-awake.pl browsers:install playwright install chromium webkit firefox"
 
 [tasks.lighthouse]
 description = "Measure Lighthouse performance, accessibility, best practices, and signed-out SEO on the built site"
-run = "perl ../../scripts/test-run.pl lighthouse node test/lighthouse/command.ts --category all"
+run = "perl ../../scripts/keep-awake.pl lighthouse node test/lighthouse/command.ts --category all"
 
 [tasks."lighthouse:performance"]
 description = "Measure Lighthouse performance and local page and action timings on the built site"
-run = "perl ../../scripts/test-run.pl lighthouse:performance node test/lighthouse/command.ts --category performance"
+run = "perl ../../scripts/keep-awake.pl lighthouse:performance node test/lighthouse/command.ts --category performance"
 
 [tasks."lighthouse:accessibility"]
 description = "Measure Lighthouse accessibility on the built site"
-run = "perl ../../scripts/test-run.pl lighthouse:accessibility node test/lighthouse/command.ts --category accessibility"
+run = "perl ../../scripts/keep-awake.pl lighthouse:accessibility node test/lighthouse/command.ts --category accessibility"
 
 [tasks."lighthouse:best-practices"]
 description = "Measure Lighthouse best practices on the built site"
-run = "perl ../../scripts/test-run.pl lighthouse:best-practices node test/lighthouse/command.ts --category best-practices"
+run = "perl ../../scripts/keep-awake.pl lighthouse:best-practices node test/lighthouse/command.ts --category best-practices"
 
 [tasks."lighthouse:seo"]
 description = "Measure Lighthouse SEO on signed-out pages of the built site"
-run = "perl ../../scripts/test-run.pl lighthouse:seo node test/lighthouse/command.ts --category seo"
+run = "perl ../../scripts/keep-awake.pl lighthouse:seo node test/lighthouse/command.ts --category seo"
 
 # The local databases (scripts/db/database-names.ts names them by branch).
 

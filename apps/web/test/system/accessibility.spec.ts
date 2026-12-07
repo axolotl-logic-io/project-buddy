@@ -200,6 +200,12 @@ test.describe("use_case_accessible_pages", () => {
             },
           );
           await click(page.getByRole(...named("link", FIGHTS_COPY.badlands)));
+          // The Badlands header streams independently of the monster list.
+          await expect(
+            page.getByRole(
+              ...named("heading", FIGHTS_COPY.badlands, { level: 1 }),
+            ),
+          ).toBeVisible();
           await expectNoAccessibilityViolations(
             page,
             "Badlands with no fight",
