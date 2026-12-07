@@ -182,6 +182,15 @@ function SidePanel({
     },
     [collapse],
   );
+  const closeFromHeading = useCallback(
+    (event: MouseEvent<HTMLLabelElement>): void => {
+      // Native label activation can focus the close button during its slide
+      // out, after the panel has returned focus to the opening toggle.
+      event.preventDefault();
+      collapse();
+    },
+    [collapse],
+  );
 
   // Links and Quick Add can close the dialog before their next action.
   const syncClosed = useCallback(
@@ -273,6 +282,7 @@ function SidePanel({
               aria-hidden="true"
               className="side-panel-heading-target"
               htmlFor={closeId}
+              onClick={closeFromHeading}
             >
               <span className="sr-only">{closeLabel}</span>
             </label>
