@@ -39,16 +39,23 @@ function RepeatAction({
 
 // Chooses how new tasks are added. A choice returns focus to the entry
 // field, while dismissing the menu uses the standard menu focus behavior.
+// In a dialog, portal renders the menu outside the dialog's panel, which
+// would clip it, and startAligned lines the menu up with the button's
+// start on every screen, as the button starts the dialog's row.
 function CadenceMenu({
   cadence,
   onChange,
   inputRef,
   disabled,
+  portal = false,
+  startAligned = false,
 }: {
   readonly cadence: Cadence | undefined;
   readonly onChange: (cadence: Cadence | undefined) => void;
   readonly inputRef: RefObject<HTMLInputElement | null>;
   readonly disabled: boolean;
+  readonly portal?: boolean;
+  readonly startAligned?: boolean;
 }): JSX.Element {
   const selectedRef = useRef<boolean>(false);
   const choose = useCallback(
@@ -74,7 +81,7 @@ function CadenceMenu({
   const label = CADENCE_COPY.choice(cadence);
   const wide = useWideScreen();
   let align: "start" | "end" = "start";
-  if (wide) {
+  if (wide && startAligned !== true) {
     align = "end";
   }
   return (
@@ -84,6 +91,7 @@ function CadenceMenu({
       menuClassName="editable-menu cadence-menu"
       align={align}
       selection={cadence ?? ONE_OFF}
+      portal={portal}
       trigger={
         <Button
           variant="secondary"

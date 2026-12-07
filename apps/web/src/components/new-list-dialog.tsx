@@ -6,7 +6,6 @@ import {
   type JSX,
   type ReactNode,
   type SubmitEvent,
-  type SyntheticEvent,
   useCallback,
   useEffect,
   useId,
@@ -30,7 +29,7 @@ import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { updatingMessage } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
-import type { ListId, ListType } from "@/lists/list.ts";
+import type { ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -52,12 +51,6 @@ const TYPES: readonly ListType[] = [
 
 // The dialog's two steps: the kind of list, then what that kind needs.
 type Step = "kind" | "details";
-
-// The dialog's forms are in the add box's form in React's tree, so their
-// submits stop here instead of reaching it.
-function stopSubmit(event: SyntheticEvent): void {
-  event.stopPropagation();
-}
 
 // The first step: the kinds of list as tiles, then Cancel and Next.
 function KindStep({
@@ -120,17 +113,12 @@ function KindStep({
 function NamedListForm({
   questId,
   type,
-  known,
   onMade,
 }: {
   readonly questId: QuestId;
   readonly type: ListType;
-  readonly known: readonly ListId[];
-  readonly onMade: (
-    known: readonly ListId[],
-    name: string,
-    essay?: ListId,
-  ) => void;
+  // Called with the new list's name; an essay opens instead.
+  readonly onMade: (name: string, essay: boolean) => void;
 }): JSX.Element {
   const router = useRouter();
   const [making, setMaking] = useState<boolean>(false);
@@ -160,15 +148,14 @@ function NamedListForm({
         setRefused(result.error);
         return;
       }
-      // known is the lists from before the action, in this render.
       if (type === "essay" && result.listId !== undefined) {
-        onMade(known, name, result.listId);
+        onMade(name, true);
         router.push(`/quests/${questId}?section=${result.listId}`);
         return;
       }
-      onMade(known, name);
+      onMade(name, false);
     },
-    [known, onMade, questId, router, type],
+    [onMade, questId, router, type],
   );
   let label = LISTS_COPY.fields.name;
   if (type === "essay") {
@@ -208,35 +195,25 @@ function NamedListForm({
   );
 }
 
-// New list, in the add box or under the All lists table, and its dialog,
-// in two steps: the new list's kind, then its name, or Zotero setup for a
-// Zotero Collection. Opening and closing it makes nothing; only its forms
-// do. The add box's opens by itself on Zotero setup when the page shows
-// it, as when Zotero sends the owner back.
+// New list, under the All lists table, and its dialog, in two steps: the
+// new list's kind, then its name, or Zotero setup for a Zotero Collection.
+// Opening and closing it makes nothing; only its forms do. It opens by
+// itself on Zotero setup when the page shows it, as when Zotero sends the
+// owner back.
 function NewListDialog({
   questId,
-  known,
   zotero,
   onMade,
-  place = "add-box",
 }: {
   readonly questId: QuestId;
-  // The quest's lists now.
-  readonly known: readonly ListId[];
   // Zotero setup, for the quest's owner alone.
   readonly zotero: NewListZotero | undefined;
-  // Called when a list is made, with the lists there were before it.
-  readonly onMade: (
-    known: readonly ListId[],
-    name: string,
-    essay?: ListId,
-  ) => void;
-  // Where its button is: in the add box, or under the All lists table.
-  // Only the add box's dialog opens by itself on Zotero setup's address.
-  readonly place?: "add-box" | "all-lists";
+  // Called with the name of a new list that isn't an essay, which opens
+  // instead.
+  readonly onMade: (name: string) => void;
 }): JSX.Element {
   const router = useRouter();
-  const setupShown = zotero?.setup !== undefined && place === "add-box";
+  const setupShown = zotero?.setup !== undefined;
   const [open, setOpen] = useState(setupShown);
   const [type, setType] = useState<ListType>(() => {
     if (setupShown) {
@@ -294,12 +271,12 @@ function NewListDialog({
     setStep("kind");
   }, []);
   const made = useCallback(
-    (before: readonly ListId[], name: string, essay?: ListId): void => {
+    (name: string, essay: boolean): void => {
       setOpen(false);
       setType("task");
       setStep("kind");
-      if (essay === undefined) {
-        onMade(before, name);
+      if (!essay) {
+        onMade(name);
       }
     },
     [onMade],
@@ -319,13 +296,7 @@ function NewListDialog({
     );
   } else if (type !== "zotero-collection") {
     body = (
-      <NamedListForm
-        key={type}
-        questId={questId}
-        type={type}
-        known={known}
-        onMade={made}
-      />
+      <NamedListForm key={type} questId={questId} type={type} onMade={made} />
     );
   } else if (zotero?.setup !== undefined && !loading) {
     body = zotero.setup;
@@ -356,13 +327,13 @@ function NewListDialog({
       open={open}
       onOpenChange={changeOpen}
       trigger={
-        <Button variant="quiet" className={`${place}-new`}>
+        <Button variant="quiet" className="all-lists-new">
           <Icon name="plus" />
-          {QUEST_OVERVIEW_COPY.addBox.newList}
+          {QUEST_OVERVIEW_COPY.allLists.newList}
         </Button>
       }
     >
-      <div className="dialog-step-form" onSubmit={stopSubmit} ref={stepRef}>
+      <div className="dialog-step-form" ref={stepRef}>
         <DialogStepMarks
           label={COPY.steps}
           steps={[COPY.kind, COPY.details]}

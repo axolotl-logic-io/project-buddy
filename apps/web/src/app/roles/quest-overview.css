@@ -1,8 +1,9 @@
-/* The quest overview: the quest's name, the add box, the New list dialog,
-   the pinned lists and the All lists table. */
+/* The quest overview: the quest's name, the pinned lists with their Add
+   dialog, the All lists table and the New list dialog. The add box rules
+   here also serve a list's page and Members. */
 @layer components {
-  /* Quest overview, on the page's veil: the quest's name, the add box,
-     the pinned lists and the All lists table. */
+  /* Quest overview, on the page's veil: the quest's name, the pinned lists
+     and the All lists table. */
   .quest-folio {
     @apply flex flex-col gap-6 px-4 py-6 sm:px-8 sm:pt-8 sm:pb-7;
   }
@@ -56,8 +57,8 @@
     @apply mt-2 max-w-prose wrap-anywhere whitespace-pre-line text-muted;
   }
 
-  /* The add box under the quest's name: a field over a double keyline,
-     the lists it can add to, as chips, and its hint. */
+  /* The add box on a list's page and on Members: a field over a double
+     keyline, then its hint. */
   .add-box {
     box-shadow:
       inset 0 0 0 3px var(--field),
@@ -100,8 +101,10 @@
     @apply ms-auto size-4 shrink-0;
   }
 
+  /* From the Add dialog, the cadence menu opens at the end of the page, so
+     it sits above the dialog's overlay and panel. */
   .editable-menu.cadence-menu {
-    @apply mt-1 min-w-48 max-w-[calc(100vw-2rem)] border-line bg-field;
+    @apply z-50 mt-1 min-w-48 max-w-[calc(100vw-2rem)] border-line bg-field;
   }
 
   .cadence-menu .editable-menu-item[data-state="checked"] {
@@ -131,65 +134,6 @@
     @apply border-danger;
   }
 
-  .add-box-targets {
-    @apply mt-3.5 flex flex-wrap items-center gap-2 text-sm;
-  }
-
-  .add-box-choices {
-    @apply contents;
-  }
-
-  .add-box-choices-label {
-    @apply me-0.5 text-muted;
-  }
-
-  @media (width < 40rem) {
-    .add-box:has(.cadence-button) .add-box-choices-label {
-      @apply basis-full;
-    }
-  }
-
-  /* A list to add to: its radio covers the chip, unseen, and a diamond
-     before the name marks the choice. */
-  .add-box-choice {
-    min-block-size: var(--target-size);
-    @apply relative inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-action border border-line/60 px-3 hover:border-primary;
-  }
-
-  .add-box-choice input {
-    @apply absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-action opacity-0;
-  }
-
-  .add-box-choice:has(input:checked) {
-    @apply border-primary bg-secondary-surface text-foreground;
-  }
-
-  .add-box-choice:has(input:checked)::before {
-    content: "";
-    inline-size: 5px;
-    block-size: 5px;
-    rotate: 45deg;
-    background: var(--primary);
-    @apply shrink-0;
-  }
-
-  .add-box-choice:has(input:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-offset);
-  }
-
-  .add-box .add-box-new {
-    @apply rounded-action border border-dashed border-line/60 px-3 text-muted text-sm font-normal no-underline hover:border-primary hover:text-foreground;
-  }
-
-  .add-box .add-box-new[aria-pressed="true"] {
-    @apply border-primary text-foreground;
-  }
-
-  .add-box-new .icon {
-    @apply size-4;
-  }
-
   /* New list offers three tiles across. Zotero takes two places. */
   .new-list-kinds {
     @apply grid-cols-3 gap-2;
@@ -210,6 +154,20 @@
 
   .add-box > .button-quiet {
     @apply self-start;
+  }
+
+  /* The Add dialog of a pinned list: its field, then for a task list
+     whether it repeats, then Cancel and Add, as the Add a date dialog. */
+  .list-add-form {
+    @apply grid min-w-0 gap-3;
+  }
+
+  .list-add-form > .cadence-button {
+    @apply justify-self-start bg-field font-normal;
+  }
+
+  .list-add-foot {
+    @apply flex flex-wrap justify-end gap-2;
   }
 
   /* A list's section: a small-capital heading with its size and a rule,
@@ -243,19 +201,6 @@
     border-block-start: var(--rule-width) solid
       color-mix(in oklab, var(--line) 45%, transparent);
     @apply hidden min-w-4 flex-1 sm:block;
-  }
-
-  /* The add box's list: its pinned list's name in gold, after a diamond. */
-  .list-section-mark {
-    inline-size: 6px;
-    block-size: 6px;
-    rotate: 45deg;
-    background: var(--primary);
-    @apply hidden shrink-0;
-  }
-
-  .list-section[data-target="true"] .list-section-mark {
-    @apply block;
   }
 
   .list-section .editable-list {
@@ -325,6 +270,19 @@
       break-inside: avoid;
       @apply mb-3;
     }
+
+    /* A lone pinned list takes the first of two grid columns rather than a
+       multi-column box's: over an empty column, WebKit's elementsFromPoint
+       lists the root element first, which hides the page from tools that
+       hit-test it, such as axe's contrast check and Playwright. */
+    .pinned-lists:has(> .pinned-item:only-child) {
+      columns: auto;
+      @apply grid grid-cols-2;
+    }
+
+    .pinned-item:only-child {
+      @apply mb-0;
+    }
   }
 
   /* A pinned list: a card with its heading row, its items, and a row of
@@ -365,10 +323,6 @@
   .pinned-name {
     min-block-size: var(--target-size);
     @apply flex min-w-0 items-center py-2 text-foreground no-underline hover:underline;
-  }
-
-  .pinned-list[data-target="true"] .pinned-name {
-    @apply text-primary;
   }
 
   .pinned-size {
@@ -452,7 +406,7 @@
     @apply px-0;
   }
 
-  .all-lists-table .all-lists-kind {
+  .all-lists-table .all-lists-type {
     @apply w-6 px-0 text-primary;
   }
 
@@ -469,31 +423,16 @@
     @apply inline-flex items-center text-foreground no-underline hover:underline;
   }
 
-  .all-lists-matches {
-    @apply ms-1.5 text-muted text-sm;
-  }
-
   .all-lists-meta {
     @apply hidden text-muted text-sm;
   }
 
-  /* A list that holds the search, and its matches in a row of their own
-     under it. */
-  .all-lists-row[data-found="true"] > * {
-    @apply border-b-0;
-  }
-
-  .all-lists-found ul {
-    @apply flex flex-col pb-1.5;
-  }
-
-  .all-lists-match {
-    min-block-size: 2rem;
-    @apply flex items-center text-muted text-sm underline decoration-line underline-offset-3 hover:text-foreground;
-  }
-
   .all-lists-foot {
-    @apply flex justify-end;
+    @apply flex flex-wrap items-center justify-end gap-x-3;
+  }
+
+  .all-lists-foot > .notice {
+    @apply rounded-none border-0 bg-transparent p-0 text-muted text-sm;
   }
 
   .all-lists-foot .all-lists-new {

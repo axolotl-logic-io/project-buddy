@@ -55,8 +55,10 @@ async function start(details: Locator): Promise<void> {
   await click(details.getByRole(...named("button", NEW_QUEST_COPY.start)));
 }
 
-function addBox(page: Page): Locator {
-  return page.getByRole(...named("form", QUEST_OVERVIEW_COPY.addBox.label));
+function newList(page: Page): Locator {
+  return page.getByRole(
+    ...named("button", QUEST_OVERVIEW_COPY.allLists.newList),
+  );
 }
 
 function taskRow(page: Page, text: string): Locator {
@@ -93,10 +95,6 @@ test.describe("use_case_new_quest", () => {
     await fill(nameField(details), "Thesis");
     await start(details);
 
-    const box = addBox(page);
-    await expect(
-      box.getByRole(...named("radio", LISTS_COPY.types.task)),
-    ).toBeChecked();
     await expect(
       taskRow(page, "Add a task").getByRole(
         ...named("img", QUEST_SIDEBAR_COPY.nextTask),
@@ -153,9 +151,22 @@ test.describe("use_case_new_quest", () => {
       readListItemsNow(account.id, questId, dates.id),
     ).resolves.toStrictEqual([]);
 
-    await fill(box.getByRole("searchbox"), "Outline the chapter");
     await click(
-      box.getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.add)),
+      page.getByRole(
+        ...named("button", QUEST_OVERVIEW_COPY.addTo("task", "Tasks")),
+      ),
+    );
+    const adder = page.getByRole(
+      ...named("dialog", QUEST_OVERVIEW_COPY.addTo("task", "Tasks")),
+    );
+    await fill(
+      adder.getByRole(
+        ...named("textbox", QUEST_OVERVIEW_COPY.adder.text("task")),
+      ),
+      "Outline the chapter",
+    );
+    await click(
+      adder.getByRole(...named("button", QUEST_OVERVIEW_COPY.adder.add)),
     );
     const added = taskRow(page, "Outline the chapter");
     await click(
@@ -198,19 +209,11 @@ test.describe("use_case_new_quest", () => {
     await start(details);
 
     await expect(page).toHaveURL(QUEST_PATH);
-    const box = addBox(page);
-    await expect(box.getByRole("radio")).toHaveCount(0);
-    await expect(
-      box.getByRole(
-        ...named("searchbox", QUEST_OVERVIEW_COPY.addBox.searchOnly),
-      ),
-    ).toBeVisible();
-    await expect(
-      box.getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList)),
-    ).toBeVisible();
-    await expect(
-      box.getByText(QUEST_OVERVIEW_COPY.addBox.noList),
-    ).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+    await expect(page.getByText(QUEST_OVERVIEW_COPY.pinned.none)).toHaveCount(
+      0,
+    );
+    await expect(newList(page)).toBeVisible();
   });
 
   test("going Back keeps the template, name and Why", async ({
@@ -266,9 +269,7 @@ test.describe("use_case_new_quest", () => {
     await expect(whyField(details)).toHaveValue("Grow herbs.");
     await fill(nameField(details), "Garden");
     await start(details);
-    await expect(
-      addBox(page).getByText(QUEST_OVERVIEW_COPY.addBox.noList),
-    ).toBeVisible();
+    await expect(newList(page)).toBeVisible();
   });
 
   test("an unknown template is refused without starting a quest", async ({

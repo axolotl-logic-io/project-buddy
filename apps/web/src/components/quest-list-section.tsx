@@ -3,28 +3,20 @@
 import type { Route } from "next";
 import {
   type JSX,
-  type KeyboardEvent,
-  type SubmitEvent,
   useCallback,
-  useEffect,
   useId,
   useOptimistic,
   useRef,
   useState,
 } from "react";
-import { reportAsyncEventFailure } from "@/components/async-event.ts";
-import { CadenceMenu } from "@/components/cadence-menu.tsx";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DatedRow } from "@/components/dated.ts";
 import type { PinChanger } from "@/components/folio-list.ts";
 import { keepFocus } from "@/components/keep-focus.ts";
-import {
-  editorFor,
-  useListChanges,
-  useTallyCards,
-} from "@/components/list-changes.ts";
-import { holds, shownItems } from "@/components/list-filters.ts";
+import { ListAddDialog } from "@/components/list-add-dialog.tsx";
+import { useListChanges, useTallyCards } from "@/components/list-changes.ts";
+import { shownItems } from "@/components/list-filters.ts";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
 import { useItemMove } from "@/components/move-item-dialog.tsx";
 import { PinnedListHead } from "@/components/pinned-list-head.tsx";
@@ -37,8 +29,8 @@ import {
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
-import { useEntry } from "@/components/use-entry.ts";
 import type { QuestId } from "@/ids.ts";
+import { splitPast } from "@/lists/dates.ts";
 import type { ListItemChange, ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveQuest } from "@/lists/list-move-choices.ts";
@@ -51,7 +43,7 @@ import {
   type TaskHistory,
 } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
-import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
+import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
@@ -81,109 +73,16 @@ function savedNothing(): void {
   // Nothing more.
 }
 
-// The editor under a pinned list's items: a field, Add and Done, and for
-// a task list, the menu of whether its new tasks repeat. It stays open
-// after each item, keeping the menu's choice; Done or Escape closes it.
-function ListAdder({
-  list,
-  busy,
-  onAdd,
-  onClose,
-}: {
-  readonly list: List;
-  readonly busy: boolean;
-  readonly onAdd: (
-    text: string,
-    cadence: Cadence | undefined,
-  ) => Promise<boolean>;
-  readonly onClose: () => void;
-}): JSX.Element {
-  const hintId = useId();
-  const editor = editorFor(list.type);
-  const [cadence, setCadence] = useState<Cadence>();
-  const addEntry = useCallback(
-    (entry: string): Promise<boolean> => onAdd(entry, cadence),
-    [cadence, onAdd],
-  );
-  const { text, problem, inputRef, change, submit } = useEntry(
-    editor.validate,
-    addEntry,
-  );
-  const label = QUEST_OVERVIEW_COPY.addTo(list.type, list.name);
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, [inputRef]);
-  const closeOnEscape = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>): void => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-      }
-    },
-    [onClose],
-  );
-  let hint = (
-    <p id={hintId} className="list-adder-hint">
-      {QUEST_OVERVIEW_COPY.adder.hint}
-    </p>
-  );
-  if (problem !== undefined) {
-    hint = (
-      <p id={hintId} className="error-text list-adder-hint">
-        {problem}
-      </p>
-    );
-  }
-  const submitEntry = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void => {
-      reportAsyncEventFailure(submit(event));
-    },
-    [submit],
-  );
-  return (
-    <form className="list-adder" aria-label={label} onSubmit={submitEntry}>
-      <input
-        ref={inputRef}
-        className="input-field"
-        aria-label={label}
-        aria-describedby={hintId}
-        aria-invalid={problem !== undefined}
-        placeholder={editor.placeholder}
-        value={text}
-        onChange={change}
-        onKeyDown={closeOnEscape}
-      />
-      {list.type === "task" && (
-        <CadenceMenu
-          cadence={cadence}
-          onChange={setCadence}
-          inputRef={inputRef}
-          disabled={busy}
-        />
-      )}
-      <Button type="submit" disabled={busy}>
-        {QUEST_OVERVIEW_COPY.adder.add}
-      </Button>
-      <Button variant="secondary" onClick={onClose}>
-        {QUEST_OVERVIEW_COPY.adder.done}
-      </Button>
-      {hint}
-    </form>
-  );
-}
-
 // A pinned list on the quest's Overview, in full: its heading row, its
-// items, editable in place, then Add, which opens an editor for new items
-// above them, and a candle that opens the rite dialog. A task list shows
-// its open one-off tasks and its recurring tasks with their streaks, and
-// folds its done one-off tasks under Done; a one-off task checked off
-// moves there at once. target marks the list the add box adds to. While
-// the add box holds a search, the list shows only the items that hold it,
-// marked, and says so when none does. rites is undefined while a
-// performance runs, which hides the candle. A Dates list shows its dates
-// of today or later, each with its leaf, which opens Change date, and its
-// Add opens the Add a date dialog.
+// items, editable in place, then Add, which opens a dialog that adds a
+// list item, and a candle that opens the rite dialog. Closing the dialog
+// returns focus to Add. A task list shows its open one-off tasks and its
+// recurring tasks with their streaks, and folds its done one-off tasks
+// under Done; a one-off task checked off moves there at once. rites is
+// undefined while a performance runs, which hides the candle. A Dates
+// list shows its dates of today or later, each with its leaf, which opens
+// Change date, and folds its past dates under Past; its Add opens the Add
+// a date dialog.
 function QuestListSection({
   questId,
   list,
@@ -194,8 +93,6 @@ function QuestListSection({
   tallies,
   next,
   rites,
-  target,
-  search,
   today,
   onPin,
 }: {
@@ -209,29 +106,34 @@ function QuestListSection({
   readonly next: ListItemId | undefined;
   // The rites the candle offers, or undefined while a performance runs.
   readonly rites: readonly Rite[] | undefined;
-  readonly target: boolean;
-  // The add box's search, or "" when there is none.
-  readonly search: string;
   // The quest's today, which its dates are shown against.
   readonly today?: LocalDate | undefined;
   readonly onPin: PinChanger;
 }): JSX.Element {
   const headingId = useId();
-  const doneId = useId();
+  const foldId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
-  const [adding, setAdding] = useState(false);
-  const [doneOpen, setDoneOpen] = useState(false);
+  const [adding, setAdding] = useState<boolean>(false);
+  const [foldOpen, setFoldOpen] = useState<boolean>(false);
   const changes = useListChanges(questId);
-  const { runOn, busy } = changes;
+  const { runOn, busy, problem } = changes;
   const tally = useTallyCards(questId, tallies, busy);
   const [items, showCheck] = useOptimistic(contents, withCheck);
   const shown = shownItems(list, items, today);
-  let done: ListItem[] = [];
+  // The items the list folds away: a task list's done one-off tasks, and
+  // a Dates list's past dates.
+  let folded: ListItem[] = [];
+  let foldLabel = QUEST_OVERVIEW_COPY.pinned.done;
+  let foldName = LISTS_COPY.done;
   if (list.type === "task") {
-    done = items.filter(
+    folded = items.filter(
       ({ checkedOff, recurring }) => checkedOff && !recurring,
     );
+  } else if (list.type === "date" && today !== undefined) {
+    ({ past: folded } = splitPast(items, today));
+    foldLabel = QUEST_OVERVIEW_COPY.pinned.past;
+    foldName = DATES_COPY.past;
   }
   const dates = useDateDialogs({
     list,
@@ -272,12 +174,18 @@ function QuestListSection({
     },
     [items, list, runHere, runOn, showCheck],
   );
+  // A saved list item closes the dialog.
   const add = useCallback(
-    (text: string, cadence: Cadence | undefined): Promise<boolean> => {
-      if (cadence === undefined) {
-        return runHere({ kind: "add", text });
+    async (text: string, cadence: Cadence | undefined): Promise<boolean> => {
+      let change: ListItemChange = { kind: "add", text };
+      if (cadence !== undefined) {
+        change = { ...change, cadence };
       }
-      return runHere({ kind: "add", text, cadence });
+      const saved = await runHere(change);
+      if (saved) {
+        setAdding(false);
+      }
+      return saved;
     },
     [runHere],
   );
@@ -288,12 +196,12 @@ function QuestListSection({
     }
     setAdding(true);
   }, [addDate, list.type]);
-  const stopAdding = useCallback((): void => {
-    setAdding(false);
-    queueMicrotask(() => openRef.current?.focus());
+  const addClosed = useCallback((event: Event): void => {
+    event.preventDefault();
+    openRef.current?.focus();
   }, []);
-  const toggleDone = useCallback((): void => {
-    setDoneOpen((shownNow) => !shownNow);
+  const toggleFold = useCallback((): void => {
+    setFoldOpen((shownNow) => !shownNow);
   }, []);
   let chains: ReturnType<typeof streakChains> = new Map();
   if (history !== undefined) {
@@ -316,16 +224,6 @@ function QuestListSection({
     total: shown.length,
     open,
   });
-  let inView = shown;
-  let doneInView = done;
-  let doneShown = doneOpen;
-  if (search !== "") {
-    inView = shown.filter((item) => holds(item, search));
-    doneInView = done.filter((item) => holds(item, search));
-    if (doneInView.length > 0) {
-      doneShown = true;
-    }
-  }
   let layout: "rows" | "cards" = "rows";
   if (list.type === "tally") {
     layout = "cards";
@@ -356,7 +254,6 @@ function QuestListSection({
         busy={busy}
         note={note}
         next={item.id === next}
-        match={search}
         dated={dated}
       />
     );
@@ -366,7 +263,6 @@ function QuestListSection({
       <section
         aria-labelledby={headingId}
         className="pinned-list list-section"
-        data-target={target}
         ref={sectionRef}
       >
         <PinnedListHead
@@ -377,30 +273,22 @@ function QuestListSection({
           onPin={onPin}
         />
         {/* A list item that leaves gives its room to the notice. */}
-        <NoticeSlot fresh={search}>
-          {inView.length > 0 && (
+        <NoticeSlot>
+          {shown.length > 0 && (
             <EditableList label={list.name} layout={layout}>
-              {inView.map(row)}
+              {shown.map(row)}
             </EditableList>
-          )}
-          {inView.length === 0 && search !== "" && (
-            <p className="list-page-empty">
-              {LIST_PAGE_COPY.noMatch(list.type, search)}
-            </p>
           )}
           <ListChangeNotices changes={changes} other={tally.status} />
           {tally.problem !== undefined && <Alert>{tally.problem}</Alert>}
         </NoticeSlot>
-        {adding === true && (
-          <ListAdder list={list} busy={busy} onAdd={add} onClose={stopAdding} />
-        )}
         <div className="pinned-foot">
           <Button
             ref={openRef}
             variant="quiet"
             className="list-section-add"
             aria-label={QUEST_OVERVIEW_COPY.addTo(list.type, list.name)}
-            aria-expanded={adding}
+            aria-haspopup="dialog"
             onClick={startAdding}
           >
             <Icon name="plus" />
@@ -414,31 +302,34 @@ function QuestListSection({
           {rites === undefined && (
             <span aria-hidden={true} className="rite-open-room" />
           )}
-          {done.length > 0 && (
+          {folded.length > 0 && (
             <Button
               variant="quiet"
               className="pinned-fold"
-              aria-expanded={doneShown}
-              aria-controls={doneId}
-              onClick={toggleDone}
+              aria-expanded={foldOpen}
+              aria-controls={foldId}
+              onClick={toggleFold}
             >
               <Icon name="chevron-right" />
-              {QUEST_OVERVIEW_COPY.pinned.done(done.length)}
+              {foldLabel(folded.length)}
             </Button>
           )}
         </div>
-        {done.length > 0 && (
-          <div
-            id={doneId}
-            className="pinned-folded"
-            hidden={doneShown !== true}
-          >
-            {doneInView.length > 0 && (
-              <EditableList label={LISTS_COPY.done}>
-                {doneInView.map(row)}
-              </EditableList>
-            )}
+        {folded.length > 0 && (
+          <div id={foldId} className="pinned-folded" hidden={!foldOpen}>
+            <EditableList label={foldName}>{folded.map(row)}</EditableList>
           </div>
+        )}
+        {list.type !== "date" && (
+          <ListAddDialog
+            list={list}
+            contents={contents}
+            open={adding}
+            onOpenChange={setAdding}
+            problem={problem}
+            onAdd={add}
+            onClosed={addClosed}
+          />
         )}
         {itemMove.dialog}
         {dates.dialog}

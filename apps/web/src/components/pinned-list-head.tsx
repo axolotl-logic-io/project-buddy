@@ -51,8 +51,7 @@ function PinToggle({
 
 // A pinned list's heading row: the handle that reorders the pinned lists,
 // the list type's glyph, its name, linked to its List page, its size, and
-// its filled pin, which unpins it. The diamond before the name shows
-// while the pinned list is the add box's.
+// its filled pin, which unpins it.
 function PinnedListHead({
   list,
   href,
@@ -72,7 +71,6 @@ function PinnedListHead({
       <Icon name={`list-${list.type}`} className="pinned-glyph" />
       <div className="pinned-label">
         <h4 className="pinned-title" id={headingId}>
-          <span aria-hidden={true} className="list-section-mark" />
           <Link className="pinned-name" href={href}>
             <span className="wrap-anywhere">{list.name}</span>
           </Link>

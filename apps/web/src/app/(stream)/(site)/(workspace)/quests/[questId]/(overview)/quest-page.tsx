@@ -119,8 +119,8 @@ async function performableRites(
   return await listRites(viewer.id);
 }
 
-// The quest's overview: its title, status and
-// summary, then the add box, the pinned lists and the All lists table.
+// The quest's overview: its title, status and summary, then the pinned
+// lists and the All lists table.
 // While a performance runs it comes after them, and the pinned lists have
 // no rite button, so starting one adds it where nothing follows it to
 // move.

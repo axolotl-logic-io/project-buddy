@@ -3,7 +3,8 @@
 // Each test holds the reply until it has checked the page in between.
 
 import { expect, type Page, type Request } from "@playwright/test";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
+import { STARTING_TASKS_NAME } from "@/lists/list.ts";
+import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
@@ -108,7 +109,12 @@ test.describe("use_case_new_quest", () => {
 
     await expect(page).toHaveURL(STARTED_QUEST);
     await expect(
-      page.getByRole(...named("radio", LISTS_COPY.types.task)),
+      page.getByRole(
+        ...named(
+          "button",
+          QUEST_OVERVIEW_COPY.addTo("task", STARTING_TASKS_NAME),
+        ),
+      ),
     ).toBeVisible();
     await revisit(page, "back");
     await expect(page).toHaveURL("/quests");

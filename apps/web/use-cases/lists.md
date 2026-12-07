@@ -49,7 +49,7 @@ The user adds a list to a quest and sets it up.
 
 - **Prerequisites:** [`use_case_open_quest`](quests.md#use_case_open_quest).
 - **Steps:**
-  - The user chooses New list in Overview's add box.
+  - The user chooses New list under All lists on Overview.
   - In the dialog's first step, Kind, they choose the list's type: Tasks, Items, Notes, Tallies or Dates. Tasks is chosen at first.
   - They choose **Next**.
   - In the second step, Details, they name the list and choose **Create list**.
@@ -58,7 +58,7 @@ The user adds a list to a quest and sets it up.
 - **Name conflicts:** when another list in the quest already uses the name, the site refuses to create or rename the list and keeps the typed name in the form. It ignores case and surrounding spaces and shows the quest and the existing list's name, such as “Life already has a list named Tasks.” Lists in different quests can share a name.
 - **Rename:** the pencil opens a dialog with the list's name in a field. **Save name** saves it, closes the dialog, returns focus to the pencil and says the name was saved. **Cancel name edit** or Escape closes it with no change. The rename follows the same rules as List settings, including name conflicts, and a refused name keeps the dialog open with the reason. A Zotero Collection list has no pencil.
 - **Settings:** the List settings dialog holds the list's name, type and quest, then **Save list**. Saving closes the dialog, returns focus to the gear and says the list was saved. A refused save keeps the dialog open with the draft and the reason. Escape or the close button closes it with no change.
-- **Outcome:** the dialog closes, the add box moves to the new list and says so, and the new list appears in All lists on Overview, after the quest's other lists, unpinned unless it is the quest's first list. It can be chosen for a performance. Each type in the dialog says what its list holds. Marks at the top of the dialog show which of its two steps is open, and the second step's title names the chosen type, such as "New Tallies list". **Back** returns to the first step with the type still chosen. Escape, the close button or a click outside the dialog closes it with no new list. Its pages, menus, feedback and the site's messages during a performance name its items for its type. A name that is empty, longer than one line or too long is refused with the reason, and the dialog keeps the draft. Everyone in the quest sees the same list.
+- **Outcome:** the dialog closes, the page says which list was made under All lists, and the new list appears in All lists on Overview, after the quest's other lists, unpinned unless it is the quest's first list. It can be chosen for a performance. Each type in the dialog says what its list holds. Marks at the top of the dialog show which of its two steps is open, and the second step's title names the chosen type, such as "New Tallies list". **Back** returns to the first step with the type still chosen. Escape, the close button or a click outside the dialog closes it with no new list. Its pages, menus, feedback and the site's messages during a performance name its items for its type. A name that is empty, longer than one line or too long is refused with the reason, and the dialog keeps the draft. Everyone in the quest sees the same list.
 - **Next:**
   - `use_case_date_lists`: keep the days of deadlines and birthdays in a Dates list.
   - [`use_case_connect_zotero`](zotero.md#use_case_connect_zotero): make a Zotero Collection list, the dialog's sixth type, instead.

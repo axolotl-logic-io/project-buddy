@@ -15,7 +15,6 @@ import {
   readListItemsNow,
   readNextTasks,
 } from "@/lists/list-item-store.ts";
-import { listPath } from "@/lists/list-path.ts";
 import {
   pinListAction,
   placePinnedListAction,
@@ -32,7 +31,6 @@ import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
 import type { TaskHistory } from "@/streaks/streaks.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
-import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
@@ -206,6 +204,9 @@ const STRETCH_STREAK = "4-day streak";
 // The New list dialog's title on either step.
 const NEW_LIST_TITLE = /^New /u;
 
+// A cadence menu's button, named Repeat and then the cadence.
+const REPEAT_BUTTON = /^Repeat:/u;
+
 // The rite dialog's choices, named for the rite and then its first message.
 const OWN_RITE_CHOICE = new RegExp(`^${OWN_RITE.name}`, "u");
 const BRAINSTORM_CHOICE = /^Brainstorm/u;
@@ -353,245 +354,170 @@ describe("quest Overview", () => {
     checkOff.answer({ kind: "saved" });
   });
 
-  describe("use_case_open_quest: the add box", () => {
-    const AddBox = QUEST_OVERVIEW_COPY.addBox;
+  describe("use_case_open_quest: a pinned list's Add dialog", () => {
+    const Adder = QUEST_OVERVIEW_COPY.adder;
+    const TasksAdd = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
 
-    function addBox(): ReturnType<typeof page.getByRole> {
-      return page.getByRole(...named("form", AddBox.label));
+    function tasks(): ReturnType<typeof page.getByRole> {
+      return page.getByRole(...named("region", TASKS.name));
+    }
+
+    function opener(): ReturnType<typeof page.getByRole> {
+      return tasks().getByRole(...named("button", TasksAdd));
+    }
+
+    function dialog(): ReturnType<typeof page.getByRole> {
+      return page.getByRole(...named("dialog", TasksAdd));
+    }
+
+    function field(): ReturnType<typeof page.getByRole> {
+      return dialog().getByRole(...named("textbox", Adder.text("task")));
     }
 
     beforeEach(() => {
       mockQuestOverview();
       vi.mocked(changeListItemAction)
         .mockReset()
-        .mockResolvedValue({ kind: "saved" });
+        .mockResolvedValue({ kind: "saved", undoVersion: TASKS.version + 1 });
     });
 
-    test("keeps the add box's cadence across task lists and hides it on other lists", {
-      tags: ["discoverability"],
+    test("opens on an empty field, adds the task, closes and offers Undo in its list", {
+      tags: ["keyboard-focus", "feedback-recovery"],
     }, async () => {
-      const chores: List = {
-        ...LIST,
-        id: LIST_ID.parse(crypto.randomUUID()),
-        position: 2,
-        name: "Chores",
-      };
-      vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES, chores]);
       await open(FOX_QUEST);
-      const box = addBox();
-      await box.getByRole(...named("button", "Repeat: One-off")).click();
-      await box.getByRole(...named("menuitemradio", "Repeat monthly")).click();
-      const monthly = box.getByRole(...named("button", "Repeat: Monthly"));
+      await opener().click();
 
-      await box.getByRole(...named("radio", PHRASES.name)).click();
+      await expect.element(field()).toHaveFocus();
+      await expect.element(field()).toHaveValue("");
 
-      await expect.element(monthly).not.toBeInTheDocument();
-
-      await box.getByRole(...named("radio", chores.name)).click();
-
-      await expect.element(monthly).toBeVisible();
-
-      const field = box.getByRole(
-        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", chores.name)),
-      );
-      await field.fill("Pay rent");
-      await userEvent.keyboard("{Enter}");
-
-      expect(changeListItemAction).toHaveBeenLastCalledWith({
-        questId: FOX_QUEST.id,
-        listId: chores.id,
-        change: { kind: "add", text: "Pay rent", cadence: "monthly" },
-      });
-      await expect.element(monthly).toBeVisible();
-    });
-
-    test("adds to the first task list and stays ready for the next", async () => {
-      await open(FOX_QUEST);
-      const field = addBox().getByRole(
-        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
-      );
-
-      await expect
-        .element(addBox().getByRole(...named("radio", TASKS.name)))
-        .toBeChecked();
-
-      await field.fill("Order the textbook");
+      await field().fill("Read a chapter aloud");
       await userEvent.keyboard("{Enter}");
 
       expect(changeListItemAction).toHaveBeenLastCalledWith({
         questId: FOX_QUEST.id,
         listId: TASKS.id,
-        change: { kind: "add", text: "Order the textbook" },
+        change: { kind: "add", text: "Read a chapter aloud" },
       });
-      await expect.element(field).toHaveValue("");
-      await expect.element(field).toHaveFocus();
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await expect.element(opener()).toHaveFocus();
       await expect
-        .element(
-          addBox().getByText(AddBox.added("Order the textbook", TASKS.name)),
-        )
+        .element(tasks().getByText(LISTS_COPY.savedChange))
         .toBeVisible();
+
+      await tasks()
+        .getByRole(...named("button", LISTS_COPY.undo))
+        .click();
+
+      expect(changeListItemAction).toHaveBeenLastCalledWith({
+        questId: FOX_QUEST.id,
+        listId: TASKS.id,
+        change: { kind: "undo", version: TASKS.version + 1 },
+      });
     });
 
-    test("adds to the list chosen under it", async () => {
+    test("closes on Escape or Cancel, adding nothing, with focus back on Add", {
+      tags: ["keyboard-focus"],
+    }, async () => {
       await open(FOX_QUEST);
-      await addBox()
-        .getByRole(...named("radio", PHRASES.name))
+      await opener().click();
+      await field().fill("Read a chapter aloud");
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await expect.element(opener()).toHaveFocus();
+
+      await opener().click();
+
+      await expect.element(field()).toHaveValue("");
+
+      await dialog()
+        .getByRole(...named("button", Adder.cancel))
         .click();
-      const field = addBox().getByRole(
-        ...named(
-          "searchbox",
-          LIST_PAGE_COPY.searchIn("quick-note", PHRASES.name),
-        ),
-      );
 
-      await expect.element(field).toHaveFocus();
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await expect.element(opener()).toHaveFocus();
+      expect(changeListItemAction).not.toHaveBeenCalled();
+    });
+
+    test("refuses an empty task, or one the list already has, keeping the text", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await open(FOX_QUEST);
+      await opener().click();
+      await dialog()
+        .getByRole(...named("button", Adder.add))
+        .click();
+
       await expect
-        .element(page.getByRole(...named("region", PHRASES.name)))
-        .toHaveAttribute("data-target", "true");
+        .element(dialog().getByText(LISTS_COPY.changeProblems["invalid-text"]))
+        .toBeVisible();
+      await expect.element(field()).toHaveFocus();
 
-      await field.fill("¿Dónde está la estación?");
+      await field().fill(DONE_TASK.text.toUpperCase());
+      await userEvent.keyboard("{Enter}");
+
+      await expect
+        .element(dialog().getByText(Adder.already(DONE_TASK.text, true)))
+        .toBeVisible();
+      await expect.element(field()).toHaveValue(DONE_TASK.text.toUpperCase());
+      await expect.element(field()).toHaveFocus();
+      expect(changeListItemAction).not.toHaveBeenCalled();
+    });
+
+    test("stays open with the text and the reason when the server refuses it", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      vi.mocked(changeListItemAction)
+        .mockReset()
+        .mockResolvedValue({ kind: "problem", text: LISTS_COPY.unavailable });
+      await open(FOX_QUEST);
+      await opener().click();
+      await field().fill("Read a chapter aloud");
+      await userEvent.keyboard("{Enter}");
+
+      await expect
+        .element(dialog().getByRole("alert"))
+        .toHaveTextContent(LISTS_COPY.unavailable);
+      await expect.element(field()).toHaveValue("Read a chapter aloud");
+    });
+
+    test("adds a task that repeats with its cadence menu, and offers none for other lists", async () => {
+      await open(FOX_QUEST);
+      await opener().click();
+      await dialog()
+        .getByRole(...named("button", "Repeat: One-off"))
+        .click();
+      await page.getByRole(...named("menuitemradio", "Repeat weekly")).click();
+
+      await expect
+        .element(dialog().getByRole(...named("button", "Repeat: Weekly")))
+        .toBeVisible();
+      await expect.element(field()).toHaveFocus();
+
+      await field().fill("Brush the fox");
       await userEvent.keyboard("{Enter}");
 
       expect(changeListItemAction).toHaveBeenLastCalledWith({
         questId: FOX_QUEST.id,
-        listId: PHRASES.id,
-        change: { kind: "add", text: "¿Dónde está la estación?" },
+        listId: TASKS.id,
+        change: { kind: "add", text: "Brush the fox", cadence: "weekly" },
       });
-    });
 
-    test("searches every pinned list as it is typed in, and Escape clears it", async () => {
-      await open(FOX_QUEST);
-      const field = addBox().getByRole(
-        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
-      );
-
-      await expect
-        .element(addBox().getByText(LIST_PAGE_COPY.hint("task")))
-        .toBeVisible();
-
-      const tasks = page.getByRole(...named("region", TASKS.name));
-      const phrases = page.getByRole(...named("region", PHRASES.name));
-      await field.fill("SUBTITLES");
+      const phrasesAdd = QUEST_OVERVIEW_COPY.addTo("quick-note", PHRASES.name);
+      await page
+        .getByRole(...named("region", PHRASES.name))
+        .getByRole(...named("button", phrasesAdd))
+        .click();
+      const phrases = page.getByRole(...named("dialog", phrasesAdd));
 
       await expect
         .element(
-          tasks.getByRole("listitem").filter({ hasText: FOURTH_TASK.text }),
+          phrases.getByRole(...named("textbox", Adder.text("quick-note"))),
         )
-        .toBeVisible();
+        .toHaveFocus();
       await expect
-        .element(tasks.getByText("subtitles", { exact: true }))
-        .toHaveClass("editable-match");
-      await expect
-        .element(tasks.getByText(NEXT_TASK.text))
+        .element(phrases.getByRole(...named("button", REPEAT_BUTTON)))
         .not.toBeInTheDocument();
-      await expect
-        .element(
-          phrases.getByText(LIST_PAGE_COPY.noMatch("quick-note", "SUBTITLES")),
-        )
-        .toBeVisible();
-      await expect
-        .element(
-          addBox().getByText(LIST_PAGE_COPY.matches("task", 1, "SUBTITLES")),
-        )
-        .toBeVisible();
-
-      await userEvent.keyboard("{Escape}");
-
-      await expect.element(field).toHaveValue("");
-      await expect.element(tasks.getByText(NEXT_TASK.text)).toBeVisible();
-      await expect.element(tasks.getByText(FOURTH_TASK.text)).toBeVisible();
-    });
-
-    test("narrows All lists to the lists that hold the search, pinned or not, with a link to each match", async () => {
-      mockChores();
-      await open(FOX_QUEST);
-      const allLists = page.getByRole(...named("region", ALL_LISTS_SECTION));
-      const field = addBox().getByRole(
-        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
-      );
-
-      await expect
-        .element(allLists.getByRole(...named("link", PHRASES.name)))
-        .toBeVisible();
-
-      await field.fill("subtitles");
-
-      await expect
-        .element(allLists.getByRole(...named("link", PHRASES.name)))
-        .not.toBeInTheDocument();
-      await expect
-        .element(
-          allLists
-            .getByRole("row")
-            .filter({ hasText: CHORES.name })
-            .getByText(QUEST_OVERVIEW_COPY.allLists.matches(1)),
-        )
-        .toBeVisible();
-      await expect
-        .element(
-          allLists
-            .getByRole(
-              ...named(
-                "list",
-                QUEST_OVERVIEW_COPY.allLists.matchesIn(CHORES.name),
-              ),
-            )
-            .getByRole(...named("link", CHORE.text)),
-        )
-        .toHaveAttribute(
-          "href",
-          listPath({
-            questId: FOX_QUEST.id,
-            listId: CHORES.id,
-            itemId: CHORE.id,
-          }),
-        );
-      await expect
-        .element(
-          allLists
-            .getByRole(
-              ...named(
-                "list",
-                QUEST_OVERVIEW_COPY.allLists.matchesIn(TASKS.name),
-              ),
-            )
-            .getByRole(...named("link", FOURTH_TASK.text)),
-        )
-        .toBeVisible();
-      await expect
-        .element(
-          addBox().getByText(LIST_PAGE_COPY.matches("task", 2, "subtitles")),
-        )
-        .toBeVisible();
-
-      await field.fill("nowhere at all");
-
-      await expect
-        .element(
-          allLists.getByText(
-            QUEST_OVERVIEW_COPY.allLists.noMatch("nowhere at all"),
-          ),
-        )
-        .toBeVisible();
-    });
-
-    test("won't add a task its list already has", async () => {
-      await open(FOX_QUEST);
-      const field = addBox().getByRole(
-        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
-      );
-      await field.fill(DONE_TASK.text.toUpperCase());
-
-      await expect
-        .element(
-          addBox().getByText(LIST_PAGE_COPY.already(DONE_TASK.text, true)),
-        )
-        .toBeVisible();
-
-      await userEvent.keyboard("{Enter}");
-
-      expect(changeListItemAction).not.toHaveBeenCalled();
-      await expect.element(field).toHaveValue(DONE_TASK.text.toUpperCase());
     });
   });
 
@@ -749,8 +675,7 @@ describe("quest Overview", () => {
     async function openNewList(quest: Quest): Promise<void> {
       await open(quest);
       await page
-        .getByRole(...named("form", QUEST_OVERVIEW_COPY.addBox.label))
-        .getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList))
+        .getByRole(...named("button", QUEST_OVERVIEW_COPY.allLists.newList))
         .click();
       await dialog().findElement();
     }
@@ -783,7 +708,7 @@ describe("quest Overview", () => {
       vi.mocked(replace).mockReset();
     });
 
-    test("makes a list of the chosen kind, and the add box moves to it", async () => {
+    test("makes a list of the chosen kind and says so under All lists", async () => {
       vi.mocked(saveListAction).mockReset().mockResolvedValue({ saved: true });
       await openNewList(FOX_QUEST);
 
@@ -820,7 +745,11 @@ describe("quest Overview", () => {
       expect(changeListItemAction).not.toHaveBeenCalled();
       await expect.element(dialog()).not.toBeInTheDocument();
       await expect
-        .element(page.getByText(QUEST_OVERVIEW_COPY.addBox.made("Words")))
+        .element(
+          page
+            .getByRole(...named("region", ALL_LISTS_SECTION))
+            .getByText(QUEST_OVERVIEW_COPY.allLists.made("Words")),
+        )
         .toBeVisible();
     });
 
@@ -929,67 +858,6 @@ describe("quest Overview", () => {
         scroll: false,
       });
     });
-  });
-
-  test("use_case_open_quest: a list section's Add opens an editor under its items", async () => {
-    mockQuestOverview();
-    vi.mocked(changeListItemAction)
-      .mockReset()
-      .mockResolvedValue({ kind: "saved" });
-    await open(FOX_QUEST);
-    const section = page.getByRole(...named("region", TASKS.name));
-    const label = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
-    const opener = section.getByRole(...named("button", label));
-    await opener.click();
-    const field = section.getByRole(...named("textbox", label));
-
-    await expect.element(field).toHaveFocus();
-
-    await field.fill("Read a chapter aloud");
-    await userEvent.keyboard("{Enter}");
-
-    expect(changeListItemAction).toHaveBeenLastCalledWith({
-      questId: FOX_QUEST.id,
-      listId: TASKS.id,
-      change: { kind: "add", text: "Read a chapter aloud" },
-    });
-    await expect.element(field).toHaveValue("");
-    await expect.element(field).toHaveFocus();
-
-    await userEvent.keyboard("{Escape}");
-
-    await expect.element(field).not.toBeInTheDocument();
-    await expect.element(opener).toHaveFocus();
-  });
-
-  test("use_case_open_quest: a task list's editor adds tasks that repeat with its cadence menu", async () => {
-    mockQuestOverview();
-    vi.mocked(changeListItemAction)
-      .mockReset()
-      .mockResolvedValue({ kind: "saved" });
-    await open(FOX_QUEST);
-    const section = page.getByRole(...named("region", TASKS.name));
-    const label = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
-    await section.getByRole(...named("button", label)).click();
-    const field = section.getByRole(...named("textbox", label));
-
-    await section.getByRole(...named("button", "Repeat: One-off")).click();
-    await page.getByRole(...named("menuitemradio", "Repeat weekly")).click();
-    const weekly = section.getByRole(...named("button", "Repeat: Weekly"));
-
-    await expect.element(weekly).toBeVisible();
-    await expect.element(field).toHaveFocus();
-
-    await field.fill("Brush the fox");
-    await userEvent.keyboard("{Enter}");
-
-    expect(changeListItemAction).toHaveBeenLastCalledWith({
-      questId: FOX_QUEST.id,
-      listId: TASKS.id,
-      change: { kind: "add", text: "Brush the fox", cadence: "weekly" },
-    });
-    await expect.element(field).toHaveValue("");
-    await expect.element(weekly).toBeVisible();
   });
 
   describe("use_case_perform_rite", () => {

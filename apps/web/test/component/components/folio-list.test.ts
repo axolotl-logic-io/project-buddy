@@ -1,12 +1,11 @@
 // What a quest's Overview reads from its lists (use-cases/quests.md,
 // use_case_pin_lists and use_case_open_quest): the pinned order after a
-// change not yet saved, and the list items of each list, pinned or not,
-// that hold the add box's search.
+// change not yet saved, and each list's size in the All lists table.
 
 import { describe, expect, test } from "vitest";
 import {
   type FolioList,
-  folioMatches,
+  folioSize,
   withPinChange,
 } from "@/components/folio-list.ts";
 import { QUEST_ID } from "@/ids.ts";
@@ -15,6 +14,8 @@ import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import { listPath } from "@/lists/list-path.ts";
 import type { List } from "@/lists/list-store.ts";
+import { ESSAY_COPY } from "@/ui/copy/essay.ts";
+import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
 const QUEST = QUEST_ID.parse("3f6c2a1e-8b4d-4c5e-9f0a-1b2c3d4e5f60");
 const TASKS = LIST_ID.parse("1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d");
@@ -63,11 +64,13 @@ const TASKS_FOLIO: FolioList = {
   contents: [DONE_TASK],
   href: listPath({ questId: QUEST, listId: TASKS }),
 };
+// The essay's words so far.
+const ESSAY_WORDS = 44;
 const ESSAY_FOLIO: FolioList = {
   list: list(IDEAS, "Last Bottle of Beer on the Wall", "essay"),
   contents: [],
   href: listPath({ questId: QUEST, listId: IDEAS }),
-  essay: { words: 44, paragraphs: 1, topics: ["Third places"] },
+  essay: { words: ESSAY_WORDS, paragraphs: 1, topics: ["Third places"] },
 };
 
 describe("use_case_pin_lists: the pinned order before the server replies", () => {
@@ -130,30 +133,19 @@ describe("use_case_pin_lists: the pinned order before the server replies", () =>
   });
 });
 
-describe("use_case_open_quest: what of a list holds the add box's search", () => {
-  test("finds every list item that holds it, ignoring case, each linked to its page", () => {
-    expect(folioMatches(QUEST, QUOTES_FOLIO, "ALONE")).toStrictEqual([
-      {
-        id: OTHER_QUOTE.id,
-        text: OTHER_QUOTE.text,
-        href: listPath({
-          questId: QUEST,
-          listId: QUOTES,
-          itemId: OTHER_QUOTE.id,
-        }),
-      },
-    ]);
+describe("use_case_open_quest: a list's size in the All lists table", () => {
+  test("counts a list's items, and a task list's open tasks", () => {
+    expect(folioSize(QUOTES_FOLIO, undefined)).toBe(
+      QUEST_OVERVIEW_COPY.listSize("plain", { total: 2, open: 2 }),
+    );
+    expect(folioSize(TASKS_FOLIO, undefined)).toBe(
+      QUEST_OVERVIEW_COPY.listSize("task", { total: 1, open: 0 }),
+    );
   });
 
-  test("finds checked-off tasks too", () => {
-    expect(
-      folioMatches(QUEST, TASKS_FOLIO, "oldenburg").map(({ id }) => id),
-    ).toStrictEqual([DONE_TASK.id]);
-  });
-
-  test("finds nothing without a search, in the list's name, or in an essay", () => {
-    expect(folioMatches(QUEST, QUOTES_FOLIO, "Quotes")).toStrictEqual([]);
-    expect(folioMatches(QUEST, QUOTES_FOLIO, "")).toStrictEqual([]);
-    expect(folioMatches(QUEST, ESSAY_FOLIO, "Third")).toStrictEqual([]);
+  test("counts an essay's words", () => {
+    expect(folioSize(ESSAY_FOLIO, undefined)).toBe(
+      ESSAY_COPY.words(ESSAY_WORDS),
+    );
   });
 });

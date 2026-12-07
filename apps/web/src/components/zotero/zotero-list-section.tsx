@@ -9,7 +9,6 @@ import { Icon } from "@/components/ui/icon.tsx";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { splitReferences } from "@/zotero/reference-view.ts";
-import { entryHolds } from "@/zotero/works-cited.ts";
 import type {
   ZoteroList,
   ZoteroReference,
@@ -43,42 +42,24 @@ function References({
 
 // A pinned Zotero Collection list on the quest's Overview: its heading
 // row and every reference, read only, with the buried ones folded under
-// Buried. While the add box holds a search, it shows each reference that
-// holds it, and Buried opens when one of its references does.
+// Buried.
 function ZoteroListSection({
   zotero,
   href,
-  search,
   onPin,
 }: {
   readonly zotero: ZoteroList;
   readonly href: Route;
-  readonly search: string;
   readonly onPin: PinChanger;
 }): JSX.Element {
   const headingId = useId();
   const buriedId = useId();
-  const [buriedOpen, setBuriedOpen] = useState(false);
+  const [buriedOpen, setBuriedOpen] = useState<boolean>(false);
   const toggleBuried = useCallback((): void => {
     setBuriedOpen((shown) => !shown);
   }, []);
   const { list } = zotero;
   const { open, buried } = splitReferences(zotero.references);
-  const searched = search.trim();
-  let openInView = open;
-  let buriedInView = buried;
-  let buriedShown = buriedOpen;
-  if (searched !== "") {
-    openInView = open.filter((reference) =>
-      entryHolds(reference.entry, searched),
-    );
-    buriedInView = buried.filter((reference) =>
-      entryHolds(reference.entry, searched),
-    );
-    if (buriedInView.length > 0) {
-      buriedShown = true;
-    }
-  }
   return (
     <section aria-labelledby={headingId} className="pinned-list list-section">
       <PinnedListHead
@@ -88,17 +69,14 @@ function ZoteroListSection({
         headingId={headingId}
         onPin={onPin}
       />
-      <References label={list.name} references={openInView} />
-      {openInView.length === 0 && searched !== "" && (
-        <p className="list-page-empty">{COPY.noMatch(searched)}</p>
-      )}
+      <References label={list.name} references={open} />
       {buried.length > 0 && (
         <>
           <div className="pinned-foot">
             <Button
               variant="quiet"
               className="pinned-fold"
-              aria-expanded={buriedShown}
+              aria-expanded={buriedOpen}
               aria-controls={buriedId}
               onClick={toggleBuried}
             >
@@ -106,12 +84,8 @@ function ZoteroListSection({
               {QUEST_OVERVIEW_COPY.pinned.buried(buried.length)}
             </Button>
           </div>
-          <div
-            id={buriedId}
-            className="pinned-folded"
-            hidden={buriedShown !== true}
-          >
-            <References label={COPY.buried} references={buriedInView} />
+          <div id={buriedId} className="pinned-folded" hidden={!buriedOpen}>
+            <References label={COPY.buried} references={buried} />
           </div>
         </>
       )}

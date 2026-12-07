@@ -10,7 +10,8 @@ import { Icon } from "@/components/ui/icon.tsx";
 // A row's actions: a ⋯ button, named label, that opens a menu of them,
 // under heading when given. triggerRef reaches the button, and
 // onCloseAutoFocus may keep focus from returning to it as the menu closes,
-// such as when an action opens a dialog.
+// such as when an action opens a dialog. portal renders the menu at the
+// end of the page, so a dialog that scrolls its content doesn't clip it.
 function ActionsMenu({
   label,
   heading,
@@ -21,6 +22,7 @@ function ActionsMenu({
   align = "end",
   selection,
   onCloseAutoFocus,
+  portal = false,
   children,
 }: {
   readonly label: string;
@@ -32,6 +34,7 @@ function ActionsMenu({
   readonly align?: "start" | "end";
   readonly selection?: string;
   readonly onCloseAutoFocus?: (event: Event) => void;
+  readonly portal?: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
   let choices = children;
@@ -41,6 +44,19 @@ function ActionsMenu({
         {children}
       </DropdownMenu.RadioGroup>
     );
+  }
+  let menu = (
+    <DropdownMenu.Content
+      className={menuClassName ?? "editable-menu"}
+      align={align}
+      onCloseAutoFocus={onCloseAutoFocus}
+    >
+      {heading !== undefined && <MenuHeading>{heading}</MenuHeading>}
+      {choices}
+    </DropdownMenu.Content>
+  );
+  if (portal === true) {
+    menu = <DropdownMenu.Portal>{menu}</DropdownMenu.Portal>;
   }
   return (
     <DropdownMenu.Root modal={false}>
@@ -58,14 +74,7 @@ function ActionsMenu({
           </Button>
         )}
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content
-        className={menuClassName ?? "editable-menu"}
-        align={align}
-        onCloseAutoFocus={onCloseAutoFocus}
-      >
-        {heading !== undefined && <MenuHeading>{heading}</MenuHeading>}
-        {choices}
-      </DropdownMenu.Content>
+      {menu}
     </DropdownMenu.Root>
   );
 }

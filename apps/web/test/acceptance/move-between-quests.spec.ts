@@ -1,6 +1,7 @@
 // The scenarios in issue #1529, through the built site.
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
+import { STARTING_TASKS_NAME } from "@/lists/list.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { ensureLife } from "@/quests/store.ts";
@@ -396,11 +397,11 @@ test.describe("use_case_move_list", () => {
     const allLists = page.getByRole(...named("region", ALL_LISTS));
     const listNames = allLists.getByRole("rowheader").getByRole("link");
     await expect(listNames).toHaveText([
-      LISTS_COPY.types.task,
+      STARTING_TASKS_NAME,
       "Ideas",
       "Poetry",
     ]);
-    await expect(listRow(allLists, LISTS_COPY.types.task)).toContainText(
+    await expect(listRow(allLists, STARTING_TASKS_NAME)).toContainText(
       "3 open",
     );
     await expect(listRow(allLists, "Ideas")).toContainText("0 items");
