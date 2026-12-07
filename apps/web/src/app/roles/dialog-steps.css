@@ -1,0 +1,113 @@
+@layer roles {
+  .dialog-step-form {
+    @apply flex flex-col gap-4;
+  }
+
+  /* The current step has a filled number. A gold diamond separates the marks. */
+  .dialog-steps {
+    font-family: var(--label-font);
+    letter-spacing: var(--label-tracking);
+    font-variant-caps: all-small-caps;
+    @apply -mt-1 m-0 flex list-none items-center gap-2 p-0 text-muted text-sm font-semibold;
+  }
+
+  .dialog-step {
+    @apply inline-flex items-center gap-1.5;
+  }
+
+  .dialog-step + .dialog-step::before {
+    content: "";
+    inline-size: 5px;
+    block-size: 5px;
+    rotate: 45deg;
+    background: var(--header-gold);
+    @apply me-1 shrink-0;
+  }
+
+  .dialog-step[aria-current="step"] {
+    @apply text-foreground;
+  }
+
+  .dialog-step-number {
+    font-variant-caps: normal;
+    letter-spacing: 0;
+    @apply inline-grid size-4.5 place-items-center rounded-full border border-current text-[0.6875rem] leading-none;
+  }
+
+  .dialog-step[aria-current="step"] .dialog-step-number {
+    background: var(--rubric);
+    border-color: var(--rubric);
+    color: var(--field);
+  }
+
+  .dialog-choices {
+    @apply m-0 grid border-0 p-0;
+  }
+
+  .dialog-choice {
+    min-block-size: var(--target-size);
+    @apply relative flex cursor-pointer flex-col items-center gap-1 rounded-control border border-line/45 bg-field px-2 pt-3 pb-2.5 text-center hover:border-primary;
+  }
+
+  .dialog-choice input {
+    @apply absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-control opacity-0;
+  }
+
+  .dialog-choice-icon {
+    @apply h-auto shrink-0 text-line;
+  }
+
+  .dialog-choice-icon > svg {
+    @apply size-6;
+  }
+
+  .dialog-choice-text {
+    @apply flex min-w-0 flex-col gap-0.5;
+  }
+
+  .dialog-choice-name {
+    @apply font-heading font-semibold leading-tight;
+  }
+
+  .dialog-choice-hint {
+    @apply text-muted text-xs leading-snug;
+  }
+
+  .dialog-choice-contents {
+    @apply mt-0.5 text-foreground text-[0.8125rem] font-bold;
+  }
+
+  .dialog-choice:has(input:checked) {
+    box-shadow: inset 0 0 0 1px var(--line);
+    @apply border-line bg-secondary-surface;
+  }
+
+  .dialog-choice:has(input:checked) .dialog-choice-name::before {
+    content: "";
+    inline-size: 5px;
+    block-size: 5px;
+    rotate: 45deg;
+    background: var(--header-gold);
+    vertical-align: 0.2em;
+    @apply me-1.5 inline-block;
+  }
+
+  .dialog-choice:has(input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-offset);
+  }
+
+  /* Keep the step's actions reachable while the dialog scrolls. Reserve
+     space above the footer when a field takes keyboard focus. */
+  .dialog-panel:has(> .dialog-step-form) {
+    scroll-padding-block-end: calc(2 * var(--target-size));
+  }
+
+  .dialog-step-foot {
+    @apply sticky bottom-0 z-10 mt-1 flex flex-wrap items-center justify-end gap-2 border-line/30 border-t bg-surface pt-3;
+  }
+
+  .dialog-step-back {
+    @apply me-auto;
+  }
+}

@@ -282,14 +282,25 @@ test.describe("use_case_accessible_pages", () => {
           );
           await expect(dialog).toBeVisible();
           await expectNoAccessibilityViolations(page, "New quest dialog");
+          await click(
+            dialog.getByRole(...named("button", NEW_QUEST_COPY.next)),
+          );
+          const details = page.getByRole(
+            ...named(
+              "dialog",
+              NEW_QUEST_COPY.detailsTitle(
+                NEW_QUEST_COPY.templates.starter.name,
+              ),
+            ),
+          );
           await fill(
-            dialog.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
+            details.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
             " ",
           );
           await click(
-            dialog.getByRole(...named("button", NEW_QUEST_COPY.start)),
+            details.getByRole(...named("button", NEW_QUEST_COPY.start)),
           );
-          await expect(dialog.getByText(QUESTS_COPY.needsName)).toBeVisible();
+          await expect(details.getByText(QUESTS_COPY.needsName)).toBeVisible();
           await expectNoAccessibilityViolations(
             page,
             "New quest without a name",

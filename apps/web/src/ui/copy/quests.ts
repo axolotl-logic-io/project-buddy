@@ -28,9 +28,23 @@ export const NEW_QUEST_COPY = {
   open: "New quest",
   title: "New quest",
   close: "Cancel the new quest",
+  steps: "Steps",
+  template: "Template",
+  templateLegend: "Quest template",
+  details: "Details",
+  detailsTitle: (template: string): string => `New ${template} quest`,
+  cancel: "Cancel",
+  next: "Next",
+  back: "Back",
+  noLists: "No lists",
+  templates: {
+    starter: { name: "Starter", summary: "Three lists and three tasks." },
+    blank: { name: "Blank", summary: "Make your own lists." },
+  },
   nameLabel: "Name",
   start: "Start quest",
   invalid: "Check the quest’s name and try again.",
+  invalidTemplate: "Choose a quest template and try again.",
   failed: "The quest couldn’t be started. Try again.",
   // Why a name can't be a quest's, as checkQuestName finds it.
   nameProblem: (problem: "missing" | "tooLong", maxLength: number): string => {

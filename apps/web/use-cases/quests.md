@@ -32,13 +32,19 @@ The user starts a quest to learn, make or do something.
 
 - **Prerequisites:** [`use_case_sign_in_by_link`](accounts.md#use_case_sign_in_by_link).
 - **Steps:**
-  - On Quests, they choose New quest in the trail band. A dialog asks for the quest's name and an optional Why.
+  - On Quests, they choose New quest in the trail band. The Template step shows Starter first, already chosen, and Blank below it. Each choice shows what it starts with and which lists it gives the quest.
+  - They choose a template and select Next. The Details step names the chosen template and asks for the quest's name and an optional Why.
   - They name the quest, optionally fill in Why, and choose Start quest.
-- **Outcome:** the dialog closes and the quest's page opens at once, before the server replies, with the quest's name at the end of the trail band. Its Overview then follows. It has an empty Tasks list and an empty Ideas list, and no active performance. The Why becomes its starting context. It is listed first under Active on Quests.
+- **Outcome:** the dialog closes and the quest's page opens at once, before the server replies, with the quest's name at the end of the trail band. Its Overview then follows. The Why becomes the quest's starting context. The quest has no active performance and is listed first under Active on Quests.
+  - Starter has Tasks, Ideas and Dates, in that order. Tasks is a task list with three open one-off tasks: Add a task, Add an idea and Add a date. They take task numbers 1 to 3. Ideas is an empty plain list and Dates is an empty Dates list. The add box selects Tasks and the pointing hand marks Add a task as the next task.
+  - Blank has no lists. The add box only searches and points to New list.
 - **Variations:**
-  - Cancelling the dialog, with its close button, Escape or a click outside, creates nothing and spends nothing.
+  - Back returns to Template and keeps the chosen template, name and Why.
+  - Cancelling the dialog with Cancel, the close button, Escape or a click outside creates nothing and spends nothing.
+  - The site refuses a request for an unknown template without making a quest.
+  - Life gets its lists when it is made for the account, as described in `use_case_life`.
   - The page is still loading when they choose New quest: it shows as unavailable until it can open the dialog, and then opens it when chosen, so no click is lost.
-  - The server refuses the quest, because storage is unavailable or for any other reason: Quests comes back with the dialog open, its edits kept, saying why nothing was saved ([`use_case_storage_unavailable`](when-things-go-wrong.md#use_case_storage_unavailable)). No quest is made.
+  - The server refuses the quest, because storage is unavailable or for any other reason: Quests comes back with Details open and the template, name and Why kept. The dialog says why nothing was saved ([`use_case_storage_unavailable`](when-things-go-wrong.md#use_case_storage_unavailable)). No quest is made.
 - **Next:**
   - `use_case_new_quest_without_name`: the name is empty.
 
@@ -49,7 +55,7 @@ The user tries to start a quest without a name.
 - **Prerequisites:** [`use_case_sign_in_by_link`](accounts.md#use_case_sign_in_by_link).
 - **Steps:**
   - They start a quest whose name is empty or only spaces.
-- **Outcome:** the request is refused with a name error. No quest is made.
+- **Outcome:** the Details step stays open with a name error and keeps the chosen template and Why. No quest is made.
 - **Next:**
   - `use_case_new_quest`: name it and start it again.
 

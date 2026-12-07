@@ -132,12 +132,19 @@ function startTimer(page: Page): Action {
 async function startQuest(page: Page): Promise<Action> {
   await click(button(page, NEW_QUEST_COPY.open));
   const dialog = page.getByRole(...named("dialog", NEW_QUEST_COPY.title));
+  await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.next)));
+  const details = page.getByRole(
+    ...named(
+      "dialog",
+      NEW_QUEST_COPY.detailsTitle(NEW_QUEST_COPY.templates.starter.name),
+    ),
+  );
   await fill(
-    dialog.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
+    details.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
     NEW_QUEST,
   );
   return {
-    target: button(dialog, NEW_QUEST_COPY.start),
+    target: button(details, NEW_QUEST_COPY.start),
     outcome: async (): Promise<void> => {
       const heading = page.getByRole(
         ...named("heading", NEW_QUEST, { level: 1 }),

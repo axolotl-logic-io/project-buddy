@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import {
-  type ChangeEvent,
   type JSX,
   type ReactNode,
   type SubmitEvent,
@@ -21,13 +20,17 @@ import { NewListBackContext } from "@/components/new-list-back-context.ts";
 import { NewListFoot } from "@/components/new-list-foot.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { focusDialogStepStart } from "@/components/ui/dialog-step-focus.ts";
+import {
+  DialogChoice,
+  DialogStepMarks,
+} from "@/components/ui/dialog-steps.tsx";
 import { TextField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
-import { LIST_TYPE, type ListId, type ListType } from "@/lists/list.ts";
+import type { ListId, ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
-import { formatCount } from "@/ui/copy/count.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -49,56 +52,10 @@ const TYPES: readonly ListType[] = [
 // The dialog's two steps: the kind of list, then what that kind needs.
 type Step = "kind" | "details";
 
-// What takes focus when a step opens, in this order of preference: its
-// chosen kind, a name field, a collection, else its first button.
-const STEP_STARTS = [
-  "input:checked",
-  "input:not([type])",
-  ".zotero-collection input",
-  "button",
-];
-
-function focusStepStart(step: HTMLElement | null): void {
-  for (const selector of STEP_STARTS) {
-    const start = step?.querySelector<HTMLElement>(selector);
-    if (start !== null && start !== undefined) {
-      start.focus();
-      return;
-    }
-  }
-}
-
 // The dialog's forms are in the add box's form in React's tree, so their
 // submits stop here instead of reaching it.
 function stopSubmit(event: SyntheticEvent): void {
   event.stopPropagation();
-}
-
-// Where the dialog is, as a numbered pair: Kind, then Details, with the
-// current step's number filled.
-function StepMarks({ step }: { readonly step: Step }): JSX.Element {
-  const steps: readonly (readonly [Step, string])[] = [
-    ["kind", COPY.kind],
-    ["details", COPY.details],
-  ];
-  return (
-    <ol className="new-list-steps" aria-label={COPY.steps}>
-      {steps.map(([each, name], index) => {
-        let current: "step" | undefined;
-        if (each === step) {
-          current = "step";
-        }
-        return (
-          <li key={each} className="new-list-step" aria-current={current}>
-            <span className="new-list-step-number" aria-hidden="true">
-              {formatCount(index + 1)}
-            </span>
-            {name}
-          </li>
-        );
-      })}
-    </ol>
-  );
 }
 
 // The first step: the kinds of list as tiles, then Cancel and Next.
@@ -114,15 +71,6 @@ function KindStep({
   readonly onNext: () => void;
 }): JSX.Element {
   const groupId = useId();
-  const choose = useCallback(
-    (event: ChangeEvent<HTMLInputElement>): void => {
-      const next = LIST_TYPE.safeParse(event.currentTarget.value).data;
-      if (next !== undefined) {
-        onChoose(next);
-      }
-    },
-    [onChoose],
-  );
   const next = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
       event.preventDefault();
@@ -131,27 +79,28 @@ function KindStep({
     [onNext],
   );
   return (
-    <form className="new-list-form" onSubmit={next}>
-      <fieldset className="new-list-kinds">
+    <form className="dialog-step-form" onSubmit={next}>
+      <fieldset className="dialog-choices new-list-kinds">
         <legend className="sr-only">{COPY.kindLegend}</legend>
-        {types.map((option) => (
-          <label key={option} className="new-list-kind" data-kind={option}>
-            <input
-              type="radio"
-              name={groupId}
+        {types.map((option) => {
+          let className = "";
+          if (option === "zotero-collection") {
+            className = "new-list-zotero-choice";
+          }
+          return (
+            <DialogChoice
+              key={option}
+              className={className}
+              group={groupId}
               value={option}
               checked={option === type}
-              onChange={choose}
+              icon={`list-${option}`}
+              name={LISTS_COPY.types[option]}
+              hint={COPY.tiles(option)}
+              onChoose={onChoose}
             />
-            <Icon className="new-list-kind-icon" name={`list-${option}`} />
-            <span className="new-list-kind-text">
-              <span className="new-list-kind-name">
-                {LISTS_COPY.types[option]}
-              </span>
-              <span className="new-list-kind-hint">{COPY.tiles(option)}</span>
-            </span>
-          </label>
-        ))}
+          );
+        })}
       </fieldset>
       <NewListFoot>
         <Dialog.Close asChild={true}>
@@ -232,7 +181,7 @@ function NamedListForm({
     [make],
   );
   return (
-    <form className="new-list-form" onSubmit={submitNewList}>
+    <form className="dialog-step-form" onSubmit={submitNewList}>
       <TextField
         autoComplete="off"
         label={label}
@@ -303,7 +252,7 @@ function NewListDialog({
       return;
     }
     movedRef.current = false;
-    focusStepStart(stepRef.current);
+    focusDialogStepStart(stepRef.current, ".zotero-collection input");
   });
   const changeOpen = useCallback(
     (next: boolean): void => {
@@ -386,8 +335,10 @@ function NewListDialog({
   if (step === "details") {
     title = COPY.titleOf(type);
   }
+  let current = 0;
   let back: (() => void) | undefined;
   if (step === "details") {
+    current = 1;
     back = toKind;
   }
   return (
@@ -403,8 +354,12 @@ function NewListDialog({
         </Button>
       }
     >
-      <div className="new-list" onSubmit={stopSubmit} ref={stepRef}>
-        <StepMarks step={step} />
+      <div className="dialog-step-form" onSubmit={stopSubmit} ref={stepRef}>
+        <DialogStepMarks
+          label={COPY.steps}
+          steps={[COPY.kind, COPY.details]}
+          current={current}
+        />
         <NewListBackContext value={back}>{body}</NewListBackContext>
       </div>
     </FormDialog>

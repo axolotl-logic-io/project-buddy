@@ -340,3 +340,17 @@
     @apply ml-auto flex shrink-0 items-center self-center;
   }
 }
+
+@layer components {
+  .quest-template-choices {
+    @apply min-w-0 grid-cols-1 gap-2.5;
+  }
+
+  .quest-template-choice {
+    @apply flex-row gap-2.5 p-3 text-start;
+  }
+
+  .quest-template-choice .dialog-choice-hint {
+    @apply text-[0.8125rem];
+  }
+}

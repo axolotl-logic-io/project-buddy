@@ -59,7 +59,7 @@ import { readStreakTaskLists } from "@/streaks/streak-add-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
-import { NEW_QUEST_COPY, QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
+import { NEW_QUEST_COPY, QUEST_COPY } from "@/ui/copy/quests.ts";
 
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { userIdFixture } from "../../support/id-fixtures.ts";
@@ -389,15 +389,26 @@ const PHONE_PAGES: readonly PhonePage[] = [
   { name: "an expired sign-in link's page", render: linkPage(undefined) },
   { name: "the Quests page", path: QUESTS_PATH, render: questsPage },
   {
-    name: "the Quests page's New quest dialog",
+    name: "the Template step of New quest",
     path: QUESTS_PATH,
     render: questsPage,
     open: async (): Promise<void> => {
       await page.getByRole(...named("button", NEW_QUEST_COPY.open)).click();
       await page
         .getByRole(...named("dialog", NEW_QUEST_COPY.title))
-        .getByRole(...named("textbox", QUESTS_COPY.motivationLabel))
         .findElement();
+    },
+  },
+  {
+    name: "the Details step of New quest",
+    path: QUESTS_PATH,
+    render: questsPage,
+    open: async (): Promise<void> => {
+      await page.getByRole(...named("button", NEW_QUEST_COPY.open)).click();
+      await page
+        .getByRole(...named("dialog", NEW_QUEST_COPY.title))
+        .getByRole(...named("button", NEW_QUEST_COPY.next))
+        .click();
     },
   },
   { name: "a quest", path: QUEST_PATH, render: questPage },
