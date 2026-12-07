@@ -130,6 +130,16 @@
 // Decoration:
 //   --page-decoration a background-image behind the     (set on <body>)
 //                     page, or `none`
+//   --page-veil       a slightly transparent colour     (set on <body>)
+//                     over the page decoration, across
+//                     the whole page; pages draw no box
+//                     of their own, so their text stands
+//                     on it. contract.css derives it
+//                     from surface.
+//                     theme-tokens.browser.test.tsx
+//                     checks text and rules on it over
+//                     the decoration's darkest and
+//                     lightest parts
 // The site panel, using the active palette, read by roles/site-panel.css's
 // .site-panel and .panel-* roles:
 //   --panel-decoration     a background-image behind the site panel, or

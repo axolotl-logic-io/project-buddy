@@ -1,6 +1,8 @@
 // Every registered theme sets, for each selectable appearance, every token
 // the contract reads; every colour token shows a colour in sRGB; each pair of
-// colour tokens that meet on the page passes WCAG AA; and its headings step
+// colour tokens that meet on the page passes WCAG AA, as does the page's text
+// on its veil over the darkest and lightest parts of its texture; and its
+// headings step
 // down in size from the site's title to body text. The values are read from
 // the page, through the real cascade, so a theme may lay out its CSS however
 // it likes (one file, one per appearance, values set per mode or through
@@ -9,9 +11,18 @@
 // contract no longer has fails saying so, so the list here is updated rather
 // than silently skipped.
 
-import { displayable, formatHex, parse, wcagContrast } from "culori";
+import {
+  converter,
+  displayable,
+  formatHex,
+  parse,
+  type Rgb,
+  wcagContrast,
+  wcagLuminance,
+} from "culori";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { THEME_IDS, THEME_MODES, type ThemeId } from "@/themes/themes.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import {
   colorTokens,
   themeSetTokens,
@@ -85,6 +96,38 @@ const PAIRS: readonly Pair[] = [
   ...pairs("header-ink", ["header-gold"], TEXT_CONTRAST),
 ];
 
+// The page's text and rules, which stand on the page's veil (contract.css)
+// wherever no panel or card covers it.
+const ON_VEIL: readonly Omit<Pair, "back">[] = [
+  ...[
+    "foreground",
+    "muted",
+    "danger",
+    "experience-ink",
+    "health-ink",
+    "heal-ink",
+    "primary",
+    "action-ink",
+    "label-ink",
+  ].map((front) => ({ front, minimum: TEXT_CONTRAST })),
+  ...["line", "focus"].map((front) => ({
+    front,
+    minimum: BOUNDARY_CONTRAST,
+  })),
+];
+
+// The image a background-image value paints, such as url("/a.webp").
+const PAINT_URL = /url\("?(?<url>[^")]+)"?\)/u;
+
+// Canvas image data: four bytes a pixel, red, green, blue and alpha, each
+// from 0 to 255.
+const BYTES_PER_PIXEL = 4;
+const GREEN_BYTE = 1;
+const BLUE_BYTE = 2;
+const BYTE_MAX = 255;
+
+const toRgb = converter("rgb");
+
 // The heading sizes a theme sets, from the largest role to the smallest:
 // the site's title, a page's heading and a section's heading. The site's
 // title has a second size for wide screens, and a page's heading a smaller
@@ -110,6 +153,7 @@ const THIS_FILE = "theme-tokens.browser.test.tsx";
 const COLOR_TOKENS: readonly string[] = [
   ...colorTokens(),
   "shadow",
+  "page-veil",
   "label-ink",
   "ring-ink",
   "ring-disc",
@@ -151,6 +195,67 @@ function size(token: string): number {
 function bodySize(): number {
   probe.style.fontSize = "1rem";
   return Number.parseFloat(getComputedStyle(probe).fontSize);
+}
+
+// The pixel at byte offset `at` in canvas image data.
+function pixelAt(data: Uint8ClampedArray, at: number): Rgb {
+  return {
+    mode: "rgb",
+    r: (data[at] ?? 0) / BYTE_MAX,
+    g: (data[at + GREEN_BYTE] ?? 0) / BYTE_MAX,
+    b: (data[at + BLUE_BYTE] ?? 0) / BYTE_MAX,
+  };
+}
+
+// The darkest and lightest pixels of the applied appearance's page texture.
+async function textureExtremes(): Promise<Rgb[]> {
+  const { url } = PAINT_URL.exec(tokenValue("page-decoration"))?.groups ?? {};
+  requireTestCondition(
+    url !== undefined,
+    "This appearance's page decoration is not an image",
+  );
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext("2d");
+  requireTestCondition(context !== null, "The canvas has no 2D context");
+  context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  let darkest = {
+    pixel: pixelAt(data, 0),
+    luminance: Number.POSITIVE_INFINITY,
+  };
+  let lightest = {
+    pixel: pixelAt(data, 0),
+    luminance: Number.NEGATIVE_INFINITY,
+  };
+  for (let at = 0; at < data.length; at += BYTES_PER_PIXEL) {
+    const pixel = pixelAt(data, at);
+    const luminance = wcagLuminance(pixel);
+    if (luminance < darkest.luminance) {
+      darkest = { pixel, luminance };
+    }
+    if (luminance > lightest.luminance) {
+      lightest = { pixel, luminance };
+    }
+  }
+  return [darkest.pixel, lightest.pixel];
+}
+
+// The colour the page's veil shows over a pixel of its texture.
+function veilOver(pixel: Rgb): Rgb {
+  const veil = toRgb(color("page-veil"));
+  requireTestCondition(veil !== undefined, "--page-veil is not a colour");
+  const { alpha = 1 } = veil;
+  return {
+    mode: "rgb",
+    r: alpha * veil.r + (1 - alpha) * pixel.r,
+    g: alpha * veil.g + (1 - alpha) * pixel.g,
+    b: alpha * veil.b + (1 - alpha) * pixel.b,
+  };
 }
 
 // Every colour token's colour under the applied theme, as hex.
@@ -206,6 +311,25 @@ describe("theme tokens", () => {
           const ratio = wcagContrast(color(front), color(back));
 
           expect(ratio, `${front} on ${back}`).toBeGreaterThanOrEqual(minimum);
+        }
+      });
+
+      test("keeps the page's text legible on its veil over its texture", {
+        tags: ["visual-pointer"],
+      }, async () => {
+        const grounds = (await textureExtremes()).map(veilOver);
+
+        expect(grounds).toHaveLength(2);
+
+        for (const ground of grounds) {
+          for (const { front, minimum } of ON_VEIL) {
+            const ratio = wcagContrast(color(front), ground);
+
+            expect(
+              ratio,
+              `${front} on the veil over ${formatHex(ground)}`,
+            ).toBeGreaterThanOrEqual(minimum);
+          }
         }
       });
     });

@@ -1,8 +1,8 @@
 /* The quest overview: the quest's name, the add box, the New list dialog,
    the pinned lists and the All lists table. */
 @layer components {
-  /* Quest overview: the page's frame, holding the quest's name, the add
-     box, the pinned lists and the All lists table. */
+  /* Quest overview, on the page's veil: the quest's name, the add box,
+     the pinned lists and the All lists table. */
   .quest-folio {
     @apply flex flex-col gap-6 px-4 py-6 sm:px-8 sm:pt-8 sm:pb-7;
   }

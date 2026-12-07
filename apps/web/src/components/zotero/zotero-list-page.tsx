@@ -14,7 +14,6 @@ import {
 import { LocalTime } from "@/components/local-time.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useFormAction } from "@/components/use-form-action.ts";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
@@ -267,7 +266,6 @@ function ZoteroListPage({
   };
   return (
     <div className="page-workspace quest-folio zotero-list-page list-page">
-      <FrameCorners />
       <header className="list-page-top">
         <Link
           className="list-page-back"

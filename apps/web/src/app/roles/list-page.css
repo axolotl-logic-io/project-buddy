@@ -1,6 +1,6 @@
 /* A list's own page: its head, its add editor, and its empty states. */
 @layer components {
-  /* A list's own page, in the page's frame: a link back to its quest, its
+  /* A list's own page, on the page's veil: a link back to its quest, its
      name with its size, the rite candle and the settings button, then the
      add box, which searches the list too, its open items and Done. */
   .list-page-top {

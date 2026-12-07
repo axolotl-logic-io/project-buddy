@@ -5,7 +5,6 @@ import { DateItems } from "@/components/date-items.tsx";
 import { ListItems } from "@/components/list-items.tsx";
 import { ListSettings } from "@/components/list-settings.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
@@ -16,7 +15,7 @@ import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
-// One of a quest's lists, on its own page in the page's frame: the list's
+// One of a quest's lists, on its own page: the list's
 // name with its size, the rite candle and the gear for the list's
 // settings, then its items. The header's trail leads back to the quest.
 // rites is undefined while a performance runs, which hides the candle.
@@ -48,7 +47,6 @@ function ListPage({
   });
   return (
     <div className="page-workspace quest-folio list-page">
-      <FrameCorners />
       <header className="list-page-top">
         <div className="list-page-head">
           <div className="list-page-name">

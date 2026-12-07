@@ -62,8 +62,8 @@
     @apply max-[22.5rem]:sr-only;
   }
 
-  /* Life, pinned above the finder: a plain box, since the page's box
-     carries the page's one frame. */
+  /* Life, pinned above the finder: a plain box, without the frame's
+     keyline or corners, as a card in a list. */
   .life-pin {
     @apply flex min-w-0 flex-col gap-2.5 rounded-box border border-line bg-surface px-3.5 py-4 sm:px-4;
   }

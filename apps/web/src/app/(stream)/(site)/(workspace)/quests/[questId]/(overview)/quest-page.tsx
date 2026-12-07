@@ -26,7 +26,6 @@ import {
   RunningPerformance,
 } from "@/components/running-performance.tsx";
 import { Notice } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
 import { AppError } from "@/errors/app-error.ts";
@@ -120,7 +119,7 @@ async function performableRites(
   return await listRites(viewer.id);
 }
 
-// The quest's overview, in the page's frame: its title, status and
+// The quest's overview: its title, status and
 // summary, then the add box, the pinned lists and the All lists table.
 // While a performance runs it comes after them, and the pinned lists have
 // no rite button, so starting one adds it where nothing follows it to
@@ -184,7 +183,6 @@ async function overviewOf({
     ]);
   return (
     <div className="page-workspace quest-folio">
-      <FrameCorners />
       <header className="quest-focus-head">
         <div className="quest-focus-line">
           <h2

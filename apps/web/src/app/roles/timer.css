@@ -348,13 +348,17 @@
     overflow: hidden;
   }
 
+  /* The preview shows the page the stream shows: its veil over its
+     texture. */
   .stream-timer-viewport {
     display: flex;
     flex-direction: column;
     block-size: clamp(17rem, 56vw, 24rem);
     border: 1px solid var(--line);
     border-radius: var(--box-radius);
-    background: var(--background) var(--page-decoration) center / cover;
+    background:
+      linear-gradient(var(--page-veil), var(--page-veil)),
+      var(--background) var(--page-decoration) center / cover;
   }
 
   :is(
