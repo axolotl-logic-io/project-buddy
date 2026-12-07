@@ -20,6 +20,7 @@ import {
   ReorderHandle,
 } from "@/components/ui/reorderable-list.tsx";
 import { TaskCheck } from "@/components/ui/task-check.tsx";
+import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
 import { formatCount } from "@/ui/copy/count.ts";
@@ -262,11 +263,15 @@ function ZoteroReferences({
       setProblem(undefined);
       startTransition(async () => {
         showChange({ kind: "mark", ...change });
-        const result = await markZoteroReferenceAction(
-          questId,
-          listId,
-          change.id,
-          change.checked,
+        const result = await withUpdateFeedback(
+          () =>
+            markZoteroReferenceAction(
+              questId,
+              listId,
+              change.id,
+              change.checked,
+            ),
+          (message) => ({ ok: false, message }),
         );
         if (!result.ok) {
           setProblem(result.message);
@@ -281,11 +286,15 @@ function ZoteroReferences({
       setArrived(burial.id);
       startTransition(async () => {
         showChange({ kind: "bury", ...burial });
-        const result = await buryZoteroReferenceAction(
-          questId,
-          listId,
-          burial.id,
-          burial.buried,
+        const result = await withUpdateFeedback(
+          () =>
+            buryZoteroReferenceAction(
+              questId,
+              listId,
+              burial.id,
+              burial.buried,
+            ),
+          (message) => ({ ok: false, message }),
         );
         if (!result.ok) {
           setProblem(result.message);
@@ -300,11 +309,9 @@ function ZoteroReferences({
       return new Promise<boolean>((saved) => {
         startTransition(async () => {
           showChange({ kind: "move", id, before });
-          const result = await moveZoteroReferenceAction(
-            questId,
-            listId,
-            id,
-            before,
+          const result = await withUpdateFeedback(
+            () => moveZoteroReferenceAction(questId, listId, id, before),
+            (message) => ({ ok: false, message }),
           );
           if (!result.ok) {
             setProblem(result.message);

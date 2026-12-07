@@ -51,6 +51,7 @@ import { normalizeEmail, type User } from "@/accounts/users-store.ts";
 import { type Database, getDb } from "@/db/client.ts";
 import { signUpLinks } from "@/db/tables/sign-up-links.ts";
 import { users } from "@/db/tables/users.ts";
+import { HTTP_STATUS } from "@/http-status.ts";
 import { chromiumCertificateArgument } from "../../../scripts/test-env/chromium-certificate.ts";
 import { playwrightRunId } from "../../../scripts/test-env/suite-environment.ts";
 import { testRequestHeaders } from "../../../scripts/test-env/test-http.mts";
@@ -224,9 +225,36 @@ async function usePageProblems(
   { context }: { context: BrowserContext },
   use: (problems: readonly string[]) => Promise<void>,
 ): Promise<void> {
-  const problems = await watchPageProblems(context);
+  // Chromium logs a resource error even when the app handles a refused
+  // write. Match each diagnostic to an actual response from the test gate.
+  const refused = new Map<string, number>();
+  const unavailable: { readonly url: string; readonly problem: string }[] = [];
+  context.on("response", (response) => {
+    const { "x-project-buddy-release": release } = response.headers();
+    if (
+      response.status() === HTTP_STATUS.serviceUnavailable &&
+      release === "dpl_system closed:dpl_system"
+    ) {
+      const url = response.url();
+      refused.set(url, (refused.get(url) ?? 0) + 1);
+    }
+  });
+  const problems = await watchPageProblems(context, (url, problem) => {
+    unavailable.push({ url, problem });
+  });
   await use(problems);
-  expect(problems, "errors the pages logged or threw").toStrictEqual([]);
+  const unexpected = unavailable.flatMap(({ url, problem }) => {
+    const count = refused.get(url) ?? 0;
+    if (count === 0) {
+      return [problem];
+    }
+    refused.set(url, count - 1);
+    return [];
+  });
+  expect(
+    [...problems, ...unexpected],
+    "errors the pages logged or threw",
+  ).toStrictEqual([]);
 }
 
 // The server publishes its certificate before Playwright starts its workers.

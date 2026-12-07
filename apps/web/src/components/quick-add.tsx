@@ -26,6 +26,7 @@ import { SelectField, TextAreaField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { updatingMessage } from "@/errors/action-error.ts";
 import {
   checkQuickAddText,
   type QuickAddQuest,
@@ -315,8 +316,11 @@ function QuickAddForm({
             request = { ...request, checkedOff: true };
           }
           result = await saveAction(request);
-        } catch {
-          result = { kind: "problem", text: QUICK_ADD_COPY.failed };
+        } catch (error) {
+          result = {
+            kind: "problem",
+            text: updatingMessage(error) ?? QUICK_ADD_COPY.failed,
+          };
         }
         const settled = result;
         startTransition(() => {
@@ -529,8 +533,8 @@ function QuickAdd({
         .then((offered) => {
           show(offered, undefined);
         })
-        .catch(() => {
-          show(undefined, QUICK_ADD_COPY.failed);
+        .catch((error: unknown) => {
+          show(undefined, updatingMessage(error) ?? QUICK_ADD_COPY.failed);
         });
     },
     [loadAction, loading, pathname],

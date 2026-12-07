@@ -3,7 +3,6 @@
 import {
   type JSX,
   type ReactNode,
-  useActionState,
   useCallback,
   useState,
   useTransition,
@@ -12,6 +11,8 @@ import { NewListFoot } from "@/components/new-list-foot.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
+import { useFormAction } from "@/components/use-form-action.ts";
+import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import { formatCount } from "@/ui/copy/count.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
@@ -103,18 +104,25 @@ function CollectionTree({
 
 // The first step, done: the connected account, and change, which
 // disconnects it so the owner can connect another.
-function ConnectedTitle({
+function ConnectedStep({
   username,
 }: {
   readonly username: string;
 }): JSX.Element {
   const [busy, startBusy] = useTransition();
+  const [problem, setProblem] = useState<string | undefined>(undefined);
   const disconnect = useCallback((): void => {
     startBusy(async () => {
-      await disconnectZoteroAction();
+      const result = await withUpdateFeedback(
+        disconnectZoteroAction,
+        (message) => ({ ok: false, message }),
+      );
+      if (!result.ok) {
+        setProblem(result.message);
+      }
     });
   }, []);
-  return (
+  const title = (
     <>
       {STEPS.connected}{" "}
       <small className="zotero-step-aside">
@@ -140,6 +148,11 @@ function ConnectedTitle({
         />
       </small>
     </>
+  );
+  return (
+    <SetupStep number={1} state="done" title={title}>
+      {problem !== undefined && <Alert>{problem}</Alert>}
+    </SetupStep>
   );
 }
 
@@ -168,7 +181,13 @@ function CreateForm({
   readonly writeAccess: boolean;
   readonly shared: boolean;
 }): JSX.Element {
-  const [state, action, pending] = useActionState(createZoteroListAction, {});
+  const {
+    state,
+    nativeAction,
+    submit,
+    pending,
+    problem: updateProblem,
+  } = useFormAction(createZoteroListAction, {});
   const {
     collectionKey: collectionDraft,
     tag: tagDraft,
@@ -182,14 +201,15 @@ function CreateForm({
   }
   return (
     <>
-      <form action={action} className="zotero-form" aria-label={COPY.title}>
+      <form
+        action={nativeAction}
+        onSubmit={submit}
+        className="zotero-form"
+        aria-label={COPY.title}
+      >
         <input name="questId" type="hidden" value={questId} />
         <ol className="zotero-steps">
-          <SetupStep
-            number={1}
-            state="done"
-            title={<ConnectedTitle username={username} />}
-          />
+          <ConnectedStep username={username} />
           <SetupStep number={2} state="now" title={STEPS.collection}>
             <fieldset className="zotero-collection-choice">
               <legend className="sr-only">{COPY.collection}</legend>
@@ -210,7 +230,7 @@ function CreateForm({
           </SetupStep>
         </ol>
         {shared === true && <Notice>{COPY.shared}</Notice>}
-        <FormStatus>{state.error}</FormStatus>
+        <FormStatus>{updateProblem ?? state.error}</FormStatus>
         <NewListFoot>
           <Button
             type="submit"
@@ -245,13 +265,7 @@ function WaitingSteps({
   let connect: JSX.Element;
   let collection: ReactNode;
   if (setup.kind === "connected") {
-    connect = (
-      <SetupStep
-        number={1}
-        state="done"
-        title={<ConnectedTitle username={setup.connection.username} />}
-      />
-    );
+    connect = <ConnectedStep username={setup.connection.username} />;
     collection = <Notice>{COPY.collectionsUnavailable}</Notice>;
     if (setup.collections?.length === 0) {
       collection = <Notice>{COPY.noCollections}</Notice>;

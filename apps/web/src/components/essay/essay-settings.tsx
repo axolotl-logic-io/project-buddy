@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
 import { TextField } from "@/components/ui/field.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { withUpdateFeedback } from "@/errors/action-error.ts";
 import { removeEssayAction } from "@/essays/essay-actions.ts";
 import type { EssayAddress } from "@/essays/essay-store.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
@@ -35,7 +36,16 @@ function EssaySettingsForm({
       previous: Awaited<ReturnType<typeof saveListAction>>,
       form: FormData,
     ): ReturnType<typeof saveListAction> => {
-      const next = await saveListAction(previous, form);
+      const next = await withUpdateFeedback(
+        () => saveListAction(previous, form),
+        (error) => ({
+          draft: {
+            name: String(form.get("name") ?? ""),
+            type: String(form.get("type") ?? ""),
+          },
+          error,
+        }),
+      );
       if (next.saved === true) {
         saved();
       }
@@ -49,7 +59,12 @@ function EssaySettingsForm({
   const [removing, startRemoving] = useTransition();
   const remove = useCallback((): void => {
     startRemoving(async () => {
-      setProblem(await removeEssayAction(address));
+      setProblem(
+        await withUpdateFeedback(
+          () => removeEssayAction(address),
+          (message) => message,
+        ),
+      );
     });
   }, [address]);
   return (

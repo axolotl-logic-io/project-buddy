@@ -1,8 +1,9 @@
 "use client";
 
-import { type JSX, useActionState, useId } from "react";
+import { type JSX, useId } from "react";
 import { Button } from "@/components/ui/button.tsx";
-import { FormStatus } from "@/components/ui/form-message.tsx";
+import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { useFormAction } from "@/components/use-form-action.ts";
 import { FEATURES_COPY } from "@/ui/copy/features.ts";
 import { type SetFeaturesState, setFeaturesAction } from "./actions.ts";
 
@@ -17,7 +18,10 @@ export function FeaturesForm({
 }: {
   readonly ritesEnabled: boolean;
 }): JSX.Element {
-  const [state, formAction, pending] = useActionState(setFeaturesAction, IDLE);
+  const { state, nativeAction, submit, pending, problem } = useFormAction(
+    setFeaturesAction,
+    IDLE,
+  );
   const hintId = useId();
   let rites = ritesEnabled;
   let status = "";
@@ -26,7 +30,11 @@ export function FeaturesForm({
     status = FEATURES_COPY.saved;
   }
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form
+      action={nativeAction}
+      onSubmit={submit}
+      className="flex flex-col gap-3"
+    >
       <div className="setting-choice">
         <label className="setting-choice-label">
           <input
@@ -46,6 +54,7 @@ export function FeaturesForm({
           {FEATURES_COPY.save}
         </Button>
         <FormStatus>{status}</FormStatus>
+        {problem !== undefined && <Alert>{problem}</Alert>}
       </div>
     </form>
   );

@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { TextField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { updatingMessage } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import { LIST_TYPE, type ListId, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
@@ -199,8 +200,11 @@ function NamedListForm({
       };
       try {
         result = await saveListAction({}, form);
-      } catch {
-        // COPY.failed says the list wasn't made.
+      } catch (error) {
+        const message = updatingMessage(error);
+        if (message !== undefined) {
+          result = { error: message };
+        }
       }
       setMaking(false);
       if (result.saved !== true) {

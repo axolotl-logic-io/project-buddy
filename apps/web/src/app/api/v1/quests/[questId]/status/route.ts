@@ -1,8 +1,8 @@
 import { z } from "zod";
+import { apiProblem } from "@/api/api-problem.ts";
 import {
   apiData,
   apiNotFound,
-  apiProblem,
   type QuestCall,
   type QuestParams,
   questRoute,

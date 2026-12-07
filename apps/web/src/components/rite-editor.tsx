@@ -29,6 +29,7 @@ import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { TextListField } from "@/components/ui/text-list-field.tsx";
 import { parseTextList } from "@/components/ui/text-list-value.ts";
 import { useSettling } from "@/components/use-hydrated.ts";
+import { updatingMessage } from "@/errors/action-error.ts";
 import type { UserId } from "@/ids.ts";
 import {
   MAX_REPLIES,
@@ -179,8 +180,10 @@ function RiteEditor({
         } else {
           setError({ message: GRIMOIRE_COPY.unavailable });
         }
-      } catch {
-        setError({ message: GRIMOIRE_COPY.unavailable });
+      } catch (failure) {
+        setError({
+          message: updatingMessage(failure) ?? GRIMOIRE_COPY.unavailable,
+        });
       } finally {
         setPending(false);
       }

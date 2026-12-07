@@ -3,7 +3,6 @@
 import {
   type ChangeEvent,
   type JSX,
-  useActionState,
   useCallback,
   useState,
   useTransition,
@@ -12,6 +11,8 @@ import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
 import { TextField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { useFormAction } from "@/components/use-form-action.ts";
+import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import {
@@ -82,10 +83,13 @@ function ZoteroListSettings({
   readonly questId: QuestId;
   readonly zotero: ZoteroList;
 }): JSX.Element {
-  const [state, action, saving] = useActionState(
-    saveZoteroListSettingsAction,
-    {},
-  );
+  const {
+    state,
+    nativeAction,
+    submit,
+    pending: saving,
+    problem: updateProblem,
+  } = useFormAction(saveZoteroListSettingsAction, {});
   const {
     name: nameDraft,
     tag: tagDraft,
@@ -102,7 +106,10 @@ function ZoteroListSettings({
     setSaid(undefined);
     setProblem(undefined);
     startBusy(async () => {
-      const result = await discardZoteroChangesAction(questId, list.id);
+      const result = await withUpdateFeedback(
+        () => discardZoteroChangesAction(questId, list.id),
+        (message) => ({ ok: false, message }),
+      );
       if (result.ok) {
         setSaid(result.message);
       } else {
@@ -113,7 +120,10 @@ function ZoteroListSettings({
   const remove = useCallback((): void => {
     setProblem(undefined);
     startBusy(async () => {
-      const result = await removeZoteroListAction(questId, list.id);
+      const result = await withUpdateFeedback(
+        () => removeZoteroListAction(questId, list.id),
+        (message) => ({ ok: false, message }),
+      );
       if (!result.ok) {
         setProblem(result.message);
       }
@@ -121,7 +131,12 @@ function ZoteroListSettings({
   }, [list.id, questId]);
   return (
     <div className="zotero-settings">
-      <form action={action} className="zotero-form" aria-label={COPY.title}>
+      <form
+        action={nativeAction}
+        onSubmit={submit}
+        className="zotero-form"
+        aria-label={COPY.title}
+      >
         <input name="questId" type="hidden" value={questId} />
         <input name="listId" type="hidden" value={list.id} />
         <TextField
@@ -144,7 +159,7 @@ function ZoteroListSettings({
           </Button>
         </div>
         <FormStatus>
-          {state.error}
+          {updateProblem ?? state.error}
           {state.saved}
         </FormStatus>
       </form>

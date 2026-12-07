@@ -13,6 +13,7 @@ import { changeQuestStatusAction } from "@/app/(stream)/(site)/(workspace)/quest
 import { StatusFeedbackContext } from "@/components/quest-status-feedback-context.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Notice } from "@/components/ui/form-message.tsx";
+import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { StatusActionState, StatusChange } from "@/quests/quest-status.ts";
 import type { Quest } from "@/quests/store.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
@@ -25,7 +26,10 @@ async function changeWithFeedback(
   state: StatusActionState,
   form: FormData,
 ): Promise<StatusActionState> {
-  const result = await changeQuestStatusAction(state, form);
+  const result = await withUpdateFeedback<StatusActionState>(
+    () => changeQuestStatusAction(state, form),
+    (message) => ({ kind: "invalid", message }),
+  );
   if (publish !== undefined) {
     let feedback = result;
     if (!offerUndo) {

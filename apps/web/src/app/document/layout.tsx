@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import type { JSX, ReactNode } from "react";
 import { HeaderLinksAt } from "@/components/header-links.tsx";
-import { PAGE_ADDRESS_HEADER } from "@/page-delivery.ts";
+import { Alert } from "@/components/ui/form-message.tsx";
+import { userMessage } from "@/errors/app-error.ts";
+import { PAGE_ADDRESS_HEADER, SUBMISSION_PROBLEM } from "@/page-delivery.ts";
 import { readSavedThemeChoice } from "@/themes/saved-theme-choice.ts";
 import { timerThemeOverride } from "@/themes/theme-choice.ts";
 import SiteLayout from "../(stream)/(site)/layout.tsx";
@@ -48,6 +50,9 @@ export default async function DocumentLayout({
           />
         }
       >
+        {search.get(SUBMISSION_PROBLEM) === "updating" && (
+          <Alert>{userMessage("updating")}</Alert>
+        )}
         {children}
       </SiteLayout>
     </SiteDocument>

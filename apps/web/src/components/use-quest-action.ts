@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import { startTransition, useCallback, useOptimistic, useState } from "react";
+import { updatingMessage } from "@/errors/action-error.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 
 interface ActionLink {
@@ -92,8 +93,8 @@ function useQuestAction<Request>(
         let next: Feedback = { problem: failed };
         try {
           next = settle(await action(request), outcome);
-        } catch {
-          // The server didn't answer, so the change is undone.
+        } catch (error) {
+          next = { problem: updatingMessage(error) ?? failed };
         }
         // Let a closing dialog restore focus to its now-enabled control.
         setBusy(false);
