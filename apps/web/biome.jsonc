@@ -44,6 +44,8 @@
         "!**/apps/web/test/support/parts/quest-panel/browser.ts",
         // The motion test measures the closed dialog before it has a role.
         "!**/apps/web/test/support/parts/site-panel/browser.ts",
+        // An empty side panel header has no role or text to locate.
+        "!**/apps/web/test/support/parts/side-panel/{browser,playwright}.ts",
         // The kit reads detached HTML and React's hidden streaming boundary.
         "!**/apps/web/test/support/parts/streamed-page/playwright.ts",
         // The progress arc is identified by the dashed stroke it draws.

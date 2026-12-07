@@ -196,7 +196,7 @@
   .panel-toggle {
     inline-size: var(--target-size);
     block-size: var(--target-size);
-    @apply shrink-0 justify-center rounded-control text-muted hover:bg-field hover:text-foreground hover:no-underline;
+    @apply shrink-0 justify-center rounded-control text-muted;
   }
 
   /* A panel's tab, like a folder's: the trigger at the screen's edge, and
@@ -219,7 +219,15 @@
     border-radius: 0;
     border-end-end-radius: var(--box-radius);
     outline-offset: calc(-1 * var(--focus-offset));
-    @apply absolute top-0 m-0 bg-(--side-panel-surface) text-foreground hover:bg-(--side-panel-surface) hover:text-primary;
+    @apply absolute top-0 m-0 bg-(--side-panel-surface) text-foreground;
+  }
+
+  @media (hover: hover) {
+    .panel-edge-tab:hover,
+    .side-panel:has(> .side-panel-body > .side-panel-heading:hover)
+      > .side-panel-close {
+      @apply bg-(--side-panel-surface) text-primary no-underline;
+    }
   }
 
   .panel-edge-tab[data-side="right"] {

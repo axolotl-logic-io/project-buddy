@@ -59,13 +59,6 @@ function onBackdrop(event: MouseEvent<HTMLDialogElement>): boolean {
   );
 }
 
-function onHeading(event: MouseEvent<HTMLDialogElement>): boolean {
-  return (
-    event.target instanceof Element &&
-    event.target.closest(".side-panel-heading") !== null
-  );
-}
-
 type IconName = Parameters<typeof Icon>[0]["name"];
 
 // A controlled side panel, which opens like a drawer: a tab at the screen's
@@ -107,6 +100,7 @@ function SidePanel({
 }): JSX.Element {
   const settling = useSettling();
   const panelId = useId();
+  const closeId = `${panelId}-close`;
   const titleId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -180,11 +174,9 @@ function SidePanel({
     },
     [collapse],
   );
-  // A click beside a drawer, or anywhere on the heading, which lies where
-  // the trigger stood, closes the panel.
-  const closeFromClick = useCallback(
+  const closeFromBackdrop = useCallback(
     (event: MouseEvent<HTMLDialogElement>): void => {
-      if (onBackdrop(event) || onHeading(event)) {
+      if (onBackdrop(event)) {
         collapse();
       }
     },
@@ -253,7 +245,7 @@ function SidePanel({
         data-settling={settling}
         id={panelId}
         onCancel={cancel}
-        onClick={closeFromClick}
+        onClick={closeFromBackdrop}
         onClose={syncClosed}
         onKeyDown={containDrawerFocus}
         ref={dialogRef}
@@ -267,6 +259,7 @@ function SidePanel({
           aria-label={closeLabel}
           className="panel-toggle panel-edge-tab side-panel-close"
           data-side={side}
+          id={closeId}
           onClick={collapse}
           ref={closeRef}
           title={closeLabel}
@@ -276,6 +269,13 @@ function SidePanel({
         </Button>
         <Body className="side-panel-body" aria-label={label}>
           <div className="side-panel-heading">
+            <label
+              aria-hidden="true"
+              className="side-panel-heading-target"
+              htmlFor={closeId}
+            >
+              <span className="sr-only">{closeLabel}</span>
+            </label>
             {title !== undefined && (
               <h2 className="header-title" id={titleId}>
                 {headingIcon !== undefined && (

@@ -39,15 +39,27 @@
      trigger stood, so a click anywhere on it closes the panel. */
   .side-panel-heading {
     min-block-size: calc(var(--panel-tab-height) + var(--line-width));
-    cursor: pointer;
     margin-inline: calc(-1 * var(--header-gutter));
     padding-inline: var(--header-gutter);
     background-color: var(--side-panel-surface);
     @apply sticky top-0 z-10 flex items-center gap-4 border-line border-b;
   }
 
+  /* The label extends the close button's hit area behind the header content. */
+  .side-panel-heading-target {
+    position: absolute;
+    inset: 0;
+    inset-block-end: calc(-1 * var(--line-width));
+    z-index: -1;
+  }
+
+  .side-panel-heading-target,
+  .panel-edge-tab:enabled {
+    cursor: pointer;
+  }
+
   .side-panel-heading .header-title {
-    @apply flex min-w-0 flex-1 items-center gap-2;
+    @apply pointer-events-none flex min-w-0 flex-1 items-center gap-2;
   }
 
   .side-panel::backdrop {
