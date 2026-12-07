@@ -51,7 +51,7 @@ Each area's cases are in their own file:
 - [Experience](experience.md): events, experience and circles.
 - [Fights](fights.md): start Home and quest fights, slay a monster, recover from defeat or flee.
 - [Health](health.md): health, its damage and healing, and the Activity Log.
-- [Profile](profile.md): distinct days signed in.
+- [Profile](profile.md): the Bestiary.
 - [Timer](timer.md): a repeating work and break timer, shared by its link.
 - [API](api.md): work with quests through the `/api/v1` routes.
 - [Grimoire](grimoire.md): find, create and edit own rites.

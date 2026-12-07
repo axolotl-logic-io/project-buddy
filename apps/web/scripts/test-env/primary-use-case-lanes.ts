@@ -53,7 +53,6 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_continue_performance",
     "use_case_customize_rite",
     "use_case_daily_streaks",
-    "use_case_days_signed_in",
     "use_case_delete_retired_definition",
     "use_case_essay_word_count",
     "use_case_experience",

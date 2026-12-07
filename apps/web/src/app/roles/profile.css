@@ -8,10 +8,6 @@
     @apply flex flex-col items-center gap-4 text-center sm:flex-row sm:gap-6 sm:text-start;
   }
 
-  .signed-in-days-card {
-    @apply flex min-w-0 flex-col gap-2 rounded-box border-2 border-line bg-field p-5;
-  }
-
   /* The Bestiary stands on the page without a box, as the events do. */
   .bestiary-card {
     @apply flex min-w-0 flex-col gap-2;

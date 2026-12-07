@@ -224,10 +224,6 @@ A recurring check-off restores 1 health, up to 100, when the user makes it. A on
 
 The page under Home that lists each event and attack since the user's health began. It shows the health and experience changes, starts and results of fights, check-offs that hit a monster, and each day's starting and ending totals. Its days use the user's time zone. Tonight shows damage still at stake for tasks in a fight at their next midnight. [Activity Log use case](../apps/web/use-cases/health.md#use_case_activity_log)
 
-### Days signed in
-
-The private Profile count of distinct dates with a qualifying signed-in visit. Dates use Coordinated Universal Time (UTC), and each date counts once per account across sessions and devices. This count is independent of the user's time zone, streaks and experience. [Days signed in use case](../apps/web/use-cases/profile.md#use_case_days_signed_in)
-
 ## Monsters and fights
 
 ### Badlands

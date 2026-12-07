@@ -12,7 +12,6 @@ import {
 import { USER_ID } from "@/ids.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
-import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { matching } from "../../../../support/matchers.mts";
 import { named } from "../../../../support/stable/named.ts";
 import { MABEL_EXPERIENCE } from "../../../experience/experience-store-test-kit.ts";
@@ -20,7 +19,6 @@ import {
   MABEL_ACTIVITY,
   readActivityNow,
 } from "../../../health/health-store-test-kit.ts";
-import { readSignedInDays } from "../../../visits/signed-in-days-store-test-kit.ts";
 
 const actions = vi.hoisted(() => ({
   setNameAction: vi.fn<typeof setNameAction>(),
@@ -63,11 +61,6 @@ function renameButton(): ReturnType<typeof page.getByRole> {
 function nameField(): ReturnType<typeof page.getByRole> {
   return page.getByRole(...named("textbox", ACCOUNT_COPY.nameLabel));
 }
-
-vi.mock(
-  import("@/visits/signed-in-days-store.ts"),
-  () => import("../../../visits/signed-in-days-store-test-kit.ts"),
-);
 
 describe("Profile", () => {
   test("keeps a refused name's draft and feedback visible beside experience", {
@@ -239,39 +232,4 @@ describe("Profile", () => {
       .element(adding.getByText(EXPERIENCE_COPY.worth(0)))
       .not.toBeInTheDocument();
   });
-
-  test.each([
-    { total: 0, trackedSince: null },
-    { total: 1, trackedSince: "2026-10-20" },
-    { total: 24, trackedSince: "2026-10-20" },
-  ])(
-    "shows $total days in their own card with the tracking start",
-    async ({ total, trackedSince }) => {
-      readSignedInDays.mockResolvedValueOnce({
-        total,
-        trackedSince,
-        lastDay: trackedSince,
-      });
-      await renderProfile();
-      const card = page.getByRole(...named("region", PROFILE_COPY.daysHeading));
-      const label = `${total} ${PROFILE_COPY.daysUnit(total)}`;
-
-      await expect
-        .element(card.getByText(label, { exact: true }))
-        .toBeVisible();
-      await expect
-        .element(card.getByText(PROFILE_COPY.daysExplanation))
-        .toBeVisible();
-
-      const tracking = PROFILE_COPY.daysTracking(trackedSince);
-
-      await expect.element(card.getByText(tracking)).toBeVisible();
-      expect(
-        page
-          .getByRole(...named("region", EXPERIENCE_COPY.heading))
-          .element()
-          .contains(card.element()),
-      ).toBe(false);
-    },
-  );
 });

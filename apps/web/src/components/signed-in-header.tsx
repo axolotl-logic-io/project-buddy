@@ -13,7 +13,6 @@ import { SitePanel } from "@/components/site-panel.tsx";
 import { HeaderTimer } from "@/components/timer/header-timer.tsx";
 import { readFeedbackTotals } from "@/experience/experience-store.ts";
 import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
-import { SignedInVisits } from "@/visits/signed-in-visits.tsx";
 
 interface HeaderAccount {
   readonly links: JSX.Element;
@@ -40,7 +39,6 @@ async function readHeaderAccount(): Promise<HeaderAccount> {
     feedback: (
       <>
         <ReportExperienceTotal snapshot={{ user: user.id, ...totals }} />
-        <SignedInVisits account={user.id} key={user.id} />
       </>
     ),
   };

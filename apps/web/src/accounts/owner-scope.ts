@@ -49,7 +49,6 @@ import {
 } from "@/db/tables/performances.ts";
 import { questInvitations, questMembers } from "@/db/tables/quest-members.ts";
 import { quests } from "@/db/tables/quests.ts";
-import { signedInDays } from "@/db/tables/signed-in-days.ts";
 import { tallyDays } from "@/db/tables/tallies.ts";
 import { timerPresence } from "@/db/tables/timer-presence.ts";
 import {
@@ -240,11 +239,6 @@ function checkOffInQuestOpenTo(user: UserId): SQL {
   )})`;
 }
 
-// A visiting date belongs to its account alone, regardless of membership.
-function signedInDayOwnedBy(owner: UserId): SQL {
-  return eq(signedInDays.userId, owner);
-}
-
 export {
   checkOffInQuestOpenTo,
   eventOwnedBy,
@@ -261,7 +255,6 @@ export {
   questOwnedBy,
   questPendingFor,
   riteOwnedBy,
-  signedInDayOwnedBy,
   tallyDayOpenTo,
   timerPresenceOwnedBy,
   zoteroAuthorizationOwnedBy,

@@ -189,14 +189,6 @@ vi.mock(import("@/quests/membership-store.ts"), () => ({
   ),
 }));
 
-// Signed-in pages report visible visits, so a test that renders one supplies
-// the answer.
-vi.mock(import("@/visits/visit-report.ts"), () => ({
-  reportVisit: vi.fn<typeof import("@/visits/visit-report.ts").reportVisit>(
-    unmocked("reportVisit"),
-  ),
-}));
-
 vi.mock(import("@/lists/list-store.ts"), () => ({
   readLists: vi.fn<typeof import("@/lists/list-store.ts").readLists>(() =>
     Promise.resolve([]),
