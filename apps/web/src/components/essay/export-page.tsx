@@ -6,7 +6,6 @@ import { type JSX, useCallback, useId, useMemo, useRef, useState } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { EssayExport } from "@/essays/essay-export.ts";
 import type { EssayAddress } from "@/essays/essay-store.ts";
@@ -241,7 +240,6 @@ function ExportPage({
 
   return (
     <article className="essay-export page-workspace quest-folio list-page">
-      <FrameCorners />
       <header>
         <Link className="list-page-back" href={essayPath(address)}>
           <Icon name="chevron-left" />

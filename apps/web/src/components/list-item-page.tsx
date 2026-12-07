@@ -13,7 +13,6 @@ import { useItemMove } from "@/components/move-item-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { EditableListScope } from "@/components/ui/editable-list.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { SavedQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
@@ -129,7 +128,6 @@ function ListItemPage({
   }
   return (
     <div className="page-workspace quest-folio list-item-page">
-      <FrameCorners />
       <Link
         ref={backRef}
         className="list-page-back"

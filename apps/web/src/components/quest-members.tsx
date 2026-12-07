@@ -9,7 +9,6 @@ import { noteLeftQuest } from "@/components/left-quest.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId, UserId } from "@/ids.ts";
@@ -224,7 +223,7 @@ function InviteForm({ questId }: { readonly questId: QuestId }): JSX.Element {
   );
 }
 
-// A quest's Members page, in the page's frame like a list's page: a link
+// A quest's Members page, laid out like a list's page: a link
 // back to the quest, the title with how many are in the quest, what
 // members share, the invite box, then each person under an ornamented
 // rule: the owner first, then members, then invitations not accepted yet.
@@ -269,7 +268,6 @@ function QuestMembers({
   ];
   return (
     <div className="page-workspace quest-folio">
-      <FrameCorners />
       <header className="list-page-top">
         <Link
           className="list-page-back"

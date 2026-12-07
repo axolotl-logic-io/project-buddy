@@ -14,7 +14,6 @@ import { releaseMaintenance } from "@/release-maintenance.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
 import { APPEARANCE_PREFERENCE_PATH } from "@/themes/theme-choice.ts";
 import { TIMER_PATH } from "@/timer/schedule.ts";
-import { VISIT_REPORT_PATH } from "@/visits/visit-report.ts";
 
 // Next.js requires the request gate in proxy.ts to run on Node.js. In #1547,
 // the first cold Sign in paint took 276 ms longer and final headers arrived
@@ -62,12 +61,8 @@ export async function proxy(request: NextRequest): Promise<Response> {
   if (pathname === COMPLETE_PAGE_PATH && request.method === "GET") {
     return completePageResponse(request);
   }
-  // These routes read the session themselves. A visit report without one
-  // is answered as unrecorded, not refused.
-  if (
-    pathname === APPEARANCE_PREFERENCE_PATH ||
-    pathname === VISIT_REPORT_PATH
-  ) {
+  // This route reads the session itself.
+  if (pathname === APPEARANCE_PREFERENCE_PATH) {
     return NextResponse.next();
   }
   if (isPublicPath(pathname)) {

@@ -13,7 +13,6 @@ import {
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
 import { updatingMessage } from "@/errors/action-error.ts";
@@ -599,7 +598,6 @@ function ParagraphEditor({
   const total = paragraphs.length + Number(current === undefined);
   return (
     <div className="page-workspace quest-folio paragraph-editor list-page">
-      <FrameCorners />
       <header className="paragraph-editor-head">
         <Link
           className="list-page-back"

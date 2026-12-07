@@ -4,6 +4,7 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
+import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import type { ZoteroReferenceId } from "@/zotero/zotero.ts";
@@ -236,7 +237,7 @@ test.describe("use_case_bury_zotero_reference", () => {
     await expect(page.getByRole(...named("heading", "Buried 3"))).toBeVisible();
   });
 
-  test("the Overview counts nine references and links to four more", async ({
+  test("the Overview counts nine references, and pinned, folds the three buried", async ({
     account,
     page,
   }) => {
@@ -244,11 +245,20 @@ test.describe("use_case_bury_zotero_reference", () => {
     await logIn(page, account, `/quests/${quest.questId}`);
 
     await expect(
-      page.getByRole(...named("heading", "Sources 9 references")),
-    ).toBeVisible();
+      page
+        .getByRole("row")
+        .filter({ has: page.getByRole(...named("link", SOURCES)) }),
+    ).toContainText("9 references");
+    await click(
+      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.pin(SOURCES))),
+    );
+    const card = page.getByRole(...named("region", SOURCES));
+    await expect(card).toContainText("9 references");
     await expect(
-      page.getByRole(...named("link", "4 more in Sources")),
-    ).toBeVisible();
+      card.getByRole(
+        ...named("button", QUEST_OVERVIEW_COPY.pinned.buried(BURIED_COUNT)),
+      ),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   test("unburying one reference raises the List page count to ten", async ({

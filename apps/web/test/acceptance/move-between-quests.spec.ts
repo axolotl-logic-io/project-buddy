@@ -1,9 +1,9 @@
 // The scenarios in issue #1529, through the built site.
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
+import { STARTING_TASKS_NAME } from "@/lists/list.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
-import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
@@ -26,12 +26,12 @@ import {
 } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
+import { ownLife } from "./life-test-kit.ts";
 
 const PHRASEBOOK = "Buy a Portuguese phrasebook";
 const PHRASEBOOK_NUMBER = 4;
 const MOVE = LISTS_COPY.move("task");
-const IDEAS_HEADING = /^Ideas\b/u;
-const LIST_HEADING = /^(?:Tasks|Ideas|Poetry)\b/u;
+const ALL_LISTS = new RegExp(`^${QUEST_OVERVIEW_COPY.allLists.title}\\b`, "u");
 
 interface Pages {
   readonly life: string;
@@ -52,8 +52,7 @@ const test = base.extend<{ readonly pages: Pages }>({
     use: (pages: Pages) => Promise<void>,
   ): Promise<void> => {
     await ensureLife(account.id);
-    const life = (await readLife(account.id))?.quest;
-    requireTestCondition(life !== undefined, "The account has Life");
+    const life = await ownLife(account.id);
     const portuguese = await testData.quest("Learn Portuguese");
     const [tasks, ideas, dates] = await readLists(account.id, life.id);
     const [portugueseTasks] = await readLists(account.id, portuguese.id);
@@ -101,6 +100,13 @@ const test = base.extend<{ readonly pages: Pages }>({
 
 function task(page: Page): Locator {
   return page.getByRole("listitem").filter({ hasText: PHRASEBOOK });
+}
+
+// The row of the list named name in a quest Overview's All lists table.
+function listRow(allLists: Locator, name: string): Locator {
+  return allLists
+    .getByRole("row")
+    .filter({ has: allLists.page().getByRole(...named("link", name)) });
 }
 
 async function openMenu(page: Page): Promise<Locator> {
@@ -387,18 +393,21 @@ test.describe("use_case_move_list", () => {
       ),
     ).toBeVisible();
     await open(page, pages.portuguese);
-    const listHeadings = page
-      .getByRole("main")
-      .getByRole(...named("heading", LIST_HEADING, { level: 3 }));
-    await expect(listHeadings).toHaveText([
-      "Tasks 3 open",
-      "Ideas 0 items",
-      "Poetry 1 item",
+    // Every list of the quest, pinned or not, is in its All lists table.
+    const allLists = page.getByRole(...named("region", ALL_LISTS));
+    const listNames = allLists.getByRole("rowheader").getByRole("link");
+    await expect(listNames).toHaveText([
+      STARTING_TASKS_NAME,
+      "Ideas",
+      "Poetry",
     ]);
-    await open(page, pages.life);
-    await expect(listHeadings.filter({ hasText: IDEAS_HEADING })).toHaveCount(
-      0,
+    await expect(listRow(allLists, STARTING_TASKS_NAME)).toContainText(
+      "3 open",
     );
+    await expect(listRow(allLists, "Ideas")).toContainText("0 items");
+    await expect(listRow(allLists, "Poetry")).toContainText("1 item");
+    await open(page, pages.life);
+    await expect(listNames.filter({ hasText: "Ideas" })).toHaveCount(0);
   });
 });
 

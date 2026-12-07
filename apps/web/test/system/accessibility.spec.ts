@@ -391,11 +391,18 @@ test.describe("use_case_accessible_pages", () => {
 
           const addLabel = QUEST_OVERVIEW_COPY.addTo("task", "Tasks");
           await click(page.getByRole(...named("button", addLabel)));
-          const add = page.getByRole(...named("form", addLabel));
+          const add = page.getByRole(...named("dialog", addLabel));
           await expect(add).toBeVisible();
-          await expectNoAccessibilityViolations(page, "Task add form");
+          await expectNoAccessibilityViolations(page, "Task add dialog");
           await click(
-            add.getByRole(...named("button", QUEST_OVERVIEW_COPY.adder.done)),
+            add.getByRole(...named("button", QUEST_OVERVIEW_COPY.adder.add)),
+          );
+          await expect(
+            add.getByText(LISTS_COPY.changeProblems["invalid-text"]),
+          ).toBeVisible();
+          await expectNoAccessibilityViolations(page, "Task add error");
+          await click(
+            add.getByRole(...named("button", QUEST_OVERVIEW_COPY.adder.cancel)),
           );
           await expect(add).toBeHidden();
         });

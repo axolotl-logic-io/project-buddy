@@ -41,7 +41,7 @@ test.describe("collection import from the Zotero Web API", () => {
     const quest = await testData.quest("Reading");
     await logIn(page, account, `/quests/${quest.id}`);
     await click(
-      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList)),
+      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.allLists.newList)),
     );
     const kinds = page.getByRole(
       ...named("dialog", QUEST_OVERVIEW_COPY.newList.title),

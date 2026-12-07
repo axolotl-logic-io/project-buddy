@@ -1,7 +1,8 @@
-// "use_case_view_quests" and "use_case_find_quest" in use-cases/quests.md:
-// Quests' finder, its quests by status, narrowed to shared ones and
-// sorted, and its search across quests and the tasks of Active ones, each
-// task checked off where it is found.
+// "use_case_view_quests", "use_case_life" and "use_case_find_quest" in
+// use-cases/quests.md: Quests' finder, its quests by status, the user's
+// Life pinned first, narrowed to shared ones and sorted, and its search
+// across quests and the tasks of Active ones, each task checked off where
+// it is found.
 
 import type { JSX } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -65,6 +66,27 @@ const SHARED = row(
 const BREAD = row(
   { id: questIdFixture(), name: "Bread" },
   { lastActive: "2026-11-01T12:00:00.000Z" },
+);
+// Three quests whose order differs under each sort.
+const SORTABLE = [
+  row({ createdAt: new Date("2026-01-01") }),
+  row(
+    { ...SHARED.quest, createdAt: new Date("2026-03-01") },
+    { lastActive: SHARED.lastActive },
+  ),
+  row(
+    { ...BREAD.quest, createdAt: new Date("2026-02-01") },
+    { lastActive: BREAD.lastActive },
+  ),
+];
+// Their own Life, made first and last active, which any sort would put
+// after their other quests but for its pin.
+const OLD_LIFE = row(
+  {
+    ...LIFE.quest,
+    createdAt: new Date("2025-01-01"),
+  },
+  { lastActive: "2026-10-01T12:00:00.000Z" },
 );
 
 // A task the search found in the fox quest.
@@ -145,12 +167,33 @@ describe("quest finder", () => {
       );
     });
 
-    test("leaves out their own Life, which is pinned above", async () => {
-      await render(finder([LIFE, row()]));
+    test.for([
+      ["activity", ["Life", "Low-poly fox", "Choir", "Bread"]],
+      ["name", ["Life", "Bread", "Choir", "Low-poly fox"]],
+      ["newest", ["Life", "Choir", "Bread", "Low-poly fox"]],
+    ] as const)(
+      "pins their own Life first under Active, sorted by %s",
+      async ([sort, names]) => {
+        await render(finder([...SORTABLE, OLD_LIFE]));
+        await page
+          .getByRole(...named("combobox", QUEST_FINDER_COPY.sortLabel))
+          .selectOptions(QUEST_FINDER_COPY.sorts[sort]);
 
-      await expect.element(statusTab("active", 1)).toBeVisible();
-      expect(questNames()).toStrictEqual([FOX_QUEST.name]);
-    });
+        await expect.element(statusTab("active", names.length)).toBeVisible();
+        expect(questNames()).toStrictEqual(names);
+
+        const pinned = page
+          .getByRole("tabpanel")
+          .getByRole("listitem")
+          .filter({
+            has: page.getByRole(...named("img", QUEST_FINDER_COPY.pinned)),
+          });
+
+        await expect
+          .element(pinned.getByRole(...named("link", "Life")))
+          .toBeVisible();
+      },
+    );
 
     test("shows each quest's open tasks, activity, running rite and sharing", {
       tags: ["discoverability"],
@@ -179,10 +222,10 @@ describe("quest finder", () => {
       );
     });
 
-    test("narrows the list to shared quests on choosing Shared only", async () => {
+    test("narrows the list to shared quests, without their private Life, on choosing Shared only", async () => {
       expect.hasAssertions();
 
-      await render(finder([row(), SHARED]));
+      await render(finder([OLD_LIFE, row(), SHARED]));
       const shared = page.getByRole(
         ...named("checkbox", QUEST_FINDER_COPY.sharedOnly),
       );
@@ -194,19 +237,7 @@ describe("quest finder", () => {
     });
 
     test("sorts by recent activity, by name or by newest", async () => {
-      await render(
-        finder([
-          row({ createdAt: new Date("2026-01-01") }),
-          row(
-            { ...SHARED.quest, createdAt: new Date("2026-03-01") },
-            { lastActive: SHARED.lastActive },
-          ),
-          row(
-            { ...BREAD.quest, createdAt: new Date("2026-02-01") },
-            { lastActive: BREAD.lastActive },
-          ),
-        ]),
-      );
+      await render(finder(SORTABLE));
 
       expect(questNames()).toStrictEqual(["Low-poly fox", "Choir", "Bread"]);
 

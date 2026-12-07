@@ -1,13 +1,12 @@
-/* Quests: invitations, the Life pin, and the finder of quests, tasks and
-   rites. */
+/* Quests: invitations and the finder of quests, tasks and rites. */
 @layer roles {
-  /* Quests: invitations, the Life pin and the finder, in one column. */
+  /* Quests: invitations and the finder, in one column. */
   .quests-workspace {
     @apply gap-3.5;
   }
 
   /* A small label on Quests, set as the theme sets labels: Invitation,
-     Suggested, Resting and the search's group headings. */
+     Resting and the search's group headings. */
   .quests-label {
     font-family: var(--label-font);
     color: var(--label-ink);
@@ -62,45 +61,7 @@
     @apply max-[22.5rem]:sr-only;
   }
 
-  /* Life, pinned above the finder: a plain box, since the page's box
-     carries the page's one frame. */
-  .life-pin {
-    @apply flex min-w-0 flex-col gap-2.5 rounded-box border border-line bg-surface px-3.5 py-4 sm:px-4;
-  }
-
-  .life-pin-head {
-    @apply flex min-w-0 items-center gap-3;
-  }
-
-  /* Life's name, which opens it like Open does. */
-  /* Life's name, a link at least 24 px tall, as a touch target must be. */
-  .life-pin-name {
-    min-block-size: 1.5rem;
-    @apply inline-flex items-center hover:text-primary;
-  }
-
-  /* The suggested task, under Life's name. */
-  .life-pin-suggestion {
-    @apply flex min-w-0 flex-wrap items-center gap-x-2.5 rounded-control border border-line/45 bg-field/85 py-0 ps-2.5 pe-3 text-sm sm:ms-11.5;
-  }
-
-  .life-pin-check {
-    @apply flex min-w-0 flex-[1_1_10rem] cursor-pointer items-center;
-  }
-
-  .life-pin-task {
-    @apply min-w-0 wrap-anywhere;
-  }
-
-  .life-pin-suggestion-done .life-pin-task {
-    @apply text-muted line-through;
-  }
-
-  .life-pin-recurring {
-    @apply ms-auto flex items-center gap-1.5 pb-2 text-muted text-xs sm:pb-0;
-  }
-
-  .life-pin-recurring .icon,
+  .quest-finder-pin .icon,
   .quest-finder-tag .icon,
   .quest-finder-task-quest .icon {
     @apply size-3;
@@ -233,6 +194,12 @@
     content: "";
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--rubric) 20%, transparent);
     @apply size-1.75 rounded-full bg-(--rubric);
+  }
+
+  /* The quiet pin on the user's own Life, which comes first whatever the
+     sort. */
+  .quest-finder-pin {
+    @apply inline-flex text-muted;
   }
 
   .quest-finder-tag {

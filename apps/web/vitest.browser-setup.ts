@@ -189,18 +189,25 @@ vi.mock(import("@/quests/membership-store.ts"), () => ({
   ),
 }));
 
-// Signed-in pages report visible visits, so a test that renders one supplies
-// the answer.
-vi.mock(import("@/visits/visit-report.ts"), () => ({
-  reportVisit: vi.fn<typeof import("@/visits/visit-report.ts").reportVisit>(
-    unmocked("reportVisit"),
-  ),
-}));
-
 vi.mock(import("@/lists/list-store.ts"), () => ({
   readLists: vi.fn<typeof import("@/lists/list-store.ts").readLists>(() =>
     Promise.resolve([]),
   ),
+}));
+
+vi.mock(import("@/lists/list-pin-store.ts"), () => ({
+  readListPins: vi.fn<typeof import("@/lists/list-pin-store.ts").readListPins>(
+    () => Promise.resolve([]),
+  ),
+}));
+
+vi.mock(import("@/lists/list-pin-actions.ts"), () => ({
+  pinListAction: vi.fn<
+    typeof import("@/lists/list-pin-actions.ts").pinListAction
+  >(unmocked("pinListAction")),
+  placePinnedListAction: vi.fn<
+    typeof import("@/lists/list-pin-actions.ts").placePinnedListAction
+  >(unmocked("placePinnedListAction")),
 }));
 
 vi.mock(import("@/lists/list-move-choices.ts"), () => ({
@@ -362,14 +369,11 @@ vi.mock(import("@/lists/date-store.ts"), () => ({
 }));
 
 // Quests reads these. Tests of the page supply their own answers; by
-// default the user has no quests, no Life yet and no task matches, and
+// default the user has no quests and no task matches, and
 // the page counts its words to the test's own time.
 vi.mock(import("@/quests/quest-index-store.ts"), () => ({
   readQuestEntries: vi.fn<typeof QuestIndexStore.readQuestEntries>(() =>
     Promise.resolve([]),
-  ),
-  readLife: vi.fn<typeof QuestIndexStore.readLife>(() =>
-    Promise.resolve(undefined),
   ),
   readFinderTime: vi.fn<typeof QuestIndexStore.readFinderTime>(() =>
     Promise.resolve(new Date()),

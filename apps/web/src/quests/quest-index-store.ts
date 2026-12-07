@@ -1,8 +1,6 @@
 // What Quests shows of each quest open to the user: the quest, when
 // something last happened in it, how many tasks it has open, how many were
-// checked off this week and the rite running in it, if any; and the user's Life, with how many of its
-// recurring tasks are done today and one not done yet, picked at random
-// each time the read is kept again (src/db/read-cache.ts).
+// checked off this week and the rite running in it, if any.
 import { and, desc, eq, isNull, not, sql } from "drizzle-orm";
 import {
   checkOffInQuestOpenTo,
@@ -12,7 +10,6 @@ import {
   performanceMessageOpenTo,
   performanceOpenTo,
   questOpenTo,
-  questOwnedBy,
 } from "@/accounts/owner-scope.ts";
 import { getDb } from "@/db/client.ts";
 import { databaseInstant, databaseNow } from "@/db/database-clock.ts";
@@ -22,18 +19,11 @@ import { listItems, lists } from "@/db/tables/lists.ts";
 import { performanceMessages, performances } from "@/db/tables/performances.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
-import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
-import type { ListId } from "@/lists/list.ts";
-import type { ListItemId } from "@/lists/list-item.ts";
+import type { UserId } from "@/ids.ts";
 import { CHECKED_OFF_NOW } from "@/lists/quest-today.ts";
-import {
-  keepQuestReadToday,
-  keepQuestsReadToday,
-} from "@/quests/quest-reads.ts";
+import { keepQuestsReadToday } from "@/quests/quest-reads.ts";
 import { SHARING_COLUMNS } from "@/quests/quest-sharing.ts";
 import { QUEST_COLUMNS, type Quest, toQuests } from "@/quests/store.ts";
-import { readRecurringTasks, readTaskHistory } from "@/streaks/streak-store.ts";
-import { type Cadence, streakChains } from "@/streaks/streaks.ts";
 
 // One quest as Quests lists it.
 interface QuestEntry {
@@ -49,28 +39,6 @@ interface QuestEntry {
   readonly doneThisWeek: number;
   // The name of the rite running in it, if one is.
   readonly runningRite: string | undefined;
-}
-
-// A recurring task of Life's not done in its day, week or month yet,
-// offered on Quests.
-interface SuggestedTask {
-  readonly id: ListItemId;
-  readonly listId: ListId;
-  readonly text: string;
-  readonly cadence: Cadence;
-  // Its run of days, weeks or months done, by its cadence.
-  readonly streak: number;
-}
-
-// The user's Life, as Quests pins it.
-interface LifeSummary {
-  readonly quest: { readonly id: QuestId; readonly name: string };
-  readonly recurring: number;
-  readonly doneNow: number;
-  // Its recurring tasks not done in their day, week or month yet.
-  readonly waiting: readonly SuggestedTask[];
-  // One of them, picked at random.
-  readonly suggestion: SuggestedTask | undefined;
 }
 
 // The outer quest of a correlated subquery, written in full so the
@@ -199,54 +167,5 @@ async function readFinderTime(user: UserId): Promise<Date> {
   return await databaseNow();
 }
 
-// The user's own Life, or undefined before it is made.
-async function readLife(
-  user: UserId,
-  at?: Date,
-): Promise<LifeSummary | undefined> {
-  "use cache";
-  return await withAppErrors("readLife", async () => {
-    const [found] = await getDb()
-      .select({ id: quests.id, name: quests.name })
-      .from(quests)
-      .where(and(questOwnedBy(user), eq(quests.life, true)));
-    const id = parseQuestId(found?.id ?? "");
-    if (found === undefined || id === undefined) {
-      keepRead(user, []);
-      return;
-    }
-    await keepQuestReadToday(user, id);
-    const now = at ?? (await databaseNow());
-    const tasks = await readRecurringTasks(user, id, now);
-    const notDone = tasks.filter(({ done }) => !done);
-    let waiting: SuggestedTask[] = [];
-    if (notDone.length > 0) {
-      const history = await readTaskHistory(user, id, now);
-      let chains: ReadonlyMap<number, { readonly streak: number }> = new Map();
-      if (history !== undefined) {
-        chains = streakChains(history, notDone);
-      }
-      waiting = notDone.map((task) => ({
-        id: task.id,
-        listId: task.listId,
-        text: task.text,
-        cadence: task.cadence,
-        streak: chains.get(task.number)?.streak ?? 0,
-      }));
-    }
-    let suggestion: SuggestedTask | undefined;
-    if (waiting.length > 0) {
-      suggestion = waiting[Math.floor(Math.random() * waiting.length)];
-    }
-    return {
-      quest: { id, name: found.name },
-      recurring: tasks.length,
-      doneNow: tasks.length - notDone.length,
-      waiting,
-      suggestion,
-    };
-  });
-}
-
-export type { LifeSummary, QuestEntry, SuggestedTask };
-export { readFinderTime, readLife, readQuestEntries };
+export type { QuestEntry };
+export { readFinderTime, readQuestEntries };

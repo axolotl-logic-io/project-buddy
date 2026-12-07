@@ -71,6 +71,23 @@
     @apply min-w-0;
   }
 
+  /* A page that ends in a ledger runs its sheet down to the page's bottom
+     edge, open there like a page that goes on: everything around the
+     ledger grows to fill the column, and the sheet has no bottom line. */
+  .page-column:has(.ledger) {
+    @apply pb-0 sm:pb-0;
+  }
+
+  .page-column :has(.ledger),
+  .page-column .ledger,
+  .page-column .ledger-sheet {
+    @apply flex-1;
+  }
+
+  .page-column .ledger-sheet {
+    @apply rounded-b-none border-b-0 pb-6;
+  }
+
   /* Too narrow for each tab's name and count side by side: the count goes
      under the name, and the sheet gives its margin to the content, keeping
      only the head inset. */

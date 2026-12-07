@@ -38,6 +38,7 @@ import {
   findListNameConflict,
   type ListNameConflict,
 } from "./list-name-store.ts";
+import { arrivingPin } from "./list-pin-store.ts";
 import { LIST_ITEM_COLUMNS, questTodayOf } from "./quest-today.ts";
 import { retype } from "./retype.ts";
 
@@ -60,7 +61,8 @@ function toList(row: typeof lists.$inferSelect): List {
 }
 
 // Gives a new quest its starting lists and items in order, with consecutive
-// task numbers. Starting items earn no experience.
+// task numbers. The first list starts pinned. Starting items earn no
+// experience.
 async function seedLists(
   tx: Transaction,
   questId: QuestId,
@@ -72,12 +74,13 @@ async function seedLists(
   const inserted = await tx
     .insert(lists)
     .values(
-      starting.map(({ name, type }, position) => ({
-        name,
-        type,
-        questId,
-        position,
-      })),
+      starting.map(({ name, type }, position) => {
+        let pinnedPosition: number | null = null;
+        if (position === 0) {
+          pinnedPosition = 0;
+        }
+        return { name, type, questId, position, pinnedPosition };
+      }),
     )
     .returning({ id: lists.id, position: lists.position });
   const ids = new Map(inserted.map(({ id, position }) => [position, id]));
@@ -330,12 +333,16 @@ async function saveList(
             .where(and(eq(listChanges.listId, id), listChangeOpenTo(user)));
         }
         let { position } = current;
+        // A list keeps its pin in its quest, and arrives in another as a
+        // new list does.
+        let pinnedPosition: number | null | undefined;
         if (across) {
           position = await endPosition(tx, user, destination);
+          pinnedPosition = await arrivingPin(tx, destination);
         }
         const [updated] = await tx
           .update(lists)
-          .set({ ...settings, questId: destination, position })
+          .set({ ...settings, questId: destination, position, pinnedPosition })
           .where(
             and(eq(lists.questId, questId), eq(lists.id, id), listOpenTo(user)),
           )
@@ -346,9 +353,10 @@ async function saveList(
         return;
       }
       const position = await endPosition(tx, user, questId);
+      const pinnedPosition = await arrivingPin(tx, questId);
       const [added] = await tx
         .insert(lists)
-        .values({ ...settings, questId, position })
+        .values({ ...settings, questId, position, pinnedPosition })
         .returning();
       if (added === undefined) {
         throw new Error("Inserting a list returned no list");

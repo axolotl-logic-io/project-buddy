@@ -1,8 +1,9 @@
 // A quest's overview as the quest page reads it: a task list, Tasks, with
 // four open one-off tasks, one checked off and STREAK_QUEST's two recurring
 // tasks, and a list of quick notes, Phrases, with one note. The first open
-// task is the next task. The user has the built-in rites and one of their
-// own. mockQuestOverview has the mocked stores answer with them.
+// task is the next task. Both lists are pinned, Tasks first. The user has
+// the built-in rites and one of their own. mockQuestOverview has the mocked
+// stores answer with them.
 import { vi } from "vitest";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
@@ -11,6 +12,7 @@ import {
   readListItemsNow,
   readNextTasks,
 } from "@/lists/list-item-store.ts";
+import { readListPins } from "@/lists/list-pin-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
 import { listRites } from "@/rites/rite-store.ts";
@@ -125,6 +127,7 @@ const RITES: readonly Rite[] = [...BUILT_IN_RITES, OWN_RITE];
 
 function mockQuestOverview(): void {
   vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES]);
+  vi.mocked(readListPins).mockResolvedValue([TASKS.id, PHRASES.id]);
   vi.mocked(readListItemsNow).mockImplementation((_user, _quest, listId) => {
     if (listId === TASKS.id) {
       return Promise.resolve([...TASK_ITEMS]);

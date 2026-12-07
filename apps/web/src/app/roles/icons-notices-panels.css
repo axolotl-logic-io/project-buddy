@@ -78,10 +78,11 @@
     @apply rounded-box border border-line bg-surface/70 px-4 py-3 shadow-control;
   }
 
-  /* A page's box, a dialog and a panel that stands on the page carry the
-     appearance's frame. A page has one frame: a panel inside a page's box,
-     another frame or a list is a plain box, with no keyline or corners. */
-  :is(.panel, .dialog-panel, .page-workspace) {
+  /* A dialog and a panel that stands on the page carry the appearance's
+     frame. A page itself has no box: its content stands on the page's veil
+     (contract.css). A panel inside a page's workspace, another frame or a
+     list is a plain box, with no keyline or corners. */
+  :is(.panel, .dialog-panel) {
     border: var(--frame-width) var(--frame-style) var(--frame-ink);
     border-radius: var(--frame-radius);
     background-image: var(--frame-decoration);
@@ -220,7 +221,7 @@
       --frame-corner: var(--orn-corner-panel-size);
     }
 
-    :is(.panel[data-frame="feature"], .page-workspace) {
+    .panel[data-frame="feature"] {
       --frame-corner: var(--orn-corner-feature-size);
     }
 

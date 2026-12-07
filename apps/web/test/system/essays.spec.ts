@@ -42,7 +42,7 @@ test.describe("essays", () => {
     await logIn(page, otherAccount);
     await open(page, `/quests/${quest.id}`);
     await click(
-      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList)),
+      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.allLists.newList)),
     );
     const kinds = page.getByRole(...named("dialog", NEW_LIST.title));
     await check(kinds.getByRole(...named("radio", newListKindName("essay"))));
@@ -69,10 +69,13 @@ test.describe("essays", () => {
       page.getByRole(...named("button", "Introduction")),
     ).toBeVisible();
     await click(page.getByRole(...named("link", ESSAY_COPY.back(quest.name))));
+    // A new essay starts unpinned, in All lists; pinned, it shows in full.
+    await click(
+      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.pin(TITLE))),
+    );
     const card = page.getByRole(...named("region", TITLE));
     await expect(card).toContainText("0 words");
     await expect(card).toContainText("Introduction");
-    await expect(page.getByRole(...named("radio", TITLE))).toHaveCount(0);
     await click(card.getByRole("link"));
 
     const settings = page.getByRole(...named("button", LISTS_COPY.settings));
@@ -98,8 +101,9 @@ test.describe("essays", () => {
       ...named("alertdialog", ESSAY_COPY.removeEssay),
     );
     await click(confirm.getByRole(...named("button", ESSAY_COPY.removeEssay)));
+    // The quest's only list is gone, so Overview offers New list alone.
     await expect(
-      page.getByRole(...named("form", QUEST_OVERVIEW_COPY.addBox.label)),
+      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.allLists.newList)),
     ).toBeVisible();
     await expect(
       page.getByRole(...named("region", "Rivers Revisited")),

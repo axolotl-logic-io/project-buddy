@@ -80,12 +80,12 @@ function isShared({ quest }: FinderQuest): boolean {
   return quest.sharing.kind !== "private";
 }
 
-// The user's own Life, pinned above the list rather than in it.
+// The user's own Life, pinned first among their quests.
 function isOwnLife({ quest }: FinderQuest): boolean {
   return quest.life && quest.sharing.kind !== "joined";
 }
 
-function sorted(
+function inOrder(
   quests: readonly FinderQuest[],
   sort: Sort,
 ): readonly FinderQuest[] {
@@ -98,6 +98,19 @@ function sorted(
     );
   }
   return quests;
+}
+
+// The quests in the sort's order, except that the user's own Life comes
+// first whatever the sort.
+function sorted(
+  quests: readonly FinderQuest[],
+  sort: Sort,
+): readonly FinderQuest[] {
+  const ordered = inOrder(quests, sort);
+  return [
+    ...ordered.filter(isOwnLife),
+    ...ordered.filter((entry) => !isOwnLife(entry)),
+  ];
 }
 
 // The text with each place it holds the search marked. Matching ignores
@@ -170,9 +183,10 @@ function SharingTag({
   );
 }
 
-// One quest as a row: the whole row opens it. A Completed or Abandoned
-// one offers Restore beneath its name. Its link is prefetched with the
-// quest's address, so the quest opens at once.
+// One quest as a row: the whole row opens it. The user's own Life is
+// marked pinned. A Completed or Abandoned one offers Restore beneath its
+// name. Its link is prefetched with the quest's address, so the quest
+// opens at once.
 function QuestRow({ entry }: { readonly entry: FinderQuest }): JSX.Element {
   const { quest } = entry;
   return (
@@ -187,6 +201,15 @@ function QuestRow({ entry }: { readonly entry: FinderQuest }): JSX.Element {
           >
             {quest.name}
           </Link>
+          {isOwnLife(entry) && (
+            <span
+              aria-label={QUEST_FINDER_COPY.pinned}
+              className="quest-finder-pin"
+              role="img"
+            >
+              <Icon name="pin" />
+            </span>
+          )}
           {entry.runningRite !== undefined && (
             <span className="quest-finder-live">
               {QUEST_FINDER_COPY.running(entry.runningRite)}
@@ -247,7 +270,8 @@ function selectStatus(
 }
 
 // The user's quests by status, each status a ledger tab, narrowed to
-// shared ones on request and sorted by recent activity, name or newest.
+// shared ones on request and sorted by recent activity, name or newest,
+// with their own Life pinned first.
 function QuestBrowser({
   quests,
   initialStatus,
@@ -277,7 +301,7 @@ function QuestBrowser({
     },
     [],
   );
-  let listed = quests.filter((entry) => !isOwnLife(entry));
+  let listed = quests;
   if (sharedOnly) {
     listed = listed.filter(isShared);
   }

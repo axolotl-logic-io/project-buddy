@@ -325,6 +325,13 @@
     --trail-decoration: none;
     --frame-decoration: none;
 
+    /* The solid colour laid over the page's texture, across the whole
+       page, so text and controls stand on it rather than on the texture.
+       Slightly transparent, so the texture shows faintly through. An
+       appearance may set its own; text on it must still meet WCAG AA over
+       the texture's darkest and lightest parts. */
+    --page-veil: color-mix(in oklab, var(--surface) 85%, transparent);
+
     /* ---- New: ornament assets ------------------------------------------
        Each --orn-* token holds url() of an SVG used as a mask: the
        component paints it with ornament-ink, and the matching -accent
@@ -433,11 +440,13 @@
      every frame of a scroll, which a browser rendering without its GPU
      can't keep up with. Each tile covers the large viewport, so it keeps
      its size as a phone's toolbars come and go, and repeats down a long
-     page. */
+     page. The page's veil lies over the texture, as one solid layer. */
   body {
     background-color: var(--background);
-    background-image: var(--page-decoration);
-    background-size: max(100vw, 100lvh);
+    background-image:
+      linear-gradient(var(--page-veil), var(--page-veil)),
+      var(--page-decoration);
+    background-size: auto, max(100vw, 100lvh);
     color: var(--foreground);
     font-family: var(--body-font);
   }

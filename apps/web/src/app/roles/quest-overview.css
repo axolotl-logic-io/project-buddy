@@ -1,8 +1,9 @@
-/* The quest overview: the quest's name, the add box, the New list dialog,
-   and a section for each list. */
+/* The quest overview: the quest's name, the pinned lists with their Add
+   dialog, the All lists table and the New list dialog. The add box rules
+   here also serve a list's page and Members. */
 @layer components {
-  /* Quest overview: the page's frame, holding the quest's name, the add
-     box and a section for each list, between ornamented rules. */
+  /* Quest overview, on the page's veil: the quest's name, the pinned lists
+     and the All lists table. */
   .quest-folio {
     @apply flex flex-col gap-6 px-4 py-6 sm:px-8 sm:pt-8 sm:pb-7;
   }
@@ -56,8 +57,8 @@
     @apply mt-2 max-w-prose wrap-anywhere whitespace-pre-line text-muted;
   }
 
-  /* The add box under the quest's name: a field over a double keyline,
-     the lists it can add to, as chips, and its hint. */
+  /* The add box on a list's page and on Members: a field over a double
+     keyline, then its hint. */
   .add-box {
     box-shadow:
       inset 0 0 0 3px var(--field),
@@ -100,8 +101,10 @@
     @apply ms-auto size-4 shrink-0;
   }
 
+  /* From the Add dialog, the cadence menu opens at the end of the page, so
+     it sits above the dialog's overlay and panel. */
   .editable-menu.cadence-menu {
-    @apply mt-1 min-w-48 max-w-[calc(100vw-2rem)] border-line bg-field;
+    @apply z-50 mt-1 min-w-48 max-w-[calc(100vw-2rem)] border-line bg-field;
   }
 
   .cadence-menu .editable-menu-item[data-state="checked"] {
@@ -131,65 +134,6 @@
     @apply border-danger;
   }
 
-  .add-box-targets {
-    @apply mt-3.5 flex flex-wrap items-center gap-2 text-sm;
-  }
-
-  .add-box-choices {
-    @apply contents;
-  }
-
-  .add-box-choices-label {
-    @apply me-0.5 text-muted;
-  }
-
-  @media (width < 40rem) {
-    .add-box:has(.cadence-button) .add-box-choices-label {
-      @apply basis-full;
-    }
-  }
-
-  /* A list to add to: its radio covers the chip, unseen, and a diamond
-     before the name marks the choice. */
-  .add-box-choice {
-    min-block-size: var(--target-size);
-    @apply relative inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-action border border-line/60 px-3 hover:border-primary;
-  }
-
-  .add-box-choice input {
-    @apply absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-action opacity-0;
-  }
-
-  .add-box-choice:has(input:checked) {
-    @apply border-primary bg-secondary-surface text-foreground;
-  }
-
-  .add-box-choice:has(input:checked)::before {
-    content: "";
-    inline-size: 5px;
-    block-size: 5px;
-    rotate: 45deg;
-    background: var(--primary);
-    @apply shrink-0;
-  }
-
-  .add-box-choice:has(input:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-offset);
-  }
-
-  .add-box .add-box-new {
-    @apply rounded-action border border-dashed border-line/60 px-3 text-muted text-sm font-normal no-underline hover:border-primary hover:text-foreground;
-  }
-
-  .add-box .add-box-new[aria-pressed="true"] {
-    @apply border-primary text-foreground;
-  }
-
-  .add-box-new .icon {
-    @apply size-4;
-  }
-
   /* New list offers three tiles across. Zotero takes two places. */
   .new-list-kinds {
     @apply grid-cols-3 gap-2;
@@ -212,15 +156,28 @@
     @apply self-start;
   }
 
-  /* A list's section on the overview: a small-capital heading with its
-     size, linked to the whole list, a rule, Add and the rite candle, then
-     its editor, its first items and a link to the rest. */
+  /* The Add dialog of a pinned list: its field, then for a task list
+     whether it repeats, then Cancel and Add, as the Add a date dialog. */
+  .list-add-form {
+    @apply grid min-w-0 gap-3;
+  }
+
+  .list-add-form > .cadence-button {
+    @apply justify-self-start bg-field font-normal;
+  }
+
+  .list-add-foot {
+    @apply flex flex-wrap justify-end gap-2;
+  }
+
+  /* A list's section: a small-capital heading with its size and a rule,
+     as Members' People has, or a pinned list on the overview. */
   .list-section {
     @apply flex min-w-0 flex-col;
   }
 
-  /* A list section's heading row. On a phone the name and size wrap
-     before Add and the candle do, so they stay on the row's end. */
+  /* A section's heading row. On a phone the name and size wrap before
+     the controls at its end do, so they stay on the row's end. */
   .list-section-head {
     @apply -me-2 mb-1 flex items-center gap-x-3;
   }
@@ -229,17 +186,11 @@
     @apply flex min-w-0 flex-1 items-center gap-2 font-heading text-sm font-semibold tracking-wider text-muted uppercase sm:flex-initial sm:shrink;
   }
 
-  .list-section-name {
-    min-block-size: var(--target-size);
-    @apply flex min-w-0 flex-wrap items-baseline gap-x-1.5 self-center text-foreground no-underline hover:underline;
-    padding-block: 0.75rem;
-  }
-
   .list-section-size {
     @apply shrink-0 font-body font-normal tracking-normal text-muted normal-case;
   }
 
-  /* A middle dot between a section's name and its size, hidden from screen
+  /* A middle dot between a name and its size or count, hidden from screen
      readers. */
   .list-section-dot::before {
     content: "·";
@@ -252,44 +203,262 @@
     @apply hidden min-w-4 flex-1 sm:block;
   }
 
-  /* The add box's list: its heading in gold, after a diamond. */
-  .list-section-mark {
-    inline-size: 6px;
-    block-size: 6px;
-    rotate: 45deg;
-    background: var(--primary);
-    @apply hidden shrink-0;
-  }
-
-  .list-section[data-target="true"] .list-section-mark {
-    @apply block;
-  }
-
-  .list-section[data-target="true"] .list-section-name {
-    @apply text-primary;
-  }
-
-  .list-section-head .list-section-add {
-    @apply shrink-0 gap-1.5 px-2.5 text-primary underline decoration-1 underline-offset-4;
-  }
-
-  .list-section-add .icon {
-    @apply size-4;
-  }
-
-  .list-section-head .rite-open {
-    @apply shrink-0 px-0;
-  }
-
-  .list-section-head .rite-open-room {
-    @apply w-(--target-size) shrink-0;
-  }
-
   .list-section .editable-list {
     @apply text-base;
   }
 
   .list-section .editable-row + .editable-row {
     @apply border-line/30 border-t;
+  }
+
+  /* The Pinned and All lists headings: small capitals, then the count and
+     any hint in the text face, then a rule to the end of the line. */
+  .folio-head {
+    @apply flex flex-wrap items-baseline gap-x-2;
+  }
+
+  .folio-head::after {
+    content: "";
+    border-block-start: var(--rule-width) solid
+      color-mix(in oklab, var(--line) 45%, transparent);
+    @apply min-w-4 flex-1 self-center;
+  }
+
+  .folio-heading {
+    @apply font-heading text-sm font-semibold tracking-wider text-muted uppercase;
+  }
+
+  .folio-heading-count,
+  .folio-hint {
+    @apply font-body font-normal text-muted text-sm tracking-normal normal-case;
+  }
+
+  .folio-hint {
+    @apply inline-flex items-baseline gap-1;
+  }
+
+  .folio-hint .icon {
+    @apply self-center;
+  }
+
+  .folio-empty {
+    @apply text-muted text-sm;
+  }
+
+  .pinned,
+  .all-lists {
+    @apply flex min-w-0 flex-col gap-3;
+  }
+
+  /* The pinned lists: one column, or two, filled one before the other,
+     once the page gives them room. */
+  .pinned-columns {
+    container-type: inline-size;
+  }
+
+  .pinned-lists {
+    @apply flex flex-col gap-3;
+  }
+
+  @container (width >= 30rem) {
+    .pinned-lists {
+      columns: 2;
+      @apply block gap-3;
+    }
+
+    .pinned-item {
+      break-inside: avoid;
+      @apply mb-3;
+    }
+
+    /* A lone pinned list takes the first of two grid columns rather than a
+       multi-column box's: over an empty column, WebKit's elementsFromPoint
+       lists the root element first, which hides the page from tools that
+       hit-test it, such as axe's contrast check and Playwright. */
+    .pinned-lists:has(> .pinned-item:only-child) {
+      columns: auto;
+      @apply grid grid-cols-2;
+    }
+
+    .pinned-item:only-child {
+      @apply mb-0;
+    }
+  }
+
+  /* A pinned list: a card with its heading row, its items, and a row of
+     Add, the rite candle and its folds. The card's ground differs from the
+     page's veil, so each list stands out as a thing of its own: lighter
+     on light parchment, and lifted toward the text colour on dark
+     grounds. */
+  .pinned-list {
+    background: var(--pinned-surface, var(--field));
+    @apply rounded-box border border-line/50 px-3 pb-1;
+  }
+
+  :is([data-mode="dark"], [data-mode="soot-brass"]) .pinned-list {
+    --pinned-surface: color-mix(in oklab, var(--surface), var(--foreground) 7%);
+  }
+
+  .pinned-head {
+    @apply -mx-1.5 flex items-center gap-1 border-line/50 border-b;
+  }
+
+  .pinned-head .reorder-handle {
+    @apply shrink-0 px-0 text-muted;
+  }
+
+  /* A pinned list's handle and pin are full height but narrower, leaving
+     the name room on a narrow card. */
+  .pinned-head :is(.reorder-handle, .pin-toggle) {
+    min-inline-size: 2rem;
+    inline-size: 2rem;
+  }
+
+  .pinned-glyph {
+    @apply shrink-0 text-primary;
+  }
+
+  /* The name and size, the size wrapping under a name too long to share
+     its line. */
+  .pinned-label {
+    @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-2 pb-1;
+  }
+
+  .pinned-title {
+    @apply flex min-w-0 max-w-full flex-[1_1_auto] items-center gap-2 font-heading text-base font-semibold;
+  }
+
+  .pinned-name {
+    min-block-size: var(--target-size);
+    @apply flex min-w-0 items-center py-2 text-foreground no-underline hover:underline;
+  }
+
+  .pinned-size {
+    @apply shrink-0 text-muted text-sm whitespace-nowrap;
+  }
+
+  .pin-toggle {
+    @apply shrink-0 px-0 text-muted hover:text-primary;
+  }
+
+  .pin-toggle[data-pinned="true"] {
+    @apply text-primary;
+  }
+
+  .pinned-list > .editable-list,
+  .pinned-list > :where(.notice-slot) > .editable-list,
+  .pinned-list > .zotero-references,
+  .pinned-list > .list-page-empty {
+    @apply py-1;
+  }
+
+  .pinned-foot {
+    @apply -mx-1.5 flex flex-wrap items-center gap-x-1 border-line/50 border-t text-sm;
+  }
+
+  .pinned-head + .pinned-foot {
+    @apply border-t-0;
+  }
+
+  .pinned-foot .list-section-add {
+    @apply shrink-0 gap-1.5 px-2 font-normal text-primary text-sm underline decoration-1 underline-offset-4;
+  }
+
+  .pinned-foot .rite-open {
+    @apply shrink-0 px-0;
+  }
+
+  .pinned-foot .rite-open-room {
+    @apply w-(--target-size) shrink-0;
+  }
+
+  /* A fold under a pinned list, as of its done tasks: a chevron that
+     turns down while it is open. */
+  .pinned-fold {
+    @apply ms-auto gap-1 px-2 font-normal text-muted text-sm no-underline hover:text-foreground;
+  }
+
+  .pinned-fold[aria-expanded="true"] .icon {
+    rotate: 90deg;
+  }
+
+  .pinned-folded {
+    @apply border-line/30 border-t py-1;
+  }
+
+  /* All lists: a table of every list, its pin, its type's glyph, its name
+     and its size. Narrower than two pinned columns, the size goes under
+     the name. */
+  .all-lists {
+    container-type: inline-size;
+  }
+
+  .all-lists-table {
+    @apply w-full border-collapse text-base;
+  }
+
+  .all-lists-table thead th {
+    @apply border-line/60 border-b px-1.5 py-1 text-start font-normal text-muted text-xs tracking-wide;
+  }
+
+  .all-lists-table tbody :is(td, th) {
+    @apply border-line/25 border-b px-1.5 align-middle;
+  }
+
+  .all-lists-table tbody th {
+    @apply text-start font-normal;
+  }
+
+  .all-lists-table .all-lists-pin {
+    inline-size: var(--target-size);
+    @apply px-0;
+  }
+
+  .all-lists-table .all-lists-type {
+    @apply w-6 px-0 text-primary;
+  }
+
+  .all-lists-table .all-lists-size {
+    @apply text-end text-muted text-sm whitespace-nowrap;
+  }
+
+  .all-lists-table thead .all-lists-size {
+    @apply text-end;
+  }
+
+  .all-lists-link {
+    min-block-size: var(--target-size);
+    @apply inline-flex items-center text-foreground no-underline hover:underline;
+  }
+
+  .all-lists-meta {
+    @apply hidden text-muted text-sm;
+  }
+
+  .all-lists-foot {
+    @apply flex flex-wrap items-center justify-end gap-x-3;
+  }
+
+  .all-lists-foot > .notice {
+    @apply rounded-none border-0 bg-transparent p-0 text-muted text-sm;
+  }
+
+  .all-lists-foot .all-lists-new {
+    @apply font-normal text-primary text-sm;
+  }
+
+  @container (width < 30rem) {
+    .all-lists-table .all-lists-size {
+      @apply hidden;
+    }
+
+    .all-lists-meta {
+      @apply block pb-1.5;
+    }
+
+    .all-lists-link {
+      min-block-size: 2rem;
+      @apply pt-1.5;
+    }
   }
 }

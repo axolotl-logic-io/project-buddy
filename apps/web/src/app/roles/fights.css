@@ -3,6 +3,7 @@
     @apply @container min-w-0 rounded-box border border-line bg-surface p-3.5;
   }
 
+  /* On Home the card stands on the page, without a box of its own. */
   .fight-card[data-plain="true"] {
     @apply rounded-none border-0 bg-transparent p-0;
   }

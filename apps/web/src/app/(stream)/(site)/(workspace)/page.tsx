@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { requireUser } from "@/auth/current-user.ts";
 import { ComingUp } from "@/components/coming-up.tsx";
 import { FightCard } from "@/components/fight-card.tsx";
+import { FolioDivider } from "@/components/folio-divider.tsx";
 import { Vitals } from "@/components/health/vitals.tsx";
 import { HomePlaces } from "@/components/home-places.tsx";
 import { PageWorkspace } from "@/components/page-workspace.tsx";
@@ -25,7 +26,9 @@ export const instant = true;
 // Home, where a signed-in user lands: a ribbon of links to Quests, the
 // Grimoire if they turned on Rites, the Timer and the Badlands, then their health, experience
 // and Fight card, followed by recurring tasks and dates across their Active quests, each
-// with a row that adds to a chosen list.
+// with a row that adds to a chosen list. Its sections stand on the page
+// without boxes. The links lead straight into the vitals, an ornamented rule
+// closes the vitals, and quiet rules separate the rest.
 export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
   const [experience, activity, quests, taskLists, dates, dateLists] =
@@ -40,13 +43,15 @@ export default async function HomePage(): Promise<JSX.Element> {
   return (
     <PageFrame>
       <PageWorkspace>
-        <div className="workspace-content flex flex-col gap-6">
+        <div className="workspace-content home-folio flex flex-col gap-6">
           <HomePlaces rites={user.ritesEnabled} />
           <section aria-label={HEALTH_COPY.heading} className="home-vitals">
             <Vitals experience={experience} health={activity.health} />
             <FightCard onHome={true} view={fightView(activity)} />
           </section>
+          <FolioDivider />
           <StreakTable quests={quests} taskLists={taskLists} />
+          <FolioDivider />
           <ComingUp dates={dates} lists={dateLists} />
         </div>
       </PageWorkspace>

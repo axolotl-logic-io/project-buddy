@@ -6,7 +6,7 @@ This glossary adds the Essay list type's terms to the [Project Buddy glossary](G
 
 ### Essay
 
-A list whose content is one piece of writing, kept as an [outline](#outline) of topics and paragraphs. The list's name is the essay's title. The quest owner and quest members write, cite and export it. An essay cites references from the quest's Zotero Collection lists. Like a Zotero Collection list, an essay can't change to another list type, and it stays out of Quick Add, the add box's lists, moves and performances.
+A list whose content is one piece of writing, kept as an [outline](#outline) of topics and paragraphs. The list's name is the essay's title. The quest owner and quest members write, cite and export it. An essay cites references from the quest's Zotero Collection lists. Like a Zotero Collection list, an essay can't change to another list type, and it stays out of Quick Add, moves and performances.
 
 ### Outline
 

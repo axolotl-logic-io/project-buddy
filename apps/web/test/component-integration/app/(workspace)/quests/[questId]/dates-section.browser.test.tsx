@@ -1,8 +1,7 @@
 // "use_case_date_lists" and "use_case_set_up_list" in use-cases/lists.md, on
 // a quest's overview in the browser: New list offers Dates; a Dates list's
 // section shows its dates of today or later, each with its leaf; and its
-// Add, or the add box with the Dates list chosen, opens the Add a date
-// dialog. What each change saves is the server tests'. Today is the issue's
+// Add opens the Add a date dialog. What each change saves is the server tests'. Today is the issue's
 // Background's, Monday 30 November 2026, as the mocked date store says.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -15,12 +14,12 @@ import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { type ListItem, readListItemsNow } from "@/lists/list-item-store.ts";
+import { readListPins } from "@/lists/list-pin-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import { listPerformances } from "@/performances/performance-store.ts";
 import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest } from "@/quests/store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
-import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
 import { newListKindName } from "../../../../../support/parts/new-list/names.ts";
@@ -81,10 +80,9 @@ const DATES = [
   date("Conference abstract due", "2026-12-03"),
 ];
 
-const AddBox: typeof QUEST_OVERVIEW_COPY.addBox = QUEST_OVERVIEW_COPY.addBox;
-const addBox = page.getByRole(...named("form", AddBox.label));
-const section = page.getByRole(
-  ...named("region", new RegExp(`^${DEADLINES.name} `, "u")),
+const section = page.getByRole(...named("region", DEADLINES.name));
+const addDate = section.getByRole(
+  ...named("button", QUEST_OVERVIEW_COPY.addTo("date", DEADLINES.name)),
 );
 const dialog = page.getByRole(
   ...named("dialog", DATES_COPY.dialog.addTitle(DEADLINES.name)),
@@ -114,6 +112,11 @@ describe("dates section", () => {
     vi.mocked(listQuestPeople).mockResolvedValue(undefined);
     vi.mocked(listPerformances).mockResolvedValue([]);
     vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES, DEADLINES]);
+    vi.mocked(readListPins).mockResolvedValue([
+      TASKS.id,
+      PHRASES.id,
+      DEADLINES.id,
+    ]);
     const others = vi.mocked(readListItemsNow).getMockImplementation();
     vi.mocked(readListItemsNow).mockImplementation((user, quest, listId) => {
       if (listId === DEADLINES.id) {
@@ -125,12 +128,13 @@ describe("dates section", () => {
   });
 
   describe("use_case_date_lists: on the quest's overview", () => {
-    test("a Dates list's section shows its dates of today and later, each with its leaf", async () => {
+    test("a Dates list's section shows its dates of today and later, each with its leaf, and folds the past ones", async () => {
       await openThesis();
 
       await expect.element(section).toBeVisible();
 
       const texts = section
+        .getByRole(...named("list", DEADLINES.name))
         .getByRole("listitem")
         .elements()
         .map((each) => each.textContent);
@@ -140,7 +144,19 @@ describe("dates section", () => {
       expect(texts[1]).toContain("Conference abstract due");
       await expect
         .element(section.getByText("Committee meeting"))
-        .not.toBeInTheDocument();
+        .not.toBeVisible();
+
+      await section
+        .getByRole(...named("button", QUEST_OVERVIEW_COPY.pinned.past(1)))
+        .click();
+
+      await expect
+        .element(
+          section
+            .getByRole(...named("list", DATES_COPY.past))
+            .getByText("Committee meeting"),
+        )
+        .toBeVisible();
       await expect
         .element(
           section.getByRole(
@@ -156,21 +172,21 @@ describe("dates section", () => {
         .toBeVisible();
     });
 
-    test("the add box, with the Dates list chosen, opens the Add a date dialog on its text", async () => {
+    test("a Dates list's section's Add opens the Add a date dialog and adds the date", {
+      tags: ["discoverability", "keyboard-focus"],
+    }, async () => {
       await openThesis();
-      await addBox.getByRole(...named("radio", DEADLINES.name)).click();
-      const field = addBox.getByRole(
-        ...named("searchbox", LIST_PAGE_COPY.searchIn("date", DEADLINES.name)),
-      );
-      await field.fill("Abstract due");
-      await userEvent.keyboard("{Enter}");
+      await addDate.click();
 
       await expect.element(dialog).toBeVisible();
-      await expect
-        .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
-        .toHaveValue("Abstract due");
-      await expect.element(dayButton(TODAY)).toHaveFocus();
 
+      const text = dialog.getByRole(
+        ...named("textbox", DATES_COPY.dialog.text),
+      );
+
+      await expect.element(text).toHaveValue("");
+
+      await text.fill("Abstract due");
       await dayButton("2026-12-03").click();
       const add = holdAction(vi.mocked(changeListItemAction));
       await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
@@ -186,20 +202,14 @@ describe("dates section", () => {
       add.answer({ kind: "saved", undoVersion: DEADLINES.version + 1 });
 
       await expect.element(dialog).not.toBeInTheDocument();
-      await expect.element(field).toHaveValue("");
-      await expect.element(field).toHaveFocus();
+      await expect.element(addDate).toHaveFocus();
     });
 
-    test("closes the dialog on Escape, adds nothing and keeps the add box's text", {
-      tags: ["feedback-recovery"],
+    test("closes the dialog on Escape, adds nothing and returns focus to Add", {
+      tags: ["feedback-recovery", "keyboard-focus"],
     }, async () => {
       await openThesis();
-      await addBox.getByRole(...named("radio", DEADLINES.name)).click();
-      const field = addBox.getByRole(
-        ...named("searchbox", LIST_PAGE_COPY.searchIn("date", DEADLINES.name)),
-      );
-      await field.fill("Abstract due");
-      await userEvent.keyboard("{Enter}");
+      await addDate.click();
 
       await expect.element(dialog).toBeVisible();
 
@@ -207,23 +217,7 @@ describe("dates section", () => {
 
       await expect.element(dialog).not.toBeInTheDocument();
       expect(changeListItemAction).not.toHaveBeenCalled();
-      await expect.element(field).toHaveValue("Abstract due");
-    });
-
-    test("a Dates list's section's Add opens the Add a date dialog", {
-      tags: ["discoverability"],
-    }, async () => {
-      await openThesis();
-      await section
-        .getByRole(
-          ...named("button", QUEST_OVERVIEW_COPY.addTo("date", DEADLINES.name)),
-        )
-        .click();
-
-      await expect.element(dialog).toBeVisible();
-      await expect
-        .element(dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)))
-        .toHaveValue("");
+      await expect.element(addDate).toHaveFocus();
     });
   });
 
@@ -232,7 +226,9 @@ describe("dates section", () => {
       tags: ["discoverability"],
     }, async () => {
       await openThesis();
-      await addBox.getByRole(...named("button", AddBox.newList)).click();
+      await page
+        .getByRole(...named("button", QUEST_OVERVIEW_COPY.allLists.newList))
+        .click();
 
       await expect
         .element(

@@ -103,6 +103,13 @@
       grid-template-columns: auto minmax(0, 1fr);
     }
 
+    /* The next task: its check, then its manicule, then its text. */
+    .editable-row:has(> .list-item-link):has(> .task-check):has(
+        > .editable-leading
+      ) {
+      grid-template-columns: auto auto minmax(0, 1fr);
+    }
+
     .editable-row:has(> .list-item-link) > .editable-actions {
       @apply col-start-1 -col-end-1 justify-end;
     }

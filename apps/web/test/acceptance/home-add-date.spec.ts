@@ -8,8 +8,8 @@ import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
 import type { ListId } from "@/lists/list.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
+import { listPath } from "@/lists/list-path.ts";
 import { readLists, saveList } from "@/lists/list-store.ts";
-import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { addDays, type LocalDate } from "@/streaks/streaks.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
@@ -31,6 +31,7 @@ import {
   testData as dataFor,
   type TestData,
 } from "../support/test-database/data-test-kit.ts";
+import { ownLife } from "./life-test-kit.ts";
 
 const BIRTHDAY = "Mum's birthday";
 const DEFENCE = "Thesis defence";
@@ -55,8 +56,7 @@ const test = base.extend<{ background: Background }>({
     use: (background: Background) => Promise<void>,
   ): Promise<void> => {
     await ensureLife(account.id);
-    const life = (await readLife(account.id))?.quest;
-    requireTestCondition(life !== undefined, "The account has no Life");
+    const life = await ownLife(account.id);
     const dates = (await readLists(account.id, life.id)).find(
       ({ type }) => type === "date",
     );
@@ -154,7 +154,13 @@ test.describe("use_case_home_add_date", () => {
     await expect(field(page)).toBeFocused();
     await expect(menu(page)).toHaveValue(background.life.id);
 
-    await open(page, `/quests/${background.life.questId}`);
+    await open(
+      page,
+      listPath({
+        questId: background.life.questId,
+        listId: background.life.id,
+      }),
+    );
     await expect(page.getByText(BIRTHDAY, { exact: true })).toBeVisible();
   });
 

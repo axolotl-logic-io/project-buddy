@@ -1,8 +1,8 @@
 // Issue #1523's scenarios through the built site.
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
+import { readExperience } from "@/experience/experience-store.ts";
 import { readLists } from "@/lists/list-store.ts";
-import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import type { Cadence } from "@/streaks/streaks.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
@@ -13,6 +13,7 @@ import { logIn } from "../support/playwright/log-in.ts";
 import { containing, named } from "../support/stable/named.ts";
 import { click, fill, open, press } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
+import { ownLife } from "./life-test-kit.ts";
 
 const FLOSS = "Floss";
 const FERNS = "Water the ferns";
@@ -28,8 +29,7 @@ const test = base.extend<{ life: LifePages }>({
     use: (life: LifePages) => Promise<void>,
   ): Promise<void> => {
     await ensureLife(account.id);
-    const life = (await readLife(account.id))?.quest;
-    requireTestCondition(life !== undefined, "The account has no Life");
+    const life = await ownLife(account.id);
     const tasks = (await readLists(account.id, life.id)).find(
       ({ name }) => name === "Tasks",
     );
@@ -94,35 +94,59 @@ test.describe("use_case_recurring_tasks", () => {
     ).toHaveCount(0);
   });
 
-  test("hides the cadence menu when Ideas is chosen", {
+  test("offers no cadence in the Add dialog of Ideas", {
     tag: "@discoverability",
   }, async ({ account, life, page }) => {
     await logIn(page, account);
     await open(page, life.overview);
-
-    const box = page.getByRole(
-      ...named("form", QUEST_OVERVIEW_COPY.addBox.label),
+    await click(
+      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.pin("Ideas"))),
     );
-    await expect(
-      box.getByRole(...named("button", "Repeat: One-off")),
-    ).toBeVisible();
-    await click(box.getByRole(...named("radio", "Ideas")));
 
+    await click(
+      page.getByRole(
+        ...named("button", QUEST_OVERVIEW_COPY.addTo("plain", "Ideas")),
+      ),
+    );
+    const dialog = page.getByRole(
+      ...named("dialog", QUEST_OVERVIEW_COPY.addTo("plain", "Ideas")),
+    );
+    await expect(dialog).toBeVisible();
     await expect(
-      box.getByRole(...named("button", containing("Repeat:"))),
+      dialog.getByRole(...named("button", containing("Repeat:"))),
     ).toHaveCount(0);
   });
 
-  test("adds a weekly task from Overview", async ({ account, life, page }) => {
+  test("adds a weekly task from Overview's Add dialog, earning its experience", async ({
+    account,
+    life,
+    page,
+  }) => {
+    const before = (await readExperience(account.id)).counts.adding;
     await logIn(page, account);
     await open(page, life.overview);
-    await chooseRepeat(page, "weekly");
-    await fill(taskField(page), FERNS);
-    const box = page.getByRole(
-      ...named("form", QUEST_OVERVIEW_COPY.addBox.label),
+    const addTask = page.getByRole(
+      ...named("button", QUEST_OVERVIEW_COPY.addTo("task", "Tasks")),
     );
-    await click(box.getByRole(...named("button", LIST_PAGE_COPY.add)));
-    await expect(taskField(page)).toHaveValue("");
+    await click(addTask);
+    const dialog = page.getByRole(
+      ...named("dialog", QUEST_OVERVIEW_COPY.addTo("task", "Tasks")),
+    );
+    await chooseRepeat(page, "weekly");
+    await fill(
+      dialog.getByRole(
+        ...named("textbox", QUEST_OVERVIEW_COPY.adder.text("task")),
+      ),
+      FERNS,
+    );
+    await click(
+      dialog.getByRole(...named("button", QUEST_OVERVIEW_COPY.adder.add)),
+    );
+    await expect(dialog).toHaveCount(0);
+    await expect(addTask).toBeFocused();
+    await expect
+      .poll(async () => (await readExperience(account.id)).counts.adding)
+      .toBe(before + 1);
 
     await open(page, life.tasks);
     await expect(

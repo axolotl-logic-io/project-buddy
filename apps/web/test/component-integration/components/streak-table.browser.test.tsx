@@ -335,16 +335,16 @@ describe("use_case_home_streaks", () => {
 
     await Promise.all(
       CADENCES.map(async (cadence) => {
-        const card = page.getByRole(
+        const section = page.getByRole(
           ...named("region", CADENCE_COPY.words(cadence).heading),
         );
 
         await expect
-          .element(card.getByText(HOME_COPY.noTasks(cadence)))
+          .element(section.getByText(HOME_COPY.noTasks(cadence)))
           .toBeVisible();
         await expect
           .element(
-            card.getByRole(...named("button", HOME_COPY.addTask(cadence))),
+            section.getByRole(...named("button", HOME_COPY.addTask(cadence))),
           )
           .not.toBeInTheDocument();
       }),

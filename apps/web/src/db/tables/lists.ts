@@ -32,6 +32,10 @@ const lists = pgTable(
     name: text("name").notNull(),
     type: text("type").notNull(),
     version: integer("version").notNull().default(0),
+    // The list's place among the quest's pinned lists, which its Overview
+    // shows in full, for everyone in the quest; null while it isn't
+    // pinned. Only the order matters, so the places may have gaps.
+    pinnedPosition: integer("pinned_position"),
   },
   (table) => [
     unique("lists_quest_id_id_key").on(table.questId, table.id),

@@ -1,6 +1,6 @@
 /* A list's own page: its head, its add editor, and its empty states. */
 @layer components {
-  /* A list's own page, in the page's frame: a link back to its quest, its
+  /* A list's own page, on the page's veil: a link back to its quest, its
      name with its size, the rite candle and the settings button, then the
      add box, which searches the list too, its open items and Done. */
   .list-page-top {
@@ -112,15 +112,6 @@
 
   .list-adder-hint {
     @apply col-span-full text-muted text-sm;
-  }
-
-  .list-section-more {
-    min-block-size: var(--target-size);
-    @apply flex items-center justify-between gap-3 border-line/30 border-t ps-2.5 pe-1 text-muted text-sm no-underline hover:text-foreground;
-  }
-
-  .list-section-more .icon {
-    @apply size-4 shrink-0;
   }
 
   /* A section heading that names its rows without linking anywhere, as

@@ -84,7 +84,9 @@ test.describe("use_case_create_zotero_collection_list", () => {
     await test.step("declining in Zotero returns to the New list dialog to try again", async () => {
       await open(page, `/quests/${quest.id}`);
       await click(
-        page.getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList)),
+        page.getByRole(
+          ...named("button", QUEST_OVERVIEW_COPY.allLists.newList),
+        ),
       );
       const kinds = page.getByRole(
         ...named("dialog", QUEST_OVERVIEW_COPY.newList.title),

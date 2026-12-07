@@ -250,11 +250,6 @@ async function measureOnPhone(
   };
 }
 
-vi.mock(
-  import("@/visits/signed-in-days-store.ts"),
-  () => import("../visits/signed-in-days-store-test-kit.ts"),
-);
-
 describe("phone pages", () => {
   beforeAll(async () => {
     installThemeFonts();

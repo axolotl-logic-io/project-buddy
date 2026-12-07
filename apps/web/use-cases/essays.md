@@ -8,10 +8,10 @@ The user starts an essay in a quest.
 
 - **Prerequisites:** [`use_case_open_quest`](quests.md#use_case_open_quest).
 - **Steps:**
-  - The user chooses New list in Overview's add box.
+  - The user chooses New list under All lists on Overview.
   - In the dialog, they choose Essay as the list's type, then **Next**.
   - They name the essay with its title and choose **Create list**.
-- **Outcome:** the essay appears on Overview after the quest's other lists, with its word count and its top-level topic names, and opens to its Essay page. The new essay is empty, and the page says how to begin: add a topic or a paragraph. Quest members see Essay in the dialog as well as the owner, and no Zotero connection is needed. The gear opens the essay's settings in a dialog, where the user changes its title or removes it; saving the title closes the dialog. An essay can't change to another list type, and it stays out of Quick Add, the add box's lists, moves and performances. Making an essay earns the experience of adding a list item.
+- **Outcome:** the essay appears in All lists on Overview, after the quest's other lists, with its word count, and opens to its Essay page. Pinned, it shows its word count and its top-level topic names. The new essay is empty, and the page says how to begin: add a topic or a paragraph. Quest members see Essay in the dialog as well as the owner, and no Zotero connection is needed. The gear opens the essay's settings in a dialog, where the user changes its title or removes it; saving the title closes the dialog. An essay can't change to another list type, and it stays out of Quick Add, moves and performances, and its pinned card has no Add. Making an essay earns the experience of adding a list item.
 - **Next:**
   - `use_case_outline_essay`: lay out the essay's topics.
   - `use_case_write_paragraph`: start writing.

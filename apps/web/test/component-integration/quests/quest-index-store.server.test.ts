@@ -1,7 +1,6 @@
 // "use_case_life", "use_case_view_quests" and "use_case_find_quest" in
 // use-cases/quests.md, against the test database: the Life every user
-// has, its Suggested task, picked only from Life's own recurring tasks not
-// yet done in their period, and what Quests lists and finds.
+// has, and what Quests lists and finds.
 
 import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
@@ -13,7 +12,7 @@ import {
 } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { finderQuests } from "@/quests/quest-finder-entries.ts";
-import { readLife, readQuestEntries } from "@/quests/quest-index-store.ts";
+import { readQuestEntries } from "@/quests/quest-index-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import {
   ensureLife,
@@ -112,47 +111,6 @@ describe("use_case_life", () => {
       { name: "Ideas", type: "plain" },
       { name: "Dates", type: "date" },
     ]);
-  });
-
-  test("suggests only Life's own recurring tasks not done in their period, and counts them", async () => {
-    const user = await testUser();
-    const life = await lifeOf(user);
-    const other = await testData(user).quest("Garden");
-    const stretch = await addTask(user, life, "Stretch", "daily");
-    const sweep = await addTask(user, life, "Sweep", "weekly");
-    await addTask(user, life, "Call the bank");
-    await addTask(user, other, "Water the roses", "daily");
-    await checkOff(user, life, sweep);
-
-    const summary = await readLife(user.id);
-
-    expect(summary).toMatchObject({
-      quest: { id: life.id, name: LIFE_NAME },
-      recurring: 2,
-      doneNow: 1,
-      waiting: [{ id: stretch.id, cadence: "daily", streak: 0 }],
-      suggestion: { id: stretch.id, text: "Stretch" },
-    });
-  });
-
-  test("with every recurring task done, suggests none", async () => {
-    const user = await testUser();
-    const life = await lifeOf(user);
-    const stretch = await addTask(user, life, "Stretch", "monthly");
-    await checkOff(user, life, stretch);
-
-    await expect(readLife(user.id)).resolves.toMatchObject({
-      recurring: 1,
-      doneNow: 1,
-      waiting: [],
-      suggestion: undefined,
-    });
-  });
-
-  test("a user without a Life has none to read", async () => {
-    const user = await testUser();
-
-    await expect(readLife(user.id)).resolves.toBeUndefined();
   });
 
   test("refuses to complete Life", async () => {

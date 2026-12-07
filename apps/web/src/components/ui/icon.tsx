@@ -13,6 +13,8 @@ import type { JSX } from "react";
 interface IconPaths {
   readonly stroke: string;
   readonly lineJoin?: "miter" | "round" | "bevel";
+  // Whether the outline's closed shapes are filled with the text colour.
+  readonly filled?: boolean;
 }
 
 const ICON_PATHS = {
@@ -102,6 +104,17 @@ const ICON_PATHS = {
   "list-zotero-collection": {
     stroke: "M3 2.5h7.5L13 5v8.5H3zM5.5 6.5h5M5.5 9h5M5.5 11.5h3",
   },
+  // A pushpin, for a list to pin to the quest's Overview, and filled, for a
+  // pinned list.
+  pin: {
+    stroke:
+      "M5.5 1.75h5l-.75 1.25v3.25L12 8.75V10H4V8.75l2.25-2.5V3zM8 10v4.25",
+  },
+  pinned: {
+    stroke:
+      "M5.5 1.75h5l-.75 1.25v3.25L12 8.75V10H4V8.75l2.25-2.5V3zM8 10v4.25",
+    filled: true,
+  },
   // A lit candle, for performing a rite.
   candle: {
     stroke:
@@ -177,11 +190,15 @@ function Icon({
     );
   }
   const paths: IconPaths = ICON_PATHS[name];
+  let fill = "none";
+  if (paths.filled === true) {
+    fill = "currentColor";
+  }
   return (
     <span className={`icon ${className}`}>
       <svg
         aria-hidden="true"
-        fill="none"
+        fill={fill}
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"

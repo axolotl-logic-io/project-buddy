@@ -813,6 +813,20 @@
       "when": 1796645982328,
       "tag": "0115_list_item_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796655893182,
+      "tag": "0116_pinned_lists",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796661755050,
+      "tag": "0117_drop_signed_in_days",
+      "breakpoints": true
     }
   ]
 }

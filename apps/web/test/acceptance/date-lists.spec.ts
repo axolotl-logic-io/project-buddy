@@ -20,7 +20,6 @@ import {
 } from "@/lists/list-item-store.ts";
 import { type List, readLists, saveList } from "@/lists/list-store.ts";
 import { startPerformance } from "@/performances/performance-store.ts";
-import { readLife } from "@/quests/quest-index-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { addDays, type LocalDate } from "@/streaks/streaks.ts";
@@ -47,6 +46,7 @@ import {
 } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
+import { ownLife } from "./life-test-kit.ts";
 
 // How many days from the quest's today each of the Background's dates is.
 const COMMITTEE = -12;
@@ -588,8 +588,7 @@ test.describe("use_case_home_dates", () => {
       ["Thesis defense", DEFENSE],
     ]);
     await ensureLife(account.id);
-    const life = (await readLife(account.id))?.quest;
-    requireTestCondition(life !== undefined, "The account has no Life");
+    const life = await ownLife(account.id);
     const lifeDates = (await readLists(account.id, life.id)).find(
       ({ type }) => type === "date",
     );

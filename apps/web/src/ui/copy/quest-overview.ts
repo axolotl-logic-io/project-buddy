@@ -43,32 +43,60 @@ const QUEST_OVERVIEW_COPY = {
     }
     return `${length} · keep it going`;
   },
-  // A list section's link to the list, past the items it shows.
-  more: (count: number, list: string): string =>
-    `${formatCount(count)} more in ${list}`,
-  // A list section's button that opens its editor for new list items, and
-  // the editor's field, named for its list.
+  // The quest's pinned lists under its name, each shown in full, in the
+  // order everyone in the quest gave them. Its heading counts them,
+  // and its hint sits around the drag handle's grip.
+  pinned: {
+    title: "Pinned",
+    count: (count: number): string => formatCount(count),
+    dragHint: { before: "drag", after: "to reorder" },
+    // In place of the pinned lists while none is pinned.
+    none: "Pin a list from All lists to show it here in full.",
+    // A pinned list's fold of its done tasks, of a Dates list's past
+    // dates, and of a Zotero Collection list's buried references.
+    done: (count: number): string => `${formatCount(count)} done`,
+    past: (count: number): string => `${formatCount(count)} past`,
+    buried: (count: number): string => `${formatCount(count)} buried`,
+    topics: "Topics",
+  },
+  // The pin buttons of a pinned list and of the All lists table, named for
+  // the list.
+  pin: (list: string): string => `Pin ${list}`,
+  unpin: (list: string): string => `Unpin ${list}`,
+  // The table of every list in the quest, under the pinned lists.
+  allLists: {
+    title: "All lists",
+    count: (count: number): string => formatCount(count),
+    pinned: "Pinned",
+    type: "Type",
+    name: "Name",
+    size: "Size",
+    // Under the table: the button that opens the New list dialog, and what
+    // it says once a list is made.
+    newList: "New list",
+    made: (list: string): string => `Made ${list}.`,
+  },
+  // A pinned list's button that opens its Add dialog, and the dialog's
+  // title, named for its list.
   addTo: (type: ListType, list: string): string =>
     `${LISTS_COPY.addListItem(type)} to ${list}`,
-  // The editor above a list section's items.
+  // The dialog a pinned list's Add opens, which adds one list item.
   adder: {
+    text: (type: ListType): string => {
+      const noun = LISTS_COPY.listItemName(type);
+      return `${noun.charAt(0).toLocaleUpperCase()}${noun.slice(1)}`;
+    },
     add: "Add",
-    done: "Done",
-    hint: "Enter adds and keeps this open. Escape closes it.",
-  },
-  // The add box under the quest's name, which searches the quest's lists
-  // and adds to any of them. Its field and hints are LIST_PAGE_COPY's.
-  addBox: {
-    label: "Search or add to a list",
-    add: "Add",
-    target: "Add to",
-    newList: "New list",
-    // The field while the quest has no list to add to.
-    searchOnly: "Search the quest's lists",
-    noList: "Choose New list to make a list to add to.",
-    added: (text: string, list: string): string =>
-      `Added “${text}” to ${list}.`,
-    made: (list: string): string => `Made ${list}. Enter now adds to it.`,
+    adding: "Adding…",
+    cancel: "Cancel",
+    close: "Close",
+    // Why the text is refused: the list has a list item with that text.
+    already: (text: string, done: boolean): string => {
+      if (done) {
+        return `“${text}” is already done.`;
+      }
+      return `“${text}” is already on the list.`;
+    },
   },
   // The dialog that New list opens, which makes a list of the chosen type.
   newList: {

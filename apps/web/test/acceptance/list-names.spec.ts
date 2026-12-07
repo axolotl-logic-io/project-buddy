@@ -3,7 +3,6 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import type { QuestId } from "@/ids.ts";
 import { readLists, saveList } from "@/lists/list-store.ts";
-import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -12,6 +11,7 @@ import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
 import { click, fill } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
+import { ownLife } from "./life-test-kit.ts";
 
 const NAME_TAKEN = "Life already has a list named Tasks.";
 const NEW_LIST: typeof QUEST_OVERVIEW_COPY.newList =
@@ -19,9 +19,7 @@ const NEW_LIST: typeof QUEST_OVERVIEW_COPY.newList =
 
 async function lifeOf(account: User): Promise<QuestId> {
   await ensureLife(account.id);
-  const life = await readLife(account.id);
-  requireTestCondition(life !== undefined, "The account has no Life");
-  return life.quest.id;
+  return (await ownLife(account.id)).id;
 }
 
 function nameField(form: Locator): Locator {
@@ -30,7 +28,7 @@ function nameField(form: Locator): Locator {
 
 async function createList(page: Page, name: string): Promise<Locator> {
   await click(
-    page.getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList)),
+    page.getByRole(...named("button", QUEST_OVERVIEW_COPY.allLists.newList)),
   );
   const kind = page.getByRole(...named("dialog", NEW_LIST.title));
   await click(kind.getByRole(...named("button", NEW_LIST.next)));

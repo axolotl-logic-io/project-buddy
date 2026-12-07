@@ -16,8 +16,7 @@ function oneOf(type: ListType): string {
 }
 
 // The page for one of a quest's lists: its name, the box that searches
-// and adds its items, its open items and those done. The quest overview's
-// add box shares the box's field and hints.
+// and adds its items, its open items and those done.
 const LIST_PAGE_COPY = {
   // The box's field, which filters the list as it is typed in and adds
   // its text as an item on Enter.

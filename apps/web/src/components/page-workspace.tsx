@@ -1,9 +1,8 @@
 import type { JSX, ReactNode } from "react";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 
-// A contained page: what it is for and its primary action, above its
-// navigation and content. Its heading is the trail band's, in the site
-// header.
+// A page's workspace: what it is for and its primary action, above its
+// navigation and content. It draws no box: it stands on the page's veil.
+// Its heading is the trail band's, in the site header.
 function PageWorkspace({
   intro,
   action,
@@ -15,7 +14,6 @@ function PageWorkspace({
 }): JSX.Element {
   return (
     <div className="page-workspace">
-      <FrameCorners />
       {(intro !== undefined || action !== undefined) && (
         <header className="page-workspace-heading">
           <div className="min-w-0">

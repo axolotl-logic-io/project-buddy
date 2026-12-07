@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import type { JSX } from "react";
 import { requireUser } from "@/auth/current-user.ts";
-import { LifePin } from "@/components/life-pin.tsx";
 import { PageWorkspace } from "@/components/page-workspace.tsx";
 import { PendingQuests } from "@/components/pending-quests.tsx";
 import { QuestFinder } from "@/components/quest-finder.tsx";
@@ -11,7 +10,6 @@ import { listPendingQuests } from "@/quests/membership-store.ts";
 import { finderQuests } from "@/quests/quest-finder-entries.ts";
 import {
   readFinderTime,
-  readLife,
   readQuestEntries,
 } from "@/quests/quest-index-store.ts";
 import { QUEST_STATUS } from "@/quests/quest-status.ts";
@@ -42,10 +40,9 @@ export const metadata: Metadata = { title: QUESTS_COPY.title };
 // A navigation here shows the page at once, from its App Shell.
 export const instant = true;
 
-// Invitations waiting for an answer, then the user's Life, pinned with one
-// of its recurring tasks to check off, then a finder over every quest
-// open to them and the tasks of their Active ones. ?q= is the search;
-// ?status= the status shown when it is empty.
+// Invitations waiting for an answer, then a finder over every quest open
+// to the user, their Life pinned first, and the tasks of their Active
+// ones. ?q= is the search; ?status= the status shown when it is empty.
 export default async function QuestsPage({
   searchParams,
 }: PageProps<"/quests">): Promise<JSX.Element> {
@@ -55,9 +52,8 @@ export default async function QuestsPage({
   ]);
   const search = single(q).trim();
   const status = QUEST_STATUS.safeParse(single(shown));
-  const [entries, life, pending, found, now] = await Promise.all([
+  const [entries, pending, found, now] = await Promise.all([
     readQuestEntries(user.id),
-    readLife(user.id),
     listPendingQuests(user.id),
     tasksFound(user.id, search),
     readFinderTime(user.id),
@@ -66,7 +62,6 @@ export default async function QuestsPage({
     <PageWorkspace>
       <div className="workspace-content quests-workspace">
         <PendingQuests answer={answerInvitationAction} quests={pending} />
-        {life !== undefined && <LifePin life={life} />}
         <QuestFinder
           found={found}
           initialStatus={status.data ?? "active"}
