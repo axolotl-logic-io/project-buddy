@@ -141,6 +141,29 @@
     @apply bg-field text-action-ink;
   }
 
+  /* A group of related actions in a panel, framed as one box with a line
+     between its rows (.button-row), under a .panel-label. */
+  .panel-rows {
+    border-width: var(--line-width);
+    @apply overflow-hidden rounded-control border-solid border-line bg-action-paper;
+  }
+
+  .panel-rows > .button-row ~ .button-row {
+    border-block-start: var(--line-width) solid var(--line);
+  }
+
+  /* What a panel's group does, under it, in line with its label. */
+  .panel-hint {
+    @apply px-2 pt-1 text-muted text-sm;
+  }
+
+  /* A named group in a panel (a fieldset): its legend, its rows and its
+     hint. A margin, not padding, sets it apart, since a fieldset's padding
+     goes below its legend. */
+  .panel-section {
+    @apply m-0 mt-3 flex min-w-0 flex-col border-0 p-0;
+  }
+
   /* Both pickers use native radios with decorative material previews. */
   .panel-modes {
     @apply mx-2 grid max-w-md grid-cols-3 gap-3 pt-10;

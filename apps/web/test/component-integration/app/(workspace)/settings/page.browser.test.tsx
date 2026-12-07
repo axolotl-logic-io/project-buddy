@@ -77,9 +77,9 @@ describe("Settings", () => {
       .element(page.getByRole(...named("heading", SOUNDS_COPY.heading)))
       .toBeVisible();
 
-    const timer = page.getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer));
+    const timer = page.getByRole(...named("switch", SOUNDS_COPY.kinds.timer));
     const experience = page.getByRole(
-      ...named("checkbox", SOUNDS_COPY.kinds.experience),
+      ...named("switch", SOUNDS_COPY.kinds.experience),
     );
 
     await expect.element(timer).toBeChecked();
@@ -104,12 +104,10 @@ describe("Settings", () => {
     await render(SettingsLayout({ children: await SettingsPage() }));
 
     await expect
-      .element(
-        page.getByRole(...named("checkbox", SOUNDS_COPY.kinds.experience)),
-      )
+      .element(page.getByRole(...named("switch", SOUNDS_COPY.kinds.experience)))
       .toBeChecked();
     await expect
-      .element(page.getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer)))
+      .element(page.getByRole(...named("switch", SOUNDS_COPY.kinds.timer)))
       .not.toBeChecked();
   });
 

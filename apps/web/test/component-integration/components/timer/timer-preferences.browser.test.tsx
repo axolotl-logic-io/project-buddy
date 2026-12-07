@@ -200,14 +200,14 @@ describe("Timer preferences", () => {
     await timerPreferences.open();
     const timerSounds = timerPreferences
       .dialog()
-      .getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer));
+      .getByRole(...named("switch", SOUNDS_COPY.kinds.timer));
 
     await expect.element(timerSounds).toBeChecked();
     await expect
       .element(
         timerPreferences
           .dialog()
-          .getByRole(...named("checkbox", SOUNDS_COPY.kinds.experience)),
+          .getByRole(...named("switch", SOUNDS_COPY.kinds.experience)),
       )
       .not.toBeInTheDocument();
 
@@ -256,7 +256,7 @@ describe("Timer preferences", () => {
     await tabForward();
     const timerSounds = timerPreferences
       .dialog()
-      .getByRole(...named("checkbox", SOUNDS_COPY.kinds.timer));
+      .getByRole(...named("switch", SOUNDS_COPY.kinds.timer));
 
     await expect.element(timerSounds).toHaveFocus();
 
@@ -350,10 +350,10 @@ describe("Timer preferences", () => {
 
       const generatorBounds = boxOfNow(generator);
 
-      expect(generatorBounds.top).toBeGreaterThan(copyBounds.bottom);
+      expect(generatorBounds.top).toBeGreaterThanOrEqual(copyBounds.bottom);
 
       const timerSounds = panel.getByRole(
-        ...named("checkbox", SOUNDS_COPY.kinds.timer),
+        ...named("switch", SOUNDS_COPY.kinds.timer),
       );
 
       await expect.element(timerSounds).toBeVisible();

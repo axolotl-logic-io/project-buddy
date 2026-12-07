@@ -43,10 +43,18 @@ import {
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
+// What opens the generator: a button of its own, or a row in a group of
+// panel rows (.panel-rows).
+type StreamUrlTrigger = "button" | "row";
+
+// Makes a Focus URL for a streaming app's browser source, in a dialog that
+// its trigger opens.
 function StreamUrlGenerator({
   initialSchedule,
+  trigger = "button",
 }: {
   readonly initialSchedule?: TimerSchedule | undefined;
+  readonly trigger?: StreamUrlTrigger;
 } = {}): JSX.Element {
   const remembered = useRememberedDurations();
   const hydrated = useHydrated();
@@ -142,14 +150,23 @@ function StreamUrlGenerator({
 
   return (
     <>
-      <Button
-        aria-haspopup="dialog"
-        className="self-start"
-        onClick={open}
-        variant="secondary"
-      >
-        {TIMER_COPY.makeStreamUrl}
-      </Button>
+      {trigger === "row" && (
+        <Button aria-haspopup="dialog" onClick={open} variant="row">
+          <Icon name="screen" />
+          {TIMER_COPY.makeStreamUrl}
+          <Icon className="ms-auto text-muted" name="chevron-right" />
+        </Button>
+      )}
+      {trigger === "button" && (
+        <Button
+          aria-haspopup="dialog"
+          className="self-start"
+          onClick={open}
+          variant="secondary"
+        >
+          {TIMER_COPY.makeStreamUrl}
+        </Button>
+      )}
       <dialog
         aria-labelledby={headingId}
         className="dialog-panel stream-url-dialog"

@@ -9,7 +9,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Steps:**
   - They open Timer from the site panel, or open `/timer` when signed out.
   - They choose how long to work for and how long to break for, and choose Start.
-- **Outcome:** Work for offers 10, 15, 25, 30, 45, 50, 60 and 120 minutes, and Break for offers 3, 5, 10, 15, 25, 30, 45, 50, 60 and 120 minutes, shortest first; the Timer in the quest panel offers the same. A tab that has shown no timer offers 50 minutes of work and 10 of break. Start opens the new timer's link, showing the timer at once from the chosen schedule, before the server's page arrives. It begins with work and its whole length left. An hourglass drains in Ivory Vellum; a large ring fills in the darker appearances. The period's name, Work or Break, and the time left, as MM:SS or from an hour HH:MM:SS, accompany the illustration. The Timer page centers the running timer and scales its illustration to fit the available width and height with padding. The timer moves between work and break by itself.
+- **Outcome:** Work for offers 10, 15, 25, 30, 45, 50, 60 and 120 minutes, and Break for offers 3, 5, 10, 15, 25, 30, 45, 50, 60 and 120 minutes, shortest first; the Timer in the quest panel offers the same. A tab that has shown no timer offers 50 minutes of work and 10 of break. Start opens the new timer's link, showing the timer at once from the chosen schedule, before the server's page arrives. It begins with work and its whole length left. An hourglass drains in Ivory Vellum; a large ring fills in the darker appearances. The period's name, Work or Break, and the time left, as MM:SS or from an hour HH:MM:SS, accompany the illustration. The Timer page centers the running timer and scales its illustration to fit the available width and height with padding. The timer moves between work and break by itself. Setup has no Timer preferences panel, since it has no timer to share yet; the running timer has one.
 - **Next:**
   - [`use_case_timer_follow_cycle`](#use_case_timer_follow_cycle): work and rest by the timer.
   - [`use_case_timer_join_link`](#use_case_timer_join_link): share the page's link so someone else follows the same schedule.
@@ -61,9 +61,9 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Intent:** Leave a timer and choose another schedule.
 - **Prerequisites:** an open timer.
 - **Steps:**
-  - They open Timer preferences and choose Back to controls. They can also choose Timer in the page's trail or in the site panel.
+  - They open Timer preferences and choose Start new timer. They can also choose Timer in the page's trail or in the site panel.
   - They may change the lengths and start again.
-- **Outcome:** on phones, Back to controls closes the drawer. Setup offers the lengths of the timer last shown in this browser tab. Each tab or device remembers its own lengths. If a remembered length isn't in its menu, the menu inserts it in order, such as 7 minutes between 5 and 10, and selects it for Start and Join global timer. A new Start makes a new schedule with a new link. Links already shared, and other people's timers, are unchanged.
+- **Outcome:** on phones, Start new timer closes the drawer. Setup offers the lengths of the timer last shown in this browser tab. Each tab or device remembers its own lengths. If a remembered length isn't in its menu, the menu inserts it in order, such as 7 minutes between 5 and 10, and selects it for Start and Join global timer. A new Start makes a new schedule with a new link. Links already shared, and other people's timers, are unchanged.
 - **Next:**
   - [`use_case_timer_start`](#use_case_timer_start) or [`use_case_timer_join_global`](#use_case_timer_join_global): begin another timer.
 
@@ -84,7 +84,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Prerequisites:** a running timer is open, signed in or not.
 - **Steps:**
   - They open Timer preferences and choose Copy link.
-- **Outcome:** Timer preferences shows Back to controls, Copy link, Make Stream URL and the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) in that order, each on its own row in the drawer and the docked panel. On wide screens, the Timer and breadcrumbs make room for Timer preferences. A click beside it leaves it docked, and the browser remembers whether it was docked when the user returns. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
+- **Outcome:** Timer preferences shows Start new timer first. Below it, a Share group holds Copy link and Make Stream URL, each on its own row, with a line saying that anyone who opens the link follows the schedule. A Sounds group with the Timer sounds switch ([`use_case_choose_sounds`](appearance.md#use_case_choose_sounds)) comes last. The order and rows are the same in the drawer and the docked panel. On wide screens, the Timer and breadcrumbs make room for Timer preferences. A click beside it leaves it docked, and the browser remembers whether it was docked when the user returns. Copy link copies the current address. The button briefly reads Copied or Copy failed, with the same result announced to a screen reader. A failed copy leaves the countdown running.
 
 ## use_case_timer_stream_url
 

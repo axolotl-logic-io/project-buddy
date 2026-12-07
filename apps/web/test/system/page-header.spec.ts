@@ -7,11 +7,14 @@ import { named } from "../support/stable/named.ts";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { NEW_QUEST_COPY, QUEST_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
+import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { timerPreferences } from "../support/parts/timer-preferences/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import {
   boxOf,
   click,
+  open,
   revisit,
   whenHydrated,
 } from "../support/stable/playwright.ts";
@@ -78,5 +81,19 @@ test.describe("use_case_new_quest", () => {
 
     await revisit(page, "back");
     await expect(questPanel.trigger(page.getByRole("banner"))).toBeVisible();
+  });
+});
+
+test.describe("use_case_timer_start", () => {
+  test("setup has no Timer preferences, and the timer that Start opens has them", async ({
+    page,
+  }) => {
+    await open(page, "/timer");
+    const start = page.getByRole(...named("button", TIMER_COPY.start));
+    await whenHydrated(start);
+    await expect(timerPreferences.trigger(page)).toHaveCount(0);
+
+    await click(start);
+    await expect(timerPreferences.trigger(page)).toBeVisible();
   });
 });

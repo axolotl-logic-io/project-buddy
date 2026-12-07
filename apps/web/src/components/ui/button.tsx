@@ -6,13 +6,15 @@ import { useHydrated } from "@/components/use-hydrated.ts";
 
 // How much a button stands out: the page's or form's main action, another
 // action beside it, or a small action inside a list or form. A main action
-// that removes something for good is danger instead of primary.
+// that removes something for good is danger instead of primary. A row is
+// one full-width action in a panel's group of rows (.panel-rows).
 type ButtonVariant =
   | "primary"
   | "secondary"
   | "quiet"
   | "danger"
-  | "quiet-danger";
+  | "quiet-danger"
+  | "row";
 
 const VARIANT_ROLES: Readonly<Record<ButtonVariant, string>> = {
   primary: "button-primary",
@@ -20,6 +22,7 @@ const VARIANT_ROLES: Readonly<Record<ButtonVariant, string>> = {
   quiet: "button-quiet",
   danger: "button-danger",
   "quiet-danger": "button-quiet-danger",
+  row: "button-row",
 };
 
 type ButtonProps = ComponentProps<"button"> & {

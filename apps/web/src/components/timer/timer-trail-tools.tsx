@@ -8,6 +8,7 @@ import { StreamUrlGenerator } from "@/components/timer/stream-url-generator.tsx"
 import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { useTimerPresence } from "@/components/timer/use-timer-presence.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { Icon } from "@/components/ui/icon.tsx";
 import type { SoundKind } from "@/sounds/sound-effects.ts";
 import type { TimerPresence } from "@/timer/presence.ts";
 import { TIMER_PATH, type TimerSchedule } from "@/timer/schedule.ts";
@@ -46,8 +47,9 @@ function othersText(presence: TimerPresence | undefined): string {
   return TIMER_COPY.others(presence.others);
 }
 
-// Copies the page's link. The button says for a moment whether it could,
-// and a hidden status line says it to a screen reader.
+// Copies the page's link, as a row in a group of panel rows. The button
+// says for a moment whether it could, and a hidden status line says it to a
+// screen reader.
 function CopyLink(): JSX.Element {
   const [result, setResult] = useState<CopyResult>("idle");
   useEffect(() => {
@@ -74,7 +76,8 @@ function CopyLink(): JSX.Element {
   }, [copy]);
   return (
     <>
-      <Button onClick={copyLink} variant="secondary">
+      <Button onClick={copyLink} variant="row">
+        <Icon name="link" />
         {COPY_LABELS[result]}
       </Button>
       <p className="sr-only" role="status">
@@ -95,9 +98,29 @@ function OthersFollowing({
   return <p className="timer-others">{othersText(presence)}</p>;
 }
 
+// The ways to share a schedule: its link, and a Stream URL for a streaming
+// app, in a group named Share. Like Sounds beside it, the group has a
+// legend, not a heading, so the panel's headings don't depend on the page's.
+function ShareSchedule({
+  schedule,
+}: {
+  readonly schedule: TimerSchedule;
+}): JSX.Element {
+  return (
+    <fieldset className="panel-section">
+      <legend className="panel-label">{TIMER_COPY.share}</legend>
+      <div className="panel-rows">
+        <CopyLink />
+        <StreamUrlGenerator initialSchedule={schedule} trigger="row" />
+      </div>
+      <p className="panel-hint">{TIMER_COPY.shareHint}</p>
+    </fieldset>
+  );
+}
+
 // Presence stays in the trail; sharing and the timer's sound live in the
 // right panel. Signed-out visitors have the same preferences and sharing
-// action.
+// actions.
 function TimerTrailTools({
   schedule,
   signedIn,
@@ -113,9 +136,8 @@ function TimerTrailTools({
     <div className="timer-trail-tools">
       {others}
       <TimerPreferences>
-        <PanelLink href={TIMER_PATH}>{TIMER_COPY.backToControls}</PanelLink>
-        <CopyLink />
-        <StreamUrlGenerator initialSchedule={schedule} />
+        <PanelLink href={TIMER_PATH}>{TIMER_COPY.startNewTimer}</PanelLink>
+        <ShareSchedule schedule={schedule} />
         <SoundChoices kinds={TIMER_SOUNDS} />
       </TimerPreferences>
     </div>

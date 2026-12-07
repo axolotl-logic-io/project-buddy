@@ -70,6 +70,13 @@ const ICON_PATHS = {
       "M4 2h8M4 14h8M5 2v2c0 2 3 3 3 4s-3 2-3 4v2m6-12v2c0 2-3 3-3 4s3 2 3 4v2",
   },
   plus: { stroke: "M8 3v10M3 8h10" },
+  // Two chain links, for copying a link.
+  link: {
+    stroke:
+      "M6.75 9.25a2.5 2.5 0 0 0 3.5 0l2.5-2.5a2.5 2.5 0 0 0-3.5-3.5l-.75.75M9.25 6.75a2.5 2.5 0 0 0-3.5 0l-2.5 2.5a2.5 2.5 0 0 0 3.5 3.5l.75-.75",
+  },
+  // A screen on a stand, for streaming.
+  screen: { stroke: "M2 3h12v8H2zM5.5 13.5h5M8 11v2.5" },
   // The kinds of list, on New list's tiles: a checked box for Tasks, a
   // bulleted list for Items, a pen for Notes, tally marks for Tallies and
   // a calendar leaf for Dates and a written page for a Zotero Collection.

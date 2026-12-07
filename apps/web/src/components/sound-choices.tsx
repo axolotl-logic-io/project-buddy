@@ -24,14 +24,17 @@ function SoundSwitch({
   return (
     <div className="setting-choice">
       <label className="setting-choice-label">
+        <span>{SOUNDS_COPY.kinds[kind]}</span>
         <input
+          aria-checked={on}
           aria-describedby={hintId}
           checked={on}
+          className="switch"
           name={kind}
           onChange={chooseSoundOf}
+          role="switch"
           type="checkbox"
         />
-        <span>{SOUNDS_COPY.kinds[kind]}</span>
       </label>
       <p className="setting-choice-hint" id={hintId}>
         {SOUNDS_COPY.hints[kind]}

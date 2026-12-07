@@ -82,7 +82,10 @@ export const TIMER_COPY = {
   // The count of others in the trail band.
   others: (others: number): string => `${othersHere(others)} here`,
   othersUnavailable: "Unknown others",
-  backToControls: "Back to controls",
+  startNewTimer: "Start new timer",
+  // The Timer preferences group that holds Copy link and Make Stream URL.
+  share: "Share",
+  shareHint: "Anyone who opens the link follows this schedule.",
   makeStreamUrl: "Make Stream URL",
   closeStreamUrl: "Close Make Stream URL",
   streamWork: "Work (minutes)",
