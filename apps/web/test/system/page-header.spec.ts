@@ -85,7 +85,7 @@ test.describe("use_case_new_quest", () => {
 });
 
 test.describe("use_case_timer_start", () => {
-  test("Timer setup has no Timer preferences, and the timer that Start opens has them", async ({
+  test("setup has no Timer preferences, and the timer that Start opens has them", async ({
     page,
   }) => {
     await open(page, "/timer");
