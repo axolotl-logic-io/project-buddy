@@ -396,8 +396,14 @@ test.describe("use_case_move_list", () => {
     // Every list of the quest, pinned or not, is in its All lists table.
     const allLists = page.getByRole(...named("region", ALL_LISTS));
     const listNames = allLists.getByRole("rowheader").getByRole("link");
-    await expect(listNames).toHaveText(["Tasks", "Ideas", "Poetry"]);
-    await expect(listRow(allLists, "Tasks")).toContainText("3 open");
+    await expect(listNames).toHaveText([
+      LISTS_COPY.types.task,
+      "Ideas",
+      "Poetry",
+    ]);
+    await expect(listRow(allLists, LISTS_COPY.types.task)).toContainText(
+      "3 open",
+    );
     await expect(listRow(allLists, "Ideas")).toContainText("0 items");
     await expect(listRow(allLists, "Poetry")).toContainText("1 item");
     await open(page, pages.life);
