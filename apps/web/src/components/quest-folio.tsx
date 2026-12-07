@@ -1,33 +1,46 @@
 "use client";
 
-import type { Route } from "next";
-import Link from "next/link";
 import {
   type ChangeEvent,
   type JSX,
   type KeyboardEvent,
   type MouseEvent,
   type SubmitEvent,
+  startTransition,
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
+  useOptimistic,
+  useRef,
   useState,
 } from "react";
+import { AllListsTable } from "@/components/all-lists-table.tsx";
 import { CadenceMenu } from "@/components/cadence-menu.tsx";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import type { DateDraft } from "@/components/dated.ts";
-import { FolioDivider } from "@/components/folio-divider.tsx";
+import { EssayListSection } from "@/components/essay/essay-list-section.tsx";
+import {
+  type FolioList,
+  folioMatches,
+  type PinChanger,
+  withPinChange,
+} from "@/components/folio-list.ts";
 import { editorFor, useListChanges } from "@/components/list-changes.ts";
-import { holds, shownItems } from "@/components/list-filters.ts";
 import { ListChangeNotices } from "@/components/list-items.tsx";
 import { NewListDialog } from "@/components/new-list-dialog.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
 import { QuestListSection } from "@/components/quest-list-section.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import {
+  ReorderableItem,
+  ReorderableList,
+} from "@/components/ui/reorderable-list.tsx";
 import { useEntry } from "@/components/use-entry.ts";
 import { ZoteroListSection } from "@/components/zotero/zotero-list-section.tsx";
-import type { outlineSummary } from "@/essays/outline.ts";
+import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import {
   ITEM_LIST_TYPE,
@@ -38,30 +51,24 @@ import {
 import type { ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveQuest } from "@/lists/list-move-choices.ts";
+import {
+  pinListAction,
+  placePinnedListAction,
+} from "@/lists/list-pin-actions.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
 import type { Cadence, LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
-import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
-import { entryHolds } from "@/zotero/works-cited.ts";
-import type { ZoteroList } from "@/zotero/zotero-list-store.ts";
 
 const NO_MOVE_QUESTS: readonly MoveQuest[] = [];
 
 const COPY: typeof QUEST_OVERVIEW_COPY.addBox = QUEST_OVERVIEW_COPY.addBox;
 
-// One of the quest's lists, with what it holds and where it opens.
-interface FolioList {
-  readonly list: List;
-  readonly contents: readonly ListItem[];
-  readonly href: Route;
-  // The list's references, when it is a Zotero Collection list.
-  readonly zotero?: ZoteroList | undefined;
-  readonly essay?: ReturnType<typeof outlineSummary> | undefined;
-}
+const PINNED_COPY: typeof QUEST_OVERVIEW_COPY.pinned =
+  QUEST_OVERVIEW_COPY.pinned;
 
 // The list the add box starts on: the first task list, else the first.
 function startingTarget(lists: readonly List[]): List | undefined {
@@ -102,7 +109,7 @@ function AddBox({
   readonly target: List | undefined;
   // The items of the list the box adds to.
   readonly taken: readonly ListItem[];
-  // How many of the items the lists' sections show hold the search.
+  // How many of the lists' list items and references hold the search.
   readonly matches: number;
   // The quest's today, which a new date starts on.
   readonly today: LocalDate | undefined;
@@ -317,13 +324,128 @@ function AddBox({
   );
 }
 
-// The quest's lists on its overview, under its name: the add box, then
-// each list's section, in the lists' order, between ornamented rules.
-// The add box's list is marked in gold in its section too, and its search
-// filters every section.
+// The quest's pinned lists, in full, in their pinned order, in one
+// column, or two on a wide enough page. Their handles reorder them for
+// everyone in the quest.
+function PinnedLists({
+  questId,
+  pinned,
+  moveQuests,
+  history,
+  tallies,
+  next,
+  rites,
+  target,
+  search,
+  today,
+  onPin,
+  onMove,
+}: {
+  readonly questId: QuestId;
+  readonly pinned: readonly FolioList[];
+  readonly moveQuests: readonly MoveQuest[];
+  readonly history: TaskHistory | undefined;
+  readonly tallies: TallyQuest | undefined;
+  readonly next: ListItemId | undefined;
+  readonly rites: readonly Rite[] | undefined;
+  readonly target: ListId | undefined;
+  readonly search: string;
+  readonly today: LocalDate | undefined;
+  readonly onPin: PinChanger;
+  readonly onMove: (id: string, before: string | undefined) => Promise<boolean>;
+}): JSX.Element {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className="pinned">
+      <div className="folio-head">
+        <h3 className="folio-heading" id={headingId}>
+          {PINNED_COPY.title}
+          <span className="folio-heading-count">
+            {" "}
+            <span aria-hidden={true} className="list-section-dot" />{" "}
+            {PINNED_COPY.count(pinned.length)}
+          </span>
+        </h3>
+        {pinned.length > 1 && (
+          <p className="folio-hint">
+            <span aria-hidden={true} className="list-section-dot" />{" "}
+            {PINNED_COPY.dragHint.before} <Icon name="grip" />{" "}
+            {PINNED_COPY.dragHint.after}
+          </p>
+        )}
+      </div>
+      {pinned.length === 0 && <p className="folio-empty">{PINNED_COPY.none}</p>}
+      <div className="pinned-columns">
+        <ReorderableList
+          label={PINNED_COPY.title}
+          className="pinned-lists"
+          layout="columns"
+          onMove={onMove}
+        >
+          {pinned.map(({ list, contents, href, zotero, essay }) => {
+            let card: JSX.Element;
+            if (essay !== undefined) {
+              card = (
+                <EssayListSection
+                  list={list}
+                  href={href}
+                  essay={essay}
+                  onPin={onPin}
+                />
+              );
+            } else if (zotero === undefined) {
+              card = (
+                <QuestListSection
+                  questId={questId}
+                  list={list}
+                  contents={contents}
+                  moveQuests={moveQuests}
+                  href={href}
+                  history={history}
+                  tallies={tallies}
+                  next={next}
+                  rites={rites}
+                  target={list.id === target}
+                  search={search}
+                  today={today}
+                  onPin={onPin}
+                />
+              );
+            } else {
+              card = (
+                <ZoteroListSection
+                  zotero={zotero}
+                  href={href}
+                  search={search}
+                  onPin={onPin}
+                />
+              );
+            }
+            return (
+              <ReorderableItem
+                key={list.id}
+                id={list.id}
+                className="pinned-item"
+              >
+                {card}
+              </ReorderableItem>
+            );
+          })}
+        </ReorderableList>
+      </div>
+    </section>
+  );
+}
+
+// The quest's lists on its Overview, under its name: the add box, then
+// the pinned lists in full, then a table of all the lists. The add box's
+// list is marked in gold in its pinned list too, and its search filters
+// the pinned lists and narrows the table to the lists that hold it. pins
+// are the pinned lists' ids, in their pinned order.
 function QuestFolio({
   questId,
   lists,
+  pins: savedPins,
   history,
   moveQuests = NO_MOVE_QUESTS,
   tallies,
@@ -334,6 +456,7 @@ function QuestFolio({
 }: {
   readonly questId: QuestId;
   readonly lists: readonly FolioList[];
+  readonly pins: readonly ListId[];
   readonly history: TaskHistory | undefined;
   readonly moveQuests?: readonly MoveQuest[];
   readonly tallies: TallyQuest | undefined;
@@ -349,6 +472,69 @@ function QuestFolio({
   // The quest's lists when a new list was asked for; the first list not
   // among them is the new one, which the add box moves to.
   const [awaited, setAwaited] = useState<readonly ListId[] | undefined>();
+  const [pins, showPinChange] = useOptimistic(savedPins, withPinChange);
+  const [problem, setProblem] = useState<string | undefined>();
+  // A list unpinned from its own pin, whose row's pin takes focus once its
+  // pinned list is gone.
+  const unpinnedRef = useRef<ListId | undefined>(undefined);
+  useLayoutEffect(() => {
+    const id = unpinnedRef.current;
+    if (id === undefined || pins.includes(id)) {
+      return;
+    }
+    unpinnedRef.current = undefined;
+    if (document.activeElement !== document.body) {
+      return;
+    }
+    document
+      .querySelector<HTMLButtonElement>(
+        `[data-pin-toggle="${id}"][data-place="all-lists"]`,
+      )
+      ?.focus();
+  });
+  const pin = useCallback(
+    (id: ListId, pinned: boolean): void => {
+      setProblem(undefined);
+      if (!pinned) {
+        unpinnedRef.current = id;
+      }
+      startTransition(async () => {
+        showPinChange({ kind: "pin", id, pinned });
+        const result = await withUpdateFeedback(
+          () => pinListAction(questId, id, pinned),
+          (message) => ({ ok: false, message }),
+        );
+        if (!result.ok) {
+          setProblem(result.message);
+        }
+      });
+    },
+    [questId, showPinChange],
+  );
+  const move = useCallback(
+    (id: string, before: string | undefined): Promise<boolean> => {
+      const moved = LIST_ID.safeParse(id).data;
+      const ahead = LIST_ID.optional().safeParse(before);
+      if (moved === undefined || !ahead.success) {
+        return Promise.resolve(false);
+      }
+      setProblem(undefined);
+      return new Promise<boolean>((saved) => {
+        startTransition(async () => {
+          showPinChange({ kind: "move", id: moved, before: ahead.data });
+          const result = await withUpdateFeedback(
+            () => placePinnedListAction(questId, moved, ahead.data),
+            (message) => ({ ok: false, message }),
+          );
+          if (!result.ok) {
+            setProblem(result.message);
+          }
+          saved(result.ok);
+        });
+      });
+    },
+    [questId, showPinChange],
+  );
   // Only item lists can take add box entries.
   const plain = lists.flatMap(({ list }) => {
     if (!ITEM_LIST_TYPE.safeParse(list.type).success) {
@@ -365,22 +551,23 @@ function QuestFolio({
   }
   const target = plain.find(({ id }) => id === chosen) ?? startingTarget(plain);
   const taken = lists.find(({ list }) => list.id === target?.id)?.contents;
-  let matches = 0;
-  if (search !== "") {
-    matches =
-      lists
-        .flatMap(({ list, contents }) => shownItems(list, contents, today))
-        .filter((item) => holds(item, search)).length +
-      lists
-        .flatMap(({ zotero }) => zotero?.references ?? [])
-        .filter((reference) => entryHolds(reference.entry, search)).length;
-  }
+  const matches = lists
+    .map((folio) => folioMatches(questId, folio, search).length)
+    .reduce((total, count) => total + count, 0);
+  const known = lists.map(({ list }) => list.id);
+  const pinnedLists = pins.flatMap((id) => {
+    const folio = lists.find(({ list }) => list.id === id);
+    if (folio === undefined) {
+      return [];
+    }
+    return [folio];
+  });
   return (
     <>
       <AddBox
         questId={questId}
         lists={plain}
-        known={lists.map(({ list }) => list.id)}
+        known={known}
         target={target}
         taken={taken ?? []}
         matches={matches}
@@ -390,66 +577,38 @@ function QuestFolio({
         onSearch={setSearch}
         zotero={newListZotero}
       />
-      {lists.flatMap(({ list, contents, href, zotero, essay }) => {
-        const rule = <FolioDivider key={`${list.id}-rule`} />;
-        if (essay !== undefined) {
-          return [
-            rule,
-            <section
-              key={list.id}
-              className="essay-summary list-section"
-              aria-label={list.name}
-            >
-              <div className="list-section-head">
-                <h3 className="list-section-title">
-                  <span aria-hidden={true} className="list-section-mark" />
-                  <Link className="list-section-name" href={href}>
-                    <span className="wrap-anywhere">{list.name}</span>
-                    <span className="list-section-size">
-                      {ESSAY_COPY.words(essay.words)}
-                    </span>
-                  </Link>
-                </h3>
-                <span aria-hidden={true} className="list-section-rule" />
-              </div>
-              {essay.topics.length > 0 && (
-                <p className="essay-summary-topics">
-                  {essay.topics.join(" · ")}
-                </p>
-              )}
-            </section>,
-          ];
-        }
-        if (zotero !== undefined) {
-          return [
-            rule,
-            <ZoteroListSection
-              key={list.id}
-              zotero={zotero}
-              href={href}
-              search={search}
-            />,
-          ];
-        }
-        return [
-          rule,
-          <QuestListSection
-            key={list.id}
+      {problem !== undefined && <Alert>{problem}</Alert>}
+      <PinnedLists
+        questId={questId}
+        pinned={pinnedLists}
+        moveQuests={moveQuests}
+        history={history}
+        tallies={tallies}
+        next={next}
+        rites={rites}
+        target={target?.id}
+        search={search}
+        today={today}
+        onPin={pin}
+        onMove={move}
+      />
+      <AllListsTable
+        questId={questId}
+        lists={lists}
+        pins={pins}
+        search={search}
+        today={today}
+        onPin={pin}
+        newList={
+          <NewListDialog
             questId={questId}
-            list={list}
-            contents={contents}
-            moveQuests={moveQuests}
-            href={href}
-            history={history}
-            tallies={tallies}
-            next={next}
-            rites={rites}
-            target={list.id === target?.id}
-            search={search}
-            today={today}
-          />,
-        ];
-      })}
+            known={known}
+            zotero={newListZotero}
+            onMade={setAwaited}
+            place="all-lists"
+          />
+        }
+      />
     </>
   );
 }

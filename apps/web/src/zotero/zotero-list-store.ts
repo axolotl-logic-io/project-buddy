@@ -55,6 +55,7 @@ import {
   findListNameConflict,
   type ListNameConflict,
 } from "@/lists/list-name-store.ts";
+import { arrivingPin } from "@/lists/list-pin-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import { NOTE_MAX, tidyNote } from "@/notes/plain-note.ts";
 import { formatCount } from "@/ui/copy/count.ts";
@@ -484,6 +485,7 @@ async function insertZoteroList(
         .where(and(eq(lists.questId, questId), listOwnedBy(owner)))
         .orderBy(desc(lists.position))
         .limit(1);
+      const pinnedPosition = await arrivingPin(tx, questId);
       const [added] = await tx
         .insert(lists)
         .values({
@@ -491,6 +493,7 @@ async function insertZoteroList(
           name,
           type: "zotero-collection",
           position: (last?.position ?? -1) + 1,
+          pinnedPosition,
         })
         .returning({ id: lists.id });
       if (added === undefined) {

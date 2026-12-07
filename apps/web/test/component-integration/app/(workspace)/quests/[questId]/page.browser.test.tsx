@@ -8,8 +8,19 @@ import { readEssayTools } from "@/essays/essay-word-store.ts";
 import { essayExportPath } from "@/essays/paragraph.ts";
 import { ITEM_LIST_TYPE, LIST_ID, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
+import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
-import { readNextTasks } from "@/lists/list-item-store.ts";
+import {
+  type ListItem,
+  readListItemsNow,
+  readNextTasks,
+} from "@/lists/list-item-store.ts";
+import { listPath } from "@/lists/list-path.ts";
+import {
+  pinListAction,
+  placePinnedListAction,
+} from "@/lists/list-pin-actions.ts";
+import { readListPins } from "@/lists/list-pin-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import { startPerformanceAction } from "@/performances/performance-actions.ts";
 import { listPerformances } from "@/performances/performance-store.ts";
@@ -28,6 +39,7 @@ import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
+import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
@@ -106,6 +118,53 @@ const HISTORY: TaskHistory = {
   ],
 };
 
+// An unpinned task list after Tasks and Phrases, with one open task.
+const CHORES: List = {
+  id: LIST_ID.parse("6a1f0c2e-3b4d-4e5f-8a9b-0c1d2e3f4a5b"),
+  position: 2,
+  name: "Chores",
+  type: "task",
+  version: 0,
+};
+const CHORE: ListItem = {
+  id: LIST_ITEM_ID.parse("7b2a1d3f-4c5e-4f6a-9b0c-1d2e3f4a5b6c"),
+  text: "Find subtitles for the film night",
+  taskNumber: 40,
+  checkedOff: false,
+  recurring: false,
+  cadence: "daily",
+  day: null,
+  createdAt: new Date("2026-11-20T09:00:00Z"),
+};
+
+// Has the quest's Overview hold Tasks and Phrases, pinned, and Chores,
+// unpinned.
+function mockChores(): void {
+  mockQuestOverview();
+  const items = vi.mocked(readListItemsNow).getMockImplementation();
+  vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES, CHORES]);
+  vi.mocked(readListItemsNow).mockImplementation(
+    (user, quest, listId, ...rest) => {
+      if (listId === CHORES.id) {
+        return Promise.resolve([CHORE]);
+      }
+      if (items === undefined) {
+        return Promise.resolve([]);
+      }
+      return items(user, quest, listId, ...rest);
+    },
+  );
+}
+
+// The names of the pinned lists, in their order.
+function pinnedNames(): (string | null)[] {
+  return page
+    .getByRole(...named("list", QUEST_OVERVIEW_COPY.pinned.title))
+    .getByRole("heading", { level: 4 })
+    .elements()
+    .map((heading) => heading.textContent);
+}
+
 const ONE_SECOND_MS = 1000;
 const CHOSEN_BREAK_MINUTES = 15;
 
@@ -132,8 +191,12 @@ const TIME_LEFT = new RegExp(
   `^${QUEST_SIDEBAR_COPY.timeLeft(TIMER_COPY.phase("work"), String.raw`\d+:\d{2}`)}$`,
   "u",
 );
-// The section for the list Tasks, named and then sized.
-const TASKS_SECTION = new RegExp(`^${TASKS.name} `, "u");
+// The Pinned and All lists sections, named and then counted.
+const PINNED_SECTION = new RegExp(`^${QUEST_OVERVIEW_COPY.pinned.title} `, "u");
+const ALL_LISTS_SECTION = new RegExp(
+  `^${QUEST_OVERVIEW_COPY.allLists.title} `,
+  "u",
+);
 
 // The heading the overview no longer has: recurring tasks show in their lists.
 const TODAY_HEADING = /^Today/u;
@@ -154,6 +217,7 @@ describe("quest Overview", () => {
     await setViewport(LAPTOP_VIEWPORT);
     signInAs(SIGNED_IN_USER);
     vi.mocked(readLists).mockResolvedValue([LIST]);
+    vi.mocked(readListPins).mockResolvedValue([LIST.id]);
     vi.mocked(listQuestPeople).mockResolvedValue(undefined);
     vi.mocked(listPerformances).mockResolvedValue([]);
     vi.mocked(readTaskHistoryNow).mockResolvedValue(HISTORY);
@@ -170,7 +234,11 @@ describe("quest Overview", () => {
     await open(FOX_QUEST);
 
     await expect
-      .element(page.getByRole(...named("link", `${LIST.name} 0 open`)))
+      .element(
+        page
+          .getByRole(...named("region", PINNED_SECTION))
+          .getByRole(...named("link", LIST.name)),
+      )
       .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=${LIST.id}`);
     await expect
       .element(
@@ -187,11 +255,15 @@ describe("quest Overview", () => {
       .not.toBeInTheDocument();
   });
 
-  test("use_case_open_quest: a list section checks off its next task and hides it", async () => {
+  test("use_case_open_quest: a pinned list checks off its next task and folds it under done", async () => {
     mockQuestOverview();
     const checkOff = holdAction(vi.mocked(changeListItemAction));
     await open(FOX_QUEST);
-    const section = page.getByRole(...named("region", TASKS_SECTION));
+    const section = page.getByRole(...named("region", TASKS.name));
+    const openTasks = section.getByRole(...named("list", TASKS.name));
+    const done = section.getByRole(
+      ...named("button", QUEST_OVERVIEW_COPY.pinned.done(1)),
+    );
 
     await expect.element(section.getByText("5 open")).toBeVisible();
     await expect
@@ -202,19 +274,23 @@ describe("quest Overview", () => {
           .getByRole(...named("img", QUEST_SIDEBAR_COPY.nextTask)),
       )
       .toBeVisible();
+    await expect.element(openTasks.getByText(FOURTH_TASK.text)).toBeVisible();
+    await expect.element(section.getByText(DONE_TASK.text)).not.toBeVisible();
+    await expect.element(done).toHaveAttribute("aria-expanded", "false");
     await expect
-      .element(section.getByText(DONE_TASK.text))
-      .not.toBeInTheDocument();
-    await expect
-      .element(section.getByText(FOURTH_TASK.text))
-      .not.toBeInTheDocument();
+      .element(section.getByRole(...named("link", TASKS.name)))
+      .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=${TASKS.id}`);
+
+    await done.click();
+
+    await expect.element(done).toHaveAttribute("aria-expanded", "true");
     await expect
       .element(
-        section.getByRole(
-          ...named("link", QUEST_OVERVIEW_COPY.more(1, TASKS.name)),
-        ),
+        section
+          .getByRole(...named("list", LISTS_COPY.done))
+          .getByText(DONE_TASK.text),
       )
-      .toHaveAttribute("href", `/quests/${FOX_QUEST.id}?section=${TASKS.id}`);
+      .toBeVisible();
 
     await section
       .getByRole("listitem")
@@ -222,11 +298,18 @@ describe("quest Overview", () => {
       .getByRole(...named("checkbox", LISTS_COPY.checkOff))
       .click();
 
-    // Until the saved check-off comes back with the page without the task.
+    // Until the saved check-off comes back with the page.
     await expect
-      .element(section.getByText(NEXT_TASK.text))
+      .element(openTasks.getByText(NEXT_TASK.text))
       .not.toBeInTheDocument();
-    await expect.element(section.getByText(FOURTH_TASK.text)).toBeVisible();
+    await expect
+      .element(
+        section
+          .getByRole(...named("list", LISTS_COPY.done))
+          .getByText(NEXT_TASK.text),
+      )
+      .toBeVisible();
+    await expect.element(openTasks.getByText(FOURTH_TASK.text)).toBeVisible();
     await expect.element(section.getByText("4 open")).toBeVisible();
     await expect(checkOff.called).resolves.toStrictEqual([
       {
@@ -248,7 +331,7 @@ describe("quest Overview", () => {
       .element(page.getByRole(...named("heading", TODAY_HEADING)))
       .not.toBeInTheDocument();
 
-    const section = page.getByRole(...named("region", TASKS_SECTION));
+    const section = page.getByRole(...named("region", TASKS.name));
 
     await expect.element(section.getByText(STRETCH_STREAK)).toBeVisible();
 
@@ -363,11 +446,7 @@ describe("quest Overview", () => {
 
       await expect.element(field).toHaveFocus();
       await expect
-        .element(
-          page.getByRole(
-            ...named("region", new RegExp(`^${PHRASES.name} `, "u")),
-          ),
-        )
+        .element(page.getByRole(...named("region", PHRASES.name)))
         .toHaveAttribute("data-target", "true");
 
       await field.fill("¿Dónde está la estación?");
@@ -380,7 +459,7 @@ describe("quest Overview", () => {
       });
     });
 
-    test("searches every list's section as it is typed in, and Escape clears it", async () => {
+    test("searches every pinned list as it is typed in, and Escape clears it", async () => {
       await open(FOX_QUEST);
       const field = addBox().getByRole(
         ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
@@ -390,10 +469,8 @@ describe("quest Overview", () => {
         .element(addBox().getByText(LIST_PAGE_COPY.hint("task")))
         .toBeVisible();
 
-      const tasks = page.getByRole(...named("region", TASKS_SECTION));
-      const phrases = page.getByRole(
-        ...named("region", new RegExp(`^${PHRASES.name} `, "u")),
-      );
+      const tasks = page.getByRole(...named("region", TASKS.name));
+      const phrases = page.getByRole(...named("region", PHRASES.name));
       await field.fill("SUBTITLES");
 
       await expect
@@ -406,13 +483,6 @@ describe("quest Overview", () => {
         .toHaveClass("editable-match");
       await expect
         .element(tasks.getByText(NEXT_TASK.text))
-        .not.toBeInTheDocument();
-      await expect
-        .element(
-          tasks.getByRole(
-            ...named("link", QUEST_OVERVIEW_COPY.more(1, TASKS.name)),
-          ),
-        )
         .not.toBeInTheDocument();
       await expect
         .element(
@@ -429,9 +499,80 @@ describe("quest Overview", () => {
 
       await expect.element(field).toHaveValue("");
       await expect.element(tasks.getByText(NEXT_TASK.text)).toBeVisible();
+      await expect.element(tasks.getByText(FOURTH_TASK.text)).toBeVisible();
+    });
+
+    test("narrows All lists to the lists that hold the search, pinned or not, with a link to each match", async () => {
+      mockChores();
+      await open(FOX_QUEST);
+      const allLists = page.getByRole(...named("region", ALL_LISTS_SECTION));
+      const field = addBox().getByRole(
+        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
+      );
+
       await expect
-        .element(tasks.getByText(FOURTH_TASK.text))
+        .element(allLists.getByRole(...named("link", PHRASES.name)))
+        .toBeVisible();
+
+      await field.fill("subtitles");
+
+      await expect
+        .element(allLists.getByRole(...named("link", PHRASES.name)))
         .not.toBeInTheDocument();
+      await expect
+        .element(
+          allLists
+            .getByRole("row")
+            .filter({ hasText: CHORES.name })
+            .getByText(QUEST_OVERVIEW_COPY.allLists.matches(1)),
+        )
+        .toBeVisible();
+      await expect
+        .element(
+          allLists
+            .getByRole(
+              ...named(
+                "list",
+                QUEST_OVERVIEW_COPY.allLists.matchesIn(CHORES.name),
+              ),
+            )
+            .getByRole(...named("link", CHORE.text)),
+        )
+        .toHaveAttribute(
+          "href",
+          listPath({
+            questId: FOX_QUEST.id,
+            listId: CHORES.id,
+            itemId: CHORE.id,
+          }),
+        );
+      await expect
+        .element(
+          allLists
+            .getByRole(
+              ...named(
+                "list",
+                QUEST_OVERVIEW_COPY.allLists.matchesIn(TASKS.name),
+              ),
+            )
+            .getByRole(...named("link", FOURTH_TASK.text)),
+        )
+        .toBeVisible();
+      await expect
+        .element(
+          addBox().getByText(LIST_PAGE_COPY.matches("task", 2, "subtitles")),
+        )
+        .toBeVisible();
+
+      await field.fill("nowhere at all");
+
+      await expect
+        .element(
+          allLists.getByText(
+            QUEST_OVERVIEW_COPY.allLists.noMatch("nowhere at all"),
+          ),
+        )
+        .toBeVisible();
     });
 
     test("won't add a task its list already has", async () => {
@@ -451,6 +592,148 @@ describe("quest Overview", () => {
 
       expect(changeListItemAction).not.toHaveBeenCalled();
       await expect.element(field).toHaveValue(DONE_TASK.text.toUpperCase());
+    });
+  });
+
+  describe("use_case_pin_lists", () => {
+    function pinned(): ReturnType<typeof page.getByRole> {
+      return page.getByRole(...named("region", PINNED_SECTION));
+    }
+
+    function allLists(): ReturnType<typeof page.getByRole> {
+      return page.getByRole(...named("region", ALL_LISTS_SECTION));
+    }
+
+    beforeEach(() => {
+      mockChores();
+    });
+
+    test("pins a list from All lists at the end of Pinned, before the server replies", async () => {
+      const pin = holdAction(vi.mocked(pinListAction));
+      await open(FOX_QUEST);
+
+      await expect.poll(pinnedNames).toStrictEqual([TASKS.name, PHRASES.name]);
+      await expect
+        .element(pinned().getByRole(...named("region", CHORES.name)))
+        .not.toBeInTheDocument();
+
+      await allLists()
+        .getByRole(...named("button", QUEST_OVERVIEW_COPY.pin(CHORES.name)))
+        .click();
+
+      await expect(pin.called).resolves.toStrictEqual([
+        FOX_QUEST.id,
+        CHORES.id,
+        true,
+      ]);
+      await expect
+        .poll(pinnedNames)
+        .toStrictEqual([TASKS.name, PHRASES.name, CHORES.name]);
+      await expect
+        .element(
+          pinned()
+            .getByRole(...named("region", CHORES.name))
+            .getByText(CHORE.text),
+        )
+        .toBeVisible();
+      await expect
+        .element(
+          allLists().getByRole(
+            ...named("button", QUEST_OVERVIEW_COPY.unpin(CHORES.name)),
+          ),
+        )
+        .toBeVisible();
+
+      pin.answer({ ok: true });
+    });
+
+    test("unpins a list from its own pin and moves focus to its pin in All lists", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      const pin = holdAction(vi.mocked(pinListAction));
+      await open(FOX_QUEST);
+
+      await pinned()
+        .getByRole(...named("button", QUEST_OVERVIEW_COPY.unpin(PHRASES.name)))
+        .click();
+
+      await expect(pin.called).resolves.toStrictEqual([
+        FOX_QUEST.id,
+        PHRASES.id,
+        false,
+      ]);
+      await expect.poll(pinnedNames).toStrictEqual([TASKS.name]);
+      await expect
+        .element(
+          allLists().getByRole(
+            ...named("button", QUEST_OVERVIEW_COPY.pin(PHRASES.name)),
+          ),
+        )
+        .toHaveFocus();
+
+      pin.answer({ ok: true });
+    });
+
+    test("puts Pinned back and says why when the server refuses a pin", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      vi.mocked(pinListAction).mockResolvedValue({
+        ok: false,
+        message: LISTS_COPY.unavailable,
+      });
+      await open(FOX_QUEST);
+
+      await allLists()
+        .getByRole(...named("button", QUEST_OVERVIEW_COPY.unpin(TASKS.name)))
+        .click();
+
+      await expect
+        .element(page.getByRole("alert"))
+        .toHaveTextContent(LISTS_COPY.unavailable);
+      await expect.poll(pinnedNames).toStrictEqual([TASKS.name, PHRASES.name]);
+    });
+
+    test("moves a pinned list with the arrow keys on its handle", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      const place = holdAction(vi.mocked(placePinnedListAction));
+      await open(FOX_QUEST);
+      const handle = pinned().getByRole(
+        ...named("button", REORDER_COPY.reorder(TASKS.name)),
+      );
+      await handle.click();
+
+      await userEvent.keyboard("{ArrowDown}");
+
+      await expect(place.called).resolves.toStrictEqual([
+        FOX_QUEST.id,
+        TASKS.id,
+        undefined,
+      ]);
+      await expect.poll(pinnedNames).toStrictEqual([PHRASES.name, TASKS.name]);
+
+      place.answer({ ok: true });
+
+      await expect
+        .element(page.getByText(REORDER_COPY.reordered))
+        .toBeInTheDocument();
+      await expect.element(handle).toHaveFocus();
+    });
+
+    test("says how to pin a list when none is pinned", async () => {
+      vi.mocked(readListPins).mockResolvedValue([]);
+      await open(FOX_QUEST);
+
+      await expect
+        .element(pinned().getByText(QUEST_OVERVIEW_COPY.pinned.none))
+        .toBeVisible();
+      await expect
+        .element(
+          allLists().getByRole(
+            ...named("button", QUEST_OVERVIEW_COPY.pin(TASKS.name)),
+          ),
+        )
+        .toBeVisible();
     });
   });
 
@@ -654,7 +937,7 @@ describe("quest Overview", () => {
       .mockReset()
       .mockResolvedValue({ kind: "saved" });
     await open(FOX_QUEST);
-    const section = page.getByRole(...named("region", TASKS_SECTION));
+    const section = page.getByRole(...named("region", TASKS.name));
     const label = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
     const opener = section.getByRole(...named("button", label));
     await opener.click();
@@ -685,7 +968,7 @@ describe("quest Overview", () => {
       .mockReset()
       .mockResolvedValue({ kind: "saved" });
     await open(FOX_QUEST);
-    const section = page.getByRole(...named("region", TASKS_SECTION));
+    const section = page.getByRole(...named("region", TASKS.name));
     const label = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
     await section.getByRole(...named("button", label)).click();
     const field = section.getByRole(...named("textbox", label));

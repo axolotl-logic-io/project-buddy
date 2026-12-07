@@ -1,4 +1,7 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import type { User } from "@/accounts/users-store.ts";
+import type { QuestId } from "@/ids.ts";
+import { pinList } from "@/lists/list-pin-store.ts";
 import { saveList } from "@/lists/list-store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
@@ -20,11 +23,32 @@ import {
   revisit,
   select,
 } from "../support/stable/playwright.ts";
+import { requireTestCondition } from "../support/test-condition.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 
 const RITE_CHOICE = /^Garden rite/u;
-const TASKS_SECTION_LINK = /^Tasks /u;
 const MEMBERS_LINK = /^Members /u;
+
+// The name link of the quest Overview's pinned Tasks list.
+function tasksLink(page: Page): Locator {
+  return page
+    .getByRole(...named("region", LISTS_COPY.types.task))
+    .getByRole(...named("link", LISTS_COPY.types.task));
+}
+
+// A new list in the quest, pinned on its Overview after its Tasks list.
+async function pinnedList(
+  owner: User,
+  questId: QuestId,
+  input: Parameters<typeof saveList>[2],
+): Promise<void> {
+  const list = await saveList(owner.id, questId, input);
+  requireTestCondition(
+    typeof list === "object" && "id" in list,
+    `${input.name} was made`,
+  );
+  expect(await pinList(owner.id, questId, list.id, true)).toBe("saved");
+}
 
 test.describe("quest workflows", () => {
   test("use_case_join_quest_by_link", async ({
@@ -101,7 +125,7 @@ test.describe("quest workflows", () => {
 
   test("use_case_quick_add", async ({ account, page, testData }) => {
     const quest = await testData.quest("Pottery");
-    await saveList(account.id, quest.id, {
+    await pinnedList(account, quest.id, {
       name: "Sketches",
       type: "quick-note",
     });
@@ -124,9 +148,9 @@ test.describe("quest workflows", () => {
   test("use_case_quest_lists", async ({ account, page, testData }) => {
     const quest = await testData.quest("Travel");
     const task = await testData.task(quest, "Renew the passport");
-    await saveList(account.id, quest.id, { name: "Errands", type: "task" });
+    await pinnedList(account, quest.id, { name: "Errands", type: "task" });
     await logIn(page, account, `/quests/${quest.id}`);
-    await click(page.getByRole(...named("link", TASKS_SECTION_LINK)));
+    await click(tasksLink(page));
     // The overview shows the same Tasks list and row, so the list page must
     // have replaced it before the row's menu opens, or the menu goes with it.
     const back = page
@@ -180,7 +204,7 @@ test.describe("quest workflows", () => {
       status.getByRole(...named("button", QUEST_STATUS_COPY.abandon)),
     ).toBeVisible();
 
-    await click(page.getByRole(...named("link", TASKS_SECTION_LINK)));
+    await click(tasksLink(page));
     await expect(
       page
         .getByRole(...named("navigation", SITE_COPY.breadcrumbs))

@@ -194,8 +194,6 @@ const ZOTERO_COPY = {
     unbury: "Unbury",
     buried: "Buried",
     count: (count: number): string => plural(count, "reference", "references"),
-    more: (count: number, list: string): string =>
-      `${formatCount(count)} more in ${list}`,
   },
   // The Filter menu beside the search on a Zotero Collection list's page,
   // and what it hides.

@@ -203,6 +203,21 @@ vi.mock(import("@/lists/list-store.ts"), () => ({
   ),
 }));
 
+vi.mock(import("@/lists/list-pin-store.ts"), () => ({
+  readListPins: vi.fn<typeof import("@/lists/list-pin-store.ts").readListPins>(
+    () => Promise.resolve([]),
+  ),
+}));
+
+vi.mock(import("@/lists/list-pin-actions.ts"), () => ({
+  pinListAction: vi.fn<
+    typeof import("@/lists/list-pin-actions.ts").pinListAction
+  >(unmocked("pinListAction")),
+  placePinnedListAction: vi.fn<
+    typeof import("@/lists/list-pin-actions.ts").placePinnedListAction
+  >(unmocked("placePinnedListAction")),
+}));
+
 vi.mock(import("@/lists/list-move-choices.ts"), () => ({
   readMoveQuests: vi.fn<
     typeof import("@/lists/list-move-choices.ts").readMoveQuests

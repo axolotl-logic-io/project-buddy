@@ -1,7 +1,6 @@
 "use client";
 
 import type { Route } from "next";
-import Link from "next/link";
 import {
   type JSX,
   type KeyboardEvent,
@@ -18,6 +17,7 @@ import { CadenceMenu } from "@/components/cadence-menu.tsx";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DatedRow } from "@/components/dated.ts";
+import type { PinChanger } from "@/components/folio-list.ts";
 import { keepFocus } from "@/components/keep-focus.ts";
 import {
   editorFor,
@@ -27,6 +27,7 @@ import {
 import { holds, shownItems } from "@/components/list-filters.ts";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
 import { useItemMove } from "@/components/move-item-dialog.tsx";
+import { PinnedListHead } from "@/components/pinned-list-head.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -56,32 +57,22 @@ import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
 const NO_MOVE_QUESTS: readonly MoveQuest[] = [];
 
-// How many of a list's items its section shows when the page opens; the
-// rest are a link away. Items added since stay in view.
-const SECTION_ITEMS = 5;
-
 interface CheckChange {
   readonly id: ListItemId;
   readonly checkedOff: boolean;
 }
 
-// The section's items once a check-off is shown: a one-off task checked
-// off leaves, and a recurring task keeps its place with its new mark.
+// The list's items once a check-off is shown: the task takes its new
+// mark, and a one-off task moves between the open tasks and Done.
 function withCheck(
   items: readonly ListItem[],
   change: CheckChange,
 ): readonly ListItem[] {
-  return items.flatMap((item) => {
+  return items.map((item) => {
     if (item.id !== change.id) {
-      return [item];
+      return item;
     }
-    if (item.recurring) {
-      return [{ ...item, checkedOff: change.checkedOff }];
-    }
-    if (change.checkedOff) {
-      return [];
-    }
-    return [item];
+    return { ...item, checkedOff: change.checkedOff };
   });
 }
 
@@ -90,7 +81,7 @@ function savedNothing(): void {
   // Nothing more.
 }
 
-// The editor above a list section's items: a field, Add and Done, and for
+// The editor under a pinned list's items: a field, Add and Done, and for
 // a task list, the menu of whether its new tasks repeat. It stays open
 // after each item, keeping the menu's choice; Done or Escape closes it.
 function ListAdder({
@@ -182,18 +173,17 @@ function ListAdder({
   );
 }
 
-// A list on the quest's overview, as a section of the page's folio: its
-// name, linked to the whole list, with its size, a button that opens an
-// editor for new items above them, a candle that opens the rite dialog,
-// and its first few items, editable in place, with a link to the rest. A
-// task list shows its open one-off tasks and its recurring tasks with
-// their streaks; a one-off task checked off leaves at once. target marks
-// the list the add box adds to. While the add box holds a search, the
-// section shows every item that holds it, marked, and says so when none
-// does. rites is undefined while a performance runs, which hides the
-// candle. A Dates list's section shows its dates of today or later, each
-// with its leaf, which opens Change date, and its Add button opens the Add
-// a date dialog.
+// A pinned list on the quest's Overview, in full: its heading row, its
+// items, editable in place, then Add, which opens an editor for new items
+// above them, and a candle that opens the rite dialog. A task list shows
+// its open one-off tasks and its recurring tasks with their streaks, and
+// folds its done one-off tasks under Done; a one-off task checked off
+// moves there at once. target marks the list the add box adds to. While
+// the add box holds a search, the list shows only the items that hold it,
+// marked, and says so when none does. rites is undefined while a
+// performance runs, which hides the candle. A Dates list shows its dates
+// of today or later, each with its leaf, which opens Change date, and its
+// Add opens the Add a date dialog.
 function QuestListSection({
   questId,
   list,
@@ -207,6 +197,7 @@ function QuestListSection({
   target,
   search,
   today,
+  onPin,
 }: {
   readonly questId: QuestId;
   readonly list: List;
@@ -223,20 +214,25 @@ function QuestListSection({
   readonly search: string;
   // The quest's today, which its dates are shown against.
   readonly today?: LocalDate | undefined;
+  readonly onPin: PinChanger;
 }): JSX.Element {
   const headingId = useId();
+  const doneId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(false);
-  // The items there when the page opened; any added since stay in view.
-  const [opened] = useState(() => new Set(contents.map(({ id }) => id)));
+  const [doneOpen, setDoneOpen] = useState(false);
   const changes = useListChanges(questId);
   const { runOn, busy } = changes;
   const tally = useTallyCards(questId, tallies, busy);
-  const [shown, showCheck] = useOptimistic(
-    shownItems(list, contents, today),
-    withCheck,
-  );
+  const [items, showCheck] = useOptimistic(contents, withCheck);
+  const shown = shownItems(list, items, today);
+  let done: ListItem[] = [];
+  if (list.type === "task") {
+    done = items.filter(
+      ({ checkedOff, recurring }) => checkedOff && !recurring,
+    );
+  }
   const dates = useDateDialogs({
     list,
     contents,
@@ -262,8 +258,10 @@ function QuestListSection({
       if (change.kind !== "check") {
         return runHere(change);
       }
-      const item = shown.find(({ id }) => id === change.id);
-      if (change.checkedOff && item?.recurring === false) {
+      // A one-off task checked off, or one unchecked under Done, leaves
+      // its place.
+      const item = items.find(({ id }) => id === change.id);
+      if (item?.recurring === false) {
         keepFocus(sectionRef.current, openRef.current);
       }
       return runOn(list, change, {
@@ -272,7 +270,7 @@ function QuestListSection({
         },
       });
     },
-    [list, runHere, runOn, showCheck, shown],
+    [items, list, runHere, runOn, showCheck],
   );
   const add = useCallback(
     (text: string, cadence: Cadence | undefined): Promise<boolean> => {
@@ -293,6 +291,9 @@ function QuestListSection({
   const stopAdding = useCallback((): void => {
     setAdding(false);
     queueMicrotask(() => openRef.current?.focus());
+  }, []);
+  const toggleDone = useCallback((): void => {
+    setDoneOpen((shownNow) => !shownNow);
   }, []);
   let chains: ReturnType<typeof streakChains> = new Map();
   if (history !== undefined) {
@@ -315,37 +316,85 @@ function QuestListSection({
     total: shown.length,
     open,
   });
-  let inView = shown.filter(
-    (item, index) => index < SECTION_ITEMS || !opened.has(item.id),
-  );
-  let rest = shown.length - inView.length;
+  let inView = shown;
+  let doneInView = done;
+  let doneShown = doneOpen;
   if (search !== "") {
     inView = shown.filter((item) => holds(item, search));
-    rest = 0;
+    doneInView = done.filter((item) => holds(item, search));
+    if (doneInView.length > 0) {
+      doneShown = true;
+    }
   }
   let layout: "rows" | "cards" = "rows";
   if (list.type === "tally") {
     layout = "cards";
   }
+  function row(item: ListItem): JSX.Element {
+    const chain = chains.get(item.taskNumber ?? 0);
+    let note: string | undefined;
+    if (item.recurring && chain !== undefined) {
+      note = QUEST_OVERVIEW_COPY.streak(chain);
+    }
+    let dated: DatedRow | undefined;
+    if (list.type === "date" && item.day !== null && today !== undefined) {
+      dated = {
+        words: dayWords(item.day, today),
+        fresh: fresh?.day === item.day && fresh.text === item.text,
+        change: changeDate,
+      };
+    }
+    return (
+      <ListItemRow
+        key={item.id}
+        questId={questId}
+        item={item}
+        list={list}
+        showMove={itemMove.show}
+        card={tally.cardOf(item)}
+        run={run}
+        busy={busy}
+        note={note}
+        next={item.id === next}
+        match={search}
+        dated={dated}
+      />
+    );
+  }
   return (
     <EditableListScope blocked={busy}>
       <section
         aria-labelledby={headingId}
-        className="list-section"
+        className="pinned-list list-section"
         data-target={target}
         ref={sectionRef}
       >
-        <div className="list-section-head">
-          <h3 className="list-section-title" id={headingId}>
-            <span aria-hidden={true} className="list-section-mark" />
-            <Link className="list-section-name" href={href}>
-              <span className="wrap-anywhere">{list.name}</span>
-              <span className="list-section-size">
-                <span aria-hidden={true} className="list-section-dot" /> {size}
-              </span>
-            </Link>
-          </h3>
-          <span aria-hidden={true} className="list-section-rule" />
+        <PinnedListHead
+          list={list}
+          href={href}
+          size={size}
+          headingId={headingId}
+          onPin={onPin}
+        />
+        {/* A list item that leaves gives its room to the notice. */}
+        <NoticeSlot fresh={search}>
+          {inView.length > 0 && (
+            <EditableList label={list.name} layout={layout}>
+              {inView.map(row)}
+            </EditableList>
+          )}
+          {inView.length === 0 && search !== "" && (
+            <p className="list-page-empty">
+              {LIST_PAGE_COPY.noMatch(list.type, search)}
+            </p>
+          )}
+          <ListChangeNotices changes={changes} other={tally.status} />
+          {tally.problem !== undefined && <Alert>{tally.problem}</Alert>}
+        </NoticeSlot>
+        {adding === true && (
+          <ListAdder list={list} busy={busy} onAdd={add} onClose={stopAdding} />
+        )}
+        <div className="pinned-foot">
           <Button
             ref={openRef}
             variant="quiet"
@@ -361,68 +410,35 @@ function QuestListSection({
             <RiteDialog list={list} rites={rites} />
           )}
           {/* While a performance runs the candle's place stays, so starting
-              one moves nothing in the heading. */}
+              one moves nothing in the row. */}
           {rites === undefined && (
             <span aria-hidden={true} className="rite-open-room" />
           )}
+          {done.length > 0 && (
+            <Button
+              variant="quiet"
+              className="pinned-fold"
+              aria-expanded={doneShown}
+              aria-controls={doneId}
+              onClick={toggleDone}
+            >
+              <Icon name="chevron-right" />
+              {QUEST_OVERVIEW_COPY.pinned.done(done.length)}
+            </Button>
+          )}
         </div>
-        {adding === true && (
-          <ListAdder list={list} busy={busy} onAdd={add} onClose={stopAdding} />
-        )}
-        {/* A list item that leaves gives its room to the notice. */}
-        <NoticeSlot fresh={search}>
-          {inView.length > 0 && (
-            <EditableList label={list.name} layout={layout}>
-              {inView.map((item) => {
-                const chain = chains.get(item.taskNumber ?? 0);
-                let note: string | undefined;
-                if (item.recurring && chain !== undefined) {
-                  note = QUEST_OVERVIEW_COPY.streak(chain);
-                }
-                let dated: DatedRow | undefined;
-                if (
-                  list.type === "date" &&
-                  item.day !== null &&
-                  today !== undefined
-                ) {
-                  dated = {
-                    words: dayWords(item.day, today),
-                    fresh: fresh?.day === item.day && fresh.text === item.text,
-                    change: changeDate,
-                  };
-                }
-                return (
-                  <ListItemRow
-                    key={item.id}
-                    questId={questId}
-                    item={item}
-                    list={list}
-                    showMove={itemMove.show}
-                    card={tally.cardOf(item)}
-                    run={run}
-                    busy={busy}
-                    note={note}
-                    next={item.id === next}
-                    match={search}
-                    dated={dated}
-                  />
-                );
-              })}
-            </EditableList>
-          )}
-          {inView.length === 0 && search !== "" && (
-            <p className="list-page-empty">
-              {LIST_PAGE_COPY.noMatch(list.type, search)}
-            </p>
-          )}
-          <ListChangeNotices changes={changes} other={tally.status} />
-          {tally.problem !== undefined && <Alert>{tally.problem}</Alert>}
-        </NoticeSlot>
-        {rest > 0 && (
-          <Link className="list-section-more" href={href}>
-            {QUEST_OVERVIEW_COPY.more(rest, list.name)}
-            <Icon name="chevron-right" />
-          </Link>
+        {done.length > 0 && (
+          <div
+            id={doneId}
+            className="pinned-folded"
+            hidden={doneShown !== true}
+          >
+            {doneInView.length > 0 && (
+              <EditableList label={LISTS_COPY.done}>
+                {doneInView.map(row)}
+              </EditableList>
+            )}
+          </div>
         )}
         {itemMove.dialog}
         {dates.dialog}

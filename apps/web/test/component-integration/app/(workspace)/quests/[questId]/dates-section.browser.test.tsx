@@ -15,6 +15,7 @@ import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { type ListItem, readListItemsNow } from "@/lists/list-item-store.ts";
+import { readListPins } from "@/lists/list-pin-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import { listPerformances } from "@/performances/performance-store.ts";
 import { listQuestPeople } from "@/quests/membership-store.ts";
@@ -83,9 +84,7 @@ const DATES = [
 
 const AddBox: typeof QUEST_OVERVIEW_COPY.addBox = QUEST_OVERVIEW_COPY.addBox;
 const addBox = page.getByRole(...named("form", AddBox.label));
-const section = page.getByRole(
-  ...named("region", new RegExp(`^${DEADLINES.name} `, "u")),
-);
+const section = page.getByRole(...named("region", DEADLINES.name));
 const dialog = page.getByRole(
   ...named("dialog", DATES_COPY.dialog.addTitle(DEADLINES.name)),
 );
@@ -114,6 +113,11 @@ describe("dates section", () => {
     vi.mocked(listQuestPeople).mockResolvedValue(undefined);
     vi.mocked(listPerformances).mockResolvedValue([]);
     vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES, DEADLINES]);
+    vi.mocked(readListPins).mockResolvedValue([
+      TASKS.id,
+      PHRASES.id,
+      DEADLINES.id,
+    ]);
     const others = vi.mocked(readListItemsNow).getMockImplementation();
     vi.mocked(readListItemsNow).mockImplementation((user, quest, listId) => {
       if (listId === DEADLINES.id) {

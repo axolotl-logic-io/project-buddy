@@ -1,8 +1,8 @@
 /* The quest overview: the quest's name, the add box, the New list dialog,
-   and a section for each list. */
+   the pinned lists and the All lists table. */
 @layer components {
   /* Quest overview: the page's frame, holding the quest's name, the add
-     box and a section for each list, between ornamented rules. */
+     box, the pinned lists and the All lists table. */
   .quest-folio {
     @apply flex flex-col gap-6 px-4 py-6 sm:px-8 sm:pt-8 sm:pb-7;
   }
@@ -212,15 +212,14 @@
     @apply self-start;
   }
 
-  /* A list's section on the overview: a small-capital heading with its
-     size, linked to the whole list, a rule, Add and the rite candle, then
-     its editor, its first items and a link to the rest. */
+  /* A list's section: a small-capital heading with its size and a rule,
+     as Members' People has, or a pinned list on the overview. */
   .list-section {
     @apply flex min-w-0 flex-col;
   }
 
-  /* A list section's heading row. On a phone the name and size wrap
-     before Add and the candle do, so they stay on the row's end. */
+  /* A section's heading row. On a phone the name and size wrap before
+     the controls at its end do, so they stay on the row's end. */
   .list-section-head {
     @apply -me-2 mb-1 flex items-center gap-x-3;
   }
@@ -229,17 +228,11 @@
     @apply flex min-w-0 flex-1 items-center gap-2 font-heading text-sm font-semibold tracking-wider text-muted uppercase sm:flex-initial sm:shrink;
   }
 
-  .list-section-name {
-    min-block-size: var(--target-size);
-    @apply flex min-w-0 flex-wrap items-baseline gap-x-1.5 self-center text-foreground no-underline hover:underline;
-    padding-block: 0.75rem;
-  }
-
   .list-section-size {
     @apply shrink-0 font-body font-normal tracking-normal text-muted normal-case;
   }
 
-  /* A middle dot between a section's name and its size, hidden from screen
+  /* A middle dot between a name and its size or count, hidden from screen
      readers. */
   .list-section-dot::before {
     content: "·";
@@ -252,7 +245,7 @@
     @apply hidden min-w-4 flex-1 sm:block;
   }
 
-  /* The add box's list: its heading in gold, after a diamond. */
+  /* The add box's list: its pinned list's name in gold, after a diamond. */
   .list-section-mark {
     inline-size: 6px;
     block-size: 6px;
@@ -265,31 +258,260 @@
     @apply block;
   }
 
-  .list-section[data-target="true"] .list-section-name {
-    @apply text-primary;
-  }
-
-  .list-section-head .list-section-add {
-    @apply shrink-0 gap-1.5 px-2.5 text-primary underline decoration-1 underline-offset-4;
-  }
-
-  .list-section-add .icon {
-    @apply size-4;
-  }
-
-  .list-section-head .rite-open {
-    @apply shrink-0 px-0;
-  }
-
-  .list-section-head .rite-open-room {
-    @apply w-(--target-size) shrink-0;
-  }
-
   .list-section .editable-list {
     @apply text-base;
   }
 
   .list-section .editable-row + .editable-row {
     @apply border-line/30 border-t;
+  }
+
+  /* The Pinned and All lists headings: small capitals, then the count and
+     any hint in the text face, then a rule to the end of the line. */
+  .folio-head {
+    @apply flex flex-wrap items-baseline gap-x-2;
+  }
+
+  .folio-head::after {
+    content: "";
+    border-block-start: var(--rule-width) solid
+      color-mix(in oklab, var(--line) 45%, transparent);
+    @apply min-w-4 flex-1 self-center;
+  }
+
+  .folio-heading {
+    @apply font-heading text-sm font-semibold tracking-wider text-muted uppercase;
+  }
+
+  .folio-heading-count,
+  .folio-hint {
+    @apply font-body font-normal text-muted text-sm tracking-normal normal-case;
+  }
+
+  .folio-hint {
+    @apply inline-flex items-baseline gap-1;
+  }
+
+  .folio-hint .icon {
+    @apply self-center;
+  }
+
+  .folio-empty {
+    @apply text-muted text-sm;
+  }
+
+  .pinned,
+  .all-lists {
+    @apply flex min-w-0 flex-col gap-3;
+  }
+
+  /* The pinned lists: one column, or two, filled one before the other,
+     once the page gives them room. */
+  .pinned-columns {
+    container-type: inline-size;
+  }
+
+  .pinned-lists {
+    @apply flex flex-col gap-3;
+  }
+
+  @container (width >= 30rem) {
+    .pinned-lists {
+      columns: 2;
+      @apply block gap-3;
+    }
+
+    .pinned-item {
+      break-inside: avoid;
+      @apply mb-3;
+    }
+  }
+
+  /* A pinned list: a card with its heading row, its items, and a row of
+     Add, the rite candle and its folds. */
+  .pinned-list {
+    @apply rounded-box border border-line/50 bg-surface px-3 pb-1;
+  }
+
+  .pinned-head {
+    @apply -mx-1.5 flex items-center gap-1 border-line/50 border-b;
+  }
+
+  .pinned-head .reorder-handle {
+    @apply shrink-0 px-0 text-muted;
+  }
+
+  /* A pinned list's handle and pin are full height but narrower, leaving
+     the name room on a narrow card. */
+  .pinned-head :is(.reorder-handle, .pin-toggle) {
+    min-inline-size: 2rem;
+    inline-size: 2rem;
+  }
+
+  .pinned-glyph {
+    @apply shrink-0 text-primary;
+  }
+
+  /* The name and size, the size wrapping under a name too long to share
+     its line. */
+  .pinned-label {
+    @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-2 pb-1;
+  }
+
+  .pinned-title {
+    @apply flex min-w-0 max-w-full flex-[1_1_auto] items-center gap-2 font-heading text-base font-semibold;
+  }
+
+  .pinned-name {
+    min-block-size: var(--target-size);
+    @apply flex min-w-0 items-center py-2 text-foreground no-underline hover:underline;
+  }
+
+  .pinned-list[data-target="true"] .pinned-name {
+    @apply text-primary;
+  }
+
+  .pinned-size {
+    @apply shrink-0 text-muted text-sm whitespace-nowrap;
+  }
+
+  .pin-toggle {
+    @apply shrink-0 px-0 text-muted hover:text-primary;
+  }
+
+  .pin-toggle[data-pinned="true"] {
+    @apply text-primary;
+  }
+
+  .pinned-list > .editable-list,
+  .pinned-list > :where(.notice-slot) > .editable-list,
+  .pinned-list > .zotero-references,
+  .pinned-list > .list-page-empty {
+    @apply py-1;
+  }
+
+  .pinned-foot {
+    @apply -mx-1.5 flex flex-wrap items-center gap-x-1 border-line/50 border-t text-sm;
+  }
+
+  .pinned-head + .pinned-foot {
+    @apply border-t-0;
+  }
+
+  .pinned-foot .list-section-add {
+    @apply shrink-0 gap-1.5 px-2 font-normal text-primary text-sm underline decoration-1 underline-offset-4;
+  }
+
+  .pinned-foot .rite-open {
+    @apply shrink-0 px-0;
+  }
+
+  .pinned-foot .rite-open-room {
+    @apply w-(--target-size) shrink-0;
+  }
+
+  /* A fold under a pinned list, as of its done tasks: a chevron that
+     turns down while it is open. */
+  .pinned-fold {
+    @apply ms-auto gap-1 px-2 font-normal text-muted text-sm no-underline hover:text-foreground;
+  }
+
+  .pinned-fold[aria-expanded="true"] .icon {
+    rotate: 90deg;
+  }
+
+  .pinned-folded {
+    @apply border-line/30 border-t py-1;
+  }
+
+  /* All lists: a table of every list, its pin, its type's glyph, its name
+     and its size. Narrower than two pinned columns, the size goes under
+     the name. */
+  .all-lists {
+    container-type: inline-size;
+  }
+
+  .all-lists-table {
+    @apply w-full border-collapse text-base;
+  }
+
+  .all-lists-table thead th {
+    @apply border-line/60 border-b px-1.5 py-1 text-start font-normal text-muted text-xs tracking-wide;
+  }
+
+  .all-lists-table tbody :is(td, th) {
+    @apply border-line/25 border-b px-1.5 align-middle;
+  }
+
+  .all-lists-table tbody th {
+    @apply text-start font-normal;
+  }
+
+  .all-lists-table .all-lists-pin {
+    inline-size: var(--target-size);
+    @apply px-0;
+  }
+
+  .all-lists-table .all-lists-kind {
+    @apply w-6 px-0 text-primary;
+  }
+
+  .all-lists-table .all-lists-size {
+    @apply text-end text-muted text-sm whitespace-nowrap;
+  }
+
+  .all-lists-table thead .all-lists-size {
+    @apply text-end;
+  }
+
+  .all-lists-link {
+    min-block-size: var(--target-size);
+    @apply inline-flex items-center text-foreground no-underline hover:underline;
+  }
+
+  .all-lists-matches {
+    @apply ms-1.5 text-muted text-sm;
+  }
+
+  .all-lists-meta {
+    @apply hidden text-muted text-sm;
+  }
+
+  /* A list that holds the search, and its matches in a row of their own
+     under it. */
+  .all-lists-row[data-found="true"] > * {
+    @apply border-b-0;
+  }
+
+  .all-lists-found ul {
+    @apply flex flex-col pb-1.5;
+  }
+
+  .all-lists-match {
+    min-block-size: 2rem;
+    @apply flex items-center text-muted text-sm underline decoration-line underline-offset-3 hover:text-foreground;
+  }
+
+  .all-lists-foot {
+    @apply flex justify-end;
+  }
+
+  .all-lists-foot .all-lists-new {
+    @apply font-normal text-primary text-sm;
+  }
+
+  @container (width < 30rem) {
+    .all-lists-table .all-lists-size {
+      @apply hidden;
+    }
+
+    .all-lists-meta {
+      @apply block pb-1.5;
+    }
+
+    .all-lists-link {
+      min-block-size: 2rem;
+      @apply pt-1.5;
+    }
   }
 }

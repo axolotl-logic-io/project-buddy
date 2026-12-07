@@ -208,16 +208,17 @@ function NamedListForm({
   );
 }
 
-// New list in the add box, and its dialog, in two steps: the new list's
-// kind, then its name, or Zotero setup for a Zotero Collection. Opening
-// and closing it makes nothing; only its forms do. It opens by itself on
-// Zotero setup when the page shows it, as when Zotero sends the owner
-// back.
+// New list, in the add box or under the All lists table, and its dialog,
+// in two steps: the new list's kind, then its name, or Zotero setup for a
+// Zotero Collection. Opening and closing it makes nothing; only its forms
+// do. The add box's opens by itself on Zotero setup when the page shows
+// it, as when Zotero sends the owner back.
 function NewListDialog({
   questId,
   known,
   zotero,
   onMade,
+  place = "add-box",
 }: {
   readonly questId: QuestId;
   // The quest's lists now.
@@ -230,9 +231,12 @@ function NewListDialog({
     name: string,
     essay?: ListId,
   ) => void;
+  // Where its button is: in the add box, or under the All lists table.
+  // Only the add box's dialog opens by itself on Zotero setup's address.
+  readonly place?: "add-box" | "all-lists";
 }): JSX.Element {
   const router = useRouter();
-  const setupShown = zotero?.setup !== undefined;
+  const setupShown = zotero?.setup !== undefined && place === "add-box";
   const [open, setOpen] = useState(setupShown);
   const [type, setType] = useState<ListType>(() => {
     if (setupShown) {
@@ -352,7 +356,7 @@ function NewListDialog({
       open={open}
       onOpenChange={changeOpen}
       trigger={
-        <Button variant="quiet" className="add-box-new">
+        <Button variant="quiet" className={`${place}-new`}>
           <Icon name="plus" />
           {QUEST_OVERVIEW_COPY.addBox.newList}
         </Button>

@@ -88,9 +88,13 @@ The panel, open from any page, that adds a list item to a list of an Active ques
 
 The field under a quest's name on its Overview that searches the quest's lists and adds list items to whichever of them is chosen under it, one after another. While the chosen list is a task list, a cadence menu beside Add chooses whether the next task is one-off or repeats daily, weekly or monthly. Its New list opens a two-step dialog: the first step chooses the list's type, and the second names the list or sets up a Zotero Collection list. It works as the search box on a List page does: into a Dates list, it opens the dialog that chooses the new date's day. Unlike Quick Add, it adds only to the quest that is open. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest)
 
+### Pinned list
+
+A list a quest shows in full under **Pinned** on its Overview, under the add box, in the order its pins were dragged to. Pins are shared by everyone in the quest. Under Pinned, **All lists** is a table of all the quest's lists, where each row's pin pins its list at the end of Pinned or unpins it. A quest's first list starts pinned; a list made later starts unpinned. A pinned list is not a pinned quest, which is Life on Quests. [Pin lists use case](../apps/web/use-cases/quests.md#use_case_pin_lists)
+
 ### List page
 
-The page for one of a quest's lists, open from its section on Overview. Its **search box** narrows the list to the list items that contain what the user types, and Enter adds that text as a new list item unless the list already has it. On a task list, the search box has the same cadence menu as the add box on Overview. The gear beside the list's name shows its settings. A list item's text opens its page in a new tab, and its link shows a count when the item has notes. Its action menu has **Edit**. [Quest lists use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
+The page for one of a quest's lists, open from its name on Overview, pinned or in All lists. Its **search box** narrows the list to the list items that contain what the user types, and Enter adds that text as a new list item unless the list already has it. On a task list, the search box has the same cadence menu as the add box on Overview. The gear beside the list's name shows its settings. A list item's text opens its page in a new tab, and its link shows a count when the item has notes. Its action menu has **Edit**. [Quest lists use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
 
 ### List item page
 

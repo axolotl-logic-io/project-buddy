@@ -43,9 +43,44 @@ const QUEST_OVERVIEW_COPY = {
     }
     return `${length} · keep it going`;
   },
-  // A list section's link to the list, past the items it shows.
-  more: (count: number, list: string): string =>
-    `${formatCount(count)} more in ${list}`,
+  // The quest's pinned lists under the add box, each shown in full, in
+  // the order everyone in the quest gave them. Its heading counts them,
+  // and its hint sits around the drag handle's grip.
+  pinned: {
+    title: "Pinned",
+    count: (count: number): string => formatCount(count),
+    dragHint: { before: "drag", after: "to reorder" },
+    // In place of the pinned lists while none is pinned.
+    none: "Pin a list from All lists to show it here in full.",
+    // A pinned list's fold of its done tasks, and of a Zotero Collection
+    // list's buried references.
+    done: (count: number): string => `${formatCount(count)} done`,
+    buried: (count: number): string => `${formatCount(count)} buried`,
+    topics: "Topics",
+  },
+  // The pin buttons of a pinned list and of the All lists table, named for
+  // the list.
+  pin: (list: string): string => `Pin ${list}`,
+  unpin: (list: string): string => `Unpin ${list}`,
+  // The table of every list in the quest, under the pinned lists.
+  allLists: {
+    title: "All lists",
+    count: (count: number): string => formatCount(count),
+    pinned: "Pinned",
+    kind: "Type",
+    name: "Name",
+    size: "Size",
+    // While the add box holds a search: the lists that hold it, each with
+    // how many of its list items or references match, and those matches.
+    matches: (count: number): string => {
+      if (count === 1) {
+        return "1 match";
+      }
+      return `${formatCount(count)} matches`;
+    },
+    matchesIn: (list: string): string => `Matches in ${list}`,
+    noMatch: (text: string): string => `No list holds “${text}”.`,
+  },
   // A list section's button that opens its editor for new list items, and
   // the editor's field, named for its list.
   addTo: (type: ListType, list: string): string =>

@@ -36,13 +36,17 @@ const TASKS = /^Tasks\b/u;
 const IDEAS = /^Ideas\b/u;
 const DATES = /^Dates\b/u;
 
-// The headings of the quest Overview's list sections, in their order: each
-// links to its list.
-function listHeadings(page: Page): Locator {
-  return page
-    .getByRole("region")
-    .getByRole("heading", { level: 3 })
-    .filter({ has: page.getByRole("link") });
+const ALL_LISTS = new RegExp(`^${QUEST_OVERVIEW_COPY.allLists.title}\\b`, "u");
+
+// The quest Overview's table of all its lists, pinned or not.
+function allLists(page: Page): Locator {
+  return page.getByRole(...named("region", ALL_LISTS));
+}
+
+// The names of the quest's lists in its All lists table, in their order:
+// each links to its list.
+function listNames(page: Page): Locator {
+  return allLists(page).getByRole("rowheader").getByRole("link");
 }
 
 async function lifeOf(user: UserId): Promise<QuestId> {
@@ -71,8 +75,12 @@ test.describe("use_case_life", () => {
 
     await openPage(page, `/quests/${life}`);
 
-    await expect(listHeadings(page)).toHaveText([TASKS, IDEAS, DATES]);
-    await expect(page.getByRole(...named("region", DATES))).toContainText(
+    await expect(listNames(page)).toHaveText([TASKS, IDEAS, DATES]);
+    await expect(
+      allLists(page)
+        .getByRole("row")
+        .filter({ has: page.getByRole(...named("link", DATES)) }),
+    ).toContainText(
       QUEST_OVERVIEW_COPY.listSize("date", { total: 0, open: 0 }),
     );
     expect(
@@ -99,7 +107,7 @@ test.describe("use_case_life", () => {
     await signInByLink(page, account.email);
     await openPage(page, `/quests/${life}`);
 
-    await expect(listHeadings(page)).toHaveText([TASKS, IDEAS]);
+    await expect(listNames(page)).toHaveText([TASKS, IDEAS]);
     expect(
       (await readLists(account.id, life)).map(({ name }) => name),
     ).toStrictEqual(["Tasks", "Ideas"]);

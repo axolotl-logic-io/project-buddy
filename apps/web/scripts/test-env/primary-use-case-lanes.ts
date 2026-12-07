@@ -66,6 +66,7 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_new_quest_without_name",
     "use_case_note_zotero_reference",
     "use_case_performance_required",
+    "use_case_pin_lists",
     "use_case_private_data",
     "use_case_quest_member_access",
     "use_case_quest_member_powers",

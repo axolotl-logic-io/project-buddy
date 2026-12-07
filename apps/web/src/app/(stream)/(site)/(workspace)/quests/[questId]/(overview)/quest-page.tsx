@@ -60,6 +60,7 @@ import {
 } from "@/lists/list-item-store.ts";
 import { type MoveQuest, readMoveQuests } from "@/lists/list-move-choices.ts";
 import { listPath } from "@/lists/list-path.ts";
+import { readListPins } from "@/lists/list-pin-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import {
   listPerformances,
@@ -120,9 +121,10 @@ async function performableRites(
 }
 
 // The quest's overview, in the page's frame: its title, status and
-// summary, then the add box and each list's section. While a performance
-// runs it comes after the sections, which have no rite button, so starting
-// one adds it where nothing follows it to move.
+// summary, then the add box, the pinned lists and the All lists table.
+// While a performance runs it comes after them, and the pinned lists have
+// no rite button, so starting one adds it where nothing follows it to
+// move.
 async function overviewOf({
   user,
   quest,
@@ -150,7 +152,7 @@ async function overviewOf({
   if (lists.some(({ type }) => type === "tally")) {
     talliesRead = readQuestTallies(user, quest.id);
   }
-  const [contents, nextTasks, sectionRites, tallies, essays] =
+  const [contents, nextTasks, sectionRites, tallies, essays, pins] =
     await Promise.all([
       Promise.all(
         lists.map(async ({ id, type }) => {
@@ -178,6 +180,7 @@ async function overviewOf({
           },
         ),
       ),
+      readListPins(user, quest.id),
     ]);
   return (
     <div className="page-workspace quest-folio">
@@ -212,6 +215,7 @@ async function overviewOf({
       <QuestFolio
         moveQuests={moveQuests}
         questId={quest.id}
+        pins={pins}
         lists={lists
           .map((list, index) => ({
             list,

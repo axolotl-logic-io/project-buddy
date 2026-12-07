@@ -30,7 +30,9 @@ function nameField(form: Locator): Locator {
 
 async function createList(page: Page, name: string): Promise<Locator> {
   await click(
-    page.getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList)),
+    page
+      .getByRole(...named("form", QUEST_OVERVIEW_COPY.addBox.label))
+      .getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList)),
   );
   const kind = page.getByRole(...named("dialog", NEW_LIST.title));
   await click(kind.getByRole(...named("button", NEW_LIST.next)));

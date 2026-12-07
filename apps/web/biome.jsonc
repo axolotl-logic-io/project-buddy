@@ -618,6 +618,7 @@
         "test/component-integration/ci-config.test.ts",
         "test/component-integration/ci-migration-upgrade.test.ts",
         "test/component-integration/drizzle/*.test.ts",
+        "test/component-integration/drizzle/migration-test-kit.ts",
         "test/component-integration/lint/lint-fixtures.ts",
         "test/component-integration/scripts/development/*.test.ts",
         "test/component-integration/scripts/db/*.test.ts",

@@ -42,7 +42,9 @@ test.describe("essays", () => {
     await logIn(page, otherAccount);
     await open(page, `/quests/${quest.id}`);
     await click(
-      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList)),
+      page
+        .getByRole(...named("form", QUEST_OVERVIEW_COPY.addBox.label))
+        .getByRole(...named("button", QUEST_OVERVIEW_COPY.addBox.newList)),
     );
     const kinds = page.getByRole(...named("dialog", NEW_LIST.title));
     await check(kinds.getByRole(...named("radio", newListKindName("essay"))));
@@ -69,6 +71,10 @@ test.describe("essays", () => {
       page.getByRole(...named("button", "Introduction")),
     ).toBeVisible();
     await click(page.getByRole(...named("link", ESSAY_COPY.back(quest.name))));
+    // A new essay starts unpinned, in All lists; pinned, it shows in full.
+    await click(
+      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.pin(TITLE))),
+    );
     const card = page.getByRole(...named("region", TITLE));
     await expect(card).toContainText("0 words");
     await expect(card).toContainText("Introduction");

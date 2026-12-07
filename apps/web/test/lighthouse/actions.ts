@@ -4,6 +4,7 @@ import { periodName } from "@/components/calendar-days.ts";
 import { getDb } from "@/db/client.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
+import { pinList } from "@/lists/list-pin-store.ts";
 import { readLists, saveList } from "@/lists/list-store.ts";
 import { localDate } from "@/streaks/streaks.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
@@ -209,6 +210,11 @@ async function seedAction(
     });
     if (seeded.result !== "saved") {
       throw new Error("Could not seed a tally");
+    }
+    // A list made after the quest's first starts unpinned, in All lists;
+    // pinned, its tallies show on the Overview.
+    if ((await pinList(owner, quest.id, list.id, true)) !== "saved") {
+      throw new Error("Could not pin the tally list");
     }
     return `/quests/${quest.id}`;
   }

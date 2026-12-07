@@ -51,7 +51,9 @@ function itemIds(list: HTMLUListElement | null): string[] {
 // answers whether it was saved. Focus stays on the moved item's handle,
 // and a screen reader hears whether the order was saved. Without onMove,
 // the items show no handles. As cards, the items wrap into a grid, such as
-// a tally list's counter cards.
+// a tally list's counter cards. In columns, the items fill one column
+// before the next, as a quest's pinned lists do, and its styles set the
+// columns.
 function ReorderableList({
   children,
   label,
@@ -62,7 +64,7 @@ function ReorderableList({
   readonly children: ReactNode;
   readonly label: string;
   readonly className: string;
-  readonly layout?: "rows" | "cards";
+  readonly layout?: "rows" | "cards" | "columns";
   readonly onMove?:
     | ((id: string, before: string | undefined) => Promise<boolean>)
     | undefined;
@@ -137,13 +139,23 @@ function ReorderableList({
       );
       const target = rows.find((row) => {
         const box = row.getBoundingClientRect();
+        // In columns, the items fill one column before the next, so the
+        // first item of a column to the right ends the pointer's column.
+        if (layout === "columns") {
+          if (box.left > x) {
+            return true;
+          }
+          if (box.right < x) {
+            return false;
+          }
+        }
         return y < box.top + box.height / 2;
       });
       const { reorderItem } = target?.dataset ?? {};
       targetRef.current = reorderItem;
       setBefore(targetRef.current);
     },
-    [dragging],
+    [dragging, layout],
   );
   const drop = useCallback((): void => {
     if (dragging !== undefined) {
