@@ -16,7 +16,9 @@ import { APPEARANCE_PREFERENCE_PATH } from "@/themes/theme-choice.ts";
 import { TIMER_PATH } from "@/timer/schedule.ts";
 import { VISIT_REPORT_PATH } from "@/visits/visit-report.ts";
 
-// This entry point keeps the access gate on the Edge ahead of page rendering.
+// Next.js requires the request gate in proxy.ts to run on Node.js. In #1547,
+// the first cold Sign in paint took 276 ms longer and final headers arrived
+// 225 ms later with Node.js.
 
 // The pages anyone may open: signing in, signing up, and the link a
 // sign-in email holds, plus Credits. Their Server Actions post to the same
@@ -44,7 +46,7 @@ function isPublicPath(pathname: string): boolean {
 // and epoch are still current is checked by src/auth/current-user.ts. Without
 // one, a page redirects to the sign-in page and an API route answers 401
 // with the signed-out case, which the client reports.
-export async function middleware(request: NextRequest): Promise<Response> {
+export async function proxy(request: NextRequest): Promise<Response> {
   const maintenance = await releaseMaintenance(request);
   if (maintenance !== undefined) {
     return maintenance;

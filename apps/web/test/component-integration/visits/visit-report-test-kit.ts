@@ -3,7 +3,7 @@
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/visits/route.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
-import { middleware } from "@/middleware.ts";
+import { proxy } from "@/proxy.ts";
 import { VISIT_REPORT_PATH } from "@/visits/visit-report.ts";
 import { requestWithSession } from "../test-database/session-test-kit.ts";
 
@@ -29,7 +29,7 @@ async function report(origin = SITE): Promise<unknown> {
       }),
     );
   }
-  const gate = await middleware(request());
+  const gate = await proxy(request());
   if (gate.status !== HTTP_STATUS.ok) {
     return gate.status;
   }

@@ -3,7 +3,7 @@
 
 import { unstable_doesMiddlewareMatch as doesProxyMatch } from "next/experimental/testing/server";
 import { describe, expect, test } from "vitest";
-import { config } from "@/middleware.ts";
+import { config } from "@/proxy.ts";
 import { SOUNDS } from "@/sounds/sound-effects.ts";
 import { APP_ICONS } from "@/ui/web-app.ts";
 

@@ -3,14 +3,14 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { HTTP_STATUS } from "@/http-status.ts";
-import { middleware } from "@/middleware.ts";
+import { proxy } from "@/proxy.ts";
 
 const SITE = "http://localhost:3494";
 
 // The proxy's answer to a signed-out request for path.
 function signedOut(path: string): Promise<Response> {
   vi.stubEnv("SESSION_SECRET", "timer-test-session-secret");
-  return middleware(new NextRequest(`${SITE}${path}`));
+  return proxy(new NextRequest(`${SITE}${path}`));
 }
 
 describe("timer public access", () => {

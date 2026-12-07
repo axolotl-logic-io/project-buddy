@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { middleware } from "@/middleware.ts";
+import { proxy } from "@/proxy.ts";
 
 describe("Home", () => {
   afterEach(() => {
@@ -12,7 +12,7 @@ describe("Home", () => {
       "%s still requires sign-in before reading quests",
       async (path) => {
         vi.stubEnv("SESSION_SECRET", "landing-test-session-secret");
-        const response = await middleware(
+        const response = await proxy(
           new NextRequest(`http://localhost${path}`),
         );
 
