@@ -190,122 +190,13 @@
     @apply size-4;
   }
 
-  /* The New list dialog, in two steps like a contents page: the list's
-     kind as tiles, then its name or Zotero setup. */
-  .new-list,
-  .new-list-form {
-    @apply flex flex-col gap-4;
-  }
-
-  /* Where the dialog is: Kind, a gold diamond, Details, with the current
-     step's number filled in rubric. */
-  .new-list-steps {
-    font-family: var(--label-font);
-    letter-spacing: var(--label-tracking);
-    font-variant-caps: all-small-caps;
-    @apply -mt-1 m-0 flex list-none items-center gap-2 p-0 text-muted text-sm font-semibold;
-  }
-
-  .new-list-step {
-    @apply inline-flex items-center gap-1.5;
-  }
-
-  .new-list-step + .new-list-step::before {
-    content: "";
-    inline-size: 5px;
-    block-size: 5px;
-    rotate: 45deg;
-    background: var(--header-gold);
-    @apply me-1 shrink-0;
-  }
-
-  .new-list-step[aria-current="step"] {
-    @apply text-foreground;
-  }
-
-  .new-list-step-number {
-    font-variant-caps: normal;
-    letter-spacing: 0;
-    @apply inline-grid size-4.5 place-items-center rounded-full border border-current text-[0.6875rem] leading-none;
-  }
-
-  .new-list-step[aria-current="step"] .new-list-step-number {
-    background: var(--rubric);
-    border-color: var(--rubric);
-    color: var(--field);
-  }
-
-  /* The kinds of list as large tiles, three across; Zotero Collection
-     takes two. A diamond before the name marks the choice. */
+  /* New list offers three tiles across. Zotero takes two places. */
   .new-list-kinds {
-    @apply m-0 grid grid-cols-3 gap-2 border-0 p-0;
+    @apply grid-cols-3 gap-2;
   }
 
-  .new-list-kind {
-    min-block-size: var(--target-size);
-    @apply relative flex cursor-pointer flex-col items-center gap-1 rounded-control border border-line/45 bg-field px-2 pt-3 pb-2.5 text-center hover:border-primary;
-  }
-
-  .new-list-kind input {
-    @apply absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-control opacity-0;
-  }
-
-  .new-list-kind[data-kind="zotero-collection"] {
+  .new-list-zotero-choice {
     @apply col-span-2 flex-row gap-2.5 px-3 text-start;
-  }
-
-  .new-list-kind-icon {
-    @apply h-auto shrink-0 text-line;
-  }
-
-  .new-list-kind-icon > svg {
-    @apply size-6;
-  }
-
-  .new-list-kind-text {
-    @apply flex min-w-0 flex-col gap-0.5;
-  }
-
-  .new-list-kind-name {
-    @apply font-heading font-semibold leading-tight;
-  }
-
-  .new-list-kind-hint {
-    @apply text-muted text-xs leading-snug;
-  }
-
-  .new-list-kind:has(input:checked) {
-    box-shadow: inset 0 0 0 1px var(--line);
-    @apply border-line bg-secondary-surface;
-  }
-
-  .new-list-kind:has(input:checked) .new-list-kind-name::before {
-    content: "";
-    inline-size: 5px;
-    block-size: 5px;
-    rotate: 45deg;
-    background: var(--header-gold);
-    vertical-align: 0.2em;
-    @apply me-1.5 inline-block;
-  }
-
-  .new-list-kind:has(input:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-offset);
-  }
-
-  /* Keep the step's actions reachable while the dialog scrolls. Reserve
-     space above the footer when a field takes keyboard focus. */
-  .dialog-panel:has(> .new-list) {
-    scroll-padding-block-end: calc(2 * var(--target-size));
-  }
-
-  .new-list-foot {
-    @apply sticky bottom-0 z-10 mt-1 flex flex-wrap items-center justify-end gap-2 border-line/30 border-t bg-surface pt-3;
-  }
-
-  .new-list-back {
-    @apply me-auto;
   }
 
   .add-box-hint {

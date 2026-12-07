@@ -11,6 +11,7 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
 import {
+  check,
   click,
   fill,
   press,
@@ -38,7 +39,7 @@ interface HeldAction {
 // Holds the next Server Action until the test has checked the page in progress.
 async function holdServerAction<T>(
   page: Page,
-  check: (action: HeldAction) => Promise<T>,
+  inspect: (action: HeldAction) => Promise<T>,
 ): Promise<T> {
   const requested = Promise.withResolvers<Request>();
   const answer = Promise.withResolvers<"continue" | "abort">();
@@ -59,7 +60,7 @@ async function holdServerAction<T>(
     await route.continue();
   });
   try {
-    return await check({
+    return await inspect({
       requested: requested.promise,
       answer: answer.resolve,
     });
@@ -73,16 +74,22 @@ async function holdServerAction<T>(
 async function fillNewQuest(
   page: Page,
   name: string,
+  template: string = NEW_QUEST_COPY.templates.starter.name,
 ): Promise<ReturnType<Page["getByRole"]>> {
   await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
   const open = page.getByRole(...named("button", NEW_QUEST_COPY.open));
   await click(open);
-  const dialog = page.getByRole(...named("dialog", NEW_QUEST_COPY.title));
+  const choose = page.getByRole(...named("dialog", NEW_QUEST_COPY.title));
+  await check(choose.getByRole(...named("radio", template)));
+  await click(choose.getByRole(...named("button", NEW_QUEST_COPY.next)));
+  const details = page.getByRole(
+    ...named("dialog", NEW_QUEST_COPY.detailsTitle(template)),
+  );
   await fill(
-    dialog.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
+    details.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
     name,
   );
-  return dialog;
+  return details;
 }
 
 test.describe("use_case_new_quest", () => {
@@ -113,7 +120,11 @@ test.describe("use_case_new_quest", () => {
   }, async ({ account, page, testData }) => {
     const { id } = await testData.quest("Ceramics");
     await logIn(page, account);
-    const dialog = await fillNewQuest(page, "Pottery");
+    const dialog = await fillNewQuest(
+      page,
+      "Pottery",
+      NEW_QUEST_COPY.templates.blank.name,
+    );
     await fill(
       dialog.getByRole(...named("textbox", QUESTS_COPY.motivationLabel)),
       "To make a bowl",

@@ -19,6 +19,7 @@ import { signIn } from "../../../test-database/session-test-kit.ts";
 interface StartRequest {
   readonly id: string;
   readonly name: string;
+  readonly templateId: string;
   readonly motivation?: string;
 }
 
@@ -26,7 +27,7 @@ function startRequest(
   name: string,
   others: Partial<Record<"motivation", string>> = {},
 ): StartRequest {
-  return { id: crypto.randomUUID(), name, ...others };
+  return { id: crypto.randomUUID(), name, templateId: "starter", ...others };
 }
 
 // Starts a quest from request as the signed-in user, checks the action
@@ -57,7 +58,7 @@ describe("use_case_view_quests", () => {
 });
 
 describe("use_case_new_quest", () => {
-  test("opens its quest with a Tasks and an Ideas list and no active performance", async () => {
+  test("opens its quest without an active performance", async () => {
     const user = await testUser();
     await signIn(user);
 
@@ -79,6 +80,7 @@ describe("use_case_new_quest", () => {
     ).toStrictEqual([
       { name: "Tasks", type: "task" },
       { name: "Ideas", type: "plain" },
+      { name: "Dates", type: "date" },
     ]);
   });
 

@@ -2,8 +2,7 @@
 
 import { type JSX, type ReactNode, use } from "react";
 import { NewListBackContext } from "@/components/new-list-back-context.ts";
-import { Button } from "@/components/ui/button.tsx";
-import { Icon } from "@/components/ui/icon.tsx";
+import { DialogStepFoot } from "@/components/ui/dialog-steps.tsx";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
 // The foot of a New list step: Back first, when the step has one, then the
@@ -15,15 +14,9 @@ function NewListFoot({
 }): JSX.Element {
   const back = use(NewListBackContext);
   return (
-    <div className="new-list-foot">
-      {back !== undefined && (
-        <Button variant="quiet" className="new-list-back" onClick={back}>
-          <Icon name="chevron-left" />
-          {QUEST_OVERVIEW_COPY.newList.back}
-        </Button>
-      )}
+    <DialogStepFoot backLabel={QUEST_OVERVIEW_COPY.newList.back} onBack={back}>
       {children}
-    </div>
+    </DialogStepFoot>
   );
 }
 

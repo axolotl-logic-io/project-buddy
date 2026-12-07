@@ -411,11 +411,18 @@ test.describe("use_case_new_quest", () => {
     const open = page.getByRole(...named("button", NEW_QUEST_COPY.open));
     await click(open);
     const dialog = page.getByRole(...named("dialog", NEW_QUEST_COPY.title));
+    await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.next)));
+    const details = page.getByRole(
+      ...named(
+        "dialog",
+        NEW_QUEST_COPY.detailsTitle(NEW_QUEST_COPY.templates.starter.name),
+      ),
+    );
     await fill(
-      dialog.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
+      details.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
       "Pottery",
     );
-    await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.start)));
+    await click(details.getByRole(...named("button", NEW_QUEST_COPY.start)));
     await expect(page).toHaveURL(QUEST_PAGE);
     await expectTrail(page, "Pottery", [
       HOME_COPY.headerLink,
@@ -425,7 +432,7 @@ test.describe("use_case_new_quest", () => {
     await revisit(page, "back");
 
     await expect(page).toHaveURL("/quests");
-    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       listedQuests(page).getByRole(...named("link", "Pottery")),
     ).toHaveCount(1);

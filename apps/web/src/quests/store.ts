@@ -11,7 +11,7 @@ import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
-import { LIFE_STARTING_LISTS, QUEST_STARTING_LISTS } from "@/lists/list.ts";
+import { LIFE_STARTING_LISTS, type StartingList } from "@/lists/list.ts";
 import { seedLists } from "@/lists/list-store.ts";
 import type { QuestSharing } from "@/quests/membership.ts";
 import type { QuestName } from "@/quests/quest-name.ts";
@@ -21,6 +21,11 @@ import {
   sharingOf,
 } from "@/quests/quest-sharing.ts";
 import { QUEST_STATUS, type QuestStatus } from "@/quests/quest-status.ts";
+import {
+  DEFAULT_QUEST_LISTS,
+  QUEST_TEMPLATES,
+  type QuestTemplateId,
+} from "@/quests/quest-template.ts";
 
 interface Quest {
   id: QuestId;
@@ -148,6 +153,7 @@ interface QuestStartOptions {
 async function insertQuest(
   owner: UserId,
   name: QuestName,
+  starting: readonly StartingList[],
   options: QuestStartOptions & { readonly id?: QuestId },
 ): Promise<Quest | undefined> {
   const created = await withAppErrors("createQuest", () =>
@@ -168,7 +174,7 @@ async function insertQuest(
         })),
       );
       if (quest !== undefined) {
-        await seedLists(tx, quest.id, QUEST_STARTING_LISTS);
+        await seedLists(tx, quest.id, starting);
       }
       return quest;
     }),
@@ -185,7 +191,7 @@ async function createQuest(
   name: QuestName,
   options: QuestStartOptions = {},
 ): Promise<Quest> {
-  const quest = await insertQuest(owner, name, options);
+  const quest = await insertQuest(owner, name, DEFAULT_QUEST_LISTS, options);
   if (quest === undefined) {
     throw new Error("Inserting a quest returned no quest");
   }
@@ -199,9 +205,16 @@ function startQuest(
   owner: UserId,
   id: QuestId,
   name: QuestName,
-  options: QuestStartOptions = {},
+  {
+    templateId,
+    ...options
+  }: QuestStartOptions & { readonly templateId: QuestTemplateId },
 ): Promise<Quest | undefined> {
-  return insertQuest(owner, name, { ...options, id });
+  const template = QUEST_TEMPLATES.find((each) => each.id === templateId);
+  if (template === undefined) {
+    return Promise.resolve(undefined);
+  }
+  return insertQuest(owner, name, template.lists, { ...options, id });
 }
 
 // The name a new Life starts with.

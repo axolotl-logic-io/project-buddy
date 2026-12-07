@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
   // AGENTS.md instead.
   agentRules: false,
   experimental: {
+    // `next dev` would otherwise write upgrade reminders for coding agents
+    // into apps/web/AGENTS.md and check advisories at startup. Next.js
+    // upgrades are deliberate changes, with advisories reported by CI audits.
+    agentUpgrade: false,
     // Two root layouts, for streamed and complete pages, leave no single
     // layout for an unmatched address: global-not-found.tsx renders it.
     globalNotFound: true,
