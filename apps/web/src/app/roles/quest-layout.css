@@ -5,7 +5,7 @@
   /* The quest's next task, and the time left while its Timer runs, on
      top of the quest panel whichever folder is open. */
   .quest-panel-pin {
-    @apply mt-4 flex min-w-0 items-center gap-1 rounded-control border border-line bg-field pe-1;
+    @apply mt-4 flex min-w-0 items-center gap-1 rounded-control border border-line bg-field py-2 pe-1;
   }
 
   /* The quest's next task, under its manicule, as on its list. */
