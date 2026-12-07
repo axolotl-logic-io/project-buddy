@@ -26,9 +26,10 @@ export const instant = true;
 // Home, where a signed-in user lands: a ribbon of links to Quests, the
 // Grimoire if they turned on Rites, the Timer and the Badlands, then their health, experience
 // and Fight card, followed by recurring tasks and dates across their Active quests, each
-// with a row that adds to a chosen list. Its sections stand on the page
-// without boxes. The links lead straight into the vitals, an ornamented rule
-// closes the vitals, and quiet rules separate the rest.
+// with a row that adds to a chosen list. The vitals and the Fight card are
+// cards; the other sections stand on the page without boxes. The links lead
+// straight into the vitals, an ornamented rule closes the cards, and quiet
+// rules separate the rest.
 export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
   const [experience, activity, quests, taskLists, dates, dateLists] =
@@ -46,7 +47,9 @@ export default async function HomePage(): Promise<JSX.Element> {
         <div className="workspace-content home-folio flex flex-col gap-6">
           <HomePlaces rites={user.ritesEnabled} />
           <section aria-label={HEALTH_COPY.heading} className="home-vitals">
-            <Vitals experience={experience} health={activity.health} />
+            <div className="home-card">
+              <Vitals experience={experience} health={activity.health} />
+            </div>
             <FightCard onHome={true} view={fightView(activity)} />
           </section>
           <FolioDivider />

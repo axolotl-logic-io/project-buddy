@@ -35,9 +35,23 @@
     @apply border-0 pb-0;
   }
 
-  /* Without its box, the Fight card keeps a little room under the bars. */
-  .home-folio .fight-card {
-    @apply mt-3;
+  /* The vitals and the Fight card are cards, rounded and outlined, on a
+     ground apart from the page's veil, as a quest's pinned lists are:
+     lighter on light parchment, lifted toward the text colour on dark
+     grounds. */
+  .home-card,
+  .home-folio .fight-card[data-plain="true"] {
+    background: var(--field);
+    @apply rounded-box border border-line/50 p-3.5;
+  }
+
+  .home-card {
+    @apply flex flex-col gap-3;
+  }
+
+  :is([data-mode="dark"], [data-mode="soot-brass"])
+    :is(.home-card, .home-folio .fight-card[data-plain="true"]) {
+    background: color-mix(in oklab, var(--surface), var(--foreground) 7%);
   }
 
   /* Home's recurring tasks: Dailies, Weeklies and Monthlies, with one
