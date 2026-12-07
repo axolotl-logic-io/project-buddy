@@ -145,6 +145,11 @@
     @apply mt-2 border-line border-t pt-2;
   }
 
+  /* The first quest's rule sits right under the dates. */
+  .streak-table > thead + tbody > .streak-quest {
+    @apply mt-0;
+  }
+
   .streak-quest > th {
     @apply col-span-full wrap-anywhere py-1 text-start font-semibold;
   }
