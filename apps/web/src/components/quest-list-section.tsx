@@ -31,7 +31,11 @@ import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import type { QuestId } from "@/ids.ts";
 import { splitPast } from "@/lists/dates.ts";
-import type { ListItemChange, ListItemId } from "@/lists/list-item.ts";
+import {
+  LIST_ITEM_CHANGE,
+  type ListItemChange,
+  type ListItemId,
+} from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
@@ -74,7 +78,8 @@ function savedNothing(): void {
 }
 
 // A pinned list on the quest's Overview, in full: its heading row, its
-// items, editable in place, then Add, which opens a dialog that adds a
+// items, editable in place and, outside a Dates list, dragged by their
+// handles into their order, then Add, which opens a dialog that adds a
 // list item, and a candle that opens the rite dialog. Closing the dialog
 // returns focus to Add. A task list shows its open one-off tasks and its
 // recurring tasks with their streaks, and folds its done one-off tasks
@@ -174,6 +179,28 @@ function QuestListSection({
     },
     [items, list, runHere, runOn, showCheck],
   );
+  // Drags an item to just before another, or to the end, as on the
+  // list's page.
+  const place = useCallback(
+    (id: string, before: string | undefined): Promise<boolean> => {
+      const change = LIST_ITEM_CHANGE.safeParse({
+        kind: "place",
+        id,
+        before,
+      }).data;
+      if (change === undefined) {
+        return Promise.resolve(false);
+      }
+      return runHere(change);
+    },
+    [runHere],
+  );
+  // A Dates list keeps its dates in day order, so only other lists
+  // reorder.
+  let onMove: typeof place | undefined;
+  if (list.type !== "date") {
+    onMove = place;
+  }
   // A saved list item closes the dialog.
   const add = useCallback(
     async (text: string, cadence: Cadence | undefined): Promise<boolean> => {
@@ -275,7 +302,7 @@ function QuestListSection({
         {/* A list item that leaves gives its room to the notice. */}
         <NoticeSlot>
           {shown.length > 0 && (
-            <EditableList label={list.name} layout={layout}>
+            <EditableList label={list.name} layout={layout} onMove={onMove}>
               {shown.map(row)}
             </EditableList>
           )}
