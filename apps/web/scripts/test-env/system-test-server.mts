@@ -4,7 +4,7 @@ import { HTTP_STATUS } from "../../src/http-status.ts";
 import { isTestRequest, listenForTests } from "./test-http.mts";
 
 const MANIFEST = "/manifest.webmanifest";
-// Next normalizes loopback IPs to localhost in middleware URLs. Use the
+// Next normalizes loopback IPs to localhost in proxy URLs. Use the
 // same hostname for the router's origin and the browser's.
 const HOSTNAME = "localhost";
 

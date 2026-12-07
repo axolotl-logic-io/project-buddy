@@ -65,7 +65,7 @@ export default function config(phase: string): NextConfig {
   if (phase === PHASE_DEVELOPMENT_SERVER) {
     // Keep the bind address in request.url and in complete page rewrites.
     // Next's normalization changes loopback IPs to localhost, which the
-    // router then treats as a different origin and proxies through middleware.
+    // router then treats as a different origin and sends a separate request.
     return { ...nextConfig, skipProxyUrlNormalize: true };
   }
   return nextConfig;
