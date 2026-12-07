@@ -179,9 +179,11 @@ describe("dates section", () => {
       await addDate.click();
 
       await expect.element(dialog).toBeVisible();
+
       const text = dialog.getByRole(
         ...named("textbox", DATES_COPY.dialog.text),
       );
+
       await expect.element(text).toHaveValue("");
 
       await text.fill("Abstract due");
