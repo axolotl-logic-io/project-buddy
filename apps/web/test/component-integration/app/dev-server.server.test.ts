@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { sessionCookie } from "@/auth/session-token.ts";
 import { readSessionSecret } from "@/env.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { matching } from "../../support/matchers.mts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
@@ -41,6 +42,11 @@ describe("dev server instant validation", () => {
       { path: `/quests/${quest.id}`, content: quest.name },
       { path: "/quests", content: quest.name },
       { path: "/quests?q=fox", content: "<mark>fox</mark>" },
+      { path: "/badlands", content: FIGHTS_COPY.badlands },
+      {
+        path: pathWithQuery("/badlands", { quest: quest.id }),
+        content: quest.name,
+      },
       { path: `/grimoire/${rite.id}`, content: rite.firstMessage },
       { path: "/activity-log", content: ACTIVITY_LOG_COPY.intro },
       {
