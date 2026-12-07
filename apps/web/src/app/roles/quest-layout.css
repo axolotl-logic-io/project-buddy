@@ -36,12 +36,16 @@
 
   /* The panel's sections as manila folders: tabs cut evenly across the
      top, the open one joined to its sheet with a gold rule along its top,
-     the others a little lower, behind it. */
+     the others a little lower, behind it. The folders fill the rest of the
+     panel: the sheet runs out to its sides and down to its bottom, and the
+     tabs line up with the next task above. */
   .quest-panel-folders {
-    @apply @container mt-4 flex min-w-0 flex-col;
+    margin-inline: calc(-1 * var(--header-gutter));
+    @apply @container mt-4 -mb-3 flex min-w-0 flex-1 flex-col;
   }
 
   .quest-panel-tabs {
+    padding-inline: var(--header-gutter);
     @apply relative z-2 grid auto-cols-fr grid-flow-col items-end gap-1;
   }
 
@@ -80,9 +84,8 @@
   }
 
   .quest-panel-folder {
-    box-shadow: 0 0.625rem 1.375rem -0.875rem
-      color-mix(in oklab, var(--shadow) 55%, transparent);
-    @apply relative z-1 min-w-0 rounded-b-box border border-line bg-field p-3;
+    padding-inline: var(--header-gutter);
+    @apply relative z-1 min-w-0 flex-1 border-line border-t bg-field pt-3 pb-6;
   }
 
   /* The quest's Members, which says how many are in it. */
