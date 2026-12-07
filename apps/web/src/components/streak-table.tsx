@@ -13,9 +13,9 @@ import {
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { periodName } from "@/components/calendar-days.ts";
 import { PeriodHeading } from "@/components/date-heading.tsx";
-import { FolioDivider } from "@/components/folio-divider.tsx";
 import { HomeAdd } from "@/components/home-add.tsx";
 import { editorFor, useListChangeAction } from "@/components/list-changes.ts";
+import { SectionRule } from "@/components/section-rule.tsx";
 import { STREAKS_ID } from "@/components/streaks-id.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
@@ -443,7 +443,7 @@ function StreakTable({
         if (index === 0) {
           return [table];
         }
-        return [<FolioDivider key={`${cadence}-rule`} />, table];
+        return [<SectionRule key={`${cadence}-rule`} />, table];
       })}
       {shown.length > 0 && (
         <p className="text-muted text-sm">{HOME_COPY.legend}</p>

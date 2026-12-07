@@ -7,6 +7,7 @@ import { FolioDivider } from "@/components/folio-divider.tsx";
 import { Vitals } from "@/components/health/vitals.tsx";
 import { HomePlaces } from "@/components/home-places.tsx";
 import { PageWorkspace } from "@/components/page-workspace.tsx";
+import { SectionRule } from "@/components/section-rule.tsx";
 import { StreakTable } from "@/components/streak-table.tsx";
 import { PageFrame } from "@/components/ui/page-frame.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
@@ -27,7 +28,7 @@ export const instant = true;
 // Grimoire if they turned on Rites, the Timer and the Badlands, then their health, experience
 // and Fight card, followed by recurring tasks and dates across their Active quests, each
 // with a row that adds to a chosen list. Its sections stand on the page
-// without boxes, between ornamented rules, as a quest's lists do.
+// without boxes, between quiet rules; an ornamented rule closes the vitals.
 export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
   const [experience, activity, quests, taskLists, dates, dateLists] =
@@ -44,14 +45,14 @@ export default async function HomePage(): Promise<JSX.Element> {
       <PageWorkspace>
         <div className="workspace-content home-folio flex flex-col gap-6">
           <HomePlaces rites={user.ritesEnabled} />
-          <FolioDivider />
+          <SectionRule />
           <section aria-label={HEALTH_COPY.heading} className="home-vitals">
             <Vitals experience={experience} health={activity.health} />
             <FightCard onHome={true} view={fightView(activity)} />
           </section>
           <FolioDivider />
           <StreakTable quests={quests} taskLists={taskLists} />
-          <FolioDivider />
+          <SectionRule />
           <ComingUp dates={dates} lists={dateLists} />
         </div>
       </PageWorkspace>

@@ -28,9 +28,9 @@
     @apply ps-0;
   }
 
-  /* Home's sections stand on the page without boxes, between ornamented
-     rules spaced as a quest's lists are. The rules take the place of the
-     vitals' own rule. */
+  /* Home's sections stand on the page without boxes, between quiet rules,
+     with an ornamented rule under the vitals. The rules take the place of
+     the vitals' own rule. */
   .home-folio > .home-vitals {
     @apply border-0 pb-0;
   }
@@ -49,9 +49,23 @@
     @apply @container flex flex-col gap-3;
   }
 
+  /* A quiet rule between sections: a hairline in the rule ink that fades
+     at both ends. The fade keeps it apart from a border, which runs solid
+     to its ends. */
+  .section-rule {
+    block-size: var(--rule-width);
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--rule-ink) 25%,
+      var(--rule-ink) 75%,
+      transparent
+    );
+  }
+
   /* A rule between two cadences has the room on each side that Home's
      rules have. */
-  .streak-panel > .ornamented-divider {
+  .streak-panel > .section-rule {
     @apply my-3;
   }
 
@@ -78,7 +92,7 @@
   }
 
   :is(.streak-table, .coming-dates) + .home-add {
-    @apply mt-2 border-line border-t-2;
+    @apply mt-2 border-line border-t;
   }
 
   .home-add-text,
@@ -128,7 +142,7 @@
   }
 
   .streak-quest {
-    @apply mt-2 border-line border-t-2 pt-2;
+    @apply mt-2 border-line border-t pt-2;
   }
 
   .streak-quest > th {
