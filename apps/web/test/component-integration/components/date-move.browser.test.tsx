@@ -1,5 +1,5 @@
 // "use_case_date_lists" in use-cases/lists.md, in the browser: a list
-// item's Move to a Dates list opens a dialog that chooses its day, and
+// item moved to a Dates list opens a dialog that chooses its day, and
 // saves the move with it; Cancel moves nothing. What the move saves is the
 // server tests'. Today is the issue's Background's, Monday 30 November 2026.
 
@@ -47,7 +47,7 @@ const ABSTRACT: ListItem = {
 };
 
 const dialog = page.getByRole(
-  ...named("dialog", LISTS_COPY.moveInto(DEADLINES.name)),
+  ...named("dialog", LISTS_COPY.chooseMoveDay(DEADLINES.name)),
 );
 
 function dayButton(day: string): ReturnType<typeof page.getByRole> {
@@ -60,7 +60,17 @@ async function moveToDeadlines(): Promise<void> {
       questId={QUEST_ID}
       list={IDEAS}
       contents={[ABSTRACT]}
-      destinations={[DEADLINES]}
+      quests={[
+        {
+          id: QUEST_ID,
+          name: "Thesis",
+          active: true,
+          sharing: { kind: "private" },
+          nextTaskNumber: 1,
+          today: TODAY,
+          lists: [IDEAS, DEADLINES],
+        },
+      ]}
       today={TODAY}
     />,
   );
@@ -70,7 +80,10 @@ async function moveToDeadlines(): Promise<void> {
     .getByRole(...named("button", LISTS_COPY.actions(IDEAS.type)))
     .click();
   await page
-    .getByRole(...named("menuitem", LISTS_COPY.moveInto(DEADLINES.name)))
+    .getByRole(...named("menuitem", LISTS_COPY.move("plain").menu))
+    .click();
+  await page
+    .getByRole(...named("button", LISTS_COPY.move("plain").title))
     .click();
 }
 
@@ -104,6 +117,7 @@ describe("date move", () => {
             kind: "move",
             id: ABSTRACT.id,
             destination: DEADLINES.id,
+            destinationQuest: QUEST_ID,
             day: "2026-12-03",
           },
         },

@@ -16,6 +16,7 @@ import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
+import { updatingMessage } from "@/errors/action-error.ts";
 import {
   type Citation,
   type CitationChange,
@@ -251,8 +252,8 @@ function ParagraphEditor({
             change = { ...prose, after: target.after, inside: target.inside };
           }
           result = await saveParagraphAction({ ...address, change });
-        } catch {
-          setProblem(COPY.failed);
+        } catch (error) {
+          setProblem(updatingMessage(error) ?? COPY.failed);
           return;
         }
         if (result.kind === "conflict") {
@@ -374,8 +375,8 @@ function ParagraphEditor({
         let result: Awaited<ReturnType<typeof changeOutlineAction>>;
         try {
           result = await changeOutlineAction({ ...address, change });
-        } catch {
-          setMoveProblem(COPY.failed);
+        } catch (error) {
+          setMoveProblem(updatingMessage(error) ?? COPY.failed);
           return;
         }
         if (result.kind !== "saved") {

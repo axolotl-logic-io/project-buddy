@@ -20,6 +20,7 @@ import { listRites } from "@/rites/rite-store.ts";
 import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
 import type { TaskHistory } from "@/streaks/streaks.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
@@ -108,12 +109,16 @@ const HISTORY: TaskHistory = {
 const ONE_SECOND_MS = 1000;
 const CHOSEN_BREAK_MINUTES = 15;
 
-async function open(quest: Quest, section?: string): Promise<void> {
+async function open(
+  quest: Quest,
+  section?: string,
+  panel?: string,
+): Promise<void> {
   vi.mocked(getQuest).mockResolvedValue(quest);
   const params = Promise.resolve({ questId: quest.id });
   const content = await QuestContent({
     params,
-    searchParams: Promise.resolve({ section }),
+    searchParams: Promise.resolve({ section, panel }),
   });
   await render(
     inWorkspace(<QuestLayout params={params}>{content}</QuestLayout>),
@@ -122,6 +127,11 @@ async function open(quest: Quest, section?: string): Promise<void> {
 
 // The quest panel's link to the quest's Members, named and then hinted.
 const MEMBERS_LINK = new RegExp(`^${QUEST_MEMBERS_COPY.heading}`, "u");
+// The pinned time left while the quest's Timer runs its first work.
+const TIME_LEFT = new RegExp(
+  `^${QUEST_SIDEBAR_COPY.timeLeft(TIMER_COPY.phase("work"), String.raw`\d+:\d{2}`)}$`,
+  "u",
+);
 // The section for the list Tasks, named and then sized.
 const TASKS_SECTION = new RegExp(`^${TASKS.name} `, "u");
 
@@ -272,6 +282,44 @@ describe("quest Overview", () => {
       vi.mocked(changeListItemAction)
         .mockReset()
         .mockResolvedValue({ kind: "saved" });
+    });
+
+    test("keeps the add box's cadence across task lists and hides it on other lists", {
+      tags: ["discoverability"],
+    }, async () => {
+      const chores: List = {
+        ...LIST,
+        id: LIST_ID.parse(crypto.randomUUID()),
+        position: 2,
+        name: "Chores",
+      };
+      vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES, chores]);
+      await open(FOX_QUEST);
+      const box = addBox();
+      await box.getByRole(...named("button", "Repeat: One-off")).click();
+      await box.getByRole(...named("menuitemradio", "Repeat monthly")).click();
+      const monthly = box.getByRole(...named("button", "Repeat: Monthly"));
+
+      await box.getByRole(...named("radio", PHRASES.name)).click();
+
+      await expect.element(monthly).not.toBeInTheDocument();
+
+      await box.getByRole(...named("radio", chores.name)).click();
+
+      await expect.element(monthly).toBeVisible();
+
+      const field = box.getByRole(
+        ...named("searchbox", LIST_PAGE_COPY.searchIn("task", chores.name)),
+      );
+      await field.fill("Pay rent");
+      await userEvent.keyboard("{Enter}");
+
+      expect(changeListItemAction).toHaveBeenLastCalledWith({
+        questId: FOX_QUEST.id,
+        listId: chores.id,
+        change: { kind: "add", text: "Pay rent", cadence: "monthly" },
+      });
+      await expect.element(monthly).toBeVisible();
     });
 
     test("adds to the first task list and stays ready for the next", async () => {
@@ -631,6 +679,36 @@ describe("quest Overview", () => {
     await expect.element(opener).toHaveFocus();
   });
 
+  test("use_case_open_quest: a task list's editor adds tasks that repeat with its cadence menu", async () => {
+    mockQuestOverview();
+    vi.mocked(changeListItemAction)
+      .mockReset()
+      .mockResolvedValue({ kind: "saved" });
+    await open(FOX_QUEST);
+    const section = page.getByRole(...named("region", TASKS_SECTION));
+    const label = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
+    await section.getByRole(...named("button", label)).click();
+    const field = section.getByRole(...named("textbox", label));
+
+    await section.getByRole(...named("button", "Repeat: One-off")).click();
+    await page.getByRole(...named("menuitemradio", "Repeat weekly")).click();
+    const weekly = section.getByRole(...named("button", "Repeat: Weekly"));
+
+    await expect.element(weekly).toBeVisible();
+    await expect.element(field).toHaveFocus();
+
+    await field.fill("Brush the fox");
+    await userEvent.keyboard("{Enter}");
+
+    expect(changeListItemAction).toHaveBeenLastCalledWith({
+      questId: FOX_QUEST.id,
+      listId: TASKS.id,
+      change: { kind: "add", text: "Brush the fox", cadence: "weekly" },
+    });
+    await expect.element(field).toHaveValue("");
+    await expect.element(weekly).toBeVisible();
+  });
+
   describe("use_case_perform_rite", () => {
     function riteDialog(): ReturnType<typeof page.getByRole> {
       return page.getByRole(
@@ -764,6 +842,51 @@ describe("quest Overview", () => {
       .toBeVisible();
   });
 
+  test("use_case_quest_panel: the Quest, Fight and Timer tabs", {
+    tags: ["discoverability"],
+  }, async () => {
+    await open(FOX_QUEST);
+    const panel = questPanel.dialog();
+    const quest = questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.quest);
+
+    await expect.element(quest).toHaveAttribute("aria-selected", "true");
+    await expect
+      .element(questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.essay))
+      .not.toBeInTheDocument();
+    await expect
+      .element(panel.getByText(FIGHTS_COPY.emptyQuestFight))
+      .not.toBeVisible();
+
+    await questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.fight).click();
+
+    await expect
+      .element(panel.getByText(FIGHTS_COPY.emptyQuestFight))
+      .toBeVisible();
+    await expect
+      .element(panel.getByRole(...named("link", MEMBERS_LINK)))
+      .not.toBeInTheDocument();
+
+    await questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.timer).click();
+
+    await expect
+      .element(panel.getByRole(...named("button", TIMER_COPY.start)))
+      .toBeVisible();
+  });
+
+  test("use_case_quest_panel: a fight's link opens the panel on its Fight tab", {
+    tags: ["navigation-context"],
+  }, async () => {
+    await setViewport(NARROWEST_VIEWPORT);
+    await open(FOX_QUEST, undefined, "fight");
+
+    await expect
+      .element(questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.fight))
+      .toHaveAttribute("aria-selected", "true");
+    await expect
+      .element(questPanel.dialog().getByText(FIGHTS_COPY.emptyQuestFight))
+      .toBeVisible();
+  });
+
   test("use_case_essay_tools", { tags: ["navigation-context"] }, async () => {
     await setViewport(NARROWEST_VIEWPORT);
     vi.mocked(readLists).mockResolvedValue([{ ...LIST, type: "essay" }]);
@@ -782,9 +905,9 @@ describe("quest Overview", () => {
     });
     await open(FOX_QUEST, LIST.id);
     const panel = questPanel.dialog();
-    const essay = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.essay));
-    const timer = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.timer));
-    const quest = panel.getByRole(...named("tab", ESSAY_COPY.toolTabs.quest));
+    const essay = questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.essay);
+    const timer = questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.timer);
+    const quest = questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.quest);
     await questPanel.open();
 
     await expect.element(essay).toHaveAttribute("aria-selected", "true");
@@ -819,7 +942,7 @@ describe("quest Overview", () => {
       .toBeVisible();
     await expect
       .element(panel.getByRole(...named("button", QUEST_STATUS_COPY.complete)))
-      .toBeVisible();
+      .not.toBeInTheDocument();
 
     await questPanel.closeButton().click();
     await questPanel.open();
@@ -868,9 +991,6 @@ describe("quest Overview", () => {
         page.getByRole(...named("searchbox", "Search or add a task to Bench")),
       )
       .toBeVisible();
-    await expect
-      .element(page.getByRole(...named("link", `Back to ${FOX_QUEST.name}`)))
-      .toHaveAttribute("href", `/quests/${FOX_QUEST.id}`);
   });
 
   describe("use_case_timer_quest_panel", () => {
@@ -886,6 +1006,7 @@ describe("quest Overview", () => {
 
     const panel = questPanel.dialog();
     const expand = questPanel.trigger();
+    const timerTab = questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.timer);
     const start = panel.getByRole(...named("button", TIMER_COPY.start));
     const composer = page.getByRole(
       ...named("textbox", PERFORMANCE_COPY.message),
@@ -902,6 +1023,7 @@ describe("quest Overview", () => {
 
       await expect.element(composer).toBeVisible();
 
+      await timerTab.click();
       await panel.getByLabelText(TIMER_COPY.workLabel).selectOptions("25");
       await panel
         .getByLabelText(TIMER_COPY.breakLabel)
@@ -955,6 +1077,7 @@ describe("quest Overview", () => {
       expect(composer.elements()).toHaveLength(0);
 
       await questPanel.open();
+      await timerTab.click();
       await start.click();
 
       await expect
@@ -974,6 +1097,11 @@ describe("quest Overview", () => {
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         NARROWEST_VIEWPORT.width,
       );
+
+      await questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.quest).click();
+      await panel.getByRole(...named("button", TIME_LEFT)).click();
+
+      await expect.element(timerTab).toHaveAttribute("aria-selected", "true");
     });
   });
 });

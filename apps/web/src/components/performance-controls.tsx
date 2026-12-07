@@ -28,6 +28,7 @@ import { TextAreaField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import { usePerformanceScroll } from "@/components/use-performance-scroll.ts";
+import { updatingMessage } from "@/errors/action-error.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import { LIST_ITEM_DAY } from "@/lists/list-item.ts";
 import {
@@ -165,8 +166,8 @@ function MessageComposer({
           setError(result);
           setSignedOut(result === PERFORMANCE_COPY.signedOut);
         }
-      } catch {
-        setError(PERFORMANCE_COPY.failed);
+      } catch (failure) {
+        setError(updatingMessage(failure) ?? PERFORMANCE_COPY.failed);
       } finally {
         setBusy(false);
         inputRef.current?.focus();

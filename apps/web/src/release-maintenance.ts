@@ -1,47 +1,23 @@
-import { z } from "zod";
-import { constantTimeEqual } from "./auth/hmac.ts";
-import {
-  isProductionDeployment,
-  readDeploymentId,
-  readReleaseConfigUrl,
-  readVercelBypassSecretIfSet,
-} from "./env.ts";
-import { HTTP_STATUS } from "./http-status.ts";
-import { UPGRADE_COPY } from "./ui/copy/upgrade.ts";
+import { apiProblem } from "@/api/api-problem.ts";
+import { constantTimeEqual } from "@/auth/hmac.ts";
+import { readVercelBypassSecretIfSet } from "@/env.ts";
+import { appErrorResponse, userMessage } from "@/errors/app-error.ts";
+import { HTTP_STATUS } from "@/http-status.ts";
+import { SUBMISSION_PROBLEM } from "@/page-delivery.ts";
+import { SMOKE_HEADER } from "@/release-headers.ts";
+import { releaseState } from "@/release-state.ts";
 
-const RELEASE_STATE_FORM = /^(?:closed|verify|open):dpl_[A-Za-z0-9]+$/u;
-const RELEASE_STATE = z.string().regex(RELEASE_STATE_FORM);
-const TRAILING_SLASH = /\/$/u;
-const CONFIG_READ_TIMEOUT_MS = 3000;
-const SMOKE_HEADER = "x-project-buddy-release-smoke";
+const RELEASE_PROBE_HEADER = "x-project-buddy-release-probe";
+const ZOTERO_CALLBACK_PATH = "/api/zotero/callback";
 
-async function readReleaseState(): Promise<string | undefined> {
-  const connection = readReleaseConfigUrl();
-  if (connection === undefined) {
-    return undefined;
-  }
-  try {
-    const url = new URL(connection);
-    const token = url.searchParams.get("token");
-    if (url.origin !== "https://edge-config.vercel.com" || !token) {
-      return undefined;
-    }
-    url.search = "";
-    url.pathname = `${url.pathname.replace(TRAILING_SLASH, "")}/item/release`;
-    const response = await fetch(url, {
-      cache: "no-store",
-      headers: { authorization: `Bearer ${token}` },
-      redirect: "error",
-      signal: AbortSignal.timeout(CONFIG_READ_TIMEOUT_MS),
-    });
-    if (response.ok) {
-      return RELEASE_STATE.safeParse(await response.json()).data;
-    }
-    await response.body?.cancel();
-  } catch {
-    // The connection URL holds a read token. Keep errors from fetch private.
-  }
-  return undefined;
+function isRead(method: string, pathname: string): boolean {
+  // App pages and normal GET handlers only read. Next also runs a GET handler
+  // for HEAD when the route has no HEAD handler of its own.
+  return (
+    (method === "GET" || method === "HEAD" || method === "OPTIONS") &&
+    pathname !== ZOTERO_CALLBACK_PATH &&
+    pathname !== `${ZOTERO_CALLBACK_PATH}/`
+  );
 }
 
 function isSmokeCheck(request: Request): Promise<boolean> {
@@ -58,55 +34,74 @@ function isSmokeCheck(request: Request): Promise<boolean> {
   return constantTimeEqual(supplied, secret);
 }
 
-function upgradeResponse(request: Request): Response {
-  const headers = new Headers({
-    "cache-control": "no-store",
-    "retry-after": "60",
-  });
-  const acceptsHtml = request.headers.get("accept")?.includes("text/html");
-  if (request.method === "GET" && acceptsHtml === true) {
-    headers.set("content-type", "text/html; charset=utf-8");
-    return new Response(
-      `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${UPGRADE_COPY.title}</title></head>
-<body><main><h1>${UPGRADE_COPY.title}</h1><p>${UPGRADE_COPY.body}</p></main></body></html>`,
-      { status: HTTP_STATUS.serviceUnavailable, headers },
-    );
+function updatingResponse(
+  request: Request,
+  url: URL,
+  probe: boolean,
+): Response {
+  if (!probe && url.pathname.startsWith("/api/v1/")) {
+    return apiProblem("updating", userMessage("updating"));
   }
-  headers.set("content-type", "text/plain; charset=utf-8");
-  return new Response(`${UPGRADE_COPY.title}. ${UPGRADE_COPY.body}`, {
-    status: HTTP_STATUS.serviceUnavailable,
-    headers,
-  });
+  if (
+    !(probe || request.headers.has("next-action")) &&
+    request.headers.get("accept")?.includes("text/html") === true
+  ) {
+    // A document submission has already left the page. Show the notice in
+    // the site frame. The OAuth callback URL holds one-use credentials.
+    if (url.pathname.startsWith("/api/")) {
+      url.pathname = "/";
+      url.search = "";
+    }
+    url.searchParams.set(SUBMISSION_PROBLEM, "updating");
+    return new Response(null, {
+      status: HTTP_STATUS.seeOther,
+      headers: { location: url.href },
+    });
+  }
+  const response = appErrorResponse("updating", HTTP_STATUS.serviceUnavailable);
+  // Next converts this exact media type into the action's rejected Error.
+  response.headers.set("content-type", "text/plain");
+  return response;
 }
 
-// Only the deployment named in release state may serve requests. Verification
-// temporarily allows signed-out smoke GETs on the new build.
+// Reads can reach any deployment. A write can reach only the deployment
+// named by an open state, with no exception for a smoke check.
 async function releaseMaintenance(
   request: Request,
 ): Promise<Response | undefined> {
-  if (!isProductionDeployment()) {
+  const url = new URL(request.url);
+  const read = isRead(request.method, url.pathname);
+  const probe = request.headers.get(RELEASE_PROBE_HEADER) === "1";
+  if (read && !probe && !request.headers.has(SMOKE_HEADER)) {
     return;
   }
-  const deployment = readDeploymentId();
-  const state = await readReleaseState();
-  // A probe can ask an open deployment to show its gate without affecting
-  // other requests. The release uses this to identify the legacy build.
-  const probe = request.headers.get("x-project-buddy-release-probe") === "1";
-  if (deployment !== undefined && !probe) {
-    if (state === `open:${deployment}`) {
+  const release = await releaseState(request);
+  if (release === undefined) {
+    return;
+  }
+  const { deployment, state } = release;
+  if (!probe) {
+    if (deployment !== undefined && state === `open:${deployment}`) {
       return;
     }
-    if (state === `verify:${deployment}` && (await isSmokeCheck(request))) {
+    // The release smoke check also verifies that production sees the
+    // verification state before it checks the signed-out pages.
+    if (read && !(await isSmokeCheck(request))) {
+      return;
+    }
+    if (read && deployment !== undefined && state === `verify:${deployment}`) {
       return;
     }
   }
-  const response = upgradeResponse(request);
+  const response = updatingResponse(request, url, probe);
+  response.headers.set("cache-control", "no-store");
+  if (response.status === HTTP_STATUS.serviceUnavailable) {
+    response.headers.set("retry-after", "60");
+  }
   if (deployment !== undefined && state !== undefined) {
     response.headers.set("x-project-buddy-release", `${deployment} ${state}`);
   }
   return response;
 }
 
-export { releaseMaintenance, SMOKE_HEADER };
+export { releaseMaintenance };

@@ -6,7 +6,7 @@
 # test cases to report.
 set -uo pipefail
 case "${PB_PLAYWRIGHT_SUITE:-}" in
-  acceptance|built-site|system) task="test:$PB_PLAYWRIGHT_SUITE" ;;
+  acceptance|built-site|system|system-integration) task="test:$PB_PLAYWRIGHT_SUITE" ;;
   *) task=test:system ;;
 esac
 

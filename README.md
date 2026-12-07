@@ -104,3 +104,5 @@ mise run ops:query production "select count(*) from quests"
 `ops:env` saves the environment variables to a private file outside the checkout.
 `ops:query` uses that file to run one SQL statement in a read-only transaction and prints the rows as JSON.
 `ops:env` and `ops:query` also accept `preview` and `development`.
+
+The Vercel operations tasks use your local `vercel login` and Vercel project settings. GitHub Actions uses separate [deployment credentials](docs/project-practices.md#github-deployment-environments). The `ops:required-checks` task uses your local `gh` login to read the checks required on `main`.

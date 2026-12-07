@@ -7,18 +7,14 @@ import { AppError } from "@/errors/app-error.ts";
 import { QUEST_ID } from "@/ids.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { renameQuest } from "@/quests/store.ts";
-
-type RenameQuestState =
-  | { readonly kind: "idle" }
-  | { readonly kind: "saved"; readonly name: string }
-  | { readonly kind: "invalid"; readonly message: string };
+import type { RenameState } from "@/ui/rename-state.ts";
 
 const RENAME_FORM = z.object({ questId: QUEST_ID, name: QUEST_NAME });
 
 async function renameQuestAction(
-  _previous: RenameQuestState,
+  _previous: RenameState,
   form: FormData,
-): Promise<RenameQuestState> {
+): Promise<RenameState> {
   const user = await requireUser();
   const input = RENAME_FORM.safeParse(Object.fromEntries(form));
   if (!input.success) {
@@ -37,5 +33,4 @@ async function renameQuestAction(
   }
 }
 
-export type { RenameQuestState };
 export { renameQuestAction };

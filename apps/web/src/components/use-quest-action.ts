@@ -1,10 +1,18 @@
+import type { Route } from "next";
 import { startTransition, useCallback, useOptimistic, useState } from "react";
+import { updatingMessage } from "@/errors/action-error.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
+
+interface ActionLink {
+  readonly href: Route;
+  readonly label: string;
+}
 
 type QuestActionResult =
   | {
       readonly kind: "saved";
       readonly message?: string;
+      readonly link?: ActionLink;
       readonly undoVersion?: number;
     }
   | { readonly kind: "problem"; readonly text: string };
@@ -29,6 +37,7 @@ interface Feedback {
   readonly status?: string | undefined;
   readonly problem?: string | undefined;
   readonly undoVersion?: number | undefined;
+  readonly link?: ActionLink | undefined;
 }
 
 interface QuestAction<Request> {
@@ -38,6 +47,7 @@ interface QuestAction<Request> {
   readonly run: (request: Request, outcome?: Outcome) => Promise<boolean>;
   readonly busy: boolean;
   readonly undoVersion: number | undefined;
+  readonly link: ActionLink | undefined;
   readonly status: string | undefined;
   readonly problem: string | undefined;
 }
@@ -54,7 +64,8 @@ function settle(result: QuestActionResult, outcome: Outcome): Feedback {
     return { problem: result.text };
   }
   return {
-    status: outcome.savedStatus ?? outcome.status ?? result.message,
+    status: result.message ?? outcome.savedStatus ?? outcome.status,
+    link: result.link,
     undoVersion: result.undoVersion,
   };
 }
@@ -82,8 +93,8 @@ function useQuestAction<Request>(
         let next: Feedback = { problem: failed };
         try {
           next = settle(await action(request), outcome);
-        } catch {
-          // The server didn't answer, so the change is undone.
+        } catch (error) {
+          next = { problem: updatingMessage(error) ?? failed };
         }
         // Let a closing dialog restore focus to its now-enabled control.
         setBusy(false);
@@ -120,10 +131,11 @@ function useQuestAction<Request>(
     run,
     busy,
     undoVersion: feedback.undoVersion,
+    link: feedback.link,
     status: feedback.status,
     problem: feedback.problem,
   };
 }
 
-export type { Outcome, QuestAction, QuestActionResult };
+export type { ActionLink, Outcome, QuestAction, QuestActionResult };
 export { useQuestAction };

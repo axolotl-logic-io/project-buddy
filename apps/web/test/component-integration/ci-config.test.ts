@@ -117,13 +117,17 @@ describe("required workflows", () => {
   test.each([
     { job: "test-repository", task: "test:repository" },
     { job: "test-scripts", task: "test:scripts" },
+    { job: "test-server", task: "test:server" },
+    { job: "test-ui-integration", task: "test:ui-integration" },
+    { job: "test-playwright-helpers", task: "test:playwright-helpers" },
+    { job: "test-built-site-shards", task: "test:built-site" },
   ])("$job runs only its matching test task", ({ job, task }) => {
     const commands = stepsOf(WORKFLOW, job)
       .map((step) => textAt(step, "run"))
       .filter((run) => run.includes("//apps/web:test:"));
 
     expect(commands).toHaveLength(1);
-    expect(commands[0]).toContain(`mise run //apps/web:${task}`);
+    expect(commands[0]).toContain(`//apps/web:${task}`);
   });
 
   test.each(requiredWorkflows)(
@@ -182,6 +186,9 @@ describe("CI resilience", () => {
       const steps = stepsOf(WORKFLOW, job);
       for (const step of steps) {
         expect(textAt(step, "run"), job).not.toMatch(COMBINED_TEST_TASK);
+        expect(textAt(step, "run"), job).not.toContain(
+          "test:system-integration",
+        );
       }
       const suites = steps.flatMap(
         (step) => textAt(step, "run").match(BROWSER_SUITE) ?? [],

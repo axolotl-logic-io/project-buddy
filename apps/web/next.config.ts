@@ -45,6 +45,12 @@ const nextConfig: NextConfig = {
 // build's.
 if (isSystemTestBuild()) {
   nextConfig.typescript = { ignoreBuildErrors: true };
+  nextConfig.turbopack = {
+    ...nextConfig.turbopack,
+    resolveAlias: {
+      "@/release-state.ts": "./scripts/test-env/release-state.ts",
+    },
+  };
   nextConfig.experimental = {
     ...nextConfig.experimental,
     turbopackSourceMaps: false,

@@ -1,7 +1,11 @@
 import type { ComponentProps } from "react";
 import { z } from "zod";
 import type { Icon } from "@/components/ui/icon.tsx";
-import { STARTING_TASKS_NAME, type StartingList } from "@/lists/list.ts";
+import {
+  STARTING_DATES_NAME,
+  STARTING_TASKS_NAME,
+  type StartingList,
+} from "@/lists/list.ts";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
 
 type QuestTemplateId = keyof typeof NEW_QUEST_COPY.templates;
@@ -38,7 +42,7 @@ const QUEST_TEMPLATES: readonly [QuestTemplate, ...QuestTemplate[]] = [
         ],
       },
       ideas,
-      { name: "Dates", type: "date" },
+      { name: STARTING_DATES_NAME, type: "date" },
     ],
   },
   {

@@ -4,6 +4,7 @@ const APP_ERROR_CASES = [
   "database-query-failed",
   "signed-out",
   "not-found",
+  "updating",
   "unknown",
 ] as const;
 
@@ -18,6 +19,7 @@ const USER_MESSAGES: Readonly<Record<AppErrorCase, string>> = {
   "signed-out": "You have been signed out. Sign in again to continue.",
   "not-found":
     "That quest or performance can't be found. The link may be wrong, or the quest isn't open to you.",
+  updating: "App is updating, try again in a few minutes.",
   unknown: "Something went wrong. Please try again later.",
 };
 

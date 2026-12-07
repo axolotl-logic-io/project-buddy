@@ -53,6 +53,7 @@ interface RecordedEvent {
   readonly id: string;
   readonly event: RecordedEventKind;
   readonly taskKey: string;
+  readonly checkOffQuestId?: QuestId | undefined;
   readonly source?: string;
   readonly questId?: QuestId | undefined;
   readonly cadence: Cadence | undefined;
@@ -81,6 +82,7 @@ interface WatchedTask {
   readonly done: boolean;
   readonly active?: boolean;
   readonly checkOffs: readonly Date[];
+  readonly movedCheckOffDays?: readonly string[] | undefined;
 }
 
 interface EssayWords {
@@ -264,7 +266,7 @@ interface Activity {
   // Each quest's latest fight once it has ended.
   readonly questFightResults: ReadonlyMap<QuestId, FightResult>;
   readonly questFights: readonly QuestFight[];
-  readonly homeFightWork: DamageKinds;
+  readonly badlandsFightWork: DamageKinds;
   readonly questFightWork: ReadonlyMap<QuestId, DamageKinds>;
   readonly health: number;
   readonly timeZone: string;
@@ -371,9 +373,12 @@ function missedPeriodEnds(
   now: Date,
 ): readonly Date[] {
   const { timeZone, recurringSince } = task;
-  const checkedPeriods = new Set(
-    task.checkOffs.map((each) => periodOf(localDate(each, timeZone), cadence)),
-  );
+  const checkedPeriods = new Set([
+    ...task.checkOffs.map((each) =>
+      periodOf(localDate(each, timeZone), cadence),
+    ),
+    ...(task.movedCheckOffDays ?? []).map((day) => periodOf(day, cadence)),
+  ]);
   const added = periodOf(localDate(task.createdAt, timeZone), cadence);
   let { watchedFrom } = task;
   if (since > watchedFrom) {
@@ -1292,7 +1297,7 @@ function activityOf(
   const questFightResults = new Map<QuestId, FightResult>();
   const questFights: QuestFight[] = [];
   const questFightWork = new Map<QuestId, DamageKinds>();
-  const homeFightWork = { recurring: 0, oneOff: 0, words: 0 };
+  const badlandsFightWork = { recurring: 0, oneOff: 0, words: 0 };
   const noWork = { recurring: 0, oneOff: 0, words: 0 };
   function countWork(
     quest: QuestId,
@@ -1302,7 +1307,7 @@ function activityOf(
     const work = questFightWork.get(quest) ?? noWork;
     questFightWork.set(quest, { ...work, [kind]: work[kind] + 1 });
     if (active) {
-      homeFightWork[kind] += 1;
+      badlandsFightWork[kind] += 1;
     }
   }
   for (const task of facts.tasks) {
@@ -1438,7 +1443,7 @@ function activityOf(
     fightResult: yourFightResult(entries, facts.fights),
     questFightResults,
     questFights,
-    homeFightWork,
+    badlandsFightWork,
     questFightWork,
   };
 }

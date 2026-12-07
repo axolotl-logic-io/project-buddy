@@ -203,10 +203,22 @@ vi.mock(import("@/lists/list-store.ts"), () => ({
   ),
 }));
 
+vi.mock(import("@/lists/list-move-choices.ts"), () => ({
+  readMoveQuests: vi.fn<
+    typeof import("@/lists/list-move-choices.ts").readMoveQuests
+  >(() => Promise.resolve([])),
+}));
+
 vi.mock(import("@/lists/list-actions.ts"), () => ({
   saveListAction: vi.fn<
     typeof import("@/lists/list-actions.ts").saveListAction
   >(unmocked("saveListAction")),
+}));
+
+vi.mock(import("@/lists/rename-list-action.ts"), () => ({
+  renameListAction: vi.fn<
+    typeof import("@/lists/rename-list-action.ts").renameListAction
+  >(unmocked("renameListAction")),
 }));
 
 vi.mock(import("@/lists/list-item-store.ts"), () => ({
@@ -318,15 +330,19 @@ vi.mock(import("@/tallies/tally-store.ts"), () => ({
   >(() => Promise.resolve(undefined)),
 }));
 
-// Home reads the dates coming up and a quest's page its today. Tests of
-// those pages supply their own answers; by default nothing is coming up
-// and the quest's today is 30 November 2026.
+// Home reads the dates coming up and the Dates lists it can add to, and a
+// quest's page its today. Tests of those pages supply their own answers; by
+// default nothing is coming up, there is no Dates list and the quest's
+// today is 30 November 2026.
 vi.mock(import("@/lists/date-store.ts"), () => ({
   readComingUp: vi.fn<typeof import("@/lists/date-store.ts").readComingUp>(() =>
     Promise.resolve([]),
   ),
   readQuestToday: vi.fn<typeof import("@/lists/date-store.ts").readQuestToday>(
     () => Promise.resolve("2026-11-30"),
+  ),
+  readDateLists: vi.fn<typeof import("@/lists/date-store.ts").readDateLists>(
+    () => Promise.resolve({ choices: [], defaultList: undefined }),
   ),
 }));
 

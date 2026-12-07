@@ -22,8 +22,8 @@ function SoundSwitch({
 }): JSX.Element {
   const hintId = useId();
   return (
-    <div className="sound-choice">
-      <label className="sound-choice-label">
+    <div className="setting-choice">
+      <label className="setting-choice-label">
         <input
           aria-describedby={hintId}
           checked={on}
@@ -33,7 +33,7 @@ function SoundSwitch({
         />
         <span>{SOUNDS_COPY.kinds[kind]}</span>
       </label>
-      <p className="sound-choice-hint" id={hintId}>
+      <p className="setting-choice-hint" id={hintId}>
         {SOUNDS_COPY.hints[kind]}
       </p>
     </div>

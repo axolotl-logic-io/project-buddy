@@ -40,17 +40,23 @@
     @apply bg-field text-primary;
   }
 
+  /* A Zotero collection's settings, under its gear. */
   .list-page-settings {
     @apply mt-4 rounded-box border border-line/70 bg-field/45 p-4;
   }
 
-  /* The list's name and type, then Save, on one row from a tablet up. */
+  /* List settings, in their dialog: one field to a row, each as wide as
+     the dialog, then Save at the end. */
   .list-settings-form {
-    @apply grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto] sm:items-end;
+    @apply grid gap-4;
   }
 
   .list-settings-form > .notice {
     @apply col-span-full;
+  }
+
+  .list-settings-foot {
+    @apply flex justify-end border-line/30 border-t pt-3;
   }
 
   .list-page .editable-list {
@@ -80,10 +86,19 @@
     @apply flex items-baseline gap-2 px-2.5 pb-1 font-heading text-lg font-semibold;
   }
 
-  /* The editor above a section's items: a field, Add and Done, with its
-     hint under them. On a phone the field takes its own row. */
+  /* The editor above a section's items: a field, a task list's cadence
+     menu, Add and Done, with its hint under them. On a phone the field
+     takes its own row. */
   .list-adder {
     @apply grid grid-cols-2 items-center gap-2 pt-1 pb-2 sm:grid-cols-[minmax(0,1fr)_auto_auto];
+  }
+
+  .list-adder:has(> .cadence-button) {
+    @apply grid-cols-[minmax(0,1fr)_auto_auto] sm:grid-cols-[minmax(0,1fr)_auto_auto_auto];
+  }
+
+  .list-adder > .cadence-button {
+    @apply justify-start bg-field font-normal;
   }
 
   .list-adder + .editable-list {

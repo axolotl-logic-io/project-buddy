@@ -13,6 +13,7 @@ import {
   useId,
   useState,
 } from "react";
+import { CadenceMenu } from "@/components/cadence-menu.tsx";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import type { DateDraft } from "@/components/dated.ts";
 import { FolioDivider } from "@/components/folio-divider.tsx";
@@ -36,9 +37,10 @@ import {
 } from "@/lists/list.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
+import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
-import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
+import type { Cadence, LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
@@ -46,6 +48,8 @@ import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { entryHolds } from "@/zotero/works-cited.ts";
 import type { ZoteroList } from "@/zotero/zotero-list-store.ts";
+
+const NO_MOVE_QUESTS: readonly MoveQuest[] = [];
 
 const COPY: typeof QUEST_OVERVIEW_COPY.addBox = QUEST_OVERVIEW_COPY.addBox;
 
@@ -114,21 +118,26 @@ function AddBox({
   const groupLabelId = useId();
   const hintId = useId();
   const changes = useListChanges(questId);
-  const { runOn } = changes;
+  const { addTo } = changes;
   const [said, setSaid] = useState<string | undefined>();
+  const [chosenCadence, setChosenCadence] = useState<Cadence>();
+  let cadence: Cadence | undefined;
+  if (target?.type === "task") {
+    cadence = chosenCadence;
+  }
   const addItem = useCallback(
     async (entry: string): Promise<boolean> => {
       setSaid(undefined);
-      if (target === undefined || taken.some((item) => sameText(item, entry))) {
+      if (target === undefined) {
         return false;
       }
-      const saved = await runOn(target, { kind: "add", text: entry });
+      const saved = await addTo(target, taken, entry, { cadence });
       if (saved) {
         setSaid(COPY.added(entry, target.name));
       }
       return saved;
     },
-    [runOn, target, taken],
+    [addTo, cadence, target, taken],
   );
   const { validate } = editorFor(target?.type ?? "task");
   let add = addItem;
@@ -175,7 +184,7 @@ function AddBox({
     label = LIST_PAGE_COPY.searchIn(target.type, target.name);
     placeholder = LIST_PAGE_COPY.search(target.type);
     const same = taken.find((item) => sameText(item, search));
-    hint = LIST_PAGE_COPY.hint(target.type);
+    hint = LIST_PAGE_COPY.hint(target.type, cadence);
     if (dated) {
       ({ hint } = DATES_COPY);
       if (search !== "") {
@@ -184,7 +193,7 @@ function AddBox({
     } else if (same !== undefined) {
       hint = LIST_PAGE_COPY.already(same.text, same.checkedOff);
     } else if (search !== "") {
-      hint = LIST_PAGE_COPY.matches(target.type, matches, search);
+      hint = LIST_PAGE_COPY.matches(target.type, matches, search, cadence);
     }
   } else if (search !== "") {
     hint = LIST_PAGE_COPY.matches("plain", matches, search);
@@ -252,10 +261,21 @@ function AddBox({
           onChange={change}
           onKeyDown={clearOnEscape}
         />
+        {target?.type === "task" && (
+          <CadenceMenu
+            cadence={cadence}
+            onChange={setChosenCadence}
+            inputRef={inputRef}
+            disabled={changes.busy}
+          />
+        )}
         <Button type="submit" disabled={changes.busy || target === undefined}>
           {COPY.add}
         </Button>
       </div>
+      <p id={hintId} className={hintClass} aria-live="polite">
+        {hint}
+      </p>
       <div className="add-box-targets">
         <div
           role="radiogroup"
@@ -286,9 +306,6 @@ function AddBox({
           onMade={made}
         />
       </div>
-      <p id={hintId} className={hintClass} aria-live="polite">
-        {hint}
-      </p>
       <ListChangeNotices
         changes={{
           ...changes,
@@ -308,6 +325,7 @@ function QuestFolio({
   questId,
   lists,
   history,
+  moveQuests = NO_MOVE_QUESTS,
   tallies,
   next,
   rites,
@@ -317,6 +335,7 @@ function QuestFolio({
   readonly questId: QuestId;
   readonly lists: readonly FolioList[];
   readonly history: TaskHistory | undefined;
+  readonly moveQuests?: readonly MoveQuest[];
   readonly tallies: TallyQuest | undefined;
   readonly next: ListItemId | undefined;
   readonly rites: readonly Rite[] | undefined;
@@ -419,6 +438,7 @@ function QuestFolio({
             questId={questId}
             list={list}
             contents={contents}
+            moveQuests={moveQuests}
             href={href}
             history={history}
             tallies={tallies}

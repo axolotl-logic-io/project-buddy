@@ -164,7 +164,7 @@ describe("performance messages", () => {
       type: "date",
     });
     requireTestCondition(
-      list !== undefined && list !== "invalid-text",
+      typeof list === "object" && "id" in list,
       "The Dates list was not saved",
     );
     await startPerformanceAction({

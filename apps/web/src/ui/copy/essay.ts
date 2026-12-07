@@ -54,8 +54,6 @@ const ESSAY_COPY = Object.freeze({
   write: "Write",
   paragraph: "+ Paragraph",
   topic: "+ Topic",
-  tools: "Tools",
-  toolTabs: { essay: "Essay", timer: "Timer", quest: "Quest" },
   dayTotals: "Day totals",
   today: "Today",
   writingProgress: (total: string, remaining: number): string =>

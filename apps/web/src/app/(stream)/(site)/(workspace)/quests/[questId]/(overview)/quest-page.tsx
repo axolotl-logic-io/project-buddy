@@ -40,13 +40,16 @@ import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
 import { ITEM_LIST_TYPE, LIST_ID, type ListId } from "@/lists/list.ts";
 import { readListItemsNow, readNextTasks } from "@/lists/list-item-store.ts";
+import { type MoveQuest, readMoveQuests } from "@/lists/list-move-choices.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import {
   listPerformances,
+  type Performance,
   readPerformanceMessages,
 } from "@/performances/performance-store.ts";
 import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
+import type { Rite } from "@/rites/rite.ts";
 import { listRites } from "@/rites/rite-store.ts";
 import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
 import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
@@ -64,6 +67,8 @@ import { QuestNotFound } from "./quest-not-found.tsx";
 const SECTION = z.enum(["members", "zotero"]);
 // What Zotero answered when it sent the owner back to setup or a list.
 const ZOTERO_OUTCOME = z.enum(["connected", "failed"]);
+// A link to a quest fight opens the quest panel on its Fight tab.
+const PANEL_FIGHT = z.literal("fight");
 type Section = z.infer<typeof SECTION>;
 
 // Key a new paragraph's editor by its anchor so each new place starts fresh.
@@ -81,6 +86,18 @@ function sectionPath(id: QuestId, section?: Section | ListId): Route {
   return `/quests/${id}?section=${section}`;
 }
 
+// The rites the viewer may start a performance with from a list: none
+// while a performance runs, or when they haven't turned on Rites.
+async function performableRites(
+  viewer: User,
+  performing: boolean,
+): Promise<Rite[] | undefined> {
+  if (performing || !viewer.ritesEnabled) {
+    return;
+  }
+  return await listRites(viewer.id);
+}
+
 // The quest's overview, in the page's frame: its title, status and
 // summary, then the add box and each list's section. While a performance
 // runs it comes after the sections, which have no rite button, so starting
@@ -91,7 +108,8 @@ async function overviewOf({
   lists,
   history,
   runningContent,
-  performing,
+  moveQuests,
+  rites,
   zoteroLists,
   newListZotero,
   today,
@@ -101,7 +119,8 @@ async function overviewOf({
   readonly lists: readonly List[];
   readonly history: TaskHistory | undefined;
   readonly runningContent: ReactNode;
-  readonly performing: boolean;
+  readonly moveQuests: readonly MoveQuest[];
+  readonly rites: Promise<Rite[] | undefined>;
   readonly zoteroLists: readonly ZoteroList[];
   readonly newListZotero: NewListZotero | undefined;
   readonly today: LocalDate | undefined;
@@ -110,38 +129,35 @@ async function overviewOf({
   if (lists.some(({ type }) => type === "tally")) {
     talliesRead = readQuestTallies(user, quest.id);
   }
-  const [contents, nextTasks, rites, tallies, essays] = await Promise.all([
-    Promise.all(
-      lists.map(async ({ id, type }) => {
-        if (!ITEM_LIST_TYPE.safeParse(type).success) {
-          return [];
-        }
-        return await readListItemsNow(user, quest.id, id);
-      }),
-    ),
-    readNextTasks(user, quest.id, 1),
-    listRites(user),
-    talliesRead,
-    Promise.all(
-      lists.map(
-        async ({
-          id,
-          type,
-        }): Promise<ReturnType<typeof outlineSummary> | undefined> => {
-          if (type !== "essay") {
-            return;
+  const [contents, nextTasks, sectionRites, tallies, essays] =
+    await Promise.all([
+      Promise.all(
+        lists.map(async ({ id, type }) => {
+          if (!ITEM_LIST_TYPE.safeParse(type).success) {
+            return [];
           }
-          return outlineSummary(
-            (await readEssayOutline(user, quest.id, id)).nodes,
-          );
-        },
+          return await readListItemsNow(user, quest.id, id);
+        }),
       ),
-    ),
-  ]);
-  let sectionRites: typeof rites | undefined = rites;
-  if (performing) {
-    sectionRites = undefined;
-  }
+      readNextTasks(user, quest.id, 1),
+      rites,
+      talliesRead,
+      Promise.all(
+        lists.map(
+          async ({
+            id,
+            type,
+          }): Promise<ReturnType<typeof outlineSummary> | undefined> => {
+            if (type !== "essay") {
+              return;
+            }
+            return outlineSummary(
+              (await readEssayOutline(user, quest.id, id)).nodes,
+            );
+          },
+        ),
+      ),
+    ]);
   return (
     <div className="page-workspace quest-folio">
       <FrameCorners />
@@ -173,6 +189,7 @@ async function overviewOf({
         <Notice>{QUEST_STATUS_COPY.effects}</Notice>
       )}
       <QuestFolio
+        moveQuests={moveQuests}
         questId={quest.id}
         lists={lists
           .map((list, index) => ({
@@ -300,9 +317,12 @@ async function QuestContent({
   const owner = quest.sharing.kind !== "joined";
   const listId = LIST_ID.safeParse(section).data;
   const list = lists.find(({ id }) => id === listId);
-  const runningPerformance = performances.find(
-    ({ endedAt }) => endedAt === null,
-  );
+  const moveQuests = await readMoveQuests(user, quest.id);
+  // A viewer who hasn't turned on Rites sees no performance.
+  let runningPerformance: Performance | undefined;
+  if (viewer.ritesEnabled) {
+    runningPerformance = performances.find(({ endedAt }) => endedAt === null);
+  }
   let listPage: JSX.Element | undefined;
   let essayTools: Parameters<typeof QuestPanel>[0]["essay"];
   const zotero = zoteroLists.find(({ list: { id } }) => id === list?.id);
@@ -347,29 +367,20 @@ async function QuestContent({
     }
     const [contents, rites, tallies] = await Promise.all([
       readListItemsNow(user, quest.id, list.id),
-      listRites(user),
+      performableRites(viewer, runningPerformance !== undefined),
       talliesRead,
     ]);
-    let listRitesShown: typeof rites | undefined = rites;
-    if (runningPerformance !== undefined) {
-      listRitesShown = undefined;
-    }
     listPage = (
       <ListPage
         key={list.id}
         questId={quest.id}
-        quest={quest.name}
-        back={sectionPath(quest.id)}
         list={list}
         contents={contents}
-        destinations={lists.filter(
-          ({ id, type }) =>
-            id !== list.id && ITEM_LIST_TYPE.safeParse(type).success,
-        )}
+        moveQuests={moveQuests}
         history={history}
         tallies={tallies}
         next={nextTasks[0]?.id}
-        rites={listRitesShown}
+        rites={rites}
         today={today}
       />
     );
@@ -432,16 +443,17 @@ async function QuestContent({
       lists,
       history,
       runningContent,
-      performing: runningPerformance !== undefined,
+      moveQuests,
+      rites: performableRites(viewer, runningPerformance !== undefined),
       zoteroLists,
       newListZotero,
       today,
     });
   }
+  const show = PANEL_FIGHT.safeParse(panel).data;
   return (
     <QuestSidePanel
-      initiallyOpen={panel === "fight"}
-      title={quest.name}
+      initiallyOpen={show !== undefined}
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={
         <QuestPanel
@@ -451,6 +463,8 @@ async function QuestContent({
           quest={quest}
           people={1 + (people?.members.length ?? 0)}
           essay={essayTools}
+          onList={list !== undefined}
+          show={show}
         />
       }
     >

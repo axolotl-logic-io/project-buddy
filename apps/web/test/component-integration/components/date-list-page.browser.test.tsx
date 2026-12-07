@@ -80,11 +80,9 @@ function deadlines(contents: readonly ListItem[] = DATES): JSX.Element {
   return (
     <ListPage
       questId={QUEST_ID}
-      quest="Thesis"
-      back={`/quests/${QUEST_ID}`}
       list={DEADLINES}
       contents={contents}
-      destinations={[]}
+      moveQuests={[]}
       history={undefined}
       tallies={undefined}
       next={undefined}
@@ -314,10 +312,12 @@ describe("date list page", () => {
       await expect.element(searchBox).toHaveValue("");
       await expect.element(searchBox).toHaveFocus();
       await expect
-        .element(page.getByRole("status"))
-        .toHaveTextContent(
-          DATES_COPY.added("Abstract due", "Thursday 3 December"),
-        );
+        .element(
+          page.getByRole("status").filter({
+            hasText: DATES_COPY.added("Abstract due", "Thursday 3 December"),
+          }),
+        )
+        .toBeInTheDocument();
       await expect
         .element(page.getByRole(...named("button", LISTS_COPY.undo)))
         .toBeVisible();

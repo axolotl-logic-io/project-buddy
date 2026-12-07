@@ -8,9 +8,10 @@ import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
-// The ribbon at the top of Home: links out to Quests, the Grimoire and the
-// Timer and the Badlands, named as the site panel's Places names them.
-function HomePlaces(): JSX.Element {
+// The ribbon at the top of Home: links out to Quests, the Grimoire when
+// rites is true, the Timer and the Badlands, named as the site panel's
+// Places names them.
+function HomePlaces({ rites }: { readonly rites: boolean }): JSX.Element {
   return (
     <nav aria-label={SITE_PANEL_COPY.placesLabel} className="home-places">
       <ul className="home-places-list">
@@ -20,12 +21,14 @@ function HomePlaces(): JSX.Element {
             {QUESTS_COPY.headerLink}
           </Link>
         </li>
-        <li>
-          <Link className="home-place" href="/grimoire">
-            <Icon name="book" />
-            {GRIMOIRE_COPY.heading}
-          </Link>
-        </li>
+        {rites === true && (
+          <li>
+            <Link className="home-place" href="/grimoire">
+              <Icon name="book" />
+              {GRIMOIRE_COPY.heading}
+            </Link>
+          </li>
+        )}
         <li>
           <Link className="home-place" href="/timer">
             <Icon name="hourglass" />

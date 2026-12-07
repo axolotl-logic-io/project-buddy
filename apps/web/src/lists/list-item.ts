@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { QUEST_ID } from "@/ids.ts";
 import { CADENCES } from "@/streaks/streaks.ts";
 import { LIST_ID } from "./list.ts";
 
@@ -53,6 +54,7 @@ const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
     kind: z.literal("move"),
     id: LIST_ITEM_ID,
     destination: LIST_ID,
+    destinationQuest: QUEST_ID.optional(),
     day: LIST_ITEM_DAY.optional(),
   }),
   z.object({

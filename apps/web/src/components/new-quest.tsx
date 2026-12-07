@@ -30,6 +30,7 @@ import { TextAreaField, TextField } from "@/components/ui/field.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { QuestFrame } from "@/components/ui/page-frame.tsx";
+import { updatingMessage } from "@/errors/action-error.ts";
 import { QUEST_ID } from "@/ids.ts";
 import {
   checkQuestName,
@@ -277,6 +278,8 @@ function NewQuest(): JSX.Element {
         } catch (error) {
           if (answeredByNext(error)) {
             refusal = undefined;
+          } else {
+            refusal = updatingMessage(error) ?? refusal;
           }
         }
         if (refusal === undefined) {

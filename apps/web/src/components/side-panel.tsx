@@ -59,12 +59,21 @@ function onBackdrop(event: MouseEvent<HTMLDialogElement>): boolean {
   );
 }
 
+function onHeading(event: MouseEvent<HTMLDialogElement>): boolean {
+  return (
+    event.target instanceof Element &&
+    event.target.closest(".side-panel-heading") !== null
+  );
+}
+
 type IconName = Parameters<typeof Icon>[0]["name"];
 
 // A controlled side panel, which opens like a drawer: a tab at the screen's
 // edge opens it, and the open panel carries the same tab out on its inner
 // edge, where it closes it. The caller places the panel and decides when it
 // opens. The shell owns the dialog, the tabs, motion and keyboard focus.
+// Its heading shows title, when there is one, and is otherwise an empty
+// strip; the panel is then named by openLabel.
 function SidePanel({
   children,
   className,
@@ -75,7 +84,7 @@ function SidePanel({
   title,
   headingIcon,
   label,
-  openLabel = title,
+  openLabel,
   closeLabel,
   open,
   wide,
@@ -87,10 +96,10 @@ function SidePanel({
   readonly triggerClassName: string;
   readonly triggerHost?: HTMLElement | null;
   readonly side: "left" | "right";
-  readonly title: string;
+  readonly title?: string;
   readonly headingIcon?: IconName | undefined;
   readonly label?: string;
-  readonly openLabel?: string;
+  readonly openLabel: string;
   readonly closeLabel: string;
   readonly open: boolean;
   readonly wide: boolean;
@@ -171,9 +180,11 @@ function SidePanel({
     },
     [collapse],
   );
-  const closeFromBackdrop = useCallback(
+  // A click beside a drawer, or anywhere on the heading, which lies where
+  // the trigger stood, closes the panel.
+  const closeFromClick = useCallback(
     (event: MouseEvent<HTMLDialogElement>): void => {
-      if (onBackdrop(event)) {
+      if (onBackdrop(event) || onHeading(event)) {
         collapse();
       }
     },
@@ -221,16 +232,20 @@ function SidePanel({
   }
 
   let Body: "div" | "aside" = "div";
-  let labelledBy: string | undefined = titleId;
+  let name = label;
+  let labelledBy: string | undefined;
   if (label !== undefined) {
     Body = "aside";
-    labelledBy = undefined;
+  } else if (title === undefined) {
+    name = openLabel;
+  } else {
+    labelledBy = titleId;
   }
   return (
     <>
       {control}
       <dialog
-        aria-label={label}
+        aria-label={name}
         aria-labelledby={labelledBy}
         className={`side-panel ${className}`}
         closedby="closerequest"
@@ -238,7 +253,7 @@ function SidePanel({
         data-settling={settling}
         id={panelId}
         onCancel={cancel}
-        onClick={closeFromBackdrop}
+        onClick={closeFromClick}
         onClose={syncClosed}
         onKeyDown={containDrawerFocus}
         ref={dialogRef}
@@ -261,12 +276,14 @@ function SidePanel({
         </Button>
         <Body className="side-panel-body" aria-label={label}>
           <div className="side-panel-heading">
-            <h2 className="header-title" id={titleId}>
-              {headingIcon !== undefined && (
-                <Icon name={headingIcon} className="text-primary" />
-              )}
-              <span className="truncate">{title}</span>
-            </h2>
+            {title !== undefined && (
+              <h2 className="header-title" id={titleId}>
+                {headingIcon !== undefined && (
+                  <Icon name={headingIcon} className="text-primary" />
+                )}
+                <span className="truncate">{title}</span>
+              </h2>
+            )}
           </div>
           {children}
         </Body>

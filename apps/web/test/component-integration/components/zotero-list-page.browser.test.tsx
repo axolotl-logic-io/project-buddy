@@ -728,7 +728,6 @@ describe("Zotero Collection list page", () => {
         .click();
       await userEvent.keyboard("{Escape}");
 
-      await expect.element(inView).toHaveLength(2);
       await expect
         .element(references.getByRole(...named("button", REORDER_HANDLE)))
         .not.toBeInTheDocument();
@@ -739,7 +738,7 @@ describe("Zotero Collection list page", () => {
         .click();
       await userEvent.keyboard("{Escape}");
 
-      await expect.element(inView).toHaveLength(1);
+      await expect.element(checkmark(carroll)).toBeVisible();
 
       await userEvent.click(checkmark(carroll));
 

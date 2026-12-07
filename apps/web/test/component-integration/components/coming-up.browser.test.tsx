@@ -4,16 +4,22 @@
 // with today's dates washed and bold; or, with none, how to make a Dates
 // list. Which dates come up, and in what order, is the server tests'. Today
 // is the issue's Background's, Monday 30 November 2026.
+// "use_case_home_add_date": the add row's dialog, closed unsaved, refusing
+// a date the list has, and refused by the server. Adding one is the
+// acceptance tests'.
 
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ComingUp } from "@/components/coming-up.tsx";
 import { dayWords } from "@/components/date-words.ts";
-import type { ComingDate } from "@/lists/date-store.ts";
+import type { ComingDate, DateLists } from "@/lists/date-store.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
+import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
+import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { matching } from "../../support/matchers.mts";
 import {
@@ -60,6 +66,20 @@ const BIRTHDAY = coming("Mom's birthday", "2026-12-12", LIFE);
 const GRANT = coming("Grant deadline", "2027-01-15");
 const DATES: readonly ComingDate[] = [ADVISOR, ABSTRACT, BIRTHDAY, GRANT];
 
+const NO_LISTS: DateLists = { choices: [], defaultList: undefined };
+const DATE_LISTS: DateLists = {
+  choices: [
+    {
+      questId: THESIS.id,
+      questName: THESIS.name,
+      id: DEADLINES,
+      name: "Deadlines",
+      today: TODAY,
+    },
+  ],
+  defaultList: DEADLINES,
+};
+
 const timeline = page.getByRole(...named("list", DATES_COPY.home.heading));
 
 function row({
@@ -84,7 +104,7 @@ describe("Coming up", () => {
 
   describe("use_case_home_dates", () => {
     test("shows dates in day order on Coming up, with a leaf, countdown and quest link for each date", async () => {
-      await render(<ComingUp dates={DATES} />);
+      await render(<ComingUp dates={DATES} lists={NO_LISTS} />);
 
       await expect
         .element(page.getByRole(...named("heading", DATES_COPY.home.heading)))
@@ -126,7 +146,7 @@ describe("Coming up", () => {
     test("screen readers hear each date's full day before how far off it is", {
       tags: ["discoverability"],
     }, async () => {
-      await render(<ComingUp dates={DATES} />);
+      await render(<ComingUp dates={DATES} lists={NO_LISTS} />);
       const name = "Thursday 3 December 2026";
 
       await expect
@@ -148,7 +168,7 @@ describe("Coming up", () => {
     test("a date on today is washed and its text bold; later dates aren't", {
       tags: ["visual-pointer"],
     }, async () => {
-      await render(<ComingUp dates={DATES} />);
+      await render(<ComingUp dates={DATES} lists={NO_LISTS} />);
 
       await expect
         .element(row(ADVISOR))
@@ -175,7 +195,7 @@ describe("Coming up", () => {
     test("with nothing coming up, it says how to make a Dates list", {
       tags: ["discoverability"],
     }, async () => {
-      await render(<ComingUp dates={[]} />);
+      await render(<ComingUp dates={[]} lists={NO_LISTS} />);
 
       await expect.element(page.getByText(DATES_COPY.home.empty)).toBeVisible();
       await expect.element(timeline).not.toBeInTheDocument();
@@ -190,12 +210,92 @@ describe("Coming up", () => {
         id: THESIS.id,
         name: long,
       });
-      await render(<ComingUp dates={[...DATES, longDate]} />);
+      await render(
+        <ComingUp dates={[...DATES, longDate]} lists={DATE_LISTS} />,
+      );
 
       await expect.element(row(longDate)).toBeVisible();
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         NARROWEST_VIEWPORT.width,
       );
+    });
+  });
+
+  describe("use_case_home_add_date", () => {
+    const addDate = page.getByRole(...named("button", DATES_COPY.home.addDate));
+    const field = page.getByRole(...named("textbox", DATES_COPY.home.field));
+    const dialog = page.getByRole(
+      ...named("dialog", DATES_COPY.dialog.addTitle("Thesis › Deadlines")),
+    );
+
+    async function openDialog(text: string): Promise<void> {
+      await addDate.click();
+      await field.fill(text);
+      await page.getByRole(...named("button", HOME_COPY.add)).click();
+    }
+
+    test("without a Dates list there is no add button", {
+      tags: ["discoverability"],
+    }, async () => {
+      await render(<ComingUp dates={DATES} lists={NO_LISTS} />);
+
+      await expect.element(timeline).toBeVisible();
+      await expect.element(addDate).not.toBeInTheDocument();
+    });
+
+    test("closing the dialog without adding keeps the text and returns focus to the field", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      await render(<ComingUp dates={DATES} lists={DATE_LISTS} />);
+      await openDialog("Defence rehearsal");
+
+      await expect.element(dialog).toBeVisible();
+
+      await dialog
+        .getByRole(...named("button", DATES_COPY.dialog.cancel))
+        .click();
+
+      await expect.element(dialog).not.toBeInTheDocument();
+      await expect.element(field).toHaveValue("Defence rehearsal");
+      await expect.element(field).toHaveFocus();
+      expect(changeListItemAction).not.toHaveBeenCalled();
+    });
+
+    test("a date the list already has on that day is refused in the dialog", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await render(<ComingUp dates={DATES} lists={DATE_LISTS} />);
+      await openDialog(ADVISOR.text.toUpperCase());
+
+      await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
+
+      await expect
+        .element(dialog.getByRole("alert"))
+        .toHaveTextContent(
+          DATES_COPY.dialog.already(
+            ADVISOR.text,
+            dayWords(TODAY, TODAY).inStatus,
+          ),
+        );
+      expect(changeListItemAction).not.toHaveBeenCalled();
+    });
+
+    test("a refused add stays in the dialog with the problem", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      vi.mocked(changeListItemAction).mockResolvedValue({
+        kind: "problem",
+        text: LISTS_COPY.changeProblems.missing,
+      });
+      await render(<ComingUp dates={DATES} lists={DATE_LISTS} />);
+      await openDialog("Defence rehearsal");
+
+      await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
+
+      await expect
+        .element(dialog.getByRole("alert"))
+        .toHaveTextContent(LISTS_COPY.changeProblems.missing);
+      await expect.element(dialog).toBeVisible();
     });
   });
 });

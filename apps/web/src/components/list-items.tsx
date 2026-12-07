@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   type JSX,
   type KeyboardEvent,
@@ -10,9 +11,10 @@ import {
   useState,
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
+import { CadenceMenu, RepeatAction } from "@/components/cadence-menu.tsx";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
-import type { DatedRow, MoveToDate } from "@/components/dated.ts";
+import type { DatedRow } from "@/components/dated.ts";
 import { FolioDivider } from "@/components/folio-divider.tsx";
 import {
   editorFor,
@@ -23,8 +25,9 @@ import {
 } from "@/components/list-changes.ts";
 import { holds } from "@/components/list-filters.ts";
 import { LocalTime } from "@/components/local-time.tsx";
+import { type ItemMove, useItemMove } from "@/components/move-item-dialog.tsx";
 import { TallyCard } from "@/components/tally-card.tsx";
-import { MenuAction, MenuHeading } from "@/components/ui/actions-menu.tsx";
+import { MenuAction } from "@/components/ui/actions-menu.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   EditableList,
@@ -36,7 +39,6 @@ import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useEntry } from "@/components/use-entry.ts";
 import type { QuestId } from "@/ids.ts";
-import type { ListId } from "@/lists/list.ts";
 import { sameText } from "@/lists/list.ts";
 import {
   LIST_ITEM_CHANGE,
@@ -45,6 +47,7 @@ import {
   SPLIT_PARTS,
 } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
+import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
 import {
   CADENCES,
@@ -66,7 +69,7 @@ interface ListItemsProps {
   readonly questId: QuestId;
   readonly list: List;
   readonly contents: readonly ListItem[];
-  readonly destinations: readonly List[];
+  readonly quests: readonly MoveQuest[];
   // The quest's check-off history, which gives recurring tasks' streaks.
   readonly history?: TaskHistory | undefined;
   // The quest's tallies, for a tally list's counter cards.
@@ -84,7 +87,7 @@ type RunChange = (change: ListItemChange) => Promise<boolean>;
 // its problem. other is the status of another kind of change, such as a
 // tally's, shown when the last list change says nothing.
 function ListChangeNotices({
-  changes: { undo, busy, status, problem },
+  changes: { undo, busy, status, problem, link },
   other,
 }: {
   readonly changes: ListChanges;
@@ -101,6 +104,11 @@ function ListChangeNotices({
           {LISTS_COPY.undo}
         </Button>
       )}
+      {link !== undefined && (
+        <Link className="text-link" href={link.href}>
+          {link.label}
+        </Link>
+      )}
       {problem !== undefined && <Alert>{problem}</Alert>}
     </>
   );
@@ -109,7 +117,7 @@ function ListChangeNotices({
 function ListItemRow({
   item,
   list,
-  destinations,
+  showMove,
   run,
   busy,
   chain,
@@ -118,10 +126,9 @@ function ListItemRow({
   next = false,
   match = "",
   dated,
-  moveToDate,
 }: Omit<
   ListItemsProps,
-  "contents" | "questId" | "history" | "tallies" | "next" | "today"
+  "contents" | "questId" | "history" | "tallies" | "next" | "today" | "quests"
 > & {
   readonly item: ListItem;
   readonly run: RunChange;
@@ -136,10 +143,32 @@ function ListItemRow({
   readonly match?: string;
   // A date's leaf and when it is.
   readonly dated?: DatedRow | undefined;
-  readonly moveToDate?: MoveToDate | undefined;
+  readonly showMove?: ItemMove["show"] | undefined;
 }): JSX.Element {
   const { id, checkedOff } = item;
   const changeDate = dated?.change;
+  const changeItemDate = useCallback(
+    (opener: HTMLElement): void => {
+      changeDate?.(item, opener);
+    },
+    [changeDate, item],
+  );
+  const showItemMove = useCallback(
+    (opener: HTMLElement | null): void => {
+      showMove?.(item, opener);
+    },
+    [item, showMove],
+  );
+  let move:
+    | { readonly show: typeof showItemMove; readonly label: string }
+    | undefined;
+  if (showMove !== undefined) {
+    move = { show: showItemMove, label: LISTS_COPY.move(list.type).menu };
+  }
+  let edit: typeof changeItemDate | undefined;
+  if (changeDate !== undefined) {
+    edit = changeItemDate;
+  }
   const openChange = useCallback(
     (event: MouseEvent<HTMLButtonElement>): void => {
       changeDate?.(item, event.currentTarget);
@@ -164,6 +193,12 @@ function ListItemRow({
   const oneOff = useCallback(async (): Promise<void> => {
     await run({ kind: "recurring", id, cadence: null });
   }, [id, run]);
+  const repeat = useCallback(
+    (cadence: Cadence): void => {
+      reportAsyncEventFailure(run({ kind: "recurring", id, cadence }));
+    },
+    [id, run],
+  );
   let badge: JSX.Element | undefined;
   if (item.recurring) {
     badge = (
@@ -248,6 +283,14 @@ function ListItemRow({
       text={item.text}
       editor={editorFor(list.type)}
       editLabel={LISTS_COPY.editListItem(list.type)}
+      editInMenu={true}
+      onEdit={edit}
+      move={move}
+      afterMove={
+        <MenuAction icon="trash" onSelect={removeItem}>
+          {LISTS_COPY.removeListItem(list.type)}
+        </MenuAction>
+      }
       actionsLabel={LISTS_COPY.actions(list.type)}
       menuLabel={menuLabel}
       checked={checked}
@@ -273,89 +316,14 @@ function ListItemRow({
         CADENCES.filter(
           (cadence) => !item.recurring || cadence !== item.cadence,
         ).map((cadence) => (
-          <RepeatAction cadence={cadence} id={id} key={cadence} run={run} />
+          <RepeatAction cadence={cadence} key={cadence} onRepeat={repeat} />
         ))}
       {list.type === "task" && item.recurring && (
         <MenuAction icon="repeat" onSelect={makeOneOff}>
           {LISTS_COPY.makeOneOff}
         </MenuAction>
       )}
-      {destinations.length > 0 && (
-        <MenuHeading>{LISTS_COPY.moveTo}</MenuHeading>
-      )}
-      {destinations.map((destination) => (
-        <MoveAction
-          key={destination.id}
-          item={item}
-          destination={destination}
-          run={run}
-          moveToDate={moveToDate}
-        />
-      ))}
-      <MenuAction icon="trash" onSelect={removeItem}>
-        {LISTS_COPY.removeListItem(list.type)}
-      </MenuAction>
     </EditableListRow>
-  );
-}
-
-// A task menu's choice to make the task repeat with a cadence.
-function RepeatAction({
-  cadence,
-  id,
-  run,
-}: {
-  readonly cadence: Cadence;
-  readonly id: ListItem["id"];
-  readonly run: RunChange;
-}): JSX.Element {
-  const repeat = useCallback(async (): Promise<void> => {
-    await run({ kind: "recurring", id, cadence });
-  }, [cadence, id, run]);
-  const setRepeat = useCallback((): void => {
-    reportAsyncEventFailure(repeat());
-  }, [repeat]);
-  return (
-    <MenuAction icon="repeat" onSelect={setRepeat}>
-      {CADENCE_COPY.repeat(cadence)}
-    </MenuAction>
-  );
-}
-
-// A list item menu's choice to move the item to another of the quest's
-// lists. Into a Dates list, moveToDate opens the dialog that chooses its
-// day.
-function MoveAction({
-  item,
-  destination,
-  run,
-  moveToDate,
-}: {
-  readonly item: ListItem;
-  readonly destination: List;
-  readonly run: RunChange;
-  readonly moveToDate?: MoveToDate | undefined;
-}): JSX.Element {
-  const listId: ListId = destination.id;
-  const { id } = item;
-  const move = useCallback(async (): Promise<void> => {
-    if (destination.type === "date" && moveToDate !== undefined) {
-      moveToDate(item, destination);
-      return;
-    }
-    await run({ kind: "move", id, destination: listId });
-  }, [destination, id, item, listId, moveToDate, run]);
-  const moveItem = useCallback((): void => {
-    reportAsyncEventFailure(move());
-  }, [move]);
-  return (
-    <MenuAction
-      icon="chevron-right"
-      onSelect={moveItem}
-      label={LISTS_COPY.moveInto(destination.name)}
-    >
-      {destination.name}
-    </MenuAction>
   );
 }
 
@@ -380,6 +348,10 @@ function Streak({ chain }: { readonly chain: StreakChain }): JSX.Element {
   );
 }
 
+function nothingAfterDate(): void {
+  // The date dialog saves the status in the list's notices.
+}
+
 // A list's items on its page: a box that searches them and adds to them,
 // the open items, which can be reordered, then those checked off, under
 // Done. Typing in the box shows only the items that hold the text; Enter
@@ -388,7 +360,7 @@ function ListItems({
   questId,
   list,
   contents,
-  destinations,
+  quests,
   history,
   tallies,
   next,
@@ -397,18 +369,18 @@ function ListItems({
   const hintId = useId();
   const doneId = useId();
   const changes = useListChanges(questId);
-  const { runOn, busy } = changes;
-  const [said, setSaid] = useState<string | undefined>();
-  // A move into a Dates list says so in its own status.
-  const unsay = useCallback((): void => {
-    setSaid(undefined);
-  }, []);
+  const { addTo, runOn, busy } = changes;
+  const [chosenCadence, setChosenCadence] = useState<Cadence>();
+  let addCadence: Cadence | undefined;
+  if (list.type === "task") {
+    addCadence = chosenCadence;
+  }
   const dates = useDateDialogs({
     list,
     contents,
     today,
     changes,
-    onSaved: unsay,
+    onSaved: nothingAfterDate,
   });
   const tally = useTallyCards(questId, tallies, busy);
   const listName = list.name;
@@ -417,18 +389,12 @@ function ListItems({
     [runOn, list],
   );
   const add = useCallback(
-    async (entry: string): Promise<boolean> => {
-      setSaid(undefined);
-      if (contents.some((item) => sameText(item, entry))) {
-        return false;
-      }
-      const saved = await run({ kind: "add", text: entry });
-      if (saved) {
-        setSaid(LIST_PAGE_COPY.added(entry, listName));
-      }
-      return saved;
-    },
-    [contents, listName, run],
+    (entry: string): Promise<boolean> =>
+      addTo(list, contents, entry, {
+        cadence: addCadence,
+        status: LIST_PAGE_COPY.added(entry, listName),
+      }),
+    [addCadence, addTo, contents, list, listName],
   );
   const place = useCallback(
     (id: string, before: string | undefined): Promise<boolean> => {
@@ -492,11 +458,11 @@ function ListItems({
   const open = found.filter(({ checkedOff }) => !checkedOff);
   const done = found.filter(({ checkedOff }) => checkedOff);
   const same = contents.find((item) => sameText(item, search));
-  let hint = LIST_PAGE_COPY.hint(list.type);
+  let hint = LIST_PAGE_COPY.hint(list.type, addCadence);
   if (same !== undefined) {
     hint = LIST_PAGE_COPY.already(same.text, same.checkedOff);
   } else if (search !== "") {
-    hint = LIST_PAGE_COPY.matches(list.type, found.length, search);
+    hint = LIST_PAGE_COPY.matches(list.type, found.length, search, addCadence);
   }
   let hintClass = "add-box-hint";
   if (problem !== undefined) {
@@ -509,13 +475,14 @@ function ListItems({
   if (search === "") {
     move = place;
   }
-  const { move: moveDate } = dates;
-  const moveToDate = useCallback(
-    (item: ListItem, destination: List): void => {
-      moveDate(item, destination, inputRef.current);
-    },
-    [inputRef, moveDate],
-  );
+  const itemMove = useItemMove({
+    questId,
+    list,
+    quests,
+    changes,
+    toDate: dates.move,
+    fallback: inputRef,
+  });
   function row(item: ListItem): JSX.Element {
     const chain = chains.get(item.taskNumber ?? 0);
     return (
@@ -525,12 +492,11 @@ function ListItems({
         chain={chain}
         card={tally.cardOf(item)}
         list={list}
-        destinations={destinations}
         run={run}
         busy={busy}
         next={item.id === next}
         match={search}
-        moveToDate={moveToDate}
+        showMove={itemMove.show}
       />
     );
   }
@@ -562,6 +528,14 @@ function ListItems({
             onChange={change}
             onKeyDown={clearOnEscape}
           />
+          {list.type === "task" && (
+            <CadenceMenu
+              cadence={addCadence}
+              onChange={setChosenCadence}
+              inputRef={inputRef}
+              disabled={busy}
+            />
+          )}
           <Button type="submit" disabled={busy}>
             {LIST_PAGE_COPY.add}
           </Button>
@@ -569,10 +543,7 @@ function ListItems({
         <p id={hintId} className={hintClass} aria-live="polite">
           {hint}
         </p>
-        <ListChangeNotices
-          changes={{ ...changes, status: said ?? changes.status }}
-          other={tally.status}
-        />
+        <ListChangeNotices changes={changes} other={tally.status} />
         {tally.problem !== undefined && <Alert>{tally.problem}</Alert>}
       </form>
       <FolioDivider />
@@ -601,6 +572,7 @@ function ListItems({
           </section>
         </>
       )}
+      {itemMove.dialog}
       {dates.dialog}
     </EditableListScope>
   );

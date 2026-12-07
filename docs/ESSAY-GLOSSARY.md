@@ -56,7 +56,7 @@ The writer can give one citation **own citation text**, which replaces the defau
 
 ### Essay tools
 
-The **Essay** tab of the [quest panel](GLOSSARY.md#quest-panel) on an essay's pages, beside its **Timer** and **Quest** tabs. It shows the word count, the day totals of the last seven quest days, how many words remain until the next [writing experience](#writing-experience), and **Export**. The quest panel keeps its last tab in this browser.
+The **Essay** tab of the [quest panel](GLOSSARY.md#quest-panel) on an essay's pages, before its **Quest**, **Fight** and **Timer** tabs. It shows the word count, the day totals of the last seven quest days, how many words remain until the next [writing experience](#writing-experience), and **Export**. The quest panel keeps its last tab in this browser.
 
 ### Word count
 

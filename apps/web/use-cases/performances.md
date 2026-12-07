@@ -6,7 +6,7 @@ The conventions for these cases are in [the index](README.md#conventions). A per
 
 The user starts a performance on one of the quest's lists, then stops it.
 
-- **Prerequisites:** a quest open to the user, as its owner or a member. A start or Stop applies to everyone in the quest.
+- **Prerequisites:** a quest open to the user, as its owner or a member, and Rites turned on ([`use_case_turn_on_rites`](accounts.md#use_case_turn_on_rites)). A start or Stop applies to everyone in the quest who has Rites on.
 - **Steps:**
   - On the quest's Overview, the user chooses the candle, Perform a rite, in a list's section.
   - In the dialog that opens, they choose a built-in rite or one of their own, each shown with its first message for that list, and choose Perform.

@@ -97,10 +97,10 @@ const test = base.extend<{ background: Background }>({
       account.id,
       garden.id,
       { name: "Chores", type: "task" },
-      starting.id,
+      { listId: starting.id },
     );
     requireTestCondition(
-      typeof chores === "object",
+      typeof chores === "object" && "id" in chores,
       "Garden has no Chores list",
     );
     await saveList(account.id, garden.id, { name: "Planting", type: "task" });
@@ -108,7 +108,7 @@ const test = base.extend<{ background: Background }>({
       account.id,
       garden.id,
       { name: "Seeds", type: "plain" },
-      ideas.id,
+      { listId: ideas.id },
     );
     await use({ tasks, chores: { id: chores.id, questId: garden.id } });
   },
@@ -228,7 +228,9 @@ test.describe("use_case_home_add_recurring_task", () => {
     await click(row.getByRole(...named("button", LISTS_COPY.undo)));
     await expect(garden).not.toBeAttached();
     await open(page, listPage(background.chores));
-    await expect(page.getByRole(...named("heading", "Chores"))).toBeVisible();
+    await expect(
+      page.getByRole(...named("heading", "Chores", { level: 1 })),
+    ).toBeVisible();
     await expect(page.getByText(SHARPEN, { exact: true })).not.toBeAttached();
   });
 

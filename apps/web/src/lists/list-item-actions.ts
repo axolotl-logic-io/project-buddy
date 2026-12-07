@@ -26,7 +26,7 @@ async function changeListItemAction(
   }
   try {
     const { questId, listId, change } = input.data;
-    const { result, list } = await writeListContents(
+    const { result, list, destination } = await writeListContents(
       user.id,
       questId,
       listId,
@@ -35,6 +35,32 @@ async function changeListItemAction(
     if (result === "saved") {
       if (change.kind === "undo" || list === undefined) {
         return { kind: "saved" };
+      }
+      if (destination !== undefined) {
+        const {
+          list: target,
+          questId: to,
+          questName,
+          taskNumber,
+        } = destination;
+        if (to !== questId) {
+          return {
+            kind: "saved",
+            undoVersion: list.version,
+            message: LISTS_COPY.movedAcross(target.name, questName, taskNumber),
+            link: {
+              href: `/quests/${to}?section=${target.id}`,
+              label: LISTS_COPY.openMovedItemList(target.name),
+            },
+          };
+        }
+        if (target.type !== "date") {
+          return {
+            kind: "saved",
+            undoVersion: list.version,
+            message: LISTS_COPY.movedHere(target.name),
+          };
+        }
       }
       return { kind: "saved", undoVersion: list.version };
     }

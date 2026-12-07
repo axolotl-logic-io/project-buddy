@@ -32,7 +32,7 @@ describe("next task", () => {
       type: "task",
     });
     requireTestCondition(
-      later !== undefined && later !== "invalid-text",
+      typeof later === "object" && "id" in later,
       "The later list was not saved",
     );
     await writeListContents(user.id, quest.id, later.id, {

@@ -14,7 +14,7 @@ A built-in choice that supplies the starting lists and list items for a quest. *
 
 ### Quest panel
 
-The panel beside a quest's pages: a link to the quest's **Members**, the quest's [next task](#next-task), the **Fight card**, the quest's status controls, and the Timer. Its Fight card offers **Flee** to a fighter, **Join** for an existing fight or **Fight a monster** to open the [Badlands](#badlands) for the quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
+The panel beside a quest's pages. Its top band holds only the toggle. Under the band, the quest's [next task](#next-task) stays pinned, with the time left while the quest's Timer runs. Below it, folder tabs divide the rest: **Quest** holds a link to the quest's **Members** and the quest's status controls, **Fight** holds the **Fight card**, and **Timer** holds the Timer. On an essay's pages an **Essay** tab comes first. The panel keeps its last tab in this browser. Its Fight card offers **Flee** to a fighter, **Join** for an existing fight or **Fight a monster** to open the [Badlands](#badlands) for the quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
 
 ### Life
 
@@ -52,17 +52,17 @@ A quest the user owns or has joined as a quest member. Use **open to** for acces
 
 ### List
 
-A named, ordered collection of list items in a quest. Every list belongs to one quest. The site supports **plain**, **task**, **quick note**, **tally** and **Dates** lists. Each list type names its list items on screen: items, tasks, notes, tallies or dates. Changing between these types converts every list item in the list. The site refuses the change when an item's text is too long for the new type. A list changed to Dates gives every list item today's quest day, and a list changed from Dates drops their days. Themed wording belongs in a rite's replies rather than in the glossary. [List use cases](../apps/web/use-cases/lists.md)
+A named, ordered collection of list items in a quest. Every list belongs to one quest, and its name is unique in that quest, ignoring case and surrounding spaces. A user can move an item list to another Active quest from its settings. The site supports **plain**, **task**, **quick note**, **tally** and **Dates** lists. Each list type names its list items on screen: items, tasks, notes, tallies or dates. Changing between these types converts every list item in the list. The site refuses the change when an item's text is too long for the new type. A list changed to Dates gives every list item today's quest day, and a list changed from Dates drops their days. Themed wording belongs in a rite's replies rather than in the glossary. [List use cases](../apps/web/use-cases/lists.md)
 
 A [Zotero Collection list](#zotero-collection-list) is a list of another kind: its list items are references that come from Zotero. An [Essay](ESSAY-GLOSSARY.md#essay) is another: an outline of topics and paragraphs that cites those references. The [Essay glossary](ESSAY-GLOSSARY.md) defines its terms.
 
 ### List item
 
-Anything in a list. A list item has its list's type. To **move** a list item is to place it in another list of the same quest. It keeps its text and takes the new list's type, and the site refuses the move when the text is too long for that type. To **split** a list item is to replace it with two or more list items in its place. The first keeps its identity, such as its task number, and the others are new. [List types use case](../apps/web/use-cases/lists.md#use_case_list_types) and [Split use case](../apps/web/use-cases/lists.md#use_case_split_list_item)
+Anything in a list. A list item has its list's type. To **move** a list item is to place it in another list within an Active quest open to the user. The source quest must also be open to them. It keeps its text and takes the new list's type, and the site refuses the move when the text is too long for that type. To **split** a list item is to replace it with two or more list items in its place. The first keeps its identity, such as its task number, and the others are new. [List types use case](../apps/web/use-cases/lists.md#use_case_list_types) and [Split use case](../apps/web/use-cases/lists.md#use_case_split_list_item)
 
 ### Task
 
-A list item in a task list: a piece of work the user has committed to. To **check off** a task is to mark it done. To **uncheck** it is to make it open again. A task number identifies a task within its quest and stays the same when the task moves to another task list. [Task use cases](../apps/web/use-cases/tasks.md)
+A list item in a task list: a piece of work the user has committed to. To **check off** a task is to mark it done. To **uncheck** it is to make it open again. A task number identifies a task within its quest and stays the same when the task moves to another task list in the same quest. A task that moves to another quest gets the next task number there and keeps its repeat, checkmarks and streak. [Task use cases](../apps/web/use-cases/tasks.md)
 
 ### Next task
 
@@ -86,11 +86,11 @@ The panel, open from any page, that adds a list item to a list of an Active ques
 
 ### Add box
 
-The field under a quest's name on its Overview that searches the quest's lists and adds list items to whichever of them is chosen under it, one after another. Its New list opens a two-step dialog: the first step chooses the list's type, and the second names the list or sets up a Zotero Collection list. It works as the search box on a List page does: into a Dates list, it opens the dialog that chooses the new date's day. Unlike Quick Add, it adds only to the quest that is open. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest)
+The field under a quest's name on its Overview that searches the quest's lists and adds list items to whichever of them is chosen under it, one after another. While the chosen list is a task list, a cadence menu beside Add chooses whether the next task is one-off or repeats daily, weekly or monthly. Its New list opens a two-step dialog: the first step chooses the list's type, and the second names the list or sets up a Zotero Collection list. It works as the search box on a List page does: into a Dates list, it opens the dialog that chooses the new date's day. Unlike Quick Add, it adds only to the quest that is open. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest)
 
 ### List page
 
-The page for one of a quest's lists, open from its section on Overview. Its **search box** narrows the list to the list items that contain what the user types, and Enter adds that text as a new list item unless the list already has it. The gear beside the list's name shows its settings. [Quest lists use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
+The page for one of a quest's lists, open from its section on Overview. Its **search box** narrows the list to the list items that contain what the user types, and Enter adds that text as a new list item unless the list already has it. On a task list, the search box has the same cadence menu as the add box on Overview. The gear beside the list's name shows its settings. [Quest lists use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
 
 ## Zotero lists
 
@@ -140,7 +140,7 @@ A run of consecutive periods of a recurring task's cadence (days, weeks or month
 
 ### Home
 
-The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. Then **Dailies**, **Weeklies** and **Monthlies** always show, each with the recurring tasks of its cadence in the Active quests open to them. Each grid covers the last seven periods of its cadence. The user can check off tasks in those periods, including before the task was added. Each card can add a recurring task of its cadence to a chosen task list. **Coming Up** follows with every date of today or later in those quests, in day order, each with its quest's name. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates)
+The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. Then **Dailies**, **Weeklies** and **Monthlies** always show, each with the recurring tasks of its cadence in the Active quests open to them. Each grid covers the last seven periods of its cadence. The user can check off tasks in those periods, including before the task was added. Each card can add a recurring task of its cadence to a chosen task list. **Coming Up** follows with every date of today or later in those quests, in day order, each with its quest's name. It can add a date to a chosen Dates list, asking for its day as Quick Add does. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates), [Home add date use case](../apps/web/use-cases/home.md#use_case_home_add_date)
 
 ## Rites and performances
 
@@ -164,7 +164,11 @@ During the active performance, users in the quest send messages. Each message ad
 
 ### Grimoire
 
-The collection where a user finds built-in rites and manages their own rites. A **built-in rite** is a read-only definition supplied by the site. An **own rite** is a private definition that its owner creates or copies and can edit. Quest members share the performances in a quest according to quest access. They do not acquire access to the original private definition. [Grimoire use cases](../apps/web/use-cases/grimoire.md)
+The collection where a user finds built-in rites and manages their own rites. It, and performing rites, is open only to a user who turned on [Rites](#rites-setting) in Settings. A **built-in rite** is a read-only definition supplied by the site. An **own rite** is a private definition that its owner creates or copies and can edit. Quest members share the performances in a quest according to quest access. They do not acquire access to the original private definition. [Grimoire use cases](../apps/web/use-cases/grimoire.md)
+
+### Rites setting
+
+The Features choice in Settings that shows a user the Grimoire and lets them perform rites on their quests' lists. It is off for every account until its user turns it on. With it off, the user sees no rite buttons and no active performance, though list items other members add through a performance still appear in the list. [Turn on Rites use case](../apps/web/use-cases/accounts.md#use_case_turn_on_rites)
 
 ### Forgotten rite
 
@@ -216,7 +220,7 @@ The private Profile count of distinct dates with a qualifying signed-in visit. D
 
 ### Badlands
 
-The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out** with the experience still needed to unlock them. Each available monster displays its stat sheet. When the scope has no work that can hit a monster, its Fight button gives the reason. When the user is free to join, it lists open quest fights above **Within reach**. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out** with the experience still needed to unlock them. Each available monster displays its stat sheet. When the scope has no work that can hit a monster, its Fight button gives the reason. When the user is free to join, it lists open quest fights above **Within reach**. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Badlands fight use case](../apps/web/use-cases/fights.md#use_case_badlands_fight)
 
 ### Monster
 
@@ -248,7 +252,7 @@ A decorative drawing in the corner of a monster's medallion or Fight card portra
 
 ### Fight
 
-An encounter with one monster. A user can be in one fight at a time, either a Home fight or a quest fight. Starting a fight needs work in scope that can hit that monster. The stat sheet determines how the fighter and monster deal damage. The fight ends when the monster is slain, no fighters remain or the fight’s deadline arrives.
+An encounter with one monster. A user can be in one fight at a time, either a Badlands fight or a quest fight. Starting a fight needs work in scope that can hit that monster. The stat sheet determines how the fighter and monster deal damage. The fight ends when the monster is slain, no fighters remain or the fight’s deadline arrives.
 
 ### Fight deadline
 
@@ -266,9 +270,9 @@ A user who starts or joins a fight. Only its fighters take damage, deal hits and
 
 The action that makes the user a fighter in an Active quest's fight. It is available from the quest panel and the Badlands to a user the quest is open to who has health above 0 and no fight in progress. [Join a fight use case](../apps/web/use-cases/fights.md#use_case_join_fight)
 
-### Home fight
+### Badlands fight
 
-A fight that covers the tasks and essays of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it on Home. Starting needs work in scope that can hit the monster, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting another fight closes the previous slot. The result still replays from stored facts. [Home fight use case](../apps/web/use-cases/fights.md#use_case_home_fight)
+A fight that covers the tasks and essays of every Active quest open to the user. The user starts it in the [Badlands](#badlands) and can follow it on Home. Starting needs work in scope that can hit the monster, health above 0 and no fight in progress. The latest fight's result can change as the user checks off or unchecks tasks. Starting another fight closes the previous slot. The result still replays from stored facts. [Badlands fight use case](../apps/web/use-cases/fights.md#use_case_badlands_fight)
 
 ### Quest fight
 

@@ -1,33 +1,16 @@
-/* A quest's layout: the quest panel's Members link and status actions,
-   the quest timer, the quest sidebar, and the buttons that open and
-   close side panels. */
+/* A quest's layout: the quest panel's pinned next task and its folders,
+   the quest timer, the quest sidebar, and the buttons that open and close
+   side panels. */
 @layer components {
-  /* The quest panel's link to the quest's Members, with how many are in
-     it, above Complete and Abandon. */
-  .quest-panel-members {
-    min-block-size: var(--target-size);
-    @apply mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-control border border-line/70 bg-field/60 px-3 py-2 no-underline hover:border-primary;
-  }
-
-  .quest-panel-members > .icon {
-    @apply shrink-0 text-muted;
-  }
-
-  .quest-panel-members > .quest-panel-members-icon {
-    @apply text-primary;
-  }
-
-  .quest-panel-members-name {
-    @apply font-heading font-semibold;
-  }
-
-  .quest-panel-members-hint {
-    @apply text-muted text-xs;
+  /* The quest's next task, and the time left while its Timer runs, on
+     top of the quest panel whichever folder is open. */
+  .quest-panel-pin {
+    @apply mt-4 flex min-w-0 items-center gap-1 rounded-control border border-line bg-field py-2 pe-1;
   }
 
   /* The quest's next task, under its manicule, as on its list. */
   .quest-panel-next {
-    @apply mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-3;
+    @apply grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-3;
   }
 
   .quest-panel-next .next-task-mark {
@@ -46,8 +29,82 @@
     @apply text-muted text-sm;
   }
 
-  :is(.quest-panel-members, .quest-panel-next) + .fight-card {
-    @apply mt-3;
+  .quest-panel-time-left {
+    min-block-size: var(--target-size);
+    @apply inline-flex shrink-0 items-center gap-1.5 rounded-control px-2 font-heading font-semibold text-muted tabular-nums hover:text-foreground;
+  }
+
+  /* The panel's sections as manila folders: tabs cut evenly across the
+     top, the open one joined to its sheet with a gold rule along its top,
+     the others a little lower, behind it. */
+  .quest-panel-folders {
+    @apply @container mt-4 flex min-w-0 flex-col;
+  }
+
+  .quest-panel-tabs {
+    @apply relative z-2 grid auto-cols-fr grid-flow-col items-end gap-1;
+  }
+
+  .quest-panel-tab {
+    min-block-size: var(--target-size);
+    border-start-start-radius: 0.5rem;
+    border-start-end-radius: 0.5rem;
+    background: color-mix(in oklab, var(--line) 14%, var(--surface));
+    transform: translateY(0.3125rem);
+    @apply inline-flex min-w-0 items-center justify-center gap-1.5 border border-line border-b-0 px-1 font-heading text-sm whitespace-nowrap text-muted hover:text-foreground;
+  }
+
+  .quest-panel-tab:hover {
+    transform: translateY(0.125rem);
+  }
+
+  .quest-panel-tab[data-state="active"] {
+    transform: none;
+    box-shadow: inset 0 3px 0 var(--header-gold);
+    @apply -mb-px bg-field pb-px font-semibold text-foreground;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .quest-panel-tab {
+      transition:
+        transform 150ms ease-out,
+        color 150ms ease-out;
+    }
+  }
+
+  /* Too narrow for four names with their icons: the names alone. */
+  @container (width < 19rem) {
+    .quest-panel-tabs:has(> :nth-child(4)) .icon {
+      @apply hidden;
+    }
+  }
+
+  .quest-panel-folder {
+    box-shadow: 0 0.625rem 1.375rem -0.875rem
+      color-mix(in oklab, var(--shadow) 55%, transparent);
+    @apply relative z-1 min-w-0 rounded-b-box border border-line bg-field p-3;
+  }
+
+  /* The quest's Members, which says how many are in it. */
+  .quest-panel-members {
+    min-block-size: var(--target-size);
+    @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-control border border-line/70 bg-surface/50 px-3 py-2 no-underline hover:border-primary;
+  }
+
+  .quest-panel-members > .icon {
+    @apply shrink-0 text-muted;
+  }
+
+  .quest-panel-members > .quest-panel-members-icon {
+    @apply text-primary;
+  }
+
+  .quest-panel-members-name {
+    @apply font-heading font-semibold;
+  }
+
+  .quest-panel-members-hint {
+    @apply text-muted text-xs;
   }
 
   /* Complete and Abandon side by side, sharing the panel's width, or
@@ -64,20 +121,8 @@
     @apply text-sm;
   }
 
-  .quest-panel-timer {
-    @apply mt-4 border-line/40 border-t pt-3;
-  }
-
-  .quest-panel-label {
-    @apply flex items-center gap-2 font-heading text-lg;
-  }
-
-  .quest-panel-label .icon {
-    @apply text-primary;
-  }
-
   .quest-timer {
-    @apply grid min-w-0 gap-3 pt-3;
+    @apply grid min-w-0 gap-3;
     --timer-stage-padding: 0;
     --timer-face-height: auto;
     --timer-face-width: min(100%, 15rem);

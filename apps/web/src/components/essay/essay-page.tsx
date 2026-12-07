@@ -23,6 +23,7 @@ import { Icon } from "@/components/ui/icon.tsx";
 import { MoveHandle } from "@/components/ui/reorderable-list.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
 import { usePanelLocation } from "@/components/use-panel-location.ts";
+import { updatingMessage } from "@/errors/action-error.ts";
 import { changeOutlineAction } from "@/essays/essay-actions.ts";
 import type {
   EssayAddress,
@@ -414,9 +415,9 @@ function EssayPage({
         let result: Awaited<ReturnType<typeof changeOutlineAction>>;
         try {
           result = await changeOutlineAction({ ...address, change });
-        } catch {
+        } catch (error) {
           setFolds(folded);
-          report({ problem: COPY.failed });
+          report({ problem: updatingMessage(error) ?? COPY.failed });
           return;
         }
         if (result.kind !== "saved") {

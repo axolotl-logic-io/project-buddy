@@ -172,6 +172,7 @@ test.describe("use_case_timer_return_to_setup", () => {
     const quest = await testData.quest("Garden");
     await logIn(page, testData.account, `/quests/${quest.id}`);
     await questPanel.open(page);
+    await questPanel.show(page, "timer");
     await click(page.getByRole(...named("button", TIMER_COPY.start)));
     await expect(
       page.getByRole(...named("button", TIMER_COPY.startAgain)),

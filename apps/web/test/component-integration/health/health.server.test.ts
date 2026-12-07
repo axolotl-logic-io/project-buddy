@@ -1,5 +1,5 @@
 import { saveList } from "@/lists/list-store.ts";
-// Health and Home fight replay through the real stores.
+// Health and Badlands fight replay through the real stores.
 
 import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
@@ -515,7 +515,7 @@ describe("use_case_health", () => {
     });
   });
 
-  test("starting, fleeing and undoing a fight expire the Home fight read", async () => {
+  test("starting, fleeing and undoing a fight expire the Badlands fight read", async () => {
     const { owner } = await morning();
     function read(): Promise<BadlandsView> {
       return readBadlands(owner.id, undefined);
@@ -562,7 +562,7 @@ describe("use_case_health", () => {
     ).resolves.toBe(true);
   });
 
-  test("concurrent starts only allow one Home fight", async () => {
+  test("concurrent starts only allow one Badlands fight", async () => {
     const { owner } = await morning();
     const started = await Promise.all([
       changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
@@ -637,7 +637,7 @@ describe("use_case_health", () => {
 });
 
 describe("Badlands quest access", () => {
-  test("uses the Home fight when the requested quest is missing", async () => {
+  test("uses the Badlands fight when the requested quest is missing", async () => {
     const { owner } = await morning();
     await changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id });
     const view = await readBadlands(owner.id, crypto.randomUUID());
@@ -646,7 +646,7 @@ describe("Badlands quest access", () => {
     expect(view.fight?.monster.name).toBe(SNOOZE_IMP.name);
   });
 
-  test("uses the Home fight when the requested quest is closed to the reader", async () => {
+  test("uses the Badlands fight when the requested quest is closed to the reader", async () => {
     const { owner } = await morning();
     const other = await morning();
     await changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id });
@@ -674,7 +674,7 @@ describe("fight blockers", () => {
     });
     await changeFight(member.id, { kind: "start", monster: SNOOZE_IMP.id });
     const activity = await readActivityNow(member.id);
-    requireTestCondition(activity.fight !== undefined, "No Home fight");
+    requireTestCondition(activity.fight !== undefined, "No Badlands fight");
 
     expect(fightView(activity, quest).blockers).toStrictEqual([
       {
@@ -959,7 +959,7 @@ describe("word hits from saved prose", () => {
       name: "Chapter 2",
     });
     requireTestCondition(
-      essay !== undefined && essay !== "invalid-text",
+      typeof essay === "object" && "id" in essay,
       "The essay did not save",
     );
     const address = { questId: quest.id, essayId: essay.id };

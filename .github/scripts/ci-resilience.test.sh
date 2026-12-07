@@ -21,7 +21,7 @@ case "$*" in
     cat "$FIXTURES/audit.json"
     exit "$AUDIT_STATUS"
     ;;
-  *test:ui-integration*|*test:system*|*test:acceptance*)
+  *test:ui-integration*|*test:system*|*test:acceptance*|*test:playwright-helpers*)
     printf '%s\n' "$@" > "$FIXTURES/stress-args"
     printf 'run\n' >> "$FIXTURES/stress-runs"
     for arg in "$@"; do
@@ -146,7 +146,10 @@ fi
 [ ! -e "$work/failed-install/playwright-debs/complete" ] || fail "never cache a failed install"
 
 browser_file='test/components/[questId]/example.browser.test.tsx'
-touch "apps/web/$browser_file" apps/web/test/system/example.spec.ts apps/web/test/acceptance/example.spec.ts
+mkdir -p apps/web/test/component-integration/stable apps/web/test/system-integration
+helper_file=test/component-integration/stable/example.spec.ts
+live_file=test/system-integration/example.spec.ts
+touch "apps/web/$browser_file" apps/web/test/system/example.spec.ts apps/web/test/acceptance/example.spec.ts "apps/web/$helper_file" "apps/web/$live_file"
 if TEST_FILE="$browser_file" BROWSER=webkit REPETITIONS=3 bash "$here/browser-stress.sh"; then
   fail "a failure must fail the stress run after completing every iteration"
 fi
@@ -163,6 +166,11 @@ TEST_FILE=test/system/example.spec.ts BROWSER=firefox REPETITIONS=2 bash "$here/
 grep -qxF -- '--project=firefox' stress-args || fail "select Firefox for the system stress test"
 TEST_FILE=test/acceptance/example.spec.ts BROWSER=webkit REPETITIONS=2 bash "$here/browser-stress.sh"
 grep -qxF -- '//apps/web:test:acceptance' stress-args || fail "run an acceptance spec through its own suite"
+TEST_FILE="$helper_file" BROWSER=webkit REPETITIONS=2 bash "$here/browser-stress.sh"
+grep -qxF -- '//apps/web:test:playwright-helpers' stress-args || fail "run a Playwright helper through its own suite"
+if TEST_FILE="$live_file" BROWSER=chromium REPETITIONS=2 bash "$here/browser-stress.sh"; then
+  fail "keep real-service tests out of browser stress"
+fi
 if TEST_FILE=test/system/example.spec.ts BROWSER=edge REPETITIONS=2 bash "$here/browser-stress.sh"; then
   fail "reject a browser the suites don't run"
 fi

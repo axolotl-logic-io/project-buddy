@@ -156,7 +156,7 @@ function SitePanelShell({
       open={open}
       wide={wide}
       onOpenChange={changeOpen}
-      title={SITE_PANEL_COPY.title}
+      openLabel={SITE_PANEL_COPY.title}
       closeLabel={SITE_PANEL_COPY.close}
     >
       {links}

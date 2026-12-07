@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/form-message.tsx";
 import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { SavedChoices } from "@/components/ui/saved-choices.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
+import { updatingMessage } from "@/errors/action-error.ts";
 import {
   isUnrecognisedCaseName,
   readAppErrorCase,
@@ -68,8 +69,9 @@ function PageError({
     Heading = "h2";
   }
   const errorCase = readAppErrorCase(error.digest);
-  let message = userMessage(errorCase);
-  if (errorCase === "unknown") {
+  const update = updatingMessage(error);
+  let message = update ?? userMessage(errorCase);
+  if (errorCase === "unknown" && update === undefined) {
     message = PROBLEMS_COPY.unknownError;
   }
   return (

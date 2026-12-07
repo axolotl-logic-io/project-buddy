@@ -75,6 +75,15 @@
     @apply flex cursor-pointer items-center gap-2 rounded-action px-3 text-action-ink outline-none data-[highlighted]:bg-field data-[highlighted]:underline data-[highlighted]:underline-offset-4 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50;
   }
 
+  .editable-menu-tick {
+    @apply inline-flex w-4 shrink-0;
+  }
+
+  .editable-menu-rule {
+    border-block-start: var(--rule-width) solid var(--line);
+    @apply my-1;
+  }
+
   /* The split dialog: the list item being split, quoted with a rubric
      edge, over the numbered parts that will replace it. A thread joins the
      parts' numbers, so they read as one item come apart. */

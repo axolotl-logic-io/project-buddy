@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type JSX, type ReactNode, useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { updatingMessage } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import type { AnswerInvitation } from "@/quests/membership.ts";
 import type { PendingQuest } from "@/quests/membership-store.ts";
@@ -103,8 +104,8 @@ function PendingQuests({
           }
           setAnswered({ kind, quest });
         })
-        .catch(() => {
-          setFailure(PENDING_COPY.failed);
+        .catch((error: unknown) => {
+          setFailure(updatingMessage(error) ?? PENDING_COPY.failed);
         })
         .finally(() => {
           setBusy(false);

@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { requireUser } from "@/auth/current-user.ts";
 import { AppError } from "@/errors/app-error.ts";
 import { QUEST_ID } from "@/ids.ts";
@@ -17,6 +18,7 @@ interface ListFormState {
 const LIST_FORM = NAMED_LIST_SETTINGS.extend({
   questId: QUEST_ID,
   listId: LIST_ID.optional(),
+  destination: QUEST_ID.optional(),
 });
 
 async function saveListAction(
@@ -39,13 +41,25 @@ async function saveListAction(
     return { draft, error: `${issue.path.join(".")} — ${issue.message}` };
   }
   try {
-    const { questId, listId, ...settings } = input.data;
-    const list = await saveList(user.id, questId, settings, listId);
+    const { questId, listId, destination, ...settings } = input.data;
+    const list = await saveList(user.id, questId, settings, {
+      listId,
+      destination,
+    });
     if (list === undefined) {
       return { draft, error: LISTS_COPY.unavailable };
     }
     if (list === "invalid-text") {
       return { draft, error: LISTS_COPY.typeTooLong };
+    }
+    if (list === "running-performance") {
+      return { draft, error: LISTS_COPY.runningPerformance };
+    }
+    if ("kind" in list) {
+      return { draft, error: LISTS_COPY.nameTaken(list) };
+    }
+    if (destination !== undefined && destination !== questId) {
+      redirect(`/quests/${destination}?section=${list.id}`);
     }
     if (list.type === "essay" && listId === undefined) {
       return { saved: true, listId: list.id };

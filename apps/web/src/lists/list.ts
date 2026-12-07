@@ -40,6 +40,7 @@ const NAMED_LIST_SETTINGS = LIST_SETTINGS.extend({
 type NamedListSettings = z.infer<typeof NAMED_LIST_SETTINGS>;
 
 const STARTING_TASKS_NAME = "Tasks";
+const STARTING_DATES_NAME = "Dates";
 
 type StartingList = ListSettings & {
   readonly items?: readonly { readonly text: string; readonly day?: string }[];
@@ -50,7 +51,7 @@ type StartingList = ListSettings & {
 const LIFE_STARTING_LISTS: readonly ListSettings[] = [
   { name: STARTING_TASKS_NAME, type: "task" },
   { name: "Ideas", type: "plain" },
-  { name: "Dates", type: "date" },
+  { name: STARTING_DATES_NAME, type: "date" },
 ];
 
 function listItemLimit(
@@ -94,9 +95,11 @@ export {
   LIST_SETTINGS,
   LIST_TYPE,
   LIST_WORD,
+  LIST_WORD_MAX,
   listItemLimit,
   listItemText,
   NAMED_LIST_SETTINGS,
+  STARTING_DATES_NAME,
   STARTING_TASKS_NAME,
   sameText,
 };

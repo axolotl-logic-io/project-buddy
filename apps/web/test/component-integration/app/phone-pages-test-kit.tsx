@@ -43,7 +43,7 @@ import {
 } from "@/essays/essay-store.ts";
 import { NODE_ID } from "@/essays/outline.ts";
 import { readActivityNow } from "@/health/health-store.ts";
-import { readComingUp } from "@/lists/date-store.ts";
+import { readComingUp, readDateLists } from "@/lists/date-store.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
@@ -59,6 +59,7 @@ import { readStreakTaskLists } from "@/streaks/streak-add-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { NEW_QUEST_COPY, QUEST_COPY } from "@/ui/copy/quests.ts";
 
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
@@ -298,6 +299,10 @@ const PHONE_PAGES: readonly PhonePage[] = [
           choices: [],
           defaults: {},
         });
+        vi.mocked(readDateLists).mockResolvedValue({
+          choices: [],
+          defaultList: undefined,
+        });
         vi.mocked(readStreakQuests).mockResolvedValue([
           {
             ...STREAK_QUEST,
@@ -481,6 +486,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
     render: questPage,
     open: async (): Promise<void> => {
       await questPanel.open();
+      await questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.timer).click();
       await page.getByRole(...named("button", TIMER_COPY.start)).click();
     },
   },
@@ -490,6 +496,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
     render: questPageFor("overview", { taskCount: 1 }),
     open: async (): Promise<void> => {
       await questPanel.open();
+      await questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.fight).click();
     },
   },
   {

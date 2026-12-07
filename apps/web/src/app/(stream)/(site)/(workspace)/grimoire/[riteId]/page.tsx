@@ -148,10 +148,14 @@ function ReadOnlyRite({ rite }: { readonly rite: Rite }): JSX.Element {
 
 // A rite: its seal, what it is and its actions, then the user's own
 // active rite to edit, or any other to read. Its name is the trail band's.
+// A user who hasn't turned on Rites finds none.
 async function RitePage({
   params,
 }: PageProps<"/grimoire/[riteId]">): Promise<JSX.Element> {
   const [user, { riteId }] = await Promise.all([requireUser(), params]);
+  if (!user.ritesEnabled) {
+    return <PageNotFound message={PROBLEMS_COPY.pageNotFound} />;
+  }
   if (riteId === "new") {
     return (
       <PageWorkspace>

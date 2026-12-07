@@ -17,7 +17,10 @@ import { listQuickAddQuests } from "@/lists/quick-add-actions.ts";
 import { startPerformance } from "@/performances/performance-store.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import type { ZoteroReferenceId } from "@/zotero/zotero.ts";
-import { saveZoteroListSettingsAction } from "@/zotero/zotero-actions.ts";
+import {
+  createZoteroListAction,
+  saveZoteroListSettingsAction,
+} from "@/zotero/zotero-actions.ts";
 import {
   beginZoteroConnection,
   disconnectZotero,
@@ -113,7 +116,7 @@ async function citedParagraph(
     name: "Floods and memory",
   });
   requireTestCondition(
-    essay !== undefined && essay !== "invalid-text",
+    typeof essay === "object" && "id" in essay,
     "Essay was not created",
   );
   const address = { questId, essayId: essay.id };
@@ -278,6 +281,24 @@ describe("Zotero Collection list access", () => {
 });
 
 describe("use_case_sync_zotero_collection_list", () => {
+  test("a sync keeps the list name when the collection's new name is taken", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, { items: [] });
+    await renameZoteroCollection(
+      fakeZoteroOrigin(),
+      quest.account.zoteroUserId,
+      quest.collectionKey,
+      "Tasks",
+    );
+
+    await expect(sync(quest)).resolves.toBe("synced");
+
+    const list = await zoteroListOf(owner, quest);
+
+    expect(list.collectionName).toBe("Tasks");
+    expect(list.list.name).toBe("Reading");
+  });
+
   test("a sync picks up additions, edits, removals and renames", async () => {
     expect.hasAssertions();
 
@@ -748,13 +769,55 @@ describe("use_case_check_zotero_reference", () => {
   });
 });
 
-function listIdOf(imported: string): ListId {
+function listIdOf(imported: unknown): ListId {
   const { data } = LIST_ID.safeParse(imported);
   if (data === undefined) {
-    throw new Error(`Importing answered ${imported}`);
+    throw new Error(`Importing answered ${JSON.stringify(imported)}`);
   }
   return data;
 }
+
+describe("Zotero Collection list names", () => {
+  test("an import refuses a name that is already in use", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, { items: [] });
+    const collectionKey = await addZoteroCollection(
+      fakeZoteroOrigin(),
+      quest.account.zoteroUserId,
+      "tasks",
+    );
+    await signIn(owner);
+    const form = new FormData();
+    form.set("questId", quest.questId);
+    form.set("collectionKey", collectionKey);
+
+    await expect(createZoteroListAction({}, form)).resolves.toMatchObject({
+      draft: { collectionKey },
+      error: "Thesis already has a list named Tasks.",
+    });
+    expect(
+      (await readLists(owner.id, quest.questId)).map(({ name }) => name),
+    ).toStrictEqual(["Tasks", "Ideas", "Reading"]);
+  });
+
+  test("a rename refuses a name that is already in use", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, { items: [] });
+    await signIn(owner);
+    const form = new FormData();
+    form.set("questId", quest.questId);
+    form.set("listId", quest.listId);
+    form.set("name", "  tasks  ");
+
+    await expect(saveZoteroListSettingsAction({}, form)).resolves.toMatchObject(
+      {
+        draft: { name: "  tasks  " },
+        error: "Thesis already has a list named Tasks.",
+      },
+    );
+    expect((await zoteroListOf(owner, quest)).list.name).toBe("Reading");
+  });
+});
 
 describe("use_case_change_zotero_checkmark_tag", () => {
   test("accepts a checkmark tag named invalid and reads its checkmarks after Sync", async () => {

@@ -174,7 +174,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
   if (fight === undefined && blockers.length === 0) {
     fightChoice = choose;
   }
-  let scope: string = FIGHTS_COPY.homeScope;
+  let scope: string = FIGHTS_COPY.badlandsScope;
   if (quest !== undefined) {
     scope = FIGHTS_COPY.questScope;
   }

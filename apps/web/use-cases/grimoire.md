@@ -1,12 +1,12 @@
 # Grimoire
 
-The Grimoire offers the built-in rites, Capture and Brainstorm, and the user's own rites. Capture confirms each message. Brainstorm replies with brainstorming cues that help the user think of more. Either can be performed on any list. Built-in pages are read-only and offer Make a copy. Own rites can be created, edited, copied and forgotten.
+The Grimoire offers the built-in rites, Capture and Brainstorm, and the user's own rites. Capture confirms each message. Brainstorm replies with brainstorming cues that help the user think of more. Either can be performed on any list. Built-in pages are read-only and offer Make a copy. Own rites can be created, edited, copied and forgotten. The Grimoire, and performing its rites, is open only to a user who turned on Rites in Settings ([`use_case_turn_on_rites`](accounts.md#use_case_turn_on_rites)).
 
 ## use_case_grimoire_page
 
 - **Goal:** Find built-in and own rites from the main menu.
 - **Steps:** Open the Grimoire under Places. Type in Find a rite, or press "/" to reach it from anywhere but a field. Choose All, Built-in, Yours or Forgotten. Choose a rite's row to open it. Choose New rite in the trail band to make a private rite.
-- **Outcome:** All, Built-in and Yours list only built-ins and the acting user's own active rites; forgotten rites appear only under Forgotten. Each row shows the rite's seal, name, a Built-in tag for built-ins, its first message on one line with placeholders set apart, the day it was last edited or forgotten, and its count of replies. The search matches names and first messages as the user types; Escape or Clear empties it. Each tab counts the rites that match the search, and the search and tab stay in the address. Built-ins come first, then own rites by name; forgotten rites come most recently forgotten first. Empty collections and unmatched searches are explained. There is no Workshop tab.
+- **Outcome:** All, Built-in and Yours list only built-ins and the acting user's own active rites; forgotten rites appear only under Forgotten. Each row shows the rite's seal, name, a Built-in tag for built-ins, its first message on one line with placeholders set apart, the day it was last edited or forgotten, and its count of replies. The search matches names and first messages as the user types; Escape or Clear empties it. The tabs stand on one sheet, which holds the chosen tab's rites. Each tab counts the rites that match the search, and the search and tab stay in the address. Built-ins come first, then own rites by name; forgotten rites come most recently forgotten first. Empty collections and unmatched searches are explained. There is no Workshop tab.
 
 ## use_case_customize_rite
 

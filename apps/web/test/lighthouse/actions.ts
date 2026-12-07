@@ -200,7 +200,7 @@ async function seedAction(
       name: TALLY_LIST,
       type: "tally",
     });
-    if (typeof list !== "object") {
+    if (typeof list !== "object" || !("id" in list)) {
       throw new Error("Could not seed a tally list");
     }
     const seeded = await writeListContents(owner, quest.id, list.id, {

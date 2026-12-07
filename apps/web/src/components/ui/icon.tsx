@@ -30,6 +30,7 @@ const ICON_PATHS = {
   filter: { stroke: "M2.5 3h11L9.25 8.25v4.25l-2.5 1.25v-5.5z" },
   // Arrows for moving an item up or down a list, such as Tasks.
   // A left-pointing arrow, back to where a page sits.
+  "move-item": { stroke: "M2.5 8h8M8 5l3 3-3 3M13.5 2.5v11" },
   "arrow-left": { stroke: "M13 8H3M7 4 3 8l4 4" },
   // An open book, for the manual's sections.
   book: {
@@ -114,6 +115,11 @@ const ICON_PATHS = {
   sun: {
     stroke:
       "M8 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M12.95 3.05l-1.06 1.06M4.11 11.89l-1.06 1.06",
+  },
+  // Two crossed swords, for fights.
+  swords: {
+    stroke:
+      "M3 2.5l8 8M9.5 12 12 9.5M11.25 11.25l2.25 2.25M13 2.5l-8 8M4 9.5 6.5 12M4.75 11.25 2.5 13.5",
   },
   // A compass rose, for quests.
   compass: {

@@ -45,12 +45,12 @@ wait_for_gate() {
   local host="$1" expected="$2" attempt
   shift 2
   for ((attempt = 1; attempt <= poll_attempts; attempt++)); do
-    if probe "$host" "$@" && [ "$status" = 503 ] && [ "$gate" = "$expected" ]; then
+    if probe "$host" -H 'x-project-buddy-release-probe: 1' "$@" && [ "$status" = 503 ] && [ "$gate" = "$expected" ]; then
       return
     fi
     sleep "$poll_delay"
   done
-  echo "::error::$host did not serve the expected upgrade response"
+  echo "::error::$host did not confirm the expected release state"
   exit 1
 }
 
@@ -103,7 +103,7 @@ case "$phase" in
   open)
     state="open:$DEPLOYMENT_ID"
     set_state "$state"
-    wait_for_gate "$PRODUCTION_HOST" "$DEPLOYMENT_ID $state" -H 'x-project-buddy-release-probe: 1'
+    wait_for_gate "$PRODUCTION_HOST" "$DEPLOYMENT_ID $state"
     for ((attempt = 1; attempt <= poll_attempts; attempt++)); do
       if probe "$PRODUCTION_HOST" && [ "$status" = 200 ]; then
         exit 0

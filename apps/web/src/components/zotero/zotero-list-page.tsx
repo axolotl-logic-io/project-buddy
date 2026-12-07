@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   type ChangeEvent,
   type JSX,
-  useActionState,
   useCallback,
   useId,
   useOptimistic,
@@ -17,6 +16,8 @@ import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { useFormAction } from "@/components/use-form-action.ts";
+import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
@@ -51,16 +52,22 @@ function ReconnectForm({
   readonly write: boolean;
   readonly label: string;
 }): JSX.Element {
-  const [state, action, pending] = useActionState(connectZoteroAction, {});
+  const {
+    state,
+    nativeAction,
+    submit,
+    pending,
+    problem: updateProblem,
+  } = useFormAction(connectZoteroAction, {});
   return (
-    <form action={action} className="zotero-reconnect">
+    <form action={nativeAction} onSubmit={submit} className="zotero-reconnect">
       <input name="questId" type="hidden" value={questId} />
       <input name="section" type="hidden" value={section} />
       {write === true && <input name="write" type="hidden" value="on" />}
       <Button type="submit" disabled={pending}>
         {label}
       </Button>
-      <FormStatus>{state.error}</FormStatus>
+      <FormStatus>{updateProblem ?? state.error}</FormStatus>
     </form>
   );
 }
@@ -121,7 +128,10 @@ function SyncBar({
   const sync = useCallback((): void => {
     setProblem(undefined);
     startSync(async () => {
-      const result = await syncZoteroListAction(questId, list.id);
+      const result = await withUpdateFeedback(
+        () => syncZoteroListAction(questId, list.id),
+        (message) => ({ ok: false, message }),
+      );
       if (!result.ok) {
         setProblem(result.message);
       }

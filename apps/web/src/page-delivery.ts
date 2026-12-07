@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 const PAGE_ADDRESS_HEADER = "x-pb-page-address";
 const COMPLETE_PAGE_PATH = "/complete-page";
 const COMPLETE_ROUTE_PREFIX = "/document";
+const SUBMISSION_PROBLEM = "submission";
 const COMPLETE_PAGE_COOKIE = "pb-complete-page";
 
 // Switches this browser to complete pages, and sends it back to the page it
@@ -32,10 +33,13 @@ function completePageResponse(request: NextRequest): NextResponse {
 // The access gate runs before either rendering path. The original URL is
 // where links and native forms navigate, including after a rewrite.
 function deliverPage(request: NextRequest): NextResponse {
-  const { pathname, search } = request.nextUrl;
+  const { pathname, search, searchParams } = request.nextUrl;
   const headers = new Headers(request.headers);
   headers.set(PAGE_ADDRESS_HEADER, `${pathname}${search}`);
-  if (request.cookies.get(COMPLETE_PAGE_COOKIE)?.value === "true") {
+  if (
+    request.cookies.get(COMPLETE_PAGE_COOKIE)?.value === "true" ||
+    searchParams.get(SUBMISSION_PROBLEM) === "updating"
+  ) {
     const destination = new URL(request.url);
     destination.pathname = COMPLETE_ROUTE_PREFIX;
     if (pathname !== "/") {
@@ -52,4 +56,5 @@ export {
   completePageResponse,
   deliverPage,
   PAGE_ADDRESS_HEADER,
+  SUBMISSION_PROBLEM,
 };

@@ -2,18 +2,24 @@
 
 import { useCallback, useOptimistic, useRef } from "react";
 import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
-import { type Outcome, useQuestAction } from "@/components/use-quest-action.ts";
+import {
+  type ActionLink,
+  type Outcome,
+  useQuestAction,
+} from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
 import {
   type ListId,
   type ListType,
   listItemLimit,
   listItemText,
+  sameText,
 } from "@/lists/list.ts";
 import type { ListItemChange, ListItemId } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
+import type { Cadence } from "@/streaks/streaks.ts";
 import {
   type Tally,
   type TallyChange,
@@ -41,6 +47,17 @@ interface ChangeShown {
 // Changes to the quest's list items, in any of its lists, with the last
 // change's status or problem and, when it can be undone, its undo.
 interface ListChanges {
+  // Adds to the chosen list unless it already has the text. A cadence
+  // applies only to a task list.
+  readonly addTo: (
+    list: ListOf,
+    contents: readonly ListItem[],
+    text: string,
+    options?: {
+      readonly cadence?: Cadence | undefined;
+      readonly status?: string;
+    },
+  ) => Promise<boolean>;
   // Runs a change, showing shown's change to the page and its status at
   // once: shown's status, or the change's own.
   readonly runOn: (
@@ -52,6 +69,7 @@ interface ListChanges {
   readonly busy: boolean;
   readonly status: string | undefined;
   readonly problem: string | undefined;
+  readonly link: ActionLink | undefined;
 }
 
 interface ListTarget {
@@ -60,14 +78,14 @@ interface ListTarget {
 }
 
 // Runs an item change and remembers which list receives its versioned Undo.
-function useListChangeAction(): Omit<ListChanges, "runOn"> & {
+function useListChangeAction(): Omit<ListChanges, "addTo" | "runOn"> & {
   readonly runOn: (
     target: ListTarget,
     change: ListItemChange,
     outcome?: Outcome,
   ) => Promise<boolean>;
 } {
-  const { run, undoVersion, busy, status, problem } =
+  const { run, undoVersion, busy, status, problem, link } =
     useQuestAction(changeListItemAction);
   const lastListRef = useRef<ListTarget | undefined>(undefined);
   const runOn = useCallback(
@@ -92,7 +110,7 @@ function useListChangeAction(): Omit<ListChanges, "runOn"> & {
   if (undoVersion !== undefined) {
     undo = undoLast;
   }
-  return { runOn, undo, busy, status, problem };
+  return { runOn, undo, busy, status, problem, link };
 }
 
 function useListChanges(questId: QuestId): ListChanges {
@@ -114,7 +132,34 @@ function useListChanges(questId: QuestId): ListChanges {
     },
     [questId, run],
   );
-  return { ...feedback, runOn };
+  const addTo = useCallback(
+    (
+      list: ListOf,
+      contents: readonly ListItem[],
+      text: string,
+      {
+        cadence,
+        status,
+      }: {
+        readonly cadence?: Cadence | undefined;
+        readonly status?: string;
+      } = {},
+    ): Promise<boolean> => {
+      if (contents.some((item) => sameText(item, text))) {
+        return Promise.resolve(false);
+      }
+      let change: ListItemChange = { kind: "add", text };
+      if (list.type === "task" && cadence !== undefined) {
+        change = { ...change, cadence };
+      }
+      if (status !== undefined) {
+        return runOn(list, change, { status });
+      }
+      return runOn(list, change);
+    },
+    [runOn],
+  );
+  return { ...feedback, runOn, addTo };
 }
 
 // A tally list's counter card for a list item, with its quest's today and

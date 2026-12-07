@@ -11,7 +11,7 @@ import { PageFrame } from "@/components/ui/page-frame.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
 import { fightView } from "@/fights/fight-view.ts";
 import { readActivityNow } from "@/health/health-store.ts";
-import { readComingUp } from "@/lists/date-store.ts";
+import { readComingUp, readDateLists } from "@/lists/date-store.ts";
 import { readStreakTaskLists } from "@/streaks/streak-add-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
@@ -23,28 +23,31 @@ export const metadata: Metadata = { title: HOME_COPY.title };
 export const instant = true;
 
 // Home, where a signed-in user lands: a ribbon of links to Quests, the
-// Grimoire, the Timer and the Badlands, then their health, experience
-// and Fight card, followed by recurring tasks and dates across their Active quests.
+// Grimoire if they turned on Rites, the Timer and the Badlands, then their health, experience
+// and Fight card, followed by recurring tasks and dates across their Active quests, each
+// with a row that adds to a chosen list.
 export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
-  const [experience, activity, quests, taskLists, dates] = await Promise.all([
-    readExperience(user.id),
-    readActivityNow(user.id),
-    readStreakQuests(user.id),
-    readStreakTaskLists(user.id),
-    readComingUp(user.id),
-  ]);
+  const [experience, activity, quests, taskLists, dates, dateLists] =
+    await Promise.all([
+      readExperience(user.id),
+      readActivityNow(user.id),
+      readStreakQuests(user.id),
+      readStreakTaskLists(user.id),
+      readComingUp(user.id),
+      readDateLists(user.id),
+    ]);
   return (
     <PageFrame>
       <PageWorkspace>
         <div className="workspace-content flex flex-col gap-6">
-          <HomePlaces />
+          <HomePlaces rites={user.ritesEnabled} />
           <section aria-label={HEALTH_COPY.heading} className="home-vitals">
             <Vitals experience={experience} health={activity.health} />
             <FightCard onHome={true} view={fightView(activity)} />
           </section>
           <StreakTable quests={quests} taskLists={taskLists} />
-          <ComingUp dates={dates} />
+          <ComingUp dates={dates} lists={dateLists} />
         </div>
       </PageWorkspace>
     </PageFrame>

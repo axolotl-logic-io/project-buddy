@@ -53,33 +53,35 @@
     @apply py-2 ps-3 italic;
   }
 
-  .streak-add {
+  /* A card's add row on Home: a field, a list menu and Add, under the
+     card's tasks or dates. */
+  .home-add {
     @apply grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_auto] items-center gap-2 py-2;
   }
 
-  .streak-table + .streak-add {
+  :is(.streak-table, .coming-dates) + .home-add {
     @apply mt-2 border-line border-t-2;
   }
 
-  .streak-add-text,
-  .streak-add-list {
+  .home-add-text,
+  .home-add-list {
     @apply min-h-(--target-size) min-w-0;
   }
 
-  .streak-add-list {
+  .home-add-list {
     @apply w-full max-w-64;
   }
 
-  .streak-add > :is(.streak-add-hint, [role="alert"]) {
+  .home-add > :is(.home-add-hint, [role="alert"]) {
     @apply col-span-full;
   }
 
   @container (width < 30rem) {
-    .streak-add {
+    .home-add {
       @apply grid-cols-[minmax(0,auto)_auto_minmax(0,1fr)];
     }
 
-    .streak-add-text {
+    .home-add-text {
       @apply col-span-full;
     }
   }

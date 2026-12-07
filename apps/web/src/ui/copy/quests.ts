@@ -76,7 +76,7 @@ export const QUEST_FINDER_COPY = {
   searchLabel: "Find a quest or task",
   searchPlaceholder: "Find a quest or task…",
   statuses: "Quests by status",
-  shared: "Shared",
+  sharedOnly: "Shared only",
   sortLabel: "Sort",
   sorts: {
     activity: "Recent activity",

@@ -78,7 +78,7 @@ function fightView(
   quest?: Pick<Quest, "id" | "name" | "status">,
 ): FightView {
   let { fight, fightResult: result } = activity;
-  let work = activity.homeFightWork;
+  let work = activity.badlandsFightWork;
   const blockers: FightBlocker[] = [];
   if (quest !== undefined) {
     result = activity.questFightResults.get(quest.id);

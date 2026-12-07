@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
+import { CadenceMenu } from "@/components/cadence-menu.tsx";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DatedRow } from "@/components/dated.ts";
@@ -25,6 +26,7 @@ import {
 } from "@/components/list-changes.ts";
 import { holds, shownItems } from "@/components/list-filters.ts";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
+import { useItemMove } from "@/components/move-item-dialog.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -38,9 +40,11 @@ import { useEntry } from "@/components/use-entry.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListItemChange, ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
+import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
 import {
+  type Cadence,
   type LocalDate,
   streakChains,
   type TaskHistory,
@@ -49,6 +53,8 @@ import type { TallyQuest } from "@/tallies/tally.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+
+const NO_MOVE_QUESTS: readonly MoveQuest[] = [];
 
 // How many of a list's items its section shows when the page opens; the
 // rest are a link away. Items added since stay in view.
@@ -84,8 +90,9 @@ function savedNothing(): void {
   // Nothing more.
 }
 
-// The editor above a list section's items: a field, Add and Done. It stays
-// open after each item; Done or Escape closes it.
+// The editor above a list section's items: a field, Add and Done, and for
+// a task list, the menu of whether its new tasks repeat. It stays open
+// after each item, keeping the menu's choice; Done or Escape closes it.
 function ListAdder({
   list,
   busy,
@@ -94,14 +101,22 @@ function ListAdder({
 }: {
   readonly list: List;
   readonly busy: boolean;
-  readonly onAdd: (text: string) => Promise<boolean>;
+  readonly onAdd: (
+    text: string,
+    cadence: Cadence | undefined,
+  ) => Promise<boolean>;
   readonly onClose: () => void;
 }): JSX.Element {
   const hintId = useId();
   const editor = editorFor(list.type);
+  const [cadence, setCadence] = useState<Cadence>();
+  const addEntry = useCallback(
+    (entry: string): Promise<boolean> => onAdd(entry, cadence),
+    [cadence, onAdd],
+  );
   const { text, problem, inputRef, change, submit } = useEntry(
     editor.validate,
-    onAdd,
+    addEntry,
   );
   const label = QUEST_OVERVIEW_COPY.addTo(list.type, list.name);
   useEffect(() => {
@@ -148,6 +163,14 @@ function ListAdder({
         onChange={change}
         onKeyDown={closeOnEscape}
       />
+      {list.type === "task" && (
+        <CadenceMenu
+          cadence={cadence}
+          onChange={setCadence}
+          inputRef={inputRef}
+          disabled={busy}
+        />
+      )}
       <Button type="submit" disabled={busy}>
         {QUEST_OVERVIEW_COPY.adder.add}
       </Button>
@@ -175,6 +198,7 @@ function QuestListSection({
   questId,
   list,
   contents,
+  moveQuests = NO_MOVE_QUESTS,
   href,
   history,
   tallies,
@@ -187,6 +211,7 @@ function QuestListSection({
   readonly questId: QuestId;
   readonly list: List;
   readonly contents: readonly ListItem[];
+  readonly moveQuests?: readonly MoveQuest[];
   readonly href: Route;
   readonly history: TaskHistory | undefined;
   readonly tallies: TallyQuest | undefined;
@@ -219,7 +244,15 @@ function QuestListSection({
     changes,
     onSaved: savedNothing,
   });
-  const { add: addDate, change: changeDate, fresh } = dates;
+  const { add: addDate, change: changeDate, fresh, move } = dates;
+  const itemMove = useItemMove({
+    questId,
+    list,
+    quests: moveQuests,
+    changes,
+    toDate: move,
+    fallback: openRef,
+  });
   const runHere = useCallback(
     (change: ListItemChange): Promise<boolean> => runOn(list, change),
     [runOn, list],
@@ -242,7 +275,12 @@ function QuestListSection({
     [list, runHere, runOn, showCheck, shown],
   );
   const add = useCallback(
-    (text: string): Promise<boolean> => runHere({ kind: "add", text }),
+    (text: string, cadence: Cadence | undefined): Promise<boolean> => {
+      if (cadence === undefined) {
+        return runHere({ kind: "add", text });
+      }
+      return runHere({ kind: "add", text, cadence });
+    },
     [runHere],
   );
   const startAdding = useCallback((): void => {
@@ -358,7 +396,7 @@ function QuestListSection({
                     key={item.id}
                     item={item}
                     list={list}
-                    destinations={[]}
+                    showMove={itemMove.show}
                     card={tally.cardOf(item)}
                     run={run}
                     busy={busy}
@@ -385,6 +423,7 @@ function QuestListSection({
             <Icon name="chevron-right" />
           </Link>
         )}
+        {itemMove.dialog}
         {dates.dialog}
       </section>
     </EditableListScope>
