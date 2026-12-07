@@ -84,7 +84,7 @@ test.describe("use_case_new_quest", () => {
     await expect(template(choice, STARTER)).toBeChecked();
   });
 
-  test("Starter supplies its lists, tasks and next task", async ({
+  test("a Starter quest supplies its lists, tasks and next task", async ({
     account,
     page,
   }) => {
@@ -186,7 +186,7 @@ test.describe("use_case_new_quest", () => {
       .toBe(CHECK_OFF_EXPERIENCE);
   });
 
-  test("Blank starts without lists and points to New list", async ({
+  test("a Blank quest starts without lists and points to New list", async ({
     account,
     page,
   }) => {
@@ -213,7 +213,10 @@ test.describe("use_case_new_quest", () => {
     ).toBeVisible();
   });
 
-  test("Back keeps the template, name and Why", async ({ account, page }) => {
+  test("going Back keeps the template, name and Why", async ({
+    account,
+    page,
+  }) => {
     await logIn(page, account, "/quests");
     const choice = await openNewQuest(page);
     await check(template(choice, BLANK));

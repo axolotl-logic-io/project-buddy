@@ -62,7 +62,9 @@ function DialogChoice<Value extends string>({
   readonly onChoose: (value: Value) => void;
 }): JSX.Element {
   const id = useId();
-  const choose = useCallback((): void => onChoose(value), [onChoose, value]);
+  const choose = useCallback((): void => {
+    onChoose(value);
+  }, [onChoose, value]);
   let label: string | undefined;
   let description: string | undefined;
   if (contents !== undefined) {
