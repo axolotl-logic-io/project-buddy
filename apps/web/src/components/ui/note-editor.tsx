@@ -66,7 +66,7 @@ function NoteEditor({
         if (result.ok) {
           onDone();
         } else {
-          setProblem(result.message);
+          setProblem(result.message ?? copy.failed);
         }
       } catch (error) {
         setProblem(updatingMessage(error) ?? copy.failed);

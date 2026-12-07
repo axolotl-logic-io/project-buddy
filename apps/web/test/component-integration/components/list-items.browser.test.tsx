@@ -361,7 +361,7 @@ describe("list items", () => {
       await expect.element(note).toBeVisible();
 
       const text = row(STRETCH).getByRole(
-        ...named("link", `${STRETCH} (${LIST_ITEM_PAGE_COPY.newTab})`),
+        ...named("link", LIST_ITEM_PAGE_COPY.link(STRETCH, 0).label),
       );
 
       expect((await boxOf(note)).top).toBeGreaterThanOrEqual(

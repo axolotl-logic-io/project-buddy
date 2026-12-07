@@ -6,9 +6,10 @@ const TRAILING_SPACE = /[ \t]+\n/gu;
 
 const NOTE_MAX = 4000;
 
-type NoteSaveResult =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly message: string };
+interface NoteSaveResult {
+  readonly ok: boolean;
+  readonly message?: string;
+}
 
 // A note has one paragraph per line, with room for a blank line between them.
 function tidyNote(text: string): string {

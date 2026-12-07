@@ -383,7 +383,7 @@ test.describe("use_case_move_list", () => {
     ).toHaveAttribute("href", pages.portuguese);
     await expect(
       page.getByRole(
-        ...named("link", `Read more poetry (${LIST_ITEM_PAGE_COPY.newTab})`),
+        ...named("link", LIST_ITEM_PAGE_COPY.link("Read more poetry", 0).label),
       ),
     ).toBeVisible();
     await open(page, pages.portuguese);
