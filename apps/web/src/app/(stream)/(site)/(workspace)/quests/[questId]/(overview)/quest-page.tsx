@@ -67,6 +67,8 @@ import { QuestNotFound } from "./quest-not-found.tsx";
 const SECTION = z.enum(["members", "zotero"]);
 // What Zotero answered when it sent the owner back to setup or a list.
 const ZOTERO_OUTCOME = z.enum(["connected", "failed"]);
+// A link to a quest fight opens the quest panel on its Fight tab.
+const PANEL_FIGHT = z.literal("fight");
 type Section = z.infer<typeof SECTION>;
 
 // Key a new paragraph's editor by its anchor so each new place starts fresh.
@@ -448,9 +450,10 @@ async function QuestContent({
       today,
     });
   }
+  const show = PANEL_FIGHT.safeParse(panel).data;
   return (
     <QuestSidePanel
-      initiallyOpen={panel === "fight"}
+      initiallyOpen={show !== undefined}
       labels={QUEST_OVERVIEW_COPY.panel}
       panel={
         <QuestPanel
@@ -461,6 +464,7 @@ async function QuestContent({
           people={1 + (people?.members.length ?? 0)}
           essay={essayTools}
           onList={list !== undefined}
+          show={show}
         />
       }
     >

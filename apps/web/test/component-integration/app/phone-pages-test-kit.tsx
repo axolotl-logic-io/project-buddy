@@ -59,6 +59,7 @@ import { readStreakTaskLists } from "@/streaks/streak-add-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { NEW_QUEST_COPY, QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
@@ -474,6 +475,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
     render: questPage,
     open: async (): Promise<void> => {
       await questPanel.open();
+      await questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.timer).click();
       await page.getByRole(...named("button", TIMER_COPY.start)).click();
     },
   },
@@ -483,6 +485,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
     render: questPageFor("overview", { taskCount: 1 }),
     open: async (): Promise<void> => {
       await questPanel.open();
+      await questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.fight).click();
     },
   },
   {

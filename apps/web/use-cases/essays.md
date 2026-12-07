@@ -116,7 +116,7 @@ The user checks on their writing and keeps time while writing.
 - **Steps:**
   - On the Essay page or in the paragraph editor, they open the quest panel from the page header, or look at it on a wide screen.
   - They choose the **Essay**, **Timer** or **Quest** tab.
-- **Outcome:** on an essay's pages the quest panel has three tabs. **Essay** shows the word count, today's day total, the day totals of the last seven quest days, how many words remain until the next writing experience, and **Export**. **Timer** shows the quest's Timer, as [`use_case_timer_quest_panel`](timer.md#use_case_timer_quest_panel) describes. **Quest** shows the link to the quest's Members and its status controls. The panel opens as a drawer on a phone and docks on a wide screen. This browser keeps the last tab chosen.
+- **Outcome:** on an essay's pages the quest panel has four tabs. **Essay** comes first and shows the word count, today's day total, the day totals of the last seven quest days, how many words remain until the next writing experience, and **Export**. **Timer** shows the quest's Timer, as [`use_case_timer_quest_panel`](timer.md#use_case_timer_quest_panel) describes. **Quest** shows the link to the quest's Members, and **Fight** the Fight card, as [`use_case_quest_panel`](quests.md#use_case_quest_panel) describes. The panel opens as a drawer on a phone and docks on a wide screen. This browser keeps the last tab chosen.
 - **Next:**
   - `use_case_export_essay`: export the essay.
 

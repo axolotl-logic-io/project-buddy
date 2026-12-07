@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
+import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { named } from "../../stable/named.ts";
 import { click, settled } from "../../stable/playwright.ts";
 
@@ -39,10 +40,25 @@ async function close(page: Page): Promise<void> {
   });
 }
 
+// Opens one of the panel's folder tabs, such as Timer.
+async function show(
+  page: Page,
+  tab: keyof typeof QUEST_SIDEBAR_COPY.tabNames,
+): Promise<void> {
+  await test.step(`questPanel.show ${tab}`, async () => {
+    const folder = page.getByRole(
+      ...named("tab", QUEST_SIDEBAR_COPY.tabNames[tab]),
+    );
+    await click(folder);
+    await expect(folder).toHaveAttribute("aria-selected", "true");
+  });
+}
+
 const questPanel: {
   readonly close: typeof close;
   readonly open: typeof open;
+  readonly show: typeof show;
   readonly trigger: typeof trigger;
-} = { close, open, trigger };
+} = { close, open, show, trigger };
 
 export { questPanel };

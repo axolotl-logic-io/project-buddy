@@ -168,6 +168,7 @@ test.describe("use_case_bestiary", () => {
     await openThesis(page, account, setup);
     await click(checkOff(page));
     await questPanel.open(page, { docked: true });
+    await questPanel.show(page, "fight");
     await expect(
       page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
@@ -197,6 +198,7 @@ test.describe("use_case_bestiary", () => {
     await openThesis(page, otherAccount, setup);
     await click(checkOff(page));
     await questPanel.open(page, { docked: true });
+    await questPanel.show(page, "fight");
     await expect(
       page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();

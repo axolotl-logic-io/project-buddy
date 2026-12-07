@@ -319,6 +319,7 @@ test.describe("use_case_quest_fight", () => {
     const questHref = `/quests/${quest.id}`;
     await logIn(page, account, questHref);
     await questPanel.open(page);
+    await questPanel.show(page, "fight");
     await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
     await expect(page).toHaveURL(`/badlands?quest=${quest.id}`);
     await expect(

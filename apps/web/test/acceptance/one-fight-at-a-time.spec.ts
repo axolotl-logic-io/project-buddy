@@ -95,6 +95,7 @@ test.describe("use_case_join_fight", () => {
     await seedFight(account, SNOOZE_IMP.id, daysAgo(shared, 0, 1));
     await openThesis(page, account, shared);
     await questPanel.open(page);
+    await questPanel.show(page, "fight");
     await expect(
       page.getByRole(...named("button", FIGHTS_COPY.join)),
     ).toBeDisabled();
@@ -154,6 +155,7 @@ test.describe("use_case_join_fight", () => {
     await openThesis(page, account, shared);
     await click(checkOff(page));
     await questPanel.open(page);
+    await questPanel.show(page, "fight");
     await expect(wisp(page)).toHaveAttribute("max", "6");
     await expect(wisp(page)).toHaveAttribute("value", "6");
   });
@@ -191,6 +193,7 @@ test.describe("use_case_join_fight", () => {
     await mothFight(shared);
     await openThesis(page, shared.member, shared);
     await questPanel.open(page);
+    await questPanel.show(page, "fight");
     await click(page.getByRole(...named("button", FIGHTS_COPY.flee)));
     await expect(wisp(page)).toHaveCount(0);
     await expect(
@@ -210,6 +213,7 @@ test.describe("use_case_join_fight", () => {
     await seedErrandHits(shared, testData, NEAR_SLAYING);
     await openThesis(page, shared.member, shared);
     await questPanel.open(page);
+    await questPanel.show(page, "fight");
     await expect(wisp(page)).toHaveAttribute("value", "1");
     await questPanel.close(page);
     await click(checkOff(page));
