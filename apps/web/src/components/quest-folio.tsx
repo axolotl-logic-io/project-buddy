@@ -12,6 +12,7 @@ import {
 } from "react";
 import { AllListsTable } from "@/components/all-lists-table.tsx";
 import { EssayListSection } from "@/components/essay/essay-list-section.tsx";
+import { FolioDivider } from "@/components/folio-divider.tsx";
 import {
   type FolioList,
   type PinChanger,
@@ -274,6 +275,7 @@ function QuestFolio({
         onPin={pin}
         onMove={move}
       />
+      {lists.length > 0 && <FolioDivider />}
       <AllListsTable
         lists={lists}
         pins={pins}
