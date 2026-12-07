@@ -30,25 +30,28 @@ const ALL_TESTS = /.*/u;
 const WEBKIT_TESTS = /@webkit/u;
 const SYSTEM_SPECS = "system/**/*.spec.ts";
 const ACCEPTANCE_SPECS = "acceptance/**/*.spec.ts";
+const selection = processSetting("playwrightSuite");
 
 function testFiles(): string[] {
-  const suite = processSetting("playwrightSuite");
-  switch (suite) {
+  switch (selection) {
     case "system":
       return [SYSTEM_SPECS];
     case "acceptance":
       return [ACCEPTANCE_SPECS];
+    case "system-integration":
+      return ["system-integration/**/*.spec.ts"];
     case "playwright-helpers":
       return ["component-integration/stable/*.spec.ts"];
     case "built-site":
     case undefined:
       return [SYSTEM_SPECS, ACCEPTANCE_SPECS];
     default:
-      throw new Error(`Unknown Playwright suite: ${suite}`);
+      throw new Error(`Unknown Playwright suite: ${selection}`);
   }
 }
 
-const helperTests = processSetting("playwrightSuite") === "playwright-helpers";
+const helperTests = selection === "playwright-helpers";
+const liveServices = selection === "system-integration";
 // Playwright clears test output before starting web servers and replaces
 // HTML output when writing the report. Both directories belong to this run.
 const runId = playwrightRunId();
@@ -93,7 +96,7 @@ if (!helperTests) {
 const run = runSettings();
 function webkitFilter(): ReturnType<typeof playwrightFilter> {
   if (helperTests) {
-    return { grep: WEBKIT_TESTS };
+    return {};
   }
   // A manual stress run already selects one exact file and one browser.
   if (isBrowserStressRun()) {
@@ -121,6 +124,18 @@ function testWebServers(
   if (lighthouse) {
     command.push("--lighthouse");
   }
+  const site = {
+    command: command.join(" "),
+    wait: { stdout: OWN_SERVER_LISTENING },
+    stdout: "pipe",
+    stderr: "pipe",
+    reuseExistingServer: false,
+    timeout: SERVER_START_TIMEOUT_MS,
+    env: serverEmailEnvironment,
+  } as const;
+  if (liveServices) {
+    return [site];
+  }
   return [
     // The fake Zotero (test/support/zotero/fake-zotero.ts) starts first.
     // Playwright copies its origin from the line it prints into
@@ -135,17 +150,8 @@ function testWebServers(
       reuseExistingServer: false,
       timeout: SERVER_START_TIMEOUT_MS,
     },
-    {
-      command: command.join(" "),
-      wait: { stdout: OWN_SERVER_LISTENING },
-      // Read the port from the server that actually bound it. Never use URL
-      // health as readiness: this process must bind successfully.
-      stdout: "pipe",
-      stderr: "pipe",
-      reuseExistingServer: false,
-      timeout: SERVER_START_TIMEOUT_MS,
-      env: serverEmailEnvironment,
-    },
+    // Read the port from the server that actually bound it.
+    site,
   ];
 }
 

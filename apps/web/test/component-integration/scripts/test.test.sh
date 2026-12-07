@@ -56,6 +56,7 @@ for lane in repository server; do
 done
 contains "$LANES" "test:ui-integration browser"
 contains "$LANES" "test:built-site system"
+not_contains "$CALLS" '//apps/web:test:system-integration'
 [[ "$(wc -l < "$CALLS")" -eq 7 ]] || die 'Each stage must run exactly once'
 # The concurrent lanes report in a fixed order, with each stage's timings
 # under its result, including the timings from the web server.

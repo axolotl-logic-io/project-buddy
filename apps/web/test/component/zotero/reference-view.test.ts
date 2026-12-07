@@ -50,6 +50,18 @@ describe("Zotero Collection list filters", () => {
     ).toStrictEqual([waiting.id, noted.id]);
   });
 
+  test("adding Hide checked to Only with notes narrows the list to unchecked references with notes", () => {
+    const withNotes = { ...NO_FILTERS, withNotes: true };
+
+    expect(referencesInView(all, "", withNotes).inView).toStrictEqual([
+      waiting,
+      noted,
+    ]);
+    expect(
+      referencesInView(all, "", { ...withNotes, hideChecked: true }).inView,
+    ).toStrictEqual([noted]);
+  });
+
   test("a waiting checkmark and note count when filters combine with a search", () => {
     expect(
       referencesInView(all, "Baldwin", {

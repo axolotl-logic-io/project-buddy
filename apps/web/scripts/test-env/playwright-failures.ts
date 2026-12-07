@@ -16,6 +16,7 @@ import {
   reportQuarantine,
 } from "./quarantine.mts";
 import { literalPattern, printRerun } from "./rerun-command.mts";
+import { isBrowserStressRun } from "./suite-environment.ts";
 import {
   checkUseCaseEvidence,
   type UseCaseEvidence,
@@ -23,12 +24,16 @@ import {
 
 type PlaywrightTask =
   | "test:system"
+  | "test:system-integration"
   | "test:acceptance"
   | "test:playwright-helpers";
 
 function taskForFile(file: string): PlaywrightTask | undefined {
   if (file.startsWith("test/system/")) {
     return "test:system";
+  }
+  if (file.startsWith("test/system-integration/")) {
+    return "test:system-integration";
   }
   if (file.startsWith("test/acceptance/")) {
     return "test:acceptance";
@@ -139,10 +144,11 @@ class PlaywrightFailures implements Reporter {
       }
     }
     for (const { task, project, filters } of reruns.values()) {
-      printRerun(`mise run //apps/web:${task}`, [
-        `--project=${project}`,
-        ...filters,
-      ]);
+      let command = `mise run //apps/web:${task}`;
+      if (project === "webkit" && isBrowserStressRun()) {
+        command = `PB_PLAYWRIGHT_ALL_WEBKIT_TESTS=1 ${command}`;
+      }
+      printRerun(command, [`--project=${project}`, ...filters]);
     }
 
     // The quarantined specs a run skips aren't in its suite.

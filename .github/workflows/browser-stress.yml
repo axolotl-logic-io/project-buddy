@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       file:
-        description: Test file relative to apps/web, such as test/system/sign-in.spec.ts
+        description: UI integration, Playwright helper, system, or acceptance test file relative to apps/web
         required: true
         type: string
       repetitions:
