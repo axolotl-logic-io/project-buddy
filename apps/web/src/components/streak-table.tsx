@@ -13,6 +13,7 @@ import {
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { periodName } from "@/components/calendar-days.ts";
 import { PeriodHeading } from "@/components/date-heading.tsx";
+import { FolioDivider } from "@/components/folio-divider.tsx";
 import { HomeAdd } from "@/components/home-add.tsx";
 import { editorFor, useListChangeAction } from "@/components/list-changes.ts";
 import { STREAKS_ID } from "@/components/streaks-id.ts";
@@ -238,9 +239,9 @@ function CadenceTable({
     STREAK_TABLE_PERIODS,
   );
   return (
-    <section aria-labelledby={headingId} className="card streak-cadence">
+    <section aria-labelledby={headingId} className="streak-cadence">
       <header className="streak-cadence-head">
-        <h2 className="card-title" id={headingId}>
+        <h2 className="section-heading" id={headingId}>
           {heading}
         </h2>
         <p className="text-muted text-sm">{starts}</p>
@@ -311,8 +312,9 @@ function questsOf(
 }
 
 // The streaks of every recurring task across the user's Active quests, in
-// a grid for each cadence: Dailies, Weeklies and Monthlies, each ending
-// with a row that adds a task of its cadence to a chosen task list.
+// a grid for each cadence: Dailies, Weeklies and Monthlies, between
+// ornamented rules, each ending with a row that adds a task of its cadence
+// to a chosen task list.
 // Each grid covers the last seven periods and groups tasks by quest.
 // Checking a square in its quest's current period checks off the task.
 // In an earlier period, the square adds or takes back that period's
@@ -410,33 +412,39 @@ function StreakTable({
   }
   return (
     <div className="streak-panel" data-settling={settling} id={STREAKS_ID}>
-      {CADENCES.map((cadence) => (
-        <CadenceTable
-          busy={busy}
-          cadence={cadence}
-          key={cadence}
-          notice={
-            <NoticeSlot fresh={latest}>
-              <div ref={focusFor(cadence)} tabIndex={-1}>
-                <FormStatus>{latest === cadence && add.status}</FormStatus>
-                {latest === cadence && undo !== undefined && (
-                  <Button variant="quiet" onClick={undoAdd} disabled={busy}>
-                    {LISTS_COPY.undo}
-                  </Button>
-                )}
-                {latest === cadence && add.problem !== undefined && (
-                  <Alert>{add.problem}</Alert>
-                )}
-              </div>
-            </NoticeSlot>
-          }
-          onAdd={onAdd}
-          onMark={onMark}
-          quests={questsOf(shown, cadence)}
-          taskLists={taskLists}
-          today={today}
-        />
-      ))}
+      {CADENCES.flatMap((cadence, index) => {
+        const table = (
+          <CadenceTable
+            busy={busy}
+            cadence={cadence}
+            key={cadence}
+            notice={
+              <NoticeSlot fresh={latest}>
+                <div ref={focusFor(cadence)} tabIndex={-1}>
+                  <FormStatus>{latest === cadence && add.status}</FormStatus>
+                  {latest === cadence && undo !== undefined && (
+                    <Button variant="quiet" onClick={undoAdd} disabled={busy}>
+                      {LISTS_COPY.undo}
+                    </Button>
+                  )}
+                  {latest === cadence && add.problem !== undefined && (
+                    <Alert>{add.problem}</Alert>
+                  )}
+                </div>
+              </NoticeSlot>
+            }
+            onAdd={onAdd}
+            onMark={onMark}
+            quests={questsOf(shown, cadence)}
+            taskLists={taskLists}
+            today={today}
+          />
+        );
+        if (index === 0) {
+          return [table];
+        }
+        return [<FolioDivider key={`${cadence}-rule`} />, table];
+      })}
       {shown.length > 0 && (
         <p className="text-muted text-sm">{HOME_COPY.legend}</p>
       )}

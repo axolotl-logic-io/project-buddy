@@ -234,7 +234,7 @@ function ResultLine({
 
 // The Fight card, on Home or in a quest's panel: the fight in progress, or
 // the last one's result with what to do next. Without a fight or a result,
-// Home shows no card.
+// Home shows no card. On Home it has no box of its own.
 function FightCard({
   view: { fight, result, work, atStake, blockers },
   quest,
@@ -379,11 +379,10 @@ function FightCard({
   }
   const monster = fight?.monster ?? shown?.monster;
   const labelQuest = fightQuest ?? shown?.quest;
-  const plain = monster === undefined && onHome === true;
   let headingClass = "fight-label";
   if (monster !== undefined) {
     headingClass = "fight-monster";
-  } else if (plain) {
+  } else if (onHome === true) {
     headingClass = "sr-only";
   }
   let Heading: "h2" | "h3" = "h2";
@@ -394,7 +393,7 @@ function FightCard({
     <section
       aria-labelledby={headingId}
       className="fight-card"
-      data-plain={plain}
+      data-plain={onHome}
     >
       <NoticeSlot>
         <div
