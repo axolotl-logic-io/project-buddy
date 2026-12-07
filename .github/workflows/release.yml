@@ -1,9 +1,10 @@
 # Releases each main push: build, close production, promote, migrate, verify,
 # and reopen. Vercel Git deployments stay disabled to avoid duplicate releases.
 #
-# Needs VERCEL_TOKEN, VERCEL_RELEASE_CONFIG_TOKEN, PRODUCTION_DATABASE_URL and
-# VERCEL_AUTOMATION_BYPASS_SECRET, plus VERCEL_ORG_ID, VERCEL_PROJECT_ID,
-# VERCEL_RELEASE_CONFIG_ID and PRODUCTION_DATABASE_ISOLATED.
+# The production environment supplies VERCEL_TOKEN, VERCEL_RELEASE_CONFIG_TOKEN,
+# PRODUCTION_DATABASE_URL and VERCEL_AUTOMATION_BYPASS_SECRET, plus the variables
+# VERCEL_RELEASE_CONFIG_ID and PRODUCTION_DATABASE_ISOLATED. The repository
+# supplies VERCEL_ORG_ID and VERCEL_PROJECT_ID.
 name: Release
 
 on:
@@ -24,6 +25,7 @@ env:
 jobs:
   release:
     name: release
+    environment: production
     permissions:
       contents: read
       issues: write # Report release failures.
@@ -37,7 +39,6 @@ jobs:
       # API scripts in .github/scripts name the team and project with them.
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-      VERCEL_RELEASE_CONFIG_ID: ${{ vars.VERCEL_RELEASE_CONFIG_ID }}
       PRODUCTION_HOST: buddy.axolotl-logic.io
     defaults:
       run:
@@ -90,6 +91,7 @@ jobs:
         timeout-minutes: 7
         working-directory: .
         env:
+          VERCEL_RELEASE_CONFIG_ID: ${{ vars.VERCEL_RELEASE_CONFIG_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_RELEASE_CONFIG_TOKEN: ${{ secrets.VERCEL_RELEASE_CONFIG_TOKEN }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
@@ -129,6 +131,7 @@ jobs:
         timeout-minutes: 5
         working-directory: .
         env:
+          VERCEL_RELEASE_CONFIG_ID: ${{ vars.VERCEL_RELEASE_CONFIG_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_RELEASE_CONFIG_TOKEN: ${{ secrets.VERCEL_RELEASE_CONFIG_TOKEN }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
@@ -149,6 +152,7 @@ jobs:
         timeout-minutes: 5
         working-directory: .
         env:
+          VERCEL_RELEASE_CONFIG_ID: ${{ vars.VERCEL_RELEASE_CONFIG_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_RELEASE_CONFIG_TOKEN: ${{ secrets.VERCEL_RELEASE_CONFIG_TOKEN }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
