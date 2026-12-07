@@ -6,7 +6,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import type { QuestId } from "@/ids.ts";
-import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
@@ -15,14 +14,11 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
 import { boxOf, click } from "../support/stable/playwright.ts";
+import { ownLife } from "./life-test-kit.ts";
 
 async function lifeOf(user: User): Promise<QuestId> {
   await ensureLife(user.id);
-  const life = (await readLife(user.id))?.quest;
-  if (life === undefined) {
-    throw new Error("The account has no Life");
-  }
-  return life.id;
+  return (await ownLife(user.id)).id;
 }
 
 // Opens Quick Add on the quest's page and returns its dialog.

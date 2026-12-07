@@ -55,22 +55,6 @@ export const NEW_QUEST_COPY = {
   },
 } as const;
 
-// Life, pinned at the top of Quests (src/components/life-pin.tsx).
-export const LIFE_COPY = {
-  open: "Open",
-  openLabel: (name: string): string => `Open ${name}`,
-  progress: (done: number, total: number): string => {
-    if (total === 0) {
-      return "No recurring tasks yet";
-    }
-    if (done === total) {
-      return `All ${formatCount(total)} recurring done today`;
-    }
-    return `${formatCount(done)} of ${formatCount(total)} recurring done today`;
-  },
-  suggested: "Suggested",
-} as const;
-
 // Finding a quest or a task on Quests (src/components/quest-finder.tsx).
 export const QUEST_FINDER_COPY = {
   searchLabel: "Find a quest or task",
@@ -86,6 +70,8 @@ export const QUEST_FINDER_COPY = {
   running: (rite: string): string => `${rite} running`,
   justNow: "just now",
   resting: "Resting",
+  // The mark on the user's own Life, which comes first whatever the sort.
+  pinned: "Pinned",
   active: (when: string): string => `active ${when}`,
   restingFor: (days: number): string =>
     `no activity for ${formatCount(days)} days`,

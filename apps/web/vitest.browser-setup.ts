@@ -369,14 +369,11 @@ vi.mock(import("@/lists/date-store.ts"), () => ({
 }));
 
 // Quests reads these. Tests of the page supply their own answers; by
-// default the user has no quests, no Life yet and no task matches, and
+// default the user has no quests and no task matches, and
 // the page counts its words to the test's own time.
 vi.mock(import("@/quests/quest-index-store.ts"), () => ({
   readQuestEntries: vi.fn<typeof QuestIndexStore.readQuestEntries>(() =>
     Promise.resolve([]),
-  ),
-  readLife: vi.fn<typeof QuestIndexStore.readLife>(() =>
-    Promise.resolve(undefined),
   ),
   readFinderTime: vi.fn<typeof QuestIndexStore.readFinderTime>(() =>
     Promise.resolve(new Date()),

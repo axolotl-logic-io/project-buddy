@@ -2,7 +2,6 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import { readListItemsNow } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
-import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -12,6 +11,7 @@ import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
 import { fill, press } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
+import { ownLife } from "./life-test-kit.ts";
 
 const UPDATING = "App is updating, try again in a few minutes.";
 const TASK = "Floss";
@@ -21,8 +21,7 @@ async function lifeTasks(account: User): Promise<{
   readonly texts: () => Promise<readonly string[]>;
 }> {
   await ensureLife(account.id);
-  const life = (await readLife(account.id))?.quest;
-  requireTestCondition(life !== undefined, "The account has no Life");
+  const life = await ownLife(account.id);
   const list = (await readLists(account.id, life.id)).find(
     ({ name }) => name === "Tasks",
   );

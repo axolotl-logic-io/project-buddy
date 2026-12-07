@@ -55,7 +55,7 @@ import {
   listQuestPeople,
   type QuestPeople,
 } from "@/quests/membership-store.ts";
-import { readLife, readQuestEntries } from "@/quests/quest-index-store.ts";
+import { readQuestEntries } from "@/quests/quest-index-store.ts";
 import { getQuest, listQuests } from "@/quests/store.ts";
 import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
 import { listRites, readRite } from "@/rites/rite-store.ts";
@@ -67,7 +67,7 @@ import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { NEW_QUEST_COPY, QUEST_COPY } from "@/ui/copy/quests.ts";
 
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
-import { userIdFixture } from "../../support/id-fixtures.ts";
+import { questIdFixture, userIdFixture } from "../../support/id-fixtures.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
@@ -176,11 +176,23 @@ function noData(): void {
   // Nothing to set up.
 }
 
-// The Quests page, with Life suggesting a long task and one shared quest
-// under a long name, with a rite running in it.
+// The Quests page, with Life, pinned, renamed to a long name, and one
+// shared quest under a long name, with a rite running in it.
 const questsPage = workspacePage(
   () => {
     vi.mocked(readQuestEntries).mockResolvedValue([
+      {
+        quest: {
+          ...FOX_QUEST,
+          id: questIdFixture(),
+          name: LONG_QUEST_NAME,
+          life: true,
+        },
+        lastActive: FOX_QUEST.createdAt,
+        openTasks: 3,
+        doneThisWeek: 0,
+        runningRite: undefined,
+      },
       {
         quest: {
           ...FOX_QUEST,
@@ -193,24 +205,6 @@ const questsPage = workspacePage(
         runningRite: "Focused work",
       },
     ]);
-    const [task] = STREAK_QUEST.tasks;
-    if (task === undefined) {
-      throw new Error("No streak task");
-    }
-    const suggestion = {
-      id: task.id,
-      listId: task.listId,
-      text: LONG_QUEST_NAME,
-      cadence: "monthly",
-      streak: 12,
-    } as const;
-    vi.mocked(readLife).mockResolvedValue({
-      quest: { id: FOX_QUEST.id, name: "Life" },
-      recurring: 5,
-      doneNow: 3,
-      waiting: [suggestion],
-      suggestion,
-    });
   },
   async () =>
     QuestListLayout({

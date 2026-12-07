@@ -3,7 +3,6 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
-import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
@@ -26,6 +25,7 @@ import {
 } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
+import { ownLife } from "./life-test-kit.ts";
 
 const PHRASEBOOK = "Buy a Portuguese phrasebook";
 const PHRASEBOOK_NUMBER = 4;
@@ -51,8 +51,7 @@ const test = base.extend<{ readonly pages: Pages }>({
     use: (pages: Pages) => Promise<void>,
   ): Promise<void> => {
     await ensureLife(account.id);
-    const life = (await readLife(account.id))?.quest;
-    requireTestCondition(life !== undefined, "The account has Life");
+    const life = await ownLife(account.id);
     const portuguese = await testData.quest("Learn Portuguese");
     const [tasks, ideas, dates] = await readLists(account.id, life.id);
     const [portugueseTasks] = await readLists(account.id, portuguese.id);

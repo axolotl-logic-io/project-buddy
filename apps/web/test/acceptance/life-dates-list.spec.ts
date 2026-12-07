@@ -15,7 +15,6 @@ import type { QuestId, UserId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
-import { readLife } from "@/quests/quest-index-store.ts";
 import { ensureLife, LIFE_NAME } from "@/quests/store.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { addDays } from "@/streaks/streaks.ts";
@@ -29,6 +28,7 @@ import { named } from "../support/stable/named.ts";
 import { click, fill, open as openPage } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
 import { newSignInLink, signInByLink } from "../system/sign-in-pages.ts";
+import { ownLife } from "./life-test-kit.ts";
 
 // How many days from the quest's today Mom's birthday is.
 const BIRTHDAY = 11;
@@ -50,11 +50,7 @@ function listNames(page: Page): Locator {
 }
 
 async function lifeOf(user: UserId): Promise<QuestId> {
-  const life = (await readLife(user))?.quest;
-  if (life === undefined) {
-    throw new Error("The user has no Life");
-  }
-  return life.id;
+  return (await ownLife(user)).id;
 }
 
 test.describe("use_case_life", () => {

@@ -18,7 +18,7 @@ The panel beside a quest's pages. Its top band holds only the toggle. Under the 
 
 ### Life
 
-The quest every user has for the things they do every day. Each user has exactly one, made when they sign up or sign in without one, named Life, with a Tasks list, an Ideas list and a Dates list. Quests pins it above their other quests with how many of its recurring tasks are done today and one of those not done yet, suggested at random to check off. Life stays Active. [Life use case](../apps/web/use-cases/quests.md#use_case_life)
+The quest every user has for the things they do every day. Each user has exactly one, made when they sign up or sign in without one, named Life, with a Tasks list, an Ideas list and a Dates list. Quests pins its row first among their Active quests, whatever the sort. Life stays Active. [Life use case](../apps/web/use-cases/quests.md#use_case_life)
 
 ### Quest status
 
