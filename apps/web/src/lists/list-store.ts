@@ -24,10 +24,10 @@ import {
   LIST_ID,
   LIST_TYPE,
   type ListId,
-  type ListSettings,
   type ListType,
   listItemText,
   type NamedListSettings,
+  type StartingList,
 } from "./list.ts";
 import {
   lockListQuests,
@@ -59,19 +59,52 @@ function toList(row: typeof lists.$inferSelect): List {
   };
 }
 
-// Gives a new quest the starting lists, in their order.
+// Gives a new quest its starting lists and items in order, with consecutive
+// task numbers. Starting items earn no experience.
 async function seedLists(
   tx: Transaction,
   questId: QuestId,
-  starting: readonly ListSettings[],
+  starting: readonly StartingList[],
 ): Promise<void> {
-  await tx.insert(lists).values(
-    starting.map((settings, position) => ({
-      ...settings,
-      questId,
-      position,
-    })),
-  );
+  if (starting.length === 0) {
+    return;
+  }
+  const inserted = await tx
+    .insert(lists)
+    .values(
+      starting.map(({ name, type }, position) => ({
+        name,
+        type,
+        questId,
+        position,
+      })),
+    )
+    .returning({ id: lists.id, position: lists.position });
+  const ids = new Map(inserted.map(({ id, position }) => [position, id]));
+  const taskCount = starting
+    .filter(({ type }) => type === "task")
+    .reduce((count, { items }) => count + (items?.length ?? 0), 0);
+  let nextTaskNumber = 0;
+  if (taskCount > 0) {
+    nextTaskNumber = await reserveTaskNumbers(tx, questId, taskCount);
+  }
+  const rows = starting.flatMap(({ items, type }, listPosition) => {
+    const listId = ids.get(listPosition);
+    if (listId === undefined) {
+      throw new Error("Inserting a starting list returned no list");
+    }
+    return (items ?? []).map(({ text, day }, position) => {
+      let taskNumber: number | undefined;
+      if (type === "task") {
+        taskNumber = nextTaskNumber;
+        nextTaskNumber += 1;
+      }
+      return { questId, listId, position, text, day, taskNumber };
+    });
+  });
+  if (rows.length > 0) {
+    await tx.insert(listItems).values(rows);
+  }
 }
 
 async function readLists(user: UserId, questId: QuestId): Promise<List[]> {

@@ -8,6 +8,10 @@ Use these terms in code, copy, prompts, docs and issues so the same words descri
 
 A workspace for something the user wants to learn, make or do, or for their daily work. A quest has an owner, a status and its lists. List items belong to the quest's lists and persist across performances. [Quest use cases](../apps/web/use-cases/quests.md)
 
+### Quest template
+
+A built-in choice that supplies the starting lists and list items for a quest. **Starter** gives the quest a Tasks list with three one-off tasks, an empty Ideas list and an empty Dates list. **Blank** starts with no lists. Choosing a template leaves Life as it is. [New quest use case](../apps/web/use-cases/quests.md#use_case_new_quest)
+
 ### Quest panel
 
 The panel beside a quest's pages. Its top band holds only the toggle. Under the band, the quest's [next task](#next-task) stays pinned, with the time left while the quest's Timer runs. Below it, folder tabs divide the rest: **Quest** holds a link to the quest's **Members** and the quest's status controls, **Fight** holds the **Fight card**, and **Timer** holds the Timer. On an essay's pages an **Essay** tab comes first. The panel keeps its last tab in this browser. Its Fight card offers **Flee** to a fighter, **Join** for an existing fight or **Fight a monster** to open the [Badlands](#badlands) for the quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)

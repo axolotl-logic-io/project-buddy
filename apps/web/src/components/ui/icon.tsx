@@ -74,6 +74,7 @@ const ICON_PATHS = {
   // bulleted list for Items, a pen for Notes, tally marks for Tallies and
   // a calendar leaf for Dates and a written page for a Zotero Collection.
   "list-task": { stroke: "M2.5 2.5h11v11h-11zM5 8l2 2 4-4" },
+  "blank-page": { stroke: "M3 2.5h7l3 3v8H3zM10 2.5v3h3" },
   "list-plain": {
     stroke: "M5.5 4h8M5.5 8h8M5.5 12h8M2.75 4h.01M2.75 8h.01M2.75 12h.01",
   },

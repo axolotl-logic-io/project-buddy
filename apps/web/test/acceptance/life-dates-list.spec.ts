@@ -23,7 +23,6 @@ import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
-import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
@@ -33,7 +32,6 @@ import { newSignInLink, signInByLink } from "../system/sign-in-pages.ts";
 
 // How many days from the quest's today Mom's birthday is.
 const BIRTHDAY = 11;
-const QUEST_PAGE = /\/quests\/[^/]+$/u;
 const TASKS = /^Tasks\b/u;
 const IDEAS = /^Ideas\b/u;
 const DATES = /^Dates\b/u;
@@ -133,22 +131,5 @@ test.describe("use_case_home_dates", () => {
       .getByRole("listitem")
       .filter({ hasText: "Mom's birthday" });
     await expect(row.getByRole(...named("link", LIFE_NAME))).toBeVisible();
-  });
-});
-
-test.describe("use_case_new_quest", () => {
-  test("a new quest has no Dates list", async ({ account, page }) => {
-    await logIn(page, account, "/quests");
-    const open = page.getByRole(...named("button", NEW_QUEST_COPY.open));
-    await click(open);
-    const dialog = page.getByRole(...named("dialog", NEW_QUEST_COPY.title));
-    await fill(
-      dialog.getByRole(...named("textbox", NEW_QUEST_COPY.nameLabel)),
-      "Pottery",
-    );
-    await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.start)));
-
-    await expect(page).toHaveURL(QUEST_PAGE);
-    await expect(listHeadings(page)).toHaveText([TASKS, IDEAS]);
   });
 });
