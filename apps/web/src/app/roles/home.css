@@ -28,9 +28,9 @@
     @apply ps-0;
   }
 
-  /* Home's sections stand on the page without boxes, between quiet rules,
-     with an ornamented rule under the vitals. The rules take the place of
-     the vitals' own rule. */
+  /* Home's sections stand on the page without boxes. Ornamented rules sit
+     under the vitals and above Coming Up, and quiet rules between the
+     cadences. The rules take the place of the vitals' own rule. */
   .home-folio > .home-vitals {
     @apply border-0 pb-0;
   }

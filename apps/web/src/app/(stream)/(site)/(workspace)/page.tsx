@@ -7,7 +7,6 @@ import { FolioDivider } from "@/components/folio-divider.tsx";
 import { Vitals } from "@/components/health/vitals.tsx";
 import { HomePlaces } from "@/components/home-places.tsx";
 import { PageWorkspace } from "@/components/page-workspace.tsx";
-import { SectionRule } from "@/components/section-rule.tsx";
 import { StreakTable } from "@/components/streak-table.tsx";
 import { PageFrame } from "@/components/ui/page-frame.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
@@ -52,7 +51,7 @@ export default async function HomePage(): Promise<JSX.Element> {
           </section>
           <FolioDivider />
           <StreakTable quests={quests} taskLists={taskLists} />
-          <SectionRule />
+          <FolioDivider />
           <ComingUp dates={dates} lists={dateLists} />
         </div>
       </PageWorkspace>
