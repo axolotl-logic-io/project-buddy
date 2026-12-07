@@ -61,6 +61,9 @@ describe("release configuration", () => {
     expect(triggers(release)).toStrictEqual(["push"]);
     expect(at(release, "on", "push", "branches")).toStrictEqual(["main"]);
     expect(textAt(release, "jobs", "release", "if")).toBe("");
+    expect(textAt(release, "jobs", "release", "environment")).toBe(
+      "production",
+    );
 
     const checkouts = stepsOf(release, "release").filter((step) =>
       textAt(step, "uses").startsWith("actions/checkout@"),
@@ -93,7 +96,7 @@ describe("release configuration", () => {
     expect(textAt(stepOf(release, "release", "id", "migrate"), "if")).toBe("");
   });
 
-  test("pull requests into main deploy and smoke-test a preview", () => {
+  test("ready, same-repository pull requests into main deploy and smoke-test a preview", () => {
     expect(triggers(preview)).toStrictEqual(["pull_request"]);
     expect(at(preview, "on", "pull_request", "branches")).toStrictEqual([
       "main",
@@ -103,9 +106,16 @@ describe("release configuration", () => {
       "synchronize",
       "reopened",
       "edited",
+      "ready_for_review",
     ]);
+    expect(textAt(preview, "jobs", "preview", "environment")).toBe("preview");
     expect(textAt(preview, "jobs", "preview", "if")).toBe(
-      "github.event.pull_request.head.repo.full_name == github.repository",
+      [
+        "github.event.pull_request.draft == false",
+        "github.event.pull_request.head.repo.full_name == github.repository",
+        "github.event.pull_request.user.login != 'dependabot[bot]'",
+        "github.actor != 'dependabot[bot]'",
+      ].join(" && "),
     );
     expect(textAt(preview, "concurrency", "cancel-in-progress")).toBe("true");
 

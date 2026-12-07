@@ -109,10 +109,23 @@ See [Project Buddy test practices](project-practices-tests.md) for local test ru
 - Production needs exclusive access to its Neon database. Use separate database access for Preview and Development. Keep test data out of production. Keep Claude available during smoke tests.
 - Merging a pull request into `main` starts the Release workflow. The workflow builds, shows the upgrade page, puts the new build live behind it, applies pending migrations, and verifies the applied migration history. The site reopens after the schema and smoke checks pass. A retry checks the database even when the candidate already owns the production domain.
 
+### GitHub deployment environments
+
+Configure the repository's GitHub Environments before changing the workflows that use them. GitHub treats environment names as case-insensitive. For the initial migration, follow the [credential rollout on issue #1232](https://github.com/axolotl-logic-io/project-buddy/issues/1232#issuecomment-7480681759).
+
+| GitHub environment | Deployment branch rule | Secrets | Variables |
+| --- | --- | --- | --- |
+| `preview` | `refs/pull/*/merge` | `VERCEL_TOKEN`, `VERCEL_AUTOMATION_BYPASS_SECRET` | — |
+| `production` | `main` | `VERCEL_TOKEN`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `VERCEL_RELEASE_CONFIG_TOKEN`, `PRODUCTION_DATABASE_URL` | `VERCEL_RELEASE_CONFIG_ID`, `PRODUCTION_DATABASE_ISOLATED` |
+
+Use **Selected branches and tags** with a branch rule in each environment. The `preview` job runs on ready pull requests from this repository into `main` and skips Dependabot. It builds the proposed merge. The `production` environment serves the Release workflow on pushes to `main`. Both jobs use the repository variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` to identify the shared Vercel project.
+
+GitHub controls which jobs receive these secrets. Vercel controls what the credentials can do. A Vercel token that can deploy to production keeps that access wherever GitHub stores it. An automation bypass secret can bypass Deployment Protection across its Vercel project. Give preview automation access only to code you trust with its Vercel credentials.
+
 ### Production maintenance setup
 
-Create a [Vercel Global Config](https://vercel.com/global-config) for production. Set `RELEASE_CONFIG_URL` to its read connection string in Vercel's Production environment. Set the GitHub variable `VERCEL_RELEASE_CONFIG_ID` to the store ID. `VERCEL_TOKEN` is project-only and can't reach the team's store, so set the GitHub secret `VERCEL_RELEASE_CONFIG_TOKEN` to a team-scoped Vercel token that expires. Enable system environment variables and keep the project's automation bypass secret synced to GitHub.
+Create a [Vercel Global Config](https://vercel.com/global-config) for production. Set `RELEASE_CONFIG_URL` to its read connection string in Vercel's Production environment. In GitHub's `production` environment, set `VERCEL_RELEASE_CONFIG_ID` to the store ID. The project-scoped deployment token can't reach the team's store. Set `VERCEL_RELEASE_CONFIG_TOKEN` to an expiring team-scoped Vercel token with permission to update the store. Enable Vercel system environment variables and keep the project's automation bypass secret synced to both GitHub deployment environments.
 
-Protect generated deployment URLs and prevent Skew Protection from routing requests to builds that predate the gate. Move Preview and Development off the production database and revoke any old credentials they can still use. Then set the GitHub variable `PRODUCTION_DATABASE_ISOLATED` to `true`.
+Protect generated deployment URLs and prevent Skew Protection from routing requests to builds that predate the gate. Move Preview and Development off the production database and revoke any old credentials they can still use. Then set `PRODUCTION_DATABASE_ISOLATED` to `true` in GitHub's `production` environment.
 
 A live build from before the gate can't show the upgrade page. On the first release with the gate, the old build serves until the new build goes live behind its closed gate, and the workflow waits for the old build's requests to finish before migrating. If a migration or smoke check fails, fix the failure and retry the release. A Vercel rollback restores code only. Verify schema compatibility before reopening an earlier deployment.

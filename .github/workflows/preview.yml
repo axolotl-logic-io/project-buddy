@@ -1,7 +1,7 @@
 # Builds and smoke-tests the proposed merge in Vercel's Preview environment.
 # The production release starts after the PR merges into main.
 #
-# Needs the repo secrets VERCEL_TOKEN and VERCEL_AUTOMATION_BYPASS_SECRET
+# Needs the preview environment secrets VERCEL_TOKEN and VERCEL_AUTOMATION_BYPASS_SECRET
 # (previews sit behind Vercel's Deployment Protection), and the repo variables
 # VERCEL_ORG_ID and VERCEL_PROJECT_ID. No step prints a secret: keep `set -x`
 # out of these scripts.
@@ -10,7 +10,7 @@ name: Pull request preview
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
 
 # Cancel an obsolete build for the same PR.
 concurrency:
@@ -25,8 +25,13 @@ env:
 jobs:
   preview:
     name: preview
-    # Fork PRs get CI, while previews need repository deployment credentials.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # CI still runs for drafts, forks, and Dependabot pull requests.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.actor != 'dependabot[bot]'
+    environment: preview
     permissions:
       contents: read
       issues: write # Report preview failures.
