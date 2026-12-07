@@ -3,6 +3,7 @@ import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { named } from "../../stable/named.ts";
 import { click, settled } from "../../stable/playwright.ts";
+import { panelHeader } from "../side-panel/playwright.ts";
 
 const { expand, collapse }: typeof QUEST_OVERVIEW_COPY.panel =
   QUEST_OVERVIEW_COPY.panel;
@@ -13,6 +14,12 @@ function trigger(scope: Page | Locator): Locator {
 
 function closeButton(page: Page): Locator {
   return page.getByRole(...named("button", collapse));
+}
+
+function header(page: Page): Locator {
+  return panelHeader(
+    page.getByRole(...named("dialog", QUEST_OVERVIEW_COPY.panel.label)),
+  );
 }
 
 async function open(page: Page, { docked = false } = {}): Promise<void> {
@@ -56,9 +63,11 @@ async function show(
 
 const questPanel: {
   readonly close: typeof close;
+  readonly closeButton: typeof closeButton;
+  readonly header: typeof header;
   readonly open: typeof open;
   readonly show: typeof show;
   readonly trigger: typeof trigger;
-} = { close, open, show, trigger };
+} = { close, closeButton, header, open, show, trigger };
 
 export { questPanel };

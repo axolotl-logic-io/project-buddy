@@ -14,8 +14,11 @@ import {
   trailContent,
 } from "../../support/parts/header/browser.ts";
 import { questPanel } from "../../support/parts/quest-panel/browser.ts";
+import { panelHeader } from "../../support/parts/side-panel/browser.ts";
+import { toggleColors } from "../../support/parts/side-panel/header.ts";
 import {
   closeButton,
+  openPanel,
   panelButton,
   sitePanel,
   sitePanelFrame,
@@ -495,6 +498,86 @@ describe("side panel slide", () => {
       await expect.element(panel).not.toBeInTheDocument();
       await expect.element(timerPreferences.trigger()).toHaveFocus();
     });
+  });
+
+  describe("use_case_use_on_phone: a panel's header highlights its toggle", () => {
+    beforeEach(async () => {
+      await reduceMotion();
+    });
+
+    afterEach(async () => {
+      await setViewport(LAPTOP_VIEWPORT);
+    });
+
+    const panels = [
+      {
+        name: "site panel",
+        frame: siteFrame,
+        open: openPanel,
+        dialog: sitePanel,
+        toggle: closeButton,
+      },
+      {
+        name: "quest panel",
+        frame: questFrame,
+        open: async (width: number): Promise<void> => {
+          if (width === PHONE_VIEWPORT.width) {
+            await questPanel.open();
+          }
+        },
+        dialog: questPanel.dialog,
+        toggle: questPanel.closeButton,
+      },
+      {
+        name: "Timer preferences",
+        frame: timerFrame,
+        open: timerPreferences.open,
+        dialog: timerPreferences.dialog,
+        toggle: timerPreferences.closeButton,
+      },
+    ];
+
+    test.for(
+      panels.flatMap((panel) =>
+        [LAPTOP_VIEWPORT, PHONE_VIEWPORT].map((viewport) => ({
+          ...panel,
+          viewport,
+          width: viewport.width,
+        })),
+      ),
+    )(
+      "the $name header and toggle show the same hover at $width px",
+      { tags: ["visual-pointer"] },
+      async ({ frame, open, dialog, toggle, viewport }) => {
+        await setViewport(viewport);
+        await render(frame());
+        await open(viewport.width);
+        const panel = dialog();
+        const button = toggle();
+        await settled(panel, "The side panel");
+        const header = panelHeader(panel);
+
+        await panel.hover();
+        const resting = toggleColors(button.element());
+        await button.hover();
+        const hovered = toggleColors(button.element());
+        const { cursor } = getComputedStyle(button.element());
+
+        expect(hovered).not.toStrictEqual(resting);
+        expect(cursor).toBe("pointer");
+
+        await header.hover();
+
+        expect(getComputedStyle(header.element()).cursor).toBe(cursor);
+        expect(toggleColors(button.element())).toStrictEqual(hovered);
+        expect(header.element()).toHaveProperty("tabIndex", -1);
+        await expect.element(button).toHaveAttribute("aria-expanded", "true");
+
+        await panel.hover();
+
+        expect(toggleColors(button.element())).toStrictEqual(resting);
+      },
+    );
   });
 
   test("docked Timer preferences leaves the page in reach and starts closed when the user returns", {
