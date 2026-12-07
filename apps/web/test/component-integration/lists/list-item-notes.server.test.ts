@@ -36,15 +36,17 @@ describe("use_case_note_list_item", () => {
     await saveUserName(member.id, AUTHOR);
     const target = { questId: quest.id, itemId: task.id };
     const add = { ...target, change: { kind: "add", text: TEXT } } as const;
+
     await expect(changeListItemNote(pending.id, add)).resolves.toMatchObject({
       kind: "missing",
     });
-    expect(
-      await writeExpiresRead(
+    await expect(
+      writeExpiresRead(
         () => readListItemNotes(owner.id, quest.id, task.id),
         () => changeListItemNote(member.id, add),
       ),
-    ).toBe(true);
+    ).resolves.toBe(true);
+
     const [note] = await readListItemNotes(owner.id, quest.id, task.id);
     requireTestCondition(note !== undefined, "The member's note is saved");
     const version = { id: note.id, revision: note.revision };
@@ -53,10 +55,13 @@ describe("use_case_note_list_item", () => {
       ...version,
       text: "Send the outline",
     } as const;
+
     await expect(
       changeListItemNote(owner.id, { ...target, change: edit }),
     ).resolves.toMatchObject({ kind: "saved" });
+
     const remove = { kind: "remove", ...version } as const;
+
     await expect(
       changeListItemNote(member.id, { ...target, change: remove }),
     ).resolves.toMatchObject({ kind: "changed" });
@@ -81,13 +86,16 @@ describe("use_case_note_list_item", () => {
       change: { kind: "add", text: TEXT },
     });
     const notes = await readListItemNotes(owner.id, quest.id, task.id);
+
     expect(notes).toHaveLength(1);
+
     const removed = await writeListContents(owner.id, quest.id, list.id, {
       kind: "remove",
       id: task.id,
     });
     const version = removed.list?.version;
     requireTestCondition(version !== undefined, "The task can be restored");
+
     await expect(
       readListItemNotes(owner.id, quest.id, task.id),
     ).resolves.toStrictEqual([]);
