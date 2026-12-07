@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, useCallback, useEffect, useId, useState } from "react";
+import { type JSX, useCallback, useEffect, useState } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { PanelLink } from "@/components/site-panel.tsx";
 import { SoundChoices } from "@/components/sound-choices.tsx";
@@ -99,24 +99,22 @@ function OthersFollowing({
 }
 
 // The ways to share a schedule: its link, and a Stream URL for a streaming
-// app, under a Share label.
+// app, in a group named Share. Like Sounds beside it, the group has a
+// legend, not a heading, so the panel's headings don't depend on the page's.
 function ShareSchedule({
   schedule,
 }: {
   readonly schedule: TimerSchedule;
 }): JSX.Element {
-  const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="panel-section">
-      <h3 className="panel-label" id={headingId}>
-        {TIMER_COPY.share}
-      </h3>
+    <fieldset className="panel-section">
+      <legend className="panel-label">{TIMER_COPY.share}</legend>
       <div className="panel-rows">
         <CopyLink />
         <StreamUrlGenerator initialSchedule={schedule} trigger="row" />
       </div>
       <p className="panel-hint">{TIMER_COPY.shareHint}</p>
-    </section>
+    </fieldset>
   );
 }
 

@@ -157,9 +157,11 @@
     @apply px-2 pt-1 text-muted text-sm;
   }
 
-  /* A titled group in a panel: its label, its rows and its hint. */
+  /* A named group in a panel (a fieldset): its legend, its rows and its
+     hint. A margin, not padding, sets it apart, since a fieldset's padding
+     goes below its legend. */
   .panel-section {
-    @apply flex flex-col pt-3;
+    @apply m-0 mt-3 flex min-w-0 flex-col border-0 p-0;
   }
 
   /* Both pickers use native radios with decorative material previews. */
