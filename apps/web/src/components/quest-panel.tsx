@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { JSX } from "react";
-import { EssayToolTabs } from "@/components/essay/essay-tool-tabs.tsx";
 import { EssayTools } from "@/components/essay/essay-tools.tsx";
 import { FightCard } from "@/components/fight-card.tsx";
 import { QuestPanelNextTask } from "@/components/quest-panel-next-task.tsx";
+import { QuestPanelTabs } from "@/components/quest-panel-tabs.tsx";
+import { QuestPanelTimeLeft } from "@/components/quest-panel-time-left.tsx";
 import { QuestStatusControls } from "@/components/quest-status-controls.tsx";
 import { QuestTimer } from "@/components/timer/quest-timer.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
@@ -16,13 +17,14 @@ import type { OpenTask } from "@/lists/list-item-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
-import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
-// The panel beside a quest: a link to its Members, with how many are in
-// it, its next task, then the Fight card, Complete and Abandon or Restore
-// quest, and the Timer. Those status controls show only on the quest itself,
-// not beside one of its lists, and never on Life, since it stays Active.
-// Beside an Essay, the Essay tools, the Timer and the rest each get a tab.
+// The panel beside a quest. Its next task stays on top, with the time
+// left while the quest's Timer runs. Under it, folders: Quest, with a link
+// to its Members, with how many are in it, then Complete and Abandon or
+// Restore quest; Fight, with the Fight card; and Timer. Those status
+// controls show only on the quest itself, not beside one of its lists, and
+// never on Life, since it stays Active. Beside an Essay, its Essay tools
+// come first. With show, the panel opens on that folder.
 function QuestPanel({
   quest,
   people,
@@ -31,6 +33,7 @@ function QuestPanel({
   activity,
   nextTask,
   onList,
+  show,
 }: {
   readonly quest: Pick<
     Quest,
@@ -47,6 +50,7 @@ function QuestPanel({
   readonly nextTask: OpenTask | undefined;
   // Whether one of the quest's lists is open beside the panel.
   readonly onList: boolean;
+  readonly show?: "fight" | undefined;
 }): JSX.Element {
   let next: Parameters<typeof QuestPanelNextTask>[0]["task"];
   if (nextTask !== undefined) {
@@ -55,54 +59,53 @@ function QuestPanel({
       href: `/quests/${quest.id}?section=${nextTask.listId}`,
     };
   }
-  const controls = (
-    <>
-      <Link
-        href={`/quests/${quest.id}?section=members`}
-        className="quest-panel-members"
-      >
-        <Icon name="people" className="quest-panel-members-icon" />
-        <span className="grid min-w-0">
-          <span className="quest-panel-members-name">
-            {QUEST_MEMBERS_COPY.heading}
-          </span>{" "}
-          <span className="quest-panel-members-hint">
-            {QUEST_OVERVIEW_COPY.membersHint(people)}
-          </span>
-        </span>
-        <Icon name="chevron-right" />
-      </Link>
-      <QuestPanelNextTask task={next} />
-      <FightCard quest={quest.id} view={fightView(activity, quest)} />
-      {!(quest.life || onList) && (
-        <section
-          aria-label={QUEST_OVERVIEW_COPY.status}
-          className="quest-panel-status"
-        >
-          <QuestStatusControls quest={quest} />
-        </section>
-      )}
-    </>
-  );
+  let essayTools: JSX.Element | undefined;
   if (essay !== undefined) {
-    return (
-      <EssayToolTabs
-        essay={<EssayTools {...essay} />}
-        timer={<QuestTimer account={account} questId={quest.id} />}
-        quest={controls}
-      />
-    );
+    essayTools = <EssayTools {...essay} />;
   }
   return (
     <>
-      {controls}
-      <section aria-label={TIMER_COPY.heading} className="quest-panel-timer">
-        <h3 className="quest-panel-label">
-          <Icon name="hourglass" />
-          {TIMER_COPY.heading}
-        </h3>
-        <QuestTimer account={account} questId={quest.id} />
-      </section>
+      <div className="quest-panel-pin">
+        <QuestPanelNextTask task={next} />
+        <QuestPanelTimeLeft account={account} questId={quest.id} />
+      </div>
+      <QuestPanelTabs
+        show={show}
+        pages={{
+          essay: essayTools,
+          quest: (
+            <>
+              <Link
+                href={`/quests/${quest.id}?section=members`}
+                className="quest-panel-members"
+              >
+                <Icon name="people" className="quest-panel-members-icon" />
+                <span className="grid min-w-0">
+                  <span className="quest-panel-members-name">
+                    {QUEST_MEMBERS_COPY.heading}
+                  </span>{" "}
+                  <span className="quest-panel-members-hint">
+                    {QUEST_OVERVIEW_COPY.membersHint(people)}
+                  </span>
+                </span>
+                <Icon name="chevron-right" />
+              </Link>
+              {!(quest.life || onList) && (
+                <section
+                  aria-label={QUEST_OVERVIEW_COPY.status}
+                  className="quest-panel-status"
+                >
+                  <QuestStatusControls quest={quest} />
+                </section>
+              )}
+            </>
+          ),
+          fight: (
+            <FightCard quest={quest.id} view={fightView(activity, quest)} />
+          ),
+          timer: <QuestTimer account={account} questId={quest.id} />,
+        }}
+      />
     </>
   );
 }

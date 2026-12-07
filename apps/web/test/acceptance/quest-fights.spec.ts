@@ -116,11 +116,13 @@ test.describe("use_case_quest_fight", () => {
     const member = await (await newDevice({ viewport: PHONE })).newPage();
     await openThesis(member, otherAccount, setup);
     await questPanel.open(member);
+    await questPanel.show(member, "fight");
     await expect(
       member.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
     await openThesis(page, account, setup);
     await questPanel.open(page);
+    await questPanel.show(page, "fight");
     await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
     await click(
       page.getByRole(
@@ -146,11 +148,13 @@ test.describe("use_case_quest_fight", () => {
     await fighting(setup);
     await openThesis(page, account, setup);
     await questPanel.open(page);
+    await questPanel.show(page, "fight");
     await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "6");
     const member = await (await newDevice({ viewport: PHONE })).newPage();
     await openThesis(member, otherAccount, setup);
     await click(checkOff(member));
     await questPanel.open(member);
+    await questPanel.show(member, "fight");
     await expect(meter(member, BURNOUT_WISP)).toHaveAttribute("value", "5");
     await revisit(page, "reload");
     await questPanel.open(page);
@@ -186,6 +190,7 @@ test.describe("use_case_quest_fight", () => {
     await openThesis(page, otherAccount, setup);
     await click(checkOff(page));
     await questPanel.open(page);
+    await questPanel.show(page, "fight");
     await expect(
       page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();
@@ -215,6 +220,7 @@ test.describe("use_case_quest_fight", () => {
     const owner = await (await newDevice({ viewport: PHONE })).newPage();
     await openThesis(owner, account, setup);
     await questPanel.open(owner);
+    await questPanel.show(owner, "fight");
     await expect(meter(owner, BURNOUT_WISP)).toHaveAttribute("value", "6");
     await expect(
       owner.getByRole(...named("button", FIGHTS_COPY.flee)),
@@ -249,6 +255,7 @@ test.describe("use_case_quest_fight", () => {
       .returning({ id: fightRecords.id });
     expect(closed).toHaveLength(1);
     await click(page.getByRole(...named("button", QUEST_STATUS_COPY.restore)));
+    await questPanel.show(page, "fight");
     await expect(
       page.getByRole(...named("link", FIGHTS_COPY.choose)),
     ).toBeVisible();

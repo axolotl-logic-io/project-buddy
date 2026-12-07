@@ -115,6 +115,11 @@ const ICON_PATHS = {
     stroke:
       "M8 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M12.95 3.05l-1.06 1.06M4.11 11.89l-1.06 1.06",
   },
+  // Two crossed swords, for fights.
+  swords: {
+    stroke:
+      "M3 2.5l8 8M9.5 12 12 9.5M11.25 11.25l2.25 2.25M13 2.5l-8 8M4 9.5 6.5 12M4.75 11.25 2.5 13.5",
+  },
   // A compass rose, for quests.
   compass: {
     stroke:

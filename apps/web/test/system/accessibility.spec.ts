@@ -418,6 +418,7 @@ test.describe("use_case_accessible_pages", () => {
             docked: viewport.width !== PHONE_WIDTH,
           });
           await expectNoAccessibilityViolations(page, "Quest panel open");
+          await questPanel.show(page, "fight");
           await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
           await expectNoAccessibilityViolations(page, "Badlands for a quest", {
             title: pageTitle(FIGHTS_COPY.badlands),

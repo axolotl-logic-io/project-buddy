@@ -338,30 +338,26 @@
     @apply grid grid-cols-4 overflow-hidden rounded-control border border-line bg-surface;
   }
 
-  :is(.essay-export-tabs, .essay-tool-tabs) > button {
+  .essay-export-tabs > button {
     @apply min-w-0 whitespace-nowrap font-action text-action-ink;
     min-block-size: var(--target-size);
     font-size: clamp(0.75rem, 3.3vw, 1rem);
   }
 
-  :is(.essay-export-tabs, .essay-tool-tabs) > button + button {
+  .essay-export-tabs > button + button {
     @apply border-s border-line;
   }
 
-  :is(.essay-export-tabs, .essay-tool-tabs) > button[data-state="active"] {
+  .essay-export-tabs > button[data-state="active"] {
     @apply bg-action-fill text-on-action;
   }
 
-  :is(.essay-export-tabs, .essay-tool-tabs) > button:focus-visible {
+  .essay-export-tabs > button:focus-visible {
     outline-offset: -3px;
   }
 
-  .essay-tool-tabs {
-    @apply mt-4 grid grid-cols-3 overflow-hidden rounded-control border border-line bg-surface;
-  }
-
   .essay-tools {
-    @apply grid min-w-0 gap-2 pt-4;
+    @apply grid min-w-0 gap-2;
   }
 
   .essay-tools-count {
