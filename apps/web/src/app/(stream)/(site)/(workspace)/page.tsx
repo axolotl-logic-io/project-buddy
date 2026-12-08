@@ -26,10 +26,9 @@ export const instant = true;
 // Home, where a signed-in user lands: a ribbon of links to Quests, the
 // Grimoire if they turned on Rites, the Timer and the Badlands, then their health, experience
 // and Fight card, followed by recurring tasks and dates across their Active quests, each
-// with a row that adds to a chosen list. The vitals and the Fight card are
-// cards; the other sections stand on the page without boxes. The links lead
-// straight into the vitals, an ornamented rule closes the cards, and quiet
-// rules separate the rest.
+// with a row that adds to a chosen list. The vitals, Fight card, each cadence
+// and Coming Up are cards. The links lead straight into the vitals, an
+// ornamented rule closes the cards, and quiet rules separate the cadences.
 export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
   const [experience, activity, quests, taskLists, dates, dateLists] =

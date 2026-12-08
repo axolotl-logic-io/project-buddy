@@ -28,17 +28,17 @@
     @apply ps-0;
   }
 
-  /* Home's sections stand on the page without boxes. Ornamented rules sit
-     under the vitals and above Coming Up, and quiet rules between the
-     cadences. The rules take the place of the vitals' own rule. */
+  /* Ornamented rules sit under the vitals and above Coming Up, and quiet
+     rules between the cadences. The rules take the place of the vitals' own
+     rule. */
   .home-folio > .home-vitals {
     @apply border-0 pb-0;
   }
 
-  /* The vitals and the Fight card are cards, rounded and outlined, on a
-     ground apart from the page's veil, as a quest's pinned lists are:
-     lighter on light parchment, lifted toward the text colour on dark
-     grounds. */
+  /* The vitals, Fight card, cadences and Coming Up are cards, rounded and
+     outlined, on a ground apart from the page's veil, as a quest's pinned
+     lists are: lighter on light parchment, lifted toward the text colour on
+     dark grounds. */
   .home-card,
   .home-folio .fight-card[data-plain="true"] {
     background: var(--field);
