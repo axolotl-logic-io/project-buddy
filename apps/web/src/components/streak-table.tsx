@@ -239,7 +239,7 @@ function CadenceTable({
     STREAK_TABLE_PERIODS,
   );
   return (
-    <section aria-labelledby={headingId} className="streak-cadence">
+    <section aria-labelledby={headingId} className="home-card streak-cadence">
       <header className="streak-cadence-head">
         <h2 className="section-heading" id={headingId}>
           {heading}
@@ -312,9 +312,9 @@ function questsOf(
 }
 
 // The streaks of every recurring task across the user's Active quests, in
-// a grid for each cadence: Dailies, Weeklies and Monthlies, between
-// ornamented rules, each ending with a row that adds a task of its cadence
-// to a chosen task list.
+// a grid for each cadence: Dailies, Weeklies and Monthlies, each in its own
+// card with quiet rules between them, each ending with a row that adds a task
+// of its cadence to a chosen task list.
 // Each grid covers the last seven periods and groups tasks by quest.
 // Checking a square in its quest's current period checks off the task.
 // In an earlier period, the square adds or takes back that period's

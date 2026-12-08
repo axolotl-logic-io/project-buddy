@@ -56,7 +56,7 @@ function ComingUp({
     );
   }
   return (
-    <section aria-labelledby={headingId} className="streak-panel">
+    <section aria-labelledby={headingId} className="home-card streak-panel">
       <h2 className="section-heading" id={headingId}>
         {COPY.heading}
       </h2>
