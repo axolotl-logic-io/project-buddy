@@ -69,7 +69,7 @@
   }
 
   .experience-feedback .status-emblem {
-    @apply size-4 sm:size-6;
+    @apply hidden sm:grid sm:size-6;
   }
 
   .experience-feedback .status-message > .icon-line {

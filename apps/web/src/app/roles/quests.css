@@ -135,7 +135,7 @@
   }
 
   .quest-finder-link {
-    @apply after:absolute after:inset-0 hover:text-primary;
+    @apply inline-block min-h-(--target-size) min-w-(--target-size) max-w-full content-center after:absolute after:inset-0 hover:text-primary;
   }
 
   .quest-finder-link:focus-visible {
