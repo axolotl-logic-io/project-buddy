@@ -108,22 +108,29 @@ function ListChangeNotices({
   }, [undo]);
   return (
     <>
-      <FormStatus>{status ?? other}</FormStatus>
-      {undo !== undefined && (
-        <Button
-          ref={undoRef}
-          variant="quiet"
-          onClick={undoChange}
-          disabled={busy}
-        >
-          {LISTS_COPY.undo}
-        </Button>
-      )}
-      {link !== undefined && (
-        <Link className="text-link" href={link.href}>
-          {link.label}
-        </Link>
-      )}
+      <FormStatus
+        actions={
+          <>
+            {undo !== undefined && (
+              <Button
+                ref={undoRef}
+                variant="secondary"
+                onClick={undoChange}
+                disabled={busy}
+              >
+                {LISTS_COPY.undo}
+              </Button>
+            )}
+            {link !== undefined && (
+              <Link className="text-link" href={link.href}>
+                {link.label}
+              </Link>
+            )}
+          </>
+        }
+      >
+        {status ?? other}
+      </FormStatus>
       {problem !== undefined && <Alert>{problem}</Alert>}
     </>
   );

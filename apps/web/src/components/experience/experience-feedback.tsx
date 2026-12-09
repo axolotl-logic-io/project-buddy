@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Notice } from "@/components/ui/form-message.tsx";
+import { FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { circleAt, titleOf } from "@/experience/experience.ts";
 import type {
@@ -166,7 +166,7 @@ function ExperienceFeedback({
         role="status"
       >
         {gain !== undefined && (
-          <Notice key={gain.revision}>
+          <FormStatus key={gain.revision} announce={false} icon="sparkle">
             {gain.experience > 0 && (
               <span className="icon-line text-experience">
                 <Icon name="sparkle" />
@@ -214,7 +214,7 @@ function ExperienceFeedback({
                 {EXPERIENCE_COPY.slew(monster.name)}
               </span>
             ))}
-          </Notice>
+          </FormStatus>
         )}
       </div>
     </ExperienceContext>

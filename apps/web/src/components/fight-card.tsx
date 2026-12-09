@@ -495,12 +495,18 @@ function FightCard({
         </div>
         {body}
         {problem !== undefined && <Alert>{problem}</Alert>}
-        <FormStatus>{status}</FormStatus>
-        {fight?.participating !== true && undoFight !== undefined && (
-          <Button disabled={busy} onClick={undo} variant="quiet">
-            {LISTS_COPY.undo}
-          </Button>
-        )}
+        <FormStatus
+          actions={
+            fight?.participating !== true &&
+            undoFight !== undefined && (
+              <Button disabled={busy} onClick={undo} variant="secondary">
+                {LISTS_COPY.undo}
+              </Button>
+            )
+          }
+        >
+          {status}
+        </FormStatus>
       </NoticeSlot>
     </section>
   );

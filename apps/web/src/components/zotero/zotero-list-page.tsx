@@ -66,7 +66,7 @@ function ReconnectForm({
       <Button type="submit" disabled={pending}>
         {label}
       </Button>
-      <FormStatus>{updateProblem ?? state.error}</FormStatus>
+      <FormStatus icon="alert">{updateProblem ?? state.error}</FormStatus>
     </form>
   );
 }
@@ -76,12 +76,14 @@ function ReconnectForm({
 function SyncSummary({ zotero }: { readonly zotero: ZoteroList }): JSX.Element {
   const { lastSync } = zotero;
   let summary = COPY.synced(lastSync);
+  let icon: "check" | "alert" = "check";
   if (lastSync.kind === "failed") {
+    icon = "alert";
     summary = `${COPY.failed(lastSync)} ${ZOTERO_COPY.problems[lastSync.problem]}`;
   }
   return (
     <div className="zotero-sync-summary">
-      <Notice role="status">{summary}</Notice>
+      <FormStatus icon={icon}>{summary}</FormStatus>
       {lastSync.skipped.length > 0 && (
         <div className="zotero-skipped">
           <p>{COPY.skipped}</p>

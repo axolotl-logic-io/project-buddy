@@ -370,7 +370,7 @@ test.describe("use_case_accessible_pages", () => {
             ),
           );
           const editor = page.getByRole(
-            ...named("group", LISTS_COPY.editListItem("task")),
+            ...named("dialog", LISTS_COPY.editListItem("task")),
           );
           await expect(editor).toBeVisible();
           await expectNoAccessibilityViolations(page, "Task edit form", {

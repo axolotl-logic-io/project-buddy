@@ -53,6 +53,34 @@
     @apply absolute border-0 p-0;
   }
 
+  .status-box {
+    @apply flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-control border border-line px-3 py-2 text-foreground text-sm;
+    background: color-mix(in oklab, var(--surface) 78%, var(--action-paper));
+  }
+
+  .status-box:not(
+    :has(> .status-message:not(:empty), > .status-actions:not(:empty))
+  ) {
+    @apply sr-only;
+  }
+
+  .status-emblem {
+    @apply grid size-6 shrink-0 place-items-center rounded-full text-primary;
+    background: color-mix(in oklab, var(--surface) 86%, var(--primary));
+  }
+
+  .status-message {
+    @apply min-w-0 flex-[1_1_8rem] wrap-anywhere;
+  }
+
+  .status-actions {
+    @apply ms-auto flex min-w-0 max-w-full flex-wrap items-center gap-2;
+  }
+
+  .status-actions:empty {
+    display: none;
+  }
+
   /* Feedback after load with the content it replaces (NoticeSlot in
      src/components/ui/notice-slot.tsx), spaced as the column around it. */
   .notice-slot {

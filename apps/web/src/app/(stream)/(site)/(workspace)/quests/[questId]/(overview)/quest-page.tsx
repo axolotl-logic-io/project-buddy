@@ -25,7 +25,7 @@ import {
   PerformanceStarts,
   RunningPerformance,
 } from "@/components/running-performance.tsx";
-import { Notice } from "@/components/ui/form-message.tsx";
+import { FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
 import { AppError } from "@/errors/app-error.ts";
@@ -419,7 +419,7 @@ async function QuestContent({
       >
         <React.Suspense
           fallback={
-            <Notice role="status">{LIST_ITEM_PAGE_COPY.loading}</Notice>
+            <FormStatus icon="search">{LIST_ITEM_PAGE_COPY.loading}</FormStatus>
           }
         >
           <ItemNotes

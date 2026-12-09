@@ -140,12 +140,17 @@ function ComingDateAdd({
       </HomeAdd>
       <NoticeSlot>
         <div ref={noticesRef} tabIndex={-1}>
-          <FormStatus>{status}</FormStatus>
-          {undo !== undefined && (
-            <Button variant="quiet" onClick={undoAdd} disabled={busy}>
-              {LISTS_COPY.undo}
-            </Button>
-          )}
+          <FormStatus
+            actions={
+              undo !== undefined && (
+                <Button variant="secondary" onClick={undoAdd} disabled={busy}>
+                  {LISTS_COPY.undo}
+                </Button>
+              )
+            }
+          >
+            {status}
+          </FormStatus>
           {!open && problem !== undefined && <Alert>{problem}</Alert>}
         </div>
       </NoticeSlot>

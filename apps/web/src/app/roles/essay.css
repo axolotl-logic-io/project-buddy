@@ -313,7 +313,6 @@
     @apply p-0 indent-0;
   }
 
-  .citation-buried,
   .citation-actions {
     @apply flex flex-wrap items-center gap-2;
   }
@@ -504,10 +503,6 @@
 
   .essay-export-dock {
     @apply grid gap-2 border-t border-line bg-surface p-2;
-  }
-
-  .essay-export-dock > [role="status"]:is(:empty, :has(> .sr-only)) {
-    @apply sr-only;
   }
 
   .essay-export-preview p {

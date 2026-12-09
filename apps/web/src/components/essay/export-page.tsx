@@ -294,10 +294,10 @@ function ExportPage({
           </Tabs.Content>
         ))}
         <div className="essay-export-dock">
-          <FormStatus>
-            {feedback === "copied" && (
-              <span className="sr-only">{COPY.copied}</span>
-            )}
+          <p className="sr-only" role="status">
+            {feedback === "copied" && COPY.copied}
+          </p>
+          <FormStatus icon="more">
             {feedback === "preparing" && COPY.preparingDownload}
           </FormStatus>
           {feedback === "clipboard-refused" && (

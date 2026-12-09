@@ -51,6 +51,7 @@
     inset: 0;
     inset-block-end: calc(-1 * var(--line-width));
     z-index: -1;
+    cursor: pointer;
   }
 
   .side-panel-heading .header-title {
@@ -84,7 +85,7 @@
     border-radius: 0;
     border-end-end-radius: var(--box-radius);
     outline-offset: calc(-1 * var(--focus-offset));
-    @apply absolute top-0 m-0 bg-(--side-panel-surface) text-foreground;
+    @apply absolute top-0 m-0 cursor-pointer bg-(--side-panel-surface) text-foreground;
   }
 
   @media (hover: hover) {

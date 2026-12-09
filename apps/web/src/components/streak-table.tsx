@@ -430,12 +430,22 @@ function StreakTable({
             notice={
               <NoticeSlot fresh={latest}>
                 <div ref={focusFor(cadence)} tabIndex={-1}>
-                  <FormStatus>{latest === cadence && add.status}</FormStatus>
-                  {latest === cadence && undo !== undefined && (
-                    <Button variant="quiet" onClick={undoAdd} disabled={busy}>
-                      {LISTS_COPY.undo}
-                    </Button>
-                  )}
+                  <FormStatus
+                    actions={
+                      latest === cadence &&
+                      undo !== undefined && (
+                        <Button
+                          variant="secondary"
+                          onClick={undoAdd}
+                          disabled={busy}
+                        >
+                          {LISTS_COPY.undo}
+                        </Button>
+                      )
+                    }
+                  >
+                    {latest === cadence && add.status}
+                  </FormStatus>
                   {latest === cadence && add.problem !== undefined && (
                     <Alert>{add.problem}</Alert>
                   )}
@@ -454,9 +464,6 @@ function StreakTable({
         }
         return [<SectionRule key={`${cadence}-rule`} />, table];
       })}
-      {shown.length > 0 && (
-        <p className="text-muted text-sm">{HOME_COPY.legend}</p>
-      )}
       <NoticeSlot>
         <FormStatus>{markStatus}</FormStatus>
         {markProblem !== undefined && <Alert>{markProblem}</Alert>}

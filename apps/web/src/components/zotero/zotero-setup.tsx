@@ -230,7 +230,7 @@ function CreateForm({
           </SetupStep>
         </ol>
         {shared === true && <Notice>{COPY.shared}</Notice>}
-        <FormStatus>{updateProblem ?? state.error}</FormStatus>
+        <FormStatus icon="alert">{updateProblem ?? state.error}</FormStatus>
         <NewListFoot>
           <Button
             type="submit"

@@ -13,6 +13,7 @@ import { QuickAdd } from "@/components/quick-add.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import type { QuickAddQuest, QuickAddRequest } from "@/lists/quick-add.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
@@ -138,7 +139,7 @@ describe("Quick Add", () => {
       await list.fill("Sketch");
       await expect
         .element(page.getByRole(...named("option", "Sketches")))
-        .toHaveAccessibleDescription("Items");
+        .toHaveAccessibleDescription(LISTS_COPY.types.plain);
       await userEvent.keyboard("{ArrowDown}");
       await userEvent.keyboard("{Enter}");
       await expect.element(list).toHaveValue("Sketches");

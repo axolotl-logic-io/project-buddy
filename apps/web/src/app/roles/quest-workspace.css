@@ -10,19 +10,6 @@
     @apply flex min-w-0 flex-1 flex-col gap-4;
   }
 
-  /* A status change's result and its Undo, side by side, under the
-     workspace or the Quests list. */
-  .quest-status-feedback {
-    @apply grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4;
-  }
-
-  /* With nothing to say, it leaves the flow, as an empty .notice does, so
-     it adds no gap to the column around it; its empty status region stays
-     mounted for announcements. */
-  .quest-status-feedback:has(> .notice:empty) {
-    @apply absolute;
-  }
-
   .trail-rename-edit {
     min-inline-size: var(--target-size);
     @apply shrink-0 justify-center;

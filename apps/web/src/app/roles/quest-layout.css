@@ -120,10 +120,6 @@
     @apply grid auto-cols-fr grid-flow-col gap-2;
   }
 
-  .quest-panel-status .quest-status-feedback {
-    @apply text-sm;
-  }
-
   .quest-timer {
     @apply grid min-w-0 gap-3;
     --timer-stage-padding: 0;

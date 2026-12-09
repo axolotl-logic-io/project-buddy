@@ -127,7 +127,7 @@ function ListAddForm({
         />
       )}
       {failed && problem !== undefined && <Alert>{problem}</Alert>}
-      <FormStatus>{status}</FormStatus>
+      <FormStatus icon="more">{status}</FormStatus>
       <div className="list-item-form-actions">
         <Dialog.Close asChild={true}>
           <Button variant="secondary">{COPY.cancel}</Button>

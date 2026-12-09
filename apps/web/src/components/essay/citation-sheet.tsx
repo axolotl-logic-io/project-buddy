@@ -13,6 +13,7 @@ import {
 } from "react";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { FormStatus } from "@/components/ui/form-message.tsx";
 import { WorksCitedText } from "@/components/zotero/zotero-references.tsx";
 import {
   CITATION_TEXT,
@@ -130,22 +131,26 @@ function CitationPicker({
       />
       <CitationGroups groups={groups} choose={choose} />
       {!visible && buriedCount === 0 && (
-        <p role="status" className="text-muted">
+        <FormStatus icon="search">
           {search.trim() !== "" && COPY.noMatchingReferences}
           {search.trim() === "" && COPY.noReferences}
-        </p>
+        </FormStatus>
       )}
       {buriedCount > 0 && (
-        <div className="citation-buried">
-          <span role="status">{COPY.buriedMatches(buriedCount)}</span>
-          <Button
-            variant="quiet"
-            aria-expanded={showBuried}
-            onClick={toggleBuried}
-          >
-            {showLabel}
-          </Button>
-        </div>
+        <FormStatus
+          icon="search"
+          actions={
+            <Button
+              variant="secondary"
+              aria-expanded={showBuried}
+              onClick={toggleBuried}
+            >
+              {showLabel}
+            </Button>
+          }
+        >
+          {COPY.buriedMatches(buriedCount)}
+        </FormStatus>
       )}
       {showBuried === true && (
         <CitationGroups groups={buried} choose={choose} />
