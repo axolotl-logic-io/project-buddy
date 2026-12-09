@@ -1,6 +1,6 @@
 "use client";
 
-import { type ChangeEvent, type JSX, useCallback, useState } from "react";
+import { type JSX, useCallback, useState } from "react";
 import { DEFAULT_TIME_ZONE, localTimeZone } from "@/accounts/time-zone.ts";
 import { SelectField } from "@/components/ui/field.tsx";
 import { useHydrated, useSettling } from "@/components/use-hydrated.ts";
@@ -21,8 +21,8 @@ function TimeZoneField({
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const isHydrated = useHydrated();
   const settling = useSettling();
-  const choose = useCallback((event: ChangeEvent<HTMLSelectElement>): void => {
-    setChosen(event.currentTarget.value);
+  const choose = useCallback((timeZone: string): void => {
+    setChosen(timeZone);
   }, []);
   let value = chosen ?? saved;
   if (value === undefined && isHydrated) {
@@ -36,14 +36,12 @@ function TimeZoneField({
       data-settling={settling}
       name="timeZone"
       value={value ?? DEFAULT_TIME_ZONE}
-      onChange={choose}
-    >
-      {choices.map((name) => (
-        <option key={name} value={name}>
-          {name.replaceAll("_", " ")}
-        </option>
-      ))}
-    </SelectField>
+      onValueChange={choose}
+      options={choices.map((name) => ({
+        value: name,
+        label: name.replaceAll("_", " "),
+      }))}
+    />
   );
 }
 

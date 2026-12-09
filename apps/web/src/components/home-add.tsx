@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  type ChangeEvent,
   type FocusEvent,
   type JSX,
   type KeyboardEvent,
@@ -16,6 +15,7 @@ import {
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { Button } from "@/components/ui/button.tsx";
 import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
+import { SelectControl } from "@/components/ui/field.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useEntry } from "@/components/use-entry.ts";
@@ -72,8 +72,8 @@ function AddEntry<Choice extends HomeAddChoice>({
     inputRef.current?.focus();
   }, [inputRef]);
   const choose = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>): void => {
-      const choice = choices.find(({ id }) => id === event.currentTarget.value);
+    (value: string): void => {
+      const choice = choices.find(({ id }) => id === value);
       setPicked(choice?.id);
     },
     [choices],
@@ -86,7 +86,12 @@ function AddEntry<Choice extends HomeAddChoice>({
   );
   const onEscape = useCallback(
     (event: KeyboardEvent<HTMLElement>): void => {
-      if (event.key === "Escape" && !event.defaultPrevented && !busy) {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        event.currentTarget.getAttribute("aria-expanded") !== "true" &&
+        !busy
+      ) {
         event.preventDefault();
         close(true);
       }
@@ -133,11 +138,7 @@ function AddEntry<Choice extends HomeAddChoice>({
     };
   }, [close, empty]);
   const onLeave = useCallback(
-    (
-      event: FocusEvent<
-        HTMLInputElement | HTMLSelectElement | HTMLButtonElement
-      >,
-    ): void => {
+    (event: FocusEvent<HTMLInputElement | HTMLButtonElement>): void => {
       if (
         empty &&
         !outsidePressRef.current &&
@@ -166,21 +167,19 @@ function AddEntry<Choice extends HomeAddChoice>({
         ref={inputRef}
         value={text}
       />
-      <select
+      <SelectControl
         aria-label={HOME_COPY.listField}
         className="input-field home-add-list"
         disabled={busy}
         onBlur={onLeave}
-        onChange={choose}
+        onValueChange={choose}
         onKeyDown={onEscape}
         value={list?.id}
-      >
-        {choices.map(({ id, questName, name }) => (
-          <option key={id} value={id}>
-            {HOME_COPY.listName(questName, name)}
-          </option>
-        ))}
-      </select>
+        options={choices.map(({ id, questName, name }) => ({
+          value: id,
+          label: HOME_COPY.listName(questName, name),
+        }))}
+      />
       <Button
         disabled={busy}
         onBlur={onLeave}

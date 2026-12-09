@@ -1,13 +1,7 @@
 "use client";
 
 import { Dialog } from "radix-ui";
-import {
-  type ChangeEvent,
-  type JSX,
-  type SubmitEvent,
-  useCallback,
-  useState,
-} from "react";
+import { type JSX, type SubmitEvent, useCallback, useState } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField } from "@/components/ui/field.tsx";
@@ -67,12 +61,20 @@ function MoveForm({
     destination = { quest, list: selected };
     hint = taskHint(item, destination, source.questId);
   }
-  const onQuest = useCallback((event: ChangeEvent<HTMLSelectElement>): void => {
-    setQuestId(event.currentTarget.value);
+  let listOptions = [{ value: "", label: LISTS_COPY.noMoveLists }];
+  if (destination !== undefined) {
+    listOptions = lists.map(({ id, name, type }) => ({
+      value: id,
+      label: name,
+      description: LISTS_COPY.types[type],
+    }));
+  }
+  const onQuest = useCallback((value: string): void => {
+    setQuestId(value);
     setListId("");
   }, []);
-  const onList = useCallback((event: ChangeEvent<HTMLSelectElement>): void => {
-    setListId(event.currentTarget.value);
+  const onList = useCallback((value: string): void => {
+    setListId(value);
   }, []);
   const submit = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
@@ -123,38 +125,28 @@ function MoveForm({
           label={LISTS_COPY.fields.quest}
           name="quest"
           value={questId}
-          onChange={onQuest}
+          onValueChange={onQuest}
           disabled={busy}
-        >
-          {quests.map((each) => {
+          options={quests.map((each) => {
             let { name } = each;
             if (each.id === source.questId) {
               name = LISTS_COPY.thisQuest(name);
             }
-            return (
-              <option key={each.id} value={each.id} disabled={!each.active}>
-                {QUEST_SHARING_COPY.option(name, each.sharing)}
-              </option>
-            );
+            return {
+              value: each.id,
+              label: QUEST_SHARING_COPY.option(name, each.sharing),
+              disabled: !each.active,
+            };
           })}
-        </SelectField>
+        />
         <SelectField
           label={LISTS_COPY.fields.list}
           name="list"
           value={selected?.id ?? ""}
-          onChange={onList}
+          onValueChange={onList}
           disabled={busy || destination === undefined}
-        >
-          {destination === undefined && (
-            <option value="">{LISTS_COPY.noMoveLists}</option>
-          )}
-          {destination !== undefined &&
-            lists.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-        </SelectField>
+          options={listOptions}
+        />
         {hint !== "" && (
           <p className="field-hint" aria-live="polite">
             {hint}

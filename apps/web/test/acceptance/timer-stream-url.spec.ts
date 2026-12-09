@@ -40,9 +40,9 @@ test.describe("use_case_timer_stream_url", () => {
     await expect(url).toBeEmpty();
     await fill(work, "35");
     await fill(rest, "8");
-    await select(theme, "soot-brass");
+    await select(theme, { label: THEME_COPY.modes["soot-brass"] });
 
-    await expect(theme).toContainText(THEME_COPY.modes["soot-brass"]);
+    await expect(theme).toHaveValue(THEME_COPY.modes["soot-brass"]);
     await expect(generator.getByRole("timer")).toHaveCSS(
       "color",
       "rgb(238, 228, 210)",
@@ -78,7 +78,7 @@ test.describe("use_case_timer_stream_url", () => {
     await expect(page).toHaveURL(STARTED_TIMER);
     await select(
       generator.getByRole(...named("combobox", TIMER_COPY.streamTheme)),
-      "dark",
+      { label: THEME_COPY.modes.dark },
     );
     await expect(
       generator.getByRole(...named("textbox", TIMER_COPY.streamUrl)),

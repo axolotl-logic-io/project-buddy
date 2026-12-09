@@ -29,6 +29,8 @@ interface MeasuredTarget {
 //   manual]." or a link inside <strong>.
 // - Disabled controls, such as a task list's read-only checkboxes, are not
 //   targets: touching them does nothing.
+// - Hidden inputs that mirror a picker value for form submission have no
+//   user interaction.
 function touchTargets(controls: Element[]): Element[] {
   function isInline(element: Element): boolean {
     const { display } = getComputedStyle(element);
@@ -67,6 +69,10 @@ function touchTargets(controls: Element[]): Element[] {
         visibilityProperty: true,
       }) &&
       !control.matches(":disabled") &&
+      !(
+        control.getAttribute("aria-hidden") === "true" &&
+        control.getAttribute("tabindex") === "-1"
+      ) &&
       !inSentence(control)
     );
   }

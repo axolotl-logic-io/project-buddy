@@ -42,6 +42,8 @@ interface Destination {
 }
 
 interface Background {
+  readonly lifeLabel: string;
+  readonly deadlinesLabel: string;
   readonly life: Destination;
   readonly deadlines: Destination;
   readonly today: LocalDate;
@@ -75,6 +77,8 @@ const test = base.extend<{ background: Background }>({
       "Thesis has no Deadlines list",
     );
     await use({
+      lifeLabel: HOME_COPY.listName(life.name, dates.name),
+      deadlinesLabel: HOME_COPY.listName(thesis.name, deadlines.name),
       life: { questId: life.id, id: dates.id },
       deadlines: { questId: thesis.id, id: deadlines.id },
       today,
@@ -121,11 +125,13 @@ test.describe("use_case_home_add_date", () => {
     await logIn(page, account);
     await startAdding(page, BIRTHDAY);
 
-    await expect(menu(page)).toHaveValue(background.life.id);
-    await expect(menu(page).getByRole("option")).toHaveText([
+    await expect(menu(page)).toHaveValue(background.lifeLabel);
+    await click(menu(page));
+    await expect(page.getByRole("option")).toHaveText([
       "Life › Dates",
       "Thesis › Deadlines",
     ]);
+    await press(menu(page), "Escape");
 
     await press(field(page), "Enter");
     const adding = dialog(page, "Life › Dates");
@@ -152,7 +158,7 @@ test.describe("use_case_home_add_date", () => {
     );
     await expect(field(page)).toHaveValue("");
     await expect(field(page)).toBeFocused();
-    await expect(menu(page)).toHaveValue(background.life.id);
+    await expect(menu(page)).toHaveValue(background.lifeLabel);
 
     await open(
       page,
@@ -176,7 +182,7 @@ test.describe("use_case_home_add_date", () => {
     await logIn(page, account);
     await startAdding(page, DEFENCE);
 
-    await expect(menu(page)).toHaveValue(background.deadlines.id);
+    await expect(menu(page)).toHaveValue(background.deadlinesLabel);
   });
 
   test("choosing Undo takes the added date back", {
@@ -216,9 +222,10 @@ test.describe("use_case_home_add_date", () => {
     await logIn(page, account);
     await startAdding(page, "Open mic");
 
-    await expect(menu(page)).toHaveValue(background.life.id);
+    await expect(menu(page)).toHaveValue(background.lifeLabel);
+    await click(menu(page));
     await expect(
-      menu(page).getByRole(...named("option", "Band › Gigs")),
+      page.getByRole(...named("option", "Band › Gigs")),
     ).toBeAttached();
   });
 });

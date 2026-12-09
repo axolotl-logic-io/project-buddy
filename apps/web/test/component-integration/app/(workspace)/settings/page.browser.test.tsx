@@ -19,6 +19,7 @@ import {
   effects,
   listenForSounds,
 } from "../../../../support/sound-test-kit.ts";
+import { chooseOption } from "../../../../support/stable/combobox.browser.ts";
 import { named } from "../../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
@@ -121,7 +122,7 @@ describe("Settings", () => {
 
     await expect.element(field).toHaveValue("America/Chicago");
 
-    await field.selectOptions("Europe/Lisbon");
+    await chooseOption(field, "Europe/Lisbon");
     await page.getByRole(...named("button", ACCOUNT_COPY.saveTimeZone)).click();
 
     await expect

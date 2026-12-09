@@ -142,9 +142,9 @@
     @apply relative flex items-center;
   }
 
-  .quest-finder-sort select {
+  .quest-finder-sort [role="combobox"] {
     min-block-size: var(--target-size);
-    @apply cursor-pointer appearance-none bg-transparent ps-1 pe-5 font-semibold text-foreground;
+    @apply w-40 bg-transparent ps-1 pe-5 font-semibold text-foreground;
   }
 
   .quest-finder-sort .icon {

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  type ChangeEvent,
   type JSX,
   type SubmitEvent,
   startTransition,
@@ -66,8 +65,8 @@ function ListSettingsForm({
   const [state, action, pending] = useActionState(save, {});
   const { name: nameDraft, type: typeDraft } = state.draft ?? {};
   const [destination, setDestination] = useState<string>(questId);
-  const choose = useCallback((event: ChangeEvent<HTMLSelectElement>): void => {
-    setDestination(event.currentTarget.value);
+  const choose = useCallback((value: string): void => {
+    setDestination(value);
   }, []);
   // Once hydrated, the form isn't reset after a save, so a refused save
   // keeps the chosen quest and its notice in step.
@@ -102,26 +101,23 @@ function ListSettingsForm({
         label={LISTS_COPY.fields.type}
         name="type"
         defaultValue={typeDraft ?? list.type}
-      >
-        {ITEM_LIST_TYPE.options.map((type) => (
-          <option key={type} value={type}>
-            {LISTS_COPY.types[type]}
-          </option>
-        ))}
-      </SelectField>
+        options={ITEM_LIST_TYPE.options.map((type) => ({
+          value: type,
+          label: LISTS_COPY.types[type],
+        }))}
+      />
       {source !== undefined && (
         <SelectField
           label={LISTS_COPY.fields.quest}
           name="destination"
           value={destination}
-          onChange={choose}
-        >
-          {quests.map(({ id, name, active, sharing }) => (
-            <option key={id} value={id} disabled={!active && id !== questId}>
-              {QUEST_SHARING_COPY.option(name, sharing)}
-            </option>
-          ))}
-        </SelectField>
+          onValueChange={choose}
+          options={quests.map(({ id, name, active, sharing }) => ({
+            value: id,
+            label: QUEST_SHARING_COPY.option(name, sharing),
+            disabled: !active && id !== questId,
+          }))}
+        />
       )}
       {source !== undefined &&
         target !== undefined &&

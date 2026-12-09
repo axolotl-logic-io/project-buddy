@@ -363,8 +363,8 @@ test.describe("use_case_timer_return_to_setup", () => {
     await revisit(page, "back");
 
     await expect(page).toHaveURL("/timer");
-    await expect(work).toHaveValue("25");
-    await expect(rest).toHaveValue("15");
+    await expect(work).toHaveValue("25 minutes");
+    await expect(rest).toHaveValue("15 minutes");
 
     await revisit(page, "forward");
     await expect(page).toHaveURL(timerUrl);

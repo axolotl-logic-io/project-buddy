@@ -72,6 +72,8 @@ async function makeRecurring(
 }
 
 interface Background {
+  readonly tasksLabel: string;
+  readonly choresLabel: string;
   readonly tasks: Destination;
   readonly chores: Destination;
 }
@@ -109,7 +111,12 @@ const test = base.extend<{ background: Background }>({
       { name: "Seeds", type: "plain" },
       { listId: ideas.id },
     );
-    await use({ tasks, chores: { id: chores.id, questId: garden.id } });
+    await use({
+      tasksLabel: HOME_COPY.listName(life.name, "Tasks"),
+      choresLabel: HOME_COPY.listName(garden.name, chores.name),
+      tasks,
+      chores: { id: chores.id, questId: garden.id },
+    });
   },
 });
 
@@ -162,8 +169,9 @@ test.describe("use_case_home_add_recurring_task", () => {
     await logIn(page, account);
     const row = await addRow(page, "weekly");
 
-    await expect(menu(row)).toHaveValue(background.tasks.id);
-    await expect(menu(row).getByRole("option")).toHaveText([
+    await expect(menu(row)).toHaveValue(background.tasksLabel);
+    await click(menu(row));
+    await expect(page.getByRole("option")).toHaveText([
       "Life › Tasks",
       "Garden › Chores",
       "Garden › Planting",
@@ -188,7 +196,7 @@ test.describe("use_case_home_add_recurring_task", () => {
     );
     await expect(field(row)).toHaveValue("");
     await expect(field(row)).toBeFocused();
-    await expect(menu(row)).toHaveValue(background.tasks.id);
+    await expect(menu(row)).toHaveValue(background.tasksLabel);
 
     await open(page, listPage(background.tasks));
     const task = page.getByRole("listitem").filter({ hasText: CLEAN });
@@ -205,7 +213,7 @@ test.describe("use_case_home_add_recurring_task", () => {
     await logIn(page, account);
     const row = await addRow(page, "monthly");
 
-    await expect(menu(row)).toHaveValue(background.chores.id);
+    await expect(menu(row)).toHaveValue(background.choresLabel);
   });
 
   test("choosing Undo takes the added task back", {
@@ -222,7 +230,7 @@ test.describe("use_case_home_add_recurring_task", () => {
     await expect(
       garden.getByRole(...named("rowheader", SHARPEN)),
     ).toBeVisible();
-    await expect(menu(row)).toHaveValue(background.chores.id);
+    await expect(menu(row)).toHaveValue(background.choresLabel);
 
     await click(row.getByRole(...named("button", LISTS_COPY.undo)));
     await expect(garden).not.toBeAttached();
@@ -240,7 +248,7 @@ test.describe("use_case_home_add_recurring_task", () => {
   }) => {
     await logIn(page, account);
     const row = await addRow(page, "daily");
-    await expect(menu(row)).toHaveValue(background.tasks.id);
+    await expect(menu(row)).toHaveValue(background.tasksLabel);
 
     await press(field(row), "Escape");
 
@@ -261,9 +269,10 @@ test.describe("use_case_home_add_recurring_task", () => {
     await logIn(page, account);
     const row = await addRow(page, "daily");
 
-    await expect(menu(row)).toHaveValue(background.tasks.id);
+    await expect(menu(row)).toHaveValue(background.tasksLabel);
+    await click(menu(row));
     await expect(
-      menu(row).getByRole(...named("option", "Band › Practice")),
+      page.getByRole(...named("option", "Band › Practice")),
     ).toBeAttached();
   });
 });

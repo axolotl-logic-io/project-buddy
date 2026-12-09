@@ -1,3 +1,4 @@
+import { chooseOption } from "../../../support/stable/combobox.browser.ts";
 // Timer components and page rendering with a controlled clock and router.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -107,12 +108,16 @@ function breakSelect(): ReturnType<typeof page.getByRole> {
   return page.getByRole(...named("combobox", TIMER_COPY.breakLabel));
 }
 
-// The options a duration selector offers, in minutes.
-function offeredMinutes(select: ReturnType<typeof page.getByRole>): string[] {
-  return select
-    .getByRole("option", { includeHidden: true })
+async function offeredMinutes(
+  field: ReturnType<typeof page.getByRole>,
+): Promise<string[]> {
+  await field.click();
+  const options = page
+    .getByRole("option")
     .elements()
-    .map((option) => option.getAttribute("value") ?? "");
+    .map((option) => option.textContent);
+  await userEvent.keyboard("{Escape}");
+  return options;
 }
 
 interface TimerPlacement {
@@ -166,10 +171,16 @@ describe("visual Timer", () => {
     test("configures a fresh Timer", async () => {
       await renderSetup();
 
-      await expect.element(workSelect()).toHaveValue(String(WORK));
-      await expect.element(breakSelect()).toHaveValue(String(BREAK));
-      expect(offeredMinutes(workSelect())).toStrictEqual(WORK_MENU);
-      expect(offeredMinutes(breakSelect())).toStrictEqual(BREAK_MENU);
+      await expect.element(workSelect()).toHaveValue(TIMER_COPY.minutes(WORK));
+      await expect
+        .element(breakSelect())
+        .toHaveValue(TIMER_COPY.minutes(BREAK));
+      expect(await offeredMinutes(workSelect())).toStrictEqual(
+        WORK_MENU.map((minutes) => TIMER_COPY.minutes(Number(minutes))),
+      );
+      expect(await offeredMinutes(breakSelect())).toStrictEqual(
+        BREAK_MENU.map((minutes) => TIMER_COPY.minutes(Number(minutes))),
+      );
     });
 
     describe("use_case_timer_follow_cycle", () => {
@@ -297,8 +308,8 @@ describe("visual Timer", () => {
           ["/timer/50/10/0"],
         ]);
 
-        await workSelect().selectOptions("30");
-        await breakSelect().selectOptions("15");
+        await chooseOption(workSelect(), "30 minutes");
+        await chooseOption(breakSelect(), "15 minutes");
         await join.click();
 
         expect(pushTimerRoute).toHaveBeenLastCalledWith("/timer/30/15/0");
@@ -333,11 +344,11 @@ describe("visual Timer", () => {
 
       await renderSetup();
 
-      await expect.element(workSelect()).toHaveValue("25");
-      await expect.element(breakSelect()).toHaveValue("15");
+      await expect.element(workSelect()).toHaveValue("25 minutes");
+      await expect.element(breakSelect()).toHaveValue("15 minutes");
 
-      await workSelect().selectOptions("30");
-      await breakSelect().selectOptions("10");
+      await chooseOption(workSelect(), "30 minutes");
+      await chooseOption(breakSelect(), "10 minutes");
       await page.getByRole(...named("button", TIMER_COPY.start)).click();
 
       expect(pushTimerRoute).toHaveBeenCalledWith(`/timer/30/10/${T}`);

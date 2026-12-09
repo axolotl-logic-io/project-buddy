@@ -199,4 +199,38 @@
   .input-field {
     @apply w-full rounded-control border border-line bg-field px-3 py-2 text-foreground shadow-control placeholder:text-muted aria-[invalid=true]:border-danger;
   }
+
+  .combobox-positioner {
+    @apply z-[60] w-[min(var(--available-width),max(var(--anchor-width),12rem))];
+  }
+
+  .combobox-popup {
+    @apply max-h-[min(var(--available-height),16rem)] overflow-y-auto rounded-control border border-line bg-surface p-1 text-foreground shadow-control;
+  }
+
+  .combobox-option {
+    @apply flex min-h-(--target-size) cursor-default flex-col justify-center rounded-control px-2 py-1 text-sm;
+  }
+
+  .combobox-option[data-highlighted] {
+    @apply bg-field;
+  }
+
+  .combobox-option[data-selected] {
+    @apply font-semibold;
+  }
+
+  .combobox-option[data-disabled],
+  .combobox-description,
+  .combobox-empty {
+    @apply text-muted;
+  }
+
+  .combobox-description {
+    @apply text-xs font-normal;
+  }
+
+  .combobox-empty:not(:empty) {
+    @apply px-2 py-1 text-sm;
+  }
 }

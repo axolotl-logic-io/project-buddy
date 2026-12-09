@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import {
-  type ChangeEvent,
   type JSX,
   startTransition,
   useCallback,
@@ -34,12 +33,13 @@ import {
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
 // The lengths, as a duration selector's options.
-function minuteOptions(lengths: readonly number[]): JSX.Element[] {
-  return lengths.map((minutes) => (
-    <option key={minutes} value={minutes}>
-      {TIMER_COPY.minutes(minutes)}
-    </option>
-  ));
+function minuteOptions(
+  lengths: readonly number[],
+): { value: number; label: string }[] {
+  return lengths.map((minutes) => ({
+    value: minutes,
+    label: TIMER_COPY.minutes(minutes),
+  }));
 }
 
 // A timer link's trail, from the Timer's own: the Timer, then the
@@ -122,8 +122,7 @@ function TimerSettings({
   const globalHintId = useId();
 
   const changeWork = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>): void => {
-      const { value } = event.currentTarget;
+    (value: string): void => {
       setChosen(
         parseTimerDurations({ ...durations, workMinutes: Number(value) }),
       );
@@ -131,8 +130,7 @@ function TimerSettings({
     [durations],
   );
   const changeBreak = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>): void => {
-      const { value } = event.currentTarget;
+    (value: string): void => {
       setChosen(
         parseTimerDurations({ ...durations, breakMinutes: Number(value) }),
       );
@@ -154,18 +152,16 @@ function TimerSettings({
     <div className={fieldLayout}>
       <SelectField
         label={TIMER_COPY.workLabel}
-        onChange={changeWork}
+        onValueChange={changeWork}
         value={durations.workMinutes}
-      >
-        {minuteOptions(menuMinutes("work", remembered.workMinutes))}
-      </SelectField>
+        options={minuteOptions(menuMinutes("work", remembered.workMinutes))}
+      />
       <SelectField
         label={TIMER_COPY.breakLabel}
-        onChange={changeBreak}
+        onValueChange={changeBreak}
         value={durations.breakMinutes}
-      >
-        {minuteOptions(menuMinutes("break", remembered.breakMinutes))}
-      </SelectField>
+        options={minuteOptions(menuMinutes("break", remembered.breakMinutes))}
+      />
     </div>
   );
   if (onJoinGlobal === undefined) {

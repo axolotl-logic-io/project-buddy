@@ -1,3 +1,4 @@
+import { chooseOption } from "../../support/stable/combobox.browser.ts";
 // Quick Add with controlled replies at its I/O boundary. The built-site
 // Quick Add flow checks persistence through the real Server Action.
 
@@ -121,7 +122,7 @@ describe("Quick Add", () => {
 
       const quest = quickAdd.quest();
 
-      await expect.element(quest).toHaveValue(FOX_QUEST.id);
+      await expect.element(quest).toHaveValue(FOX_QUEST.name);
 
       const text = quickAdd.text();
       await quickAdd.submitButton().click();
@@ -134,7 +135,13 @@ describe("Quick Add", () => {
       await expect.element(text).toHaveFocus();
 
       const list = quickAdd.list();
-      await list.selectOptions("Sketches");
+      await list.fill("Sketch");
+      await expect
+        .element(page.getByRole(...named("option", "Sketches")))
+        .toHaveAccessibleDescription("Items");
+      await userEvent.keyboard("{ArrowDown}");
+      await userEvent.keyboard("{Enter}");
+      await expect.element(list).toHaveValue("Sketches");
       await text.fill("Glaze the blue bowl");
       await quickAdd.submitButton().click();
 
@@ -143,7 +150,7 @@ describe("Quick Add", () => {
         .toBeDisabled();
       await expect.element(text).toHaveFocus();
       await expect
-        .element(dialog.getByRole("status"))
+        .element(dialog.getByRole(...named("status", "")))
         .toHaveTextContent(
           QUICK_ADD_COPY.savedToList(FOX_QUEST.name, "Sketches"),
         );
@@ -153,15 +160,13 @@ describe("Quick Add", () => {
 
       await expect.element(quickAdd.submitButton()).toBeEnabled();
       await expect
-        .element(dialog.getByRole("status"))
+        .element(dialog.getByRole(...named("status", "")))
         .toHaveTextContent(
           QUICK_ADD_COPY.savedToList(FOX_QUEST.name, "Sketches"),
         );
       await expect.element(text).toHaveValue("");
-      await expect.element(quest).toHaveValue(FOX_QUEST.id);
-      await expect
-        .element(list)
-        .toHaveValue("ddd24b82-23a2-4b82-80c5-886b70093227");
+      await expect.element(quest).toHaveValue(FOX_QUEST.name);
+      await expect.element(list).toHaveValue("Sketches");
       await expect.element(text).toHaveFocus();
 
       await userEvent.keyboard("{Escape}");
@@ -183,11 +188,11 @@ describe("Quick Add", () => {
       });
       const dialog = quickAdd.dialog();
       const text = quickAdd.text();
-      await quickAdd.list().selectOptions("Deadlines");
+      await chooseOption(quickAdd.list(), "Deadlines");
       await text.fill("Grant deadline");
       // The status region stays mounted through the Date step, so it
       // announces the save when Add date returns to the text.
-      const region = dialog.getByRole("status").element();
+      const region = dialog.getByRole(...named("status", "")).element();
       await quickAdd.submitButton().click();
 
       // The Date step, in the same dialog, starts on the quest's today.
@@ -225,11 +230,11 @@ describe("Quick Add", () => {
       await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
 
       await expect
-        .element(dialog.getByRole("status"))
+        .element(dialog.getByRole(...named("status", "")))
         .toHaveTextContent(
           QUICK_ADD_COPY.savedToList(FOX_QUEST.name, "Deadlines"),
         );
-      expect(dialog.getByRole("status").element()).toBe(region);
+      expect(dialog.getByRole(...named("status", "")).element()).toBe(region);
       await expect.element(text).toHaveValue("");
       await expect.element(text).toHaveFocus();
       expect(sent).toStrictEqual([
@@ -267,14 +272,14 @@ describe("Quick Add", () => {
       await quickAdd.submitButton().click();
 
       await expect
-        .element(dialog.getByRole("status"))
+        .element(dialog.getByRole(...named("status", "")))
         .toHaveTextContent(
           QUICK_ADD_COPY.savedCheckedOff(FOX_QUEST.name, "Plans"),
         );
       await expect.element(checkedOff).toBeChecked();
 
       // Other lists take no tasks, so they don't offer it.
-      await quickAdd.list().selectOptions("Sketches");
+      await chooseOption(quickAdd.list(), "Sketches");
 
       await expect.element(checkedOff).not.toBeInTheDocument();
 
@@ -282,7 +287,7 @@ describe("Quick Add", () => {
       await quickAdd.submitButton().click();
 
       await expect
-        .element(dialog.getByRole("status"))
+        .element(dialog.getByRole(...named("status", "")))
         .toHaveTextContent(
           QUICK_ADD_COPY.savedToList(FOX_QUEST.name, "Sketches"),
         );
@@ -387,7 +392,7 @@ describe("Quick Add", () => {
 
       const dialog = quickAdd.dialog();
 
-      await expect.element(quickAdd.quest()).toHaveValue(OTHER_QUEST.id);
+      await expect.element(quickAdd.quest()).toHaveValue(OTHER_QUEST.name);
 
       const text = quickAdd.text();
       await text.fill("Fire on Friday");
@@ -401,7 +406,9 @@ describe("Quick Add", () => {
         .element(dialog.getByRole("alert"))
         .toHaveTextContent(QUICK_ADD_COPY.listUnavailable);
       await expect.element(text).toHaveValue("Fire on Friday");
-      await expect.element(dialog.getByRole("status")).toHaveTextContent("");
+      await expect
+        .element(dialog.getByRole(...named("status", "")))
+        .toHaveTextContent("");
 
       const save = quickAdd.submitButton();
 
@@ -425,7 +432,7 @@ describe("Quick Add", () => {
       await userEvent.keyboard("{Enter}");
 
       await expect
-        .element(dialog.getByRole("status"))
+        .element(dialog.getByRole(...named("status", "")))
         .toHaveTextContent(
           QUICK_ADD_COPY.savedToList(OTHER_QUEST.name, "Plans"),
         );
@@ -453,7 +460,7 @@ describe("Quick Add", () => {
 
       await text.fill("Glaze on Saturday");
       const list = quickAdd.list();
-      await list.click();
+      list.element().focus();
 
       await expect.element(list).toHaveFocus();
 
@@ -475,10 +482,10 @@ describe("Quick Add", () => {
 
       const quest = quickAdd.quest();
 
-      await expect.element(quest).toBeVisible();
+      await quest.click();
       await expect
         .poll(() =>
-          quest
+          page
             .getByRole("option", { includeHidden: true })
             .elements()
             .map((option) => option.textContent),
@@ -489,7 +496,7 @@ describe("Quick Add", () => {
         ]);
       await expect
         .element(
-          quest.getByRole(
+          page.getByRole(
             ...named(
               "option",
               QUEST_SHARING_COPY.option("Kiln", JOINED_QUEST.sharing),

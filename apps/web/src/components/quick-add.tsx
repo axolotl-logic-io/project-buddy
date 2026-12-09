@@ -34,6 +34,7 @@ import {
 } from "@/lists/quick-add.ts";
 import type { LocalDate } from "@/streaks/streaks.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 
@@ -244,19 +245,15 @@ function QuickAddForm({
   const textRef = useRef<HTMLTextAreaElement>(null);
   const busy = saving.kind === "pending";
   const chooseQuest = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>): void => {
-      const id = event.target.value;
+    (id: string): void => {
       setChosenId(id);
       setListId(quests.find((each) => each.id === id)?.lists[0]?.id ?? "");
     },
     [quests],
   );
-  const chooseList = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>): void => {
-      setListId(event.target.value);
-    },
-    [],
-  );
+  const chooseList = useCallback((value: string): void => {
+    setListId(value);
+  }, []);
   const changeCheckedOff = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
       setCheckedOff(event.target.checked);
@@ -386,27 +383,24 @@ function QuickAddForm({
       <SelectField
         label={QUICK_ADD_COPY.questLabel}
         name="questId"
-        onChange={chooseQuest}
+        onValueChange={chooseQuest}
         value={chosenId}
-      >
-        {quests.map((each) => (
-          <option key={each.id} value={each.id}>
-            {QUEST_SHARING_COPY.option(each.name, each.sharing)}
-          </option>
-        ))}
-      </SelectField>
+        options={quests.map((each) => ({
+          value: each.id,
+          label: QUEST_SHARING_COPY.option(each.name, each.sharing),
+        }))}
+      />
       <SelectField
         label={QUICK_ADD_COPY.listLabel}
         name="listId"
         value={listId}
-        onChange={chooseList}
-      >
-        {lists.map(({ id, name }) => (
-          <option key={id} value={id}>
-            {name}
-          </option>
-        ))}
-      </SelectField>
+        onValueChange={chooseList}
+        options={lists.map(({ id, name, type }) => ({
+          value: id,
+          label: name,
+          description: LISTS_COPY.types[type],
+        }))}
+      />
       <TextAreaField
         error={textProblem}
         hint={QUICK_ADD_COPY.textHint}

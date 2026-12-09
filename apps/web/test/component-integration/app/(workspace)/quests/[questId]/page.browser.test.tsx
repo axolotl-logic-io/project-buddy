@@ -52,6 +52,7 @@ import {
   reduceMotion,
   setViewport,
 } from "../../../../../support/stable/browser.ts";
+import { chooseOption } from "../../../../../support/stable/combobox.browser.ts";
 import { named } from "../../../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
@@ -1158,10 +1159,14 @@ describe("quest Overview", () => {
       await expect.element(composer).toBeVisible();
 
       await timerTab.click();
-      await panel.getByLabelText(TIMER_COPY.workLabel).selectOptions("25");
-      await panel
-        .getByLabelText(TIMER_COPY.breakLabel)
-        .selectOptions(String(CHOSEN_BREAK_MINUTES));
+      await chooseOption(
+        panel.getByLabelText(TIMER_COPY.workLabel),
+        "25 minutes",
+      );
+      await chooseOption(
+        panel.getByLabelText(TIMER_COPY.breakLabel),
+        TIMER_COPY.minutes(CHOSEN_BREAK_MINUTES),
+      );
 
       const startedAt = Date.now();
       const clock = vi.spyOn(Date, "now").mockReturnValue(startedAt);

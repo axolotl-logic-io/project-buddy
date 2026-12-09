@@ -125,16 +125,13 @@ function OutlineDialog({
             label={COPY.destination}
             name="destination"
             defaultValue={mode.node.parentId ?? ""}
-          >
-            <option value="">{COPY.root}</option>
-            {topics
-              .filter(({ id }) => !excluded.has(id))
-              .map(({ id }) => (
-                <option key={id} value={id}>
-                  {path.get(id)}
-                </option>
-              ))}
-          </SelectField>
+            options={[
+              { value: "", label: COPY.root },
+              ...topics
+                .filter(({ id }) => !excluded.has(id))
+                .map(({ id }) => ({ value: id, label: path.get(id) ?? "" })),
+            ]}
+          />
         )}
         {problem !== "" && <Alert>{problem}</Alert>}
         <Button type="submit" disabled={busy}>

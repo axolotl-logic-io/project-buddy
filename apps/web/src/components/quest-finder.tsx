@@ -20,6 +20,7 @@ import {
   QuestStatusFeedback,
 } from "@/components/quest-status-controls.tsx";
 import { StatusFeedbackContext } from "@/components/quest-status-feedback-context.ts";
+import { SelectControl } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { LedgerTabs } from "@/components/ui/ledger-tabs.tsx";
@@ -292,15 +293,11 @@ function QuestBrowser({
     },
     [],
   );
-  const chooseSort = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>): void => {
-      const { value } = event.currentTarget;
-      if (isSort(value)) {
-        setSort(value);
-      }
-    },
-    [],
-  );
+  const chooseSort = useCallback((value: string): void => {
+    if (isSort(value)) {
+      setSort(value);
+    }
+  }, []);
   let listed = quests;
   if (sharedOnly) {
     listed = listed.filter(isShared);
@@ -319,13 +316,15 @@ function QuestBrowser({
       <div className="quest-finder-sort">
         <label htmlFor={sortId}>{QUEST_FINDER_COPY.sortLabel}</label>
         <div className="quest-finder-sort-choice">
-          <select id={sortId} onChange={chooseSort} value={sort}>
-            {SORTS.map((choice) => (
-              <option key={choice} value={choice}>
-                {QUEST_FINDER_COPY.sorts[choice]}
-              </option>
-            ))}
-          </select>
+          <SelectControl
+            id={sortId}
+            onValueChange={chooseSort}
+            value={sort}
+            options={SORTS.map((choice) => ({
+              value: choice,
+              label: QUEST_FINDER_COPY.sorts[choice],
+            }))}
+          />
           <Icon name="chevron-down" />
         </div>
       </div>

@@ -194,16 +194,14 @@ test.describe("use_case_quest_lists", () => {
     const dialog = await chooseMove(page);
     await expect(
       dialog.getByRole(...named("combobox", LISTS_COPY.fields.quest)),
-    ).toHaveValue(pages.lifeId);
-    await expect(
-      dialog.getByRole(...named("option", LISTS_COPY.thisQuest("Life"))),
-    ).toHaveCount(1);
+    ).toHaveValue(LISTS_COPY.thisQuest("Life"));
     const lists = dialog.getByRole(
       ...named("combobox", LISTS_COPY.fields.list),
     );
-    await expect(lists).toHaveValue(pages.ideasId);
+    await expect(lists).toHaveValue("Ideas");
+    await click(lists);
     await expect(
-      lists.getByRole(...named("option", LISTS_COPY.types.task)),
+      dialog.getByRole(...named("option", LISTS_COPY.types.task)),
     ).toHaveCount(0);
   });
 
@@ -371,7 +369,7 @@ test.describe("use_case_move_list", () => {
     ).toBeVisible();
     await expect(
       page.getByRole(...named("combobox", LISTS_COPY.fields.quest)),
-    ).toHaveValue(pages.portuguese.replace("/quests/", ""));
+    ).toHaveValue("Learn Portuguese");
     await expect(
       page.getByRole(...named("textbox", LISTS_COPY.fields.name)),
     ).toHaveValue("Ideas");

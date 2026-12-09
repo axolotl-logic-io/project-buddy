@@ -1,3 +1,4 @@
+import { chooseOption } from "../../support/stable/combobox.browser.ts";
 // "use_case_view_quests", "use_case_life" and "use_case_find_quest" in
 // use-cases/quests.md: Quests' finder, its quests by status, the user's
 // Life pinned first, narrowed to shared ones and sorted, and its search
@@ -175,9 +176,10 @@ describe("quest finder", () => {
       "pins their own Life first under Active, sorted by %s",
       async ([sort, names]) => {
         await render(finder([...SORTABLE, OLD_LIFE]));
-        await page
-          .getByRole(...named("combobox", QUEST_FINDER_COPY.sortLabel))
-          .selectOptions(QUEST_FINDER_COPY.sorts[sort]);
+        await chooseOption(
+          page.getByRole(...named("combobox", QUEST_FINDER_COPY.sortLabel)),
+          QUEST_FINDER_COPY.sorts[sort],
+        );
 
         await expect.element(statusTab("active", names.length)).toBeVisible();
         expect(questNames()).toStrictEqual(names);
@@ -244,11 +246,11 @@ describe("quest finder", () => {
       const sort = page.getByRole(
         ...named("combobox", QUEST_FINDER_COPY.sortLabel),
       );
-      await sort.selectOptions(QUEST_FINDER_COPY.sorts.name);
+      await chooseOption(sort, QUEST_FINDER_COPY.sorts.name);
 
       expect(questNames()).toStrictEqual(["Bread", "Choir", "Low-poly fox"]);
 
-      await sort.selectOptions(QUEST_FINDER_COPY.sorts.newest);
+      await chooseOption(sort, QUEST_FINDER_COPY.sorts.newest);
 
       expect(questNames()).toStrictEqual(["Choir", "Bread", "Low-poly fox"]);
     });
