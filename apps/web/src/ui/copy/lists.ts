@@ -71,6 +71,7 @@ const LISTS_COPY = {
   checkedOff: "Task checked off.",
   unchecked: "Task unchecked.",
   savedChange: "Change saved.",
+  undoneChange: "Change undone.",
   listItemName: (type: ListType): string => {
     if (type === "quick-note") {
       return "quick note";

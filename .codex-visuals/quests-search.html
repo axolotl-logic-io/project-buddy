@@ -1,0 +1,163 @@
+<style>
+#quest-designs { color-scheme: light dark; }
+#quest-designs .screen {
+  --paper: light-dark(#f5eddb,#24211c);
+  --field: light-dark(#fffaf0,#302a21);
+  --ink: light-dark(#30271b,#f3e7cc);
+  --quiet: light-dark(#655943,#c6b79a);
+  --line: light-dark(#cfc0a3,#61523e);
+  --gold: light-dark(#745014,#efca82);
+  --wash: light-dark(#e9dabb,#42361f);
+  box-sizing: border-box; min-height: 0; color: var(--ink); background: var(--paper);
+  font: 15px/1.4 system-ui, sans-serif; border-radius: 12px; overflow: hidden;
+}
+#quest-designs [hidden] { display: none !important; }
+#quest-designs .trail { padding: 10px 20px; border-bottom: 1px solid var(--line); color: var(--quiet); font-size: 13px; }
+#quest-designs main { padding: 18px 24px 26px; }
+#quest-designs .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+#quest-designs h1, #quest-designs h2, #quest-designs h3 { margin: 0; font-family: Georgia, serif; font-weight: normal; }
+#quest-designs h1 { font-size: 37px; line-height: 1.05; }
+#quest-designs h2 { font-size: 25px; }
+#quest-designs h3 { font-size: 19px; }
+#quest-designs button, #quest-designs input, #quest-designs select {
+  box-sizing: border-box; font: inherit; color: inherit; min-height: 36px; border-radius: 5px; border: 1px solid var(--line); background: var(--field);
+}
+#quest-designs button, #quest-designs select { padding: 4px 10px; }
+#quest-designs button[aria-pressed=true] { background: var(--wash); border-color: var(--gold); color: var(--ink); }
+#quest-designs .new { color: var(--gold); }
+#quest-designs .search { display: grid; gap: 4px; }
+#quest-designs .search input { width: 100%; padding: 6px 10px; }
+#quest-designs .label { font-size: 13px; color: var(--quiet); }
+#quest-designs .filters { display: flex; align-items: end; flex-wrap: wrap; gap: 8px 14px; margin-top: 9px; }
+#quest-designs .filters > div, #quest-designs .filters > label { display: grid; gap: 4px; }
+#quest-designs .choices { display: flex; flex-wrap: wrap; gap: 5px; }
+#quest-designs .results { margin-top: 18px; min-width: 0; }
+#quest-designs .result-head { display: flex; align-items: baseline; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+#quest-designs .group-heading { margin: 10px 0 0; }
+#quest-designs ul { list-style: none; padding: 0; margin: 0; }
+#quest-designs li { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#quest-designs .seal { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--wash); color: var(--gold); font: 17px Georgia, serif; }
+#quest-designs .name { font: 18px Georgia, serif; }
+#quest-designs .meta { font-size: 12px; color: var(--quiet); }
+#quest-designs .chevron { color: var(--gold); }
+#quest-designs .split main { display: grid; grid-template-columns: minmax(150px,1fr) minmax(0,2.4fr); gap: 0 23px; align-items: start; }
+#quest-designs .split .head { grid-column: 1/-1; }
+#quest-designs .split .controls { padding-inline-end: 14px; border-inline-end: 1px solid var(--line); }
+#quest-designs .split .filters, #quest-designs .split .choices { display: grid; align-items: start; }
+#quest-designs .split .choices button { text-align: start; }
+#quest-designs .split .results { margin-top: 0; }
+#quest-designs .grouped .controls { background: var(--field); padding: 11px 14px; border: 1px solid var(--line); border-radius: 7px; }
+#quest-designs .checks { display: flex; flex-wrap: wrap; column-gap: 9px; }
+#quest-designs .checks label { display: flex; align-items: center; gap: 4px; min-height: 36px; }
+#quest-designs input[type=checkbox] { min-height: 0; accent-color: var(--gold); }
+@media(max-width: 490px) {
+  #quest-designs main { padding: 14px; }
+  #quest-designs .split main { display: block; }
+  #quest-designs .split .controls { border: 0; padding: 0; }
+  #quest-designs .split .filters, #quest-designs .split .choices { display: flex; }
+  #quest-designs .split .results { margin-top: 18px; }
+  #quest-designs .split .filters > label { flex: 1 0 100%; }
+  #quest-designs .split .filters select { width: 100%; }
+}
+</style>
+<div id="quest-designs" class="viz-carousel" aria-label="Quests search mockups">
+  <section data-variant="Filter bar" aria-label="Filter bar mockup"><div class="screen"></div></section>
+  <section data-variant="Search rail" aria-label="Search rail mockup" hidden><div class="screen split"></div></section>
+  <section data-variant="Grouped sections" aria-label="Grouped sections mockup" hidden><div class="screen grouped"></div></section>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("quest-designs");
+  const statuses = ["Active", "Completed", "Abandoned"];
+  const quests = [
+    { name: "Life", status: "Active", open: true, meta: "8 open tasks · active today", seal: "✦" },
+    { name: "Garden", status: "Active", open: true, meta: "4 open tasks · active yesterday", seal: "❧" },
+    { name: "Kitchen refresh", status: "Active", meta: "0 open tasks · active yesterday", seal: "◇" },
+    { name: "Garden shed", status: "Completed", meta: "0 open tasks · active 3 days ago", seal: "◇" },
+    { name: "Reading nook", status: "Abandoned", meta: "2 open tasks · active last month", seal: "◈" }
+  ];
+  const tasks = [
+    { name: "Water the garden", open: true, meta: "Garden · Tasks", seal: "○" },
+    { name: "Order garden seeds", open: true, meta: "Garden · Tasks", seal: "○" },
+    { name: "Clean the garden beds", meta: "Garden · Tasks · checked off", seal: "✓" }
+  ];
+
+  const row = ({ name, meta, status, seal }, showStatus) => {
+    const detail = showStatus && status && status !== "Active" ? status + " · " + meta : meta;
+    return '<li><span class="seal" aria-hidden="true">' + seal + '</span><div><div class="name">' + name + '</div><div class="meta">' + detail + '</div></div><span class="chevron" aria-hidden="true">›</span></li>';
+  };
+
+  for (const screen of root.querySelectorAll(".screen")) {
+    const grouped = screen.classList.contains("grouped");
+    const rail = screen.classList.contains("split");
+    let selectedStatus = "Active";
+    const selected = new Set(["Active", "Completed"]);
+    const scopes = ["All results", "Quests", "Tasks"];
+    const buttons = (options, data, current) => options.map(option =>
+      '<button type="button" data-' + data + '="' + option + '" aria-pressed="' + (option === current) + '">' + option + '</button>'
+    ).join("");
+    const statusControls = grouped
+      ? '<div class="checks">' + statuses.map(status => '<label><input type="checkbox" value="' + status + '"' + (selected.has(status) ? ' checked' : '') + '> ' + status + '</label>').join("") + '</div>'
+      : '<div class="choices">' + buttons(statuses, "status", selectedStatus) + '</div>';
+    const types = rail
+      ? '<label><span class="label">Search in</span><select>' + scopes.map(scope => '<option>' + scope + '</option>').join("") + '</select></label>'
+      : '<div><span class="label">Search in</span><div class="choices">' + buttons(scopes, "scope", "All results") + '</div></div>';
+
+    screen.innerHTML = '<div class="trail">☰ &nbsp; Home / Quests</div><main><header class="head"><h1>Quests</h1><button type="button" class="new" disabled>＋ New quest</button></header><div class="controls"><label class="search"><span class="label">Find a quest or task</span><input type="search" placeholder="Find a quest or task…"></label><div class="filters">' + types + '<div><span class="label">Quest status</span>' + statusControls + '</div></div><div class="checks"><label><input data-open-only type="checkbox" checked> Open work only</label></div></div><section class="results" aria-label="Search results" aria-live="polite"></section></main>';
+
+    const input = screen.querySelector('input[type="search"]');
+    const results = screen.querySelector(".results");
+    const select = screen.querySelector("select");
+    const openOnly = screen.querySelector("[data-open-only]");
+    let scope = "All results";
+
+    const update = () => {
+      const query = input.value.trim().toLowerCase();
+      const matchingQuests = scope === "Tasks" ? [] : quests.filter(quest =>
+        (grouped ? selected.has(quest.status) : quest.status === selectedStatus)
+        && (!openOnly.checked || quest.open) && quest.name.toLowerCase().includes(query)
+      );
+      const matchingTasks = scope === "Quests" ? [] : tasks.filter(task =>
+        (!openOnly.checked || task.open) && task.name.toLowerCase().includes(query)
+      );
+      const count = matchingQuests.length + matchingTasks.length;
+      let markup = '<header class="result-head"><h2>' + (!query && openOnly.checked ? "Open work" : "Results") + '</h2><span class="meta">' + count + (count === 1 ? " result" : " results") + '</span></header>';
+      const group = (name, rows, showStatus) => '<h3 class="group-heading">' + name + '</h3><ul>' + rows.map(item => row(item, showStatus)).join("") + '</ul>';
+      if (grouped) {
+        for (const status of statuses) {
+          const rows = matchingQuests.filter(quest => quest.status === status);
+          if (rows.length) markup += group(status + " quests", rows, false);
+        }
+      } else if (matchingQuests.length) {
+        markup += group("Quests", matchingQuests, true);
+      }
+      if (matchingTasks.length) markup += group("Tasks", matchingTasks, false);
+      if (!count) markup += '<p class="meta">' + "No matching results." + '</p>';
+      results.innerHTML = markup;
+    };
+    input.addEventListener("input", update);
+    openOnly.addEventListener("change", update);
+    select?.addEventListener("change", () => { scope = select.value; update(); });
+    for (const attribute of ["scope", "status"]) {
+      const controls = screen.querySelectorAll("[data-" + attribute + "]");
+      for (const control of controls) {
+        control.addEventListener("click", () => {
+          const choice = control.dataset[attribute];
+          if (attribute === "scope") scope = choice;
+          else selectedStatus = choice;
+          for (const peer of controls) peer.setAttribute("aria-pressed", String(peer === control));
+          update();
+        });
+      }
+    }
+    for (const checkbox of screen.querySelectorAll('input[type="checkbox"][value]')) {
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) selected.add(checkbox.value);
+        else selected.delete(checkbox.value);
+        update();
+      });
+    }
+    update();
+  }
+})();
+</script>

@@ -26,11 +26,13 @@ import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
+import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
@@ -603,7 +605,7 @@ describe("site header", () => {
       );
     });
 
-    test("offers a visitor the Timer, the appearance choices and Credits", {
+    test("offers a visitor the Timer, account links, appearance choices and Credits", {
       tags: ["discoverability"],
     }, async () => {
       await render(<PageHeader />);
@@ -613,9 +615,19 @@ describe("site header", () => {
         linkNames(SITE_PANEL_COPY.placesLabel),
         "a visitor sees only the places anyone may open",
       ).toStrictEqual([TIMER_COPY.panelLink]);
-      expect(
-        page.getByRole(...named("list", SITE_PANEL_COPY.youLabel)).query(),
-      ).toBeNull();
+      expect(linkNames(SITE_PANEL_COPY.youLabel)).toStrictEqual([
+        LOGIN_COPY.signUpLink,
+        SIGNUP_COPY.signInLink,
+      ]);
+      const account = sitePanel().getByRole(
+        ...named("list", SITE_PANEL_COPY.youLabel),
+      );
+      await expect
+        .element(account.getByRole(...named("link", LOGIN_COPY.signUpLink)))
+        .toHaveAttribute("href", "/signup");
+      await expect
+        .element(account.getByRole(...named("link", SIGNUP_COPY.signInLink)))
+        .toHaveAttribute("href", "/login");
       await expect
         .element(
           page

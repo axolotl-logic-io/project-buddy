@@ -34,8 +34,10 @@ import {
   startOfDate,
 } from "@/streaks/streaks.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
+import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -164,6 +166,10 @@ test.describe("use_case_health", () => {
     await expect(experienceShown(page, experience)).toBeVisible();
 
     await click(stretchSquare(page, setup));
+    const dailies = page.getByRole(
+      ...named("region", CADENCE_COPY.words("daily").heading),
+    );
+    await expect(dailies.getByRole("status")).toHaveText(LISTS_COPY.checkedOff);
 
     await expect(healthBar(page)).toHaveAttribute(
       "value",

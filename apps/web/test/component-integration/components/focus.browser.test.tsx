@@ -91,7 +91,7 @@ async function renderLinkCard(): Promise<Locator> {
       {BEFORE_BUTTON}
       <QuestFinder
         found={[]}
-        initialStatus="active"
+        allQuests={false}
         quests={[
           {
             quest: {

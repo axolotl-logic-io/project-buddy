@@ -6,9 +6,11 @@ import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SETTINGS_COPY } from "@/ui/copy/settings.ts";
+import { SIGNUP_COPY } from "@/ui/copy/signup.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
@@ -93,11 +95,23 @@ function AccountLinks({
   );
 }
 
-// The same panel for a visitor, without the places that need an account.
+// Public destinations and account links for visitors.
 function VisitorLinks(): JSX.Element {
   return (
     <nav aria-label={SITE_PANEL_COPY.title} className="flex flex-col">
       <Places signedIn={false} />
+      <hr className="panel-rule" />
+      <p className="panel-label" id={YOU_LABEL_ID}>
+        {SITE_PANEL_COPY.youLabel}
+      </p>
+      <ul aria-labelledby={YOU_LABEL_ID} className="flex flex-col">
+        <li>
+          <PanelLink href="/signup">{LOGIN_COPY.signUpLink}</PanelLink>
+        </li>
+        <li>
+          <PanelLink href="/login">{SIGNUP_COPY.signInLink}</PanelLink>
+        </li>
+      </ul>
     </nav>
   );
 }

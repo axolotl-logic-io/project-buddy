@@ -1,0 +1,151 @@
+<style>
+#quest-inbox-demos { color-scheme: light dark; }
+#quest-inbox-demos [hidden] { display: none !important; }
+#quest-inbox-demos .screen {
+  --paper: light-dark(#f5eddb,#24211c);
+  --field: light-dark(#fffaf0,#302a21);
+  --ink: light-dark(#30271b,#f3e7cc);
+  --quiet: light-dark(#655943,#c6b79a);
+  --line: light-dark(#cfc0a3,#61523e);
+  --gold: light-dark(#745014,#efca82);
+  --wash: light-dark(#e9dabb,#42361f);
+  color: var(--ink); background: var(--paper); font: 15px/1.4 system-ui,sans-serif;
+  border-radius: 10px; overflow: hidden;
+}
+#quest-inbox-demos .trail { padding: 9px 18px; border-bottom: 1px solid var(--line); color: var(--quiet); font-size: 13px; }
+#quest-inbox-demos main { padding: 16px 22px 22px; min-height: 440px; }
+#quest-inbox-demos h1, #quest-inbox-demos h2, #quest-inbox-demos h3 { font-family: Georgia,serif; font-weight: normal; margin: 0; }
+#quest-inbox-demos h1 { font-size: 34px; margin-bottom: 9px; }
+#quest-inbox-demos h2 { font-size: 25px; }
+#quest-inbox-demos h3 { font-size: 19px; }
+#quest-inbox-demos .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 14px; }
+#quest-inbox-demos label { flex: 1 1 170px; }
+#quest-inbox-demos input, #quest-inbox-demos button { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 5px; background: var(--field); min-height: 38px; box-sizing: border-box; padding: 4px 10px; }
+#quest-inbox-demos input { width: 100%; display: block; }
+#quest-inbox-demos button[aria-pressed=true] { background: var(--wash); border-color: var(--gold); }
+#quest-inbox-demos .meta { color: var(--quiet); font-size: 13px; }
+#quest-inbox-demos .result-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+#quest-inbox-demos .group { margin-top: 10px; }
+#quest-inbox-demos .group-title { display: flex; align-items: center; gap: 9px; }
+#quest-inbox-demos .seal { display: inline-grid; place-items: center; flex: 0 0 27px; height: 27px; background: var(--wash); color: var(--gold); border-radius: 50%; }
+#quest-inbox-demos ul { padding: 0; margin: 0; list-style: none; }
+#quest-inbox-demos li { display: flex; gap: 9px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--line); min-height: 44px; }
+#quest-inbox-demos li button { min-width: 44px; min-height: 44px; color: var(--gold); }
+#quest-inbox-demos .task-title { font-weight: 500; }
+#quest-inbox-demos .periods .group { display: grid; grid-template-columns: minmax(96px, 1fr) 2.8fr; gap: 10px; align-items: baseline; }
+#quest-inbox-demos .focus-layout { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; margin-top: 11px; align-items: start; }
+#quest-inbox-demos .focus-item { padding: 12px; background: var(--field); border: 1px solid var(--line); border-radius: 6px; }
+#quest-inbox-demos .focus-item p, #quest-inbox-demos .empty p { margin: 3px 0 9px; }
+#quest-inbox-demos .focus-item button { min-height: 44px; background: var(--wash); }
+#quest-inbox-demos .empty { padding: 20px 0 12px; text-align: center; }
+#quest-inbox-demos .empty .seal { width: 32px; height: 32px; margin-bottom: 6px; }
+#quest-inbox-demos .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 9px; margin-top: 10px; border: 1px solid var(--line); box-shadow: inset 0 0 0 2px var(--paper); background: var(--wash); border-radius: 6px; }
+#quest-inbox-demos .notice button { margin-inline-start: auto; min-height: 32px; }
+@media(max-width:480px) {
+  #quest-inbox-demos main { padding-inline: 12px; min-height: 490px; }
+  #quest-inbox-demos .periods .group { grid-template-columns: 1fr; gap: 0; }
+  #quest-inbox-demos .focus-layout { grid-template-columns: 1fr; gap: 8px; }
+}
+</style>
+<div id="quest-inbox-demos" class="viz-carousel" aria-label="Quest Inbox designs">
+  <section data-variant="By quest"><div class="screen" data-layout="quest"></div></section>
+  <section data-variant="By cadence" hidden><div class="screen periods" data-layout="period"></div></section>
+  <section data-variant="One at a time" hidden><div class="screen" data-layout="focus"></div></section>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("quest-inbox-demos");
+  const tasks = [
+    { id: "water", name: "Water the seedlings", quest: "Garden", period: "Daily", seal: "❧" },
+    { id: "seeds", name: "Order seeds", quest: "Garden", period: "One-off", seal: "❧" },
+    { id: "plan", name: "Plan the week's meals", quest: "Life", period: "Weekly", seal: "✦" }
+  ];
+  const quests = [
+    { name: "Garden", seal: "❧", status: "Active" },
+    { name: "Life", seal: "✦", status: "Active" },
+    { name: "Garden shed", seal: "◇", status: "Completed" }
+  ];
+  const seal = character => '<span class="seal" aria-hidden="true">' + character + '</span>';
+
+  for (const screen of root.querySelectorAll(".screen")) {
+    const done = new Set();
+    const layout = screen.dataset.layout;
+    let last;
+    let message = "";
+    let view = "inbox";
+    screen.innerHTML = '<div class="trail">☰ &nbsp; Home / Quests</div><main><h1>Quests</h1><div class="controls"><label class="meta">Find a quest or task<input type="search" placeholder="Search quests and tasks…"></label><button type="button" data-view="inbox" aria-pressed="true">Inbox</button><button type="button" data-view="browse" aria-pressed="false">Browse quests</button></div><section aria-label="Inbox and results"></section></main>';
+    const input = screen.querySelector("input");
+    const result = screen.querySelector("main > section");
+    const viewButtons = screen.querySelectorAll("[data-view]");
+    const heading = (title, meta) => '<header class="result-heading"><h2 tabindex="-1">' + title + '</h2><span class="meta">' + meta + '</span></header>';
+    const status = () => message ? '<div class="notice"><span aria-hidden="true">✓</span><span role="status">' + message + '</span>' + (last ? '<button type="button" data-undo>Undo</button>' : '') + '</div>' : '';
+    const taskRow = (task, context) => '<li><button type="button" data-task="' + task.id + '" aria-label="Check off ' + task.name + '">□</button><div><div class="task-title">' + task.name + '</div><div class="meta">' + context + '</div></div></li>';
+
+    function update() {
+      const query = input.value.trim().toLowerCase();
+      const open = tasks.filter(task => !done.has(task.id));
+      const count = n => n + (n === 1 ? " open task" : " open tasks");
+      if (query || view === "browse") {
+        const questRows = quests.filter(quest => quest.name.toLowerCase().includes(query));
+        const match = query ? open.filter(task => task.name.toLowerCase().includes(query)) : [];
+        result.innerHTML = heading(query ? "Search results" : "Browse quests", "") +
+          (questRows.length ? '<ul>' + questRows.map(quest => '<li>' + seal(quest.seal) + '<div><h3>' + quest.name + '</h3><div class="meta">' + quest.status + ' · ' + count(open.filter(task => task.quest === quest.name).length) + '</div></div></li>').join("") + '</ul>' : "") +
+          (match.length ? '<div class="group"><h3>Tasks</h3><ul>' + match.map(task => taskRow(task, task.quest + " · " + task.period)).join("") + '</ul></div>' : "") +
+          (!questRows.length && !match.length ? '<p>No matches.</p>' : "") + status();
+        return;
+      }
+      let markup = heading("Inbox", count(open.length));
+      if (!open.length) {
+        markup += '<div class="empty">' + seal("✓") + '<h3>Inbox zero</h3><p class="meta">You’re caught up.</p></div>';
+      } else if (layout === "focus") {
+        const [next, ...rest] = open;
+        markup += '<div class="focus-layout"><div class="focus-item"><div class="meta">Next task</div><h3>' + next.name + '</h3><p class="meta">' + next.quest + ' · ' + next.period + '</p><button type="button" data-task="' + next.id + '">✓ Check off</button></div>';
+        if (rest.length) markup += '<div><h3>Also in your Inbox</h3><ul>' + rest.map(task => taskRow(task, task.quest + " · " + task.period)).join("") + '</ul></div>';
+        markup += '</div>';
+      } else {
+        const byQuest = layout === "quest";
+        const groups = byQuest ? quests.map(quest => quest.name) : ["One-off", "Daily", "Weekly"];
+        for (const name of groups) {
+          const rows = open.filter(task => (byQuest ? task.quest : task.period) === name);
+          if (!rows.length) continue;
+          markup += '<div class="group"><div class="group-title">' + (byQuest ? seal(rows[0].seal) : "") + '<h3>' + name + '</h3></div><ul>' + rows.map(task => taskRow(task, byQuest ? task.period : task.quest)).join("") + '</ul></div>';
+          if (last && (byQuest ? last.quest : last.period) === name) markup += status();
+        }
+      }
+      const groupVisible = last && layout !== "focus" && open.some(task => layout === "quest" ? task.quest === last.quest : task.period === last.period);
+      result.innerHTML = markup + (groupVisible ? "" : status());
+    }
+
+    input.addEventListener("input", update);
+    for (const button of viewButtons) {
+      button.addEventListener("click", () => {
+        view = button.dataset.view;
+        input.value = "";
+        for (const peer of viewButtons) peer.setAttribute("aria-pressed", String(peer === button));
+        update();
+      });
+    }
+    result.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.hasAttribute("data-undo") && last) {
+        done.delete(last.id);
+        last = undefined;
+        message = "Change undone.";
+        update();
+        result.querySelector("h2")?.focus();
+        return;
+      }
+      const task = tasks.find(item => item.id === button.dataset.task);
+      if (task) {
+        done.add(task.id);
+        last = task;
+        message = "Task checked off.";
+        update();
+        (result.querySelector("[data-task]") ?? result.querySelector("h2"))?.focus();
+      }
+    });
+    update();
+  }
+})();
+</script>

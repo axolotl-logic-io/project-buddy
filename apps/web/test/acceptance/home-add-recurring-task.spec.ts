@@ -247,6 +247,9 @@ test.describe("use_case_home_add_recurring_task", () => {
       card(page, "weekly").getByRole(...named("button", LISTS_COPY.undo)),
     );
     await expect(garden).not.toBeAttached();
+    await expect(card(page, "weekly").getByRole("status")).toHaveText(
+      LISTS_COPY.undoneChange,
+    );
     await open(page, listPage(background.chores));
     await expect(
       page.getByRole(...named("heading", "Chores", { level: 1 })),

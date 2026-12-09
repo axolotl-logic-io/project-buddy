@@ -3,37 +3,33 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  type ChangeEvent,
   type JSX,
+  type MouseEvent,
   use,
   useCallback,
   useEffect,
   useId,
   useOptimistic,
+  useRef,
   useState,
   useTransition,
 } from "react";
+import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { FinderSearch } from "@/components/finder-search.tsx";
 import { takeLeftQuest } from "@/components/left-quest.ts";
+import { useListChangeAction } from "@/components/list-changes.ts";
 import {
   QuestStatusControls,
   QuestStatusFeedback,
 } from "@/components/quest-status-controls.tsx";
 import { StatusFeedbackContext } from "@/components/quest-status-feedback-context.ts";
-import { SelectControl } from "@/components/ui/field.tsx";
+import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import { LedgerTabs } from "@/components/ui/ledger-tabs.tsx";
+import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { TaskCheck } from "@/components/ui/task-check.tsx";
-import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
-import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { FinderQuest } from "@/quests/quest-finder-entries.ts";
-import {
-  QUEST_STATUS,
-  QUEST_STATUSES,
-  type QuestStatus,
-} from "@/quests/quest-status.ts";
 import type { FoundTask } from "@/tasks/task-search-store.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { formatCount } from "@/ui/copy/count.ts";
@@ -43,20 +39,10 @@ import {
   QUEST_SHARING_COPY,
 } from "@/ui/copy/quest-members.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
-import { QUEST_FINDER_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
+import { QUEST_FINDER_COPY } from "@/ui/copy/quests.ts";
 
 // How long typing pauses before the tasks are searched.
 const SEARCH_DELAY_MS = 250;
-
-const SORTS = ["activity", "name", "newest"] as const;
-
-type Sort = (typeof SORTS)[number];
-
-const SORT_SET: ReadonlySet<string> = new Set(SORTS);
-
-function isSort(value: string): value is Sort {
-  return SORT_SET.has(value);
-}
 
 // One task checked off or unchecked.
 interface Check {
@@ -76,42 +62,9 @@ function checked(
   });
 }
 
-// Whether someone besides the user is in the quest.
-function isShared({ quest }: FinderQuest): boolean {
-  return quest.sharing.kind !== "private";
-}
-
-// The user's own Life, pinned first among their quests.
+// The user's own Life stays first in the quest index's activity order.
 function isOwnLife({ quest }: FinderQuest): boolean {
   return quest.life && quest.sharing.kind !== "joined";
-}
-
-function inOrder(
-  quests: readonly FinderQuest[],
-  sort: Sort,
-): readonly FinderQuest[] {
-  if (sort === "name") {
-    return quests.toSorted((a, b) => a.quest.name.localeCompare(b.quest.name));
-  }
-  if (sort === "newest") {
-    return quests.toSorted(
-      (a, b) => b.quest.createdAt.getTime() - a.quest.createdAt.getTime(),
-    );
-  }
-  return quests;
-}
-
-// The quests in the sort's order, except that the user's own Life comes
-// first whatever the sort.
-function sorted(
-  quests: readonly FinderQuest[],
-  sort: Sort,
-): readonly FinderQuest[] {
-  const ordered = inOrder(quests, sort);
-  return [
-    ...ordered.filter(isOwnLife),
-    ...ordered.filter((entry) => !isOwnLife(entry)),
-  ];
 }
 
 // The text with each place it holds the search marked. Matching ignores
@@ -145,23 +98,13 @@ function Highlighted({
 }
 
 // A quest's seal: its name's initial, or a sun for Life.
-function QuestSeal({
-  entry,
-  small = false,
-}: {
-  readonly entry: FinderQuest;
-  readonly small?: boolean;
-}): JSX.Element {
-  let className = "quest-seal";
-  if (small === true) {
-    className = "quest-seal quest-seal-small";
-  }
+function QuestSeal({ entry }: { readonly entry: FinderQuest }): JSX.Element {
   let mark: JSX.Element | string = entry.seal;
   if (entry.quest.life) {
     mark = <Icon name="sun" />;
   }
   return (
-    <span aria-hidden="true" className={className}>
+    <span aria-hidden="true" className="quest-seal quest-seal-small">
       {mark}
     </span>
   );
@@ -184,14 +127,21 @@ function SharingTag({
   );
 }
 
-// One quest as a row: the whole row opens it. The user's own Life is
-// marked pinned. A Completed or Abandoned one offers Restore beneath its
-// name. Its link is prefetched with the quest's address, so the quest
-// opens at once.
-function QuestRow({ entry }: { readonly entry: FinderQuest }): JSX.Element {
+// The same compact quest row for browsing and search.
+function QuestHit({
+  entry,
+  search,
+}: {
+  readonly entry: FinderQuest;
+  readonly search: string;
+}): JSX.Element {
   const { quest } = entry;
+  const meta = [QUEST_FINDER_COPY.openTasks(entry.openTasks), entry.activity];
+  if (quest.status !== "active") {
+    meta.unshift(QUEST_STATUS_COPY.labels[quest.status]);
+  }
   return (
-    <li className="quest-finder-row">
+    <li className="quest-finder-hit">
       <QuestSeal entry={entry} />
       <div className="min-w-0">
         <div className="quest-finder-top">
@@ -200,7 +150,7 @@ function QuestRow({ entry }: { readonly entry: FinderQuest }): JSX.Element {
             href={`/quests/${quest.id}`}
             prefetch={true}
           >
-            {quest.name}
+            <Highlighted search={search} text={quest.name} />
           </Link>
           {isOwnLife(entry) && (
             <span
@@ -221,165 +171,14 @@ function QuestRow({ entry }: { readonly entry: FinderQuest }): JSX.Element {
             <span className="quests-label">{QUEST_FINDER_COPY.resting}</span>
           )}
         </div>
-        <p className="quest-finder-meta">{entry.activity}</p>
+        <p className="quest-finder-meta">{meta.join(" · ")}</p>
       </div>
-      <p className="quest-finder-open">
-        <strong>{formatCount(entry.openTasks)}</strong> {QUEST_FINDER_COPY.open}
-      </p>
       <Icon className="text-muted" name="chevron-right" />
-      {quest.status !== "active" && (
+      {search === "" && quest.status !== "active" && (
         <div className="quest-finder-restore">
           <QuestStatusControls quest={quest} />
         </div>
       )}
-    </li>
-  );
-}
-
-// A status's quests as rows, or what it says when it has none.
-function StatusRows({
-  rows,
-  empty,
-}: {
-  readonly rows: readonly FinderQuest[];
-  readonly empty: string;
-}): JSX.Element {
-  if (rows.length === 0) {
-    return <p className="quest-finder-empty">{empty}</p>;
-  }
-  return (
-    <ul className="quest-finder-rows">
-      {rows.map((entry) => (
-        <QuestRow entry={entry} key={entry.quest.id} />
-      ))}
-    </ul>
-  );
-}
-
-function selectStatus(
-  select: (status: QuestStatus) => void,
-  value: string,
-): void {
-  const status = QUEST_STATUS.safeParse(value);
-  if (!status.success) {
-    return;
-  }
-  select(status.data);
-  const url = new URL(globalThis.location.href);
-  url.searchParams.set("status", status.data);
-  globalThis.history.replaceState(null, "", url);
-}
-
-// The user's quests by status, each status a ledger tab, narrowed to
-// shared ones on request and sorted by recent activity, name or newest,
-// with their own Life pinned first.
-function QuestBrowser({
-  quests,
-  initialStatus,
-}: {
-  readonly quests: readonly FinderQuest[];
-  readonly initialStatus: QuestStatus;
-}): JSX.Element {
-  const [status, setStatus] = useState(initialStatus);
-  const [sharedOnly, setSharedOnly] = useState<boolean>(false);
-  const [sort, setSort] = useState<Sort>("activity");
-  const sortId = useId();
-  const onStatus = useCallback((value: string): void => {
-    selectStatus(setStatus, value);
-  }, []);
-  const chooseShared = useCallback(
-    (event: ChangeEvent<HTMLInputElement>): void => {
-      setSharedOnly(event.currentTarget.checked);
-    },
-    [],
-  );
-  const chooseSort = useCallback((value: string): void => {
-    if (isSort(value)) {
-      setSort(value);
-    }
-  }, []);
-  let listed = quests;
-  if (sharedOnly) {
-    listed = listed.filter(isShared);
-  }
-  let empty: string = QUESTS_COPY.none;
-  if (sharedOnly) {
-    empty = QUEST_FINDER_COPY.noneShared;
-  }
-  const head = (
-    <>
-      <label className="quest-finder-shared">
-        <input checked={sharedOnly} onChange={chooseShared} type="checkbox" />
-        <Icon name="people" />
-        {QUEST_FINDER_COPY.sharedOnly}
-      </label>
-      <div className="quest-finder-sort">
-        <label htmlFor={sortId}>{QUEST_FINDER_COPY.sortLabel}</label>
-        <div className="quest-finder-sort-choice">
-          <SelectControl
-            id={sortId}
-            onValueChange={chooseSort}
-            value={sort}
-            options={SORTS.map((choice) => ({
-              value: choice,
-              label: QUEST_FINDER_COPY.sorts[choice],
-            }))}
-          />
-          <Icon name="chevron-down" />
-        </div>
-      </div>
-    </>
-  );
-  const pages = QUEST_STATUSES.map((choice) => {
-    const rows = sorted(
-      listed.filter(({ quest }) => quest.status === choice),
-      sort,
-    );
-    return {
-      value: choice,
-      label: QUEST_STATUS_COPY.labels[choice],
-      count: rows.length,
-      content: <StatusRows empty={empty} rows={rows} />,
-    };
-  });
-  return (
-    <LedgerTabs
-      head={head}
-      label={QUEST_FINDER_COPY.statuses}
-      onValueChange={onStatus}
-      pages={pages}
-      value={status}
-    />
-  );
-}
-
-// A quest whose name holds the search.
-function QuestHit({
-  entry,
-  search,
-}: {
-  readonly entry: FinderQuest;
-  readonly search: string;
-}): JSX.Element {
-  const { quest } = entry;
-  const meta = [QUEST_FINDER_COPY.openTasks(entry.openTasks), entry.activity];
-  if (quest.status !== "active") {
-    meta.unshift(QUEST_STATUS_COPY.labels[quest.status]);
-  }
-  return (
-    <li className="quest-finder-hit">
-      <QuestSeal entry={entry} small={true} />
-      <div className="min-w-0">
-        <Link
-          className="quest-finder-name quest-finder-link"
-          href={`/quests/${quest.id}`}
-          prefetch={true}
-        >
-          <Highlighted search={search} text={quest.name} />
-        </Link>
-        <p className="quest-finder-meta">{meta.join(" · ")}</p>
-      </div>
-      <Icon className="text-muted" name="chevron-right" />
     </li>
   );
 }
@@ -389,10 +188,12 @@ function QuestHit({
 function TaskHit({
   task,
   search,
+  busy,
   onCheck,
 }: {
   readonly task: FoundTask;
   readonly search: string;
+  readonly busy: boolean;
   readonly onCheck: (change: Check) => void;
 }): JSX.Element {
   const toggle = useCallback((): void => {
@@ -411,7 +212,12 @@ function TaskHit({
   return (
     <li className="quest-finder-task" data-done={task.done}>
       <label className="quest-finder-check" htmlFor={checkId}>
-        <TaskCheck checked={task.done} id={checkId} onChange={toggle} />
+        <TaskCheck
+          disabled={busy}
+          checked={task.done}
+          id={checkId}
+          onChange={toggle}
+        />
         <span className="quest-finder-task-text">
           <Highlighted search={search} text={task.text} />
         </span>
@@ -445,13 +251,16 @@ function TaskHits({
   readonly search: string;
 }): JSX.Element {
   const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const browsing = search === "";
   const [shown, showCheck] = useOptimistic(found, checked);
   const [earlierShown, setEarlierShown] = useState<boolean>(false);
-  const { start, status, problem } = useQuestAction(changeListItemAction);
+  const { runOn, undo, busy, status, problem } = useListChangeAction();
   const onCheck = useCallback(
     (change: Check): void => {
       const task = found.find(({ id }) => id === change.id);
-      if (task === undefined) {
+      if (busy || task === undefined) {
         return;
       }
       const check = {
@@ -459,18 +268,24 @@ function TaskHits({
         id: task.id,
         checkedOff: change.done,
       } as const;
-      start(
-        { questId: task.quest.id, listId: task.listId, change: check },
-        {
-          status: LISTS_COPY.changed(check, "task"),
+      if (browsing) {
+        headingRef.current?.focus({ preventScroll: true });
+      }
+      reportAsyncEventFailure(
+        runOn({ questId: task.quest.id, listId: task.listId }, check, {
+          savedStatus: LISTS_COPY.changed(check, "task"),
           show: (): void => {
             showCheck(change);
           },
-        },
+        }),
       );
     },
-    [found, start, showCheck],
+    [browsing, busy, found, runOn, showCheck],
   );
+  const undoCheck = useCallback((): void => {
+    noticeRef.current?.focus({ preventScroll: true });
+    reportAsyncEventFailure(undo?.());
+  }, [undo]);
   const toggleEarlier = useCallback((): void => {
     setEarlierShown((before) => !before);
   }, []);
@@ -481,25 +296,51 @@ function TaskHits({
   if (earlierShown) {
     listed = shown;
   }
+  let title: string = QUEST_FINDER_COPY.tasksHeading;
+  let counts = QUEST_FINDER_COPY.taskCounts(open, current.length - open);
+  let empty: string = QUEST_FINDER_COPY.noTasks;
+  if (browsing) {
+    listed = current.filter(({ done }) => !done);
+    title = QUEST_FINDER_COPY.openTasksHeading;
+    counts = formatCount(listed.length);
+    empty = QUEST_FINDER_COPY.noOpenTasks;
+  }
   let earlierLabel = QUEST_FINDER_COPY.showEarlier(earlier.length);
   if (earlierShown) {
     earlierLabel = QUEST_FINDER_COPY.hideEarlier;
   }
   return (
     <section aria-labelledby={headingId} className="min-w-0">
-      <h2 className="quest-finder-group" id={headingId}>
-        <span className="quests-label">{QUEST_FINDER_COPY.tasksHeading}</span>{" "}
-        <small>
-          {QUEST_FINDER_COPY.taskCounts(open, current.length - open)}
-        </small>
+      <h2
+        className="quest-finder-group"
+        id={headingId}
+        ref={headingRef}
+        tabIndex={-1}
+      >
+        <span className="quests-label">{title}</span> <small>{counts}</small>
       </h2>
-      {listed.length === 0 && (
-        <p className="quest-finder-empty">{QUEST_FINDER_COPY.noTasks}</p>
-      )}
+      <NoticeSlot>
+        {problem !== undefined && <Alert>{problem}</Alert>}
+        <FormStatus
+          ref={noticeRef}
+          tabIndex={-1}
+          actions={
+            undo !== undefined && (
+              <Button disabled={busy} onClick={undoCheck} variant="secondary">
+                {LISTS_COPY.undo}
+              </Button>
+            )
+          }
+        >
+          {status}
+        </FormStatus>
+      </NoticeSlot>
+      {listed.length === 0 && <p className="quest-finder-empty">{empty}</p>}
       {listed.length > 0 && (
         <ul className="quest-finder-results">
           {listed.map((task) => (
             <TaskHit
+              busy={browsing && busy}
               key={task.id}
               onCheck={onCheck}
               search={search}
@@ -508,7 +349,7 @@ function TaskHits({
           ))}
         </ul>
       )}
-      {earlier.length > 0 && (
+      {!browsing && earlier.length > 0 && (
         <button
           aria-expanded={earlierShown}
           className="quest-finder-more"
@@ -518,32 +359,48 @@ function TaskHits({
           {earlierLabel}
         </button>
       )}
-      {problem !== undefined && <Alert>{problem}</Alert>}
-      <FormStatus>{status}</FormStatus>
     </section>
   );
 }
 
-// What the search found: quests by name, of any status, and the tasks
-// of Active quests by text.
-function SearchResults({
+function FinderResults({
   quests,
   found,
   search,
+  taskSearch,
   busy,
+  allQuests,
 }: {
   readonly quests: readonly FinderQuest[];
   readonly found: readonly FoundTask[];
   readonly search: string;
+  readonly taskSearch: string;
   readonly busy: boolean;
+  readonly allQuests: boolean;
 }): JSX.Element {
   const headingId = useId();
+  const browsing = search === "";
+  const available = browsing && !allQuests;
   const needle = search.toLowerCase();
-  const hits = quests.filter(({ quest }) =>
-    quest.name.toLowerCase().includes(needle),
-  );
+  let empty: string = QUEST_FINDER_COPY.noQuests;
+  if (available) {
+    empty = QUEST_FINDER_COPY.noOpenQuests;
+  }
+  const matches = quests.filter(({ quest, openTasks }) => {
+    if (available) {
+      return quest.status === "active" && openTasks > 0;
+    }
+    return quest.name.toLowerCase().includes(needle);
+  });
+  const hits = [
+    ...matches.filter(isOwnLife),
+    ...matches.filter((entry) => !isOwnLife(entry)),
+  ];
   return (
     <div aria-busy={busy} className="quest-finder-found">
+      {!browsing && (
+        <p className="section-heading">{QUEST_FINDER_COPY.searchResults}</p>
+      )}
       <section aria-labelledby={headingId} className="min-w-0">
         <h2 className="quest-finder-group" id={headingId}>
           <span className="quests-label">
@@ -551,9 +408,7 @@ function SearchResults({
           </span>{" "}
           <small>{formatCount(hits.length)}</small>
         </h2>
-        {hits.length === 0 && (
-          <p className="quest-finder-empty">{QUEST_FINDER_COPY.noQuests}</p>
-        )}
+        {hits.length === 0 && <p className="quest-finder-empty">{empty}</p>}
         {hits.length > 0 && (
           <ul className="quest-finder-results">
             {hits.map((entry) => (
@@ -562,7 +417,9 @@ function SearchResults({
           </ul>
         )}
       </section>
-      <TaskHits found={found} key={search} search={search} />
+      {(!browsing || available) && (
+        <TaskHits found={found} key={taskSearch} search={taskSearch} />
+      )}
     </div>
   );
 }
@@ -580,24 +437,38 @@ function LeftQuestStatus(): null {
   return null;
 }
 
-// Quests' finder: a search across the user's quests and tasks, and, when
-// it is empty, their quests by status. Typing searches as it pauses; the
-// search is kept in the address, so a reload or a shared link finds the
-// same.
+// Quests' finder keeps the browse view and search in the address.
 function QuestFinder({
   quests,
-  initialStatus,
+  allQuests: initialAllQuests,
   search,
   found,
 }: {
   readonly quests: readonly FinderQuest[];
-  readonly initialStatus: QuestStatus;
+  readonly allQuests: boolean;
   // The search the tasks were found for.
   readonly search: string;
   readonly found: readonly FoundTask[];
 }): JSX.Element {
   const router = useRouter();
   const [query, setQuery] = useState(search);
+  const [allQuests, setAllQuests] = useState<boolean>(initialAllQuests);
+  const selectView = useCallback(
+    (event: MouseEvent<HTMLButtonElement>): void => {
+      const all = event.currentTarget.value === "all";
+      const url = new URL(globalThis.location.href);
+      url.searchParams.delete("status");
+      if (all) {
+        url.searchParams.set("view", "all");
+      } else {
+        url.searchParams.delete("view");
+      }
+      globalThis.history.replaceState(null, "", url);
+      setAllQuests(all);
+      setQuery("");
+    },
+    [],
+  );
   const [busy, startSearch] = useTransition();
   const trimmed = query.trim();
   useEffect(() => {
@@ -623,23 +494,42 @@ function QuestFinder({
     <QuestStatusFeedback>
       <LeftQuestStatus />
       <div className="quest-finder">
-        <FinderSearch
-          label={QUEST_FINDER_COPY.searchLabel}
-          onValueChange={setQuery}
-          placeholder={QUEST_FINDER_COPY.searchPlaceholder}
-          value={query}
-        />
-        {trimmed === "" && (
-          <QuestBrowser initialStatus={initialStatus} quests={quests} />
-        )}
-        {trimmed !== "" && (
-          <SearchResults
-            busy={busy || trimmed !== search}
-            found={found}
-            quests={quests}
-            search={trimmed}
+        <div className="card flex min-w-0 flex-col gap-2">
+          <FinderSearch
+            label={QUEST_FINDER_COPY.searchLabel}
+            onValueChange={setQuery}
+            placeholder={QUEST_FINDER_COPY.searchPlaceholder}
+            value={query}
           />
-        )}
+          <fieldset
+            className="quest-finder-views"
+            aria-label={QUEST_FINDER_COPY.viewsLabel}
+          >
+            <Button
+              aria-pressed={trimmed === "" && !allQuests}
+              onClick={selectView}
+              variant="secondary"
+            >
+              {QUEST_FINDER_COPY.tasksAvailable}
+            </Button>
+            <Button
+              aria-pressed={trimmed === "" && allQuests}
+              onClick={selectView}
+              value="all"
+              variant="secondary"
+            >
+              {QUEST_FINDER_COPY.allQuests}
+            </Button>
+          </fieldset>
+        </div>
+        <FinderResults
+          allQuests={allQuests}
+          busy={busy || trimmed !== search}
+          found={found}
+          quests={quests}
+          search={trimmed}
+          taskSearch={search}
+        />
       </div>
     </QuestStatusFeedback>
   );
