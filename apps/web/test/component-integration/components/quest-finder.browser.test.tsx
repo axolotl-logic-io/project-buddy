@@ -256,6 +256,30 @@ describe("quest finder", () => {
     });
   });
 
+  describe("use_case_life", () => {
+    test("pins Life first in All Quests even when it has no available tasks", async () => {
+      expect.hasAssertions();
+
+      await render(
+        finder(
+          [SHARED, { ...LIFE, openTasks: 0, lastActive: BREAD.lastActive }],
+          true,
+        ),
+      );
+      const life = questList().getByRole(...named("link", LIFE.quest.name));
+
+      expect(questNames()).toStrictEqual([LIFE.quest.name, SHARED.quest.name]);
+      await expect
+        .element(
+          questList().getByRole(...named("img", QUEST_FINDER_COPY.pinned)),
+        )
+        .toBeInTheDocument();
+      await expect
+        .element(life)
+        .toHaveAttribute("href", `/quests/${LIFE.quest.id}`);
+    });
+  });
+
   describe("use_case_find_quest", () => {
     test("/ focuses the search", { tags: ["keyboard-focus"] }, async () => {
       await render(finder([row()]));
