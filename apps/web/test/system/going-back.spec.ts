@@ -16,6 +16,7 @@ import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FINDER_COPY } from "@/ui/copy/finder.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
@@ -39,10 +40,9 @@ import {
 import { testData as dataOf } from "../support/test-database/data-test-kit.ts";
 
 // Tab names, which end in their counts, and addresses the tests wait for.
-const COMPLETED_TAB = /^Completed/u;
-const ACTIVE_TAB = /^Active/u;
+const QUEST_RESULTS = /^Quests /u;
 const GARD_SEARCH = /[?&]q=Gard(?:&|$)/u;
-const COMPLETED_STATUS = /[?&]status=completed(?:&|$)/u;
+const ALL_QUESTS_VIEW = /[?&]view=all(?:&|$)/u;
 const QUEST_PAGE = /\/quests\/[^/?]+$/u;
 const YOURS_TAB = /^Yours/u;
 const OWN_FILTER = /filter=own/u;
@@ -71,12 +71,12 @@ async function expectTrail(
   await expect(links).toHaveText([...parents]);
 }
 
-// The quests listed under the status chosen on Quests.
+// The quest rows in the finder.
 function listedQuests(page: Page): ReturnType<Page["getByRole"]> {
-  return page.getByRole("tabpanel");
+  return page.getByRole(...named("region", QUEST_RESULTS));
 }
 
-// Opens the quest from Quests, as the Active tab lists it.
+// Opens the quest from Quests, from Tasks Available.
 async function openFromQuests(page: Page, name: string): Promise<void> {
   await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
   await click(listedQuests(page).getByRole(...named("link", name)));
@@ -95,9 +95,7 @@ test.describe("use_case_open_quest", () => {
     await test.step("going forward through the site", async () => {
       await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
       await expectTrail(page, QUESTS_COPY.headerLink, [HOME_COPY.headerLink]);
-      await click(
-        page.getByRole("tabpanel").getByRole(...named("link", "Garden")),
-      );
+      await click(listedQuests(page).getByRole(...named("link", "Garden")));
       await expectTrail(page, "Garden", [
         HOME_COPY.headerLink,
         QUESTS_COPY.headerLink,
@@ -147,21 +145,23 @@ test.describe("use_case_open_quest", () => {
 });
 
 test.describe("use_case_find_quest", () => {
-  test("going Back from a found quest brings the search and status back, and typing added no steps to Back", {
+  test("going Back from a found quest brings the search and browse view back, and typing added no steps to Back", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Garden");
     await logIn(page, account);
     await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
-    const completed = page.getByRole(...named("tab", COMPLETED_TAB));
-    await click(completed);
-    await expect(page).toHaveURL("/quests?status=completed");
+    const allQuests = page.getByRole(
+      ...named("button", QUEST_FINDER_COPY.allQuests),
+    );
+    await click(allQuests);
+    await expect(page).toHaveURL("/quests?view=all");
     const search = page.getByRole(
       ...named("searchbox", QUEST_FINDER_COPY.searchLabel),
     );
     await search.pressSequentially("Gard");
     await expect(page).toHaveURL(GARD_SEARCH);
-    await expect(page).toHaveURL(COMPLETED_STATUS);
+    await expect(page).toHaveURL(ALL_QUESTS_VIEW);
 
     await click(page.getByRole(...named("link", quest.name)));
     await expectTrail(page, quest.name, [
@@ -171,13 +171,12 @@ test.describe("use_case_find_quest", () => {
     await revisit(page, "back");
 
     await expect(page).toHaveURL(GARD_SEARCH);
-    await expect(page).toHaveURL(COMPLETED_STATUS);
+    await expect(page).toHaveURL(ALL_QUESTS_VIEW);
     await expect(search).toHaveValue("Gard");
     const found = page.getByRole(...named("link", quest.name));
     await expect(found).toBeVisible();
-    // The status tabs give way to the results while a search is typed.
     await click(page.getByRole(...named("button", FINDER_COPY.clear)));
-    await expect(completed).toHaveAttribute("aria-selected", "true");
+    await expect(allQuests).toHaveAttribute("aria-pressed", "true");
 
     await revisit(page, "back");
     await expectTrail(page, HOME_COPY.heading, []);
@@ -185,21 +184,52 @@ test.describe("use_case_find_quest", () => {
 });
 
 test.describe("use_case_view_quests", () => {
-  test("going Back to Quests keeps the status chosen there", {
+  test("checking off the last available task removes it and Undo brings it back", {
+    tag: "@feedback-recovery",
+  }, async ({ account, page, testData }) => {
+    const quest = await testData.quest("Garden");
+    await testData.task(quest, "Order seeds");
+    await logIn(page, account, "/quests");
+
+    const questLink = listedQuests(page).getByRole(
+      ...named("link", quest.name),
+    );
+    const task = page.getByRole(...named("checkbox", "Order seeds"));
+    await expect(questLink).toBeVisible();
+    await click(task);
+
+    await expect(
+      page.getByRole("status").filter({ hasText: LISTS_COPY.checkedOff }),
+    ).toBeVisible();
+    await expect(task).toHaveCount(0);
+    await expect(questLink).toHaveCount(0);
+    await expect(page).toHaveURL("/quests");
+    await click(page.getByRole(...named("button", LISTS_COPY.undo)));
+
+    await expect(
+      page.getByRole("status").filter({ hasText: LISTS_COPY.undoneChange }),
+    ).toBeVisible();
+    await expect(questLink).toBeVisible();
+    await expect(task).not.toBeChecked();
+  });
+
+  test("going Back to Quests keeps the browse view chosen there", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page }) => {
     await logIn(page, account);
     await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
-    const completed = page.getByRole(...named("tab", COMPLETED_TAB));
-    await click(completed);
-    await expect(page).toHaveURL("/quests?status=completed");
+    const allQuests = page.getByRole(
+      ...named("button", QUEST_FINDER_COPY.allQuests),
+    );
+    await click(allQuests);
+    await expect(page).toHaveURL("/quests?view=all");
 
     await click(page.getByRole(...named("link", HOME_COPY.headerLink)));
     await expectTrail(page, HOME_COPY.heading, []);
     await revisit(page, "back");
 
-    await expect(page).toHaveURL("/quests?status=completed");
-    await expect(completed).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL("/quests?view=all");
+    await expect(allQuests).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -309,8 +339,9 @@ test.describe("use_case_remove_quest_member", () => {
     await logIn(page, account);
     await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
     await click(
-      page.getByRole("tabpanel").getByRole(...named("link", quest.name)),
+      page.getByRole(...named("button", QUEST_FINDER_COPY.allQuests)),
     );
+    await click(listedQuests(page).getByRole(...named("link", quest.name)));
     await expectTrail(page, quest.name, [
       HOME_COPY.headerLink,
       QUESTS_COPY.headerLink,
@@ -363,8 +394,8 @@ test.describe("use_case_timer_return_to_setup", () => {
     await revisit(page, "back");
 
     await expect(page).toHaveURL("/timer");
-    await expect(work).toHaveValue("25");
-    await expect(rest).toHaveValue("15");
+    await expect(work).toHaveValue("25 minutes");
+    await expect(rest).toHaveValue("15 minutes");
 
     await revisit(page, "forward");
     await expect(page).toHaveURL(timerUrl);
@@ -443,7 +474,8 @@ test.describe("use_case_rename_quest", () => {
   test("going Back to Quests after renaming a quest lists it by its new name", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
-    await testData.quest("Garden");
+    const quest = await testData.quest("Garden");
+    await testData.task(quest, "Order seeds");
     await logIn(page, account);
     await openFromQuests(page, "Garden");
     const rename = page.getByRole(...named("button", QUEST_COPY.rename));
@@ -453,7 +485,7 @@ test.describe("use_case_rename_quest", () => {
       "Vegetable garden",
     );
     await click(page.getByRole(...named("button", QUEST_COPY.saveTitle)));
-    await expect(page.getByText(QUEST_COPY.titleSaved)).toBeVisible();
+    await expect(trailHeading(page)).toHaveText("Vegetable garden");
 
     await revisit(page, "back");
 
@@ -468,10 +500,11 @@ test.describe("use_case_rename_quest", () => {
 });
 
 test.describe("use_case_change_quest_status", () => {
-  test("going Back to Quests after completing a quest lists it under Completed, not Active", {
+  test("going Back to Quests after completing a quest shows it in All Quests with its Completed status", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
-    await testData.quest("Garden");
+    const quest = await testData.quest("Garden");
+    await testData.task(quest, "Order seeds");
     await logIn(page, account);
     await openFromQuests(page, "Garden");
     const complete = page.getByRole(
@@ -485,14 +518,15 @@ test.describe("use_case_change_quest_status", () => {
     await revisit(page, "back");
 
     await expect(page).toHaveURL("/quests");
-    await expect(page.getByRole(...named("tab", ACTIVE_TAB))).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(
+      page.getByRole(...named("button", QUEST_FINDER_COPY.tasksAvailable)),
+    ).toHaveAttribute("aria-pressed", "true");
     await expect(
       listedQuests(page).getByRole(...named("link", "Garden")),
     ).toHaveCount(0);
-    await click(page.getByRole(...named("tab", COMPLETED_TAB)));
+    await click(
+      page.getByRole(...named("button", QUEST_FINDER_COPY.allQuests)),
+    );
     await expect(
       listedQuests(page).getByRole(...named("link", "Garden")),
     ).toBeVisible();
@@ -503,7 +537,8 @@ test.describe("use_case_open_missing_page", () => {
   test("going Back from a missing quest brings Quests back whole", {
     tag: ["@navigation-context", "@webkit"],
   }, async ({ account, page, testData }) => {
-    await testData.quest("Garden");
+    const quest = await testData.quest("Garden");
+    await testData.task(quest, "Order seeds");
     await logIn(page, account);
     await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
     await expectTrail(page, QUESTS_COPY.headerLink, [HOME_COPY.headerLink]);

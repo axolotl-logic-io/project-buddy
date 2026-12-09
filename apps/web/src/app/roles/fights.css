@@ -67,6 +67,14 @@
     grid-area: line;
   }
 
+  .fight-next {
+    @apply flex flex-col;
+  }
+
+  .fight-next:has(> a) {
+    @apply flex-row items-center gap-2;
+  }
+
   .fight-empty {
     @apply mt-1 mb-2.5 text-sm;
   }
@@ -199,7 +207,11 @@
   }
 
   .badlands-within {
-    @apply grid gap-2 @xl:grid-cols-2 @2xl:grid-cols-3;
+    @apply grid gap-2 @xl:grid-cols-2;
+  }
+
+  .badlands-quest-fights {
+    @apply @2xl:grid-cols-3;
   }
 
   .badlands-tile {

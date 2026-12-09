@@ -192,13 +192,13 @@ describe("use_case_view_quests", () => {
 });
 
 describe("use_case_find_quest", () => {
-  test("finds tasks of Active quests by text, ignoring case, with how a recurring one repeats", async () => {
+  test("finds tasks across quest statuses by text, ignoring case, with recurring cadence", async () => {
     const user = await testUser();
     const garden = await testData(user).quest("Garden");
     const weed = await addTask(user, garden, "Weed the beds", "weekly");
     const fence = await addTask(user, garden, "Mend the BED frame");
     const finished = await testData(user).quest("Old garden");
-    await addTask(user, finished, "Weed the old beds");
+    const old = await addTask(user, finished, "Weed the old beds");
     await changeQuestStatus(user.id, {
       questId: finished.id,
       fromStatus: "active",
@@ -206,9 +206,18 @@ describe("use_case_find_quest", () => {
       revision: finished.statusRevision,
     });
 
+    expect((await searchTasks(user.id, "")).map(({ id }) => id)).toStrictEqual([
+      weed.id,
+      fence.id,
+    ]);
+
     const found = await searchTasks(user.id, "bed");
 
-    expect(found).toHaveLength(2);
+    expect(found.map(({ id }) => id)).toStrictEqual([
+      weed.id,
+      fence.id,
+      old.id,
+    ]);
     expect(found).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -218,6 +227,7 @@ describe("use_case_find_quest", () => {
           done: false,
         }),
         expect.objectContaining({ id: fence.id, repeats: undefined }),
+        expect.objectContaining({ id: old.id, repeats: undefined }),
       ]),
     );
   });
@@ -242,6 +252,7 @@ describe("use_case_find_quest", () => {
     const task = await addTask(user, quest, "Buy seeds");
     await checkOff(user, quest, task);
 
+    await expect(searchTasks(user.id, "")).resolves.toStrictEqual([]);
     await expect(searchTasks(user.id, "seeds")).resolves.toMatchObject([
       { id: task.id, done: true, earlier: false },
     ]);

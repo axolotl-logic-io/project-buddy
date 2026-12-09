@@ -1,0 +1,96 @@
+/* Tally card totals, daily bars, and form. */
+@layer roles {
+  .tally-card {
+    @apply flex flex-col gap-3;
+  }
+
+  .tally-today {
+    @apply flex flex-wrap items-baseline gap-2;
+  }
+
+  .tally-today-value {
+    @apply wrap-anywhere font-semibold text-3xl tabular-nums leading-none;
+  }
+
+  .tally-caption {
+    @apply text-muted text-xs;
+  }
+
+  /* A bar a day, oldest first, by its total's size; below zero it is the
+     danger color. */
+  .tally-bars {
+    @apply m-0 flex h-12 list-none items-end gap-1 p-0;
+  }
+
+  .tally-day {
+    @apply flex h-full flex-1 flex-col justify-end;
+  }
+
+  .tally-bar {
+    @apply block bg-line/30;
+    border-start-start-radius: 2px;
+    border-start-end-radius: 2px;
+    min-block-size: 2px;
+  }
+
+  .tally-bar[data-sign="positive"]:not([data-level="0"]) {
+    @apply bg-primary;
+  }
+
+  .tally-bar[data-sign="negative"] {
+    @apply bg-danger;
+  }
+
+  .tally-day[data-today="true"] .tally-bar {
+    @apply outline-2 outline-primary outline-offset-1;
+  }
+
+  .tally-bar[data-level="1"] {
+    block-size: 12.5%;
+  }
+
+  .tally-bar[data-level="2"] {
+    block-size: 25%;
+  }
+
+  .tally-bar[data-level="3"] {
+    block-size: 37.5%;
+  }
+
+  .tally-bar[data-level="4"] {
+    block-size: 50%;
+  }
+
+  .tally-bar[data-level="5"] {
+    block-size: 62.5%;
+  }
+
+  .tally-bar[data-level="6"] {
+    block-size: 75%;
+  }
+
+  .tally-bar[data-level="7"] {
+    block-size: 87.5%;
+  }
+
+  .tally-bar[data-level="8"] {
+    block-size: 100%;
+  }
+
+  .tally-total {
+    @apply flex items-baseline justify-between gap-2 border-line/40 border-t pt-2 tabular-nums;
+  }
+
+  .tally-buttons,
+  .tally-form-actions {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .tally-form {
+    @apply flex flex-wrap items-end gap-2;
+  }
+
+  .tally-form > .field {
+    @apply min-w-0 flex-1 basis-40;
+  }
+}

@@ -324,7 +324,7 @@ function MessageComposer({
                 {PERFORMANCE_COPY.retry}
               </Button>
             )}
-          <FormStatus>{status}</FormStatus>
+          <FormStatus icon="more">{status}</FormStatus>
         </div>
         {error !== "" && (
           <Alert>

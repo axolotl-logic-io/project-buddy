@@ -19,6 +19,7 @@ import {
   NARROWEST_VIEWPORT,
   setViewport,
 } from "../../support/stable/browser.ts";
+import { chooseOption } from "../../support/stable/combobox.browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
@@ -355,9 +356,10 @@ describe("Grimoire", () => {
         .element(replies.getByText("2.", { exact: true }))
         .toBeVisible();
 
-      await page
-        .getByRole(...named("combobox", GRIMOIRE_COPY.order))
-        .selectOptions("Random, without repeats");
+      await chooseOption(
+        page.getByRole(...named("combobox", GRIMOIRE_COPY.order)),
+        "Random, without repeats",
+      );
 
       await expect
         .element(replies.getByText("1.", { exact: true }))
@@ -415,9 +417,10 @@ describe("Grimoire", () => {
 
       await expect.element(finalReply).not.toBeInTheDocument();
 
-      await page
-        .getByRole(...named("combobox", GRIMOIRE_COPY.ending))
-        .selectOptions("Conclude with a final reply");
+      await chooseOption(
+        page.getByRole(...named("combobox", GRIMOIRE_COPY.ending)),
+        "Conclude with a final reply",
+      );
 
       await expect.element(finalReply).toBeVisible();
     });

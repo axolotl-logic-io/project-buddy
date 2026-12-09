@@ -104,7 +104,7 @@ function ListAddForm({
     status = COPY.adding;
   }
   return (
-    <form className="list-add-form" noValidate={true} onSubmit={submitSave}>
+    <form className="list-item-form" noValidate={true} onSubmit={submitSave}>
       <TextField
         ref={inputRef}
         autoComplete="off"
@@ -127,8 +127,8 @@ function ListAddForm({
         />
       )}
       {failed && problem !== undefined && <Alert>{problem}</Alert>}
-      <FormStatus>{status}</FormStatus>
-      <div className="list-add-foot">
+      <FormStatus icon="more">{status}</FormStatus>
+      <div className="list-item-form-actions">
         <Dialog.Close asChild={true}>
           <Button variant="secondary">{COPY.cancel}</Button>
         </Dialog.Close>

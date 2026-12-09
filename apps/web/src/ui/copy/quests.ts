@@ -7,7 +7,6 @@ export const QUESTS_COPY = {
   title: pageTitle("Quests"),
   headerLink: "Quests",
   heading: "Quests",
-  none: "No quests with this status.",
   needsName: "A quest needs a name.",
   nameTooLong: (maxLength: number): string =>
     `Use a shorter name, of at most ${formatCount(maxLength)} characters.`,
@@ -59,14 +58,13 @@ export const NEW_QUEST_COPY = {
 export const QUEST_FINDER_COPY = {
   searchLabel: "Find a quest or task",
   searchPlaceholder: "Find a quest or task…",
-  statuses: "Quests by status",
-  sharedOnly: "Shared only",
-  sortLabel: "Sort",
-  sorts: {
-    activity: "Recent activity",
-    name: "Name",
-    newest: "Newest",
-  },
+  viewsLabel: "Browse quests",
+  tasksAvailable: "Tasks Available",
+  allQuests: "All Quests",
+  searchResults: "Search results",
+  openTasksHeading: "Open tasks",
+  noOpenQuests: "No Active quests have open tasks.",
+  noOpenTasks: "No open tasks.",
   running: (rite: string): string => `${rite} running`,
   justNow: "just now",
   resting: "Resting",
@@ -77,8 +75,6 @@ export const QUEST_FINDER_COPY = {
     `no activity for ${formatCount(days)} days`,
   doneThisWeek: (count: number): string =>
     `${formatCount(count)} done this week`,
-  // After a quest's count of open tasks, set apart from it.
-  open: "open",
   openTasks: (count: number): string => {
     if (count === 1) {
       return "1 open task";
@@ -91,7 +87,6 @@ export const QUEST_FINDER_COPY = {
     `${formatCount(open)} open · ${formatCount(doneNow)} done today`,
   noQuests: "No quests match.",
   noTasks: "No tasks match.",
-  noneShared: "No shared quests with this status.",
   showEarlier: (count: number): string => {
     if (count === 1) {
       return "Show 1 task checked off earlier";

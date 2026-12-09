@@ -19,14 +19,22 @@ function revealFocusedControl(event: FocusEvent<HTMLDivElement>): void {
   }
 }
 
-// A supplied trigger, or a button named title, and its modal dialog with a form
-// for making something new. The dialog is named by its heading, also
-// title, takes focus when it opens and keeps it, and Escape, its close
-// button or a click beside it closes it, returning focus to the button.
-// Opening and closing it creates nothing; only the form can. With trigger
-// null, the dialog has no button and opens only by open; onOpenAutoFocus
-// and onCloseAutoFocus may then place focus themselves, by preventing the
-// event.
+// An open combobox inside the dialog handles Escape before the dialog closes.
+function keepDialogForCombobox(event: KeyboardEvent): void {
+  const { target } = event;
+  if (
+    target instanceof HTMLElement &&
+    target.getAttribute("role") === "combobox" &&
+    target.getAttribute("aria-expanded") === "true"
+  ) {
+    event.preventDefault();
+  }
+}
+
+// A modal form with a supplied trigger or a button named by the title.
+// Focus stays inside while open and returns to the trigger on close.
+// With a null trigger, callers control open and can place focus using
+// onOpenAutoFocus and onCloseAutoFocus.
 export function FormDialog({
   title,
   className = "",
@@ -72,6 +80,7 @@ export function FormDialog({
           aria-describedby={undefined}
           className={`dialog-panel ${className}`}
           onFocusCapture={revealFocusedControl}
+          onEscapeKeyDown={keepDialogForCombobox}
           onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={onCloseAutoFocus}
         >

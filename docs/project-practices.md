@@ -79,7 +79,7 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 - Put new copy in its area module under `src/ui/copy/`. Give each section one `<SECTION>_COPY` export and import it directly.
 - Size touch targets with `--target-size` so appearance spacing changes cannot shrink them.
 - Keep all CSS imports and rules in cascade layers. Declare every custom property you read.
-- Use `Notice` for static page state, `FormStatus` for routine feedback and `Alert` for errors that need immediate announcement. Keep field errors, hints, introductions and ordinary empty-state copy inline.
+- Use `Notice` for static page state, `FormStatus` for routine feedback and `Alert` for errors that need immediate announcement. Put recovery actions such as Undo in the status box with its message. Keep field errors, hints, introductions and ordinary empty-state copy inline.
 - Keep notices and their actions available until navigation or the next action. Preserve focus if a submitted control disappears. When feedback replaces page content, use `NoticeSlot` to keep the content below it in place. Show the action result with the page update it produced.
 - Meet WCAG AA in every appearance. At 320 px, the page must fit without horizontal scrolling. Keep targets at least 24 px and aim for 44 px where possible. Keep the composer above the keyboard and make every control usable without hovering.
 

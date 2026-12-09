@@ -7,6 +7,7 @@ import { listItems } from "@/db/tables/lists.ts";
 import { badlandsHref } from "@/fights/fight-view.ts";
 import type { Monster } from "@/fights/monsters.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
+import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
@@ -16,7 +17,7 @@ import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
-import { click, open } from "../support/stable/playwright.ts";
+import { boxOf, click, open } from "../support/stable/playwright.ts";
 import {
   checkOffAt,
   taskIdentity,
@@ -360,12 +361,22 @@ test.describe("use_case_flee", () => {
       .set({ createdAt: daysAgo(setup, 0) })
       .where(eq(listItems.id, setup.stretch.id));
     await logIn(page, account);
+    const dailies = page.getByRole(
+      ...named("heading", CADENCE_COPY.words("daily").heading),
+    );
+    const before = await boxOf(dailies);
     await click(page.getByRole(...named("button", FIGHTS_COPY.flee)));
-    await expect(
-      page
-        .getByRole("status")
-        .filter({ hasText: FIGHTS_COPY.fled(SNOOZE_IMP.name) }),
-    ).toBeVisible();
+    const notice = page
+      .getByRole("status")
+      .filter({ hasText: FIGHTS_COPY.fled(SNOOZE_IMP.name) });
+    await expect(notice).toBeVisible();
+    const nextFight = await boxOf(
+      page.getByRole(...named("link", FIGHTS_COPY.choose)),
+    );
+    const message = await boxOf(notice);
+    expect(message.x).toBeGreaterThan(nextFight.x + nextFight.width);
+    expect(message.y).toBeLessThan(nextFight.y + nextFight.height);
+    expect((await boxOf(dailies)).y).toBe(before.y);
     await expect(
       page.getByRole(...named("button", LISTS_COPY.undo)),
     ).toBeVisible();

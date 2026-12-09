@@ -11,6 +11,7 @@ import { ContinueForm } from "@/app/(stream)/(site)/login/link/continue-form.tsx
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { holdAction } from "../../../support/hold-action-test-kit.ts";
+import { chooseOption } from "../../../support/stable/combobox.browser.ts";
 import { named } from "../../../support/stable/named.ts";
 
 const actions = vi.hoisted(() => ({
@@ -95,9 +96,11 @@ describe("sign-in continuation", () => {
 
     await expect
       .element(timeZone)
-      .toHaveValue(localTimeZone(TIME_ZONES) ?? DEFAULT_TIME_ZONE);
+      .toHaveValue(
+        (localTimeZone(TIME_ZONES) ?? DEFAULT_TIME_ZONE).replaceAll("_", " "),
+      );
 
-    await timeZone.selectOptions("Pacific/Auckland");
+    await chooseOption(timeZone, "Pacific/Auckland");
     await page
       .getByRole(...named("textbox", ACCOUNT_COPY.nameLabel))
       .fill("Mabel");

@@ -12,7 +12,7 @@ import {
 import { changeQuestStatusAction } from "@/app/(stream)/(site)/(workspace)/quests/status-actions.ts";
 import { StatusFeedbackContext } from "@/components/quest-status-feedback-context.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { Notice } from "@/components/ui/form-message.tsx";
+import { FormStatus } from "@/components/ui/form-message.tsx";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { StatusActionState, StatusChange } from "@/quests/quest-status.ts";
 import type { Quest } from "@/quests/store.ts";
@@ -46,26 +46,34 @@ function QuestStatusFeedback({
   readonly children: ReactNode;
 }): JSX.Element {
   const [state, setState] = useState<StatusActionState>(IDLE);
-  const resultRef = useRef<HTMLParagraphElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (state.kind !== "idle") {
       resultRef.current?.focus();
     }
   }, [state]);
+  let icon: "check" | "alert" = "check";
+  if (state.kind === "invalid") {
+    icon = "alert";
+  }
   return (
     <StatusFeedbackContext value={setState}>
       {children}
-      <div className="quest-status-feedback">
-        <Notice role="status" tabIndex={-1} ref={resultRef}>
-          {state.message}
-        </Notice>
-        {state.change !== undefined && (
-          <UndoStatusChange
-            key={`${state.change.questId}-${state.change.revision}`}
-            change={state.change}
-          />
-        )}
-      </div>
+      <FormStatus
+        icon={icon}
+        tabIndex={-1}
+        ref={resultRef}
+        actions={
+          state.change !== undefined && (
+            <UndoStatusChange
+              key={`${state.change.questId}-${state.change.revision}`}
+              change={state.change}
+            />
+          )
+        }
+      >
+        {state.message}
+      </FormStatus>
     </StatusFeedbackContext>
   );
 }
@@ -91,7 +99,7 @@ function FormUndoControl({
       <input type="hidden" name="revision" value={change.revision} />
       <Button
         type="submit"
-        variant="quiet"
+        variant="secondary"
         aria-busy={pending}
         disabled={pending}
       >

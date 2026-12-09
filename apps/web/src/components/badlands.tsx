@@ -213,7 +213,10 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
       {questFights.length > 0 && (
         <section aria-label={FIGHTS_COPY.questFights}>
           <h2 className="badlands-heading">{FIGHTS_COPY.questFights}</h2>
-          <ul aria-label={FIGHTS_COPY.questFights} className="badlands-within">
+          <ul
+            aria-label={FIGHTS_COPY.questFights}
+            className="badlands-within badlands-quest-fights"
+          >
             {questFights.map((each) => (
               <JoinRow
                 busy={busy}

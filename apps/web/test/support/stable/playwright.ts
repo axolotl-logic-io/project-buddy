@@ -11,6 +11,7 @@ import {
   waitForCondition as pollCondition,
   settle,
 } from "./in-page.ts";
+import { named } from "./named.ts";
 
 interface ActionOptions {
   // Use pending when the test holds a response or measures an intermediate
@@ -135,9 +136,11 @@ async function check(target: Locator, checked = true): Promise<void> {
 
 async function select(
   target: Locator,
-  value: Parameters<Locator["selectOption"]>[0],
+  choice: { readonly label: string },
 ): Promise<void> {
-  await act(target, () => target.selectOption(value));
+  await click(target);
+  await fill(target, choice.label);
+  await click(target.page().getByRole(...named("option", choice.label)));
 }
 
 async function press(target: Locator | Page, key: string): Promise<void> {

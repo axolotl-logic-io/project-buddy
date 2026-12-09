@@ -1,3 +1,4 @@
+import { chooseOption } from "../../support/stable/combobox.browser.ts";
 // "use_case_quest_lists" in use-cases/lists.md, in the browser: a list's
 // page searches and adds its items from one box, reorders items with the
 // keyboard, shows done items under Done and keeps its settings in a dialog
@@ -161,9 +162,10 @@ describe("use_case_quest_lists", () => {
     const gear = page.getByRole(...named("button", LISTS_COPY.settings));
     const dialog = page.getByRole(...named("dialog", LISTS_COPY.settings));
     await gear.click();
-    await dialog
-      .getByRole(...named("combobox", LISTS_COPY.fields.type))
-      .selectOptions(LISTS_COPY.types.plain);
+    await chooseOption(
+      dialog.getByRole(...named("combobox", LISTS_COPY.fields.type)),
+      LISTS_COPY.types.plain,
+    );
     await dialog.getByRole(...named("button", LISTS_COPY.save)).click();
 
     await expect.element(dialog).not.toBeInTheDocument();

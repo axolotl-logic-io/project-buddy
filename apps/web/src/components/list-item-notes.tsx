@@ -212,17 +212,23 @@ function ListItemNotes({
       aria-labelledby={headingId}
     >
       <h3 id={headingId}>{heading}</h3>
-      <FormStatus>{status ?? changeStatus}</FormStatus>
-      {removed !== undefined && undoVersion !== undefined && (
-        <Button
-          variant="quiet"
-          onClick={undo}
-          disabled={busy || editor !== undefined}
-          data-note-focus="undo"
-        >
-          {COPY.undo}
-        </Button>
-      )}
+      <FormStatus
+        actions={
+          removed !== undefined &&
+          undoVersion !== undefined && (
+            <Button
+              variant="secondary"
+              onClick={undo}
+              disabled={busy || editor !== undefined}
+              data-note-focus="undo"
+            >
+              {COPY.undo}
+            </Button>
+          )
+        }
+      >
+        {status ?? changeStatus}
+      </FormStatus>
       {problem !== undefined && status === undefined && (
         <Alert>{problem}</Alert>
       )}

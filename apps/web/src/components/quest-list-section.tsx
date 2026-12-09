@@ -15,7 +15,12 @@ import type { DatedRow } from "@/components/dated.ts";
 import type { PinChanger } from "@/components/folio-list.ts";
 import { keepFocus } from "@/components/keep-focus.ts";
 import { ListAddDialog } from "@/components/list-add-dialog.tsx";
-import { useListChanges, useTallyCards } from "@/components/list-changes.ts";
+import {
+  editorFor,
+  useListChanges,
+  useTallyCards,
+} from "@/components/list-changes.ts";
+import { ListEditDialog } from "@/components/list-edit-dialog.tsx";
 import { shownItems } from "@/components/list-filters.ts";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
 import { useItemMove } from "@/components/move-item-dialog.tsx";
@@ -116,6 +121,19 @@ function QuestListSection({
   const sectionRef = useRef<HTMLElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState<boolean>(false);
+  const [editing, setEditing] = useState<
+    | {
+        readonly item: ListItem;
+        readonly opener: HTMLElement;
+      }
+    | undefined
+  >(undefined);
+  const editItem = useCallback((item: ListItem, opener: HTMLElement): void => {
+    setEditing({ item, opener });
+  }, []);
+  const closeEdit = useCallback((): void => {
+    setEditing(undefined);
+  }, []);
   const changes = useListChanges(questId);
   const { runOn, busy, problem } = changes;
   const tally = useTallyCards(questId, tallies, busy);
@@ -232,6 +250,15 @@ function QuestListSection({
   if (list.type === "tally") {
     layout = "cards";
   }
+  const saveEdit = useCallback(
+    (text: string): Promise<boolean> => {
+      if (editing === undefined) {
+        return Promise.resolve(false);
+      }
+      return run({ kind: "edit", id: editing.item.id, text });
+    },
+    [editing, run],
+  );
   function row(item: ListItem): JSX.Element {
     const chain = chains.get(item.taskNumber ?? 0);
     let note: string | undefined;
@@ -259,6 +286,7 @@ function QuestListSection({
         note={note}
         next={item.id === next}
         dated={dated}
+        onEditItem={editItem}
       />
     );
   }
@@ -316,6 +344,17 @@ function QuestListSection({
             problem={problem}
             onAdd={add}
             onClosed={addClosed}
+          />
+        )}
+        {editing !== undefined && (
+          <ListEditDialog
+            initial={editing.item.text}
+            title={LISTS_COPY.editListItem(list.type)}
+            editor={editorFor(list.type)}
+            problem={problem}
+            onSave={saveEdit}
+            onClose={closeEdit}
+            opener={editing.opener}
           />
         )}
         {itemMove.dialog}

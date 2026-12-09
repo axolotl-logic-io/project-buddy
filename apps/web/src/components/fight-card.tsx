@@ -288,7 +288,7 @@ function FightCard({
         keep: () => {
           setUndoFight({ id, quest: scope });
         },
-        status: FIGHTS_COPY.fled(monster.name),
+        savedStatus: FIGHTS_COPY.fled(monster.name),
       },
     );
   }, [fight, focusHeading, start]);
@@ -340,17 +340,8 @@ function FightCard({
         {blockers.length > 0 && (
           <FightBlockers blockers={blockers} here={here} />
         )}
-        {blockers.length === 0 && (
-          <>
-            {shown === undefined && (
-              <p className="fight-empty">{FIGHTS_COPY.scopePreview(work)}</p>
-            )}
-            <Button asChild={true} className="self-start" variant="secondary">
-              <Link href={badlandsHref(quest)} onNavigate={follow}>
-                {FIGHTS_COPY.choose} <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </>
+        {blockers.length === 0 && shown === undefined && (
+          <p className="fight-empty">{FIGHTS_COPY.scopePreview(work)}</p>
         )}
       </>
     );
@@ -495,12 +486,29 @@ function FightCard({
         </div>
         {body}
         {problem !== undefined && <Alert>{problem}</Alert>}
-        <FormStatus>{status}</FormStatus>
-        {fight?.participating !== true && undoFight !== undefined && (
-          <Button disabled={busy} onClick={undo} variant="quiet">
-            {LISTS_COPY.undo}
-          </Button>
-        )}
+        <div className="fight-next">
+          {fight === undefined &&
+            (onHome === false || shown !== undefined) &&
+            blockers.length === 0 && (
+              <Button asChild={true} className="self-start" variant="secondary">
+                <Link href={badlandsHref(quest)} onNavigate={follow}>
+                  {FIGHTS_COPY.choose} <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
+          <FormStatus
+            actions={
+              fight?.participating !== true &&
+              undoFight !== undefined && (
+                <Button disabled={busy} onClick={undo} variant="secondary">
+                  {LISTS_COPY.undo}
+                </Button>
+              )
+            }
+          >
+            {status}
+          </FormStatus>
+        </div>
       </NoticeSlot>
     </section>
   );

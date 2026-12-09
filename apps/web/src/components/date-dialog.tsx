@@ -156,7 +156,7 @@ function DateForm({
         </span>
       </p>
       {shown !== undefined && <Alert>{shown}</Alert>}
-      <FormStatus>{status}</FormStatus>
+      <FormStatus icon="more">{status}</FormStatus>
       <div className="date-form-foot">
         <Dialog.Close asChild={true}>
           <Button variant="secondary">{COPY.cancel}</Button>

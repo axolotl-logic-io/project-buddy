@@ -82,22 +82,6 @@
     @apply mx-1 my-1 h-px bg-line/40;
   }
 
-  /* How many references the filters hide, with Clear filters, in one
-     notice box with a rubric edge. With nothing hidden, it leaves the flow,
-     as an empty .notice does, and shows no box. */
-  .zotero-filter-status {
-    @apply flex flex-wrap items-center gap-x-3 rounded-box border border-line bg-surface py-1 ps-3 pe-1;
-    border-inline-start: 3px solid var(--rubric);
-  }
-
-  .zotero-filter-status > .notice {
-    @apply border-0 bg-transparent px-0 py-1.5;
-  }
-
-  .zotero-filter-status:has(> .notice:empty) {
-    @apply absolute border-0 p-0;
-  }
-
   .zotero-choice {
     min-block-size: var(--target-size);
     @apply flex items-center gap-2;

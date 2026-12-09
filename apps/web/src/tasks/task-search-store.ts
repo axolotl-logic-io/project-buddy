@@ -1,7 +1,6 @@
-// Finding tasks by their text, for Quests' search: the tasks of the
-// user's Active quests, in their task lists, so each can be checked off
-// where it is found.
-import { and, asc, eq, sql } from "drizzle-orm";
+// Finding tasks across the user's quests by text, or open tasks in Active
+// quests when browsing Tasks Available.
+import { and, asc, eq, not, sql } from "drizzle-orm";
 import {
   listItemOpenTo,
   listOpenTo,
@@ -91,9 +90,8 @@ async function withStreaks(
   });
 }
 
-// The tasks of the user's Active quests whose text holds the search,
-// ignoring case: open ones first, then those done today, then those
-// checked off earlier.
+// An empty search finds open tasks in Active quests. A text search finds
+// tasks by case-insensitive match, with open and recent check-offs first.
 async function searchTasks(
   user: UserId,
   search: string,
@@ -101,7 +99,11 @@ async function searchTasks(
   "use cache";
   await keepQuestsReadToday(user);
   return await withAppErrors("searchTasks", async () => {
+    let matches = and(eq(quests.status, "active"), not(CHECKED_OFF_NOW));
     const pattern = `%${search.replaceAll(LIKE_SPECIAL, "\\$&")}%`;
+    if (search !== "") {
+      matches = sql`${listItems.text} ilike ${pattern}`;
+    }
     const earlier = sql<boolean>`(${listItems.checkedOff} and not ${listItems.recurring} and ${listItems.checkedOffOn} is distinct from ${QUEST_TODAY})`;
     const rows = await getDb()
       .select({
@@ -126,9 +128,8 @@ async function searchTasks(
           questOpenTo(user),
           listOpenTo(user),
           listItemOpenTo(user),
-          eq(quests.status, "active"),
           eq(lists.type, "task"),
-          sql`${listItems.text} ilike ${pattern}`,
+          matches,
         ),
       )
       .orderBy(

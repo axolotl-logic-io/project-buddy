@@ -107,7 +107,7 @@ function useListChangeAction(): Omit<ListChanges, "addTo" | "runOn"> & {
     const list = lastListRef.current;
     if (undoVersion !== undefined && list !== undefined) {
       const change: ListItemChange = { kind: "undo", version: undoVersion };
-      await runOn(list, change, { status: LISTS_COPY.savedChange });
+      await runOn(list, change, { savedStatus: LISTS_COPY.undoneChange });
     }
   }, [runOn, undoVersion]);
   let undo: (() => Promise<void>) | undefined;
@@ -169,7 +169,7 @@ function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
       receipt.source,
       { kind: "undo", version: receipt.version },
       {
-        status: LISTS_COPY.savedChange,
+        savedStatus: LISTS_COPY.undoneChange,
         keep: (): void => {
           if (receipt.source.itemId !== undefined) {
             onMoveUndo?.(receipt.source);

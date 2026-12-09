@@ -109,46 +109,12 @@
     @apply grid shrink-0 place-items-center rounded-control text-muted hover:text-foreground;
   }
 
-  /* Shared only, on the sheet's head: narrows every status to quests with
-     others in them. */
-  .quest-finder-shared {
-    min-block-size: var(--target-size);
-    @apply flex cursor-pointer items-center gap-1.5 font-heading text-[0.9rem];
+  .quest-finder-views {
+    @apply flex flex-wrap gap-2;
   }
 
-  /* The checkbox itself is a target a finger can hit. */
-  .quest-finder-shared input {
-    @apply m-0 size-6 shrink-0 cursor-pointer accent-action-fill;
-  }
-
-  .quest-finder-shared .icon {
-    @apply size-3.75 text-primary;
-  }
-
-  /* Sort, its name set as the theme sets labels, then its choice. */
-  .quest-finder-sort {
-    @apply flex items-center gap-1.5 text-[0.8rem];
-  }
-
-  .quest-finder-sort label {
-    font-family: var(--label-font);
-    color: var(--label-ink);
-    font-variant-caps: var(--label-caps);
-    letter-spacing: var(--label-tracking);
-    text-transform: var(--label-case);
-  }
-
-  .quest-finder-sort-choice {
-    @apply relative flex items-center;
-  }
-
-  .quest-finder-sort select {
-    min-block-size: var(--target-size);
-    @apply cursor-pointer appearance-none bg-transparent ps-1 pe-5 font-semibold text-foreground;
-  }
-
-  .quest-finder-sort .icon {
-    @apply pointer-events-none absolute end-0 size-3.5 text-muted;
+  .quest-finder-views [aria-pressed="true"] {
+    @apply border-primary bg-primary/10 text-primary;
   }
 
   .quest-finder-rows {
@@ -169,7 +135,7 @@
   }
 
   .quest-finder-link {
-    @apply after:absolute after:inset-0 hover:text-primary;
+    @apply inline-block min-h-(--target-size) min-w-(--target-size) max-w-full content-center after:absolute after:inset-0 hover:text-primary;
   }
 
   .quest-finder-link:focus-visible {
@@ -216,6 +182,10 @@
 
   .quest-finder-restore {
     @apply relative z-10 col-start-2 col-end-5 justify-self-start;
+  }
+
+  .quest-finder-hit > .quest-finder-restore {
+    @apply col-end-4;
   }
 
   .quest-finder-empty {

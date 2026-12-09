@@ -54,9 +54,10 @@ import { LISTS_COPY } from "@/ui/copy/lists.ts";
 const TASK_EDITOR = editorFor("task");
 
 type AddTask = (
-  cadence: Cadence,
+  cadence: Cadence | undefined,
   list: StreakTaskList,
   text: string,
+  section: Cadence,
 ) => Promise<boolean>;
 
 // The marks a square can be checked or unchecked on: every period up to the
@@ -214,6 +215,7 @@ function CadenceTable({
   taskLists,
   busy,
   notice,
+  problem,
   onAdd,
   onMark,
 }: {
@@ -223,14 +225,18 @@ function CadenceTable({
   readonly taskLists: StreakTaskLists;
   readonly busy: boolean;
   readonly notice: ReactNode;
+  readonly problem: string | undefined;
   readonly onAdd: AddTask;
   readonly onMark: (change: Mark) => void;
 }): JSX.Element {
   const headingId = useId();
   const { heading, starts } = CADENCE_COPY.words(cadence);
   const add = useCallback(
-    (list: StreakTaskList, text: string): Promise<boolean> =>
-      onAdd(cadence, list, text),
+    (
+      list: StreakTaskList,
+      text: string,
+      selected: Cadence | undefined,
+    ): Promise<boolean> => onAdd(selected, list, text, cadence),
     [cadence, onAdd],
   );
   const dates = sharedPeriods(
@@ -280,19 +286,22 @@ function CadenceTable({
           ))}
         </table>
       )}
-      <HomeAdd
-        words={{
-          button: HOME_COPY.addTask(cadence),
-          field: HOME_COPY.taskField,
-          hint: HOME_COPY.addHint(cadence),
-        }}
-        validate={TASK_EDITOR.validate}
-        choices={taskLists.choices}
-        defaultList={taskLists.defaults[cadence]}
-        busy={busy}
-        onAdd={add}
-      />
-      {notice}
+      <div className="streak-cadence-actions">
+        <HomeAdd
+          words={{
+            button: HOME_COPY.addTask(cadence),
+            field: HOME_COPY.taskField,
+          }}
+          validate={TASK_EDITOR.validate}
+          choices={taskLists.choices}
+          defaultList={taskLists.defaults[cadence]}
+          defaultCadence={cadence}
+          problem={problem}
+          busy={busy}
+          onAdd={add}
+        />
+        {notice}
+      </div>
     </section>
   );
 }
@@ -334,15 +343,19 @@ function StreakTable({
   const { start: startRecord, ...record } =
     useQuestAction(markTaskPeriodAction);
   const { runOn, undo, busy, ...add } = useListChangeAction();
-  const [latest, setLatest] = useState<"check" | "record" | Cadence>("check");
+  const [latest, setLatest] = useState<{
+    readonly kind: "add" | "check" | "record";
+    readonly cadence: Cadence;
+  } | null>(null);
   const noticesRef = useRef<HTMLDivElement>(null);
   const onAdd = useCallback(
     (
-      cadence: Cadence,
+      cadence: Cadence | undefined,
       { questId, questName, id, name }: StreakTaskList,
       text: string,
+      section: Cadence,
     ): Promise<boolean> => {
-      setLatest(cadence);
+      setLatest({ kind: "add", cadence: section });
       return runOn(
         { questId, listId: id },
         { kind: "add", text, cadence },
@@ -367,23 +380,24 @@ function StreakTable({
       function show(): void {
         showMark(change);
       }
+      const checked: ListItemChange = {
+        kind: "check",
+        id: task.id,
+        checkedOff: change.done,
+      };
+      const status = LISTS_COPY.changed(checked, "task");
       if (
         periodOf(change.date, task.cadence) ===
         periodOf(entry.history.today, task.cadence)
       ) {
-        const checked: ListItemChange = {
-          kind: "check",
-          id: task.id,
-          checkedOff: change.done,
-        };
-        setLatest("check");
+        setLatest({ kind: "check", cadence: task.cadence });
         startCheck(
           { questId: change.questId, listId: task.listId, change: checked },
-          { status: LISTS_COPY.changed(checked, "task"), show },
+          { status, show },
         );
         return;
       }
-      setLatest("record");
+      setLatest({ kind: "record", cadence: task.cadence });
       startRecord(
         {
           questId: change.questId,
@@ -391,44 +405,55 @@ function StreakTable({
           number: change.number,
           done: change.done,
         },
-        { show },
+        { savedStatus: status, show },
       );
     },
     [quests, showMark, startCheck, startRecord],
   );
 
-  const checking = latest === "check" || latest === "record";
-  const markFeedback = { check, record };
-  let markStatus: string | undefined;
-  let markProblem: string | undefined;
-  if (checking) {
-    ({ status: markStatus, problem: markProblem } = markFeedback[latest]);
-  }
-  function focusFor(cadence: Cadence): typeof noticesRef | undefined {
-    if (latest === cadence) {
-      return noticesRef;
-    }
-    return undefined;
-  }
+  const feedback = { add, check, record };
   return (
     <div className="streak-panel" data-settling={settling} id={STREAKS_ID}>
       {CADENCES.flatMap((cadence, index) => {
+        let kind: keyof typeof feedback | undefined;
+        if (latest !== null && latest.cadence === cadence) {
+          ({ kind } = latest);
+        }
+        let notice: (typeof feedback)[keyof typeof feedback] | undefined;
+        if (kind !== undefined) {
+          notice = feedback[kind];
+        }
+        let focusRef: typeof noticesRef | undefined;
+        if (kind === "add") {
+          focusRef = noticesRef;
+        }
         const table = (
           <CadenceTable
             busy={busy}
             cadence={cadence}
             key={cadence}
+            problem={add.problem}
             notice={
-              <NoticeSlot fresh={latest}>
-                <div ref={focusFor(cadence)} tabIndex={-1}>
-                  <FormStatus>{latest === cadence && add.status}</FormStatus>
-                  {latest === cadence && undo !== undefined && (
-                    <Button variant="quiet" onClick={undoAdd} disabled={busy}>
-                      {LISTS_COPY.undo}
-                    </Button>
-                  )}
-                  {latest === cadence && add.problem !== undefined && (
-                    <Alert>{add.problem}</Alert>
+              <NoticeSlot fresh={kind ?? ""}>
+                <div ref={focusRef} tabIndex={-1}>
+                  <FormStatus
+                    actions={
+                      kind === "add" &&
+                      undo !== undefined && (
+                        <Button
+                          variant="secondary"
+                          onClick={undoAdd}
+                          disabled={busy}
+                        >
+                          {LISTS_COPY.undo}
+                        </Button>
+                      )
+                    }
+                  >
+                    {notice?.status}
+                  </FormStatus>
+                  {notice?.problem !== undefined && (
+                    <Alert>{notice.problem}</Alert>
                   )}
                 </div>
               </NoticeSlot>
@@ -445,13 +470,6 @@ function StreakTable({
         }
         return [<SectionRule key={`${cadence}-rule`} />, table];
       })}
-      {shown.length > 0 && (
-        <p className="text-muted text-sm">{HOME_COPY.legend}</p>
-      )}
-      <NoticeSlot>
-        <FormStatus>{markStatus}</FormStatus>
-        {markProblem !== undefined && <Alert>{markProblem}</Alert>}
-      </NoticeSlot>
     </div>
   );
 }

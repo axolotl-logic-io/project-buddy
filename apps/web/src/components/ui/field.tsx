@@ -1,7 +1,18 @@
+"use client";
+
+import { Combobox } from "@base-ui/react/combobox";
 import { Label } from "radix-ui";
-import { type ComponentProps, type JSX, type ReactNode, useId } from "react";
+import {
+  type ComponentProps,
+  type JSX,
+  type ReactNode,
+  useCallback,
+  useId,
+  useState,
+} from "react";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { COMBOBOX_COPY } from "@/ui/copy/combobox.ts";
 
 // The words around a field's control: its label, an optional hint, and the
 // error that the form's last answer found in it, if any.
@@ -22,7 +33,7 @@ interface ControlWiring {
 
 // A control's own attributes. className adds utilities to the field's look,
 // such as a textarea's height.
-type ControlProps<Tag extends "input" | "textarea" | "select"> = Omit<
+type ControlProps<Tag extends "input" | "textarea"> = Omit<
   ComponentProps<Tag>,
   "id" | "aria-describedby" | "aria-invalid"
 >;
@@ -77,6 +88,31 @@ function FieldFrame({
   );
 }
 
+interface SelectOption {
+  readonly value: string | number;
+  readonly label: string;
+  readonly disabled?: boolean;
+  readonly description?: string;
+}
+
+type SelectProps = Omit<
+  ComponentProps<"input">,
+  "children" | "defaultValue" | "onChange" | "ref" | "type" | "value"
+> & {
+  readonly value?: string | number | undefined;
+  readonly defaultValue?: string | number | undefined;
+  readonly options: readonly SelectOption[];
+  readonly onValueChange?: (value: string) => void;
+};
+
+function optionValue(option: SelectOption): string {
+  return String(option.value);
+}
+
+function sameOption(left: SelectOption, right: SelectOption): boolean {
+  return left.value === right.value;
+}
+
 // A labelled one-line input, such as a name or an email address.
 export function TextField({
   label,
@@ -119,21 +155,114 @@ export function TextAreaField({
   );
 }
 
+export function SelectControl({
+  options,
+  onValueChange,
+  value,
+  defaultValue,
+  name,
+  form,
+  required,
+  disabled,
+  ...input
+}: SelectProps): JSX.Element {
+  const [popupContainer, setPopupContainer] = useState<HTMLElement | null>(
+    null,
+  );
+  const setInput = useCallback((element: HTMLInputElement | null): void => {
+    setPopupContainer(
+      element?.closest<HTMLElement>("dialog, [role=dialog]") ?? null,
+    );
+  }, []);
+  const choose = useCallback(
+    (
+      option: SelectOption | null,
+      details: Combobox.Root.ChangeEventDetails,
+    ): void => {
+      if (option === null) {
+        details.cancel();
+        return;
+      }
+      onValueChange?.(optionValue(option));
+    },
+    [onValueChange],
+  );
+  const selected = options.find((option) => option.value === value) ?? null;
+  const initial =
+    options.find((option) => option.value === defaultValue) ??
+    options.find((option) => option.disabled !== true) ??
+    null;
+  let selection: SelectOption | null | undefined;
+  if (value !== undefined) {
+    selection = selected;
+  }
+  return (
+    <Combobox.Root
+      items={options}
+      value={selection}
+      defaultValue={initial}
+      name={name}
+      form={form}
+      required={required}
+      disabled={disabled}
+      itemToStringValue={optionValue}
+      isItemEqualToValue={sameOption}
+      onValueChange={choose}
+    >
+      <Combobox.Input {...input} ref={setInput} />
+      <Combobox.Portal container={popupContainer ?? undefined}>
+        <Combobox.Positioner
+          className="combobox-positioner"
+          sideOffset={4}
+          positionMethod="fixed"
+        >
+          <Combobox.Popup className="combobox-popup">
+            <Combobox.Empty
+              aria-label={COMBOBOX_COPY.searchStatus}
+              className="combobox-empty"
+            >
+              {COMBOBOX_COPY.noMatches}
+            </Combobox.Empty>
+            <Combobox.List>
+              {(option: SelectOption): JSX.Element => (
+                <Combobox.Item
+                  key={option.value}
+                  value={option}
+                  disabled={option.disabled}
+                  className="combobox-option"
+                  aria-label={option.label}
+                  aria-description={option.description}
+                >
+                  <span>{option.label}</span>
+                  {option.description !== undefined && (
+                    <span className="combobox-description">
+                      {option.description}
+                    </span>
+                  )}
+                </Combobox.Item>
+              )}
+            </Combobox.List>
+          </Combobox.Popup>
+        </Combobox.Positioner>
+      </Combobox.Portal>
+    </Combobox.Root>
+  );
+}
+
 // A labelled choice of one option from a list, such as a quest's list.
-// children are its <option>s.
 export function SelectField({
   label,
   hint,
   error,
   className = "",
   ...select
-}: FieldWords & ControlProps<"select">): JSX.Element {
+}: FieldWords & Omit<SelectProps, keyof ControlWiring>): JSX.Element {
   const words = { label, hint, error };
   const ids = useFieldIds(words);
   return (
     <FieldFrame ids={ids} words={words}>
       <div className="relative">
-        <select
+        <SelectControl
           className={`input-field appearance-none pr-9 ${className}`}
           {...select}
           {...ids.wiring}

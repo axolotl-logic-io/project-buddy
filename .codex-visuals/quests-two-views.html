@@ -1,0 +1,168 @@
+<style>
+#quest-two-views { color-scheme: light dark; max-inline-size: 360px; margin-inline: auto; }
+#quest-two-views .screen {
+  --paper: light-dark(#f5eddb,#24211c);
+  --field: light-dark(#fffaf0,#302a21);
+  --ink: light-dark(#30271b,#f3e7cc);
+  --quiet: light-dark(#655943,#c6b79a);
+  --line: light-dark(#cfc0a3,#61523e);
+  --gold: light-dark(#745014,#efca82);
+  --wash: light-dark(#e9dabb,#42361f);
+  box-sizing: border-box; min-height: 0; color: var(--ink); background: var(--paper);
+  font: 15px/1.4 system-ui, sans-serif; border-radius: 12px; overflow: hidden;
+}
+#quest-two-views [hidden] { display: none !important; }
+#quest-two-views .trail { padding: 10px 20px; border-bottom: 1px solid var(--line); color: var(--quiet); font-size: 13px; }
+#quest-two-views main { padding: 16px 15px 22px; }
+#quest-two-views .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+#quest-two-views h1, #quest-two-views h2, #quest-two-views h3 { margin: 0; font-family: Georgia, serif; font-weight: normal; }
+#quest-two-views h1 { font-size: 37px; line-height: 1.05; }
+#quest-two-views h2 { font-size: 25px; }
+#quest-two-views h3 { font-size: 19px; }
+#quest-two-views button, #quest-two-views input, #quest-two-views select {
+  box-sizing: border-box; font: inherit; color: inherit; min-height: 44px; border-radius: 5px; border: 1px solid var(--line); background: var(--field);
+}
+#quest-two-views button, #quest-two-views select { padding: 4px 10px; }
+#quest-two-views button[aria-pressed=true] { background: var(--wash); border-color: var(--gold); color: var(--ink); }
+#quest-two-views .new { color: var(--gold); }
+#quest-two-views .search { display: grid; gap: 4px; }
+#quest-two-views .search input { width: 100%; padding: 6px 10px; }
+#quest-two-views .label { font-size: 13px; color: var(--quiet); }
+#quest-two-views .filters { display: flex; align-items: end; flex-wrap: wrap; gap: 8px 14px; margin-top: 9px; }
+#quest-two-views .filters > div, #quest-two-views .filters > label { display: grid; gap: 4px; }
+#quest-two-views .choices { display: flex; flex-wrap: wrap; gap: 5px; }
+#quest-two-views .results { margin-top: 18px; min-width: 0; }
+#quest-two-views .result-head { display: flex; align-items: baseline; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+#quest-two-views .group-heading { margin: 10px 0 0; }
+#quest-two-views ul { list-style: none; padding: 0; margin: 0; }
+#quest-two-views li { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#quest-two-views .seal { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--wash); color: var(--gold); font: 17px Georgia, serif; }
+#quest-two-views .name { font: 18px Georgia, serif; }
+#quest-two-views .meta { font-size: 12px; color: var(--quiet); }
+#quest-two-views .chevron { color: var(--gold); }
+#quest-two-views .task { grid-template-columns: 44px 1fr; }
+#quest-two-views .task label { display: grid; place-items: center; min-height: 44px; }
+#quest-two-views .task input { min-height: 0; width: 19px; height: 19px; accent-color: var(--gold); }
+#quest-two-views .feedback { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; margin-top: 9px; background: var(--field); border: 1px solid var(--line); border-radius: 5px; }
+#quest-two-views .feedback[hidden] { display: none; }
+</style>
+<div id="quest-two-views">
+  <div class="screen">
+    <div class="trail">☰ &nbsp; Home / Quests</div>
+    <main>
+      <header class="head">
+        <h1>Quests</h1>
+        <button class="new" type="button" disabled>＋ New quest</button>
+      </header>
+      <label class="search">
+        <span class="label">Find a quest or task</span>
+        <input type="search" placeholder="Find a quest or task…">
+      </label>
+      <div class="filters" role="group" aria-label="Browse views">
+        <span class="choices">
+          <button type="button" data-view="available" aria-pressed="true">Tasks Available</button>
+          <button type="button" data-view="all" aria-pressed="false">All Quests</button>
+        </span>
+      </div>
+      <section class="results" aria-label="Quest finder results"></section>
+      <div class="feedback" hidden><span role="status" tabindex="-1"></span><button type="button">Undo</button></div>
+    </main>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("quest-two-views");
+  const input = root.querySelector("input");
+  const buttons = root.querySelectorAll("[data-view]");
+  const results = root.querySelector(".results");
+  const feedback = root.querySelector(".feedback");
+  const message = feedback.querySelector("[role=status]");
+  const undo = feedback.querySelector("button");
+  let lastChange;
+  let view = "available";
+  const quests = [
+    { name: "Life", open: 8, meta: "8 open tasks · active today", seal: "✦" },
+    { name: "Garden", open: 2, meta: "active yesterday", seal: "❧" },
+    { name: "Kitchen refresh", open: 0, meta: "0 open tasks · active yesterday", seal: "◇" },
+    { name: "Garden shed", open: 0, meta: "Completed · 0 open tasks", seal: "◇" },
+    { name: "Reading nook", open: 0, meta: "Abandoned · 0 open tasks", seal: "◈" }
+  ];
+  const tasks = [
+    { name: "Water the garden", open: true, meta: "Garden · Tasks", seal: "○" },
+    { name: "Order garden seeds", open: true, meta: "Garden · Tasks", seal: "○" },
+    { name: "Clean the garden beds", open: false, meta: "Garden · Tasks", seal: "✓" }
+  ];
+  function group(heading, rows) {
+    if (!rows.length) return "";
+    return (heading ? '<h3 class="group-heading">' + heading + '</h3>' : "") +
+      '<ul>' + rows.map(({ name, meta, seal, open }) => {
+        if (typeof open !== "number") {
+          const index = tasks.findIndex(task => task.name === name);
+          return '<li class="task"><label><input type="checkbox" data-task="' + index +
+            '" aria-label="Check off ' + name + '"' + (!open ? ' checked' : '') +
+            '></label><div><div class="name">' + name + '</div><div class="meta">' + meta + '</div></div></li>';
+        }
+        return '<li><span class="seal" aria-hidden="true">' + seal + '</span><div><div class="name">' +
+          name + '</div><div class="meta">' + meta + '</div></div><span class="chevron" aria-hidden="true">›</span></li>';
+      }).join("") + '</ul>';
+  }
+  function render() {
+    const query = input.value.trim().toLowerCase();
+    const matches = ({ name }) => name.toLowerCase().includes(query);
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(!query && button.dataset.view === view));
+    }
+    let heading = "Tasks Available";
+    const openGardenTasks = tasks.filter(({ open }) => open).length;
+    const listed = quests.map(quest => quest.name === "Garden"
+      ? { ...quest, open: openGardenTasks, meta: openGardenTasks + (openGardenTasks === 1 ? " open task · " : " open tasks · ") + quest.meta }
+      : quest);
+    let questRows = listed.filter(({ open }) => open > 0);
+    let taskRows = tasks.filter(({ open }) => open);
+    if (view === "all") {
+      heading = "All Quests";
+      questRows = listed;
+      taskRows = [];
+    }
+    if (query) {
+      heading = "Search results";
+      questRows = listed.filter(matches);
+      taskRows = tasks.filter(matches);
+    }
+    results.innerHTML = '<header class="result-head"><h2>' + heading + '</h2></header>' +
+      group(query || view === "available" ? "Quests" : "", questRows) +
+      group(query ? "Tasks" : "Open tasks", taskRows) +
+      (!questRows.length && !taskRows.length ? '<p class="meta">No matching quests or tasks.</p>' : "");
+  }
+  results.addEventListener("change", event => {
+    const control = event.target.closest("[data-task]");
+    if (!control) return;
+    const task = tasks[Number(control.dataset.task)];
+    lastChange = { task, open: task.open };
+    task.open = !control.checked;
+    render();
+    feedback.hidden = false;
+    undo.hidden = false;
+    message.textContent = task.open ? "Task unchecked." : "Task checked off.";
+    message.focus();
+  });
+  undo.addEventListener("click", () => {
+    if (!lastChange) return;
+    lastChange.task.open = lastChange.open;
+    lastChange = undefined;
+    render();
+    message.textContent = "Change undone.";
+    message.focus();
+    undo.hidden = true;
+  });
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      view = button.dataset.view;
+      input.value = "";
+      render();
+    });
+  }
+  input.addEventListener("input", render);
+  render();
+})();
+</script>

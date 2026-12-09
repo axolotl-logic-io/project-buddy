@@ -12,6 +12,7 @@ import {
   tabForward,
 } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
@@ -65,15 +66,16 @@ describe.each(["light", "dark"] satisfies readonly ("light" | "dark")[])(
       const view = await render(<FormStatus />);
       const element = page.getByRole("status").element();
 
-      expect(Number.parseFloat(getComputedStyle(element).paddingTop)).toBe(0);
+      const box = element.parentElement;
+      requireTestCondition(box !== null, "The status has a box");
+
+      expect(boxOfNow(box).height).toBeLessThanOrEqual(1);
 
       await view.rerender(<FormStatus>{SAVED}</FormStatus>);
 
       await expect.element(page.getByRole("status")).toHaveTextContent(SAVED);
       expect(page.getByRole("status").element()).toBe(element);
-      expect(
-        Number.parseFloat(getComputedStyle(element).paddingTop),
-      ).toBeGreaterThan(0);
+      expect(boxOfNow(box).height).toBeGreaterThan(1);
     });
 
     test("page errors stand apart while field errors stay beside the field", {

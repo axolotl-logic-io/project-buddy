@@ -15,6 +15,7 @@ import { named } from "../support/stable/named.ts";
 import {
   click,
   open as openPage,
+  press,
   select,
   whenHydrated,
 } from "../support/stable/playwright.ts";
@@ -39,20 +40,16 @@ function menus(scope: Page | Locator): {
   };
 }
 
-// Check the labels and values in the same order the menu offers them.
+// Check the labels in the same order the menu offers them.
 async function expectOffered(
   menu: Locator,
   minutes: readonly string[],
 ): Promise<void> {
-  const options = menu.getByRole("option", { includeHidden: true });
-  await expect(options).toHaveText(
+  await click(menu);
+  await expect(menu.page().getByRole("option")).toHaveText(
     minutes.map((value) => TIMER_COPY.minutes(Number(value))),
   );
-  expect(
-    await options.evaluateAll((elements) =>
-      elements.map((option) => option.getAttribute("value")),
-    ),
-  ).toStrictEqual(minutes);
+  await press(menu, "Escape");
 }
 
 // Holds the page's clock still at nowMs.
@@ -86,8 +83,8 @@ test.describe("use_case_timer_start", () => {
     await holdClockAt(page, startMs);
     await openPage(page, "/timer");
     const { work, rest } = menus(page);
-    await select(work, String(POMODORO));
-    await select(rest, String(SHORT_BREAK));
+    await select(work, { label: TIMER_COPY.minutes(POMODORO) });
+    await select(rest, { label: TIMER_COPY.minutes(SHORT_BREAK) });
     await click(page.getByRole(...named("button", TIMER_COPY.start)));
     await expect(phaseHeading(page, "Work")).toBeVisible();
     await expect(countdown(page)).toHaveText("25:00");
@@ -106,8 +103,8 @@ test.describe("use_case_timer_start", () => {
     const { work, rest } = menus(page);
     await whenHydrated(work);
 
-    await expect(work).toHaveValue("50");
-    await expect(rest).toHaveValue("10");
+    await expect(work).toHaveValue("50 minutes");
+    await expect(rest).toHaveValue("10 minutes");
   });
 });
 
@@ -201,8 +198,8 @@ test.describe("use_case_timer_return_to_setup", () => {
     await expect(page).toHaveURL("/timer");
 
     const { work, rest } = menus(page);
-    await expect(work).toHaveValue(String(FINE_WORK));
-    await expect(rest).toHaveValue(String(FINE_BREAK));
+    await expect(work).toHaveValue(TIMER_COPY.minutes(FINE_WORK));
+    await expect(rest).toHaveValue(TIMER_COPY.minutes(FINE_BREAK));
     await expectOffered(rest, [
       "3",
       "5",

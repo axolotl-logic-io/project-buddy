@@ -89,14 +89,18 @@ function FilterStatus({
     text = FILTERS_COPY.hidden(hidden, of);
   }
   return (
-    <div className="zotero-filter-status">
-      <FormStatus>{text}</FormStatus>
-      {hidden > 0 && (
-        <Button variant="quiet" onClick={onClear}>
-          {FILTERS_COPY.clear}
-        </Button>
-      )}
-    </div>
+    <FormStatus
+      icon="search"
+      actions={
+        hidden > 0 && (
+          <Button variant="secondary" onClick={onClear}>
+            {FILTERS_COPY.clear}
+          </Button>
+        )
+      }
+    >
+      {text}
+    </FormStatus>
   );
 }
 

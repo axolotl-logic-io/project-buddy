@@ -40,6 +40,8 @@
 @import "./roles/profile.css" layer(components);
 @import "./roles/trail-band.css" layer(components);
 @import "./roles/site-panel.css" layer(components);
+@import "./roles/appearance-choices.css" layer(components);
+@import "./roles/dialogs.css" layer(components);
 @import "./roles/dialog-steps.css" layer(components);
 @import "./roles/ledger-tabs.css" layer(components);
 @import "./roles/quests.css" layer(components);
@@ -49,6 +51,7 @@
 @import "./roles/settings.css" layer(components);
 @import "./roles/editable-lists.css" layer(components);
 @import "./roles/home.css" layer(components);
+@import "./roles/tally-card.css" layer(components);
 @import "./roles/list-items.css" layer(components);
 @import "./roles/quest-overview.css" layer(components);
 @import "./roles/list-page.css" layer(components);

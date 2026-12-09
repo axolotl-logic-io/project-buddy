@@ -1,3 +1,4 @@
+import { chooseOption } from "../../../support/stable/combobox.browser.ts";
 // The Timer's setup and a running timer, in Chromium, WebKit and Firefox,
 // with a clock the test sets. The presence action is mocked; the server test
 // (timer-presence.server.test.ts) checks what it counts.
@@ -58,11 +59,11 @@ describe("Timer", () => {
     test("opens a new schedule on Start with the chosen durations and begins with work immediately", async () => {
       await renderSetup();
 
-      await expect.element(workSelect()).toHaveValue("50");
-      await expect.element(breakSelect()).toHaveValue("10");
+      await expect.element(workSelect()).toHaveValue("50 minutes");
+      await expect.element(breakSelect()).toHaveValue("10 minutes");
 
-      await workSelect().selectOptions("25");
-      await breakSelect().selectOptions("15");
+      await chooseOption(workSelect(), "25 minutes");
+      await chooseOption(breakSelect(), "15 minutes");
       await page.getByRole(...named("button", TIMER_COPY.start)).click();
 
       expect(pushTimerRoute).toHaveBeenCalledWith(`/timer/25/15/${T}`);
@@ -157,8 +158,8 @@ describe("Timer", () => {
 
       await renderSetup();
 
-      await expect.element(workSelect()).toHaveValue("25");
-      await expect.element(breakSelect()).toHaveValue("15");
+      await expect.element(workSelect()).toHaveValue("25 minutes");
+      await expect.element(breakSelect()).toHaveValue("15 minutes");
     });
   });
 });

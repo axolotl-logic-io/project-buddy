@@ -95,41 +95,12 @@
     @apply flex flex-wrap items-baseline gap-x-2;
   }
 
+  .streak-cadence-actions {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-1;
+  }
+
   .streak-empty {
     @apply py-2 ps-3 italic;
-  }
-
-  /* A section's add row on Home: a field, a list menu and Add, under the
-     section's tasks or dates. */
-  .home-add {
-    @apply grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_auto] items-center gap-2 py-2;
-  }
-
-  :is(.streak-table, .coming-dates) + .home-add {
-    @apply mt-2 border-line border-t;
-  }
-
-  .home-add-text,
-  .home-add-list {
-    @apply min-h-(--target-size) min-w-0;
-  }
-
-  .home-add-list {
-    @apply w-full max-w-64;
-  }
-
-  .home-add > :is(.home-add-hint, [role="alert"]) {
-    @apply col-span-full;
-  }
-
-  @container (width < 30rem) {
-    .home-add {
-      @apply grid-cols-[minmax(0,auto)_auto_minmax(0,1fr)];
-    }
-
-    .home-add-text {
-      @apply col-span-full;
-    }
   }
 
   /* Every row is a grid of the same columns, so the columns line up. */
@@ -278,99 +249,5 @@
     .streak-unit {
       @apply not-sr-only block text-muted text-xs;
     }
-  }
-
-  .tally-card {
-    @apply flex flex-col gap-3;
-  }
-
-  .tally-today {
-    @apply flex flex-wrap items-baseline gap-2;
-  }
-
-  .tally-today-value {
-    @apply wrap-anywhere font-semibold text-3xl tabular-nums leading-none;
-  }
-
-  .tally-caption {
-    @apply text-muted text-xs;
-  }
-
-  /* A bar a day, oldest first, by its total's size; below zero it is the
-     danger color. */
-  .tally-bars {
-    @apply m-0 flex h-12 list-none items-end gap-1 p-0;
-  }
-
-  .tally-day {
-    @apply flex h-full flex-1 flex-col justify-end;
-  }
-
-  .tally-bar {
-    @apply block bg-line/30;
-    border-start-start-radius: 2px;
-    border-start-end-radius: 2px;
-    min-block-size: 2px;
-  }
-
-  .tally-bar[data-sign="positive"]:not([data-level="0"]) {
-    @apply bg-primary;
-  }
-
-  .tally-bar[data-sign="negative"] {
-    @apply bg-danger;
-  }
-
-  .tally-day[data-today="true"] .tally-bar {
-    @apply outline-2 outline-primary outline-offset-1;
-  }
-
-  .tally-bar[data-level="1"] {
-    block-size: 12.5%;
-  }
-
-  .tally-bar[data-level="2"] {
-    block-size: 25%;
-  }
-
-  .tally-bar[data-level="3"] {
-    block-size: 37.5%;
-  }
-
-  .tally-bar[data-level="4"] {
-    block-size: 50%;
-  }
-
-  .tally-bar[data-level="5"] {
-    block-size: 62.5%;
-  }
-
-  .tally-bar[data-level="6"] {
-    block-size: 75%;
-  }
-
-  .tally-bar[data-level="7"] {
-    block-size: 87.5%;
-  }
-
-  .tally-bar[data-level="8"] {
-    block-size: 100%;
-  }
-
-  .tally-total {
-    @apply flex items-baseline justify-between gap-2 border-line/40 border-t pt-2 tabular-nums;
-  }
-
-  .tally-buttons,
-  .tally-form-actions {
-    @apply flex flex-wrap gap-2;
-  }
-
-  .tally-form {
-    @apply flex flex-wrap items-end gap-2;
-  }
-
-  .tally-form > .field {
-    @apply min-w-0 flex-1 basis-40;
   }
 }

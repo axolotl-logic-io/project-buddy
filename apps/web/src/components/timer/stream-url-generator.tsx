@@ -122,13 +122,10 @@ function StreamUrlGenerator({
     [],
   );
 
-  const changeMode = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>): void => {
-      setSelectedMode(parseTimerTheme(event.currentTarget.value));
-      setCopyResult(undefined);
-    },
-    [],
-  );
+  const changeMode = useCallback((value: string): void => {
+    setSelectedMode(parseTimerTheme(value));
+    setCopyResult(undefined);
+  }, []);
 
   const open = useCallback((event: MouseEvent<HTMLButtonElement>): void => {
     // Safari does not focus a button on click, which would prevent the
@@ -213,15 +210,13 @@ function StreamUrlGenerator({
               )}
               <SelectField
                 label={TIMER_COPY.streamTheme}
-                onChange={changeMode}
+                onValueChange={changeMode}
                 value={mode}
-              >
-                {THEME_MODES.map((option) => (
-                  <option key={option} value={option}>
-                    {THEME_COPY.modes[option]}
-                  </option>
-                ))}
-              </SelectField>
+                options={THEME_MODES.map((option) => ({
+                  value: option,
+                  label: THEME_COPY.modes[option],
+                }))}
+              />
               <TextAreaField
                 label={TIMER_COPY.streamUrl}
                 readOnly={true}

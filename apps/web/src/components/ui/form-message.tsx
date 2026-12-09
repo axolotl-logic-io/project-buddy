@@ -1,4 +1,4 @@
-import type { JSX, ReactNode, Ref } from "react";
+import type { ComponentProps, JSX, ReactNode, Ref } from "react";
 import { Icon } from "@/components/ui/icon.tsx";
 
 // What went wrong, such as with a form, one of its fields or a rite's reply.
@@ -35,7 +35,7 @@ function Notice({
   tabIndex,
 }: {
   readonly children?: ReactNode;
-  readonly role?: "status" | "alert";
+  readonly role?: "alert";
   readonly ref?: Ref<HTMLParagraphElement>;
   readonly tabIndex?: number;
 }): JSX.Element {
@@ -46,13 +46,38 @@ function Notice({
   );
 }
 
-// Keep the live region mounted while empty; only visible feedback gets a box.
+// The live region stays mounted while empty. Actions sit beside the message
+// so a change to a button does not get read as part of the status.
 function FormStatus({
   children,
+  actions,
+  icon = "check",
+  announce = true,
+  ref,
+  tabIndex,
 }: {
   readonly children?: ReactNode;
+  readonly actions?: ReactNode;
+  readonly icon?: ComponentProps<typeof Icon>["name"];
+  readonly announce?: boolean;
+  readonly ref?: Ref<HTMLDivElement>;
+  readonly tabIndex?: number;
 }): JSX.Element {
-  return <Notice role="status">{children}</Notice>;
+  let role: "status" | undefined;
+  if (announce === true) {
+    role = "status";
+  }
+  return (
+    <div className="status-box">
+      <span className="status-emblem" aria-hidden={true}>
+        <Icon name={icon} />
+      </span>
+      <div className="status-message" role={role} ref={ref} tabIndex={tabIndex}>
+        {children}
+      </div>
+      {actions !== undefined && <div className="status-actions">{actions}</div>}
+    </div>
+  );
 }
 
 export { Alert, FormStatus, Notice };

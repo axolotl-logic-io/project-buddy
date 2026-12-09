@@ -158,10 +158,8 @@ function ZoteroListSettings({
             {COPY.save}
           </Button>
         </div>
-        <FormStatus>
-          {updateProblem ?? state.error}
-          {state.saved}
-        </FormStatus>
+        <FormStatus icon="alert">{updateProblem ?? state.error}</FormStatus>
+        <FormStatus>{state.saved}</FormStatus>
       </form>
       <div className="zotero-actions">
         {zotero.pending > 0 && (

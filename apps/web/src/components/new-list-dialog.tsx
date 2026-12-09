@@ -303,9 +303,7 @@ function NewListDialog({
   } else {
     body = (
       <>
-        <p className="zotero-hint" role="status">
-          {COPY.loadingZotero}
-        </p>
+        <FormStatus icon="more">{COPY.loadingZotero}</FormStatus>
         <NewListFoot />
       </>
     );

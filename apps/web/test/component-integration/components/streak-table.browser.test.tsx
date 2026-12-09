@@ -88,25 +88,53 @@ function taskField(): ReturnType<typeof page.getByRole> {
 }
 
 describe("use_case_home_add_recurring_task", () => {
-  test("leaving an empty row closes it and leaving a draft keeps the text", {
+  test("canceling discards the draft and restores focus to Add", {
     tags: ["keyboard-focus"],
   }, async () => {
     await render(
       <StreakTable quests={[STREAK_QUEST]} taskLists={TASK_LISTS} />,
     );
     await addDaily().click();
-    const heading = page.getByRole(
-      ...named("heading", CADENCE_COPY.words("daily").heading),
+    await taskField().fill(CALL);
+    const dialog = page.getByRole(
+      ...named("dialog", HOME_COPY.addTask("daily")),
     );
-    await heading.click();
+    await dialog.getByRole(...named("button", HOME_COPY.cancel)).click();
 
-    await expect.element(addDaily()).toBeVisible();
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(addDaily()).toHaveFocus();
 
     await addDaily().click();
-    await taskField().fill(CALL);
-    await heading.click();
 
-    await expect.element(taskField()).toHaveValue(CALL);
+    await expect.element(taskField()).toHaveValue("");
+  });
+
+  test("choosing One-off saves the task without a repeating cadence", async () => {
+    vi.mocked(changeListItemAction).mockResolvedValue({ kind: "saved" });
+    await render(
+      <StreakTable quests={[STREAK_QUEST]} taskLists={TASK_LISTS} />,
+    );
+    await addDaily().click();
+    const dialog = page.getByRole(
+      ...named("dialog", HOME_COPY.addTask("daily")),
+    );
+    await dialog
+      .getByRole(
+        ...named("button", CADENCE_COPY.menu(CADENCE_COPY.choice("daily"))),
+      )
+      .click();
+    await page
+      .getByRole(...named("menuitemradio", CADENCE_COPY.choice(undefined)))
+      .click();
+    await taskField().fill(CALL);
+    await dialog.getByRole(...named("button", HOME_COPY.add)).click();
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(changeListItemAction).toHaveBeenLastCalledWith({
+      questId: STREAK_QUEST.quest.id,
+      listId: STREAK_LIST_ID,
+      change: { kind: "add", text: CALL, cadence: undefined },
+    });
   });
 
   test("a refused add keeps the draft and announces the problem", {

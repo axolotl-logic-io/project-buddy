@@ -1,4 +1,4 @@
-// Issue #1509's seven scenarios through the built site.
+// Home's recurring task scenarios through the built site.
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import type { QuestId } from "@/ids.ts";
@@ -72,6 +72,8 @@ async function makeRecurring(
 }
 
 interface Background {
+  readonly tasksLabel: string;
+  readonly choresLabel: string;
   readonly tasks: Destination;
   readonly chores: Destination;
 }
@@ -109,7 +111,12 @@ const test = base.extend<{ background: Background }>({
       { name: "Seeds", type: "plain" },
       { listId: ideas.id },
     );
-    await use({ tasks, chores: { id: chores.id, questId: garden.id } });
+    await use({
+      tasksLabel: HOME_COPY.listName(life.name, "Tasks"),
+      choresLabel: HOME_COPY.listName(garden.name, chores.name),
+      tasks,
+      chores: { id: chores.id, questId: garden.id },
+    });
   },
 });
 
@@ -119,12 +126,12 @@ function card(page: Page, cadence: Cadence): Locator {
   );
 }
 
-async function addRow(page: Page, cadence: Cadence): Promise<Locator> {
+async function addDialog(page: Page, cadence: Cadence): Promise<Locator> {
   const selected = card(page, cadence);
   await click(
     selected.getByRole(...named("button", HOME_COPY.addTask(cadence))),
   );
-  return selected;
+  return page.getByRole(...named("dialog", HOME_COPY.addTask(cadence)));
 }
 
 function field(row: Locator): Locator {
@@ -160,10 +167,11 @@ test.describe("use_case_home_add_recurring_task", () => {
     tag: "@discoverability",
   }, async ({ account, background, page }) => {
     await logIn(page, account);
-    const row = await addRow(page, "weekly");
+    const row = await addDialog(page, "weekly");
 
-    await expect(menu(row)).toHaveValue(background.tasks.id);
-    await expect(menu(row).getByRole("option")).toHaveText([
+    await expect(menu(row)).toHaveValue(background.tasksLabel);
+    await click(menu(row));
+    await expect(page.getByRole("option")).toHaveText([
       "Life › Tasks",
       "Garden › Chores",
       "Garden › Planting",
@@ -174,21 +182,24 @@ test.describe("use_case_home_add_recurring_task", () => {
     tag: "@keyboard-focus",
   }, async ({ account, background, page }) => {
     await logIn(page, account);
-    const row = await addRow(page, "weekly");
+    const row = await addDialog(page, "weekly");
     await expect(field(row)).toBeFocused();
     await fill(field(row), CLEAN);
     await click(row.getByRole(...named("button", HOME_COPY.add)));
 
-    const life = row
+    const life = card(page, "weekly")
       .getByRole("rowgroup")
       .filter({ has: page.getByRole(...named("link", "Life")) });
     await expect(life.getByRole(...named("rowheader", CLEAN))).toBeVisible();
-    await expect(row.getByRole("status")).toHaveText(
+    await expect(card(page, "weekly").getByRole("status")).toHaveText(
       HOME_COPY.taskAdded(CLEAN, "Life", "Tasks"),
     );
-    await expect(field(row)).toHaveValue("");
-    await expect(field(row)).toBeFocused();
-    await expect(menu(row)).toHaveValue(background.tasks.id);
+    await expect(row).toBeHidden();
+    await expect(
+      card(page, "weekly").getByRole(
+        ...named("button", HOME_COPY.addTask("weekly")),
+      ),
+    ).toBeFocused();
 
     await open(page, listPage(background.tasks));
     const task = page.getByRole("listitem").filter({ hasText: CLEAN });
@@ -203,29 +214,42 @@ test.describe("use_case_home_add_recurring_task", () => {
     await makeRecurring(account, background.tasks, "Read a novel", "monthly");
     await makeRecurring(account, background.chores, "Pay rent", "monthly");
     await logIn(page, account);
-    const row = await addRow(page, "monthly");
+    const row = await addDialog(page, "monthly");
 
-    await expect(menu(row)).toHaveValue(background.chores.id);
+    await expect(menu(row)).toHaveValue(background.choresLabel);
   });
 
-  test("choosing Undo takes the added task back", {
+  test("changing cadence adds to that section and Undo takes the task back", {
     tag: "@feedback-recovery",
   }, async ({ account, background, page }) => {
     await logIn(page, account);
-    const row = await addRow(page, "weekly");
+    const row = await addDialog(page, "weekly");
     await select(menu(row), { label: "Garden › Chores" });
+    await click(
+      row.getByRole(
+        ...named("button", CADENCE_COPY.menu(CADENCE_COPY.choice("weekly"))),
+      ),
+    );
+    await click(
+      page.getByRole(...named("menuitemradio", CADENCE_COPY.repeat("monthly"))),
+    );
     await fill(field(row), SHARPEN);
     await press(field(row), "Enter");
-    const garden = row
+    const garden = card(page, "monthly")
       .getByRole("rowgroup")
       .filter({ has: page.getByRole(...named("link", "Garden")) });
     await expect(
       garden.getByRole(...named("rowheader", SHARPEN)),
     ).toBeVisible();
-    await expect(menu(row)).toHaveValue(background.chores.id);
+    await expect(row).toBeHidden();
 
-    await click(row.getByRole(...named("button", LISTS_COPY.undo)));
+    await click(
+      card(page, "weekly").getByRole(...named("button", LISTS_COPY.undo)),
+    );
     await expect(garden).not.toBeAttached();
+    await expect(card(page, "weekly").getByRole("status")).toHaveText(
+      LISTS_COPY.undoneChange,
+    );
     await open(page, listPage(background.chores));
     await expect(
       page.getByRole(...named("heading", "Chores", { level: 1 })),
@@ -233,19 +257,21 @@ test.describe("use_case_home_add_recurring_task", () => {
     await expect(page.getByText(SHARPEN, { exact: true })).not.toBeAttached();
   });
 
-  test("pressing Esc closes an empty row", { tag: "@keyboard-focus" }, async ({
+  test("pressing Esc closes the dialog", { tag: "@keyboard-focus" }, async ({
     account,
     background,
     page,
   }) => {
     await logIn(page, account);
-    const row = await addRow(page, "daily");
-    await expect(menu(row)).toHaveValue(background.tasks.id);
+    const row = await addDialog(page, "daily");
+    await expect(menu(row)).toHaveValue(background.tasksLabel);
 
     await press(field(row), "Escape");
 
     await expect(
-      row.getByRole(...named("button", HOME_COPY.addTask("daily"))),
+      card(page, "daily").getByRole(
+        ...named("button", HOME_COPY.addTask("daily")),
+      ),
     ).toBeFocused();
   });
 
@@ -259,11 +285,12 @@ test.describe("use_case_home_add_recurring_task", () => {
     });
     await addMember(otherAccount, band.id, account);
     await logIn(page, account);
-    const row = await addRow(page, "daily");
+    const row = await addDialog(page, "daily");
 
-    await expect(menu(row)).toHaveValue(background.tasks.id);
+    await expect(menu(row)).toHaveValue(background.tasksLabel);
+    await click(menu(row));
     await expect(
-      menu(row).getByRole(...named("option", "Band › Practice")),
+      page.getByRole(...named("option", "Band › Practice")),
     ).toBeAttached();
   });
 });

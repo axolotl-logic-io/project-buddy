@@ -31,6 +31,7 @@ import {
   setViewport,
   tabForward,
 } from "../../../support/stable/browser.ts";
+import { chooseOption } from "../../../support/stable/combobox.browser.ts";
 import { named } from "../../../support/stable/named.ts";
 import {
   countdown,
@@ -274,7 +275,7 @@ describe("Timer preferences", () => {
     await render(<StreamUrlGenerator initialSchedule={SCHEDULE} />);
     await page.getByRole(...named("button", TIMER_COPY.makeStreamUrl)).click();
     const theme = page.getByRole(...named("combobox", TIMER_COPY.streamTheme));
-    await theme.selectOptions("soot-brass");
+    await chooseOption(theme, THEME_COPY.modes["soot-brass"]);
     const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     try {
       await page.getByRole(...named("button", TIMER_COPY.streamCopy)).click();
@@ -294,7 +295,7 @@ describe("Timer preferences", () => {
     { mode: "light", countdownBeside: true, nextBelow: false },
     { mode: "soot-brass", countdownBeside: false, nextBelow: true },
     { mode: "dark", countdownBeside: false, nextBelow: true },
-  ])(
+  ] as const)(
     "the $mode preview lays out the readout like a running Timer",
     { tags: ["visual-pointer"] },
     async ({ mode, countdownBeside, nextBelow }) => {
@@ -307,9 +308,10 @@ describe("Timer preferences", () => {
       const dialog = page.getByRole(
         ...named("dialog", TIMER_COPY.makeStreamUrl),
       );
-      await dialog
-        .getByRole(...named("combobox", TIMER_COPY.streamTheme))
-        .selectOptions(mode);
+      await chooseOption(
+        dialog.getByRole(...named("combobox", TIMER_COPY.streamTheme)),
+        THEME_COPY.modes[mode],
+      );
       const preview = dialog.getByRole("figure");
       const art = boxOfNow(timerIllustration(preview.element()));
       const readout = boxOfNow(preview.getByRole("timer"));

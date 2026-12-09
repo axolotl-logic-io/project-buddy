@@ -9,6 +9,7 @@ import { LIST_ID } from "@/lists/list.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { chooseOption } from "../../support/stable/combobox.browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { refresh } from "./router-test-kit.ts";
 
@@ -61,9 +62,9 @@ describe("paragraph editor", () => {
     const destination = page.getByRole(...named("combobox", COPY.destination));
 
     await expect.element(destination).toHaveFocus();
-    await expect.element(destination).toHaveValue(FLOODS.id);
+    await expect.element(destination).toHaveValue(FLOODS.name);
 
-    await destination.selectOptions(AFTERMATH.name);
+    await chooseOption(destination, AFTERMATH.name);
     await page
       .getByRole(...named("dialog", COPY.moveTo))
       .getByRole(...named("button", COPY.save))

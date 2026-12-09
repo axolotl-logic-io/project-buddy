@@ -588,12 +588,22 @@ function EssayPage({
         </ul>
       </div>
       {problem !== "" && mode === undefined && <Alert>{problem}</Alert>}
-      <FormStatus>{status}</FormStatus>
-      {undo !== undefined && (
-        <Button ref={undoRef} variant="quiet" disabled={busy} onClick={restore}>
-          {COPY.undo}
-        </Button>
-      )}
+      <FormStatus
+        actions={
+          undo !== undefined && (
+            <Button
+              ref={undoRef}
+              variant="secondary"
+              disabled={busy}
+              onClick={restore}
+            >
+              {COPY.undo}
+            </Button>
+          )
+        }
+      >
+        {status}
+      </FormStatus>
       <fieldset className="essay-dock">
         <legend className="sr-only">{COPY.dock}</legend>
         <Button asChild={true}>

@@ -52,6 +52,7 @@ import {
   reduceMotion,
   setViewport,
 } from "../../../../../support/stable/browser.ts";
+import { chooseOption } from "../../../../../support/stable/combobox.browser.ts";
 import { named } from "../../../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
@@ -337,7 +338,7 @@ describe("quest Overview", () => {
     checkOff.answer({ kind: "saved" });
   });
 
-  describe("use_case_open_quest: a pinned list's Add dialog", () => {
+  describe("use_case_open_quest: pinned list item dialogs", () => {
     const Adder = QUEST_OVERVIEW_COPY.adder;
     const TasksAdd = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
 
@@ -395,6 +396,41 @@ describe("quest Overview", () => {
         questId: FOX_QUEST.id,
         listId: TASKS.id,
         change: { kind: "undo", version: TASKS.version + 1 },
+      });
+    });
+
+    test("edits a pinned task in a dialog and returns focus to its menu", {
+      tags: ["keyboard-focus"],
+    }, async () => {
+      await open(FOX_QUEST);
+      const row = tasks()
+        .getByRole("listitem")
+        .filter({ hasText: NEXT_TASK.text });
+      const actions = row.getByRole(
+        ...named("button", LISTS_COPY.actions("task")),
+      );
+      await actions.click();
+      const title = LISTS_COPY.editListItem("task");
+      await page.getByRole(...named("menuitem", title)).click();
+      const edit = page.getByRole(...named("dialog", title));
+      const text = edit.getByRole(...named("textbox", title));
+
+      await expect.element(text).toHaveValue(NEXT_TASK.text);
+      await expect.element(text).toHaveFocus();
+
+      await text.fill("Read a chapter aloud");
+      await edit.getByRole(...named("button", LISTS_COPY.saveEdit)).click();
+
+      await expect.element(edit).not.toBeInTheDocument();
+      await expect.element(actions).toHaveFocus();
+      expect(changeListItemAction).toHaveBeenLastCalledWith({
+        questId: FOX_QUEST.id,
+        listId: TASKS.id,
+        change: {
+          kind: "edit",
+          id: NEXT_TASK.id,
+          text: "Read a chapter aloud",
+        },
       });
     });
 
@@ -1158,10 +1194,14 @@ describe("quest Overview", () => {
       await expect.element(composer).toBeVisible();
 
       await timerTab.click();
-      await panel.getByLabelText(TIMER_COPY.workLabel).selectOptions("25");
-      await panel
-        .getByLabelText(TIMER_COPY.breakLabel)
-        .selectOptions(String(CHOSEN_BREAK_MINUTES));
+      await chooseOption(
+        panel.getByLabelText(TIMER_COPY.workLabel),
+        "25 minutes",
+      );
+      await chooseOption(
+        panel.getByLabelText(TIMER_COPY.breakLabel),
+        TIMER_COPY.minutes(CHOSEN_BREAK_MINUTES),
+      );
 
       const startedAt = Date.now();
       const clock = vi.spyOn(Date, "now").mockReturnValue(startedAt);

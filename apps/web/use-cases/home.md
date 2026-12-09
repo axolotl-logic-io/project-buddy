@@ -30,12 +30,12 @@ The user adds a recurring task to a task list from Home.
 - **Prerequisites:** a task list in an Active quest open to the user.
 - **Steps:**
   - They choose **Add daily task**, **Add weekly task** or **Add monthly task** in the corresponding section: Dailies, Weeklies or Monthlies.
-  - They type the task in the focused field and choose a list.
+  - In the dialog, they type the task in the focused field and choose a list.
+  - They can change how often the task repeats. The cadence starts on daily, weekly or monthly according to the section they opened it from. They can also choose **One-off**.
   - They choose **Add** or press Enter in the field.
-- **Outcome:** the task appears under its quest in the section and at the end of its list with a repeat icon. The add follows the list's text rules and earns 1 experience. The section names the added task and its destination, with **Undo**. The field clears and keeps focus, and the list stays selected. The list menu shows task lists in every Active quest open to the user, including shared quests, as “QUEST_NAME › LIST_NAME”. Quests are oldest first, with each quest's lists in their saved order. The menu starts on the list of the newest task of this cadence the user added, if that list is available. Otherwise it starts on Life's Tasks list, or the first available list.
+- **Outcome:** a recurring task appears in the section for its chosen cadence and at the end of its list with a repeat icon. A one-off task appears in its list. The add follows the list's text rules and earns 1 experience. The section names the added task and its destination, with **Undo**. The dialog closes and focus returns to the add button. The list menu shows task lists in every Active quest open to the user, including shared quests, as “QUEST_NAME › LIST_NAME”. Quests are oldest first, with each quest's lists in their saved order. The menu starts on the list of the newest task of this cadence the user added, if that list is available. Otherwise it starts on Life's Tasks list, or the first available list.
 - **Variations:**
-  - Pressing Esc closes the row and returns focus to the add button.
-  - Leaving the row closes it if the field is empty. The row stays open if it contains text.
+  - Escape or Cancel closes the dialog without adding and returns focus to the add button.
   - A refused add shows the problem and keeps the text.
   - A user with no available task lists sees the sections without add buttons.
 - **Next:**
@@ -66,15 +66,14 @@ The user adds a date to a Dates list from Home.
 - **Prerequisites:** a Dates list in an Active quest open to the user.
 - **Steps:**
   - They choose **Add date** under **Coming Up**.
-  - They type the date's text in the focused field and choose a list.
+  - In the dialog, they type the date's text in the focused field and choose a list.
   - They choose **Add** or press Enter in the field.
   - In **Add a date to QUEST_NAME › LIST_NAME**, they choose its day and choose **Add date**.
-- **Outcome:** the dialog starts on the quest's today, with the text still editable. Once added, the date appears in **Coming Up** in day order, if its day is today or later, and in its list. The add follows the list's text rules and earns 1 experience. **Coming Up** names the added date, its destination and its day, with **Undo**. The field clears and takes focus again, and the list stays selected. The list menu shows Dates lists in every Active quest open to the user, including shared quests, as “QUEST_NAME › LIST_NAME”. Quests are oldest first, with each quest's lists in their saved order. The menu starts on the list of the newest date the user added, if that list is available. Otherwise it starts on Life's Dates list, or the first available list.
+- **Outcome:** the dialog starts on the quest's today, with the text still editable. Once added, the date appears in **Coming Up** in day order, if its day is today or later, and in its list. The add follows the list's text rules and earns 1 experience. **Coming Up** names the added date, its destination and its day, with **Undo**. Both dialogs close and focus returns to the add button. The list menu shows Dates lists in every Active quest open to the user, including shared quests, as “QUEST_NAME › LIST_NAME”. Quests are oldest first, with each quest's lists in their saved order. The menu starts on the list of the newest date the user added, if that list is available. Otherwise it starts on Life's Dates list, or the first available list.
 - **Variations:**
-  - Closing the dialog without adding returns focus to the field and keeps the text.
+  - Closing the day picker without adding returns focus to the text field in the first dialog and keeps the draft.
   - A date that the list already has on that day, coming up, is refused in the dialog.
-  - Pressing Esc closes the row and returns focus to the add button.
-  - Leaving the row closes it if the field is empty. The row stays open if it contains text.
+  - Escape or Cancel in the first dialog returns focus to the add button.
   - A user with no available Dates lists sees **Coming Up** without an add button.
 - **Next:**
   - [`use_case_home_dates`](#use_case_home_dates).

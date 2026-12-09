@@ -116,8 +116,8 @@ function RiteEditor({
     [current, update],
   );
   const updateOrder = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>): void => {
-      const order = REPLY_ORDER.safeParse(event.currentTarget.value).data;
+    (value: string): void => {
+      const order = REPLY_ORDER.safeParse(value).data;
       if (order !== undefined) {
         update({ ...current, order });
       }
@@ -125,8 +125,8 @@ function RiteEditor({
     [current, update],
   );
   const updateEnding = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>): void => {
-      update({ ...current, loop: event.currentTarget.value === "loop" });
+    (value: string): void => {
+      update({ ...current, loop: value === "loop" });
     },
     [current, update],
   );
@@ -237,14 +237,12 @@ function RiteEditor({
         label={GRIMOIRE_COPY.order}
         name="order"
         value={current.order}
-        onChange={updateOrder}
-      >
-        {REPLY_ORDER.options.map((order) => (
-          <option key={order} value={order}>
-            {GRIMOIRE_COPY.orders[order]}
-          </option>
-        ))}
-      </SelectField>
+        onValueChange={updateOrder}
+        options={REPLY_ORDER.options.map((order) => ({
+          value: order,
+          label: GRIMOIRE_COPY.orders[order],
+        }))}
+      />
       <TextListField
         name="replies"
         label={GRIMOIRE_COPY.replies}
@@ -260,11 +258,12 @@ function RiteEditor({
         label={GRIMOIRE_COPY.ending}
         name="ending"
         value={ending}
-        onChange={updateEnding}
-      >
-        <option value="loop">{GRIMOIRE_COPY.endings.loop}</option>
-        <option value="conclude">{GRIMOIRE_COPY.endings.conclude}</option>
-      </SelectField>
+        onValueChange={updateEnding}
+        options={[
+          { value: "loop", label: GRIMOIRE_COPY.endings.loop },
+          { value: "conclude", label: GRIMOIRE_COPY.endings.conclude },
+        ]}
+      />
       {!current.loop && (
         <TextAreaField
           label={GRIMOIRE_COPY.finalReply}

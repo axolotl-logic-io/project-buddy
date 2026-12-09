@@ -264,7 +264,8 @@ test.describe("use_case_accessible_pages", () => {
           page,
           testData,
         }) => {
-          await testData.quest("Garden");
+          const quest = await testData.quest("Garden");
+          await testData.task(quest, "Water the seedlings");
           await logIn(page, account, "/quests");
           await expect(
             page.getByRole(...named("link", "Garden")),
@@ -370,7 +371,7 @@ test.describe("use_case_accessible_pages", () => {
             ),
           );
           const editor = page.getByRole(
-            ...named("group", LISTS_COPY.editListItem("task")),
+            ...named("dialog", LISTS_COPY.editListItem("task")),
           );
           await expect(editor).toBeVisible();
           await expectNoAccessibilityViolations(page, "Task edit form", {

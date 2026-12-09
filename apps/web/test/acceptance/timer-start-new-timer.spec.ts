@@ -69,10 +69,10 @@ test.describe("use_case_timer_return_to_setup", () => {
       await expect(page).toHaveURL(TIMER_PATH);
       await expect(
         page.getByRole(...named("combobox", TIMER_COPY.workLabel)),
-      ).toHaveValue(String(work));
+      ).toHaveValue(TIMER_COPY.minutes(work));
       await expect(
         page.getByRole(...named("combobox", TIMER_COPY.breakLabel)),
-      ).toHaveValue(String(rest));
+      ).toHaveValue(TIMER_COPY.minutes(rest));
     });
   }
 
@@ -142,7 +142,7 @@ test.describe("use_case_timer_return_to_setup", () => {
       timerPreferences.startNewTimer(await timerPreferences.open(page)),
     );
     const work = page.getByRole(...named("combobox", TIMER_COPY.workLabel));
-    await select(work, "25");
+    await select(work, { label: "25 minutes" });
     await click(page.getByRole(...named("button", TIMER_COPY.start)));
     await expect(page).toHaveURL(NEW_TIMER);
 
