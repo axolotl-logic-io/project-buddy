@@ -61,7 +61,7 @@ test.describe("sign-in links", () => {
 
       await expect(phone).toHaveURL(HOME_PATH);
       await expectSignedInFor30Days(device);
-      await open(phone, "/quests");
+      await open(phone, "/quests?view=all");
       // By role: while the page refreshes after loading, Next keeps a hidden
       // copy of the list, which a text match finds too.
       // Exact: Continue also links to the quest, labelled with its name.

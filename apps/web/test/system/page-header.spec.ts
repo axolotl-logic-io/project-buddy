@@ -1,16 +1,20 @@
-import { QUESTS_COPY } from "@/ui/copy/quests.ts";
-import { questPanel } from "../support/parts/quest-panel/playwright.ts";
-import { named } from "../support/stable/named.ts";
 // The page header across client navigation in the built site, where the
 // App Router keeps a page the user left mounted but hidden.
 
 import { expect, type Locator, type Page } from "@playwright/test";
-import { NEW_QUEST_COPY, QUEST_COPY } from "@/ui/copy/quests.ts";
+import {
+  NEW_QUEST_COPY,
+  QUEST_COPY,
+  QUEST_FINDER_COPY,
+  QUESTS_COPY,
+} from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
+import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { timerPreferences } from "../support/parts/timer-preferences/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
+import { named } from "../support/stable/named.ts";
 import {
   boxOf,
   click,
@@ -43,7 +47,8 @@ async function openQuests(page: Page): Promise<void> {
 
 // Opens the quest from Quests and waits for its page to be interactive.
 async function openQuest(page: Page, name: string): Promise<void> {
-  await click(page.getByRole("tabpanel").getByRole(...named("link", name)));
+  await click(page.getByRole(...named("button", QUEST_FINDER_COPY.allQuests)));
+  await click(page.getByRole(...named("link", name)));
   await whenHydrated(page.getByRole(...named("button", QUEST_COPY.rename)));
 }
 

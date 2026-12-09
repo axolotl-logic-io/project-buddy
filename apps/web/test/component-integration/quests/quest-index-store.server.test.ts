@@ -210,6 +210,7 @@ describe("use_case_find_quest", () => {
       weed.id,
       fence.id,
     ]);
+
     const found = await searchTasks(user.id, "bed");
 
     expect(found.map(({ id }) => id)).toStrictEqual([

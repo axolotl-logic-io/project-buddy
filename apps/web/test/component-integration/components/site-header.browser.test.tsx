@@ -619,9 +619,11 @@ describe("site header", () => {
         LOGIN_COPY.signUpLink,
         SIGNUP_COPY.signInLink,
       ]);
+
       const account = sitePanel().getByRole(
         ...named("list", SITE_PANEL_COPY.youLabel),
       );
+
       await expect
         .element(account.getByRole(...named("link", LOGIN_COPY.signUpLink)))
         .toHaveAttribute("href", "/signup");

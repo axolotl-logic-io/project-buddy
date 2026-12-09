@@ -58,15 +58,23 @@
     background: color-mix(in oklab, var(--surface) 78%, var(--action-paper));
   }
 
+  .status-emblem {
+    @apply grid size-6 shrink-0 place-items-center rounded-full text-primary;
+    background: color-mix(in oklab, var(--surface) 86%, var(--primary));
+  }
+
+  .status-box:not(:has(> .status-actions:not(:empty))) {
+    flex-wrap: nowrap;
+  }
+
   .status-box:not(
     :has(> .status-message:not(:empty), > .status-actions:not(:empty))
   ) {
     @apply sr-only;
-  }
 
-  .status-emblem {
-    @apply grid size-6 shrink-0 place-items-center rounded-full text-primary;
-    background: color-mix(in oklab, var(--surface) 86%, var(--primary));
+    > .status-emblem {
+      visibility: hidden;
+    }
   }
 
   .status-message {

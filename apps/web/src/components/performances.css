@@ -216,15 +216,15 @@
   }
 
   /* Send, Stop and Retry reply. While a message saves, the words beside
-     Send, which is off meanwhile, say so. They are plain text no taller
-     than the buttons, so the composer keeps its height, and the reply above
+     Send, which is off meanwhile, say so. Its status box fits
+     beside the buttons, so the composer keeps its height and the reply above
      stays where it is when the saved one takes its place. */
   .performance-actions {
     @apply flex flex-wrap items-center gap-2;
   }
 
-  .performance-actions > .notice {
-    @apply border-0 bg-transparent p-0;
+  .performance-actions > .status-box {
+    @apply py-1;
   }
 
   .performance-composer {

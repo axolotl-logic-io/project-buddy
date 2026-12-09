@@ -137,12 +137,16 @@ describe("Quick Add", () => {
 
       const list = quickAdd.list();
       await list.fill("Sketch");
+
       await expect
         .element(page.getByRole(...named("option", "Sketches")))
         .toHaveAccessibleDescription(LISTS_COPY.types.plain);
+
       await userEvent.keyboard("{ArrowDown}");
       await userEvent.keyboard("{Enter}");
+
       await expect.element(list).toHaveValue("Sketches");
+
       await text.fill("Glaze the blue bowl");
       await quickAdd.submitButton().click();
 
@@ -484,6 +488,7 @@ describe("Quick Add", () => {
       const quest = quickAdd.quest();
 
       await quest.click();
+
       await expect
         .poll(() =>
           page

@@ -135,6 +135,7 @@ describe("quest finder", () => {
         .element(viewButton(QUEST_FINDER_COPY.tasksAvailable))
         .toHaveAttribute("aria-pressed", "true");
       expect(questNames()).toStrictEqual(["Life", "Bread"]);
+
       const results = questList().element();
 
       const all = viewButton(QUEST_FINDER_COPY.allQuests);
@@ -170,11 +171,13 @@ describe("quest finder", () => {
       await rendered.rerender(
         finder([row({}, { openTasks: 0 })], false, "", []),
       );
+
       await expect.element(box).not.toBeInTheDocument();
       await expect.element(page.getByText(LISTS_COPY.checkedOff)).toBeVisible();
 
       await page.getByRole(...named("button", LISTS_COPY.undo)).click();
       await rendered.rerender(finder([row()], false, "", [water]));
+
       await expect.element(box).not.toBeChecked();
       await expect
         .element(page.getByText(LISTS_COPY.undoneChange))
@@ -266,6 +269,8 @@ describe("quest finder", () => {
     });
 
     test("finds quests of any status, Life too, by name, ignoring case, and marks the match", async () => {
+      expect.hasAssertions();
+
       await render(
         finder([LIFE, row({ status: "abandoned" }), SHARED], false, "LI"),
       );

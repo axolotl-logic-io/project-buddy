@@ -175,10 +175,10 @@ describe("visual Timer", () => {
       await expect
         .element(breakSelect())
         .toHaveValue(TIMER_COPY.minutes(BREAK));
-      expect(await offeredMinutes(workSelect())).toStrictEqual(
+      await expect(offeredMinutes(workSelect())).resolves.toStrictEqual(
         WORK_MENU.map((minutes) => TIMER_COPY.minutes(Number(minutes))),
       );
-      expect(await offeredMinutes(breakSelect())).toStrictEqual(
+      await expect(offeredMinutes(breakSelect())).resolves.toStrictEqual(
         BREAK_MENU.map((minutes) => TIMER_COPY.minutes(Number(minutes))),
       );
     });

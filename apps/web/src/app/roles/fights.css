@@ -67,6 +67,14 @@
     grid-area: line;
   }
 
+  .fight-next {
+    @apply flex flex-col;
+  }
+
+  .fight-next:has(> a) {
+    @apply flex-row items-center gap-2;
+  }
+
   .fight-empty {
     @apply mt-1 mb-2.5 text-sm;
   }

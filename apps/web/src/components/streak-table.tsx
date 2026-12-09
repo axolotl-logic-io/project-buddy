@@ -286,20 +286,22 @@ function CadenceTable({
           ))}
         </table>
       )}
-      <HomeAdd
-        words={{
-          button: HOME_COPY.addTask(cadence),
-          field: HOME_COPY.taskField,
-        }}
-        validate={TASK_EDITOR.validate}
-        choices={taskLists.choices}
-        defaultList={taskLists.defaults[cadence]}
-        defaultCadence={cadence}
-        problem={problem}
-        busy={busy}
-        onAdd={add}
-      />
-      {notice}
+      <div className="streak-cadence-actions">
+        <HomeAdd
+          words={{
+            button: HOME_COPY.addTask(cadence),
+            field: HOME_COPY.taskField,
+          }}
+          validate={TASK_EDITOR.validate}
+          choices={taskLists.choices}
+          defaultList={taskLists.defaults[cadence]}
+          defaultCadence={cadence}
+          problem={problem}
+          busy={busy}
+          onAdd={add}
+        />
+        {notice}
+      </div>
     </section>
   );
 }

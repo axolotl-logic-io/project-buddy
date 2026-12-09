@@ -123,7 +123,7 @@ async function questsHtml(): Promise<string> {
   return renderToStaticMarkup(
     await QuestsPage({
       params: Promise.resolve({}),
-      searchParams: Promise.resolve({}),
+      searchParams: Promise.resolve({ view: "all" }),
     }),
   );
 }

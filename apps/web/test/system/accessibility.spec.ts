@@ -264,7 +264,8 @@ test.describe("use_case_accessible_pages", () => {
           page,
           testData,
         }) => {
-          await testData.quest("Garden");
+          const quest = await testData.quest("Garden");
+          await testData.task(quest, "Water the seedlings");
           await logIn(page, account, "/quests");
           await expect(
             page.getByRole(...named("link", "Garden")),
