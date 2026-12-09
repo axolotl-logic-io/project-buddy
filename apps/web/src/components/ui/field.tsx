@@ -171,7 +171,7 @@ export function SelectControl({
   );
   const setInput = useCallback((element: HTMLInputElement | null): void => {
     setPopupContainer(
-      element?.closest<HTMLElement>("dialog, [role=dialog], .home-add") ?? null,
+      element?.closest<HTMLElement>("dialog, [role=dialog]") ?? null,
     );
   }, []);
   const choose = useCallback(

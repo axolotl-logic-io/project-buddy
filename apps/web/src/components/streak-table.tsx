@@ -54,9 +54,10 @@ import { LISTS_COPY } from "@/ui/copy/lists.ts";
 const TASK_EDITOR = editorFor("task");
 
 type AddTask = (
-  cadence: Cadence,
+  cadence: Cadence | undefined,
   list: StreakTaskList,
   text: string,
+  section: Cadence,
 ) => Promise<boolean>;
 
 // The marks a square can be checked or unchecked on: every period up to the
@@ -214,6 +215,7 @@ function CadenceTable({
   taskLists,
   busy,
   notice,
+  problem,
   onAdd,
   onMark,
 }: {
@@ -223,14 +225,18 @@ function CadenceTable({
   readonly taskLists: StreakTaskLists;
   readonly busy: boolean;
   readonly notice: ReactNode;
+  readonly problem: string | undefined;
   readonly onAdd: AddTask;
   readonly onMark: (change: Mark) => void;
 }): JSX.Element {
   const headingId = useId();
   const { heading, starts } = CADENCE_COPY.words(cadence);
   const add = useCallback(
-    (list: StreakTaskList, text: string): Promise<boolean> =>
-      onAdd(cadence, list, text),
+    (
+      list: StreakTaskList,
+      text: string,
+      selected: Cadence | undefined,
+    ): Promise<boolean> => onAdd(selected, list, text, cadence),
     [cadence, onAdd],
   );
   const dates = sharedPeriods(
@@ -284,11 +290,12 @@ function CadenceTable({
         words={{
           button: HOME_COPY.addTask(cadence),
           field: HOME_COPY.taskField,
-          hint: HOME_COPY.addHint(cadence),
         }}
         validate={TASK_EDITOR.validate}
         choices={taskLists.choices}
         defaultList={taskLists.defaults[cadence]}
+        defaultCadence={cadence}
+        problem={problem}
         busy={busy}
         onAdd={add}
       />
@@ -338,11 +345,12 @@ function StreakTable({
   const noticesRef = useRef<HTMLDivElement>(null);
   const onAdd = useCallback(
     (
-      cadence: Cadence,
+      cadence: Cadence | undefined,
       { questId, questName, id, name }: StreakTaskList,
       text: string,
+      section: Cadence,
     ): Promise<boolean> => {
-      setLatest(cadence);
+      setLatest(section);
       return runOn(
         { questId, listId: id },
         { kind: "add", text, cadence },
@@ -418,6 +426,7 @@ function StreakTable({
             busy={busy}
             cadence={cadence}
             key={cadence}
+            problem={add.problem}
             notice={
               <NoticeSlot fresh={latest}>
                 <div ref={focusFor(cadence)} tabIndex={-1}>

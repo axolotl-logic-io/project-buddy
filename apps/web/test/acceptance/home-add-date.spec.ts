@@ -1,5 +1,5 @@
 // "use_case_home_add_date" in use-cases/home.md through the built site:
-// Coming Up's add row adds a date to a chosen Dates list, asking for its
+// Coming Up's Add dialog adds a date to a chosen Dates list, asking for its
 // day, and Undo takes it back.
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
@@ -90,12 +90,16 @@ function comingUp(page: Page): Locator {
   return page.getByRole(...named("region", DATES_COPY.home.heading));
 }
 
+function entry(page: Page): Locator {
+  return page.getByRole(...named("dialog", DATES_COPY.home.addDate));
+}
+
 function field(page: Page): Locator {
-  return comingUp(page).getByRole(...named("textbox", DATES_COPY.home.field));
+  return entry(page).getByRole(...named("textbox", DATES_COPY.home.field));
 }
 
 function menu(page: Page): Locator {
-  return comingUp(page).getByRole(...named("combobox", HOME_COPY.listField));
+  return entry(page).getByRole(...named("combobox", HOME_COPY.listField));
 }
 
 function dialog(page: Page, list: string): Locator {
@@ -109,7 +113,7 @@ function dateRow(page: Page, text: string): Locator {
     .filter({ hasText: text });
 }
 
-// Opens the row and types text into its field.
+// Opens the dialog and types text into its field.
 async function startAdding(page: Page, text: string): Promise<void> {
   await click(
     comingUp(page).getByRole(...named("button", DATES_COPY.home.addDate)),
@@ -132,6 +136,7 @@ test.describe("use_case_home_add_date", () => {
       "Thesis › Deadlines",
     ]);
     await press(menu(page), "Escape");
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
 
     await press(field(page), "Enter");
     const adding = dialog(page, "Life › Dates");
@@ -156,9 +161,10 @@ test.describe("use_case_home_add_date", () => {
         dayWords(tomorrow, background.today).inStatus,
       ),
     );
-    await expect(field(page)).toHaveValue("");
-    await expect(field(page)).toBeFocused();
-    await expect(menu(page)).toHaveValue(background.lifeLabel);
+    await expect(entry(page)).toBeHidden();
+    await expect(
+      comingUp(page).getByRole(...named("button", DATES_COPY.home.addDate)),
+    ).toBeFocused();
 
     await open(
       page,
@@ -191,7 +197,7 @@ test.describe("use_case_home_add_date", () => {
     await logIn(page, account);
     await startAdding(page, DEFENCE);
     await select(menu(page), { label: "Thesis › Deadlines" });
-    await click(comingUp(page).getByRole(...named("button", HOME_COPY.add)));
+    await click(entry(page).getByRole(...named("button", HOME_COPY.add)));
     await click(
       dialog(page, "Thesis › Deadlines").getByRole(
         ...named("button", DATES_COPY.dialog.add),

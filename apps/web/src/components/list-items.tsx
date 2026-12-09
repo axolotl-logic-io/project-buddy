@@ -143,6 +143,7 @@ function ListItemRow({
   next = false,
   match = "",
   dated,
+  onEditItem,
 }: Omit<
   ListItemsProps,
   "contents" | "questId" | "history" | "tallies" | "next" | "today" | "quests"
@@ -163,6 +164,7 @@ function ListItemRow({
   // A date's leaf and when it is.
   readonly dated?: DatedRow | undefined;
   readonly showMove?: ItemMove["show"] | undefined;
+  readonly onEditItem?: (item: ListItem, opener: HTMLElement) => void;
 }): JSX.Element {
   const { id, checkedOff } = item;
   const changeDate = dated?.change;
@@ -184,9 +186,17 @@ function ListItemRow({
   if (showMove !== undefined) {
     move = { show: showItemMove, label: LISTS_COPY.move(list.type).menu };
   }
+  const editItem = useCallback(
+    (opener: HTMLElement): void => {
+      onEditItem?.(item, opener);
+    },
+    [item, onEditItem],
+  );
   let edit: typeof changeItemDate | undefined;
   if (changeDate !== undefined && standalone === false) {
     edit = changeItemDate;
+  } else if (onEditItem !== undefined) {
+    edit = editItem;
   }
   const openChange = useCallback(
     (event: MouseEvent<HTMLButtonElement>): void => {

@@ -156,20 +156,6 @@
     @apply self-start;
   }
 
-  /* The Add dialog of a pinned list: its field, then for a task list
-     whether it repeats, then Cancel and Add, as the Add a date dialog. */
-  .list-add-form {
-    @apply grid min-w-0 gap-3;
-  }
-
-  .list-add-form > .cadence-button {
-    @apply justify-self-start bg-field font-normal;
-  }
-
-  .list-add-foot {
-    @apply flex flex-wrap justify-end gap-2;
-  }
-
   /* A list's section: a small-capital heading with its size and a rule,
      as Members' People has, or a pinned list on the overview. */
   .list-section {

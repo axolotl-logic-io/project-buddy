@@ -8,6 +8,7 @@ import { Vitals } from "@/components/health/vitals.tsx";
 import { HomePlaces } from "@/components/home-places.tsx";
 import { PageWorkspace } from "@/components/page-workspace.tsx";
 import { StreakTable } from "@/components/streak-table.tsx";
+import { SectionRule } from "@/components/section-rule.tsx";
 import { PageFrame } from "@/components/ui/page-frame.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
 import { fightView } from "@/fights/fight-view.ts";
@@ -44,16 +45,19 @@ export default async function HomePage(): Promise<JSX.Element> {
     <PageFrame>
       <PageWorkspace>
         <div className="workspace-content home-folio flex flex-col gap-6">
-          <HomePlaces rites={user.ritesEnabled} />
+	  <div className="flex flex-col">
+             <HomePlaces rites={user.ritesEnabled} />
+             <FolioDivider />
+          </div>
           <section aria-label={HEALTH_COPY.heading} className="home-vitals">
             <div className="home-card">
               <Vitals experience={experience} health={activity.health} />
             </div>
             <FightCard onHome={true} view={fightView(activity)} />
           </section>
-          <FolioDivider />
+	  <SectionRule/>
           <StreakTable quests={quests} taskLists={taskLists} />
-          <FolioDivider />
+	  <SectionRule/>
           <ComingUp dates={dates} lists={dateLists} />
         </div>
       </PageWorkspace>

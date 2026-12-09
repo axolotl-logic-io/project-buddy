@@ -106,4 +106,13 @@
       transform: translateY(0) scale(1);
     }
   }
+
+  /* The right-side panel tab attaches to the end of the breadcrumb row. */
+  .header-panel-control {
+    @apply absolute inset-y-0 end-0;
+  }
+
+  .header-panel-control:empty {
+    display: none;
+  }
 }

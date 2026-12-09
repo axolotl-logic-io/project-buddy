@@ -50,11 +50,11 @@ const HOME_COPY = {
   addTask: (cadence: Cadence): string =>
     `Add ${CADENCE_COPY.words(cadence).adverb} task`,
   add: "Add",
+  cancel: "Cancel",
+  close: "Close",
   taskField: "Task",
   listField: "List",
   listName,
-  addHint: (cadence: Cadence): string =>
-    `${CADENCE_COPY.repeats(cadence)}. Esc to close.`,
   taskAdded: (text: string, quest: string, list: string): string =>
     `Added “${text}” to ${listName(quest, list)}.`,
   legend:

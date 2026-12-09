@@ -199,7 +199,11 @@
   }
 
   .badlands-within {
-    @apply grid gap-2 @xl:grid-cols-2 @2xl:grid-cols-3;
+    @apply grid gap-2 @xl:grid-cols-2;
+  }
+
+  .badlands-quest-fights {
+    @apply @2xl:grid-cols-3;
   }
 
   .badlands-tile {

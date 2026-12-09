@@ -20,19 +20,15 @@ const DATE_EDITOR = editorFor("date");
 const COPY: typeof DATES_COPY.home = DATES_COPY.home;
 const DIALOG_COPY: typeof DATES_COPY.dialog = DATES_COPY.dialog;
 
-// The date being added: its list and its draft as the row passed it.
+// The list and draft passed to the day step.
 interface Adding {
   readonly list: DateList;
   readonly draft: DateDraft;
 }
 
-// Coming Up's add row (use-cases/home.md, use_case_home_add_date): its
-// text and Dates list, then Add a date's dialog for the day, which starts
-// on the list's quest's today. Once saved, the status names the date, its
-// list and its day, with Undo, and the row's field empties and takes focus
-// again. Closing the dialog unsaved keeps the text. A date that the list
-// already has on that day, among those coming up, is refused in the
-// dialog.
+// Coming Up adds a date by choosing its text and list, then its day.
+// Canceling the day step preserves the draft. Saving closes both dialogs
+// and leaves the new date's status and Undo in Coming Up.
 function ComingDateAdd({
   lists,
   dates,
@@ -43,8 +39,7 @@ function ComingDateAdd({
   const { runOn, undo, busy, status, problem } = useListChangeAction();
   const [adding, setAdding] = useState<Adding | undefined>();
   const [open, setOpen] = useState<boolean>(false);
-  // Settles the row's add once the dialog has closed, so the row takes
-  // focus back after it: true when the date was saved.
+  // The entry takes focus back when the day step closes without saving.
   const settleRef = useRef<((saved: boolean) => void) | undefined>(undefined);
   const savedRef = useRef(false);
   const noticesRef = useRef<HTMLDivElement>(null);
@@ -103,7 +98,7 @@ function ComingDateAdd({
     },
     [adding, runOn],
   );
-  // The row places focus itself once its add settles.
+  // The entry handles focus after the day step settles.
   const closed = useCallback((event: Event): void => {
     event.preventDefault();
     settleRef.current?.(savedRef.current);
@@ -122,26 +117,27 @@ function ComingDateAdd({
         defaultList={lists.defaultList}
         busy={busy}
         onAdd={add}
-      />
-      {adding !== undefined && (
-        <DateDialog
-          open={open}
-          onOpenChange={setOpen}
-          purpose={{
-            title: DIALOG_COPY.addTitle(
-              HOME_COPY.listName(adding.list.questName, adding.list.name),
-            ),
-            submit: DIALOG_COPY.add,
-            saving: DIALOG_COPY.adding,
-          }}
-          draft={adding.draft}
-          today={adding.list.today}
-          check={check}
-          problem={problem}
-          onSave={save}
-          onClosed={closed}
-        />
-      )}
+      >
+        {adding !== undefined && (
+          <DateDialog
+            open={open}
+            onOpenChange={setOpen}
+            purpose={{
+              title: DIALOG_COPY.addTitle(
+                HOME_COPY.listName(adding.list.questName, adding.list.name),
+              ),
+              submit: DIALOG_COPY.add,
+              saving: DIALOG_COPY.adding,
+            }}
+            draft={adding.draft}
+            today={adding.list.today}
+            check={check}
+            problem={problem}
+            onSave={save}
+            onClosed={closed}
+          />
+        )}
+      </HomeAdd>
       <NoticeSlot>
         <div ref={noticesRef} tabIndex={-1}>
           <FormStatus>{status}</FormStatus>

@@ -53,13 +53,85 @@
     z-index: -1;
   }
 
-  .side-panel-heading-target,
-  .panel-edge-tab:enabled {
-    cursor: pointer;
-  }
-
   .side-panel-heading .header-title {
     @apply pointer-events-none flex min-w-0 flex-1 items-center gap-2;
+  }
+
+  /* The button that opens or closes a side panel. */
+  .panel-toggle {
+    inline-size: var(--target-size);
+    block-size: var(--target-size);
+    @apply shrink-0 justify-center rounded-control text-muted;
+  }
+
+  /* A panel's tab, like a folder's: the trigger at the screen's edge, and
+     the open panel's close button, out past its inner edge. Both span the
+     breadcrumb row and its bottom line, on the panel's surface, with a line
+     down the side facing the page that rounds into the bottom line. The
+     extra line's width on the side facing the screen's edge covers the
+     panel's own edge line, so the tab and the panel's heading are one
+     piece. The tabs on the right are mirrored. */
+  .panel-edge-tab {
+    inline-size: calc(var(--panel-tab-width) + var(--line-width));
+    block-size: calc(var(--panel-tab-height) + var(--line-width));
+    padding: 0;
+    padding-inline-start: var(--line-width);
+    border-style: solid;
+    border-color: var(--line);
+    border-width: 0;
+    border-block-end-width: var(--line-width);
+    border-inline-end-width: var(--line-width);
+    border-radius: 0;
+    border-end-end-radius: var(--box-radius);
+    outline-offset: calc(-1 * var(--focus-offset));
+    @apply absolute top-0 m-0 bg-(--side-panel-surface) text-foreground;
+  }
+
+  @media (hover: hover) {
+    .panel-edge-tab:hover,
+    .side-panel:has(> .side-panel-body > .side-panel-heading:hover)
+      > .side-panel-close {
+      @apply bg-(--side-panel-surface) text-primary no-underline;
+    }
+  }
+
+  .panel-edge-tab[data-side="right"] {
+    padding-inline: 0 var(--line-width);
+    border-inline-end-width: 0;
+    border-inline-start-width: var(--line-width);
+    border-end-end-radius: 0;
+    border-end-start-radius: var(--box-radius);
+  }
+
+  .panel-edge-tab .icon > svg {
+    @apply size-7;
+  }
+
+  /* The triggers, which sit on the breadcrumb row's ends, carry their
+     panel's surface. */
+  .site-panel-toggle {
+    --side-panel-surface: var(--navigation-surface);
+    inset-inline-start: 0;
+  }
+
+  .timer-panel-toggle {
+    --side-panel-surface: var(--sidebar-surface);
+    inset-inline-end: 0;
+  }
+
+  /* An open panel's trigger hides, under the panel's own tab, and shows
+     the moment the panel closes, before React hears of it, so the browser
+     can give it focus back. The panel slides back over it. */
+  .side-panel-trigger:has(+ .side-panel[open]) {
+    visibility: hidden;
+  }
+
+  .side-panel-close {
+    inset-inline-start: 100%;
+  }
+
+  .side-panel-close[data-side="right"] {
+    inset-inline: auto 100%;
   }
 
   .side-panel::backdrop {
@@ -164,98 +236,10 @@
     @apply m-0 mt-3 flex min-w-0 flex-col border-0 p-0;
   }
 
-  /* Both pickers use native radios with decorative material previews. */
-  .panel-modes {
-    @apply mx-2 grid max-w-md grid-cols-3 gap-3 pt-10;
-  }
-
-  .panel-mode {
-    border-width: 1px;
-    @apply relative block min-h-(--target-size) min-w-0 cursor-pointer rounded-control border-solid border-transparent p-1 hover:border-muted has-checked:border-primary;
-  }
-
-  .panel-mode:focus-within {
-    outline: var(--focus-outline);
-    outline-style: dashed;
-    outline-offset: var(--focus-offset);
-  }
-
-  .theme-choice-input {
-    @apply absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-control;
-  }
-
-  /* Focus and selection surround the texture instead of covering it. */
-  .theme-choice-input:focus-visible {
-    outline: none;
-    box-shadow: none;
-  }
-
-  /* WebKit draws a scaled image at low quality for 500 ms after its box is
-     painted at another size, such as while the site panel slides in or the
-     window resizes, and every later paint restarts that wait. The swatch's
-     texture is drawn at about an eighth of its size, so low quality sharpens
-     it visibly; optimizeQuality keeps WebKit's high quality every time.
-     Chromium and Firefox treat the value as auto. */
-  .theme-swatch {
-    @apply pointer-events-none relative block h-16 w-full rounded-control bg-background bg-(image:--page-decoration) bg-cover;
-    image-rendering: optimizeQuality;
-  }
-
-  @supports (mask: none) {
-    .theme-swatch::before,
-    .theme-swatch::after {
-      position: absolute;
-      inset: 0.25rem;
-      content: "";
-    }
-
-    .theme-swatch::before {
-      background: var(--ornament-ink);
-      mask: var(--orn-swatch) center / contain no-repeat;
-    }
-
-    .theme-swatch::after {
-      background: var(--ornament-accent-ink);
-      mask: var(--orn-swatch-accent) center / contain no-repeat;
-    }
-  }
-
-  /* The padded bridge keeps the tooltip hoverable without covering a tile. */
-  .theme-choice-tooltip {
-    @apply invisible absolute bottom-full left-1/2 z-10 -translate-x-1/2 pb-2;
-  }
-
-  .theme-choice-name {
-    @apply block whitespace-nowrap rounded-control border border-line bg-surface px-2 py-1 text-xs text-foreground;
-  }
-
-  .panel-mode:first-child .theme-choice-tooltip {
-    @apply left-0 translate-x-0;
-  }
-
-  .panel-mode:last-child .theme-choice-tooltip {
-    @apply right-0 left-auto translate-x-0;
-  }
-
-  .panel-mode:not([data-tooltip-dismissed]):hover .theme-choice-tooltip,
-  .panel-mode:not([data-tooltip-dismissed]):focus-within .theme-choice-tooltip {
-    visibility: visible;
-  }
-
   /* The rule between the site panel's groups. */
   .panel-rule {
     @apply mx-1 my-2 border-0;
     block-size: var(--panel-separator-size);
     background: var(--panel-separator);
-  }
-
-  /* A modal dialog: the veiled page behind it, and its panel, which scrolls
-     when its content is taller than the screen, as a form's can be. */
-  .dialog-overlay {
-    @apply fixed inset-0 z-40 bg-background/85 data-[state=closed]:motion-safe:animate-pop-out data-[state=open]:motion-safe:animate-pop-in;
-  }
-
-  .dialog-panel {
-    @apply fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto -translate-x-1/2 -translate-y-1/2 flex-col gap-3 bg-surface p-5 data-[state=closed]:motion-safe:animate-pop-out data-[state=open]:motion-safe:animate-pop-in sm:p-6;
   }
 }
