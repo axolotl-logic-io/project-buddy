@@ -44,6 +44,7 @@ describe("the monster drawings", () => {
     const { channels, isOpaque } = await sharp(Buffer.from(drawing ?? ""))
       .ensureAlpha()
       .stats();
+
     expect(channels.at(-1)?.max).toBeGreaterThan(0);
     expect(isOpaque).toBe(false);
   });

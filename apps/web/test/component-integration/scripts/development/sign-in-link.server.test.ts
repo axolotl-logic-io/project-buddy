@@ -44,8 +44,9 @@ describe("sign in link", () => {
       account !== undefined,
       "The invited account was saved",
     );
+
     expect(account.accountState).toBe("invited");
-    await expect(listQuests(account.id)).resolves.toEqual([]);
+    await expect(listQuests(account.id)).resolves.toStrictEqual([]);
     await expect(
       readSignInLinkUser(tokenOf(link), new Date()),
     ).resolves.toStrictEqual({
@@ -78,11 +79,14 @@ describe("sign in link", () => {
       await Promise.all([signIn(), signIn()]);
 
       const examples = await listQuests(developer.id);
+
       expect(examples).toHaveLength(1);
+
       const [quest] = examples;
       requireTestCondition(quest !== undefined, "The example quest was saved");
       const scrolls = await readLists(developer.id, quest.id);
-      expect(scrolls.map(({ type }) => type)).toEqual([
+
+      expect(scrolls.map(({ type }) => type)).toStrictEqual([
         "task",
         "plain",
         "quick-note",
@@ -93,6 +97,7 @@ describe("sign in link", () => {
       const contents = await Promise.all(
         scrolls.map(({ id }) => readListItemsNow(developer.id, quest.id, id)),
       );
+
       expect(contents.every((items) => items.length > 0)).toBe(true);
 
       const [tasks] = scrolls;
@@ -105,11 +110,12 @@ describe("sign in link", () => {
         imprints !== undefined,
         "The example tasks were saved",
       );
+
       expect(
         imprints
           .filter(({ recurring }) => recurring)
           .map(({ cadence }) => cadence),
-      ).toEqual(["daily", "weekly", "monthly"]);
+      ).toStrictEqual(["daily", "weekly", "monthly"]);
 
       const name = QUEST_NAME.parse("My balcony garden");
       await renameQuest(developer.id, quest.id, name);
@@ -118,6 +124,7 @@ describe("sign in link", () => {
         kind: "add",
         text,
       });
+
       expect(added.result).toBe("saved");
 
       await signIn();
@@ -125,9 +132,11 @@ describe("sign in link", () => {
       await expect(listQuests(developer.id)).resolves.toMatchObject([
         { id: quest.id, name },
       ]);
+
       const after = await readListItemsNow(developer.id, quest.id, tasks.id);
+
       expect(after).toHaveLength(imprints.length + 1);
-      expect(after).toEqual(
+      expect(after).toStrictEqual(
         expect.arrayContaining([
           expect.objectContaining({ text, taskNumber: imprints.length + 1 }),
         ]),

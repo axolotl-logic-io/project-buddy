@@ -52,7 +52,7 @@ async function openQuest(page: Page, name: string): Promise<void> {
 }
 
 test.describe("use_case_new_quest", () => {
-  test("New quest stays in place in the finder after leaving a quest with its panel docked", {
+  test("keeps New quest in place in the finder after leaving a quest with its panel docked", {
     tag: "@visual-pointer",
   }, async ({ account, page, testData }) => {
     await page.setViewportSize(WIDE_SCREEN);

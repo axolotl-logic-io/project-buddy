@@ -74,27 +74,32 @@ describe("Bestiary mastery", () => {
   );
 });
 
-test.each([
-  { circle: 1, unlocked: ["skeleton"] },
-  { circle: 5, unlocked: ["skeleton"] },
-  { circle: 6, unlocked: ["skeleton", "ghoul"] },
-  { circle: 11, unlocked: ["skeleton", "ghoul", "draugr"] },
-  { circle: 16, unlocked: ["skeleton", "ghoul", "draugr", "revenant"] },
-  {
-    circle: 21,
-    unlocked: ["skeleton", "ghoul", "draugr", "revenant", "wraith"],
-  },
-  {
-    circle: 26,
-    unlocked: ["skeleton", "ghoul", "draugr", "revenant", "wraith", "lich"],
-  },
-])("Circle $circle unlocks the expected roster", ({ circle, unlocked }) => {
-  const bestiary = bestiaryOf([], circle, "UTC");
+describe("Bestiary roster", () => {
+  test.each([
+    { circle: 1, unlocked: ["skeleton"] },
+    { circle: 5, unlocked: ["skeleton"] },
+    { circle: 6, unlocked: ["skeleton", "ghoul"] },
+    { circle: 11, unlocked: ["skeleton", "ghoul", "draugr"] },
+    { circle: 16, unlocked: ["skeleton", "ghoul", "draugr", "revenant"] },
+    {
+      circle: 21,
+      unlocked: ["skeleton", "ghoul", "draugr", "revenant", "wraith"],
+    },
+    {
+      circle: 26,
+      unlocked: ["skeleton", "ghoul", "draugr", "revenant", "wraith", "lich"],
+    },
+  ])(
+    "unlocks the expected roster at circle $circle",
+    ({ circle, unlocked }) => {
+      const bestiary = bestiaryOf([], circle, "UTC");
 
-  expect(bestiary.rows).toHaveLength(ROSTER_COUNT);
-  expect(
-    bestiary.rows
-      .filter(({ locked }) => !locked)
-      .map(({ monster }) => monster.id),
-  ).toStrictEqual(unlocked);
+      expect(bestiary.rows).toHaveLength(ROSTER_COUNT);
+      expect(
+        bestiary.rows
+          .filter(({ locked }) => !locked)
+          .map(({ monster }) => monster.id),
+      ).toStrictEqual(unlocked);
+    },
+  );
 });
