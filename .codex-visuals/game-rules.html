@@ -1,0 +1,189 @@
+<style>
+  #buddy-rules {
+    --rule: var(--border, currentColor);
+    --quiet: var(--muted-foreground, currentColor);
+    --stride: var(--font-size-base, 14px);
+    color: var(--foreground);
+    display: grid;
+    gap: calc(var(--stride) * 1.35);
+  }
+  #buddy-rules :is(h1, h2, h3, p, dl, dd, ol) { margin: 0; }
+  #buddy-rules :is(h1, h2, h3, dt, strong) { font-weight: 500; }
+  #buddy-rules h1 { margin-block-end: calc(var(--stride) * .35); }
+  #buddy-rules h2 { margin-block-end: calc(var(--stride) * .45); }
+  #buddy-rules h3 { margin-block-end: calc(var(--stride) * .2); }
+  #buddy-rules .caption { color: var(--quiet); }
+  #buddy-rules .flow {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+  }
+  #buddy-rules .flow li + li::before { content: '→'; color: var(--quiet); margin-inline-end: 10px; }
+  #buddy-rules .earn {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-block: 8px;
+    border-block: 1px solid var(--rule);
+  }
+  #buddy-rules .earn > div { padding: 9px 10px; }
+  #buddy-rules .earn > div + div { border-inline-start: 1px solid var(--rule); }
+  #buddy-rules .earn dd { margin-block-start: 3px; color: var(--quiet); }
+  #buddy-rules .scopes, #buddy-rules .matchups, #buddy-rules .outcomes {
+    display: grid;
+    gap: 14px;
+    margin-block-start: 10px;
+  }
+  #buddy-rules .scopes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #buddy-rules :is(.matchups, .outcomes) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #buddy-rules .scopes > div { padding-inline-start: 10px; border-inline-start: 2px solid var(--rule); }
+  #buddy-rules .matchup { border-block-start: 2px solid var(--rule); padding-block-start: 7px; }
+  #buddy-rules .monster {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: start;
+    padding-block: 8px;
+  }
+  #buddy-rules .monster + .monster { border-block-start: 1px solid var(--rule); }
+  #buddy-rules .portrait {
+    width: 32px;
+    height: 32px;
+    margin-block-start: 2px;
+    mask: var(--art) center / contain no-repeat;
+    background: var(--foreground);
+  }
+  #buddy-rules .monster-meta { color: var(--quiet); }
+  #buddy-rules .monster-attack { margin-block-start: 2px; }
+  #buddy-rules .example {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 10px;
+    margin-block-start: 9px;
+    padding-block: 8px;
+    border-block: 1px solid var(--rule);
+  }
+  #buddy-rules .health-pips {
+    display: inline-flex;
+    gap: 3px;
+    vertical-align: middle;
+    margin-inline: 3px;
+  }
+  #buddy-rules .health-pips i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--chart-1, var(--foreground));
+  }
+  #buddy-rules .health-pips .spent { background: var(--rule); }
+  #buddy-rules .combat-note { margin-block-start: 7px; }
+  #buddy-rules .outcomes > div { border-block-start: 2px solid var(--rule); padding-block-start: 7px; }
+  @media (max-width: 559px) {
+    #buddy-rules .earn { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #buddy-rules .earn > div:nth-child(3) { border-inline-start: 0; }
+    #buddy-rules .earn > div:nth-child(n+3) { border-block-start: 1px solid var(--rule); }
+    #buddy-rules :is(.matchups, .outcomes) { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    #buddy-rules .matchup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+    #buddy-rules .matchup > :is(h3, p) { grid-column: 1 / -1; }
+    #buddy-rules .monster + .monster { border-block-start: 0; }
+    #buddy-rules .monster { grid-template-columns: 26px minmax(0, 1fr); column-gap: 5px; }
+    #buddy-rules .portrait { width: 26px; height: 26px; }
+  }
+</style>
+<section id="buddy-rules" aria-labelledby="buddy-rules-title">
+  <header>
+    <h1 id="buddy-rules-title">Project Buddy game rules</h1>
+    <ol class="flow" aria-label="Game progression">
+      <li>Do quest work</li>
+      <li>Earn experience</li>
+      <li>Reach new circles</li>
+      <li>Unlock monsters</li>
+    </ol>
+  </header>
+
+  <section aria-labelledby="buddy-daily">
+    <h2 id="buddy-daily">Quest work</h2>
+    <dl class="earn">
+      <div><dt>Add an imprint</dt><dd>+1 experience</dd></div>
+      <div><dt>Check off a task</dt><dd>+3 experience<br>+1 health, up to 100</dd></div>
+      <div><dt>Write in an essay</dt><dd>+1 experience per new 100 words of the essay’s best net gain that day</dd></div>
+      <div><dt>Complete a quest</dt><dd>+9 experience</dd></div>
+    </dl>
+    <p class="caption">You start at Circle 1 · Initiate with 100 health. Daily, weekly and monthly tasks reset each period. Consecutive check-offs build a streak.</p>
+  </section>
+
+  <section aria-labelledby="buddy-fight">
+    <h2 id="buddy-fight">Fight a monster</h2>
+    <p>Choose an unlocked monster in the Badlands. You need health above 0, work that can hit it and no fight in progress.</p>
+    <div class="scopes">
+      <div><h3>Badlands fight</h3><p class="caption">Fight solo using work from every Active quest open to you.</p></div>
+      <div><h3>Quest fight</h3><p class="caption">Use work from one Active quest. The owner and members can join and fight together.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="buddy-matchups">
+    <h2 id="buddy-matchups">Monster weaknesses and attacks</h2>
+    <p>Once you join, your work in scope hits only if it matches the monster’s weakness.</p>
+    <div class="matchups">
+      <section class="matchup">
+        <h3>Any check-off</h3>
+        <p class="caption">1 damage per check-off</p>
+        <div class="monster">
+          <span class="portrait" style="--art: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+U2t1bGwgY3JhY2sgYnkgTG9yYyAoQ0MgQlkgMy4wKTwvdGl0bGU+PHBhdGggZD0iTTIyNi4wNjMgMjQuMTg4TDIyMiA1OC43MThsMzIuNjg4IDI1LjYyNiAyMy43NS01MC4wM2MtMTguMTQ1LTkuMTQyLTM1LjI3Mi05LjcxNS01Mi4zNzUtMTAuMTI3ek0xNjYuNzUgNjEuMDkzYy0yNC4yNDggMi45My00Mi45NSAxNS44OTctNTguODc1IDMzLjgxMmguMDNsOTYuNDA3IDYyLjU5NC0zNy41NjItOTYuNDA2ek0zMDAuODc1IDg4Ljc1bDE4LjY1NiA4NS41LTkxLjA5Mi0yMy44NzVMMjY5IDIzMy45MzhsLTE0MC41OTQtODkuMzc1Yy0zLjk2NiA0Ljg3NS03LjcgOS45Ny0xMS4yMiAxNS4yOC0yOC43OTQgNDMuNDY1LTQyLjA1MiAxMDEuMTA0LTQyLjkwNSAxNTYuNzIgNDAuMTIyIDE5LjYyNyA2My44NDMgNDAuMTQgNzQuMDMyIDYxLjU2MiA5LjE1NyAxOS4yNSA1LjQ3NSAzOS4wNi02LjM0MyA1NC4yNSAyNS4yMTQgMjMuMzgyIDY4LjYzOCAzNy42MyAxMTMuMTU1IDM4LjM0NCA0NC44MTMuNzE3IDg5Ljk3My0xMi4wODMgMTE4LjYyNS0zOC43ODMtNi4wMzMtNi45MzctMTAuNDEyLTE0LjM0Ni0xMi41LTIyLjQzNy0yLjgtMTAuODUtLjk1Mi0yMi41NTQgNS4xODgtMzMuMjggMTEuNzU3LTIwLjU0MiAzNy42NDYtMzkuMjYzIDgwLjA2Mi01OS42OS0uODgtNTIuNjYzLTEzLjg1NS0xMTAuMjM1LTQyLjUtMTU0LjQwNS0yMy40LTM2LjA4NS01Ni41NDgtNjMuNDEyLTEwMy4xMjUtNzMuMzc1em0tMTE5LjI4IDE2OC44NDRjMjcuNzUgMCA1MC4yNSAyMi41IDUwLjI1IDUwLjI1cy0yMi41IDUwLjI1LTUwLjI1IDUwLjI1Yy0yNy43NTIgMC01MC4yNS0yMi41LTUwLjI1LTUwLjI1czIyLjQ5OC01MC4yNSA1MC4yNS01MC4yNXptMTQ5LjQ2OCAwYzI3Ljc1IDAgNTAuMjUgMjIuNSA1MC4yNSA1MC4yNXMtMjIuNSA1MC4yNS01MC4yNSA1MC4yNS01MC4yNS0yMi41LTUwLjI1LTUwLjI1IDIyLjUtNTAuMjUgNTAuMjUtNTAuMjV6bS03NC43NSA4Ni4xMjVjMTMuNzQgMjkuMDA1IDI0LjY1MiA1OC4wMjMgMzAuMDYyIDg3LjAzLTE0Ljc3NyAxMi44OTUtNDEuMjYgMTQuNzY2LTYwLjEyNSAwIDcuMzE1LTI5LjAwNyAxNi4xMi01OC4wMjUgMzAuMDYzLTg3LjAzeiIvPjwvc3ZnPgo=)" aria-hidden="true"></span>
+          <div><strong>Skeleton</strong><p class="monster-meta">Circle 1 · 6 hit points</p><p class="monster-attack">Bites for 7 health</p></div>
+        </div>
+        <div class="monster">
+          <span class="portrait" style="--art: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+R3JpbSByZWFwZXIgYnkgTG9yYyAoQ0MgQlkgMy4wKTwvdGl0bGU+PHBhdGggZD0iTTI0Ni41MyAyMS4wM2MtNjIuMzM0LjM0LTEyMy41MTQgMTUuNjc4LTE2NSAzOS40NGwtNi4xNTUgMi4wNmMxOS41MjggNTguMjY3IDQ4LjE2MyA5OC42ODcgODAuOTM4IDEzMi4zNzZsLTEuNzIgNjcuNDcgNjQuNSAzMC40MzdjLTE5IDU4Ljk4NS0zNC41MTUgMTI4Ljg5Mi01MC40MDUgMTk3LjY1NmgxOTEuMTI1Yy0xMC4zMDgtNDcuMTMtMjAuNTE2LTk0LjQ5NC0zMi4xNTctMTM4LjcyIDIzLjc3NCAyOC4xMTMgNDYuNTEgNjEuNjMgNjcuMDYzIDEwNC4zMTNsMTYuODQyLTguMDk0Yy0yMi41NjgtNDYuODctNDcuOTM4LTgzLjM0LTc0LjMxMi0xMTMuNjI2bDMxLjEyNS0yNC4yOC00Ny40Ny0xMDQuMzc3IDQ4LjIyLTMzLjc1Yy0xOC45NjMtMzUuNDU3LTM3LjQ0Ni03MS4zMDYtNzIuMjgtOTIuNjU2LTMyLjUxIDE5Ljk5My01MiA1Ni43MTItNzIuMjIgOTIuNWwtMjkuMjIgMzQuNjljLTI4Ljg5LTI1LjY3LTU0Ljk3NS01My4zNC03Ni4wOTMtOTAuNTMyQzE5Mi4xOTUgNjAuNDIgMzE1Ljg1OCA0Ny4xNzIgNDE5LjY1NiA3Mi41NiAzNzMuNDMgMzUuNjAyIDMwOS4zOTIgMjAuNjkgMjQ2LjUzIDIxLjAzMnoiLz48L3N2Zz4K)" aria-hidden="true"></span>
+          <div><strong>Revenant</strong><p class="monster-meta">Circle 16 · 24 hit points</p><p class="monster-attack">Bites for 14 health</p></div>
+        </div>
+        <p class="caption">Bites land at your midnight, regardless of work done.</p>
+      </section>
+      <section class="matchup">
+        <h3>Recurring check-offs</h3>
+        <p class="caption">1 damage per recurring check-off</p>
+        <div class="monster">
+          <span class="portrait" style="--art: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+TGVha3kgc2t1bGwgYnkgTG9yYyAoQ0MgQlkgMy4wKTwvdGl0bGU+PHBhdGggZD0iTTI1OC41OTQgMjQuODc1Yy03My4zODcgMC0xMjIuMjU0IDQ2LjAxNy0xMjAuNTk0IDk4LjM3NS40MTcgMTMuMTYgMy4wNzUgMjYuMTQgOC4zMTMgMzguMDMgMTYuNzY0IDIzLjEzNSA0OC40MDIgMzQuNjc1IDczLjg0MyAzNy4wNjRsLTQ3LjcyIDYuOTM3LTEzLjA5MiAzMi44MTRjNy41NyA3LjY1NiAxNS43MiAxNC4zNSAyNC4zMTIgMjAuMDYybDExLjY4OC00MS41MyAxNy45NyA1LjAzLTEyLjk0IDQ2LjEyNWMxMC4zMjYgNS4xMDYgMjEuMTAyIDguOTQgMzIuMDk1IDExLjUzM2wzLjkzNi00Ni4wNjMgMTguNjI1IDEuNTk0LTQuMDkzIDQ3LjYyNWMxMS4yMiAxLjIwMiAyMi41NDMgMS4xNyAzMy43NS0uMTU4bC00LjEyNS00Ny40NjggMTguNTk0LTEuNjI1IDQgNDUuNzE4YzEwLjA2LTIuNDk1IDE5Ljk0Mi02LjA1IDI5LjQzOC0xMC42NTdMMzE5LjUgMjIxLjY1N2wxNy45Ny01LjAzIDExLjg3NCA0Mi4xNTVjNy43MjYtNS4wNTIgMTUuMTA0LTEwLjg4OCAyMi4wMy0xNy41bC0xNS45NjgtMzYuNDM2LTQ0LjcyLTYuNWMyNC44NjYtMi4zMzQgNTUuNjU2LTEzLjQwNCA3Mi42OS0zNS41IDYuMjItMTMuMjAzIDguNy0yNy44MyA3Ljg3NC00My41My0yLjk3My01Ni40ODYtNTkuMjctOTQuNDQtMTMyLjY1Ni05NC40NHptLTc0LjE1NiA4Mi43NWMxNy45NyAyNC40OTMgMzUuMzU2IDMxLjYgNjMuMDYyIDM0Ljc1LTM0LjA1IDU4LjU4Ny0xMTAuNzc4IDEwLjAxLTYzLjA2My0zNC43NXptMTY4LjAzIDBjNDcuNzE2IDQ0Ljc2LTI5LjAxIDkzLjMzNy02My4wNjIgMzQuNzUgMjcuNzA2LTMuMTUgNDUuMDk0LTEwLjI1NyA2My4wNjMtMzQuNzV6bS04NC41MyA0NS42NTZsMjMuMDMgNTMuNzJjLTExLjY4NSA3LjA2LTMzLjExIDctNDQuNDA2IDEuOTM4bDIxLjM3NS01NS42NTd6bTk1LjU5MyAxMTguNDA3Yy01NS44MTYgMzguNjczLTEyOS4zNDcgNDAuMTM3LTE4Ni41IDQuMzc1bC45NyAyMTkuNjI1aDE4LjY4OHYtLjE4N2M4LjIyLTQwLjg1IDM2LjM0Ni0zNC44OCA0NS41LjE4OGgyMC41NjJWNDE3LjAzYzUuMzg3LTY4Ljk1NSAzNC4yNTQtNjIuODAyIDM4Ljg3NS0xMy43MTd2OTIuMzc1aDE4LjY4OHYtNzQuMDMyYzQuNzgtMjkuNTQgMjQuODktNjIuMDI0IDMzLjM0MyA1LjU5NGw5Ljg3NS0xNTUuNTYzem0tNTIuODc0IDQ0Ljg3NWM3LjMxIDAgMTQuNTk0IDcuNTUgMTQuNTk0IDE4Ljc4MiAwIDExLjIzLTcuMjgzIDE4Ljc4LTE0LjU5NCAxOC43OC03LjMxIDAtMTQuNjI1LTcuNTUtMTQuNjI1LTE4Ljc4czcuMzE2LTE4Ljc4IDE0LjYyNi0xOC43OHptLTgyLjA5NCA4LjY1N2M0LjE3MyAwIDkuMTY0IDMuMDYyIDEzLjY4OCAxMC44MSA0LjUyNCA3Ljc1IDcuNzIgMTkuNDU0IDcuNzIgMzIuNTMzIDAgMTMuMDc4LTMuMTk2IDI0LjgxMy03LjcyIDMyLjU2Mi00LjUyNCA3Ljc1LTkuNTE1IDEwLjgxMy0xMy42ODggMTAuODEzLTQuMTcyIDAtOS4xNjMtMy4wNjQtMTMuNjg3LTEwLjgxMy00LjUyNC03Ljc1LTcuNzUtMTkuNDg0LTcuNzUtMzIuNTYzIDAtMTMuMDc4IDMuMjI2LTI0Ljc4IDcuNzUtMzIuNTNzOS41MTUtMTAuODEzIDEzLjY4OC0xMC44MTN6Ii8+PC9zdmc+Cg==)" aria-hidden="true"></span>
+          <div><strong>Ghoul</strong><p class="monster-meta">Circle 6 · 9 hit points</p><p class="monster-attack">4 health per missed recurring task</p></div>
+        </div>
+        <div class="monster">
+          <span class="portrait" style="--art: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+U3BlY3RyZSBieSBMb3JjIChDQyBCWSAzLjApPC90aXRsZT48cGF0aCBkPSJNMjgyLjgzIDE4Ljg3N2MyMS41NjcgNi4xNDYgMzYuMzI4IDE1LjIwNSA0MC41NzIgMjguNzctMS4zNjcuNzQtMi43MjUgMS41MTgtNC4wNjYgMi4zNjMtMjUuNjU1IDUuODA3LTUzLjA4NCAxOC42MzQtODEuMDQ3IDM0LjM2MyAyMC4yMjUtNC42OSAzNi43MDUtNC40MiA0Ny41NDQgMy4zMjQtNS43MTIgMTAuMy0xMC43OTcgMjIuMjk0LTE1LjEyMyAzNi4wNi0yMS4zNDMgNjcuOTIyLTEyNS42NzgtODAuNTc3LTE4OS4wNjUtNS4yNTVDNDEuNDcgMTY2LjI0IDkyLjcwMiAyMTIuMzQyIDI2LjUgMjk0LjI5YzM1LjU4My00LjE0IDQ1LjExLTkuNDcgNjIuNDE2LTM2LjIxIDEwLjQ0LTE2LjEzIDI4LjUyLTIyLjEgNDQuNjY4LTIxLjQ1LTEyLjcxOCAxMS4yMDYtMjUuNzg2IDMwLjM1NC0zOC4yMSA1OS44OTUgMTkuODMyLTE4LjUyOCA0NC45MjctMzguNjggNzEuNjAzLTQwLjAwNS45MTIgNi4zNTQtMi40MDggMTMuNzQtMTIuMDA4IDIxLjQxOEM5My4yMSAzMjcuMzI3IDE1LjU4IDM2NC4xODUgMTkuODMgNDc2LjUwNGM1LjU1OC0xMS4yNjcgMTEuNjQ2LTIwLjMxIDE3LjU3NC0yOC42MTcgNS45OCAyOS41ODIgMjguMiA1My44IDkyLjk5IDQwLjQ4Mi00Ni45MjgtNi40MDctNzYuMjY4LTU5LjU4Ni00NS4zNTUtODIuNTI4IDYyLjcxNi00Ni41NDQgMTI4LjgyIDEuNDM2IDI2OS45LTc1LjM0MiAyLjQ3NS0xLjM0NiA0Ljg2LTIuNDkgNy4xNjQtMy40Ni0yLjI0NiAxOS42LTEyLjM2NyAzOS44NC0yMi4zNjIgNTcuMTQgMTQuMjYtMTAuMzggMjUuNDE1LTIwLjE0NyAzMy45MjgtMjkuMjYyIDIuMTQgMjYuMTQtMTEuNzQ4IDU0LjY1LTI1LjM5MyA3OC4yNjggNDMuMjYtMzEuNDkgNjEuMTktNTcuOTc2IDYzLjIwNy03OC40MjIgOS4zMzQgMzYuNjc4LTEuODk1IDk1LjU0Ny0yNS4wMyAxMjMuNDkyIDc3LjU1My0zOS40MzMgMTA2LjYwOC03Ny4xMjcgMTA5Ljc2LTE5MC42NjQgMS42NjItNTkuODI0LTY2LjIzLTYwLjUzNi01Ni40MzUtMTAxLjM0NCAxMS45NDUtNDkuNzU2IDYuNzY4LTg0LjY5LTcuNTY1LTEwNy45NDctMTkuNi00OS43My03OS45OS01OS43NC0xNDkuMzg1LTU5LjQyM3pNODkuOCA0Ny42ODRDNTQuNjkgNDcuNTM0IDQ1LjIzMyA4My4wNTYgNTUuNzI0IDExN2MxNy4xNDYtNTEuNTA0IDcwLjQxNC00NC4yNCAxMTEuMTctMzQuMzY3LTMzLjI4Mi0yNS4wMDUtNTguNzA3LTM0Ljg3LTc3LjA5Ni0zNC45NXptMjU0LjU5NSAzMC43NDJjMTguNjQzIDIxLjM3IDI5LjM3MyA0My4wMiAxMC4xMDUgNjUuNzMyLTI2LjU2Mi0xNi42NzctMjYuOTg1LTM5LjI1Mi0xMC4xMDUtNjUuNzMyem03NC40OTQgNDguNmMzLjY1NS0uMDEzIDcuNzguMzUgMTIuNDczIDEuMDktMS43MDYgMzAuNTA2LTE0LjQgMzMtNDYuNjM0IDMyLjE1NCA4LjMzNS0yMi4xNDYgMTQuNDE2LTMzLjE3NiAzNC4xNi0zMy4yNDV6bS04NC42NzcgNDAuMzE2YzkuNjUyLjEgMjAuMjU4IDIuODQgMzAuNTk4IDguOTE4IDQ0LjY1IDI2LjI0NiAyMS45MzQgNzMuMzE0LTQuMSA3NC43OC0xNS4xNzQuODU1IDEuNDQzLTIzLjg0Mi0xNi4xNy0zOC40NzYtMTUuMjU4LTEyLjY3OC0zOC41OTYgMTIuNTMtNDUuMjA0LTUuNzgtOC4yMTgtMjIuNjkzIDEwLjIxLTM5LjY5NiAzNC44NzctMzkuNDQyem02MC4xOCAyNDYuMTY4Yy0yNC4xOTUgMjcuODI1LTU4Ljg5IDYwLjEtOTkuNDQ0IDMxLjQxIDE2LjYyNSA0NS42NDMgNjguODcgNzAuNDY1IDk5LjQ0My0zMS40MXoiLz48L3N2Zz4K)" aria-hidden="true"></span>
+          <div><strong>Wraith</strong><p class="monster-meta">Circle 21 · 30 hit points</p><p class="monster-attack">7 health per missed recurring task</p></div>
+        </div>
+        <p class="caption">Damage lands when the task’s period ends in the quest owner’s time zone.</p>
+      </section>
+      <section class="matchup">
+        <h3>Saved essay words</h3>
+        <p class="caption">1 damage per 100 words</p>
+        <div class="monster">
+          <span class="portrait" style="--art: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+RmFuZ2VkIHNrdWxsIGJ5IExvcmMgKENDIEJZIDMuMCk8L3RpdGxlPjxwYXRoIGQ9Ik0yNTEuMjggMjAuNDdjLTc3LjUyNiAwLTE0NS43MiA2Ny45MDgtMTc1LjA2IDE2Ny41IDQ2Ljg5NS0yMC41NTcgNzguNjI4LTQ5Ljk3NSAxMDcuODQzLTg3Ljc4MmwxNC44MTIgMTEuNDA2Yy0zNy4xNDMgNDguMDY4LTgwLjg4NyA4NS4xNDMtMTUwLjc4IDEwNi42MjUgMzYuNTk3IDQ0LjU0IDUwLjQ0OCA3MS4wNzYgNjcuMzc0IDEwNC41OTMgMjEuNTctMTkuNzUgNDcuNDc0LTI5LjAxNSA3My0zMS44MTNsMi4wMyAxOC41OTRjLTIwLjEzMiAyLjIwNy0zOS40ODYgOC41NS01Ni40MDYgMjEuODQ0IDcuNzg4IDE1LjU3IDE0LjQwNSAzMS42MDggMTkuODc1IDQ4LjMxMiA2MS42MzMtMjguNzYgMTM2LjU3LTI4LjcyMyAxOTYuNjg2LS42ODggNS45MzItMTYuMzI1IDEzLjA5Mi0zMi41OCAyMS40MzgtNDguNjU2LTE2LjYtMTIuNTkzLTM1LjQ1Ny0xOC42NjMtNTUuMDYzLTIwLjgxMkwzMTkuMDk1IDI5MWMyNS41MyAyLjggNTEuMzk1IDEyLjA4NSA3Mi45NyAzMS44NDQgMTYuOTMzLTMzLjUzMyAzMC43OTUtNjAuMDcgNjcuNDA1LTEwNC42MjUtNjkuODk2LTIxLjQ4My0xMTMuNjQtNTguNTU4LTE1MC43ODMtMTA2LjYyNmwxNC43ODItMTEuNDA2YzI4LjMyIDM2LjY1IDU4Ljk5IDY1LjQyMiAxMDMuNTYgODUuODc0QzM5Ny4yMTUgODcuNTEzIDMyOC44ODQgMjAuNDcgMjUxLjI4IDIwLjQ3em0tNzIuMzQzIDE2Ni41bDM4LjkzOCAyMi4wOTNMMjEyIDI1OS4yNWMtMjkuMDA3LTUuMTUyLTcyLjg2My0xLjkwOC05Ny4xMjUgMTAuNjU2IDE0LjcwNi00MS4xMDcgMzguNDQtNjYuMTAzIDY0LjA2My04Mi45Mzd6bTE1NC45MzggMGMyNS42MjQgMTYuODMzIDQ5LjM4OCA0MS44MyA2NC4wOTQgODIuOTM2LTI0LjI2My0xMi41NjQtNjguMTItMTUuODA4LTk3LjEyNi0xMC42NTZsLTUuODc1LTUwLjE4OCAzOC45MDUtMjIuMDkzem0tNzguODQ0IDUyLjQzNmMxNy40MzIgMjkuNzY0IDI5LjE0NiA2MC40NjcgMzcuMjUgOTEuNzgtMTQuNjctNC42OS0zMi45OTQtMTUuMTY1LTM2Ljk2Ny0zMS40OTgtNi40NiAxNi41Ni0yMy4wNyAyNi45NS0zNy41NjMgMzEuNSA5LjQzOC0zMy40MSAxOS43LTYyLjIxNSAzNy4yOC05MS43ODJ6bS0yLjEyNCAxMzcuNTNjLTQuMjM2LjAxLTguNDgzLjE2Mi0xMi43Mi40MDh2NDQuMDNoMjIuMDk1di00NC4yNWMtMy4xMi0uMTItNi4yNDUtLjE5NC05LjM3NC0uMTg3em0yOC4wNjMgMS42OXY0Mi43NUgzMDFWMzgyLjAzYy02LjU5My0xLjQ0LTEzLjI3Ny0yLjU3Ny0yMC4wMy0zLjQwNXptLTU5LjQ3LjU2MmMtNy4wNjcgMS0xNC4wOCAyLjMyNi0yMSA0djM4LjE4N2gyMXYtNDIuMTg4ek0zMTkuNjg4IDM4N3YzNy41NjNjNS4wMSAyMC41NCA3LjA1MyA0MC45ODQgNi4yMTggNjEuNzUgMTMuODkyLTI4Ljk2OCAyMC4zNTUtNTguMjU3IDIyLjIyLTg3Ljc1LTkuMDY0LTQuNTc1LTE4LjU5NC04LjQzNC0yOC40MzgtMTEuNTYzem0tMTM3Ljg3NSAxLjYyNWMtOS44MjYgMy4zNS0xOS4zNzUgNy40MTQtMjguNSAxMi4yMiAyLjA0MyAyOC43MiA4LjQ5NyA1Ny4yNDcgMjIuMDMgODUuNDY3LS44NDYtMjEuMDcgMS4yOTMtNDEuODEgNi40Ny02Mi42NTZ2LTM1LjAzeiIvPjwvc3ZnPgo=)" aria-hidden="true"></span>
+          <div><strong>Draugr</strong><p class="monster-meta">Circle 11 · 15 hit points</p><p class="monster-attack">350-word daily goal</p></div>
+        </div>
+        <div class="monster">
+          <span class="portrait" style="--art: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+Q3Jvd25lZCBza3VsbCBieSBMb3JjIChDQyBCWSAzLjApPC90aXRsZT48cGF0aCBkPSJNOTIuNDA2IDEzLjAybC0uMTY0IDE1Ni4zNTNjMy4wNjQuNTA3IDYuMjA4IDEuMzggOS4zOSAyLjYyNyAzNi40OTYgMTQuMzA2IDc0LjIxNCAyMi40MzUgMTExLjg2NCAyNS40NzNsNDMuNDAyLTYwLjQxNiA0Mi4zMTcgNTguOTA2YzM2LjgwOC00LjEyNyA3Mi41NjYtMTIuNTAyIDEwNS45NjctMjQuMDkgMy43NTQtMS4zMDIgNy4zNjgtMi4xOCAxMC44MTgtMi42bDEuNTIzLTE1Ni4yNTItNzUuODIgOTUuNTUyLTM0LjA4NC05NS41NS01My43MjQgMTAzLjc0LTUzLjcyMi0xMDMuNzQtMzUuNDQyIDk1LjU1LTcyLjMyLTk1LjU1aC0uMDA2em0xNjQuNDkyIDE1Ni4wN2wtMjguNjM2IDM5Ljg2IDI4LjYzNCAzOS44NiAyOC42MzctMzkuODYtMjguNjM1LTM5Ljg2ek04Ni43NjIgMTg3LjU1Yy0yLjE3My0uMDgtMy44NC4yNzQtNS4wMTIuNzYyLTIuMzQ1Ljk3Ny0zLjE3MyAyLjE5LTMuNDk2IDQuMTk2LS42NDUgNC4wMSAyLjgyNSAxNC4zNSAyMy4wMyAyMS4zNiA0MS43IDE0LjQ2OCA4NC4yNjIgMjMuNzQ4IDEyNi43NzggMjYuODMzbC0xNy43NS0yNC43MDRjLTM4Ljc3My0zLjI4NS03Ny42OS0xMS43NzUtMTE1LjUtMjYuNTk2LTMuMTk3LTEuMjUzLTUuODc3LTEuNzctOC4wNS0xLjg1em0zMzMuMjc1LjE5Yy0yLjE1Ni4wNTItNS4wNDguNTEyLTguNzI4IDEuNzktMzMuNTgyIDExLjY1LTY5LjQ4NyAyMC4yMTUtMTA2LjUyMyAyNC42NDZsLTE5LjI2NCAyNi44MThjNDAuNDI3LTIuNjAyIDgwLjQzMy0xMS4yODcgMTE5LjIyLTI2Ljk2IDE1LjkxMy02LjQzIDIxLjQ2LTE3LjgxIDIxLjM2LTIyLjM2Mi0uMDUyLTIuMjc2LS4yNzgtMi41NjYtMS43NTMtMy4yNzQtLjczOC0uMzUzLTIuMTU3LS43MS00LjMxMy0uNjU4em0tMTguMTE3IDQ3LjQzOGMtNDIuNSAxNS44Ny04Ni4yNiAyMy44NTYtMTMwLjI2MiAyNS4xMTdsLTE0Ljc2IDIwLjU0Ny0xNC44NzgtMjAuNzFjLTQ0Ljk4NS0xLjc0NS04OS45OC0xMC4yMy0xMzMuOTA1LTI0LjMwNi0xMi43OCAyOC41MS0xOC45NCA2MS4xNC0xOS42MDMgOTMuNDQgMzcuNTIgMTcuNDk3IDYyLjEzNSAzOS44MTcgNzUuNTU2IDY0LjYzQzE3NyA0MTcuOCAxNzkuMjgyIDQ0My42MiAxNzQuMTg0IDQ2Ny45OGM3LjcyIDUuMDA3IDE2LjEyNiA5LjE0NCAyNC45OCAxMi40MzJsNS41NTctNDcuODkgMTguNTYzIDIuMTU0LTUuOTM1IDUxLjE1NmM5LjU3IDIuMjEgMTkuNDQzIDMuNTMgMjkuMzc3IDMuOTgydi01NC42N2gxOC42OXY1NC40OWM5LjkwMy0uNjM4IDE5LjcwNS0yLjEyOCAyOS4xNTUtNC40ODRsLTUuODU3LTUwLjQ3NCAxOC41NjQtMi4xNTUgNS40MzYgNDYuODUyYzguNzQ3LTMuNDIyIDE3LjAwNC03LjY0MyAyNC41MDYtMTIuNjktNS43NTgtMjQuNDEzLTMuNzctNDkuNjY2IDkuMDEtNzIuOTg4IDEzLjI4LTI0LjIzNCAzNy43MTgtNDYgNzQuODAzLTY0LjI5LS42Mi0zMy41MjYtNi42ODctNjYuMTIyLTE5LjExMy05NC4yM3ptLTI2Ni43MzMgNDcuMDA2YzM0LjYwMi4yMyA2OC40MDcgMTIuMjM2IDEwMS4zNTggMzYuODY3LTQ2LjYwNCAzMy4xNDctMTI5Ljc5NCAzNC4zNzItMTA4LjI5LTM2Ljc1NSAyLjMxNS0uMDkgNC42MjYtLjEyNyA2LjkzMy0uMTF6bTI0Mi44MjUgMGMyLjMwNy0uMDE2IDQuNjE3LjAyMiA2LjkzLjExIDIxLjUwNiA3MS4xMjgtNjEuNjg0IDY5LjkwMy0xMDguMjg4IDM2Ljc1NyAzMi45NS0yNC42MyA2Ni43NTYtMzYuNjM3IDEwMS4zNTgtMzYuODY2ek0yNTUuMTY0IDMzMi4xNGMxMS43NyAyMS43MjUgMTkuMTkzIDQzLjQ1MiAyNS4zNjcgNjUuMTc4aC01MC43MzdjNC41Ny0yMS43MjYgMTMuNzctNDMuNDUgMjUuMzctNjUuMTh6Ii8+PC9zdmc+Cg==)" aria-hidden="true"></span>
+          <div><strong>Lich</strong><p class="monster-meta">Circle 26 · 45 hit points</p><p class="monster-attack">700-word daily goal</p></div>
+        </div>
+        <p class="caption">At midnight, lose 1 health per 50 words short of the goal, rounded up.</p>
+      </section>
+    </div>
+    <div class="example" aria-label="Example hit">
+      <strong>Skeleton</strong>
+      <span><span class="health-pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span> 6 hit points</span>
+      <span class="caption">→ 1 check-off →</span>
+      <span><span class="health-pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i class="spent"></i></span> 5 hit points</span>
+    </div>
+    <p class="combat-note caption">Check the Fight card for tonight’s damage. Outside a fight, missed tasks cost no health.</p>
+  </section>
+
+  <section aria-labelledby="buddy-outcomes">
+    <h2 id="buddy-outcomes">Fight outcomes</h2>
+    <dl class="outcomes">
+      <div><dt>Slain · Monster reaches 0 hit points</dt><dd>Each remaining fighter earns its total hit points in experience and one Bestiary slaying. Ten slayings of the same monster earn mastery.</dd></div>
+      <div><dt>Defeated · You reach 0 health</dt><dd>You leave the fight. Check off any task to heal before entering another fight.</dd></div>
+      <div><dt>Fled · You choose to leave</dt><dd>Damage stops for you. A quest fight continues for any remaining fighters.</dd></div>
+    </dl>
+    <p class="combat-note caption">Unchecking takes back experience, healing and hits. A late check-off can take back missed-task damage while the fight result can still change. Older timed fights may end as Escaped.</p>
+  </section>
+</section>

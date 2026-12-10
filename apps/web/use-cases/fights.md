@@ -10,12 +10,12 @@ The user fights a monster while keeping up their tasks.
 - **Steps:**
   - They choose **Badlands** from Home or the site panel.
   - They choose **Fight** for an unlocked monster.
-- **Outcome:** the Badlands fight starts immediately and focus moves to **View fight on Home**. The Fight card shows the monster's portrait, badge, name, meter, attacks and the Flee button. Today shows progress toward the daily word goal or check-offs and the healing that keeps pace with a bite. Tonight shows the health each attack can take, with the recurring tasks linked to their lists. The Weak against line shows which work can hit the monster. The fight covers tasks and essays in Active quests open to the user.
+- **Outcome:** the Badlands fight starts immediately and focus moves to **View fight on Home**. The Fight card shows the monster's Badlands artwork, badge, name, meter and Flee button. Its stat sheet lists the monster's weakness, attack and tonight's damage. Tonight shows the health at stake and its cause, with unchecked recurring tasks linked to their lists. The fight covers tasks and essays in Active quests open to the user.
 - **Variations:**
-  - The Badlands counts recurring tasks, open one-off tasks and essays. When a Badlands fight would cover no work and there is no quest fight to join, the page skips the introduction. The grid shows unlocked monster cards with their hit points and any Slayings. Locked cards show their unlock circles. The foot of the page credits the art.
-  - The Badlands disables a monster's Fight button when its scope offers no work that hits it and says what to add. At 0 health it links to recurring tasks on Home.
+  - The monster grid starts with the cards. Unlocked cards show their hit points and any Slayings. Locked cards show their unlock circles. The foot of the page credits the art.
+  - The Badlands disables a monster's Fight button when its scope offers no work that hits it and says what to add. At 0 health it links to recurring tasks on Home below the grid.
   - A one-off task checked off before the fight can hit if the user unchecks it and checks it off again during the fight.
-  - When the user is already fighting, the Badlands links to their Fight card on Home or in the quest panel and tells them to finish their fight before choosing another.
+  - When the user is already fighting, a notice above the grid tells them to finish their fight before choosing another and links to their Fight card on Home or in the quest panel.
 - **Next:**
   - `use_case_slay_monster`: wear down the monster's hit points.
   - [`use_case_activity_log`](health.md#use_case_activity_log): read the fight's events and what is at stake tonight.
@@ -43,7 +43,7 @@ The owner or a member starts a fight using the quest’s tasks.
 - **Steps:**
   - From the quest panel's Fight card, the owner or a member chooses **Fight a monster**.
   - In the Badlands for the quest, they choose **Fight** for a monster their circle unlocks.
-- **Outcome:** the user becomes the first fighter and returns to the quest. Its Fight card shows the monster's portrait and name, hit points left, attack power, fighters and the damage at stake. The current fight also appears on Home. The Badlands links to the Fight card in the quest panel. The fight covers the tasks and essays in this quest. Before a fight starts, the Fight card and Badlands intro count the quest’s recurring tasks, open one-off tasks and essays.
+- **Outcome:** the user becomes the first fighter and returns to the quest. Its Fight card shows the monster's portrait and name, hit points left, attack power, fighters and the damage at stake. When applicable, the quest panel shows progress toward the daily word goal or the check-offs and healing that keep pace with a bite. The current fight also appears on Home with tonight’s damage in the stat sheet. The Badlands links to the Fight card in the quest panel. The fight covers the tasks and essays in this quest. Before a fight starts, the Fight card counts the quest’s recurring tasks, open one-off tasks and essays.
 - **Variations:**
   - Life can have a quest fight.
   - If the user is fighting elsewhere, the Fight card names their fight, tells them to flee before starting one here and links to it.
@@ -87,7 +87,7 @@ The user slays a monster by dealing enough damage with work in scope.
 
 Fights started under the previous roster still use their deadline. Burnout Wisp gives fighters 3 days, Heel Hound 5, Someday Spectre 7 and Backlog Wyvern 10. Each day is 24 hours from the fight’s start. Fighters who join a quest fight share its original deadline. The Fight card shows the time left on Home and in the quest panel. The Badlands shows the time left beside the link to the active fight and before joining a quest fight.
 
-If time runs out with the monster still standing, it escapes. The Fight card shows the result as **Escaped**, and the Badlands says the monster escaped. The Activity Log records it for fighters still in the fight. Expiration itself costs no health and earns no Slaying experience. A midnight attack can still land exactly at the deadline. The user can start or join another fight as soon as they are otherwise eligible.
+If time runs out with the monster still standing, it escapes. The Fight card shows the result as **Escaped**, and the Badlands says the monster escaped below the grid. The Activity Log records it for fighters still in the fight. Expiration itself costs no health and earns no Slaying experience. A midnight attack can still land exactly at the deadline. The user can start or join another fight as soon as they are otherwise eligible.
 
 Check-offs must be made before the deadline to hit. A late check-off can still save a missed period while the fight’s result can change. Unchecking a hit can reveal that time ran out if it takes back the Slaying after the deadline. Starting another fight closes the previous slot. Health, experience and the result still replay from stored facts.
 

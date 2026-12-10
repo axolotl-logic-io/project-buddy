@@ -94,9 +94,6 @@ test.describe("use_case_badlands_fight", () => {
     await expect(
       page.getByText(FIGHTS_COPY.requiredWork(SKELETON, false)),
     ).toBeVisible();
-    await expect(
-      page.getByText("which covers 0 tasks.", { exact: false }),
-    ).toHaveCount(0);
     await expect(chooseFight(page)).toBeDisabled();
   });
 
@@ -242,7 +239,6 @@ test.describe("use_case_badlands_fight", () => {
       timeZone: setup.timeZone,
     });
     await logIn(page, account, badlandsHref());
-    await expect(page.getByText("which covers 1 task.")).toBeVisible();
     await click(chooseFight(page));
     await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
     await expect(hitPoints(page, SKELETON)).toHaveAttribute("value", "6");

@@ -41,8 +41,10 @@ interface StakeLink {
 // to its task list, and the health they will cost at midnight.
 function MissedTasks({
   atStake,
+  compact,
 }: {
   readonly atStake: readonly MissedStake[];
+  readonly compact: boolean;
 }): JSX.Element {
   const follow = use(QuestPanelNavigationContext);
   const links = new Map<string, StakeLink>();
@@ -58,32 +60,47 @@ function MissedTasks({
   }
   const names = [...links.values()];
   const amount = atStake.reduce((sum, entry) => sum - entry.health, 0);
+  const damage = (
+    <b className="fight-stake-damage">{FIGHTS_COPY.healthAtStake(amount)}</b>
+  );
+  const tasks = names.map(({ key, text, href }, index) => {
+    let separator = "";
+    if (index > 0) {
+      separator = FIGHTS_COPY.comma;
+      if (index === names.length - 1) {
+        separator = FIGHTS_COPY.and;
+      }
+    }
+    return (
+      <span key={key}>
+        {separator}
+        <Link
+          className="fight-stake-task text-link"
+          href={href}
+          onNavigate={follow}
+        >
+          {text}
+        </Link>
+      </span>
+    );
+  });
+  if (compact === true) {
+    return (
+      <p className="fight-stake-summary">
+        {damage}{" "}
+        <span>
+          {FIGHTS_COPY.ifUnchecked}
+          {tasks}
+        </span>
+      </p>
+    );
+  }
   return (
     <p className="fight-stake">
       {FIGHTS_COPY.tonight}
-      {names.map(({ key, text, href }, index) => {
-        let separator = "";
-        if (index > 0) {
-          separator = FIGHTS_COPY.comma;
-          if (index === names.length - 1) {
-            separator = FIGHTS_COPY.and;
-          }
-        }
-        return (
-          <span key={key}>
-            {separator}
-            <Link
-              className="fight-stake-task text-link"
-              href={href}
-              onNavigate={follow}
-            >
-              {text}
-            </Link>
-          </span>
-        );
-      })}
+      {tasks}
       {FIGHTS_COPY.stake}
-      <b className="fight-stake-damage">{FIGHTS_COPY.healthAtStake(amount)}</b>
+      {damage}
       {FIGHTS_COPY.atMidnight}
     </p>
   );
@@ -91,9 +108,27 @@ function MissedTasks({
 
 function NightlyStake({
   attack,
+  compact,
 }: {
   readonly attack: NightlyAttack;
+  readonly compact: boolean;
 }): JSX.Element {
+  const damage = (
+    <b className="fight-stake-damage">
+      {FIGHTS_COPY.healthAtStake(-attack.health)}
+    </b>
+  );
+  if (compact === true) {
+    let reason: string = FIGHTS_COPY.fixedBite;
+    if (attack.kind === "word-shortfall") {
+      reason = FIGHTS_COPY.wordsStillShort(attack.goal - attack.words);
+    }
+    return (
+      <p className="fight-stake-summary">
+        {damage} <span>{reason}</span>
+      </p>
+    );
+  }
   let lead: string = FIGHTS_COPY.biteTonight;
   let trail: string = FIGHTS_COPY.biteRegardless;
   if (attack.kind === "word-shortfall") {
@@ -104,11 +139,72 @@ function NightlyStake({
     <p className="fight-stake">
       {FIGHTS_COPY.tonight}
       {lead}
-      <b className="fight-stake-damage">
-        {FIGHTS_COPY.healthAtStake(-attack.health)}
-      </b>
+      {damage}
       {trail}
     </p>
+  );
+}
+
+function FightTonight({
+  atStake,
+  compact = false,
+}: {
+  readonly atStake: readonly AtStake[];
+  readonly compact?: boolean;
+}): JSX.Element {
+  const missed = atStake.filter((entry) => entry.kind === "missing");
+  const nightly = atStake.filter((entry) => entry.kind !== "missing");
+  let emptyClass = "fight-stake";
+  if (compact === true) {
+    emptyClass = "fight-stake-summary";
+  }
+  return (
+    <>
+      {missed.length > 0 && <MissedTasks atStake={missed} compact={compact} />}
+      {nightly.map((attack) => (
+        <NightlyStake attack={attack} compact={compact} key={attack.kind} />
+      ))}
+      {atStake.length === 0 && (
+        <p className={emptyClass}>{FIGHTS_COPY.noStake}</p>
+      )}
+    </>
+  );
+}
+
+function FightStatSheet({
+  fight: { monster, participating },
+  atStake,
+}: {
+  readonly fight: FightInProgress;
+  readonly atStake: readonly AtStake[];
+}): JSX.Element {
+  let weaknessLabel: string = FIGHTS_COPY.weakAgainstLabel;
+  if (monster.weakness === undefined) {
+    weaknessLabel = FIGHTS_COPY.hitByLabel;
+  }
+  return (
+    <dl className="fight-stat-sheet">
+      <div>
+        <dt>{weaknessLabel}</dt>
+        <dd>{FIGHTS_COPY.hitByWork(monster)}</dd>
+      </div>
+      <div>
+        <dt>{FIGHTS_COPY.attackLabel}</dt>
+        <dd>
+          {FIGHTS_COPY.attackRules(monster).map((rule) => (
+            <p key={rule}>{rule}</p>
+          ))}
+        </dd>
+      </div>
+      {participating === true && (
+        <div className="fight-tonight">
+          <dt>{FIGHTS_COPY.tonightLabel}</dt>
+          <dd>
+            <FightTonight atStake={atStake} compact={true} />
+          </dd>
+        </div>
+      )}
+    </dl>
   );
 }
 
@@ -121,9 +217,7 @@ function FightToday({
 }): JSX.Element {
   const { monster, wordsToday, checkOffsToday, healingToday } = fight;
   const { wordShortfall, bite } = monster;
-  const missed = atStake.filter((entry) => entry.kind === "missing");
-  const nightly = atStake.filter((entry) => entry.kind !== "missing");
-  const biteTonight = nightly.some((entry) => entry.kind === "bite");
+  const biteTonight = atStake.some((entry) => entry.kind === "bite");
   return (
     <>
       {wordShortfall !== undefined && (
@@ -173,13 +267,7 @@ function FightToday({
           )}
         </div>
       )}
-      {missed.length > 0 && <MissedTasks atStake={missed} />}
-      {nightly.map((attack) => (
-        <NightlyStake attack={attack} key={attack.kind} />
-      ))}
-      {atStake.length === 0 && (
-        <p className="fight-stake">{FIGHTS_COPY.noStake}</p>
-      )}
+      <FightTonight atStake={atStake} />
     </>
   );
 }
@@ -235,7 +323,7 @@ function ResultLine({
 
 // The Fight card, on Home or in a quest's panel: the fight in progress, or
 // the last one's result with what to do next. Without a fight or a result,
-// Home shows no card. On Home it has no box of its own.
+// Home shows no card.
 function FightCard({
   view: { fight, result, work, atStake, blockers },
   quest,
@@ -356,10 +444,12 @@ function FightCard({
             {FIGHTS_COPY.fighters(fight.fighters)}
           </p>
         )}
-        {participating === true && (
+        {onHome === false && participating === true && (
           <FightToday atStake={atStake} fight={fight} />
         )}
-        <p className="fight-rule">{FIGHTS_COPY.hitBySentence(monster)}</p>
+        {onHome === false && (
+          <p className="fight-rule">{FIGHTS_COPY.hitBySentence(monster)}</p>
+        )}
         {!participating && fight.defeated && (
           <p className="fight-empty">{FIGHTS_COPY.defeated(monster.name)}</p>
         )}
@@ -391,6 +481,7 @@ function FightCard({
         <div
           className="fight-summary"
           data-active={monster !== undefined}
+          data-stat-sheet={onHome === true && fight !== undefined}
           data-outcome={shown?.outcome}
         >
           {monster !== undefined && (
@@ -474,16 +565,37 @@ function FightCard({
                   min={0}
                   value={FIGHTS_COPY.points(fight.monster, fight.hitPointsLeft)}
                 />
+                {onHome === true && (
+                  <div className="fight-remaining">
+                    <span>{FIGHTS_COPY.remainingLabel(fight.monster)}</span>
+                    <b>
+                      {FIGHTS_COPY.remainingCount(
+                        fight.monster,
+                        fight.hitPointsLeft,
+                      )}
+                    </b>
+                  </div>
+                )}
                 <div className="fight-meta">
-                  <span className="fight-damage">
-                    {FIGHTS_COPY.remaining(fight.monster, fight.hitPointsLeft)}
-                  </span>
-                  <MonsterAttacks monster={fight.monster} />
+                  {onHome === false && (
+                    <>
+                      <span className="fight-damage">
+                        {FIGHTS_COPY.remaining(
+                          fight.monster,
+                          fight.hitPointsLeft,
+                        )}
+                      </span>
+                      <MonsterAttacks monster={fight.monster} />
+                    </>
+                  )}
                   {fight.deadline !== undefined && (
                     <FightTimeLeft key={fight.id} {...fight.deadline} />
                   )}
                 </div>
               </div>
+              {onHome === true && (
+                <FightStatSheet fight={fight} atStake={atStake} />
+              )}
             </>
           )}
         </div>
