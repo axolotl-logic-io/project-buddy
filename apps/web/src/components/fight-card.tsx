@@ -487,7 +487,7 @@ function FightCard({
           {monster !== undefined && (
             <div className="fight-portrait">
               <MonsterArt monster={monster} />
-              <MonsterBadge monster={monster} />
+              {onHome === false && <MonsterBadge monster={monster} />}
             </div>
           )}
           <div className="fight-identity">

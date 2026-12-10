@@ -10,19 +10,19 @@ The user fights a monster while keeping up their tasks.
 - **Steps:**
   - They choose **Badlands** from Home or the site panel.
   - They choose **Fight** for an unlocked monster.
-- **Outcome:** the Badlands fight starts immediately and focus moves to **View fight on Home**. The Fight card shows the monster's Badlands artwork, badge, name, meter and Flee button. Its stat sheet lists the monster's weakness, attack and tonight's damage. Tonight shows the health at stake and its cause, with unchecked recurring tasks linked to their lists. The fight covers tasks and essays in Active quests open to the user.
+- **Outcome:** the Badlands fight starts immediately and focus moves to **View fight on Home**. The Fight card shows the monster's Badlands artwork, name, meter and Flee button. Its stat sheet lists the monster's weakness, attack and tonight's damage. Tonight shows the health at stake and its cause, with unchecked recurring tasks linked to their lists. The fight covers tasks and essays in Active quests open to the user.
 - **Variations:**
-  - The monster grid starts with the cards. Unlocked cards show their hit points and any Slayings. Locked cards show their unlock circles. The foot of the page credits the art.
+  - The monster grid starts with the cards. Unlocked cards list hit points first in the stat sheet and show any Slayings at the foot. Locked cards show their unlock circles. The foot of the page credits the art.
   - The Badlands disables a monster's Fight button when its scope offers no work that hits it and says what to add. At 0 health it links to recurring tasks on Home below the grid.
   - A one-off task checked off before the fight can hit if the user unchecks it and checks it off again during the fight.
-  - When the user is already fighting, a notice above the grid tells them to finish their fight before choosing another and links to their Fight card on Home or in the quest panel.
+  - When the user is already fighting, a notice above the grid shows the current monster's portrait, tells them to finish their fight before choosing another and links to their Fight card on Home or in the quest panel.
 - **Next:**
   - `use_case_slay_monster`: wear down the monster's hit points.
   - [`use_case_activity_log`](health.md#use_case_activity_log): read the fight's events and what is at stake tonight.
 
 ## Monster roster
 
-The Badlands shows each unlocked monster as a trading card with its artwork above its name and a box for Weak against, Attacks with and Damage. A monster takes damage from its weakness and is immune to other work. Each recurring check-off restores 1 health, up to 100, to the quest owner and members, in or out of combat.
+The Badlands shows each unlocked monster as a trading card with its artwork above its name and a stat sheet for Hit points, Weak against, Attacks with and Damage. Work that matches the monster’s weakness deals 2 damage per check-off or per 100 saved essay words. The monster is immune to other work. Each recurring check-off restores 3 health, up to 100, to the quest owner and members, in or out of combat.
 
 | Circle | Monster | Weak against | Hit points | Attack |
 | --- | --- | --- | --- | --- |
@@ -119,4 +119,4 @@ The user saves essay words to fight a monster.
 
 - **Prerequisites:** an essay in scope and a monster weak against essay words.
 - **Steps:** start the fight in the Badlands, save words in the essay and check Home or the Activity Log.
-- **Outcome:** each save that raises the essay's highest total for the quest day counts toward the writer's daily goal. Words saved during the fight hit at 1 damage per 100 words against a monster weak against essay words. The Fight card shows progress toward the goal and the attack due at midnight. The Activity Log records word hits and any shortfall damage. Writing more than the goal can still hit the monster.
+- **Outcome:** each save that raises the essay's highest total for the quest day counts toward the writer's daily goal. Words saved during the fight hit Draugr and Lich at 2 damage per 100 words. The Fight card shows progress toward the goal and the attack due at midnight. The Activity Log records word hits and any shortfall damage. Writing more than the goal can still hit the monster.

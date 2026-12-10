@@ -342,6 +342,7 @@ const FIGHTS_COPY = {
     `${formatCount(words)} words short so far, so `,
   attack: (power: number): string => `Attack ${formatCount(power)}`,
   hitPoints: (total: number): string => `${formatCount(total)} hit points`,
+  hitPointsLabel: "Hit points",
   timeLeft: (milliseconds: number): string => {
     if (milliseconds <= 0) {
       return "Time is up";

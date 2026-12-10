@@ -198,7 +198,9 @@ async function recordedEvents(
         .select({ ...fields, received: sql<boolean>`true` })
         .from(sharedHealing)
         .innerJoin(events, eq(events.id, sharedHealing.eventId))
-        .where(and(eq(sharedHealing.userId, user), gte(events.recordedAt, since))),
+        .where(
+          and(eq(sharedHealing.userId, user), gte(events.recordedAt, since)),
+        ),
     )
     .orderBy(asc(events.gainedAt), asc(events.id));
   const items = await namedItems(
@@ -210,54 +212,53 @@ async function recordedEvents(
   const receivedHealing: ReceivedHealing[] = [];
   for (const row of rows) {
     const event = EVENT_KIND.safeParse(row.event).data;
-    if (event === undefined || event === "slaying") {
-      continue;
-    }
-    let scope = row.questId;
-    if (row.earnedSource !== null) {
-      scope = row.earnedQuestId;
-    }
-    const source = row.earnedSource ?? row.source;
-    const questId = parseQuestId(scope ?? "");
-    let quest: OpenQuest | undefined;
-    if (questId !== undefined) {
-      quest = open.get(questId);
-    }
-    let item: Item | undefined;
-    if (event === "checking-off") {
-      item = items.get(`${row.questId ?? "null"} ${row.source}`);
-    } else if (event === "adding") {
-      item = items.get(row.source);
-    }
-    let named: QuestRef | undefined;
-    if (quest !== undefined) {
-      named = { id: quest.id, name: quest.name };
-    }
-    const checkOffQuestId = parseQuestId(row.questId ?? "");
-    if (row.received) {
-      receivedHealing.push({
-        id: row.id,
-        recordedAt: row.recordedAt,
-        checkOffQuestId,
-        quest: named,
-        subject: item?.text,
-      });
-    } else {
-      own.push({
-        id: row.id,
-        event,
-        source,
-        questId,
-        taskKey: `${scope ?? "null"} ${source}`,
-        checkOffQuestId,
-        gainedAt: row.gainedAt,
-        recordedAt: row.recordedAt,
-        timeZone: quest?.timeZone ?? timeZone,
-        quest: named,
-        subject: item?.text,
-        list: item?.list,
-        cadence: row.cadence ?? undefined,
-      });
+    if (event !== undefined && event !== "slaying") {
+      let scope = row.questId;
+      if (row.earnedSource !== null) {
+        scope = row.earnedQuestId;
+      }
+      const source = row.earnedSource ?? row.source;
+      const questId = parseQuestId(scope ?? "");
+      let quest: OpenQuest | undefined;
+      if (questId !== undefined) {
+        quest = open.get(questId);
+      }
+      let item: Item | undefined;
+      if (event === "checking-off") {
+        item = items.get(`${row.questId ?? "null"} ${row.source}`);
+      } else if (event === "adding") {
+        item = items.get(row.source);
+      }
+      let named: QuestRef | undefined;
+      if (quest !== undefined) {
+        named = { id: quest.id, name: quest.name };
+      }
+      const checkOffQuestId = parseQuestId(row.questId ?? "");
+      if (row.received) {
+        receivedHealing.push({
+          id: row.id,
+          recordedAt: row.recordedAt,
+          checkOffQuestId,
+          quest: named,
+          subject: item?.text,
+        });
+      } else {
+        own.push({
+          id: row.id,
+          event,
+          source,
+          questId,
+          taskKey: `${scope ?? "null"} ${source}`,
+          checkOffQuestId,
+          gainedAt: row.gainedAt,
+          recordedAt: row.recordedAt,
+          timeZone: quest?.timeZone ?? timeZone,
+          quest: named,
+          subject: item?.text,
+          list: item?.list,
+          cadence: row.cadence ?? undefined,
+        });
+      }
     }
   }
   return { events: own, receivedHealing };

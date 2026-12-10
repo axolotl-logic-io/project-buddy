@@ -19,6 +19,7 @@ import type { QuestFight } from "@/fights/fight.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
 import { fightHref, fightPlace } from "@/fights/fight-view.ts";
 import { canHit, type Monster, type MonsterId } from "@/fights/monsters.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
 function FightTile({
@@ -33,7 +34,7 @@ function FightTile({
   readonly children?: ReactNode;
 }): JSX.Element {
   return (
-    <li className="badlands-tile grid min-w-0 items-start gap-3 rounded-box border border-line bg-surface p-3">
+    <li className="badlands-tile grid min-w-0 items-start gap-3 rounded-box border border-line p-3">
       <MonsterMedallion monster={monster} />
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-2">
@@ -77,6 +78,10 @@ function MonsterTile({
       <h2 className="badlands-monster-name">{monster.name}</h2>
       <dl className="badlands-monster-stats">
         <div>
+          <dt>{FIGHTS_COPY.hitPointsLabel}</dt>
+          <dd>{formatCount(monster.hitPoints)}</dd>
+        </div>
+        <div>
           <dt>{FIGHTS_COPY.weakAgainstLabel}</dt>
           <dd>{FIGHTS_COPY.weakness(monster)}</dd>
         </div>
@@ -90,7 +95,6 @@ function MonsterTile({
         </div>
       </dl>
       <div className="badlands-monster-footer">
-        <span>{FIGHTS_COPY.hitPoints(monster.hitPoints)}</span>
         {slayings !== undefined && (
           <strong>{FIGHTS_COPY.slain(slayings.count)}</strong>
         )}
@@ -222,10 +226,14 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
   return (
     <div className="workspace-content @container">
       {fight !== undefined && (
-        <Notice>
+        <Notice
+          leading={
+            <MonsterMedallion monster={fight.monster} showBadge={false} />
+          }
+        >
           {FIGHTS_COPY.finishFight(fight.monster.name)}{" "}
           <Link
-            className="wrap-anywhere inline-flex min-h-(--target-size) min-w-(--target-size) items-center text-link"
+            className="wrap-anywhere min-w-(--target-size) font-semibold text-link"
             href={fightHref(fight)}
             ref={focusFightLink}
           >

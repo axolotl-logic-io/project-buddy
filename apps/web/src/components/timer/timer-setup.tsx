@@ -6,6 +6,7 @@ import { systemNowMs } from "@/clock.ts";
 import { followTimer } from "@/components/timer/followed-timers.ts";
 import { useRememberedDurations } from "@/components/timer/remembered-durations.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
 import { SelectField } from "@/components/ui/field.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import type { UserId } from "@/ids.ts";
@@ -51,7 +52,11 @@ function TimerSetup({
     },
     [account, clock, router],
   );
-  return <TimerSettings onStart={open} onJoinGlobal={open} clock={clock} />;
+  return (
+    <Card as="div">
+      <TimerSettings onStart={open} onJoinGlobal={open} clock={clock} />
+    </Card>
+  );
 }
 
 function TimerSettings({

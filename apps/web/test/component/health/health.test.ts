@@ -398,7 +398,7 @@ describe("activity replay", () => {
 
   test("a one-off check-off earns no healing against an immune monster", () => {
     const missed = 3;
-    const hits = 2;
+    const damage = 4;
     const monster = fixtureMonster("ghoul");
     const activity = fixtureActivity(
       facts({
@@ -419,7 +419,7 @@ describe("activity replay", () => {
     expect(activity.health).toBe(
       MAX_HEALTH - missed * monster.missedRecurring + HEALING,
     );
-    expect(activity.fight?.hitPointsLeft).toBe(monster.hitPoints - hits);
+    expect(activity.fight?.hitPointsLeft).toBe(monster.hitPoints - damage);
   });
 
   test("unchecking a recurring task takes back its hit and healing", () => {
@@ -496,7 +496,7 @@ describe("activity replay", () => {
       experience: 0,
       health: -BURNOUT_WISP.bite,
     });
-    expect(activity.health).toBe(MAX_HEALTH - BURNOUT_WISP.bite + HEALING);
+    expect(activity.health).toBe(MAX_HEALTH);
     expect(activity.days[2]?.entries).toContainEqual(
       expect.objectContaining({ kind: "checking-off", hits: [] }),
     );
@@ -777,7 +777,7 @@ describe("logPage", () => {
     const { days } = logPage(activity, "health", undefined);
 
     expect(days.map((day) => kinds(day.rows))).toStrictEqual([
-      ["checking-off", "checking-off"],
+      ["checking-off"],
       ["checking-off", "missing"],
       ["missing"],
     ]);
@@ -832,7 +832,7 @@ function savedWords(words: number, at: string): EssayWords {
 
 const SAMPLE_WORDS = 120;
 const HEALTH_AFTER_ALL_ATTACKS = 91;
-const HEALTH_AFTER_ONE_HEAL = 97;
+const HEALTH_AFTER_ONE_HEAL = 99;
 const WORDS_TO_SLAY = 1001;
 const SPINE_BEETLE_EXPERIENCE = 10;
 
@@ -860,7 +860,7 @@ describe("stat sheet replay", () => {
   );
 
   test.each([
-    { monster: fixtureMonster("draugr"), damage: 1.2 },
+    { monster: fixtureMonster("draugr"), damage: 2.4 },
     { monster: fixtureMonster("skeleton"), damage: 0 },
     { monster: fixtureMonster("spine-beetle"), damage: 1.2 },
     { monster: fixtureMonster("clutter-gnome"), damage: 0.6 },

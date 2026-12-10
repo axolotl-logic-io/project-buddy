@@ -14,7 +14,6 @@ import type {
 import type { Monster, MonsterId } from "@/fights/monsters.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import type { QuestId, UserId } from "@/ids.ts";
-
 import type { Cadence } from "@/streaks/streaks.ts";
 
 // Who gains counts, and the quest they did it in.
@@ -52,8 +51,10 @@ async function recordEvents(
 async function recordCheckOff(
   tx: Transaction,
   { user, questId }: PointGainer,
-  source: string,
-  cadence: Cadence | undefined,
+  {
+    source,
+    cadence,
+  }: { readonly source: string; readonly cadence: Cadence | undefined },
   times?: {
     readonly gainedAt: SQL;
     readonly recordedAt: Date;
@@ -81,7 +82,9 @@ async function recordCheckOff(
       tx
         .select({ userId: questMembers.userId })
         .from(questMembers)
-        .where(and(eq(questMembers.questId, questId), ne(questMembers.userId, user))),
+        .where(
+          and(eq(questMembers.questId, questId), ne(questMembers.userId, user)),
+        ),
     );
   if (recipients.length > 0) {
     await tx
@@ -119,7 +122,10 @@ async function latestCheckOff(
   db: Database,
   questId: QuestId,
   taskNumber: number,
-): Promise<typeof events.$inferSelect | undefined> {
+): Promise<
+  | (typeof events.$inferSelect & { readonly recipients: readonly string[] })
+  | undefined
+> {
   const [row] = await db
     .select()
     .from(events)
@@ -132,7 +138,18 @@ async function latestCheckOff(
     )
     .orderBy(desc(events.gainedAt), desc(events.id))
     .limit(1);
-  return row;
+  if (row === undefined) {
+    return undefined;
+  }
+  if (row.checkOffCadence === null) {
+    return { ...row, recipients: [] };
+  }
+  const recipients = await db
+    .select({ userId: sharedHealing.userId })
+    .from(sharedHealing)
+    .where(eq(sharedHealing.eventId, row.id))
+    .orderBy(sharedHealing.userId);
+  return { ...row, recipients: recipients.map(({ userId }) => userId) };
 }
 
 // Experience includes slayings from the same cached replay Home reads.

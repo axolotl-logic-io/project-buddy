@@ -2,9 +2,9 @@ import {
   date,
   index,
   pgTable,
-  primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 // Relative imports: drizzle-kit loads this file without the @/ alias.
@@ -69,7 +69,10 @@ export const sharedHealing = pgTable(
       .references(() => events.id, { onDelete: "cascade" }),
   },
   (table) => [
-    primaryKey({ columns: [table.userId, table.eventId] }),
+    uniqueIndex("shared_healing_user_event_idx").on(
+      table.userId,
+      table.eventId,
+    ),
     index("shared_healing_event_id_idx").on(table.eventId),
   ],
 );

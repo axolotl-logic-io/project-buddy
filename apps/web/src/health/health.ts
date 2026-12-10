@@ -42,7 +42,7 @@ import {
 } from "@/streaks/streaks.ts";
 
 const MAX_HEALTH = 100;
-const HEALING = 1;
+const HEALING = 3;
 
 // One of the user's events since their health began. gainedAt is when it
 // counts, recordedAt when they did it. A check-off of a recurring task

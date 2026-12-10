@@ -23,8 +23,9 @@ import {
 const MORNING = 8;
 const FIRST_SAVE_WORDS = 120;
 const TODAY_WORDS = 400;
+const TODAY_WORDS_DAMAGE = 8;
 const DRAUGR_GOAL = 350;
-const SLAYING_WORDS = 1500;
+const SLAYING_WORDS = 750;
 
 async function essayFor({ account, quest }: Life): Promise<EssayAddress> {
   const essay = await saveList(account.id, quest.id, {
@@ -70,11 +71,9 @@ test.describe("use_case_word_fight", () => {
     await logIn(page, account);
     await expect(
       page.getByRole(...named("meter", "Draugr’s words")),
-    ).toHaveAttribute("value", "1100");
+    ).toHaveAttribute("value", "350");
     const card = page.getByRole(...named("region", "Draugr"));
-    await expect(
-      card.getByText("1,100 / 1,500", { exact: true }),
-    ).toBeVisible();
+    await expect(card.getByText("350 / 750", { exact: true })).toBeVisible();
     await expect(
       card.getByText(FIGHTS_COPY.noStake, { exact: true }),
     ).toBeVisible();
@@ -106,7 +105,9 @@ test.describe("use_case_word_fight", () => {
       ...named("status", EXPERIENCE_COPY.heading),
     );
     await expect(feedback).toContainText("+4 experience");
-    await expect(feedback).toContainText("damage dealt");
+    await expect(feedback).toContainText(
+      EXPERIENCE_COPY.damageDealt(TODAY_WORDS_DAMAGE),
+    );
     await expect(feedback.getByRole(...named("img", "Draugr"))).toBeVisible();
   });
 
@@ -122,10 +123,10 @@ test.describe("use_case_word_fight", () => {
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "93");
     await click(stretchSquare(page, setup));
-    await expect(health(page)).toHaveAttribute("value", "94");
+    await expect(health(page)).toHaveAttribute("value", "96");
     await expect(
       page.getByRole(...named("meter", "Draugr’s words")),
-    ).toHaveAttribute("value", "1500");
+    ).toHaveAttribute("value", "750");
     const card = page.getByRole(...named("region", "Draugr"));
     await expect(card.getByText("−7 health", { exact: true })).toBeVisible();
     await expect(
@@ -171,7 +172,7 @@ test.describe("use_case_word_fight", () => {
     const card = page.getByRole(...named("region", "Skeleton"));
     await expect(card.getByText("−7 health", { exact: true })).toBeVisible();
     await expect(
-      card.getByText("Fixed bite at midnight", { exact: true }),
+      card.getByText(FIGHTS_COPY.fixedBite, { exact: true }),
     ).toBeVisible();
   });
 

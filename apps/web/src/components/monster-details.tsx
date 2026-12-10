@@ -118,14 +118,16 @@ function MonsterArt({ monster }: { readonly monster: Monster }): JSX.Element {
 function MonsterMedallion({
   monster,
   small = false,
+  showBadge = true,
 }: {
   readonly monster: Monster;
   readonly small?: boolean;
+  readonly showBadge?: boolean;
 }): JSX.Element {
   return (
     <span className="monster-medallion" data-small={small}>
       <MonsterArt monster={monster} />
-      <MonsterBadge monster={monster} />
+      {showBadge === true && <MonsterBadge monster={monster} />}
     </span>
   );
 }

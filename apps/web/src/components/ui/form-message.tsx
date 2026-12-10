@@ -30,18 +30,31 @@ function Alert({
 // feedback, and can retain focus when the control that submitted it disappears.
 function Notice({
   children,
+  leading,
   role,
   ref,
   tabIndex,
 }: {
   readonly children?: ReactNode;
+  readonly leading?: ReactNode;
   readonly role?: "alert";
   readonly ref?: Ref<HTMLParagraphElement>;
   readonly tabIndex?: number;
 }): JSX.Element {
+  let content = children;
+  let look = "notice";
+  if (leading !== undefined) {
+    look = "notice flex items-center gap-3";
+    content = (
+      <>
+        {leading}
+        <span className="min-w-0">{children}</span>
+      </>
+    );
+  }
   return (
-    <p className="notice" role={role} ref={ref} tabIndex={tabIndex}>
-      {children}
+    <p className={look} role={role} ref={ref} tabIndex={tabIndex}>
+      {content}
     </p>
   );
 }

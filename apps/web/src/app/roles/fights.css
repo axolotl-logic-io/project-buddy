@@ -1,6 +1,6 @@
 @layer roles {
   .content-card.fight-card:has(.fight-summary[data-stat-sheet="true"]) {
-    background: var(--surface);
+    background-color: var(--content-surface);
   }
 }
 
@@ -10,7 +10,8 @@
   }
 
   .fight-card-panel {
-    @apply rounded-box border border-line bg-surface p-3.5;
+    background-color: var(--content-surface);
+    @apply rounded-box border border-line p-3.5;
   }
 
   .fight-label {
@@ -96,16 +97,16 @@
   }
 
   .fight-stat-sheet {
-    @apply mt-2 min-w-0 text-sm;
+    @apply mt-2 grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] gap-x-2 text-sm;
     grid-area: stats;
   }
 
   .fight-stat-sheet > div {
-    @apply grid grid-cols-[minmax(0,6em)_minmax(0,1fr)] gap-x-2 py-0.5;
+    @apply col-span-full grid grid-cols-subgrid py-0.5;
   }
 
   .fight-stat-sheet dt {
-    @apply text-muted wrap-anywhere;
+    @apply whitespace-nowrap text-muted;
   }
 
   .fight-stat-sheet dd {
@@ -251,6 +252,7 @@
 
   .badlands-tile {
     grid-template-columns: auto 1fr;
+    background-color: var(--content-surface);
   }
 
   .fight-label .text-link {
@@ -353,7 +355,8 @@
   }
 
   .badlands-monster-card {
-    @apply flex w-full min-w-0 max-w-60 flex-col overflow-hidden rounded-control border-2 border-line bg-surface;
+    background-color: var(--content-surface);
+    @apply flex w-full min-w-0 max-w-60 flex-col overflow-hidden rounded-control border-2 border-line;
   }
 
   .badlands-monster-drawing {
@@ -378,7 +381,8 @@
   }
 
   .badlands-locked-card {
-    @apply flex min-h-28 w-full min-w-0 max-w-60 flex-col items-center justify-center gap-1 rounded-control border-2 border-dashed border-line bg-surface p-3 text-muted;
+    background-color: var(--content-surface);
+    @apply flex min-h-28 w-full min-w-0 max-w-60 flex-col items-center justify-center gap-1 rounded-control border-2 border-dashed border-line p-3 text-muted;
   }
 
   .badlands-monster-name {
@@ -388,7 +392,8 @@
   }
 
   .badlands-monster-stats {
-    @apply m-2 grid gap-2 border border-line bg-field p-2.5 text-sm;
+    background-color: var(--card-paper);
+    @apply m-2 grid gap-2 border border-line p-2.5 text-sm;
   }
 
   .badlands-monster-stats div:last-child {
@@ -404,7 +409,7 @@
   }
 
   .badlands-monster-footer {
-    @apply mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-2 text-muted text-xs;
+    @apply mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-2 text-muted text-xs empty:hidden;
   }
 
   .badlands-monster-reason {
@@ -465,11 +470,6 @@
 
   .monster-medallion[data-small="true"] .monster-badge {
     @apply size-4;
-  }
-
-  .fight-summary[data-stat-sheet="true"] .monster-badge {
-    @apply end-1 bottom-1 border-current text-current;
-    background: rgb(81 49 50);
   }
 
   @supports (mask: none) {

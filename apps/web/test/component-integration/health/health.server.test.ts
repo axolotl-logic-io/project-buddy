@@ -377,10 +377,6 @@ describe("use_case_health", () => {
     expect(missed(activity, quest)[0]).toStrictEqual(
       expect.objectContaining({ tasks: ["Stretch"] }),
     );
-    // Both missed the 8th; only Stretch missed the 9th.
-    expect(activity.health).toBe(
-      MAX_HEALTH - 3 * SNOOZE_IMP.missedRecurring + HEALING,
-    );
     expect(activity.health).toBe(
       ownerBefore.health + SNOOZE_IMP.missedRecurring + HEALING,
     );
@@ -400,8 +396,11 @@ describe("use_case_health", () => {
     expect(theirs.fight?.hitPointsLeft).toBe(SNOOZE_IMP.hitPoints - 1);
 
     await markFloss(morningQuest, "2026-03-09", false);
+
     expect((await readActivity(owner.id, NOW)).health).toBe(ownerBefore.health);
-    expect((await readActivity(member.id, NOW)).health).toBe(memberBefore.health);
+    expect((await readActivity(member.id, NOW)).health).toBe(
+      memberBefore.health,
+    );
   });
 
   test("unchecking takes back healing outside a fight", async () => {
@@ -561,11 +560,16 @@ describe("use_case_health", () => {
     ).resolves.toBe(true);
   });
 
-  test("a check-off by anyone in the quest expires the health of everyone in it", async () => {
+  test("a recurring check-off expires both health reads and Undo restores the original healing", async () => {
     const morningQuest = await morning();
-    const { owner, quest, stretch } = morningQuest;
+    const { owner, quest, stretch, tasksList } = morningQuest;
     const member = await testUser();
     await addMember(owner, quest.id, member);
+    await healthFromTwoDaysAgo(member);
+    const yesterday = await testDatabaseTime(-1);
+    await seedFight(owner, SKELETON.id, yesterday);
+    await seedFight(member, SKELETON.id, yesterday);
+    const wounded = MAX_HEALTH - SKELETON.bite;
 
     await expect(
       writeExpiresRead(
@@ -573,12 +577,40 @@ describe("use_case_health", () => {
         () => check(morningQuest, stretch, true, member),
       ),
     ).resolves.toBe(true);
+    expect((await readActivityNow(owner.id)).health).toBe(wounded + HEALING);
+    expect((await readActivityNow(member.id)).health).toBe(wounded + HEALING);
+
     await expect(
       writeExpiresRead(
         () => readActivityNow(member.id),
         () => check(morningQuest, stretch, false),
       ),
     ).resolves.toBe(true);
+
+    const list = (await readLists(owner.id, quest.id)).find(
+      ({ id }) => id === tasksList,
+    );
+    requireTestCondition(list !== undefined, "Tasks scroll exists");
+
+    expect((await readActivityNow(owner.id)).health).toBe(wounded);
+    expect((await readActivityNow(member.id)).health).toBe(wounded);
+
+    const laterMember = await testUser();
+    await addMember(owner, quest.id, laterMember);
+    await healthFromTwoDaysAgo(laterMember);
+    await seedFight(laterMember, SKELETON.id, yesterday);
+
+    expect(
+      (
+        await writeListContents(owner.id, quest.id, tasksList, {
+          kind: "undo",
+          version: list.version,
+        })
+      ).result,
+    ).toBe("saved");
+    expect((await readActivityNow(owner.id)).health).toBe(wounded + HEALING);
+    expect((await readActivityNow(member.id)).health).toBe(wounded + HEALING);
+    expect((await readActivityNow(laterMember.id)).health).toBe(wounded);
   });
 
   test("concurrent starts only allow one Badlands fight", async () => {
@@ -746,7 +778,7 @@ describe("quest fight replay", () => {
       await expect(
         writeExpiresRead(read, () => check(setup, stretch, true, member)),
       ).resolves.toBe(true);
-      expect((await read()).fight?.hitPointsLeft).toBe(SKELETON.hitPoints - 1);
+      expect((await read()).fight?.hitPointsLeft).toBe(SKELETON.hitPoints - 2);
       await expect(
         writeExpiresRead(read, () => check(setup, stretch, false)),
       ).resolves.toBe(true);

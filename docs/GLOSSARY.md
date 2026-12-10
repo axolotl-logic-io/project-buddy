@@ -214,7 +214,7 @@ What a [monster](#monster) costs the user when a recurring task's period ends un
 
 ### Healing
 
-A recurring check-off restores 1 health, up to 100, to the quest owner and members at the time of the check-off. Unchecking the task takes back the healing from everyone who received it and the experience from whoever checked it off. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+A recurring check-off restores 3 health, up to 100, to the quest owner and members at the time of the check-off. Unchecking the task takes back the healing from everyone who received it and the experience from whoever checked it off. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Activity Log
 
@@ -292,7 +292,7 @@ How much damage a monster can take before it is slain. The Fight card shows the 
 
 ### Hit
 
-Damage to a monster from a fighter's check-off or saved essay words in scope after they join. Work that matches the monster's weakness deals 1 damage per check-off or per 100 words. Replay keeps fractional damage and takes back hits from unchecked tasks.
+Damage to a monster from a fighter's check-off or saved essay words in scope after they join. Against the current monster roster, work that matches the monster's weakness deals 2 damage per check-off or per 100 words. Replay keeps fractional damage and takes back hits from unchecked tasks.
 
 ### Slaying
 

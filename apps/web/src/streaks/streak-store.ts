@@ -309,10 +309,15 @@ async function markTaskPeriod(
       }
       if (already === undefined) {
         // Noon that day, well inside it in the owner's time zone.
-        await recordCheckOff(tx, { user, questId }, String(change.number), cadence, {
-          gainedAt: sql`(${date}::date + time '12:00') at time zone ${task.timeZone}`,
-          recordedAt: now,
-        });
+        await recordCheckOff(
+          tx,
+          { user, questId },
+          { source: String(change.number), cadence },
+          {
+            gainedAt: sql`(${date}::date + time '12:00') at time zone ${task.timeZone}`,
+            recordedAt: now,
+          },
+        );
       }
       return true;
     }),

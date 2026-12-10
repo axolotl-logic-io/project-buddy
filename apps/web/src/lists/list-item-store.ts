@@ -386,8 +386,7 @@ async function applyExisting(
         await recordCheckOff(
           tx,
           { user, questId },
-          String(row.taskNumber),
-          checkOffCadence(row),
+          { source: String(row.taskNumber), cadence: checkOffCadence(row) },
         );
       } else {
         await takeBackEvents(tx, "checking-off", questId, [
@@ -656,12 +655,14 @@ async function changeWithin(
     listId,
     activeOnly = false,
     affected,
+    affectedAccounts,
     atTop = false,
   }: {
     readonly questId: QuestId;
     readonly listId: ListId;
     readonly activeOnly?: boolean;
     readonly affected?: Set<QuestId>;
+    readonly affectedAccounts?: Set<UserId>;
     readonly atTop?: boolean;
   },
   change: ListItemChange,
@@ -709,7 +710,18 @@ async function changeWithin(
     affected?.add(id);
   }
   if (change.kind === "undo" || change.kind === "redo") {
-    return reverseListChange(tx, user, { questId, listId }, reversal);
+    const result = await reverseListChange(
+      tx,
+      user,
+      { questId, listId },
+      reversal,
+    );
+    if (result === "saved") {
+      for (const recipient of reversal?.healingRecipients ?? []) {
+        affectedAccounts?.add(recipient);
+      }
+    }
+    return result;
   }
   const rows = await listRows(
     tx,
@@ -780,6 +792,7 @@ async function writeListContents(
   readonly destination?: MoveDestination | undefined;
 }> {
   const affected = new Set([questId]);
+  const affectedAccounts = new Set([user]);
   const written = await withAppErrors("writeListContents", () =>
     inTransaction(async (tx) => {
       let result: ChangeResult = "missing";
@@ -787,7 +800,7 @@ async function writeListContents(
         result = await changeWithin(
           tx,
           user,
-          { questId, listId, affected },
+          { questId, listId, affected, affectedAccounts },
           change,
         );
       }
@@ -827,7 +840,7 @@ async function writeListContents(
       return { result, list };
     }),
   );
-  expireReads({ accounts: [user], quests: [...affected] });
+  expireReads({ accounts: [...affectedAccounts], quests: [...affected] });
   return written;
 }
 

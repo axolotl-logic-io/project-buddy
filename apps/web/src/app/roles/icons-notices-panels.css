@@ -36,11 +36,20 @@
     @apply font-medium text-danger text-sm;
   }
 
-  /* Shared page feedback and static state. Words carry purpose and severity;
-     an opaque surface, outline and spacing group it without colour alone. */
+  /* Quiet page notices use a leading rule. Boxed alerts have a full outline. */
   .notice {
     @apply min-w-0 rounded-box border border-line bg-surface px-4 py-3 text-foreground text-sm;
     overflow-wrap: anywhere;
+  }
+
+  .notice:where(:not(.error-text)) {
+    @apply border-0 py-1.5;
+    border-inline-start: 3px solid var(--primary);
+    background-color: color-mix(
+      in oklab,
+      var(--surface) 85%,
+      var(--action-paper)
+    );
   }
 
   .notice.error-text {
@@ -103,15 +112,14 @@
   /* A raised surface that groups a page's part, such as a form. */
   .panel {
     position: relative;
-    @apply bg-surface p-5 sm:p-6;
+    background-color: var(--content-surface);
+    @apply p-5 sm:p-6;
   }
 
-  /* One item of a list, such as an activity. Cards that sit on the page
-     (this, .current-quest and .quest-start-tile) let the
-     page's decoration show faintly through a slightly translucent
-     surface; notices, panels and dialogs stay opaque. */
+  /* A card for one item in a list, such as an activity. */
   .card {
-    @apply rounded-box border border-line bg-surface/70 px-4 py-3 shadow-control;
+    background-color: var(--content-surface);
+    @apply rounded-box border border-line px-4 py-3 shadow-control;
   }
 
   /* A dialog and a panel that stands on the page carry the appearance's
