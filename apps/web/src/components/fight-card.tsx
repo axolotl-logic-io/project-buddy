@@ -334,7 +334,7 @@ function FightCardContents({
   if (monster !== undefined) {
     figure = (
       <div className="fight-figure">
-        <div className="fight-portrait">
+        <div className="fight-portrait" data-testid="fight-portrait">
           <MonsterArt monster={monster} />
           {onHome === false && <MonsterBadge monster={monster} />}
         </div>

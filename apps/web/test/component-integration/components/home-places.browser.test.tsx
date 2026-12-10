@@ -95,6 +95,7 @@ describe("place names on Home", () => {
       const badlands = boxOfNow(
         ribbon().getByRole(...named("link", FIGHTS_COPY.badlands)),
       );
+
       expect(quests.left - nav.left).toBeCloseTo(nav.right - badlands.right, 1);
     });
 
