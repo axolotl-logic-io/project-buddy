@@ -216,7 +216,7 @@ describe("performance messages", () => {
 
     expect(entry).toMatchObject({
       added: 0,
-      reply: PERFORMANCE_COPY.refused(limit),
+      reply: PERFORMANCE_COPY.refused(limit, list.type),
     });
   });
 
@@ -411,7 +411,9 @@ describe("performance messages", () => {
     const [ended] = await listPerformances(user.id, quest.id);
 
     expect(ended?.endedAt).not.toBeNull();
-    expect(ended?.closing).toBe(PERFORMANCE_COPY.closing("Plan", sent.length));
+    expect(ended?.closing).toBe(
+      PERFORMANCE_COPY.closing("Plan", sent.length, list.type),
+    );
     await expect(sendMessageAction(request(setup, "Four"))).resolves.toBe(
       PERFORMANCE_COPY.required,
     );

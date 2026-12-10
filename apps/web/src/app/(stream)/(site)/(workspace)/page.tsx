@@ -9,6 +9,7 @@ import { HomePlaces } from "@/components/home-places.tsx";
 import { PageWorkspace } from "@/components/page-workspace.tsx";
 import { SectionRule } from "@/components/section-rule.tsx";
 import { StreakTable } from "@/components/streak-table.tsx";
+import { Card } from "@/components/ui/card.tsx";
 import { PageFrame } from "@/components/ui/page-frame.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
 import { fightView } from "@/fights/fight-view.ts";
@@ -50,9 +51,9 @@ export default async function HomePage(): Promise<JSX.Element> {
             <FolioDivider />
           </div>
           <section aria-label={HEALTH_COPY.heading} className="home-vitals">
-            <div className="home-card">
+            <Card as="div" className="flex flex-col gap-3">
               <Vitals experience={experience} health={activity.health} />
-            </div>
+            </Card>
             <FightCard onHome={true} view={fightView(activity)} />
           </section>
           <SectionRule />

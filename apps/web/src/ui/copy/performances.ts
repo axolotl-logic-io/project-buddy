@@ -1,3 +1,4 @@
+import type { ListType } from "@/lists/list.ts";
 import { formatCount } from "./count.ts";
 import { LISTS_COPY } from "./lists.ts";
 
@@ -14,10 +15,10 @@ const PERFORMANCE_COPY = {
   unavailable: "This performance is unavailable.",
   required: "Start a performance to send a message.",
   unnamed: "Quest member",
-  closing: (rite: string, count: number): string =>
-    `${rite} ends. ${LISTS_COPY.imprintCount(count)} added.`,
-  refused: (limit: number): string =>
-    `Use 1 to ${formatCount(limit)} characters for each imprint.`,
+  closing: (rite: string, count: number, type: ListType): string =>
+    `${rite} ends. ${LISTS_COPY.itemCount(type, count)} added.`,
+  refused: (limit: number, type: ListType): string =>
+    `Use 1 to ${formatCount(limit)} characters for each ${LISTS_COPY.itemName(type)}.`,
 } as const;
 
 export { PERFORMANCE_COPY };

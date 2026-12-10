@@ -165,7 +165,10 @@ function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
     (
       list: ListOf,
       change: ListItemChange,
-      { show, status = LISTS_COPY.changed(change) }: ChangeShown = {},
+      {
+        show,
+        status = LISTS_COPY.changed(change, list.type),
+      }: ChangeShown = {},
     ): Promise<boolean> => {
       if (receipt !== undefined) {
         offer(undefined);
@@ -372,8 +375,8 @@ function useTallyCards(
 
 function editorFor(type: ListType): EditorOptions {
   return {
-    label: LISTS_COPY.editListItem,
-    placeholder: LISTS_COPY.addListItem,
+    label: LISTS_COPY.editListItem(type),
+    placeholder: LISTS_COPY.addListItem(type),
     save: LISTS_COPY.saveEdit,
     cancel: LISTS_COPY.cancelEdit,
     maxLength: listItemLimit(type),

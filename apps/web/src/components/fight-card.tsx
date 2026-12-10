@@ -13,6 +13,7 @@ import {
 } from "@/components/monster-details.tsx";
 import { QuestPanelNavigationContext } from "@/components/quest-panel-navigation-context.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
@@ -377,15 +378,15 @@ function FightCard({
     headingClass = "sr-only";
   }
   let Heading: "h2" | "h3" = "h2";
+  let Surface: typeof Card | "section" = Card;
+  let surfaceClass = "fight-card";
   if (onHome === false) {
     Heading = "h3";
+    Surface = "section";
+    surfaceClass = "fight-card fight-card-panel";
   }
   return (
-    <section
-      aria-labelledby={headingId}
-      className="fight-card"
-      data-plain={onHome}
-    >
+    <Surface aria-labelledby={headingId} className={surfaceClass}>
       <NoticeSlot>
         <div
           className="fight-summary"
@@ -510,7 +511,7 @@ function FightCard({
           </FormStatus>
         </div>
       </NoticeSlot>
-    </section>
+    </Surface>
   );
 }
 

@@ -123,7 +123,7 @@ function ListSettingsForm({
         target !== undefined &&
         target.id !== source.id && (
           <Notice>
-            {LISTS_COPY.listLeaves(list.name, source.name, target.name, count)}
+            {LISTS_COPY.listLeaves(list, source.name, target.name, count)}
           </Notice>
         )}
       {state.error !== undefined && <Alert>{state.error}</Alert>}

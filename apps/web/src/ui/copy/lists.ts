@@ -1,14 +1,37 @@
 import type { SplitCopy } from "@/components/ui/editable-list-contract.ts";
+import type { ListType } from "@/lists/list.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
 import type { StreakChain } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "./cadence.ts";
 import { formatCount } from "./count.ts";
 
-function imprintCount(count: number): string {
-  if (count === 1) {
-    return "1 imprint";
+function itemName(type: ListType | undefined): "task" | "imprint" {
+  if (type === "task") {
+    return "task";
   }
-  return `${formatCount(count)} imprints`;
+  return "imprint";
+}
+
+function itemLabel(type: ListType | undefined): "Task" | "Imprint" {
+  if (type === "task") {
+    return "Task";
+  }
+  return "Imprint";
+}
+
+function itemWithArticle(type: ListType): "a task" | "an imprint" {
+  if (type === "task") {
+    return "a task";
+  }
+  return "an imprint";
+}
+
+function itemCount(type: ListType, count: number): string {
+  const noun = itemName(type);
+  if (count === 1) {
+    return `1 ${noun}`;
+  }
+  return `${formatCount(count)} ${noun}s`;
 }
 
 const LISTS_COPY = {
@@ -59,15 +82,15 @@ const LISTS_COPY = {
   redo: "Redo",
   checkOff: "Check off",
   uncheck: "Uncheck",
-  checkedOff: "Imprint checked off.",
-  unchecked: "Imprint unchecked.",
+  checkedOff: "Task checked off.",
+  unchecked: "Task unchecked.",
   savedChange: "Change saved.",
   undoneChange: "Change undone.",
   redoneChange: "Change reapplied.",
-  addListItem: "Add imprint",
-  editListItem: "Edit imprint",
-  removeListItem: "Remove imprint",
-  changed: (change: ListItemChange): string => {
+  addListItem: (type: ListType): string => `Add ${itemName(type)}`,
+  editListItem: (type: ListType): string => `Edit ${itemName(type)}`,
+  removeListItem: (type: ListType): string => `Remove ${itemName(type)}`,
+  changed: (change: ListItemChange, type: ListType): string => {
     if (change.kind === "check" && change.checkedOff) {
       return LISTS_COPY.checkedOff;
     }
@@ -75,32 +98,37 @@ const LISTS_COPY = {
       return LISTS_COPY.unchecked;
     }
     if (change.kind === "split") {
-      return `Imprint split into ${imprintCount(change.texts.length)}.`;
+      return `${itemLabel(type)} split into ${itemCount(type, change.texts.length)}.`;
     }
     return LISTS_COPY.savedChange;
   },
-  split: {
-    title: "Split imprint",
-    description:
-      "Write each part as its own imprint. The parts replace this imprint in the same place.",
-    original: "This imprint",
-    parts: "New imprints",
-    part: (number: number): string => `Imprint ${formatCount(number)}`,
-    removePart: (number: number): string =>
-      `Remove imprint ${formatCount(number)}`,
-    addPart: "Add another imprint",
-    pasteHint: "Paste several lines to make an imprint from each.",
-    submit: (count: number): string => `Split into ${imprintCount(count)}`,
-    cancel: "Cancel",
-    close: "Close",
-    failed: "The split couldn’t be saved. Try again.",
-  } satisfies SplitCopy,
-  move: {
-    title: "Move imprint",
-    menu: "Move imprint…",
-    description:
-      "Choose a scroll in this quest or another. The imprint goes to the end of it.",
-    original: "This imprint",
+  split: (type: ListType): SplitCopy => {
+    const noun = itemName(type);
+    return {
+      title: `Split ${noun}`,
+      description: `Write each part as its own ${noun}. The parts replace this ${noun} in the same place.`,
+      original: `This ${noun}`,
+      parts: `New ${noun}s`,
+      part: (number: number): string =>
+        `${itemLabel(type)} ${formatCount(number)}`,
+      removePart: (number: number): string =>
+        `Remove ${noun} ${formatCount(number)}`,
+      addPart: `Add another ${noun}`,
+      pasteHint: `Paste several lines to make ${itemWithArticle(type)} from each.`,
+      submit: (count: number): string => `Split into ${itemCount(type, count)}`,
+      cancel: "Cancel",
+      close: "Close",
+      failed: "The split couldn’t be saved. Try again.",
+    };
+  },
+  move: (type: ListType) => {
+    const noun = itemName(type);
+    return {
+      title: `Move ${noun}`,
+      menu: `Move ${noun}…`,
+      description: `Choose a scroll in this quest or another. The ${noun} goes to the end of it.`,
+      original: `This ${noun}`,
+    };
   },
   thisQuest: (name: string): string => `${name} (this quest)`,
   noMoveLists: "No scrolls available.",
@@ -126,7 +154,7 @@ const LISTS_COPY = {
   openMovedItemList: (list: string): string => `Open ${list}`,
   chooseMoveDay: (list: string): string => `Choose a day for ${list}`,
   listLeaves: (
-    list: string,
+    { name: list, type }: { readonly name: string; readonly type: ListType },
     from: string,
     to: string,
     count: number,
@@ -134,7 +162,7 @@ const LISTS_COPY = {
     if (count === 0) {
       return `${list} will leave ${from} for ${to}.`;
     }
-    return `${list} and its ${imprintCount(count)} will leave ${from} for ${to}.`;
+    return `${list} and its ${itemCount(type, count)} will leave ${from} for ${to}.`;
   },
   runningPerformance: "End the performance before moving this scroll.",
   cancel: "Cancel",
@@ -142,8 +170,11 @@ const LISTS_COPY = {
   done: "Done",
   saveEdit: "Save",
   cancelEdit: "Cancel",
-  actions: "Actions for this imprint",
-  imprintCount,
+  actions: (type: ListType): string => `Actions for this ${itemName(type)}`,
+  itemName,
+  itemLabel,
+  itemWithArticle,
+  itemCount,
   typeTooLong:
     "Some imprints are too long for that type. Shorten them to one line of 200 characters or fewer first.",
   taskNumber: (number: number): string => `Task #${formatCount(number)}`,

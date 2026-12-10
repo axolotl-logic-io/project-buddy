@@ -404,7 +404,7 @@ function QuickAddForm({
       <TextAreaField
         error={textProblem}
         hint={QUICK_ADD_COPY.textHint}
-        label={QUICK_ADD_COPY.textLabel}
+        label={QUICK_ADD_COPY.textLabel(chosenList?.type)}
         name="text"
         onChange={changeText}
         ref={textRef}

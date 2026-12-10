@@ -1,25 +1,34 @@
+import type { ListType } from "@/lists/list.ts";
 import type { Cadence } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "./cadence.ts";
 import { formatCount } from "./count.ts";
+import { LISTS_COPY } from "./lists.ts";
 
 // A scroll’s search field and feedback on adding and finding imprints.
 const LIST_PAGE_COPY = {
-  search: "Search or add an imprint",
-  searchIn: (list: string): string => `Search or add an imprint to ${list}`,
+  search: (type: ListType): string =>
+    `Search or add ${LISTS_COPY.itemWithArticle(type)}`,
+  searchIn: (type: ListType, list: string): string =>
+    `${LIST_PAGE_COPY.search(type)} to ${list}`,
   add: "Add",
-  hint: (cadence?: Cadence): string => {
+  hint: (type: ListType, cadence?: Cadence): string => {
     if (cadence !== undefined) {
-      return `Type to find an imprint. Enter adds one that repeats ${CADENCE_COPY.words(cadence).adverb} if it isn’t there.`;
+      return `Type to find ${LISTS_COPY.itemWithArticle(type)}. Enter adds one that repeats ${CADENCE_COPY.words(cadence).adverb} if it isn’t there.`;
     }
-    return "Type to find an imprint. Enter adds it if it isn’t there.";
+    return `Type to find ${LISTS_COPY.itemWithArticle(type)}. Enter adds it if it isn’t there.`;
   },
   // Under the field while it holds text that no imprint has exactly.
-  matches: (count: number, text: string, cadence?: Cadence): string => {
+  matches: (
+    type: ListType,
+    count: number,
+    text: string,
+    cadence?: Cadence,
+  ): string => {
     let repeats = "";
     if (cadence !== undefined) {
       repeats = ` that repeats ${CADENCE_COPY.words(cadence).adverb}`;
     }
-    const adds = `Enter adds “${text}” as a new imprint${repeats}.`;
+    const adds = `Enter adds “${text}” as a new ${LISTS_COPY.itemName(type)}${repeats}.`;
     if (count === 0) {
       return adds;
     }
@@ -37,7 +46,8 @@ const LIST_PAGE_COPY = {
     return `“${text}” is already in this scroll. Escape clears the search.`;
   },
   // In place of the imprints while nothing matches the search.
-  noMatch: (text: string): string => `No imprint matches “${text}”.`,
+  noMatch: (type: ListType, text: string): string =>
+    `No ${LISTS_COPY.itemName(type)} matches “${text}”.`,
   added: (text: string, list: string): string => `Added “${text}” to ${list}.`,
 };
 

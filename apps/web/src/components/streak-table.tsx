@@ -18,6 +18,7 @@ import { editorFor, useListChangeAction } from "@/components/list-changes.ts";
 import { SectionRule } from "@/components/section-rule.tsx";
 import { STREAKS_ID } from "@/components/streaks-id.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
@@ -245,7 +246,7 @@ function CadenceTable({
     STREAK_TABLE_PERIODS,
   );
   return (
-    <section aria-labelledby={headingId} className="home-card streak-cadence">
+    <Card aria-labelledby={headingId} className="streak-cadence">
       <header className="streak-cadence-head">
         <h2 className="section-heading" id={headingId}>
           {heading}
@@ -302,7 +303,7 @@ function CadenceTable({
         />
         {notice}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -385,7 +386,7 @@ function StreakTable({
         id: task.id,
         checkedOff: change.done,
       };
-      const status = LISTS_COPY.changed(checked);
+      const status = LISTS_COPY.changed(checked, "task");
       if (
         periodOf(change.date, task.cadence) ===
         periodOf(entry.history.today, task.cadence)

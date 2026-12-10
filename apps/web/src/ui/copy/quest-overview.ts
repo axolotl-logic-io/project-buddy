@@ -76,10 +76,11 @@ const QUEST_OVERVIEW_COPY = {
   },
   // A pinned scroll's button that opens its Add dialog, and the dialog's
   // title, named for its scroll.
-  addTo: (list: string): string => `Add imprint to ${list}`,
+  addTo: (type: ListType, list: string): string =>
+    `${LISTS_COPY.addListItem(type)} to ${list}`,
   // The dialog a pinned scroll's Add opens, which adds one imprint.
   adder: {
-    text: "Imprint",
+    text: (type: ListType): "Task" | "Imprint" => LISTS_COPY.itemLabel(type),
     add: "Add",
     adding: "Adding…",
     cancel: "Cancel",
@@ -140,7 +141,7 @@ const QUEST_OVERVIEW_COPY = {
     expand: "Open quest panel",
     collapse: "Close quest panel",
   },
-  // A scroll's size beside its name: a task scroll counts its open imprints.
+  // A scroll's size beside its name: a task scroll counts its open tasks.
   // A Zotero Collection scroll counts its references.
   listSize: (
     type: ListType,
@@ -152,7 +153,7 @@ const QUEST_OVERVIEW_COPY = {
     if (type === "zotero-collection") {
       return ZOTERO_COPY.list.count(total);
     }
-    return LISTS_COPY.imprintCount(total);
+    return LISTS_COPY.itemCount(type, total);
   },
 };
 

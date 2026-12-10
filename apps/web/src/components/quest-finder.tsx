@@ -273,7 +273,7 @@ function TaskHits({
       }
       reportAsyncEventFailure(
         runOn({ questId: task.quest.id, listId: task.listId }, check, {
-          savedStatus: LISTS_COPY.changed(check),
+          savedStatus: LISTS_COPY.changed(check, "task"),
           show: (): void => {
             showCheck(change);
           },

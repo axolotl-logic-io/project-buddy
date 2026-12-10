@@ -35,25 +35,6 @@
     @apply border-0 pb-0;
   }
 
-  /* The vitals, Fight card, cadences and Coming Up are cards, rounded and
-     outlined, on a ground apart from the page's veil, as a quest's pinned
-     lists are: lighter on light parchment, lifted toward the text colour on
-     dark grounds. */
-  .home-card,
-  .home-folio .fight-card[data-plain="true"] {
-    background: var(--field);
-    @apply rounded-box border border-line/50 p-3.5;
-  }
-
-  .home-card {
-    @apply flex flex-col gap-3;
-  }
-
-  :is([data-mode="dark"], [data-mode="soot-brass"])
-    :is(.home-card, .home-folio .fight-card[data-plain="true"]) {
-    background: color-mix(in oklab, var(--surface), var(--foreground) 7%);
-  }
-
   /* Home's recurring tasks: Dailies, Weeklies and Monthlies, with one
      row per task under its quest, a square
      for each of the last seven periods and its streak at the end. On a

@@ -29,7 +29,7 @@ The user adds a recurring task to a task scroll from Home.
 
 - **Prerequisites:** a task scroll in an Active quest open to the user.
 - **Steps:**
-  - They choose **Add daily imprint**, **Add weekly imprint** or **Add monthly imprint** in the corresponding section: Dailies, Weeklies or Monthlies.
+  - They choose **Add daily task**, **Add weekly task** or **Add monthly task** in the corresponding section: Dailies, Weeklies or Monthlies.
   - In the dialog, they type the task in the focused field and choose a scroll.
   - They can change how often the task repeats. The cadence starts on daily, weekly or monthly according to the section they opened it from. They can also choose **One-off**.
   - They choose **Add** or press Enter in the field.

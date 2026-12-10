@@ -58,7 +58,7 @@ A [Zotero Collection scroll](#zotero-collection-scroll) imports references from 
 
 ### Imprint
 
-An entry in a scroll. The scroll type determines what an imprint can do. Use **imprint** in shared actions and feedback across scroll types. To **move** an imprint is to place it in another scroll within an Active quest open to the user. The source quest must also be open to them. It keeps its text and notes and takes the new scroll's type, and the site refuses the move when the text is too long for that type. To **split** an imprint is to replace it with two or more imprints in its place. The first keeps its identity, such as its task number, and its notes. The others are new. [Scroll types use case](../apps/web/use-cases/lists.md#use_case_list_types) and [Split use case](../apps/web/use-cases/lists.md#use_case_split_list_item)
+An entry in a scroll. The scroll type determines what an imprint can do. Use **task** for an imprint in a Tasks scroll and **imprint** for the general term and for shared controls in other scroll types. To **move** an imprint is to place it in another scroll within an Active quest open to the user. The source quest must also be open to them. It keeps its text and notes and takes the new scroll's type, and the site refuses the move when the text is too long for that type. To **split** an imprint is to replace it with two or more imprints in its place. The first keeps its identity, such as its task number, and its notes. The others are new. [Scroll types use case](../apps/web/use-cases/lists.md#use_case_list_types) and [Split use case](../apps/web/use-cases/lists.md#use_case_split_list_item)
 
 ### Task
 
@@ -94,7 +94,7 @@ A scroll a quest shows in full under **Pinned** on its Overview, under the quest
 
 ### Scroll page
 
-The page for one of a quest's scrolls, open from its name on Overview, pinned or in All scrolls. Its **search box** narrows the scroll to the imprints that contain what the user types, and Enter adds that text as a new imprint unless the scroll already has it. On a task scroll, the search box has the same cadence menu as a task scroll's Add dialog on Overview. The gear beside the scroll's name shows its settings. An imprint's text opens its page in a new tab, and its link shows a count when the imprint has notes. Its action menu has **Edit imprint**. [Quest scrolls use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
+The page for one of a quest's scrolls, open from its name on Overview, pinned or in All scrolls. Its **search box** narrows the scroll to the imprints that contain what the user types, and Enter adds that text as a new imprint unless the scroll already has it. On a task scroll, the search box has the same cadence menu as a task scroll's Add dialog on Overview. The gear beside the scroll's name shows its settings. An imprint's text opens its page in a new tab, and its link shows a count when the imprint has notes. The action menu has **Edit task** in a Tasks scroll and **Edit imprint** in other editable scrolls. [Quest scrolls use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
 
 ### Imprint page
 

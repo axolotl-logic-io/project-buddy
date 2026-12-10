@@ -352,7 +352,7 @@ describe("quest Overview", () => {
 
   describe("use_case_open_quest: pinned list item dialogs", () => {
     const Adder = QUEST_OVERVIEW_COPY.adder;
-    const TasksAdd = QUEST_OVERVIEW_COPY.addTo(TASKS.name);
+    const TasksAdd = QUEST_OVERVIEW_COPY.addTo(TASKS.type, TASKS.name);
 
     function tasks(): ReturnType<typeof page.getByRole> {
       return page.getByRole(...named("region", TASKS.name));
@@ -367,7 +367,7 @@ describe("quest Overview", () => {
     }
 
     function field(): ReturnType<typeof page.getByRole> {
-      return dialog().getByRole(...named("textbox", Adder.text));
+      return dialog().getByRole(...named("textbox", Adder.text(TASKS.type)));
     }
 
     beforeEach(() => {
@@ -444,9 +444,11 @@ describe("quest Overview", () => {
       const row = tasks()
         .getByRole("listitem")
         .filter({ hasText: NEXT_TASK.text });
-      const actions = row.getByRole(...named("button", LISTS_COPY.actions));
+      const actions = row.getByRole(
+        ...named("button", LISTS_COPY.actions(TASKS.type)),
+      );
       await actions.click();
-      const title = LISTS_COPY.editListItem;
+      const title = "Edit task";
       await page.getByRole(...named("menuitem", title)).click();
       const edit = page.getByRole(...named("dialog", title));
       const text = edit.getByRole(...named("textbox", title));
@@ -558,7 +560,7 @@ describe("quest Overview", () => {
         change: { kind: "add", text: "Brush the fox", cadence: "weekly" },
       });
 
-      const phrasesAdd = QUEST_OVERVIEW_COPY.addTo(PHRASES.name);
+      const phrasesAdd = QUEST_OVERVIEW_COPY.addTo(PHRASES.type, PHRASES.name);
       await page
         .getByRole(...named("region", PHRASES.name))
         .getByRole(...named("button", phrasesAdd))
@@ -566,7 +568,9 @@ describe("quest Overview", () => {
       const phrases = page.getByRole(...named("dialog", phrasesAdd));
 
       await expect
-        .element(phrases.getByRole(...named("textbox", Adder.text)))
+        .element(
+          phrases.getByRole(...named("textbox", Adder.text(PHRASES.type))),
+        )
         .toHaveFocus();
       await expect
         .element(phrases.getByRole(...named("button", REPEAT_BUTTON)))
@@ -1192,9 +1196,7 @@ describe("quest Overview", () => {
       .toBeVisible();
     await expect
       .element(
-        page.getByRole(
-          ...named("searchbox", "Search or add an imprint to Bench"),
-        ),
+        page.getByRole(...named("searchbox", "Search or add a task to Bench")),
       )
       .toBeVisible();
   });

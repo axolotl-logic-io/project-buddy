@@ -67,7 +67,7 @@ const test = base.extend<{ readonly thesis: Thesis }>({
 });
 
 function notesForTask(page: Page): Locator {
-  return page.getByRole(...named("region", NOTES.heading));
+  return page.getByRole(...named("region", NOTES.heading("task")));
 }
 
 function taskHeading(page: Page): Locator {
@@ -75,7 +75,7 @@ function taskHeading(page: Page): Locator {
 }
 
 async function itemMenu(item: Page | Locator): Promise<Locator> {
-  await click(item.getByRole(...named("button", LISTS_COPY.actions)));
+  await click(item.getByRole(...named("button", LISTS_COPY.actions("task"))));
   return item.getByRole("menu");
 }
 
@@ -142,8 +142,12 @@ test.describe("use_case_list_item_page", () => {
     await logIn(page, account, thesis.tasks);
     const row = page.getByRole("listitem").filter({ hasText: TASK });
     const menu = await itemMenu(row);
-    await click(menu.getByRole(...named("menuitem", LISTS_COPY.editListItem)));
-    const field = page.getByRole(...named("textbox", LISTS_COPY.editListItem));
+    await click(
+      menu.getByRole(...named("menuitem", LISTS_COPY.editListItem("task"))),
+    );
+    const field = page.getByRole(
+      ...named("textbox", LISTS_COPY.editListItem("task")),
+    );
     await fill(field, EDITED);
     await press(field, "Enter");
     await expect(
@@ -224,7 +228,7 @@ test.describe("use_case_note_list_item", () => {
     });
     await logIn(page, account, thesis.item);
     const menu = await itemMenu(page);
-    const { move } = LISTS_COPY;
+    const move = LISTS_COPY.move("task");
     await click(menu.getByRole(...named("menuitem", move.menu)));
     const dialog = page.getByRole(...named("dialog", move.title));
     await select(

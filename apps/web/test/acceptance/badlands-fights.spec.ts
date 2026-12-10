@@ -89,6 +89,9 @@ test.describe("use_case_badlands_fight", () => {
     await expect(
       page.getByText(FIGHTS_COPY.requiredWork(SNOOZE_IMP, false)),
     ).toBeVisible();
+    await expect(
+      page.getByText("which covers 0 tasks.", { exact: false }),
+    ).toHaveCount(0);
     await expect(chooseFight(page)).toBeDisabled();
   });
 

@@ -1,8 +1,11 @@
+import type { ListType } from "@/lists/list.ts";
 import { NOTE_MAX } from "@/notes/plain-note.ts";
 import { formatCount } from "./count.ts";
+import { LISTS_COPY } from "./lists.ts";
 
 const LIST_ITEM_NOTES_COPY = {
-  heading: "Notes on this imprint",
+  heading: (type: ListType): string =>
+    `Notes on this ${LISTS_COPY.itemName(type)}`,
   empty: "No notes yet.",
   add: "Add a note",
   field: "Note",

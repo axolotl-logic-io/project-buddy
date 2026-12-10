@@ -93,7 +93,10 @@ function deadlines(contents: readonly ListItem[] = DATES): JSX.Element {
 }
 
 const searchBox = page.getByRole(
-  ...named("searchbox", LIST_PAGE_COPY.searchIn(DEADLINES.name)),
+  ...named(
+    "searchbox",
+    LIST_PAGE_COPY.searchIn(DEADLINES.type, DEADLINES.name),
+  ),
 );
 const addButton = page.getByRole(...named("button", LIST_PAGE_COPY.add));
 const dialog = page.getByRole(

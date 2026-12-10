@@ -3,6 +3,7 @@ import {
   type QuickAddTextProblem,
 } from "@/lists/quick-add.ts";
 import { formatCount } from "./count.ts";
+import { LISTS_COPY } from "./lists.ts";
 
 const EMPTY = "Write something to add. Empty text can't be saved.";
 const TOO_LONG: `Quick Add takes at most ${string} characters. Shorten it.` = `Quick Add takes at most ${formatCount(QUICK_ADD_MAX_LENGTH)} characters. Shorten it.`;
@@ -22,9 +23,9 @@ export const QUICK_ADD_COPY = {
   savedCheckedOff: (quest: string, list: string): string =>
     `Saved to ${list} in ${quest}, checked off.`,
   questLabel: "Quick Add to",
-  textLabel: "Imprint",
+  textLabel: LISTS_COPY.itemLabel,
   checkedOffLabel: "Add it checked off",
-  checkedOffHint: "Adds the imprint as done today.",
+  checkedOffHint: "Adds the task as done today.",
   textHint: `Up to ${formatCount(QUICK_ADD_MAX_LENGTH)} characters.`,
   save: "Add",
   saving: "Adding…",

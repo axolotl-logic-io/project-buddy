@@ -48,11 +48,11 @@ const HOME_COPY = {
   noTasks: (cadence: Cadence): string =>
     `No ${CADENCE_COPY.words(cadence).adverb} tasks yet.`,
   addTask: (cadence: Cadence): string =>
-    `Add ${CADENCE_COPY.words(cadence).adverb} imprint`,
+    `Add ${CADENCE_COPY.words(cadence).adverb} task`,
   add: "Add",
   cancel: "Cancel",
   close: "Close",
-  taskField: "Imprint",
+  taskField: "Task",
   listField: "Scroll",
   listName,
   taskAdded: (text: string, quest: string, list: string): string =>

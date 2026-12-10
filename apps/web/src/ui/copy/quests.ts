@@ -37,7 +37,7 @@ export const NEW_QUEST_COPY = {
   back: "Back",
   noLists: "No scrolls",
   templates: {
-    starter: { name: "Starter", summary: "Three scrolls and three imprints." },
+    starter: { name: "Starter", summary: "Three scrolls and three tasks." },
     blank: { name: "Blank", summary: "Make your own scrolls." },
   },
   nameLabel: "Name",

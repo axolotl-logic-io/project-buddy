@@ -12,7 +12,7 @@ The user fights a monster while keeping up their tasks.
   - They choose **Fight** for a monster under **Within reach**.
 - **Outcome:** the Badlands fight starts immediately and focus moves to **View fight on Home**. The Fight card shows the portrait and badge, name, line, meter, attacks, Flee and any time left. Today shows progress toward the daily word goal or check-offs and the healing that keeps pace with a bite. Tonight shows the health each attack can take, with the recurring tasks linked to their lists. The Hit by line ends the card. The fight covers tasks and essays in Active quests open to the user.
 - **Variations:**
-  - The Badlands counts recurring tasks, open one-off tasks and essays. Within reach shows each medallion, what hits the monster, its attacks, its hit points or words, any time limit and any slayings. Farther out shows when the rest unlock. The foot of the page credits the art.
+  - The Badlands counts recurring tasks, open one-off tasks and essays. When a Badlands fight would cover no work and there is no quest fight to join, the page skips the introduction. Within reach shows each medallion, what hits the monster, its attacks, its hit points or words, any time limit and any slayings. Farther out shows when the rest unlock. The foot of the page credits the art.
   - The Badlands disables a monster's Fight button when its scope offers no work that hits it and says what to add. At 0 health it links to recurring tasks on Home.
   - A one-off task checked off before the fight can hit if the user unchecks it and checks it off again during the fight.
   - When the user is already fighting, the Badlands links to their Fight card on Home or in the quest panel and tells them to finish their fight before choosing another.

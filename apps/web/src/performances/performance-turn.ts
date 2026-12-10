@@ -9,7 +9,7 @@ import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 
 // The note that answers a message the scroll can’t hold.
 function refusedNote(type: ListType): string {
-  return PERFORMANCE_COPY.refused(listItemLimit(type));
+  return PERFORMANCE_COPY.refused(listItemLimit(type), type);
 }
 
 // The rite's answer to a message in a performance, worked out in the

@@ -1,6 +1,6 @@
 # Tasks
 
-A task is an imprint in a task scroll ([`use_case_list_types`](lists.md#use_case_list_types)). On a Tasks scroll, an imprint has check-off controls and a task number.
+A task is an imprint in a task scroll ([`use_case_list_types`](lists.md#use_case_list_types)). On a Tasks scroll, each task has check-off controls and a task number.
 
 ## use_case_ask_whats_next
 
@@ -8,7 +8,7 @@ The user finds the quest's next task.
 
 - **Prerequisites:** a quest with open tasks in its scrolls.
 - **Steps:** open the quest's Overview and look for the pointing hand, or read **Next task** in the quest panel.
-- **Outcome:** the next task is the first open task in the quest, taking its scrolls in order and each scroll's imprints in their saved order, and a pointing hand, read as Next task, marks it in its scroll's section. The quest panel shows it under **Next task** and links to its task scroll. A quest with no open tasks has no next task, and the quest panel says there is no open task.
+- **Outcome:** the next task is the first open task in the quest, taking its scrolls in order and each scroll's tasks in their saved order, and a pointing hand, read as Next task, marks it in its scroll's section. The quest panel shows it under **Next task** and links to its task scroll. A quest with no open tasks has no next task, and the quest panel says there is no open task.
 
 ## use_case_change_tasks
 
@@ -18,7 +18,7 @@ The user checks off, unchecks and edits the quest's tasks.
 - **Steps:**
   - The user opens a scroll that holds tasks.
   - The user checks off a task, unchecks a checked-off one, adds one, edits one, moves one up or down, or removes one.
-- **Outcome:** tasks show compact rows with square check-off controls, and the controls say "Check off" and "Uncheck". Each row's menu shows its stable task number. The task's text opens its imprint page, and **Edit imprint** in its menu opens the inline editor. Each change shows at once, before the server replies. It makes no model request, and the page says what changed, with Undo. If the server refuses it, the change is undone. Undo puts the scroll back as it would be without that change, keeping later ones: a task edited again since keeps its newer text, a task removed since stays removed, and a task whose old neighbour was removed since goes back at the end. When nothing that change did is left to undo, Undo says so and changes nothing. A change refused for a reason, such as a missing task, says why in the same quiet line. A change that failed, because it couldn't be saved or the quest is no longer available, is an alert in the danger colour with the alert icon, announced at once. Checked-off tasks sit under Done, with their count, after the open ones. The owner and accepted members share the tasks. Anyone else's quest, a pending invitee's or a removed member's included, looks exactly like one that doesn't exist, and they can't change its tasks.
+- **Outcome:** tasks show compact rows with square check-off controls, and the controls say "Check off" and "Uncheck". Each row's menu shows its stable task number. The task's text opens its task page, and **Edit task** in its menu opens the inline editor. Each change shows at once, before the server replies. It makes no model request, and the page says what changed, with Undo. If the server refuses it, the change is undone. Undo puts the scroll back as it would be without that change, keeping later ones: a task edited again since keeps its newer text, a task removed since stays removed, and a task whose old neighbour was removed since goes back at the end. When nothing that change did is left to undo, Undo says so and changes nothing. A change refused for a reason, such as a missing task, says why in the same quiet line. A change that failed, because it couldn't be saved or the quest is no longer available, is an alert in the danger colour with the alert icon, announced at once. Checked-off tasks sit under Done, with their count, after the open ones. The owner and accepted members share the tasks. Anyone else's quest, a pending invitee's or a removed member's included, looks exactly like one that doesn't exist, and they can't change its tasks.
 
 ## use_case_tasks_panel
 

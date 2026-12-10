@@ -30,7 +30,7 @@ import { ownLife } from "./life-test-kit.ts";
 
 const PHRASEBOOK = "Buy a Portuguese phrasebook";
 const PHRASEBOOK_NUMBER = 4;
-const MOVE: typeof LISTS_COPY.move = LISTS_COPY.move;
+const MOVE = LISTS_COPY.move("task");
 const ALL_LISTS = new RegExp(`^${QUEST_OVERVIEW_COPY.allLists.title}\\b`, "u");
 
 interface Pages {
@@ -110,7 +110,9 @@ function listRow(allLists: Locator, name: string): Locator {
 }
 
 async function openMenu(page: Page): Promise<Locator> {
-  await click(task(page).getByRole(...named("button", LISTS_COPY.actions)));
+  await click(
+    task(page).getByRole(...named("button", LISTS_COPY.actions("task"))),
+  );
   return page.getByRole("menu");
 }
 
@@ -158,13 +160,13 @@ test.describe("use_case_quest_lists", () => {
     await logIn(page, account, pages.tasks);
     const menu = await openMenu(page);
     await expect(menu.getByRole("menuitem")).toHaveText([
-      LISTS_COPY.editListItem,
-      LISTS_COPY.split.title,
+      LISTS_COPY.editListItem("task"),
+      LISTS_COPY.split("task").title,
       "Repeat daily",
       "Repeat weekly",
       "Repeat monthly",
       MOVE.menu,
-      LISTS_COPY.removeListItem,
+      LISTS_COPY.removeListItem("task"),
     ]);
     await expect(menu.getByRole(...named("menuitem", MOVE.menu))).toBeVisible();
     await expect(menu.getByText("Move to", { exact: false })).toHaveCount(0);
@@ -173,10 +175,12 @@ test.describe("use_case_quest_lists", () => {
   test("edit opens the inline editor", async ({ account, page, pages }) => {
     await logIn(page, account, pages.tasks);
     const menu = await openMenu(page);
-    await click(menu.getByRole(...named("menuitem", LISTS_COPY.editListItem)));
+    await click(
+      menu.getByRole(...named("menuitem", LISTS_COPY.editListItem("task"))),
+    );
     const editor = page
       .getByRole(...named("list", LISTS_COPY.types.task))
-      .getByRole(...named("textbox", LISTS_COPY.editListItem));
+      .getByRole(...named("textbox", LISTS_COPY.editListItem("task")));
     await expect(editor).toHaveValue(PHRASEBOOK);
     await expect(editor).toBeFocused();
   });

@@ -41,7 +41,7 @@ const test = base.extend<{ life: LifePages }>({
 
 function taskField(page: Page): Locator {
   return page.getByRole(
-    ...named("searchbox", LIST_PAGE_COPY.searchIn("Tasks")),
+    ...named("searchbox", LIST_PAGE_COPY.searchIn("task", "Tasks")),
   );
 }
 
@@ -104,10 +104,12 @@ test.describe("use_case_recurring_tasks", () => {
     );
 
     await click(
-      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.addTo("Ideas"))),
+      page.getByRole(
+        ...named("button", QUEST_OVERVIEW_COPY.addTo("plain", "Ideas")),
+      ),
     );
     const dialog = page.getByRole(
-      ...named("dialog", QUEST_OVERVIEW_COPY.addTo("Ideas")),
+      ...named("dialog", QUEST_OVERVIEW_COPY.addTo("plain", "Ideas")),
     );
     await expect(dialog).toBeVisible();
     await expect(
@@ -124,15 +126,17 @@ test.describe("use_case_recurring_tasks", () => {
     await logIn(page, account);
     await open(page, life.overview);
     const addTask = page.getByRole(
-      ...named("button", QUEST_OVERVIEW_COPY.addTo("Tasks")),
+      ...named("button", QUEST_OVERVIEW_COPY.addTo("task", "Tasks")),
     );
     await click(addTask);
     const dialog = page.getByRole(
-      ...named("dialog", QUEST_OVERVIEW_COPY.addTo("Tasks")),
+      ...named("dialog", QUEST_OVERVIEW_COPY.addTo("task", "Tasks")),
     );
     await chooseRepeat(page, "weekly");
     await fill(
-      dialog.getByRole(...named("textbox", QUEST_OVERVIEW_COPY.adder.text)),
+      dialog.getByRole(
+        ...named("textbox", QUEST_OVERVIEW_COPY.adder.text("task")),
+      ),
       FERNS,
     );
     await click(

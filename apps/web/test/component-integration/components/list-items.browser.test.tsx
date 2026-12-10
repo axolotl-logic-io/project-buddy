@@ -93,7 +93,7 @@ function row(text: string): ReturnType<typeof page.getByRole> {
 
 async function openMenu(text: string): Promise<void> {
   await row(text)
-    .getByRole(...named("button", LISTS_COPY.actions))
+    .getByRole(...named("button", "Actions for this task"))
     .click();
 }
 
@@ -135,7 +135,7 @@ describe("list items", () => {
       await expect
         .element(field)
         .toHaveAccessibleDescription(
-          `Enter adds “${STRETCH}” as a new imprint that repeats daily.`,
+          `Enter adds “${STRETCH}” as a new task that repeats daily.`,
         );
 
       await userEvent.keyboard("{Escape}");
@@ -324,12 +324,14 @@ describe("list items", () => {
         }),
       );
       await row(STRETCH)
-        .getByRole(...named("button", LISTS_COPY.actions))
+        .getByRole(...named("button", LISTS_COPY.actions("plain")))
         .click();
 
       await expect
         .element(
-          page.getByRole(...named("menuitem", LISTS_COPY.removeListItem)),
+          page.getByRole(
+            ...named("menuitem", LISTS_COPY.removeListItem("plain")),
+          ),
         )
         .toBeVisible();
       await expect

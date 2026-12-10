@@ -50,6 +50,7 @@
 @import "./roles/timer.css" layer(components);
 @import "./roles/settings.css" layer(components);
 @import "./roles/editable-lists.css" layer(components);
+@import "./roles/card.css" layer(components);
 @import "./roles/home.css" layer(components);
 @import "./roles/tally-card.css" layer(components);
 @import "./roles/list-items.css" layer(components);

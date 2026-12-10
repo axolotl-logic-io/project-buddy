@@ -1,11 +1,10 @@
 @layer components {
   .fight-card {
-    @apply @container min-w-0 rounded-box border border-line bg-surface p-3.5;
+    @apply @container min-w-0;
   }
 
-  /* On Home the card stands on the page, without a box of its own. */
-  .fight-card[data-plain="true"] {
-    @apply rounded-none border-0 bg-transparent p-0;
+  .fight-card-panel {
+    @apply rounded-box border border-line bg-surface p-3.5;
   }
 
   .fight-label {

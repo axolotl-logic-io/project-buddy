@@ -174,43 +174,55 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
   if (fight === undefined && blockers.length === 0) {
     fightChoice = choose;
   }
-  let scope: string = FIGHTS_COPY.badlandsScope;
-  if (quest !== undefined) {
-    scope = FIGHTS_COPY.questScope;
+  const hasQuestFights = questFights.length > 0;
+  let introduction: string | undefined;
+  if (
+    fightChoice !== undefined &&
+    (quest !== undefined ||
+      hasQuestFights ||
+      work.recurring + work.oneOff + work.words > 0)
+  ) {
+    let scope: string = FIGHTS_COPY.badlandsScope;
+    if (quest !== undefined) {
+      scope = FIGHTS_COPY.questScope;
+    }
+    introduction = FIGHTS_COPY.introduction(scope, work, hasQuestFights);
   }
   return (
     <div className="workspace-content badlands">
-      <div className="badlands-intro">
-        {fight !== undefined && (
-          <p>
-            {FIGHTS_COPY.finishFight(fight.monster.name)}{" "}
-            <Link
-              className="badlands-fight-link text-link"
-              href={fightHref(fight)}
-              ref={focusFightLink}
-            >
-              {fightPlace(fight)}
-            </Link>
-            {fight.deadline !== undefined && (
-              <>
-                {FIGHTS_COPY.questLabelSeparator}
-                <FightTimeLeft key={fight.id} {...fight.deadline} />
-              </>
-            )}
-          </p>
-        )}
-        {fight === undefined && blockers.length === 0 && (
-          <p>{FIGHTS_COPY.introduction(scope, work, questFights.length > 0)}</p>
-        )}
-        {fight === undefined && blockers.length > 0 && (
-          <FightBlockers blockers={blockers} />
-        )}
-      </div>
+      {(fight !== undefined ||
+        blockers.length > 0 ||
+        introduction !== undefined) && (
+        <div className="badlands-intro">
+          {fight !== undefined && (
+            <p>
+              {FIGHTS_COPY.finishFight(fight.monster.name)}{" "}
+              <Link
+                className="badlands-fight-link text-link"
+                href={fightHref(fight)}
+                ref={focusFightLink}
+              >
+                {fightPlace(fight)}
+              </Link>
+              {fight.deadline !== undefined && (
+                <>
+                  {FIGHTS_COPY.questLabelSeparator}
+                  <FightTimeLeft key={fight.id} {...fight.deadline} />
+                </>
+              )}
+            </p>
+          )}
+          {introduction !== undefined && <p>{introduction}</p>}
+          {fight === undefined && blockers.length > 0 && (
+            <FightBlockers blockers={blockers} />
+          )}
+        </div>
+      )}
       {fight === undefined && result?.outcome === "expired" && (
         <Notice>{FIGHTS_COPY.expired(result.monster.name)}</Notice>
       )}
       {problem !== undefined && <Alert>{problem}</Alert>}
-      {questFights.length > 0 && (
+      {hasQuestFights && (
         <section aria-label={FIGHTS_COPY.questFights}>
           <h2 className="badlands-heading">{FIGHTS_COPY.questFights}</h2>
           <ul

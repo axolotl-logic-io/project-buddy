@@ -319,12 +319,12 @@ function QuestListSection({
             ref={openRef}
             variant="quiet"
             className="list-section-add"
-            aria-label={QUEST_OVERVIEW_COPY.addTo(list.name)}
+            aria-label={QUEST_OVERVIEW_COPY.addTo(list.type, list.name)}
             aria-haspopup="dialog"
             onClick={startAdding}
           >
             <Icon name="plus" />
-            {LISTS_COPY.addListItem}
+            {LISTS_COPY.addListItem(list.type)}
           </Button>
           {rites !== undefined && rites.length > 0 && (
             <RiteDialog list={list} rites={rites} />
@@ -349,7 +349,7 @@ function QuestListSection({
         {editing !== undefined && (
           <ListEditDialog
             initial={editing.item.text}
-            title={LISTS_COPY.editListItem}
+            title={LISTS_COPY.editListItem(list.type)}
             editor={editorFor(list.type)}
             problem={problem}
             onSave={saveEdit}

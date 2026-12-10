@@ -37,7 +37,7 @@ async function lifeTasks(account: User): Promise<{
 
 function taskField(page: Page): Locator {
   return page.getByRole(
-    ...named("searchbox", LIST_PAGE_COPY.searchIn("Tasks")),
+    ...named("searchbox", LIST_PAGE_COPY.searchIn("task", "Tasks")),
   );
 }
 

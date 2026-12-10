@@ -194,7 +194,7 @@ function ListItemRow({
     | { readonly show: typeof showItemMove; readonly label: string }
     | undefined;
   if (showMove !== undefined) {
-    move = { show: showItemMove, label: LISTS_COPY.move.menu };
+    move = { show: showItemMove, label: LISTS_COPY.move(list.type).menu };
   }
   const editItem = useCallback(
     (opener: HTMLElement): void => {
@@ -254,9 +254,10 @@ function ListItemRow({
   // A checked-off task can't be split.
   let split: SplitOptions | undefined;
   if (!checkedOff) {
+    const copy = LISTS_COPY.split(list.type);
     split = {
-      label: LISTS_COPY.split.title,
-      copy: LISTS_COPY.split,
+      label: copy.title,
+      copy,
       maxParts: SPLIT_PARTS.max,
       onSplit: splitInto,
     };
@@ -329,7 +330,7 @@ function ListItemRow({
       id={id}
       text={item.text}
       editor={editorFor(list.type)}
-      editLabel={LISTS_COPY.editListItem}
+      editLabel={LISTS_COPY.editListItem(list.type)}
       editInMenu={true}
       textLink={textLink}
       pageHeading={standalone}
@@ -337,10 +338,10 @@ function ListItemRow({
       move={move}
       afterMove={
         <MenuAction icon="trash" onSelect={removeItem}>
-          {LISTS_COPY.removeListItem}
+          {LISTS_COPY.removeListItem(list.type)}
         </MenuAction>
       }
-      actionsLabel={LISTS_COPY.actions}
+      actionsLabel={LISTS_COPY.actions(list.type)}
       menuLabel={menuLabel}
       checked={checked}
       toggleLabel={toggleLabel}
@@ -507,11 +508,11 @@ function ListItems({
   const open = found.filter(({ checkedOff }) => !checkedOff);
   const done = found.filter(({ checkedOff }) => checkedOff);
   const same = contents.find((item) => sameText(item, search));
-  let hint = LIST_PAGE_COPY.hint(addCadence);
+  let hint = LIST_PAGE_COPY.hint(list.type, addCadence);
   if (same !== undefined) {
     hint = LIST_PAGE_COPY.already(same.text, same.checkedOff);
   } else if (search !== "") {
-    hint = LIST_PAGE_COPY.matches(found.length, search, addCadence);
+    hint = LIST_PAGE_COPY.matches(list.type, found.length, search, addCadence);
   }
   let hintClass = "add-box-hint";
   if (problem !== undefined) {
@@ -554,7 +555,7 @@ function ListItems({
   if (list.type === "tally") {
     layout = "cards";
   }
-  const field = LIST_PAGE_COPY.searchIn(list.name);
+  const field = LIST_PAGE_COPY.searchIn(list.type, list.name);
   const submitEntry = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
       reportAsyncEventFailure(submit(event));
@@ -573,7 +574,7 @@ function ListItems({
             aria-label={field}
             aria-describedby={hintId}
             aria-invalid={problem !== undefined}
-            placeholder={LIST_PAGE_COPY.search}
+            placeholder={LIST_PAGE_COPY.search(list.type)}
             value={text}
             onChange={change}
             onKeyDown={clearOnEscape}
@@ -603,7 +604,9 @@ function ListItems({
         </EditableList>
       )}
       {found.length === 0 && search !== "" && (
-        <p className="list-page-empty">{LIST_PAGE_COPY.noMatch(search)}</p>
+        <p className="list-page-empty">
+          {LIST_PAGE_COPY.noMatch(list.type, search)}
+        </p>
       )}
       {done.length > 0 && (
         <>

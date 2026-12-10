@@ -188,6 +188,7 @@ async function stopWithin(
       closing: PERFORMANCE_COPY.closing(
         performance.rite.name,
         performance.added,
+        LIST_TYPE.parse(list.type),
       ),
     })
     .where(and(eq(performances.id, performance.id), performanceOpenTo(user)));

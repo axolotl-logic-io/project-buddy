@@ -108,7 +108,7 @@ function MoveForm({
     },
     [busy, quests, source.list.id, onMove],
   );
-  const copy = LISTS_COPY.move;
+  const copy = LISTS_COPY.move(source.list.type);
   return (
     <>
       <div className="flex items-center justify-between gap-3">

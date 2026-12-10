@@ -152,20 +152,26 @@ test.describe("use_case_new_quest", () => {
     ).resolves.toStrictEqual([]);
 
     await click(
-      page.getByRole(...named("button", QUEST_OVERVIEW_COPY.addTo("Tasks"))),
+      page.getByRole(
+        ...named("button", QUEST_OVERVIEW_COPY.addTo("task", "Tasks")),
+      ),
     );
     const adder = page.getByRole(
-      ...named("dialog", QUEST_OVERVIEW_COPY.addTo("Tasks")),
+      ...named("dialog", QUEST_OVERVIEW_COPY.addTo("task", "Tasks")),
     );
     await fill(
-      adder.getByRole(...named("textbox", QUEST_OVERVIEW_COPY.adder.text)),
+      adder.getByRole(
+        ...named("textbox", QUEST_OVERVIEW_COPY.adder.text("task")),
+      ),
       "Outline the chapter",
     );
     await click(
       adder.getByRole(...named("button", QUEST_OVERVIEW_COPY.adder.add)),
     );
     const added = taskRow(page, "Outline the chapter");
-    await click(added.getByRole(...named("button", LISTS_COPY.actions)));
+    await click(
+      added.getByRole(...named("button", LISTS_COPY.actions("task"))),
+    );
     await expect(page.getByRole("menu").getByText("Task #4")).toBeVisible();
   });
 
