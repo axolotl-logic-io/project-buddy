@@ -10,9 +10,9 @@ The user fights a monster while keeping up their tasks.
 - **Steps:**
   - They choose **Badlands** from Home or the site panel.
   - They choose **Fight** for an unlocked monster.
-- **Outcome:** the Badlands fight starts immediately and focus moves to **View fight on Home**. The Fight card shows the monster's Badlands artwork, name, meter and Flee button. Its stat sheet lists the monster's weakness, attack and tonight's damage. Tonight shows the health at stake and its cause, with unchecked recurring tasks linked to their lists. The fight covers tasks and essays in Active quests open to the user.
+- **Outcome:** the Badlands fight starts immediately and focus moves to **View fight on Home**. The Fight card shows the monster's Badlands artwork, name and meter, with **Flee** below the artwork. Like the player's health bar, the monster's meter has its label, bar and count on one row. The meter counts words for monsters that are weak only to saved essay words. The stat sheet lists the monster's weakness and attack. The fight covers tasks and essays in Active quests open to the user.
 - **Variations:**
-  - The monster grid starts with the cards. Unlocked cards list hit points first in the stat sheet and show any Slayings at the foot. Locked cards show their unlock circles. The foot of the page credits the art.
+  - The monster grid starts with the cards. On unlocked cards, the monster's name is on the left and its **Fight** button, when shown, is on the right of the same row. The cards list hit points first in the stat sheet and show any Slayings at the foot. Locked cards show their unlock circles. The foot of the page credits the art.
   - The Badlands disables a monster's Fight button when its scope offers no work that hits it and says what to add. At 0 health it links to recurring tasks on Home below the grid.
   - A one-off task checked off before the fight can hit if the user unchecks it and checks it off again during the fight.
   - When the user is already fighting, a notice above the grid shows the current monster's portrait, tells them to finish their fight before choosing another and links to their Fight card on Home or in the quest panel.
@@ -22,7 +22,7 @@ The user fights a monster while keeping up their tasks.
 
 ## Monster roster
 
-The Badlands shows each unlocked monster as a trading card with its artwork above its name and a stat sheet for Hit points, Weak against, Attacks with and Damage. Work that matches the monster’s weakness deals 2 damage per check-off or per 100 saved essay words. The monster is immune to other work. Each recurring check-off restores 3 health, up to 100, to the quest owner and members, in or out of combat.
+The Badlands shows each unlocked monster as a trading card with its artwork above its name and a stat sheet for **Hit points**, **Weak against** and **Attack**. The stat sheet spans the card's width beneath the monster's name. The attack has the same description as on the Fight card. Work that matches the monster’s weakness deals 2 damage per check-off or per 100 saved essay words. The monster is immune to other work. Each recurring check-off restores 3 health, up to 100, to the quest owner and members, in or out of combat.
 
 | Circle | Monster | Weak against | Hit points | Attack |
 | --- | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ The owner or a member starts a fight using the quest’s tasks.
 - **Steps:**
   - From the quest panel's Fight card, the owner or a member chooses **Fight a monster**.
   - In the Badlands for the quest, they choose **Fight** for a monster their circle unlocks.
-- **Outcome:** the user becomes the first fighter and returns to the quest. Its Fight card shows the monster's portrait and name, hit points left, attack power, fighters and the damage at stake. When applicable, the quest panel shows progress toward the daily word goal or the check-offs and healing that keep pace with a bite. The current fight also appears on Home with tonight’s damage in the stat sheet. The Badlands links to the Fight card in the quest panel. The fight covers the tasks and essays in this quest. Before a fight starts, the Fight card counts the quest’s recurring tasks, open one-off tasks and essays.
+- **Outcome:** the user becomes the first fighter and returns to the quest. Its Fight card shows the monster's portrait and name, hit points left, attack power and fighters. When applicable, the quest panel shows progress toward the daily word goal or the check-offs and healing that keep pace with a bite. The current fight also appears on Home. The Badlands links to the Fight card in the quest panel. The fight covers the tasks and essays in this quest. Before a fight starts, the Fight card counts the quest’s recurring tasks, open one-off tasks and essays.
 - **Variations:**
   - Life can have a quest fight.
   - If the user is fighting elsewhere, the Fight card names their fight, tells them to flee before starting one here and links to it.

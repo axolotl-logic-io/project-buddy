@@ -24,8 +24,7 @@ const DEFAULT_WORK_MINUTES = 50;
 const DEFAULT_BREAK_MINUTES = 10;
 const TWO_HOURS = 120;
 
-// The lengths each setup menu offers, shortest first. A link may name any
-// other length a timer can run.
+// The preset lengths each setup menu offers, shortest first.
 const MENU_MINUTES: Readonly<Record<"work" | "break", readonly number[]>> = {
   work: [
     DEFAULT_BREAK_MINUTES,
@@ -142,6 +141,15 @@ function parseTimerDurations(value: unknown): TimerDurations | undefined {
   return DURATIONS.safeParse(value).data;
 }
 
+// A whole number of minutes typed into a timer length field.
+function parseTimerMinutes(input: string): number | undefined {
+  const digits = input.trim();
+  if (!DIGITS.test(digits)) {
+    return undefined;
+  }
+  return MINUTES.safeParse(digits).data;
+}
+
 // A schedule as a request holds it, or undefined unless it is one.
 function parseTimerScheduleValue(value: unknown): TimerSchedule | undefined {
   return SCHEDULE.safeParse(value).data;
@@ -229,18 +237,13 @@ function msUntilNextSecond(schedule: TimerSchedule, nowMs: number): number {
   return phase.remainingMs % MS_PER_SECOND || MS_PER_SECOND;
 }
 
-// The lengths a setup menu offers for period, shortest first: the menu's
-// own, and also kept, such as the tab's last timer's fine-tuned length,
-// in its place when the menu lacks it.
+// The presets and any extra lengths for a period, shortest first.
 function menuMinutes(
   period: keyof typeof MENU_MINUTES,
-  kept: number,
+  ...extra: readonly number[]
 ): readonly number[] {
   const { [period]: offered } = MENU_MINUTES;
-  if (offered.includes(kept)) {
-    return offered;
-  }
-  return [...offered, kept].toSorted((a, b) => a - b);
+  return [...new Set([...offered, ...extra])].toSorted((a, b) => a - b);
 }
 
 // Two digits, with a leading zero.
@@ -274,6 +277,7 @@ export {
   menuMinutes,
   msUntilNextSecond,
   parseTimerDurations,
+  parseTimerMinutes,
   parseTimerSchedule,
   parseTimerScheduleValue,
   phaseStartMs,

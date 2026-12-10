@@ -11,6 +11,23 @@ import type { JSX, ReactNode } from "react";
 import type { Monster } from "@/fights/monsters.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
+function MonsterAttackStat({
+  monster,
+}: {
+  readonly monster: Monster;
+}): JSX.Element {
+  return (
+    <div>
+      <dt>{FIGHTS_COPY.attackLabel}</dt>
+      <dd>
+        {FIGHTS_COPY.attackRules(monster).map((rule) => (
+          <p key={rule}>{rule}</p>
+        ))}
+      </dd>
+    </div>
+  );
+}
+
 function MonsterAttacks({
   monster,
   nightly = false,
@@ -20,7 +37,7 @@ function MonsterAttacks({
 }): JSX.Element {
   let missed = FIGHTS_COPY.attack(monster.missedRecurring);
   let bite = FIGHTS_COPY.bite(monster.bite);
-  let shortfall = FIGHTS_COPY.tradingCardDamage(monster);
+  let shortfall: string = FIGHTS_COPY.wordShortfallDamage;
   if (monster.wordShortfall?.attack !== undefined) {
     shortfall = FIGHTS_COPY.upTo(monster.wordShortfall.attack);
   }
@@ -159,6 +176,7 @@ function UnlockCircle({ circle }: { readonly circle: number }): JSX.Element {
 
 export {
   MonsterArt,
+  MonsterAttackStat,
   MonsterAttacks,
   MonsterBadge,
   MonsterDetails,

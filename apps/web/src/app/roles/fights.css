@@ -1,9 +1,3 @@
-@layer roles {
-  .content-card.fight-card:has(.fight-summary[data-stat-sheet="true"]) {
-    background-color: var(--content-surface);
-  }
-}
-
 @layer components {
   .fight-card {
     @apply @container min-w-0;
@@ -12,6 +6,18 @@
   .fight-card-panel {
     background-color: var(--content-surface);
     @apply rounded-box border border-line p-3.5;
+  }
+
+  .fight-card-home {
+    @apply p-0;
+  }
+
+  .fight-card-home .fight-details {
+    @apply min-w-0 p-3.5;
+  }
+
+  .fight-card-home .fight-details:has(> .fight-summary[data-outcome]) {
+    @apply py-2;
   }
 
   .fight-label {
@@ -31,14 +37,14 @@
       / auto minmax(0, 1fr) auto;
   }
 
-  .fight-portrait {
-    @apply relative aspect-square rounded-box border border-line bg-background p-2.5 text-foreground;
+  .fight-figure {
+    @apply flex flex-col;
     grid-area: portrait;
     inline-size: clamp(3.5rem, 15cqi, 6.5rem);
   }
 
-  .fight-summary:not([data-outcome]) .fight-portrait {
-    @apply self-start;
+  .fight-portrait {
+    @apply relative aspect-square w-full rounded-box border border-line bg-background p-2.5 text-foreground;
   }
 
   .fight-identity {
@@ -65,35 +71,54 @@
     }
   }
 
-  .fight-summary[data-stat-sheet="true"] {
-    @apply mb-0 gap-x-4 gap-y-0;
-    grid-template:
-      "portrait identity action"
-      "portrait line line"
-      "portrait progress progress"
-      "portrait stats stats"
-      / auto minmax(0, 1fr) auto;
+  .fight-card[data-stat-sheet="true"] {
+    background-color: var(--content-surface);
+    @apply overflow-hidden;
   }
 
-  .fight-summary[data-stat-sheet="true"] .fight-portrait {
-    @apply aspect-5/4 border-0;
+  .fight-card[data-stat-sheet="true"] .fight-layout {
+    @apply grid grid-cols-[auto_minmax(0,1fr)];
+  }
+
+  .fight-card[data-stat-sheet="true"] .fight-summary {
+    @apply mb-0 gap-y-0;
+    grid-template:
+      "identity action"
+      "line line"
+      "progress progress"
+      "stats stats"
+      / minmax(0, 1fr) auto;
+  }
+
+  .fight-card[data-stat-sheet="true"] .fight-layout > .fight-figure {
+    grid-area: auto;
     inline-size: clamp(4rem, 20cqi, 7.25rem);
   }
 
-  .fight-summary[data-stat-sheet="true"] .fight-monster {
+  .fight-card[data-stat-sheet="true"] .fight-portrait {
+    @apply min-h-16 aspect-auto flex-1 rounded-none border-0;
+  }
+
+  .fight-card-home .fight-summary[data-outcome] .fight-figure {
+    @apply max-w-18;
+  }
+
+  .fight-card[data-stat-sheet="true"] .fight-monster {
     @apply text-2xl;
   }
 
-  .fight-summary[data-stat-sheet="true"] .fight-progress {
-    @apply mt-2 flex flex-col gap-1;
+  .fight-card[data-stat-sheet="true"] .fight-progress {
+    @apply mt-2;
   }
 
-  .fight-remaining {
-    @apply order-first flex flex-wrap justify-between gap-x-2 text-muted text-sm;
-  }
+  @container (width < 22rem) {
+    .fight-progress .vitals {
+      @apply gap-x-2;
+    }
 
-  .fight-remaining b {
-    @apply text-foreground tabular-nums;
+    .fight-progress .vital-label {
+      @apply gap-1 text-sm;
+    }
   }
 
   .fight-stat-sheet {
@@ -106,34 +131,11 @@
   }
 
   .fight-stat-sheet dt {
-    @apply whitespace-nowrap text-muted;
+    @apply whitespace-nowrap font-semibold text-muted;
   }
 
   .fight-stat-sheet dd {
-    @apply min-w-0 font-semibold wrap-anywhere;
-  }
-
-  .fight-stat-sheet > .fight-tonight {
-    @apply mt-1 border-line/60 border-t pt-1.5;
-  }
-
-  .fight-stake-summary {
-    @apply font-normal text-muted;
-  }
-
-  .fight-stake-summary b {
-    @apply me-1 font-bold tabular-nums;
-  }
-
-  @container (width < 28rem) {
-    .fight-summary[data-stat-sheet="true"] {
-      grid-template:
-        "portrait identity action"
-        "line line line"
-        "progress progress progress"
-        "stats stats stats"
-        / auto minmax(0, 1fr) auto;
-    }
+    @apply min-w-0 wrap-anywhere;
   }
 
   .fight-line {
@@ -156,31 +158,6 @@
     @apply mt-1 mb-2.5 text-sm;
   }
 
-  .fight-meter {
-    --fight-meter-ink: var(--health-ink);
-    @apply block h-2.5 w-full appearance-none overflow-hidden rounded-full;
-    background: color-mix(in oklab, var(--fight-meter-ink) 14%, transparent);
-  }
-
-  .fight-meter::-webkit-meter-bar {
-    @apply h-full rounded-full border-0;
-    background: transparent;
-  }
-
-  .fight-meter::-webkit-meter-optimum-value {
-    @apply rounded-full;
-    background: var(--fight-meter-ink);
-  }
-
-  .fight-meter::-moz-meter-bar {
-    @apply rounded-full;
-    background: var(--fight-meter-ink);
-  }
-
-  .fight-summary[data-stat-sheet="true"] .fight-meter {
-    @apply h-1.5;
-  }
-
   .fight-meta {
     @apply mt-1 flex flex-wrap justify-between gap-x-2 text-muted text-sm;
   }
@@ -189,25 +166,11 @@
     @apply basis-full;
   }
 
-  .fight-summary[data-stat-sheet="true"] .fight-meta {
-    @apply mt-0 empty:hidden;
-  }
-
-  .fight-stake {
-    @apply border-line border-t border-dashed pt-2 text-sm wrap-anywhere;
-  }
-
-  .fight-stake-damage {
-    @apply text-health;
-  }
-
-  /* Each task at stake links to its task list. */
-  .fight-stake-task {
-    @apply font-bold;
+  .fight-card[data-stat-sheet="true"] .fight-meta {
+    @apply empty:hidden;
   }
 
   @media (pointer: coarse) {
-    .fight-stake-task,
     .fight-blocker-action {
       @apply inline-flex min-h-(--target-size) min-w-(--target-size) max-w-full items-center wrap-anywhere;
     }
@@ -248,6 +211,10 @@
 
   .fight-card .button-secondary {
     @apply bg-transparent text-primary text-sm;
+  }
+
+  .fight-card .fight-flee {
+    @apply w-full rounded-t-none border-t-0 px-2 focus-visible:-outline-offset-2;
   }
 
   .badlands-tile {
@@ -365,7 +332,7 @@
   }
 
   .badlands-monster-drawing,
-  .fight-summary[data-stat-sheet="true"] .fight-portrait {
+  .fight-card[data-stat-sheet="true"] .fight-portrait {
     color: rgb(246 229 189);
     background:
       repeating-linear-gradient(
@@ -374,6 +341,11 @@
         rgb(48 27 35 / 31%) 5px 6px
       ),
       radial-gradient(circle at 50% 42%, rgb(170 98 82), rgb(76 37 46) 74%);
+  }
+
+  .fight-card .fight-portrait:has(+ .fight-flee) {
+    border-width: var(--action-line-width);
+    @apply rounded-t-action rounded-b-none border-line;
   }
 
   .badlands-monster-drawing .monster-art {
@@ -385,19 +357,19 @@
     @apply flex min-h-28 w-full min-w-0 max-w-60 flex-col items-center justify-center gap-1 rounded-control border-2 border-dashed border-line p-3 text-muted;
   }
 
-  .badlands-monster-name {
+  .badlands-monster-heading {
     background: rgb(81 49 50);
     color: rgb(246 229 189);
-    @apply border-y-2 border-line px-3 py-2 font-heading font-semibold text-xl;
+    @apply flex justify-between gap-2 border-y-2 border-line px-3;
+  }
+
+  .badlands-monster-name {
+    @apply min-h-(--target-size) min-w-0 content-center wrap-anywhere font-heading font-semibold text-xl leading-[1.1];
   }
 
   .badlands-monster-stats {
     background-color: var(--card-paper);
-    @apply m-2 grid gap-2 border border-line p-2.5 text-sm;
-  }
-
-  .badlands-monster-stats div:last-child {
-    @apply border-t border-line pt-2;
+    @apply grid flex-1 content-start gap-2 p-2.5 text-sm;
   }
 
   .badlands-monster-stats dt {
@@ -409,7 +381,7 @@
   }
 
   .badlands-monster-footer {
-    @apply mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-2 text-muted text-xs empty:hidden;
+    @apply mt-auto px-2 pb-2 text-muted text-xs;
   }
 
   .badlands-monster-reason {

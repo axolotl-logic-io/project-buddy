@@ -1,7 +1,6 @@
 import type { Cadence, DayMark } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { pageTitle } from "@/ui/copy/site.ts";
-import { formatCount } from "./count.ts";
 
 // Home, the signed-in landing page: the user's health and experience
 // (src/ui/copy/health.ts), then the streaks of every recurring task
@@ -28,9 +27,6 @@ const HOME_COPY = {
   taskColumn: "Task",
   streakColumn: "Streak",
   today: "Today",
-  // A quest's line above its tasks in a cadence's grid, after its name.
-  recurringCount: (count: number, cadence: Cadence): string =>
-    `· ${formatCount(count)} ${CADENCE_COPY.words(cadence).adverb}`,
   // A task's streak unit, after its number.
   streakUnit: (streak: number, cadence: Cadence): string => {
     const { one, many } = CADENCE_COPY.words(cadence);

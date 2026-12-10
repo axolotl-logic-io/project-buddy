@@ -71,7 +71,7 @@ describe("place names on Home", () => {
       );
     });
 
-    test("leaves out the Grimoire for a user who hasn't turned on Rites", {
+    test("centers the three links when Rites are off", {
       tags: ["discoverability"],
     }, async () => {
       await setViewport(LAPTOP_VIEWPORT);
@@ -87,6 +87,15 @@ describe("place names on Home", () => {
           ({ name }) => name,
         ),
       );
+
+      const nav = boxOfNow(ribbon());
+      const quests = boxOfNow(
+        ribbon().getByRole(...named("link", QUESTS_COPY.headerLink)),
+      );
+      const badlands = boxOfNow(
+        ribbon().getByRole(...named("link", FIGHTS_COPY.badlands)),
+      );
+      expect(quests.left - nav.left).toBeCloseTo(nav.right - badlands.right, 1);
     });
 
     test("keeps its links on one line on the narrowest phone", {

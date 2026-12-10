@@ -311,8 +311,8 @@ describe("use_case_home_streaks", () => {
       .element(weeks.getByRole(...named("columnheader", "Mon 23 Nov")))
       .toBeVisible();
     await expect
-      .element(weeks.getByText(HOME_COPY.recurringCount(1, "weekly")))
-      .toBeVisible();
+      .element(weeks.getByRole(...named("link", LONGER_QUEST.quest.name)))
+      .toHaveAttribute("href", `/quests/${LONGER_QUEST.quest.id}`);
 
     const call = page.getByRole(...named("row", containing(CALL)));
 

@@ -66,27 +66,8 @@ function weakness({ weakness: kind }: Monster): string {
   return "";
 }
 
-function tradingCardAttack(monster: Monster): string {
-  if (monster.wordShortfall !== undefined) {
-    return `Word shortfall · ${formatCount(monster.wordShortfall.goal)} words/day`;
-  }
-  if (monster.missedRecurring > 0) {
-    return "Missed recurring tasks";
-  }
-  return "Attacks at Midnight";
-}
-
-function tradingCardDamage(monster: Monster): string {
-  if (monster.wordShortfall !== undefined) {
-    return `1 health per ${formatCount(SHORTFALL_WORDS_PER_DAMAGE)} words short`;
-  }
-  if (monster.missedRecurring > 0) {
-    return `${formatCount(monster.missedRecurring)} health per missed task`;
-  }
-  return `${formatCount(monster.bite)} health daily`;
-}
-
 const HALF_DAMAGE = 0.5;
+const WORD_SHORTFALL_DAMAGE = `1 health per ${formatCount(SHORTFALL_WORDS_PER_DAMAGE)} words short`;
 
 function withResistance(work: string, multiplier: number): string {
   if (multiplier === HALF_DAMAGE) {
@@ -138,9 +119,7 @@ function attackRules(monster: Monster): readonly string[] {
   if (wordShortfall !== undefined) {
     const goal = formatCount(wordShortfall.goal);
     if (wordShortfall.attack === undefined) {
-      rules.push(
-        `1 health per ${formatCount(SHORTFALL_WORDS_PER_DAMAGE)} words short of ${goal}, rounding up`,
-      );
+      rules.push(`${WORD_SHORTFALL_DAMAGE} of ${goal}, rounding up`);
     } else {
       rules.push(
         `Up to ${formatCount(wordShortfall.attack)} health if you fall short of ${goal} words`,
@@ -295,21 +274,19 @@ const FIGHTS_COPY = {
   hitBySentence: (monster: Monster): string => `${hitBy(monster)}.`,
   attackRules,
   attackLabel: "Attack",
+  wordShortfallDamage: WORD_SHORTFALL_DAMAGE,
   requiredWork,
   countsWords,
   points,
   capacity,
   remaining,
-  remainingLabel: (
-    monster: Monster,
-  ): "Words left to slay" | "Hit points left" => {
+  remainingLabel: (monster: Monster): "Words" | "Hit points" => {
     if (countsWords(monster)) {
-      return "Words left to slay";
+      return "Words";
     }
-    return "Hit points left";
+    return "Hit points";
   },
-  remainingCount: (monster: Monster, left: number): string =>
-    `${formatAmount(points(monster, left))} / ${formatAmount(points(monster, monster.hitPoints))}`,
+  outOf: (total: number): string => `/ ${formatAmount(total)}`,
   preset: fightPreset,
   dayCount,
   bite: (power: number): string => `Bites ${formatCount(power)}`,
@@ -336,10 +313,6 @@ const FIGHTS_COPY = {
     }
     return `${formatCount(left)} more today keeps you level with its bite.`;
   },
-  biteTonight: "it bites for ",
-  biteRegardless: " at midnight, whatever you do",
-  shortTonight: (words: number): string =>
-    `${formatCount(words)} words short so far, so `,
   attack: (power: number): string => `Attack ${formatCount(power)}`,
   hitPoints: (total: number): string => `${formatCount(total)} hit points`,
   hitPointsLabel: "Hit points",
@@ -369,19 +342,13 @@ const FIGHTS_COPY = {
   healthLost: (amount: number): string => `−${formatCount(amount)} health`,
   noEffects: "No change to health or experience.",
   effects: "Effects",
-  hitPointsLeft: (left: number, total: number): string =>
-    `${formatCount(left)} of ${formatCount(total)} hit points`,
   meter: (monster: Monster): string =>
     `${monster.name}’s ${meterUnit(monster)}`,
   circle: (circle: number): string => `Circle ${formatCount(circle)}`,
   monstersLabel: "Monsters",
   locked: "Locked",
   weakAgainstLabel: "Weak against",
-  attacksWithLabel: "Attacks with",
-  damageLabel: "Damage",
   weakness,
-  tradingCardAttack,
-  tradingCardDamage,
   finishFight: (monster: string): string =>
     `Finish your fight with the ${monster} to choose another.`,
   fightOnHome: "View fight on Home",
@@ -401,18 +368,6 @@ const FIGHTS_COPY = {
   scopePreview: (work: DamageKinds): string =>
     `No monster yet. This quest’s fight would cover ${workCount(work.recurring + work.oneOff, work.words)}.`,
   noHealth: "Heal by checking off recurring tasks to start a fight.",
-  tonight: "Tonight: ",
-  tonightLabel: "Tonight",
-  fixedBite: "Fixed bite at midnight",
-  wordsStillShort: (words: number): string =>
-    `If you’re still ${formatCount(words)} words short`,
-  ifUnchecked: "If you still need to check off ",
-  noStake: "No damage at stake tonight.",
-  stake: " not done yet, so ",
-  atMidnight: " at midnight",
-  healthAtStake: (amount: number): string => `−${formatCount(amount)} health`,
-  comma: ", ",
-  and: " and ",
   flee: "Flee",
   fled: (monster: string): string => `You fled from the ${monster}.`,
   fleeUndone: "Flee undone.",

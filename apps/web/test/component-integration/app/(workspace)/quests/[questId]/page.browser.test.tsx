@@ -686,6 +686,21 @@ describe("quest Overview", () => {
       await expect.element(handle).toHaveFocus();
     });
 
+    test("side-by-side pinned scrolls keep their own heights", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      await open(FOX_QUEST);
+
+      const [tasks, phrases] = await Promise.all([
+        boxOf(pinned().getByRole(...named("region", TASKS.name))),
+        boxOf(pinned().getByRole(...named("region", PHRASES.name))),
+      ]);
+
+      expect(tasks.top).toBe(phrases.top);
+      expect(tasks.right).toBeLessThanOrEqual(phrases.left);
+      expect(phrases.bottom).toBeLessThan(tasks.bottom);
+    });
+
     test("drops a pinned scroll past the right edge to pair it with another", async () => {
       vi.mocked(readListPins).mockResolvedValue(
         [TASKS, PHRASES, CHORES].map(({ id }) => ({ id, row: null })),
@@ -728,6 +743,43 @@ describe("quest Overview", () => {
       expect(topBox.bottom).toBeLessThanOrEqual(leftBox.top);
       expect(leftBox.top).toBe(rightBox.top);
       expect(leftBox.right).toBeLessThanOrEqual(rightBox.left);
+
+      place.answer({ ok: true });
+    });
+
+    test("drops a pinned scroll just below the shorter scroll in a pair", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      vi.mocked(readListPins).mockResolvedValue([
+        { id: CHORES.id, row: 0 },
+        { id: TASKS.id, row: 1 },
+        { id: PHRASES.id, row: 1 },
+      ]);
+      const place = holdAction(vi.mocked(placePinnedListAction));
+      await open(FOX_QUEST);
+
+      const shorter = pinned().getByRole(...named("region", PHRASES.name));
+      const handle = pinned().getByRole(
+        ...named("button", REORDER_COPY.reorder(CHORES.name)),
+      );
+      const edge = await boxOf(shorter);
+      await userEvent.dragAndDrop(handle, shorter, {
+        force: true,
+        targetPosition: {
+          x: edge.width / 2,
+          y: edge.height + 2,
+        },
+      });
+
+      await expect(place.called).resolves.toStrictEqual([
+        FOX_QUEST.id,
+        CHORES.id,
+        PHRASES.id,
+        "below",
+      ]);
+      await expect
+        .poll(pinnedNames)
+        .toStrictEqual([TASKS.name, PHRASES.name, CHORES.name]);
 
       place.answer({ ok: true });
     });

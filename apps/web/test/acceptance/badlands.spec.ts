@@ -15,6 +15,7 @@ import {
   SKELETON,
   SNOOZE_IMP,
 } from "../support/fights-test-kit.ts";
+import { fightPortrait } from "../support/parts/fight-card/playwright.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -30,7 +31,6 @@ import {
   daysAgo,
   type Life,
   life,
-  STRETCH,
   seedWounds,
 } from "./badlands-fight-test-kit.ts";
 import { QUEST, thesis } from "./quest-fight-test-kit.ts";
@@ -47,8 +47,12 @@ const UNLOCK_LABELS = [
   "Circle 26",
 ];
 const CARD_EDGE_INSET = 4;
+const NAME_ROW_CONTENT_HEIGHT = 44;
 const ILLUSTRATION_GREEN_MIN = 200;
+const PORTRAIT_CORNER_INSET = 8;
+const PORTRAIT_BACKGROUND_GREEN_MAX = 145;
 const CIRCLE_LABEL = /^Circle \d+$/u;
+const HIT_POINTS_LABEL = /^Hit points\b/u;
 const FIRST_SLAYING = 24;
 const SECOND_SLAYING = 22;
 const SLAYING_DAYS = [FIRST_SLAYING, SECOND_SLAYING] as const;
@@ -150,18 +154,62 @@ test.describe("use_case_badlands_fight", () => {
     await seedFight(account, GHOUL.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     const card = page.getByRole(...named("region", GHOUL.name));
-    await expect(card.getByText("9 / 9", { exact: true })).toBeVisible();
+    const [desktopCard, attack] = await Promise.all([
+      boxOf(card),
+      boxOf(
+        card.getByText("4 health per missed recurring task", { exact: true }),
+      ),
+    ]);
+    expect(
+      desktopCard.y + desktopCard.height - attack.y - attack.height,
+    ).toBeLessThan(24);
+
+    await page.setViewportSize({ width: 320, height: PHONE.height });
+    const screenshot = await card.screenshot({ scale: "css" });
+    const {
+      data,
+      info: { width },
+    } = await sharp(screenshot)
+      .extractChannel("green")
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect(
+      data.at(PORTRAIT_CORNER_INSET * width + PORTRAIT_CORNER_INSET),
+    ).toBeLessThan(PORTRAIT_BACKGROUND_GREEN_MAX);
+    const [name, fightLabel] = await Promise.all([
+      boxOf(card.getByRole(...named("heading", GHOUL.name))),
+      boxOf(card.getByText(FIGHTS_COPY.heading, { exact: true })),
+    ]);
+    expect(fightLabel.y).toBeGreaterThanOrEqual(name.y + name.height);
+    const [label, meter, count] = await Promise.all([
+      boxOf(card.getByText(HIT_POINTS_LABEL)),
+      boxOf(card.getByRole(...named("meter", FIGHTS_COPY.meter(GHOUL)))),
+      boxOf(card.getByText("9 / 9", { exact: true })),
+    ]);
+    expect(meter.x).toBeGreaterThan(label.x + label.width);
+    expect(count.x).toBeGreaterThan(meter.x + meter.width);
+    expect(meter.y).toBeGreaterThanOrEqual(Math.max(label.y, count.y));
+    expect(meter.y + meter.height).toBeLessThanOrEqual(
+      Math.min(label.y + label.height, count.y + count.height),
+    );
     await expect(
       card.getByText("Recurring check-offs", { exact: true }),
     ).toBeVisible();
-    await expect(card.getByText("−4 health", { exact: true })).toBeVisible();
-    await expect(card.getByRole(...named("link", STRETCH))).toHaveAttribute(
-      "href",
-      `/quests/${setup.quest.id}?section=${setup.tasksId}`,
+    await expect(card.getByText("Tonight", { exact: true })).toHaveCount(0);
+    const flee = card.getByRole(...named("button", FIGHTS_COPY.flee));
+    await expect(flee).toBeEnabled();
+    const artwork = fightPortrait(card);
+    const [portrait, fleeButton] = await Promise.all([
+      boxOf(artwork),
+      boxOf(flee),
+    ]);
+    expect(fleeButton.y).toBe(portrait.y + portrait.height);
+    expect(fleeButton.x).toBe(portrait.x);
+    expect(fleeButton.width).toBe(portrait.width);
+    const border = await flee.evaluate(
+      (button) => getComputedStyle(button).borderLeft,
     );
-    await expect(
-      card.getByRole(...named("button", FIGHTS_COPY.flee)),
-    ).toBeEnabled();
+    await expect(artwork).toHaveCSS("border-left", border);
   });
 
   test("unlocked and locked monsters share a grid, with details only for unlocked monsters", {
@@ -188,6 +236,13 @@ test.describe("use_case_badlands_fight", () => {
     expect((await boxOf(hitPoints)).y).toBeLessThan((await boxOf(weakness)).y);
     const cardBounds = await boxOf(skeleton);
     const nameBounds = await boxOf(heading);
+    const fightButton = choose(page, SKELETON.name);
+    const fightBounds = await boxOf(fightButton);
+    expect(nameBounds.x + nameBounds.width).toBeLessThanOrEqual(fightBounds.x);
+    expect(nameBounds.y + nameBounds.height / 2).toBeCloseTo(
+      fightBounds.y + fightBounds.height / 2,
+    );
+    expect(nameBounds.height).toBeLessThanOrEqual(NAME_ROW_CONTENT_HEIGHT);
     const screenshot = await skeleton.screenshot({ scale: "css" });
     const portrait = await sharp(screenshot)
       .extract({
@@ -201,13 +256,13 @@ test.describe("use_case_badlands_fight", () => {
       channels: [, green],
     } = await sharp(portrait).stats();
     expect(green?.max).toBeGreaterThan(ILLUSTRATION_GREEN_MIN);
-    await expect(choose(page, SKELETON.name)).toBeEnabled();
+    await expect(fightButton).toBeEnabled();
     await expect(skeleton).toContainText(FIGHTS_COPY.weakAgainstLabel);
     await expect(skeleton).toContainText("Any check-off");
-    await expect(skeleton).toContainText(FIGHTS_COPY.attacksWithLabel);
-    await expect(skeleton).toContainText("Attacks at Midnight");
-    await expect(skeleton).toContainText(FIGHTS_COPY.damageLabel);
-    await expect(skeleton).toContainText("7 health daily");
+    await expect(skeleton.getByText("Attack", { exact: true })).toBeVisible();
+    await expect(
+      skeleton.getByText("Bite · 7 health at midnight", { exact: true }),
+    ).toBeVisible();
     await expect(cards.getByRole("heading")).toHaveText([
       SKELETON.name,
       ...UNLOCK_LABELS.map(() => FIGHTS_COPY.locked),
@@ -371,11 +426,7 @@ test.describe("use_case_quest_fight", () => {
     await click(choose(page, SKELETON.name));
     await expect(page).toHaveURL(`${questHref}?panel=fight`);
     await expect(page.getByText(DEADLINE_LABEL)).toHaveCount(0);
-    await expect(
-      page.getByText(
-        FIGHTS_COPY.hitPointsLeft(SKELETON.hitPoints, SKELETON.hitPoints),
-      ),
-    ).toBeVisible();
+    await expect(page.getByText("6 / 6", { exact: true })).toBeVisible();
     await questPanel.close(page);
     await open(page, badlandsHref(quest.id));
     await expect(page.getByText(DEADLINE_LABEL)).toHaveCount(0);
@@ -386,10 +437,6 @@ test.describe("use_case_quest_fight", () => {
       page.getByRole(...named("link", FIGHTS_COPY.fightInQuest(QUEST))),
     );
     await expect(page).toHaveURL(`${questHref}?panel=fight`);
-    await expect(
-      page.getByText(
-        FIGHTS_COPY.hitPointsLeft(SKELETON.hitPoints, SKELETON.hitPoints),
-      ),
-    ).toBeVisible();
+    await expect(page.getByText("6 / 6", { exact: true })).toBeVisible();
   });
 });

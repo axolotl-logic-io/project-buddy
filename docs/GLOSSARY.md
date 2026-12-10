@@ -224,7 +224,7 @@ The page under Home that lists each event and attack since the user's health beg
 
 ### Badlands
 
-The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows unlocked and locked cards in one grid. Unlocked cards display the monster's artwork, weakness, attack, damage and Bestiary count. A locked card shows its unlock circle. When the scope has no work that can hit a monster, its Fight button gives the reason. When the user is free to join, it lists open quest fights above the monster grid. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Badlands fight use case](../apps/web/use-cases/fights.md#use_case_badlands_fight)
+The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows unlocked and locked cards in one grid. Unlocked cards display the monster's artwork, stat sheet and Bestiary count. A locked card shows its unlock circle. When the scope has no work that can hit a monster, its Fight button gives the reason. When the user is free to join, it lists open quest fights above the monster grid. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Badlands fight use case](../apps/web/use-cases/fights.md#use_case_badlands_fight)
 
 ### Monster
 

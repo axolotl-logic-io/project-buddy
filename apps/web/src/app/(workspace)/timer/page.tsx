@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: TIMER_COPY.title };
 export default async function TimerSetupPage(): Promise<JSX.Element> {
   const user = await currentUser();
   return (
-    <PageWorkspace intro={TIMER_COPY.intro}>
+    <PageWorkspace>
       <div className="workspace-content flex flex-col gap-8">
         <TimerSetup account={user?.id} />
         <StreamUrlGenerator />

@@ -165,10 +165,7 @@ function QuestRows({
         <th colSpan={dates.length + 2} scope="rowgroup">
           <Link className="text-link" href={`/quests/${quest.id}`}>
             {quest.name}
-          </Link>{" "}
-          <span className="font-normal text-muted text-sm">
-            {HOME_COPY.recurringCount(rows.length, cadence)}
-          </span>
+          </Link>
         </th>
       </tr>
       {rows.map((row) => {
