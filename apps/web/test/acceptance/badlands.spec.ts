@@ -197,7 +197,9 @@ test.describe("use_case_badlands_fight", () => {
     await expect(
       card.getByText("Recurring check-offs", { exact: true }),
     ).toBeVisible();
-    await expect(card.getByText("Tonight", { exact: true })).toHaveCount(0);
+    await expect(
+      card.getByText(ACTIVITY_LOG_COPY.tonight, { exact: true }),
+    ).toHaveCount(0);
     const flee = card.getByRole(...named("button", FIGHTS_COPY.flee));
     await expect(flee).toBeEnabled();
     const artwork = fightPortrait(card);
@@ -261,7 +263,9 @@ test.describe("use_case_badlands_fight", () => {
     await expect(fightButton).toBeEnabled();
     await expect(skeleton).toContainText(FIGHTS_COPY.weakAgainstLabel);
     await expect(skeleton).toContainText("Any check-off");
-    await expect(skeleton.getByText("Attack", { exact: true })).toBeVisible();
+    await expect(
+      skeleton.getByText(FIGHTS_COPY.attackLabel, { exact: true }),
+    ).toBeVisible();
     await expect(
       skeleton.getByText("Deals 7 damage at midnight", { exact: true }),
     ).toBeVisible();

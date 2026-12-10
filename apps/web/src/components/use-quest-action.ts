@@ -1,5 +1,12 @@
 import type { Route } from "next";
-import { startTransition, useCallback, useOptimistic, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useLayoutEffect,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
 import { updatingMessage } from "@/errors/action-error.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 
@@ -97,6 +104,14 @@ function useQuestAction<Request>(
   const [settled, setSettled] = useState(NO_FEEDBACK);
   const [feedback, showFeedback] = useOptimistic(settled);
   const [busy, setBusy] = useState(false);
+  const visitRef = useRef(0);
+  useLayoutEffect(() => {
+    return (): void => {
+      // React Activity preserves state when Next.js hides a route.
+      visitRef.current += 1;
+      setSettled(NO_FEEDBACK);
+    };
+  }, []);
   // Runs it, then tells done whether the server saved it.
   const perform = useCallback(
     (
@@ -105,6 +120,7 @@ function useQuestAction<Request>(
       done: (saved: boolean) => void,
     ): void => {
       setBusy(true);
+      const actionVisit = visitRef.current;
       startTransition(async () => {
         showFeedback({ status: outcome.status });
         outcome.show?.();
@@ -115,7 +131,9 @@ function useQuestAction<Request>(
         // The result shows with the page the server sent back with it, so
         // a notice never stands where that page's changes will push it.
         startTransition(() => {
-          setSettled(next);
+          if (actionVisit === visitRef.current) {
+            setSettled(next);
+          }
           if (result.kind === "saved") {
             outcome.keep?.(result);
           } else {

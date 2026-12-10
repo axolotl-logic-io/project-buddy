@@ -28,10 +28,10 @@ The Badlands shows each unlocked monster as a trading card with its artwork abov
 | --- | --- | --- | --- | --- |
 | 1 | Skeleton | Any check-off | 6 | Deals 7 damage at midnight |
 | 6 | Ghoul | Recurring check-offs | 9 | Deals 4 damage per missed recurring task |
-| 11 | Draugr | Essay words | 15 | Deals 1 damage per 50 words below the daily goal of 350, rounded up |
+| 11 | Draugr | Essay words | 15 | Deals 1 damage per 50 words below the daily goal of 350 (round up) |
 | 16 | Revenant | Any check-off | 24 | Deals 14 damage at midnight |
 | 21 | Wraith | Recurring check-offs | 30 | Deals 7 damage per missed recurring task |
-| 26 | Lich | Essay words | 45 | Deals 1 damage per 50 words below the daily goal of 700, rounded up |
+| 26 | Lich | Essay words | 45 | Deals 1 damage per 50 words below the daily goal of 700 (round up) |
 
 New fights have no deadline. The Bestiary includes recorded Slayings of earlier monsters. Existing fights keep their original monster and deadline.
 
@@ -110,7 +110,7 @@ The user leaves their fight.
 - **Steps:**
   - They choose **Flee** on the Fight card on Home or in the quest panel.
   - They choose **Undo** if they want to return to the fight.
-- **Outcome:** Flee ends the fight immediately and damage stops. The Activity Log records that they fled. The Fight card shows the result as **Fled** with any health lost. The flee message and **Undo** clear when the card shows a different fight. Undo takes back Flee and the fight replays with the periods that ended since then. A timed fight can be restored only before its original deadline.
+- **Outcome:** Flee ends the fight immediately and damage stops. The Activity Log records that they fled. The Fight card shows the result as **Fled** with any health lost. The flee message and **Undo** clear when the card shows a different fight. Undo takes back Flee and the fight replays with the periods that ended since then. The undo confirmation clears when the user leaves the page. A timed fight can be restored only before its original deadline.
 - **Variation:** in a quest fight, Flee gives the user no fight result. The fight continues for the other fighters. If the last fighter flees, the fight ends as fled, or as defeat if a fighter was defeated. The user can undo their departure while the fight is available and they have stayed out of other fights.
 
 ## use_case_word_fight

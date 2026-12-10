@@ -76,7 +76,7 @@ test.describe("use_case_word_fight", () => {
     await expect(card.getByText("350 / 750", { exact: true })).toBeVisible();
     await expect(
       card.getByText(
-        "Deals 1 damage per 50 words below the daily goal of 350, rounded up",
+        "Deals 1 damage per 50 words below the daily goal of 350 (round up)",
         { exact: true },
       ),
     ).toBeVisible();
