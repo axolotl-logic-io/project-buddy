@@ -1,37 +1,5 @@
-/* The quest's next task, and the dialog a list section opens to start a
-   rite. */
+/* The dialog a scroll section opens to start a rite. */
 @layer components {
-  /* The quest's next task: a gold wash and a rubricated manicule. */
-  .editable-row:has(.next-task-mark) {
-    background: linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--header-gold) 16%, transparent),
-      transparent 85%
-    );
-  }
-
-  .editable-row:has(.task-check):has(.editable-leading) {
-    @apply grid-cols-[auto_auto_minmax(0,1fr)_auto];
-  }
-
-  .editable-row:has(.task-check):has(.editable-leading) > .editable-detail {
-    @apply col-start-3;
-  }
-
-  .editable-row:has(.next-task-mark) > .editable-leading {
-    @apply self-center;
-  }
-
-  /* A manicule, a pointing hand, named by its label. */
-  .next-task-mark::before {
-    content: "☞";
-  }
-
-  .next-task-mark {
-    color: var(--rubric);
-    @apply me-1 text-lg leading-none;
-  }
-
   /* A list section's button that opens the rite dialog: a candle in
      rubric. */
   .rite-open .icon {

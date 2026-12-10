@@ -2,14 +2,6 @@
 
 A task is an imprint in a task scroll ([`use_case_list_types`](lists.md#use_case_list_types)). On a Tasks scroll, each task has check-off controls and a task number.
 
-## use_case_ask_whats_next
-
-The user finds the quest's next task.
-
-- **Prerequisites:** a quest with open tasks in its scrolls.
-- **Steps:** open the quest's Overview and look for the pointing hand, or read **Next task** in the quest panel.
-- **Outcome:** the next task is the first open task in the quest, taking its scrolls in order and each scroll's tasks in their saved order, and a pointing hand, read as Next task, marks it in its scroll's section. The quest panel shows it under **Next task** and links to its task scroll. A quest with no open tasks has no next task, and the quest panel says there is no open task.
-
 ## use_case_change_tasks
 
 The user checks off, unchecks and edits the quest's tasks.

@@ -6,7 +6,6 @@ import { LIST_ID } from "@/lists/list.ts";
 import {
   readListContents,
   readListItemsNow,
-  readNextTasks,
   writeListContents,
 } from "@/lists/list-item-store.ts";
 import { readLists, saveList } from "@/lists/list-store.ts";
@@ -119,9 +118,6 @@ describe("Quick Add", () => {
     ).resolves.toMatchObject([
       { text: "Try a celadon glaze", checkedOff: false },
     ]);
-    await expect(readNextTasks(owner.id, quest.id, 1)).resolves.toStrictEqual(
-      [],
-    );
     expect((await readExperience(owner.id)).counts).toStrictEqual({
       ...NO_EVENTS,
       adding: 2,

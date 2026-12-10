@@ -238,9 +238,6 @@ vi.mock(import("@/lists/list-item-store.ts"), () => ({
   readListItemsNow: vi.fn<typeof ListItemStore.readListItemsNow>(() =>
     Promise.resolve([]),
   ),
-  readNextTasks: vi.fn<typeof ListItemStore.readNextTasks>(() =>
-    Promise.resolve([]),
-  ),
 }));
 
 vi.mock(import("@/lists/list-item-actions.ts"), () => ({

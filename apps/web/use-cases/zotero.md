@@ -55,7 +55,7 @@ The quest owner or a quest member marks a reference in a checkable Zotero Collec
 - **Prerequisites:** `use_case_create_zotero_collection_list`, with **Checkable** on and a checkmark tag named.
 - **Steps:**
   - The user checks or unchecks a reference.
-- **Outcome:** everyone in the quest sees the same checkmark and whether it waits to sync. The last change to a reference's checkmark sets the value that waits. Marking a reference back to its checkmark from the last sync clears its waiting change. Zotero gets the change when the quest owner chooses **Sync**. These checkmarks earn no experience and don't affect the quest's next task. Other users can't see or mark the scroll.
+- **Outcome:** everyone in the quest sees the same checkmark and whether it waits to sync. The last change to a reference's checkmark sets the value that waits. Marking a reference back to its checkmark from the last sync clears its waiting change. Zotero gets the change when the quest owner chooses **Sync**. These checkmarks earn no experience. Other users can't see or mark the scroll.
 - **Shared tags:** scrolls can share a checkmark tag. When two scrolls have opposing waiting changes for the same work and tag, each sync sends the change of the scroll being synced, and the change sent last sets the tag in Zotero. A scroll with no waiting change for that work picks up the tag on its next sync.
 
 ## use_case_note_zotero_reference

@@ -85,7 +85,6 @@ function deadlines(contents: readonly ListItem[] = DATES): JSX.Element {
       moveQuests={[]}
       history={undefined}
       tallies={undefined}
-      next={undefined}
       rites={undefined}
       today={TODAY}
     />

@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { JSX } from "react";
 import { EssayTools } from "@/components/essay/essay-tools.tsx";
 import { FightCard } from "@/components/fight-card.tsx";
-import { QuestPanelNextTask } from "@/components/quest-panel-next-task.tsx";
 import { QuestPanelTabs } from "@/components/quest-panel-tabs.tsx";
 import { QuestPanelTimeLeft } from "@/components/quest-panel-time-left.tsx";
 import { QuestStatusControls } from "@/components/quest-status-controls.tsx";
@@ -13,25 +12,20 @@ import type { EssayToolsView } from "@/essays/essay-words.ts";
 import { fightView } from "@/fights/fight-view.ts";
 import type { Activity } from "@/health/health.ts";
 import type { UserId } from "@/ids.ts";
-import type { OpenTask } from "@/lists/list-item-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
-// The panel beside a quest. Its next task stays on top, with the time
-// left while the quest's Timer runs. Under it, folders: Quest, with a link
-// to its Members, with how many are in it, then Complete and Abandon or
-// Restore quest; Fight, with the Fight card; and Timer. Those status
-// controls show only on the quest itself, not beside one of its lists, and
-// never on Life, since it stays Active. Beside an Essay, its Essay tools
-// come first. With show, the panel opens on that folder.
+// The panel beside a quest. It shows a shortcut to the running Timer and
+// tabs for Quest, Fight and Timer, with Essay tools first beside an essay.
+// Quest status controls show on the quest's own pages. Life stays Active.
+// With show, the panel opens on that tab.
 function QuestPanel({
   quest,
   people,
   account,
   essay,
   activity,
-  nextTask,
   onList,
   show,
 }: {
@@ -46,29 +40,17 @@ function QuestPanel({
     | { readonly address: EssayAddress; readonly view: EssayToolsView }
     | undefined;
   readonly activity: Activity;
-  // The quest's next task and its task list, if it has an open task.
-  readonly nextTask: OpenTask | undefined;
   // Whether one of the quest's lists is open beside the panel.
   readonly onList: boolean;
   readonly show?: "fight" | undefined;
 }): JSX.Element {
-  let next: Parameters<typeof QuestPanelNextTask>[0]["task"];
-  if (nextTask !== undefined) {
-    next = {
-      text: nextTask.text,
-      href: `/quests/${quest.id}?section=${nextTask.listId}`,
-    };
-  }
   let essayTools: JSX.Element | undefined;
   if (essay !== undefined) {
     essayTools = <EssayTools {...essay} />;
   }
   return (
     <>
-      <div className="quest-panel-pin">
-        <QuestPanelNextTask task={next} />
-        <QuestPanelTimeLeft account={account} questId={quest.id} />
-      </div>
+      <QuestPanelTimeLeft account={account} questId={quest.id} />
       <QuestPanelTabs
         show={show}
         pages={{

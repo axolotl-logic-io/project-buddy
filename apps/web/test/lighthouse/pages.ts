@@ -110,7 +110,7 @@ function mainText(text: string): Marker {
     page.getByRole("main").getByText(text, { exact: true });
 }
 
-// A list item's text in the main content, not the quest panel's next task.
+// A list item's text in the main content.
 function mainItem(text: string): Marker {
   return (page: Page): Locator =>
     page

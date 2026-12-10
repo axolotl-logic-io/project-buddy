@@ -19,7 +19,6 @@ import type { Cadence } from "@/streaks/streaks.ts";
 import {
   ITEM_LIST_TYPE,
   type ItemListType,
-  LIST_ID,
   type ListId,
   listItemText,
   sameText,
@@ -49,7 +48,6 @@ import {
   saveListInverse,
 } from "./list-undo.ts";
 import {
-  CHECKED_OFF_NOW,
   checkedOffOn,
   LIST_ITEM_COLUMNS,
   type ListItemColumns,
@@ -899,45 +897,7 @@ async function newestTask(
   return LIST_ITEM_ID.safeParse(task?.id).data;
 }
 
-// An open task with the list it is in.
-interface OpenTask extends ListItem {
-  readonly listId: ListId;
-}
-
-// The quest's next tasks, up to count of them: its open tasks, taking its
-// task lists in order and each list's tasks in their saved order. The first
-// is the quest's next task.
-async function readNextTasks(
-  user: UserId,
-  questId: QuestId,
-  count: number,
-): Promise<OpenTask[]> {
-  "use cache";
-  await keepQuestReadToday(user, questId);
-  return await withAppErrors("readNextTasks", async () => {
-    const rows = await getDb()
-      .select({ item: LIST_ITEM_COLUMNS })
-      .from(listItems)
-      .innerJoin(lists, eq(lists.id, listItems.listId))
-      .where(
-        and(
-          eq(listItems.questId, questId),
-          listItemOpenTo(user),
-          listOpenTo(user),
-          eq(lists.type, "task"),
-          sql`not ${CHECKED_OFF_NOW}`,
-        ),
-      )
-      .orderBy(lists.position, listItems.position, listItems.id)
-      .limit(count);
-    return rows.map(({ item }) => ({
-      ...toListItem(item),
-      listId: LIST_ID.parse(item.listId),
-    }));
-  });
-}
-
-export type { ListItem, OpenTask };
+export type { ListItem };
 export {
   changeWithin,
   quickAdd,
@@ -945,6 +905,5 @@ export {
   readListItem,
   readListItems,
   readListItemsNow,
-  readNextTasks,
   writeListContents,
 };

@@ -52,11 +52,7 @@ import {
 } from "@/lists/list.ts";
 import { LIST_ITEM_ID, type ListItemId } from "@/lists/list-item.ts";
 import { readListItemNotes } from "@/lists/list-item-note-store.ts";
-import {
-  readListItem,
-  readListItemsNow,
-  readNextTasks,
-} from "@/lists/list-item-store.ts";
+import { readListItem, readListItemsNow } from "@/lists/list-item-store.ts";
 import { type MoveQuest, readMoveQuests } from "@/lists/list-move-choices.ts";
 import { listPath } from "@/lists/list-path.ts";
 import { readListPins } from "@/lists/list-pin-store.ts";
@@ -151,36 +147,34 @@ async function overviewOf({
   if (lists.some(({ type }) => type === "tally")) {
     talliesRead = readQuestTallies(user, quest.id);
   }
-  const [contents, nextTasks, sectionRites, tallies, essays, pins] =
-    await Promise.all([
-      Promise.all(
-        lists.map(async ({ id, type }) => {
-          if (!ITEM_LIST_TYPE.safeParse(type).success) {
-            return [];
+  const [contents, sectionRites, tallies, essays, pins] = await Promise.all([
+    Promise.all(
+      lists.map(async ({ id, type }) => {
+        if (!ITEM_LIST_TYPE.safeParse(type).success) {
+          return [];
+        }
+        return await readListItemsNow(user, quest.id, id);
+      }),
+    ),
+    rites,
+    talliesRead,
+    Promise.all(
+      lists.map(
+        async ({
+          id,
+          type,
+        }): Promise<ReturnType<typeof outlineSummary> | undefined> => {
+          if (type !== "essay") {
+            return;
           }
-          return await readListItemsNow(user, quest.id, id);
-        }),
+          return outlineSummary(
+            (await readEssayOutline(user, quest.id, id)).nodes,
+          );
+        },
       ),
-      readNextTasks(user, quest.id, 1),
-      rites,
-      talliesRead,
-      Promise.all(
-        lists.map(
-          async ({
-            id,
-            type,
-          }): Promise<ReturnType<typeof outlineSummary> | undefined> => {
-            if (type !== "essay") {
-              return;
-            }
-            return outlineSummary(
-              (await readEssayOutline(user, quest.id, id)).nodes,
-            );
-          },
-        ),
-      ),
-      readListPins(user, quest.id),
-    ]);
+    ),
+    readListPins(user, quest.id),
+  ]);
   return (
     <div className="page-workspace quest-folio">
       <header className="quest-focus-head">
@@ -229,7 +223,6 @@ async function overviewOf({
           )}
         history={history}
         tallies={tallies}
-        next={nextTasks[0]?.id}
         rites={sectionRites}
         newListZotero={newListZotero}
         today={today}
@@ -365,7 +358,7 @@ async function QuestContent({
       );
     }
   }
-  const [people, history, lists, performances, today, activity, nextTasks] =
+  const [people, history, lists, performances, today, activity] =
     await Promise.all([
       listQuestPeople(user, quest.id),
       readTaskHistoryNow(user, quest.id),
@@ -373,7 +366,6 @@ async function QuestContent({
       listPerformances(user, quest.id),
       readQuestToday(user, quest.id),
       readActivityNow(user),
-      readNextTasks(user, quest.id, 1),
     ]);
   const zoteroLists = await readZoteroLists(
     user,
@@ -485,7 +477,6 @@ async function QuestContent({
         moveQuests={moveQuests}
         history={history}
         tallies={tallies}
-        next={nextTasks[0]?.id}
         rites={rites}
         today={today}
       />
@@ -565,7 +556,6 @@ async function QuestContent({
         <QuestPanel
           account={user}
           activity={activity}
-          nextTask={nextTasks[0]}
           quest={quest}
           people={1 + (people?.members.length ?? 0)}
           essay={essayTools}

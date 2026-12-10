@@ -98,7 +98,6 @@ function QuestListSection({
   href,
   history,
   tallies,
-  next,
   rites,
   today,
   onPin,
@@ -110,7 +109,6 @@ function QuestListSection({
   readonly href: Route;
   readonly history: TaskHistory | undefined;
   readonly tallies: TallyQuest | undefined;
-  readonly next: ListItemId | undefined;
   // The rites the candle offers, or undefined while a performance runs.
   readonly rites: readonly Rite[] | undefined;
   // The quest's today, which its dates are shown against.
@@ -284,7 +282,6 @@ function QuestListSection({
         run={run}
         busy={busy}
         note={note}
-        next={item.id === next}
         dated={dated}
         onEditItem={editItem}
       />

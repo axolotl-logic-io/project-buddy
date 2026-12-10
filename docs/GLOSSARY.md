@@ -14,7 +14,7 @@ A built-in choice that supplies the starting scrolls and imprints for a quest. *
 
 ### Quest panel
 
-The panel beside a quest's pages. Its top band holds only the toggle. Under the band, the quest's [next task](#next-task) stays pinned, with the time left while the quest's Timer runs. Below it, folder tabs divide the rest: **Quest** holds a link to the quest's **Members** and the quest's status controls, **Fight** holds the **Fight card**, and **Timer** holds the Timer. On an essay's pages an **Essay** tab comes first. The panel keeps its last tab in this browser. Its Fight card offers **Flee** to a fighter, **Join** for an existing fight or **Fight a monster** to open the [Badlands](#badlands) for the quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
+The panel beside a quest's pages. Its top band holds only the toggle. While the quest's Timer runs, a button under the band shows the time left and opens the Timer tab. Folder tabs divide the panel. **Quest** holds a link to the quest's **Members** and the quest's status controls, **Fight** holds the **Fight card**, and **Timer** holds the Timer. On an essay's pages an **Essay** tab comes first. The panel keeps its last tab in this browser. Its Fight card offers **Flee** to a fighter, **Join** for an existing fight or **Fight a monster** to open the [Badlands](#badlands) for the quest. It docks on wide screens and opens as a drawer on phones. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest), [Quest panel use case](../apps/web/use-cases/quests.md#use_case_quest_panel)
 
 ### Life
 
@@ -63,10 +63,6 @@ An entry in a scroll. The scroll type determines what an imprint can do. Use **t
 ### Task
 
 An imprint in a task scroll: a piece of work the user has committed to. To **check off** a task is to mark it done. To **uncheck** it is to make it open again. A task number identifies a task within its quest and stays the same when the task moves to another task scroll in the same quest. A task that moves to another quest gets the next task number there and keeps its repeat, checkmarks and streak. [Task use cases](../apps/web/use-cases/tasks.md)
-
-### Next task
-
-The first open task in the quest, taking its task scrolls in order and each scroll's tasks in their saved order. A quest with no open tasks has no next task. A pointing hand marks it on the quest's Overview and in the quest panel, which links to its task scroll. [Next task use case](../apps/web/use-cases/tasks.md#use_case_ask_whats_next)
 
 ### Quick note
 

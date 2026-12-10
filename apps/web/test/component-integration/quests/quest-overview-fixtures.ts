@@ -1,17 +1,13 @@
 // A quest's overview as the quest page reads it: a task list, Tasks, with
 // four open one-off tasks, one checked off and STREAK_QUEST's two recurring
-// tasks, and a list of quick notes, Phrases, with one note. The first open
-// task is the next task. Both lists are pinned, Tasks first. The user has
+// tasks, and a list of quick notes, Phrases, with one note. Both lists are
+// pinned, Tasks first. The user has
 // the built-in rites and one of their own. mockQuestOverview has the mocked
 // stores answer with them.
 import { vi } from "vitest";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
-import {
-  type ListItem,
-  readListItemsNow,
-  readNextTasks,
-} from "@/lists/list-item-store.ts";
+import { type ListItem, readListItemsNow } from "@/lists/list-item-store.ts";
 import { readListPins } from "@/lists/list-pin-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
 import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
@@ -63,7 +59,7 @@ function task(id: string, text: string, checkedOff = false): ListItem {
   return { ...item(id, text, checkedOff), taskNumber: lastTaskNumber };
 }
 
-const NEXT_TASK = task(
+const FIRST_TASK = task(
   "e3a1c8b0-5d1f-4a5e-9c2b-1f0e2d3c4b51",
   "Book the conversation class",
 );
@@ -100,7 +96,7 @@ const RECURRING_ITEMS: readonly ListItem[] = STREAK_QUEST.tasks.map(
 
 const TASK_ITEMS: readonly ListItem[] = [
   ...RECURRING_ITEMS,
-  NEXT_TASK,
+  FIRST_TASK,
   SECOND_TASK,
   THIRD_TASK,
   FOURTH_TASK,
@@ -137,9 +133,6 @@ function mockQuestOverview(): void {
     }
     return Promise.resolve([]);
   });
-  vi.mocked(readNextTasks).mockResolvedValue([
-    { ...NEXT_TASK, listId: TASKS.id },
-  ]);
   vi.mocked(readRecurringTasks).mockResolvedValue([...STREAK_QUEST.tasks]);
   vi.mocked(readTaskHistoryNow).mockResolvedValue(STREAK_QUEST.history);
   vi.mocked(listRites).mockResolvedValue([...RITES]);
@@ -147,9 +140,9 @@ function mockQuestOverview(): void {
 
 export {
   DONE_TASK,
+  FIRST_TASK,
   FOURTH_TASK,
   mockQuestOverview,
-  NEXT_TASK,
   OWN_RITE,
   PHRASE,
   PHRASES,

@@ -10,11 +10,7 @@ import { ITEM_LIST_TYPE, LIST_ID, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
-import {
-  type ListItem,
-  readListItemsNow,
-  readNextTasks,
-} from "@/lists/list-item-store.ts";
+import { type ListItem, readListItemsNow } from "@/lists/list-item-store.ts";
 import {
   pinListAction,
   placePinnedListAction,
@@ -62,9 +58,9 @@ import { replace } from "../../../../components/router-test-kit.ts";
 import { PERFORMANCE } from "../../../../performances/performance-test-kit.tsx";
 import {
   DONE_TASK,
+  FIRST_TASK,
   FOURTH_TASK,
   mockQuestOverview,
-  NEXT_TASK,
   OWN_RITE,
   PHRASES,
   TASKS,
@@ -223,7 +219,6 @@ describe("quest Overview", () => {
     vi.mocked(listQuestPeople).mockResolvedValue(undefined);
     vi.mocked(listPerformances).mockResolvedValue([]);
     vi.mocked(readTaskHistoryNow).mockResolvedValue(HISTORY);
-    vi.mocked(readNextTasks).mockResolvedValue([]);
     vi.mocked(listRites).mockResolvedValue([]);
   });
 
@@ -277,14 +272,6 @@ describe("quest Overview", () => {
     const openTasks = section.getByRole(...named("list", TASKS.name));
 
     await expect.element(section.getByText("5 open")).toBeVisible();
-    await expect
-      .element(
-        section
-          .getByRole("listitem")
-          .filter({ hasText: NEXT_TASK.text })
-          .getByRole(...named("img", QUEST_SIDEBAR_COPY.nextTask)),
-      )
-      .toBeVisible();
     await expect.element(openTasks.getByText(FOURTH_TASK.text)).toBeVisible();
     await expect
       .element(section.getByText(DONE_TASK.text))
@@ -298,13 +285,13 @@ describe("quest Overview", () => {
 
     await section
       .getByRole("listitem")
-      .filter({ hasText: NEXT_TASK.text })
+      .filter({ hasText: FIRST_TASK.text })
       .getByRole(...named("checkbox", LISTS_COPY.checkOff))
       .click();
 
     // Until the saved check-off comes back with the page.
     await expect
-      .element(section.getByText(NEXT_TASK.text))
+      .element(section.getByText(FIRST_TASK.text))
       .not.toBeInTheDocument();
     await expect.element(openTasks.getByText(FOURTH_TASK.text)).toBeVisible();
     await expect.element(section.getByText("4 open")).toBeVisible();
@@ -312,7 +299,7 @@ describe("quest Overview", () => {
       {
         questId: FOX_QUEST.id,
         listId: TASKS.id,
-        change: { kind: "check", id: NEXT_TASK.id, checkedOff: true },
+        change: { kind: "check", id: FIRST_TASK.id, checkedOff: true },
       },
     ]);
 
@@ -443,7 +430,7 @@ describe("quest Overview", () => {
       await open(FOX_QUEST);
       const row = tasks()
         .getByRole("listitem")
-        .filter({ hasText: NEXT_TASK.text });
+        .filter({ hasText: FIRST_TASK.text });
       const actions = row.getByRole(
         ...named("button", LISTS_COPY.actions(TASKS.type)),
       );
@@ -453,7 +440,7 @@ describe("quest Overview", () => {
       const edit = page.getByRole(...named("dialog", title));
       const text = edit.getByRole(...named("textbox", title));
 
-      await expect.element(text).toHaveValue(NEXT_TASK.text);
+      await expect.element(text).toHaveValue(FIRST_TASK.text);
       await expect.element(text).toHaveFocus();
 
       await text.fill("Read a chapter aloud");
@@ -466,7 +453,7 @@ describe("quest Overview", () => {
         listId: TASKS.id,
         change: {
           kind: "edit",
-          id: NEXT_TASK.id,
+          id: FIRST_TASK.id,
           text: "Read a chapter aloud",
         },
       });

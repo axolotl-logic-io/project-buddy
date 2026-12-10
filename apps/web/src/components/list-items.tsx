@@ -45,7 +45,6 @@ import { sameText } from "@/lists/list.ts";
 import {
   LIST_ITEM_CHANGE,
   type ListItemChange,
-  type ListItemId,
   SPLIT_PARTS,
 } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
@@ -67,7 +66,6 @@ import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LIST_ITEM_PAGE_COPY } from "@/ui/copy/list-item-page.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 
 interface ListItemsProps {
   readonly questId: QuestId;
@@ -78,8 +76,6 @@ interface ListItemsProps {
   readonly history?: TaskHistory | undefined;
   // The quest's tallies, for a tally list's counter cards.
   readonly tallies?: TallyQuest | undefined;
-  // The quest's next task, marked before its text.
-  readonly next?: ListItemId | undefined;
   // The quest's today, which a list item moved into a Dates list starts
   // on.
   readonly today?: LocalDate | undefined;
@@ -150,13 +146,12 @@ function ListItemRow({
   chain,
   card,
   note,
-  next = false,
   match = "",
   dated,
   onEditItem,
 }: Omit<
   ListItemsProps,
-  "contents" | "questId" | "history" | "tallies" | "next" | "today" | "quests"
+  "contents" | "questId" | "history" | "tallies" | "today" | "quests"
 > & {
   readonly questId: QuestId;
   readonly item: ListItem;
@@ -167,8 +162,6 @@ function ListItemRow({
   readonly card?: TallyOf | undefined;
   // A short line under the text, such as a recurring task's streak.
   readonly note?: string | undefined;
-  // Whether the item is the quest's next task, marked before its text.
-  readonly next?: boolean;
   // Text being searched for, marked in the item's text.
   readonly match?: string;
   // A date's leaf and when it is.
@@ -302,15 +295,6 @@ function ListItemRow({
     );
     when = <span className="date-when">{words.when}</span>;
   }
-  if (next === true) {
-    leading = (
-      <span
-        className="next-task-mark"
-        role="img"
-        aria-label={QUEST_SIDEBAR_COPY.nextTask}
-      />
-    );
-  }
   const makeOneOff = useCallback((): void => {
     reportAsyncEventFailure(oneOff());
   }, [oneOff]);
@@ -413,7 +397,6 @@ function ListItems({
   quests,
   history,
   tallies,
-  next,
   today,
 }: ListItemsProps): JSX.Element {
   const hintId = useId();
@@ -545,7 +528,6 @@ function ListItems({
         list={list}
         run={run}
         busy={busy}
-        next={item.id === next}
         match={search}
         showMove={itemMove.show}
       />

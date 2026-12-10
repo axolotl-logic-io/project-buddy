@@ -31,7 +31,6 @@ import { ZoteroListSection } from "@/components/zotero/zotero-list-section.tsx";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
-import type { ListItemId } from "@/lists/list-item.ts";
 import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import {
   pinListAction,
@@ -57,7 +56,6 @@ function PinnedLists({
   moveQuests,
   history,
   tallies,
-  next,
   rites,
   today,
   hasLists,
@@ -69,7 +67,6 @@ function PinnedLists({
   readonly moveQuests: readonly MoveQuest[];
   readonly history: TaskHistory | undefined;
   readonly tallies: TallyQuest | undefined;
-  readonly next: ListItemId | undefined;
   readonly rites: readonly Rite[] | undefined;
   readonly today: LocalDate | undefined;
   // Whether the quest has any list to pin, which the hint needs.
@@ -128,7 +125,6 @@ function PinnedLists({
                   href={href}
                   history={history}
                   tallies={tallies}
-                  next={next}
                   rites={rites}
                   today={today}
                   onPin={onPin}
@@ -165,7 +161,6 @@ function QuestFolio({
   history,
   moveQuests = NO_MOVE_QUESTS,
   tallies,
-  next,
   rites,
   newListZotero,
   today,
@@ -176,7 +171,6 @@ function QuestFolio({
   readonly history: TaskHistory | undefined;
   readonly moveQuests?: readonly MoveQuest[];
   readonly tallies: TallyQuest | undefined;
-  readonly next: ListItemId | undefined;
   readonly rites: readonly Rite[] | undefined;
   // Zotero setup in New list, for the quest's owner alone.
   readonly newListZotero: NewListZotero | undefined;
@@ -268,7 +262,6 @@ function QuestFolio({
         moveQuests={moveQuests}
         history={history}
         tallies={tallies}
-        next={next}
         rites={rites}
         today={today}
         hasLists={lists.length > 0}

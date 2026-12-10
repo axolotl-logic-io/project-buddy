@@ -85,7 +85,6 @@ function shownList(contents: readonly ListItem[]): JSX.Element {
       ]}
       history={undefined}
       tallies={undefined}
-      next={undefined}
       rites={undefined}
       today={undefined}
     />

@@ -16,7 +16,6 @@ import type { ListItem } from "@/lists/list-item-store.ts";
 import {
   readListItems,
   readListItemsNow,
-  readNextTasks,
   writeListContents,
 } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
@@ -171,7 +170,7 @@ async function passMidnight(quest: Quest): Promise<void> {
 }
 
 describe("use_case_recurring_tasks", () => {
-  test("after midnight a recurring task reads unchecked and is the next task, and keeps its experience", async () => {
+  test("after midnight a recurring task reads unchecked and keeps its experience", async () => {
     const { owner, quest, tasks, stretch, water } = await morning();
 
     expect(
@@ -182,9 +181,6 @@ describe("use_case_recurring_tasks", () => {
       { text: "Stretch", checkedOff: true },
       { text: "Water the plants", checkedOff: true },
     ]);
-    await expect(readNextTasks(owner.id, quest.id, 1)).resolves.toStrictEqual(
-      [],
-    );
 
     const experience = await readExperience(owner.id);
 
@@ -195,9 +191,6 @@ describe("use_case_recurring_tasks", () => {
     ).resolves.toMatchObject([
       { id: stretch.id, checkedOff: false, recurring: true },
       { id: water.id, checkedOff: true, recurring: false },
-    ]);
-    await expect(readNextTasks(owner.id, quest.id, 1)).resolves.toMatchObject([
-      { id: stretch.id },
     ]);
     await expect(readExperience(owner.id)).resolves.toStrictEqual(experience);
 

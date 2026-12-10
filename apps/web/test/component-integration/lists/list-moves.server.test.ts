@@ -4,7 +4,6 @@ import { readActivity } from "@/health/health-store.ts";
 import {
   type ListItem,
   readListItemsNow,
-  readNextTasks,
   writeListContents,
 } from "@/lists/list-item-store.ts";
 import { type List, readLists, saveList } from "@/lists/list-store.ts";
@@ -100,7 +99,7 @@ describe("use_case_quest_lists", () => {
     ).resolves.toMatchObject([{ id: task.id }]);
   });
 
-  test("moving between shared quests changes who sees the task and recalculates next task", async () => {
+  test("moving between shared quests changes who sees the task and expires both scrolls", async () => {
     expect.hasAssertions();
 
     const { owner, origin, destination, tasks, incoming, task } =
@@ -117,17 +116,17 @@ describe("use_case_quest_lists", () => {
     const following = await testData(owner).task(origin, "Renew the passport");
 
     await expect(
-      readNextTasks(oldMember.id, origin.id, 1),
-    ).resolves.toMatchObject([{ id: task.id }]);
+      readListItemsNow(oldMember.id, origin.id, tasks.id),
+    ).resolves.toMatchObject([{ id: task.id }, { id: following.id }]);
     await expect(
-      readNextTasks(newMember.id, destination.id, 1),
+      readListItemsNow(newMember.id, destination.id, incoming.id),
     ).resolves.toStrictEqual([]);
 
     const originReads = await tagsKeptBy(() =>
-      readNextTasks(oldMember.id, origin.id, 1),
+      readListItemsNow(oldMember.id, origin.id, tasks.id),
     );
     const destinationReads = await tagsKeptBy(() =>
-      readNextTasks(newMember.id, destination.id, 1),
+      readListItemsNow(newMember.id, destination.id, incoming.id),
     );
     const expired = await tagsExpiredBy(async () => {
       await expect(
@@ -150,12 +149,6 @@ describe("use_case_quest_lists", () => {
     ).resolves.toStrictEqual([]);
     await expect(
       readListItemsNow(newMember.id, destination.id, incoming.id),
-    ).resolves.toMatchObject([{ id: task.id }]);
-    await expect(
-      readNextTasks(oldMember.id, origin.id, 1),
-    ).resolves.toMatchObject([{ id: following.id }]);
-    await expect(
-      readNextTasks(newMember.id, destination.id, 1),
     ).resolves.toMatchObject([{ id: task.id }]);
   });
 
@@ -274,8 +267,8 @@ describe("use_case_move_list", () => {
       { id: second.id, taskNumber: 3 },
     ]);
     await expect(
-      readNextTasks(owner.id, destination.id, 2),
-    ).resolves.toMatchObject([{ listId: incoming.id }, { id: second.id }]);
+      readListItemsNow(owner.id, destination.id, incoming.id),
+    ).resolves.toMatchObject([{ text: "Review flashcards" }]);
   });
 
   test("a list can't move to a quest that has a list with its name", async () => {
