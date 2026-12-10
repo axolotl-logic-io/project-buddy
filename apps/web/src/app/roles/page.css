@@ -12,11 +12,6 @@
     --page-column-wide-gutter: --spacing(6);
   }
 
-  /* The no-script refresh replaces this document, including any form input. */
-  html:has(noscript > meta[data-complete-page-refresh]) main {
-    visibility: hidden;
-  }
-
   /* The column a page's content sits in, below the page header: 24px
      under the header on a phone and 32px wider, with the same gutters at
      its sides. */

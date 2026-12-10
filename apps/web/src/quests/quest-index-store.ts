@@ -159,8 +159,7 @@ async function readQuestEntries(
 
 // The time the user's Quests counts its words to, by the database's
 // clock, which its times are written by. It is kept for a minute, or until
-// the user's next change, so Quests is rendered ahead of the request, as
-// part of the session's App Shell.
+// the user's next change.
 async function readFinderTime(user: UserId): Promise<Date> {
   "use cache";
   keepRead(user, [], COUNTED_TO_SECONDS);

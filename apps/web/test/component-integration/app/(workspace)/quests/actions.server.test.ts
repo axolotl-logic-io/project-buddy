@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
-import { startQuestAction } from "@/app/(stream)/(site)/(workspace)/quests/actions.ts";
+import { startQuestAction } from "@/app/(workspace)/quests/actions.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { listPerformances } from "@/performances/performance-store.ts";
 import { QUEST_NAME_MAX_LENGTH } from "@/quests/quest-name.ts";

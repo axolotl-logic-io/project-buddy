@@ -10,13 +10,15 @@ import type { FightBlocker } from "@/fights/fight-view.ts";
 function FightBlockers({
   blockers,
   here,
+  className = "",
 }: {
   readonly blockers: readonly FightBlocker[];
   readonly here?: string | undefined;
+  readonly className?: string;
 }): JSX.Element {
   const follow = use(QuestPanelNavigationContext);
   return (
-    <ul className="fight-blockers">
+    <ul className={`fight-blockers ${className}`}>
       {blockers.map(({ text, action }) => (
         <li key={text}>
           {text}

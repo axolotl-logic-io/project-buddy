@@ -336,13 +336,21 @@ async function saveList(
         // A list keeps its pin in its quest, and arrives in another as a
         // new list does.
         let pinnedPosition: number | null | undefined;
+        let pinnedRow: null | undefined;
         if (across) {
+          pinnedRow = null;
           position = await endPosition(tx, user, destination);
           pinnedPosition = await arrivingPin(tx, destination);
         }
         const [updated] = await tx
           .update(lists)
-          .set({ ...settings, questId: destination, position, pinnedPosition })
+          .set({
+            ...settings,
+            questId: destination,
+            position,
+            pinnedPosition,
+            pinnedRow,
+          })
           .where(
             and(eq(lists.questId, questId), eq(lists.id, id), listOpenTo(user)),
           )

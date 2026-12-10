@@ -13,11 +13,7 @@ import {
 import { AllListsTable } from "@/components/all-lists-table.tsx";
 import { EssayListSection } from "@/components/essay/essay-list-section.tsx";
 import { FolioDivider } from "@/components/folio-divider.tsx";
-import {
-  type FolioList,
-  type PinChanger,
-  withPinChange,
-} from "@/components/folio-list.ts";
+import type { FolioList, PinChanger } from "@/components/folio-list.ts";
 import { NewListDialog } from "@/components/new-list-dialog.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
 import { QuestListSection } from "@/components/quest-list-section.tsx";
@@ -36,6 +32,12 @@ import {
   pinListAction,
   placePinnedListAction,
 } from "@/lists/list-pin-actions.ts";
+import {
+  type ListPin,
+  type PinEdge,
+  pinRows,
+  withPinChange,
+} from "@/lists/list-pin-layout.ts";
 import type { Rite } from "@/rites/rite.ts";
 import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
@@ -46,10 +48,8 @@ const NO_MOVE_QUESTS: readonly MoveQuest[] = [];
 const PINNED_COPY: typeof QUEST_OVERVIEW_COPY.pinned =
   QUEST_OVERVIEW_COPY.pinned;
 
-// The quest's pinned lists, in full, in their pinned order, in one
-// column, or two on a wide enough page. Their handles reorder them for
-// everyone in the quest. With none pinned, a hint says how to pin one,
-// unless the quest has no list yet.
+// Pinned lists in their shared arrangement, stacked in reading order
+// when the page is too narrow for paired cards.
 function PinnedLists({
   questId,
   pinned,
@@ -63,7 +63,7 @@ function PinnedLists({
   onMove,
 }: {
   readonly questId: QuestId;
-  readonly pinned: readonly FolioList[];
+  readonly pinned: readonly (readonly FolioList[])[];
   readonly moveQuests: readonly MoveQuest[];
   readonly history: TaskHistory | undefined;
   readonly tallies: TallyQuest | undefined;
@@ -72,9 +72,14 @@ function PinnedLists({
   // Whether the quest has any list to pin, which the hint needs.
   readonly hasLists: boolean;
   readonly onPin: PinChanger;
-  readonly onMove: (id: string, before: string | undefined) => Promise<boolean>;
+  readonly onMove: (
+    id: string,
+    target: string | undefined,
+    edge?: PinEdge,
+  ) => Promise<boolean>;
 }): JSX.Element {
   const headingId = useId();
+  const count = pinned.flat().length;
   return (
     <section aria-labelledby={headingId} className="pinned">
       <div className="folio-head">
@@ -83,10 +88,10 @@ function PinnedLists({
           <span className="folio-heading-count">
             {" "}
             <span aria-hidden={true} className="list-section-dot" />{" "}
-            {PINNED_COPY.count(pinned.length)}
+            {PINNED_COPY.count(count)}
           </span>
         </h3>
-        {pinned.length > 1 && (
+        {count > 1 && (
           <p className="folio-hint">
             <span aria-hidden={true} className="list-section-dot" />{" "}
             {PINNED_COPY.dragHint.before} <Icon name="grip" />{" "}
@@ -94,57 +99,65 @@ function PinnedLists({
           </p>
         )}
       </div>
-      {pinned.length === 0 && hasLists && (
+      {count === 0 && hasLists && (
         <p className="folio-empty">{PINNED_COPY.none}</p>
       )}
       <div className="pinned-columns">
         <ReorderableList
           label={PINNED_COPY.title}
           className="pinned-lists"
-          layout="columns"
+          layout="tiles"
           onMove={onMove}
         >
-          {pinned.map(({ list, contents, href, zotero, essay }) => {
-            let card: JSX.Element;
-            if (essay !== undefined) {
-              card = (
-                <EssayListSection
-                  list={list}
-                  href={href}
-                  essay={essay}
-                  onPin={onPin}
-                />
+          {pinned.flatMap((row) =>
+            row.map(({ list, contents, href, zotero, essay }) => {
+              let card: JSX.Element;
+              if (essay !== undefined) {
+                card = (
+                  <EssayListSection
+                    list={list}
+                    href={href}
+                    essay={essay}
+                    onPin={onPin}
+                  />
+                );
+              } else if (zotero === undefined) {
+                card = (
+                  <QuestListSection
+                    questId={questId}
+                    list={list}
+                    contents={contents}
+                    moveQuests={moveQuests}
+                    href={href}
+                    history={history}
+                    tallies={tallies}
+                    rites={rites}
+                    today={today}
+                    onPin={onPin}
+                  />
+                );
+              } else {
+                card = (
+                  <ZoteroListSection
+                    zotero={zotero}
+                    href={href}
+                    onPin={onPin}
+                  />
+                );
+              }
+              return (
+                <ReorderableItem
+                  key={list.id}
+                  id={list.id}
+                  className="pinned-item"
+                  tileLabel={list.name}
+                  data-tile-paired={row.length === 2}
+                >
+                  {card}
+                </ReorderableItem>
               );
-            } else if (zotero === undefined) {
-              card = (
-                <QuestListSection
-                  questId={questId}
-                  list={list}
-                  contents={contents}
-                  moveQuests={moveQuests}
-                  href={href}
-                  history={history}
-                  tallies={tallies}
-                  rites={rites}
-                  today={today}
-                  onPin={onPin}
-                />
-              );
-            } else {
-              card = (
-                <ZoteroListSection zotero={zotero} href={href} onPin={onPin} />
-              );
-            }
-            return (
-              <ReorderableItem
-                key={list.id}
-                id={list.id}
-                className="pinned-item"
-              >
-                {card}
-              </ReorderableItem>
-            );
-          })}
+            }),
+          )}
         </ReorderableList>
       </div>
     </section>
@@ -153,7 +166,7 @@ function PinnedLists({
 
 // The quest's lists on its Overview, under its name: the pinned lists in
 // full, then a table of all the lists, with New list under it. pins are
-// the pinned lists' ids, in their pinned order.
+// the pinned lists' saved arrangement.
 function QuestFolio({
   questId,
   lists,
@@ -167,7 +180,7 @@ function QuestFolio({
 }: {
   readonly questId: QuestId;
   readonly lists: readonly FolioList[];
-  readonly pins: readonly ListId[];
+  readonly pins: readonly ListPin[];
   readonly history: TaskHistory | undefined;
   readonly moveQuests?: readonly MoveQuest[];
   readonly tallies: TallyQuest | undefined;
@@ -186,7 +199,7 @@ function QuestFolio({
   const unpinnedRef = useRef<ListId | undefined>(undefined);
   useLayoutEffect(() => {
     const id = unpinnedRef.current;
-    if (id === undefined || pins.includes(id)) {
+    if (id === undefined || pins.some((entry) => entry.id === id)) {
       return;
     }
     unpinnedRef.current = undefined;
@@ -219,18 +232,27 @@ function QuestFolio({
     [questId, showPinChange],
   );
   const move = useCallback(
-    (id: string, before: string | undefined): Promise<boolean> => {
+    (
+      id: string,
+      target: string | undefined,
+      edge?: PinEdge,
+    ): Promise<boolean> => {
       const moved = LIST_ID.safeParse(id).data;
-      const ahead = LIST_ID.optional().safeParse(before);
-      if (moved === undefined || !ahead.success) {
+      const destination = LIST_ID.optional().safeParse(target);
+      if (moved === undefined || !destination.success) {
         return Promise.resolve(false);
       }
       setProblem(undefined);
       return new Promise<boolean>((saved) => {
         startTransition(async () => {
-          showPinChange({ kind: "move", id: moved, before: ahead.data });
+          showPinChange({
+            kind: "move",
+            id: moved,
+            target: destination.data,
+            edge,
+          });
           const result = await withUpdateFeedback(
-            () => placePinnedListAction(questId, moved, ahead.data),
+            () => placePinnedListAction(questId, moved, destination.data, edge),
             (message) => ({ ok: false, message }),
           );
           if (!result.ok) {
@@ -246,19 +268,21 @@ function QuestFolio({
     setMade(QUEST_OVERVIEW_COPY.allLists.made(name));
   }, []);
   const byId = new Map(lists.map((folio) => [folio.list.id, folio]));
-  const pinnedLists = pins.flatMap((id) => {
-    const folio = byId.get(id);
-    if (folio === undefined) {
-      return [];
-    }
-    return [folio];
-  });
+  const pinnedRows = pinRows(pins).map((row) =>
+    row.flatMap((id) => {
+      const folio = byId.get(id);
+      if (folio === undefined) {
+        return [];
+      }
+      return [folio];
+    }),
+  );
   return (
     <>
       {problem !== undefined && <Alert>{problem}</Alert>}
       <PinnedLists
         questId={questId}
-        pinned={pinnedLists}
+        pinned={pinnedRows}
         moveQuests={moveQuests}
         history={history}
         tallies={tallies}
@@ -271,7 +295,7 @@ function QuestFolio({
       {lists.length > 0 && <FolioDivider />}
       <AllListsTable
         lists={lists}
-        pins={pins}
+        pins={pins.map(({ id }) => id)}
         today={today}
         onPin={pin}
         newList={

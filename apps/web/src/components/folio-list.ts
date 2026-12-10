@@ -49,42 +49,5 @@ function folioSize(
   });
 }
 
-// The ids of the lists the quest pins, in their pinned order, after a
-// change that is not yet saved: a list pinned goes last, one unpinned
-// leaves, and one moved goes just before the list before, or last when
-// before is undefined.
-function withPinChange(
-  pins: readonly ListId[],
-  change:
-    | { readonly kind: "pin"; readonly id: ListId; readonly pinned: boolean }
-    | {
-        readonly kind: "move";
-        readonly id: ListId;
-        readonly before: ListId | undefined;
-      },
-): readonly ListId[] {
-  const rest = pins.filter((id) => id !== change.id);
-  if (change.kind === "pin") {
-    if (pins.includes(change.id) === change.pinned) {
-      return pins;
-    }
-    if (change.pinned) {
-      return [...rest, change.id];
-    }
-    return rest;
-  }
-  if (!pins.includes(change.id)) {
-    return pins;
-  }
-  let at = rest.length;
-  if (change.before !== undefined) {
-    at = rest.indexOf(change.before);
-    if (at < 0) {
-      return pins;
-    }
-  }
-  return [...rest.slice(0, at), change.id, ...rest.slice(at)];
-}
-
 export type { FolioList, PinChanger };
-export { folioSize, withPinChange };
+export { folioSize };

@@ -11,14 +11,10 @@ import {
   useId,
   useRef,
   useState,
+  useTransition,
 } from "react";
-import { startQuestAction } from "@/app/(stream)/(site)/(workspace)/quests/actions.ts";
-import type { Breadcrumb } from "@/components/breadcrumb.ts";
+import { startQuestAction } from "@/app/(workspace)/quests/actions.ts";
 import { FormDialog } from "@/components/form-dialog.tsx";
-import {
-  type PendingPage,
-  useShowPage,
-} from "@/components/pending-page-context.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { focusDialogStepStart } from "@/components/ui/dialog-step-focus.ts";
 import {
@@ -29,14 +25,9 @@ import {
 import { TextAreaField, TextField } from "@/components/ui/field.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import { QuestFrame } from "@/components/ui/page-frame.tsx";
 import { updatingMessage } from "@/errors/action-error.ts";
 import { QUEST_ID } from "@/ids.ts";
-import {
-  checkQuestName,
-  QUEST_NAME_MAX_LENGTH,
-  type QuestName,
-} from "@/quests/quest-name.ts";
+import { checkQuestName, QUEST_NAME_MAX_LENGTH } from "@/quests/quest-name.ts";
 import {
   DEFAULT_QUEST_TEMPLATE,
   QUEST_TEMPLATES,
@@ -191,27 +182,10 @@ function NewQuestForm({
   );
 }
 
-// The page of a quest just started, until the server's arrives: its name
-// at the end of the trail, under Quests, and its empty frame.
-function startedQuestPage(name: QuestName): PendingPage {
-  return {
-    trail: (current: readonly Breadcrumb[]): readonly Breadcrumb[] => [
-      ...current.slice(0, -1),
-      { label: QUESTS_COPY.heading, href: "/quests" },
-      { label: name },
-    ],
-    main: <QuestFrame>{null}</QuestFrame>,
-    compactTitle: true,
-  };
-}
-
-// New quest in the finder, and its dialog. Opening
-// and closing it starts nothing; only its form does. Starting a quest with
-// a name closes the dialog and opens the quest's page at once, under the
-// id the browser made for it. If the server refuses it, Quests comes back
-// with the dialog open as the user left it, saying why.
+// Starting a quest closes the dialog until the server opens the quest.
+// A refusal restores the draft and shows the reason.
 function NewQuest(): JSX.Element {
-  const showPage = useShowPage();
+  const [starting, startQuest] = useTransition();
   const [open, setOpen] = useState(false);
   // Each refusal opens a new dialog. A refusal can come back while the
   // closed dialog is still fading out, and reopening that one would keep
@@ -240,15 +214,21 @@ function NewQuest(): JSX.Element {
     },
     [detailsShown],
   );
-  const changeOpen = useCallback((next: boolean): void => {
-    if (!next) {
-      setTemplateId(DEFAULT_QUEST_TEMPLATE.id);
-      setDetailsShown(false);
-      setEntered(NOTHING_ENTERED);
-      setProblem(undefined);
-    }
-    setOpen(next);
-  }, []);
+  const changeOpen = useCallback(
+    (next: boolean): void => {
+      if (next && starting) {
+        return;
+      }
+      if (!next) {
+        setTemplateId(DEFAULT_QUEST_TEMPLATE.id);
+        setDetailsShown(false);
+        setEntered(NOTHING_ENTERED);
+        setProblem(undefined);
+      }
+      setOpen(next);
+    },
+    [starting],
+  );
   const toDetails = useCallback((): void => {
     movedRef.current = true;
     setDetailsShown(true);
@@ -270,8 +250,7 @@ function NewQuest(): JSX.Element {
       const id = QUEST_ID.parse(crypto.randomUUID());
       setOpen(false);
       setProblem(undefined);
-      startTransition(async () => {
-        showPage(startedQuestPage(checked.name));
+      startQuest(async () => {
         let refusal: string | undefined = NEW_QUEST_COPY.failed;
         try {
           refusal = await startQuestAction({ ...details, id, templateId });
@@ -294,7 +273,7 @@ function NewQuest(): JSX.Element {
         });
       });
     },
-    [showPage, templateId],
+    [templateId],
   );
   let title: string = NEW_QUEST_COPY.title;
   let current = 0;
@@ -329,7 +308,11 @@ function NewQuest(): JSX.Element {
       onOpenChange={changeOpen}
       onOpenAutoFocus={focusOnOpen}
       trigger={
-        <Button className="ms-auto shrink-0">
+        <Button
+          aria-busy={starting}
+          aria-disabled={starting}
+          className="ms-auto shrink-0"
+        >
           <Icon name="plus" />
           {NEW_QUEST_COPY.open}
         </Button>

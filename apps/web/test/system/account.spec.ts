@@ -6,6 +6,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import { HOME_PATH } from "@/routes.ts";
+import { APPEARANCE_PREFERENCE_PATH } from "@/themes/theme-choice.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
 import { type NewDevice, test } from "../support/playwright/fixtures.ts";
@@ -153,16 +154,26 @@ test.describe("account sessions", () => {
   });
 
   test.describe("use_case_sign_out", () => {
-    test("sign out submits without JavaScript", {
+    test("sign out submits without JavaScript and keeps the saved appearance", {
       tag: "@webkit",
     }, async ({ account, newDevice }) => {
       const device = await newDevice({ javaScriptEnabled: false });
       const page = await device.newPage();
       await logIn(page, account, "/settings", { state: "server" });
+      const { origin } = new URL(page.url());
+      const preference = await device.request.put(
+        `${origin}${APPEARANCE_PREFERENCE_PATH}`,
+        { headers: { origin }, data: { theme: "parchment", mode: "dark" } },
+      );
+      await expect(preference).toBeOK();
       await click(page.getByRole(...named("button", ACCOUNT_COPY.signOut)), {
         state: "server",
       });
       await expect(page).toHaveURL("/login");
+      await expect(page.getByRole("main")).toHaveCSS(
+        "color",
+        "rgb(246, 228, 192)",
+      );
       await open(page, "/settings", { state: "server" });
       await expect(page).toHaveURL("/login");
     });

@@ -6,6 +6,7 @@ import { AppError } from "@/errors/app-error.ts";
 import { QUEST_ID } from "@/ids.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LIST_ID } from "./list.ts";
+import { PIN_EDGE } from "./list-pin-layout.ts";
 import { pinList, placePinnedList } from "./list-pin-store.ts";
 
 // What a pin button or a pinned list's move shows once it was sent.
@@ -20,11 +21,14 @@ const PIN_ARGUMENTS = z.object({
   pinned: z.boolean(),
 });
 
-const PLACE_ARGUMENTS = z.object({
-  questId: QUEST_ID,
-  listId: LIST_ID,
-  before: LIST_ID.optional(),
-});
+const PLACE_ARGUMENTS = z
+  .object({
+    questId: QUEST_ID,
+    listId: LIST_ID,
+    target: LIST_ID.optional(),
+    edge: PIN_EDGE.optional(),
+  })
+  .refine(({ target, edge }) => edge === undefined || target !== undefined);
 
 function refused(error: unknown): PinResult {
   if (error instanceof AppError) {
@@ -61,15 +65,15 @@ async function pinListAction(
   }
 }
 
-// Moves a pinned list to just before another pinned list, or after the
-// last when before is undefined, for everyone in the quest.
+// Saves a pinned list’s placement for everyone in the quest.
 async function placePinnedListAction(
   questId: string,
   listId: string,
-  before: string | undefined,
+  target: string | undefined,
+  edge?: string,
 ): Promise<PinResult> {
   const user = await requireUser();
-  const input = PLACE_ARGUMENTS.safeParse({ questId, listId, before });
+  const input = PLACE_ARGUMENTS.safeParse({ questId, listId, target, edge });
   if (!input.success) {
     return { ok: false, message: LISTS_COPY.unavailable };
   }
@@ -77,8 +81,7 @@ async function placePinnedListAction(
     const outcome = await placePinnedList(
       user.id,
       input.data.questId,
-      input.data.listId,
-      input.data.before,
+      input.data,
     );
     if (outcome === "missing") {
       return { ok: false, message: LISTS_COPY.unavailable };

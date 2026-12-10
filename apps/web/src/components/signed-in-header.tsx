@@ -7,10 +7,10 @@ import {
   PageHeader,
   VisitorLinks,
 } from "@/components/page-header.tsx";
-import { Trail } from "@/components/pending-page.tsx";
 import { QuickAdd } from "@/components/quick-add.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import { HeaderTimer } from "@/components/timer/header-timer.tsx";
+import { TrailBand } from "@/components/trail-band.tsx";
 import { readFeedbackTotals } from "@/experience/experience-store.ts";
 import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 
@@ -55,7 +55,7 @@ async function SignedInHeader({
   const { links, feedback, timer } = await readHeaderAccount();
   let trail: ReactNode;
   if (breadcrumbs !== undefined) {
-    trail = <Trail items={breadcrumbs} compactTitle={compactTitle} />;
+    trail = <TrailBand items={breadcrumbs} compactTitle={compactTitle} />;
   }
   return (
     <>
@@ -69,15 +69,4 @@ async function SignedInHeader({
   );
 }
 
-// The sign-in App Shell can show without waiting for the account read.
-async function SignInHeaderAccount(): Promise<JSX.Element> {
-  const { links, feedback } = await readHeaderAccount();
-  return (
-    <>
-      {links}
-      {feedback}
-    </>
-  );
-}
-
-export { SignedInHeader, SignInHeaderAccount };
+export { SignedInHeader };

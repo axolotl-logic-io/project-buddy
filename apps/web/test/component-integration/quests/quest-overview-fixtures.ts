@@ -123,7 +123,10 @@ const RITES: readonly Rite[] = [...BUILT_IN_RITES, OWN_RITE];
 
 function mockQuestOverview(): void {
   vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES]);
-  vi.mocked(readListPins).mockResolvedValue([TASKS.id, PHRASES.id]);
+  vi.mocked(readListPins).mockResolvedValue([
+    { id: TASKS.id, row: null },
+    { id: PHRASES.id, row: null },
+  ]);
   vi.mocked(readListItemsNow).mockImplementation((_user, _quest, listId) => {
     if (listId === TASKS.id) {
       return Promise.resolve([...TASK_ITEMS]);

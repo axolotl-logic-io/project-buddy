@@ -1,7 +1,7 @@
 // "use_case_session_expired" in use-cases/access.md: the signed-out access
 // gate for a session that lapsed, which only the built site's proxy shows.
 // "use_case_open_missing_page" in use-cases/performances.md: a missing
-// rite must render its notice without aborting the streamed response.
+// rite must render its notice.
 
 import { expect } from "@playwright/test";
 import { HTTP_STATUS } from "@/http-status.ts";
@@ -25,12 +25,7 @@ test.describe("use_case_open_missing_page", () => {
 
     const path = `/grimoire/${crypto.randomUUID()}`;
     const response = await open(page, path);
-    const html = await response?.text();
-
     expect(response?.status()).toBe(HTTP_STATUS.ok);
-    expect
-      .soft(html, "streamed fallback")
-      .not.toContain("NEXT_HTTP_ERROR_FALLBACK");
     await expect(page).toHaveURL(path);
     const main = page.getByRole("main");
     await expect(

@@ -1,6 +1,5 @@
-// An action's outcome shows before the server replies, in the built site,
-// where only the real App Router and server show when each reply lands.
-// Each test holds the reply until it has checked the page in between.
+// A Server Action or navigation can finish while the user is still on the
+// current page. Hold the response to check what they see while they wait.
 
 import { expect, type Page, type Request } from "@playwright/test";
 import { STARTING_TASKS_NAME } from "@/lists/list.ts";
@@ -94,7 +93,7 @@ async function fillNewQuest(
 }
 
 test.describe("use_case_new_quest", () => {
-  test("the quest's page opens with its name before the server replies, and its Overview follows", {
+  test("Quests stays visible until the new quest is ready", {
     tag: "@webkit",
   }, async ({ account, page }) => {
     await logIn(page, account);
@@ -102,12 +101,13 @@ test.describe("use_case_new_quest", () => {
     await holdServerAction(page, async ({ requested, answer }) => {
       await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.start)));
       await expect(dialog).toHaveCount(0);
-      await expect(trailHeading(page)).toHaveText("Pottery");
+      await expect(trailHeading(page)).toHaveText(QUESTS_COPY.headerLink);
       expect(new URL((await requested).url()).pathname).toBe("/quests");
       answer("continue");
     });
 
     await expect(page).toHaveURL(STARTED_QUEST);
+    await expect(trailHeading(page)).toHaveText("Pottery");
     await expect(
       page.getByRole(
         ...named(
@@ -121,7 +121,7 @@ test.describe("use_case_new_quest", () => {
     await expect(trailHeading(page)).toHaveText(QUESTS_COPY.headerLink);
   });
 
-  test("a refused start brings Quests back with the dialog as the user left it, saying why", {
+  test("a refused start reopens the dialog with the draft and explains why", {
     tag: ["@feedback-recovery", "@webkit"],
   }, async ({ account, page, testData }) => {
     const { id } = await testData.quest("Ceramics");
@@ -140,7 +140,7 @@ test.describe("use_case_new_quest", () => {
     }, id);
     await holdServerAction(page, async ({ requested, answer }) => {
       await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.start)));
-      await expect(trailHeading(page)).toHaveText("Pottery");
+      await expect(trailHeading(page)).toHaveText(QUESTS_COPY.headerLink);
       await requested;
       answer("continue");
     });
@@ -167,7 +167,7 @@ test.describe("use_case_new_quest", () => {
 });
 
 test.describe("use_case_timer_start", () => {
-  test("choosing Start shows the timer from the chosen schedule before the server's page arrives", {
+  test("Timer setup stays visible until the running timer is ready", {
     tag: "@webkit",
   }, async ({ account, page }) => {
     await logIn(page, account);
@@ -180,9 +180,10 @@ test.describe("use_case_timer_start", () => {
       TIMER_PAGE,
       async ({ start: startNavigation, release }) => {
         await startNavigation(() => click(start, { state: "pending" }));
+        await expect(start).toBeVisible();
         await expect(
           page.getByRole(...named("region", TIMER_COPY.displayLabel)),
-        ).toBeVisible();
+        ).toBeHidden();
         release();
       },
     );

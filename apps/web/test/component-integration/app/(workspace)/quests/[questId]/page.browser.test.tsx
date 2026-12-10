@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
-import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
+import QuestLayout from "@/app/(workspace)/quests/[questId]/(overview)/layout.tsx";
+import { QuestContent } from "@/app/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { readEssayOutline } from "@/essays/essay-store.ts";
 import { readEssayTools } from "@/essays/essay-word-store.ts";
 import { essayExportPath } from "@/essays/paragraph.ts";
@@ -215,7 +215,7 @@ describe("quest Overview", () => {
     await setViewport(LAPTOP_VIEWPORT);
     signInAs(SIGNED_IN_USER);
     vi.mocked(readLists).mockResolvedValue([LIST]);
-    vi.mocked(readListPins).mockResolvedValue([LIST.id]);
+    vi.mocked(readListPins).mockResolvedValue([{ id: LIST.id, row: null }]);
     vi.mocked(listQuestPeople).mockResolvedValue(undefined);
     vi.mocked(listPerformances).mockResolvedValue([]);
     vi.mocked(readTaskHistoryNow).mockResolvedValue(HISTORY);
@@ -679,6 +679,7 @@ describe("quest Overview", () => {
         FOX_QUEST.id,
         TASKS.id,
         undefined,
+        undefined,
       ]);
       await expect.poll(pinnedNames).toStrictEqual([PHRASES.name, TASKS.name]);
 
@@ -688,6 +689,75 @@ describe("quest Overview", () => {
         .element(page.getByText(REORDER_COPY.reordered))
         .toBeInTheDocument();
       await expect.element(handle).toHaveFocus();
+    });
+
+    test("drops a pinned scroll past the right edge to pair it with another", async () => {
+      vi.mocked(readListPins).mockResolvedValue(
+        [TASKS, PHRASES, CHORES].map(({ id }) => ({ id, row: null })),
+      );
+      const place = holdAction(vi.mocked(placePinnedListAction));
+      await open(FOX_QUEST);
+
+      const top = pinned().getByRole(...named("region", TASKS.name));
+      const left = pinned().getByRole(...named("region", PHRASES.name));
+      const right = pinned().getByRole(...named("region", CHORES.name));
+      const before = await boxOf(left);
+      const handle = pinned().getByRole(
+        ...named("button", REORDER_COPY.reorder(CHORES.name)),
+      );
+
+      await userEvent.dragAndDrop(handle, left, {
+        force: true,
+        targetPosition: {
+          x: before.width + before.width / 10,
+          y: before.height / 2,
+        },
+      });
+
+      await expect.poll(() => boxOfNow(left).top).toBe(boxOfNow(right).top);
+      await expect(place.called).resolves.toStrictEqual([
+        FOX_QUEST.id,
+        CHORES.id,
+        PHRASES.id,
+        "right",
+      ]);
+
+      const [topBox, leftBox, rightBox] = await Promise.all([
+        boxOf(top),
+        boxOf(left),
+        boxOf(right),
+      ]);
+
+      expect(topBox.left).toBe(leftBox.left);
+      expect(topBox.right).toBe(rightBox.right);
+      expect(topBox.bottom).toBeLessThanOrEqual(leftBox.top);
+      expect(leftBox.top).toBe(rightBox.top);
+      expect(leftBox.right).toBeLessThanOrEqual(rightBox.left);
+
+      place.answer({ ok: true });
+    });
+
+    test("chooses a full-width placement from a pinned scroll's handle", async () => {
+      const place = holdAction(vi.mocked(placePinnedListAction));
+      await open(FOX_QUEST);
+      const handle = pinned().getByRole(
+        ...named("button", REORDER_COPY.reorder(PHRASES.name)),
+      );
+      await handle.click();
+      await pinned()
+        .getByRole(...named("button", REORDER_COPY.place("above", TASKS.name)))
+        .click();
+
+      await expect(place.called).resolves.toStrictEqual([
+        FOX_QUEST.id,
+        PHRASES.id,
+        TASKS.id,
+        "above",
+      ]);
+      await expect.poll(pinnedNames).toStrictEqual([PHRASES.name, TASKS.name]);
+      await expect.element(handle).toHaveFocus();
+
+      place.answer({ ok: true });
     });
 
     test("says how to pin a list when none is pinned", async () => {

@@ -26,8 +26,6 @@ import {
   signInByLink,
 } from "./sign-in-pages.ts";
 
-const COMPLETE_PAGE_REQUEST = /\/complete-page$/u;
-
 test.describe("sign-in links", () => {
   test("use_case_sign_in_by_link", {
     tag: "@webkit",
@@ -62,8 +60,6 @@ test.describe("sign-in links", () => {
       await expect(phone).toHaveURL(HOME_PATH);
       await expectSignedInFor30Days(device);
       await open(phone, "/quests?view=all");
-      // By role: while the page refreshes after loading, Next keeps a hidden
-      // copy of the list, which a text match finds too.
       // Exact: Continue also links to the quest, labelled with its name.
       await expect(phone.getByRole(...named("link", quest.name))).toBeVisible();
     });
@@ -115,40 +111,6 @@ test.describe("sign-in links", () => {
         });
       });
     }
-
-    test.describe("complete page without JavaScript", () => {
-      test.use({ javaScriptEnabled: false });
-
-      test("the sign-in form waits for the complete page", {
-        tag: ["@navigation-context", "@webkit"],
-      }, async ({ page }) => {
-        // Cancel the first refresh so each browser keeps the outgoing document
-        // available for inspection. The next visit follows the refresh.
-        await page.route(
-          COMPLETE_PAGE_REQUEST,
-          (route) => route.abort("aborted"),
-          {
-            times: 1,
-          },
-        );
-        const field = page.getByRole(
-          ...named("textbox", LOGIN_COPY.emailLabel),
-        );
-        const loaded = page.waitForEvent("load");
-        const canceled = page.waitForEvent("requestfailed", (request) =>
-          request.url().endsWith("/complete-page"),
-        );
-        await Promise.all([
-          open(page, SIGN_IN_PATH, { state: "server", waitUntil: "commit" }),
-          loaded,
-          canceled,
-        ]);
-        await expect(field).toBeHidden();
-
-        await open(page, SIGN_IN_PATH, { state: "server" });
-        await expect(field).toBeVisible();
-      });
-    });
   });
 
   test("use_case_sign_in_link_reused", {

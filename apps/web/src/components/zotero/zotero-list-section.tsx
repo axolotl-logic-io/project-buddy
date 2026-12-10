@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import { type JSX, useCallback, useId, useState } from "react";
 import type { PinChanger } from "@/components/folio-list.ts";
-import { PinnedListHead } from "@/components/pinned-list-head.tsx";
+import { PinnedListCard } from "@/components/pinned-list-card.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -52,7 +52,6 @@ function ZoteroListSection({
   readonly href: Route;
   readonly onPin: PinChanger;
 }): JSX.Element {
-  const headingId = useId();
   const buriedId = useId();
   const [buriedOpen, setBuriedOpen] = useState<boolean>(false);
   const toggleBuried = useCallback((): void => {
@@ -61,14 +60,12 @@ function ZoteroListSection({
   const { list } = zotero;
   const { open, buried } = splitReferences(zotero.references);
   return (
-    <section aria-labelledby={headingId} className="pinned-list list-section">
-      <PinnedListHead
-        list={list}
-        href={href}
-        size={COPY.count(open.length)}
-        headingId={headingId}
-        onPin={onPin}
-      />
+    <PinnedListCard
+      list={list}
+      href={href}
+      size={COPY.count(open.length)}
+      onPin={onPin}
+    >
       <References label={list.name} references={open} />
       {buried.length > 0 && (
         <>
@@ -89,7 +86,7 @@ function ZoteroListSection({
           </div>
         </>
       )}
-    </section>
+    </PinnedListCard>
   );
 }
 

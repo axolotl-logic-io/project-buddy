@@ -1,16 +1,17 @@
-import type { ComponentPropsWithoutRef, JSX } from "react";
+import type { ComponentPropsWithRef, JSX } from "react";
 
-type CardProps = ComponentPropsWithoutRef<"section"> & {
-  readonly as?: "div" | "section";
-};
+type CardProps =
+  | (ComponentPropsWithRef<"section"> & { readonly as?: "section" })
+  | (ComponentPropsWithRef<"div"> & { readonly as: "div" });
 
 // A bordered surface for a section or a group within one.
-function Card({
-  as: Element = "section",
-  className = "",
-  ...props
-}: CardProps): JSX.Element {
-  return <Element {...props} className={`content-card ${className}`} />;
+function Card(props: CardProps): JSX.Element {
+  if (props.as === "div") {
+    const { as: _as, className = "", ...attributes } = props;
+    return <div {...attributes} className={`content-card ${className}`} />;
+  }
+  const { as: _as, className = "", ...attributes } = props;
+  return <section {...attributes} className={`content-card ${className}`} />;
 }
 
 export { Card };

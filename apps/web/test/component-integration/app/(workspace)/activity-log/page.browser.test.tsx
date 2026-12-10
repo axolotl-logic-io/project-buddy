@@ -8,8 +8,8 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import ActivityLogLayout from "@/app/(stream)/(site)/(workspace)/activity-log/layout.tsx";
-import ActivityLogPage from "@/app/(stream)/(site)/(workspace)/activity-log/page.tsx";
+import ActivityLogLayout from "@/app/(workspace)/activity-log/layout.tsx";
+import ActivityLogPage from "@/app/(workspace)/activity-log/page.tsx";
 import { periodName } from "@/components/calendar-days.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";

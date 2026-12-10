@@ -36,6 +36,7 @@ const lists = pgTable(
     // shows in full, for everyone in the quest; null while it isn't
     // pinned. Only the order matters, so the places may have gaps.
     pinnedPosition: integer("pinned_position"),
+    pinnedRow: integer("pinned_row"),
   },
   (table) => [
     unique("lists_quest_id_id_key").on(table.questId, table.id),

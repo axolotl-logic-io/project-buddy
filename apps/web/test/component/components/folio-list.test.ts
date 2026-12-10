@@ -1,13 +1,8 @@
-// What a quest's Overview reads from its lists (use-cases/quests.md,
-// use_case_pin_lists and use_case_open_quest): the pinned order after a
-// change not yet saved, and each list's size in the All lists table.
+// Each scroll's size in the quest Overview's All scrolls table
+// (use_case_open_quest in use-cases/quests.md).
 
 import { describe, expect, test } from "vitest";
-import {
-  type FolioList,
-  folioSize,
-  withPinChange,
-} from "@/components/folio-list.ts";
+import { type FolioList, folioSize } from "@/components/folio-list.ts";
 import { QUEST_ID } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
@@ -21,7 +16,6 @@ const QUEST = QUEST_ID.parse("3f6c2a1e-8b4d-4c5e-9f0a-1b2c3d4e5f60");
 const TASKS = LIST_ID.parse("1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d");
 const IDEAS = LIST_ID.parse("2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e");
 const QUOTES = LIST_ID.parse("3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f");
-const DATES = LIST_ID.parse("4d5e6f7a-8b9c-4d0e-9f2a-3b4c5d6e7f80");
 
 function list(id: ListId, name: string, type: List["type"]): List {
   return { id, position: 0, name, type, version: 0 };
@@ -72,66 +66,6 @@ const ESSAY_FOLIO: FolioList = {
   href: listPath({ questId: QUEST, listId: IDEAS }),
   essay: { words: ESSAY_WORDS, paragraphs: 1, topics: ["Third places"] },
 };
-
-describe("use_case_pin_lists: the pinned order before the server replies", () => {
-  test("pins a list after the others", () => {
-    expect(
-      withPinChange([TASKS, IDEAS], { kind: "pin", id: QUOTES, pinned: true }),
-    ).toStrictEqual([TASKS, IDEAS, QUOTES]);
-  });
-
-  test("unpins a list and closes its gap", () => {
-    expect(
-      withPinChange([TASKS, IDEAS, QUOTES], {
-        kind: "pin",
-        id: IDEAS,
-        pinned: false,
-      }),
-    ).toStrictEqual([TASKS, QUOTES]);
-  });
-
-  test("leaves the order as it is when the list is already pinned or unpinned", () => {
-    const pins = [TASKS, IDEAS];
-
-    expect(withPinChange(pins, { kind: "pin", id: IDEAS, pinned: true })).toBe(
-      pins,
-    );
-    expect(
-      withPinChange(pins, { kind: "pin", id: QUOTES, pinned: false }),
-    ).toBe(pins);
-  });
-
-  test("moves a pinned list to just before another", () => {
-    expect(
-      withPinChange([TASKS, IDEAS, QUOTES], {
-        kind: "move",
-        id: QUOTES,
-        before: TASKS,
-      }),
-    ).toStrictEqual([QUOTES, TASKS, IDEAS]);
-  });
-
-  test("moves a pinned list to the end when there is none after it", () => {
-    expect(
-      withPinChange([TASKS, IDEAS, QUOTES], {
-        kind: "move",
-        id: TASKS,
-        before: undefined,
-      }),
-    ).toStrictEqual([IDEAS, QUOTES, TASKS]);
-  });
-
-  test("won't move a list that isn't pinned, or before one that isn't", () => {
-    const pins = [TASKS, IDEAS];
-
-    expect(
-      withPinChange(pins, { kind: "move", id: QUOTES, before: TASKS }),
-    ).toBe(pins);
-    expect(
-      withPinChange(pins, { kind: "move", id: TASKS, before: DATES }),
-    ).toBe(pins);
-  });
-});
 
 describe("use_case_open_quest: a list's size in the All lists table", () => {
   test("counts a list's items, and a task list's open tasks", () => {

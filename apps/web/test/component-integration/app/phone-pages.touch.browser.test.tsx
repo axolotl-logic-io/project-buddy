@@ -80,47 +80,40 @@ vi.mock(
 );
 
 // The pages' forms post to Server Actions, which these tests never run.
-vi.mock(import("@/app/(stream)/(site)/login/actions.ts"), () => ({
+vi.mock(import("@/app/login/actions.ts"), () => ({
   requestSignInLinkAction:
-    vi.fn<
-      typeof import("@/app/(stream)/(site)/login/actions.ts").requestSignInLinkAction
-    >(),
+    vi.fn<typeof import("@/app/login/actions.ts").requestSignInLinkAction>(),
 }));
-vi.mock(import("@/app/(stream)/(site)/login/link/actions.ts"), () => ({
+vi.mock(import("@/app/login/link/actions.ts"), () => ({
   continueSignInAction:
-    vi.fn<
-      typeof import("@/app/(stream)/(site)/login/link/actions.ts").continueSignInAction
-    >(),
+    vi.fn<typeof import("@/app/login/link/actions.ts").continueSignInAction>(),
 }));
-vi.mock(import("@/app/(stream)/(site)/(workspace)/quests/actions.ts"), () => ({
+vi.mock(import("@/app/(workspace)/quests/actions.ts"), () => ({
   startQuestAction:
     vi.fn<
-      typeof import("@/app/(stream)/(site)/(workspace)/quests/actions.ts").startQuestAction
+      typeof import("@/app/(workspace)/quests/actions.ts").startQuestAction
     >(),
 }));
-vi.mock(import("@/app/(stream)/(site)/(workspace)/profile/actions.ts"), () => ({
+vi.mock(import("@/app/(workspace)/profile/actions.ts"), () => ({
   setNameAction:
     vi.fn<
-      typeof import("@/app/(stream)/(site)/(workspace)/profile/actions.ts").setNameAction
+      typeof import("@/app/(workspace)/profile/actions.ts").setNameAction
     >(),
 }));
-vi.mock(
-  import("@/app/(stream)/(site)/(workspace)/settings/actions.ts"),
-  () => ({
-    setTimeZoneAction:
-      vi.fn<
-        typeof import("@/app/(stream)/(site)/(workspace)/settings/actions.ts").setTimeZoneAction
-      >(),
-    signOutAction:
-      vi.fn<
-        typeof import("@/app/(stream)/(site)/(workspace)/settings/actions.ts").signOutAction
-      >(),
-    signOutEverywhereAction:
-      vi.fn<
-        typeof import("@/app/(stream)/(site)/(workspace)/settings/actions.ts").signOutEverywhereAction
-      >(),
-  }),
-);
+vi.mock(import("@/app/(workspace)/settings/actions.ts"), () => ({
+  setTimeZoneAction:
+    vi.fn<
+      typeof import("@/app/(workspace)/settings/actions.ts").setTimeZoneAction
+    >(),
+  signOutAction:
+    vi.fn<
+      typeof import("@/app/(workspace)/settings/actions.ts").signOutAction
+    >(),
+  signOutEverywhereAction:
+    vi.fn<
+      typeof import("@/app/(workspace)/settings/actions.ts").signOutEverywhereAction
+    >(),
+}));
 
 // A touch screen's pointer, which the ui-integration-touch project's pages have.
 const COARSE_POINTER = "(pointer: coarse)";

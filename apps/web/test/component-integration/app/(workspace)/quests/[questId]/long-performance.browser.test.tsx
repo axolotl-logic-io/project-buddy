@@ -7,9 +7,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import Loading from "@/app/(stream)/(site)/@header/quests/[questId]/loading.tsx";
-import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
-import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
+import QuestLayout from "@/app/(workspace)/quests/[questId]/(overview)/layout.tsx";
+import { QuestContent } from "@/app/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { readLists } from "@/lists/list-store.ts";
 import {
   listPerformances,
@@ -77,7 +76,6 @@ const SCREENS = [
 ] as const;
 // A quest's name that takes the band's heading to two lines on a phone.
 const LONG_QUEST_NAME = "One layer up: interface, associativity explorer";
-const TABLET_VIEWPORT = { width: 544, height: 720 };
 // The Python block that ends each reply, shown once the reply is laid out.
 const REPLY_END = "bpy.ops.mesh.bevel(offset=0.1)";
 // Three replies fill a laptop's screen several times over.
@@ -149,35 +147,6 @@ describe("long performance", () => {
     vi.mocked(listPerformances).mockResolvedValue([]);
     vi.mocked(readPerformanceMessages).mockResolvedValue([]);
     await setViewport(LAPTOP_VIEWPORT);
-  });
-
-  test("a two-line quest title keeps the loading header and main content in place", {
-    tags: ["visual-pointer"],
-  }, async () => {
-    vi.mocked(getQuest).mockResolvedValue({
-      ...FOX_QUEST,
-      name: LONG_QUEST_NAME,
-    });
-    await setViewport(TABLET_VIEWPORT);
-    const content = <p>{LONG_QUEST_NAME}</p>;
-    const screen = await render(await inSiteFrame(content, <Loading />));
-    const header = page.getByRole("banner");
-    const main = page.getByRole("main");
-    const loadingHeight = boxOfNow(header).height;
-    const mainTop = boxOfNow(main).top;
-
-    await screen.rerender(
-      await inSiteFrame(content, await siteHeaderAt(["quests", FOX_QUEST.id])),
-    );
-
-    const title = header.getByRole(...named("heading", LONG_QUEST_NAME));
-
-    await expect.element(title).toBeVisible();
-    expect(boxOfNow(title).height).toBeGreaterThan(
-      Number.parseFloat(getComputedStyle(title.element()).lineHeight),
-    );
-    expect(boxOfNow(header).height).toBe(loadingHeight);
-    expect(boxOfNow(main).top).toBe(mainTop);
   });
 
   describe("use_case_breadcrumbs_in_long_performance", () => {

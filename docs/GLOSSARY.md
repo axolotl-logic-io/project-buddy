@@ -86,7 +86,7 @@ The dialog that a pinned scroll's Add opens on a quest's Overview, which adds on
 
 ### Pinned scroll
 
-A scroll a quest shows in full under **Pinned** on its Overview, under the quest's name, in the order its pins were dragged to. Pins are shared by everyone in the quest. Under Pinned, **All scrolls** is a table of all the quest's scrolls, where each row's pin pins its scroll at the end of Pinned or unpins it. **New scroll**, under the table, opens a two-step dialog: the first step chooses the scroll's type, and the second names the scroll or sets up a Zotero Collection scroll. A quest's first scroll starts pinned; a scroll made later starts unpinned. A pinned scroll is not a pinned quest, which is Life on Quests. [Pin scrolls use case](../apps/web/use-cases/quests.md#use_case_pin_lists)
+A scroll a quest shows in full under **Pinned** on its Overview, under the quest's name, in full-width rows or side-by-side pairs on a wide screen. Pins and their arrangement are shared by everyone in the quest. Under Pinned, **All scrolls** is a table of all the quest's scrolls, where each row's pin pins its scroll at the end of Pinned or unpins it. **New scroll**, under the table, opens a two-step dialog: the first step chooses the scroll's type, and the second names the scroll or sets up a Zotero Collection scroll. A quest's first scroll starts pinned; a scroll made later starts unpinned. A pinned scroll is not a pinned quest, which is Life on Quests. [Pin scrolls use case](../apps/web/use-cases/quests.md#use_case_pin_lists)
 
 ### Scroll page
 

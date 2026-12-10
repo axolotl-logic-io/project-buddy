@@ -7,11 +7,11 @@
 
 import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
-import type { ListId } from "@/lists/list.ts";
 import {
   pinListAction,
   placePinnedListAction,
 } from "@/lists/list-pin-actions.ts";
+import { pinRows } from "@/lists/list-pin-layout.ts";
 import {
   pinList,
   placePinnedList,
@@ -64,9 +64,9 @@ async function pinnedNames(
   quest: Quest,
   lists: readonly List[],
 ): Promise<string[]> {
-  const pins: readonly ListId[] = await readListPins(user.id, quest.id);
+  const pins = await readListPins(user.id, quest.id);
   return pins.map(
-    (id) => lists.find((list) => list.id === id)?.name ?? "unknown",
+    ({ id }) => lists.find((list) => list.id === id)?.name ?? "unknown",
   );
 }
 
@@ -131,7 +131,10 @@ describe("use_case_pin_lists", () => {
     await pinList(owner.id, quest.id, dates.id, true);
 
     await expect(
-      placePinnedList(owner.id, quest.id, dates.id, ideas.id),
+      placePinnedList(owner.id, quest.id, {
+        listId: dates.id,
+        target: ideas.id,
+      }),
     ).resolves.toBe("saved");
     await expect(pinnedNames(owner, quest, all)).resolves.toStrictEqual([
       tasks.name,
@@ -141,13 +144,48 @@ describe("use_case_pin_lists", () => {
     ]);
 
     await expect(
-      placePinnedList(owner.id, quest.id, tasks.id, undefined),
+      placePinnedList(owner.id, quest.id, {
+        listId: tasks.id,
+        target: undefined,
+      }),
     ).resolves.toBe("saved");
     await expect(pinnedNames(owner, quest, all)).resolves.toStrictEqual([
       dates.name,
       ideas.name,
       quotes.name,
       tasks.name,
+    ]);
+  });
+
+  test("shares row changes even when the pinned order stays the same", async () => {
+    const owner = await testUser();
+    const member = await testUser();
+    const { quest, tasks, ideas, quotes } = await questOfFour(owner);
+    await addMember(owner, quest.id, member);
+    await pinList(owner.id, quest.id, ideas.id, true);
+    await pinList(owner.id, quest.id, quotes.id, true);
+
+    await expect(
+      writeExpiresRead(
+        () => readListPins(owner.id, quest.id),
+        () =>
+          placePinnedList(member.id, quest.id, {
+            listId: quotes.id,
+            target: ideas.id,
+            edge: "right",
+          }),
+      ),
+    ).resolves.toBe(true);
+    expect(pinRows(await readListPins(owner.id, quest.id))).toStrictEqual([
+      [tasks.id],
+      [ideas.id, quotes.id],
+    ]);
+
+    await pinList(member.id, quest.id, ideas.id, false);
+
+    expect(pinRows(await readListPins(owner.id, quest.id))).toStrictEqual([
+      [tasks.id],
+      [quotes.id],
     ]);
   });
 
@@ -158,10 +196,16 @@ describe("use_case_pin_lists", () => {
     await pinList(owner.id, quest.id, quotes.id, true);
 
     await expect(
-      placePinnedList(owner.id, quest.id, ideas.id, tasks.id),
+      placePinnedList(owner.id, quest.id, {
+        listId: ideas.id,
+        target: tasks.id,
+      }),
     ).resolves.toBe("missing");
     await expect(
-      placePinnedList(owner.id, quest.id, quotes.id, dates.id),
+      placePinnedList(owner.id, quest.id, {
+        listId: quotes.id,
+        target: dates.id,
+      }),
     ).resolves.toBe("missing");
     await expect(pinnedNames(owner, quest, all)).resolves.toStrictEqual([
       tasks.name,
@@ -187,9 +231,10 @@ describe("use_case_pin_lists", () => {
     await expect(
       pinnedNames(owner, quest, [tasks, ideas, dates]),
     ).resolves.toStrictEqual([tasks.name]);
-    await expect(readListPins(owner.id, other.id)).resolves.not.toContain(
-      quotes.id,
-    );
+
+    const otherPins = await readListPins(owner.id, other.id);
+
+    expect(otherPins.map(({ id }) => id)).not.toContain(quotes.id);
   });
 
   test("a member's pins are the quest's, and expire what its owner reads", async () => {
@@ -210,7 +255,11 @@ describe("use_case_pin_lists", () => {
     await expect(
       writeExpiresRead(
         () => readListPins(member.id, quest.id),
-        () => placePinnedList(owner.id, quest.id, ideas.id, tasks.id),
+        () =>
+          placePinnedList(owner.id, quest.id, {
+            listId: ideas.id,
+            target: tasks.id,
+          }),
       ),
     ).resolves.toBe(true);
     await expect(
@@ -235,7 +284,7 @@ describe("use_case_pin_lists", () => {
       placePinnedListAction(foreign.id, tasks.id, undefined),
     ).resolves.toStrictEqual({ ok: false, message: LISTS_COPY.unavailable });
     await expect(readListPins(other.id, foreign.id)).resolves.toStrictEqual([
-      tasks.id,
+      { id: tasks.id, row: null },
     ]);
   });
 

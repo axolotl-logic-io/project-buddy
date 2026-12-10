@@ -7,7 +7,7 @@ import {
   findOrInviteAccount,
   findUserByEmail,
 } from "@/accounts/users-store.ts";
-import { setFeaturesAction } from "@/app/(stream)/(site)/(workspace)/settings/actions.ts";
+import { setFeaturesAction } from "@/app/(workspace)/settings/actions.ts";
 import { getDb } from "@/db/client.ts";
 import {
   testAddress,

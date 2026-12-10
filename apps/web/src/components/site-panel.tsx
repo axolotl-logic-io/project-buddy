@@ -59,15 +59,8 @@ function PanelLink({
   readonly href: string;
   readonly children: string;
 }): JSX.Element {
-  // Prefetched with the page's address, which Quests and the Grimoire
-  // read, so each opens at once from the session's App Shell.
   return (
-    <Link
-      className="panel-link"
-      href={href}
-      onClick={closeOnFollow}
-      prefetch={true}
-    >
+    <Link className="panel-link" href={href} onClick={closeOnFollow}>
       {children}
     </Link>
   );
@@ -168,11 +161,10 @@ function SitePanelShell({
   );
 }
 
-// Pages whose header can persist across addresses close the panel when the
-// address changes. The sign-in App Shell can render without reading the query.
+// The panel closes when the address changes.
 function SitePanel({ links }: { readonly links: ReactNode }): JSX.Element {
   const location = usePanelLocation();
   return <SitePanelShell links={links} location={location} />;
 }
 
-export { PanelLink, SitePanel, SitePanelShell };
+export { PanelLink, SitePanel };

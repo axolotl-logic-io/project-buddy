@@ -11,7 +11,6 @@ import { SignedInHeader } from "@/components/signed-in-header.tsx";
 import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
 import { TrailRename } from "@/components/trail-rename.tsx";
 
-// Shared header rendering for streamed and complete pages.
 // A signed-out visitor gets the trail of a page anyone may open,
 // such as a timer link's, and no other. A quest names the quest a
 // Badlands page was opened for.

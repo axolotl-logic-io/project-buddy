@@ -50,7 +50,7 @@ const QUEST_OVERVIEW_COPY = {
   pinned: {
     title: "Pinned",
     count: (count: number): string => formatCount(count),
-    dragHint: { before: "drag", after: "to reorder" },
+    dragHint: { before: "Drag", after: "to stack or pair scrolls" },
     // In place of the pinned scrolls while none is pinned.
     none: "Pin a scroll from All scrolls to show it here in full.",
     // A pinned Zotero Collection scroll's fold of its buried references.

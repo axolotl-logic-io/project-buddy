@@ -1,63 +1,6 @@
-/* Quick Add's checked-off choice and form foot (QuickAddCheckedOff and
-   QuickAddFoot in src/components/quick-add.tsx). */
 @layer roles {
-  /* Add it checked off, under the text, for a task list. */
-  .quick-add-checked-off {
-    @apply flex flex-col gap-1;
-  }
-
-  .quick-add-checked-off-label {
-    min-block-size: var(--target-size);
-    @apply flex cursor-pointer items-center gap-2;
-  }
-
-  /* The checkbox itself is a target a finger can hit. */
-  .quick-add-checked-off-label input {
-    @apply m-0 size-6 shrink-0 cursor-pointer accent-accent;
-  }
-
-  .quick-add-checked-off-hint {
-    @apply text-muted text-sm;
-  }
-
-  /* A step's buttons, then the status that says where the last text went,
-     in the room beside them. The buttons keep the top of the row, so a
-     status that wraps grows the foot downward and moves no control. */
+  /* The status gets the remaining width and can wrap below the buttons. */
   .quick-add-foot {
-    @apply grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4;
-  }
-
-  .quick-add-actions {
-    @apply flex flex-wrap gap-2;
-  }
-
-  /* Add's label and Adding… in one cell, the unseen one out of the
-     accessible name, so the button keeps one width as it saves. Adding…
-     carries the busy mark in place of the button's own (the busy ::before
-     in actions-and-fields.css), inside the cell, so it moves nothing. */
-  .quick-add-steady[aria-busy="true"]::before {
-    content: none;
-  }
-
-  .quick-add-label {
-    @apply grid justify-items-center;
-  }
-
-  .quick-add-label > * {
-    grid-area: 1 / 1;
-  }
-
-  .quick-add-label-busy {
-    @apply inline-flex items-center gap-2;
-  }
-
-  .quick-add-label-busy::before {
-    content: "";
-    @apply size-4 shrink-0 rounded-full border-current border-2 border-t-transparent;
-  }
-
-  .quick-add-steady[aria-busy="true"] .quick-add-label-idle,
-  .quick-add-steady:not([aria-busy="true"]) .quick-add-label-busy {
-    visibility: hidden;
+    grid-template-columns: auto minmax(0, 1fr);
   }
 }

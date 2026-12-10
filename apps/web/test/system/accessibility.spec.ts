@@ -141,17 +141,13 @@ test.describe("use_case_accessible_pages", () => {
                 ...named("link", LOGIN_COPY.signUpLink),
               );
               await whenHydrated(signUp);
-              // The sign-in header streams and hydrates on its own, after the
-              // rest of the page. A page change that starts before then keeps
-              // it from hydrating until the new page comes, so the audit would
-              // wait for it, and the band it checks would be the header's
-              // loading stand-in. The page settles before it changes.
-              await settled(page);
               await startNavigation(() => click(signUp, { state: "pending" }));
+              await expect(page.getByText(LOGIN_COPY.intro)).toBeVisible();
+              await expect(page.getByText(SIGNUP_COPY.intro)).toBeHidden();
               await expect(band).toHaveAttribute("aria-busy", "true");
-              await expect(band.getByRole("status")).toHaveText(
-                SITE_COPY.loading,
-              );
+              await expect(
+                page.getByRole("banner").getByRole("status"),
+              ).toHaveText(SITE_COPY.loading);
               await expectNoAccessibilityViolations(
                 page,
                 "Page change in progress",
@@ -200,7 +196,6 @@ test.describe("use_case_accessible_pages", () => {
             },
           );
           await click(page.getByRole(...named("link", FIGHTS_COPY.badlands)));
-          // The Badlands header streams independently of the monster list.
           await expect(
             page.getByRole(
               ...named("heading", FIGHTS_COPY.badlands, { level: 1 }),

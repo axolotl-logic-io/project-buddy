@@ -3,9 +3,9 @@ import { constantTimeEqual } from "@/auth/hmac.ts";
 import { readVercelBypassSecretIfSet } from "@/env.ts";
 import { appErrorResponse, userMessage } from "@/errors/app-error.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
-import { SUBMISSION_PROBLEM } from "@/page-delivery.ts";
 import { SMOKE_HEADER } from "@/release-headers.ts";
 import { releaseState } from "@/release-state.ts";
+import { SUBMISSION_PROBLEM } from "@/routes.ts";
 
 const RELEASE_PROBE_HEADER = "x-project-buddy-release-probe";
 const ZOTERO_CALLBACK_PATH = "/api/zotero/callback";

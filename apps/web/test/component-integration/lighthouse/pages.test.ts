@@ -9,7 +9,7 @@ import { lighthousePages, type Seed } from "../../lighthouse/pages.ts";
 const PAGE_FILES = Object.keys(
   import.meta.glob("/src/app/**/page.tsx", { eager: false }),
 );
-const WORKSPACE = "/src/app/(stream)/(site)/(workspace)/";
+const WORKSPACE = "/src/app/(workspace)/";
 const PAGE_FILE = "page.tsx";
 const GROUP = /^\(.+\)$/u;
 const DYNAMIC = /^\[[^.\]][^\]]*\]$/u;

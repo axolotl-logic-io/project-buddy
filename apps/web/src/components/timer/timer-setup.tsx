@@ -1,31 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import {
-  type JSX,
-  startTransition,
-  useCallback,
-  useEffect,
-  useId,
-  useState,
-} from "react";
+import { type JSX, useCallback, useEffect, useId, useState } from "react";
 import { systemNowMs } from "@/clock.ts";
-import type { Breadcrumb } from "@/components/breadcrumb.ts";
-import { useShowPage } from "@/components/pending-page-context.ts";
 import { followTimer } from "@/components/timer/followed-timers.ts";
 import { useRememberedDurations } from "@/components/timer/remembered-durations.ts";
-import { TimerDisplay } from "@/components/timer/timer-display.tsx";
-import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField } from "@/components/ui/field.tsx";
-import { TimerFrame } from "@/components/ui/page-frame.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import type { UserId } from "@/ids.ts";
 import {
   GLOBAL_START_MS,
   menuMinutes,
   parseTimerDurations,
-  TIMER_PATH,
   type TimerDurations,
   type TimerSchedule,
   timerPath,
@@ -42,28 +29,6 @@ function minuteOptions(
   }));
 }
 
-// A timer link's trail, from the Timer's own: the Timer, then the
-// schedule, with its tools. Who else follows it shows once the server's
-// page arrives.
-function timerTrail(
-  schedule: TimerSchedule,
-): (current: readonly Breadcrumb[]) => readonly Breadcrumb[] {
-  return (current: readonly Breadcrumb[]): readonly Breadcrumb[] => [
-    ...current.slice(0, -1),
-    { label: TIMER_COPY.heading, href: TIMER_PATH },
-    {
-      label: TIMER_COPY.scheduleName(
-        schedule.workMinutes,
-        schedule.breakMinutes,
-      ),
-      action: <TimerTrailTools schedule={schedule} signedIn={false} />,
-    },
-  ];
-}
-
-// The standalone Timer opens a link, whose running timer shows at once,
-// from the schedule, while its page loads. A quest runs the same schedule
-// in place.
 function TimerSetup({
   account,
   clock = systemNowMs,
@@ -72,7 +37,6 @@ function TimerSetup({
   readonly clock?: () => number;
 }): JSX.Element {
   const router = useRouter();
-  const showPage = useShowPage();
   useEffect(() => {
     if (account !== undefined) {
       followTimer(account, undefined, clock());
@@ -83,21 +47,9 @@ function TimerSetup({
       if (account !== undefined && schedule.startMs === GLOBAL_START_MS) {
         followTimer(account, schedule, clock());
       }
-      startTransition(() => {
-        showPage({
-          trail: timerTrail(schedule),
-          main: (
-            <TimerFrame>
-              <div className="workspace-content">
-                <TimerDisplay clock={clock} schedule={schedule} />
-              </div>
-            </TimerFrame>
-          ),
-        });
-        router.push(timerPath(schedule));
-      });
+      router.push(timerPath(schedule));
     },
-    [account, clock, router, showPage],
+    [account, clock, router],
   );
   return <TimerSettings onStart={open} onJoinGlobal={open} clock={clock} />;
 }

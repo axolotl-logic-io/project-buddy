@@ -3,10 +3,6 @@ import { HTTP_STATUS } from "@/http-status.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
-import {
-  readMissingPage,
-  readShell,
-} from "../support/parts/streamed-page/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { named } from "../support/stable/named.ts";
 import { open } from "../support/stable/playwright.ts";
@@ -51,17 +47,7 @@ test.describe("site access", () => {
 
     await test.step("a bookmarked quest opens without signing in again", async () => {
       const later = await context.newPage();
-      const response = await open(later, `/quests/${quest.id}`);
-      const html = await response?.text();
-      expect(html).toBeDefined();
-      const shell = await later.evaluate(readShell, html);
-      expect(shell.header).toBe(SITE_COPY.loading);
-      expect(shell.status).toBe(SITE_COPY.loading);
-      // The site shell has an empty main. When both slots can show their
-      // own fallbacks at once, main starts with the quest's loading status.
-      expect(["", SITE_COPY.loading]).toContain(shell.main);
-      expect(shell.questStatus).toBe(SITE_COPY.loading);
-
+      await open(later, `/quests/${quest.id}`);
       await expect(later).toHaveURL(`/quests/${quest.id}`);
       await expect(later.getByRole("main")).not.toBeEmpty();
       await expect(
@@ -74,12 +60,16 @@ test.describe("site access", () => {
         later.getByRole(...named("textbox", LOGIN_COPY.emailLabel)),
       ).toHaveCount(0);
 
-      const missing = await later.request.get("/no-such-page");
-      expect(missing.status()).toBe(HTTP_STATUS.notFound);
-      const missingHtml = await missing.text();
-      const missingPage = await later.evaluate(readMissingPage, missingHtml);
-      expect(missingPage.heading).toBe(PROBLEMS_COPY.notFoundHeading);
-      expect(missingPage.header).toContain(SITE_PANEL_COPY.placesLabel);
+      const missing = await open(later, "/no-such-page");
+      expect(missing?.status()).toBe(HTTP_STATUS.notFound);
+      await expect(
+        later
+          .getByRole("main")
+          .getByRole(...named("heading", PROBLEMS_COPY.notFoundHeading)),
+      ).toBeVisible();
+      await expect(later.getByRole("banner")).toContainText(
+        SITE_PANEL_COPY.placesLabel,
+      );
     });
   });
 });

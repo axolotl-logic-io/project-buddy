@@ -6,7 +6,7 @@
 // The check is a private cache ("use cache: private"): Next never keeps it
 // on the server, so every request that renders, every Server Action and
 // every route handler reads the user again, but the browser's router may
-// keep a prefetched page, the session's App Shell, for its stale time. A
+// keep a prefetched page for its stale time. A
 // session signed out everywhere can still see such a page it already has
 // for that long, and nothing it sends is accepted.
 

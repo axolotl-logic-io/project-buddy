@@ -160,16 +160,17 @@
     @apply mb-2.5 flex flex-col gap-1 text-sm wrap-anywhere;
   }
 
-  .badlands-intro .fight-blockers {
-    @apply mb-0;
-  }
-
-  .badlands-tile .fight-blockers {
-    @apply mt-2 mb-0;
-  }
-
-  :is(.fight-card, .badlands-tile) .button-secondary {
+  .fight-card .button-secondary {
     @apply bg-transparent text-primary text-sm;
+  }
+
+  .badlands-tile {
+    grid-template-columns: auto 1fr;
+  }
+
+  /* Each locked monster keeps room for its name and unlock details. */
+  .badlands-farther {
+    @apply @xl:grid @xl:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] @xl:gap-x-4;
   }
 
   .fight-label .text-link {
@@ -178,47 +179,6 @@
 
   .fight-fighters {
     @apply mb-2 text-muted text-sm wrap-anywhere;
-  }
-
-  .badlands-join-detail {
-    @apply text-muted text-sm wrap-anywhere;
-  }
-
-  .badlands-join-detail a {
-    @apply inline-flex min-h-(--target-size) min-w-(--target-size) items-center;
-  }
-
-  .badlands {
-    @apply @container flex flex-col gap-4;
-  }
-
-  .badlands-fight-link {
-    @apply inline-flex min-h-(--target-size) min-w-(--target-size) items-center self-start wrap-anywhere;
-  }
-
-  .badlands-intro,
-  .badlands-hint {
-    @apply text-muted text-sm;
-  }
-
-  .badlands-heading {
-    @apply mb-1.5 font-heading font-semibold text-lg text-primary;
-  }
-
-  .badlands-within {
-    @apply grid gap-2 @xl:grid-cols-2;
-  }
-
-  .badlands-quest-fights {
-    @apply @2xl:grid-cols-3;
-  }
-
-  .badlands-tile {
-    @apply min-w-0 rounded-box border border-line bg-surface p-3;
-  }
-
-  .badlands-monster {
-    @apply grid grid-cols-[auto_1fr] items-start gap-3;
   }
 
   /* A round medallion holds each monster's ink drawing. The drawing is a
@@ -278,49 +238,6 @@
     --monster-art: url("/monsters/busywork-hydra.svg");
   }
 
-  .badlands-tile .fight-monster-heading {
-    @apply flex items-start justify-between gap-2;
-  }
-
-  /* In a narrow tile the monster's name wraps, never its button. */
-  .badlands-tile .fight-monster-heading .fight-monster {
-    @apply min-w-0 self-center;
-  }
-
-  .badlands-tile .fight-monster-heading .button-secondary {
-    @apply shrink-0 whitespace-nowrap;
-  }
-
-  .badlands-tile .fight-line {
-    @apply my-1;
-  }
-
-  .badlands-slain {
-    @apply self-center text-primary text-xs;
-  }
-
-  /* The columns wrap into rows, so each monster keeps room for its longest
-     line however many monsters are farther out. */
-  .badlands-farther {
-    @apply @xl:grid @xl:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] @xl:gap-x-4;
-  }
-
-  .badlands-farther li {
-    @apply flex flex-wrap items-center gap-x-2.5 border-line/45 border-t py-2 text-muted text-sm @xl:flex-col @xl:items-start;
-  }
-
-  .badlands-farther b {
-    @apply flex-1 font-heading @xl:flex-none;
-  }
-
-  .badlands-credit {
-    @apply mt-2 border-line/45 border-t pt-2 text-muted text-xs;
-  }
-
-  .badlands-hint {
-    @apply mb-2;
-  }
-
   .fight-stats {
     @apply flex flex-wrap gap-x-3 gap-y-0.5;
   }
@@ -371,10 +288,6 @@
   .fight-today progress::-moz-progress-bar {
     @apply rounded-full;
     background: var(--primary);
-  }
-
-  .badlands-disabled-reason {
-    @apply col-span-full text-muted text-sm;
   }
 
   .monster-badge {

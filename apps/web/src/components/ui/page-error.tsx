@@ -42,8 +42,8 @@ function noTrailHeadingOnServer(): boolean {
 // this build doesn't know came from a newer build, mid-deploy: the page
 // reloads once to pick that build up, and shows the unknown message if it
 // already did within the last minute (newer-build-reload.ts).
-// A page that failed while rendering arrives without <head>'s pre-paint
-// scripts, so SavedChoices applies the saved theme.
+// SavedChoices restores the browser's appearance if error recovery starts
+// with a fresh document.
 function PageError({
   error,
   retry,

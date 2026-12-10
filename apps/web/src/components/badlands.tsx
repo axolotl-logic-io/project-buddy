@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type JSX, useCallback, useId, useState } from "react";
+import { type JSX, type ReactNode, useCallback, useId, useState } from "react";
 import { FightBlockers } from "@/components/fight-blockers.tsx";
 import { FightTimeLeft } from "@/components/fight-time-left.tsx";
 import {
@@ -17,8 +17,40 @@ import type { BestiaryRow } from "@/fights/bestiary.ts";
 import type { QuestFight } from "@/fights/fight.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
 import { fightHref, fightPlace } from "@/fights/fight-view.ts";
-import { canHit, type MonsterId } from "@/fights/monsters.ts";
+import { canHit, type Monster, type MonsterId } from "@/fights/monsters.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
+
+function FightTile({
+  monster,
+  action,
+  detail,
+  stat,
+  children,
+  footer,
+}: {
+  readonly monster: Monster;
+  readonly action: ReactNode;
+  readonly detail: ReactNode;
+  readonly stat?: ReactNode;
+  readonly children?: ReactNode;
+  readonly footer?: ReactNode;
+}): JSX.Element {
+  return (
+    <li className="badlands-tile grid min-w-0 items-start gap-3 rounded-box border border-line bg-surface p-3">
+      <MonsterMedallion monster={monster} />
+      <div className="min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="fight-monster min-w-0 self-center">{monster.name}</h3>
+          {action}
+        </div>
+        {detail}
+        <MonsterStats monster={monster}>{stat}</MonsterStats>
+        {children}
+      </div>
+      {footer}
+    </li>
+  );
+}
 
 // A monster the user can choose, with its briefing for the fight they
 // would start.
@@ -42,38 +74,38 @@ function MonsterTile({
     choose?.(monster.id);
   }, [choose, monster.id]);
   return (
-    <li className="badlands-tile badlands-monster">
-      <MonsterMedallion monster={monster} />
-      <div className="min-w-0">
-        <div className="fight-monster-heading">
-          <h3 className="fight-monster">{monster.name}</h3>
-          {choose !== undefined && (
-            <Button
-              aria-describedby={description}
-              aria-label={FIGHTS_COPY.fightMonster(monster.name)}
-              disabled={busy || reason !== undefined}
-              onClick={fight}
-              variant="secondary"
-            >
-              {FIGHTS_COPY.fight}
-            </Button>
-          )}
-        </div>
-        <p className="fight-line">{monster.line}</p>
-        <MonsterStats monster={monster}>
-          {slayings !== undefined && (
-            <strong className="badlands-slain">
-              {FIGHTS_COPY.slain(slayings.count)}
-            </strong>
-          )}
-        </MonsterStats>
-      </div>
-      {reason !== undefined && (
-        <p className="badlands-disabled-reason" id={reasonId}>
-          {reason}
-        </p>
-      )}
-    </li>
+    <FightTile
+      monster={monster}
+      action={
+        choose !== undefined && (
+          <Button
+            aria-describedby={description}
+            aria-label={FIGHTS_COPY.fightMonster(monster.name)}
+            className="shrink-0 whitespace-nowrap bg-transparent text-primary text-sm"
+            disabled={busy || reason !== undefined}
+            onClick={fight}
+            variant="secondary"
+          >
+            {FIGHTS_COPY.fight}
+          </Button>
+        )
+      }
+      detail={<p className="fight-line my-1">{monster.line}</p>}
+      stat={
+        slayings !== undefined && (
+          <strong className="self-center text-primary text-xs">
+            {FIGHTS_COPY.slain(slayings.count)}
+          </strong>
+        )
+      }
+      footer={
+        reason !== undefined && (
+          <p className="col-span-full text-muted text-sm" id={reasonId}>
+            {reason}
+          </p>
+        )
+      }
+    />
   );
 }
 
@@ -93,24 +125,27 @@ function JoinRow({
     join(fight);
   }, [join, fight]);
   return (
-    <li className="badlands-tile badlands-monster">
-      <MonsterMedallion monster={monster} />
-      <div className="min-w-0">
-        <div className="fight-monster-heading">
-          <h3 className="fight-monster">{monster.name}</h3>
-          {blockers.length === 0 && (
-            <Button
-              aria-label={FIGHTS_COPY.joinMonster(monster.name)}
-              disabled={busy}
-              onClick={choose}
-              variant="secondary"
-            >
-              {FIGHTS_COPY.join}
-            </Button>
-          )}
-        </div>
-        <p className="badlands-join-detail">
-          <Link className="text-link" href={`/quests/${quest.id}`}>
+    <FightTile
+      monster={monster}
+      action={
+        blockers.length === 0 && (
+          <Button
+            aria-label={FIGHTS_COPY.joinMonster(monster.name)}
+            className="shrink-0 whitespace-nowrap bg-transparent text-primary text-sm"
+            disabled={busy}
+            onClick={choose}
+            variant="secondary"
+          >
+            {FIGHTS_COPY.join}
+          </Button>
+        )
+      }
+      detail={
+        <p className="wrap-anywhere text-muted text-sm">
+          <Link
+            className="inline-flex min-h-(--target-size) min-w-(--target-size) items-center text-link"
+            href={`/quests/${quest.id}`}
+          >
             {quest.name}
           </Link>
           {FIGHTS_COPY.questLabelSeparator}
@@ -120,11 +155,13 @@ function JoinRow({
           {FIGHTS_COPY.questLabelSeparator}
           {FIGHTS_COPY.fighterNames(fighters)}
         </p>
-        <MonsterStats monster={monster} />
-        {fight.deadline !== undefined && <FightTimeLeft {...fight.deadline} />}
-        {blockers.length > 0 && <FightBlockers blockers={blockers} />}
-      </div>
-    </li>
+      }
+    >
+      {fight.deadline !== undefined && <FightTimeLeft {...fight.deadline} />}
+      {blockers.length > 0 && (
+        <FightBlockers blockers={blockers} className="mt-2 mb-0" />
+      )}
+    </FightTile>
   );
 }
 
@@ -189,16 +226,16 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
     introduction = FIGHTS_COPY.introduction(scope, work, hasQuestFights);
   }
   return (
-    <div className="workspace-content badlands">
+    <div className="workspace-content @container">
       {(fight !== undefined ||
         blockers.length > 0 ||
         introduction !== undefined) && (
-        <div className="badlands-intro">
+        <div className="text-muted text-sm">
           {fight !== undefined && (
             <p>
               {FIGHTS_COPY.finishFight(fight.monster.name)}{" "}
               <Link
-                className="badlands-fight-link text-link"
+                className="wrap-anywhere inline-flex min-h-(--target-size) min-w-(--target-size) items-center self-start text-link"
                 href={fightHref(fight)}
                 ref={focusFightLink}
               >
@@ -214,7 +251,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
           )}
           {introduction !== undefined && <p>{introduction}</p>}
           {fight === undefined && blockers.length > 0 && (
-            <FightBlockers blockers={blockers} />
+            <FightBlockers blockers={blockers} className="mb-0" />
           )}
         </div>
       )}
@@ -224,10 +261,12 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
       {problem !== undefined && <Alert>{problem}</Alert>}
       {hasQuestFights && (
         <section aria-label={FIGHTS_COPY.questFights}>
-          <h2 className="badlands-heading">{FIGHTS_COPY.questFights}</h2>
+          <h2 className="mb-1.5 font-heading font-semibold text-lg text-primary">
+            {FIGHTS_COPY.questFights}
+          </h2>
           <ul
             aria-label={FIGHTS_COPY.questFights}
-            className="badlands-within badlands-quest-fights"
+            className="grid @2xl:grid-cols-3 @xl:grid-cols-2 gap-2"
           >
             {questFights.map((each) => (
               <JoinRow
@@ -241,8 +280,10 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
         </section>
       )}
       <section aria-label={FIGHTS_COPY.withinReach}>
-        <h2 className="badlands-heading">{FIGHTS_COPY.withinReach}</h2>
-        <ul className="badlands-within">
+        <h2 className="mb-1.5 font-heading font-semibold text-lg text-primary">
+          {FIGHTS_COPY.withinReach}
+        </h2>
+        <ul className="grid @xl:grid-cols-2 gap-2">
           {withinReach.map((row) => {
             let reason: string | undefined;
             if (fightChoice !== undefined && !canHit(row.monster, work)) {
@@ -265,13 +306,20 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
       </section>
       {fartherOut.length > 0 && (
         <section aria-label={FIGHTS_COPY.fartherOut}>
-          <h2 className="badlands-heading">{FIGHTS_COPY.fartherOut}</h2>
-          <p className="badlands-hint">{FIGHTS_COPY.higherCircle}</p>
+          <h2 className="mb-1.5 font-heading font-semibold text-lg text-primary">
+            {FIGHTS_COPY.fartherOut}
+          </h2>
+          <p className="mb-2 text-muted text-sm">{FIGHTS_COPY.higherCircle}</p>
           <ul className="badlands-farther">
             {fartherOut.map(({ row: { monster }, experienceToGo }) => (
-              <li key={monster.id}>
+              <li
+                key={monster.id}
+                className="flex @xl:flex-col flex-wrap @xl:items-start items-center gap-x-2.5 border-line/45 border-t py-2 text-muted text-sm"
+              >
                 <MonsterMedallion monster={monster} small={true} />
-                <b>{monster.name}</b>
+                <b className="@xl:flex-none flex-1 font-heading">
+                  {monster.name}
+                </b>
                 <UnlockCircle circle={monster.circle} />
                 <span>{FIGHTS_COPY.experienceToUnlock(experienceToGo)}</span>
                 {monster.fightDays !== undefined && (
@@ -282,7 +330,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
           </ul>
         </section>
       )}
-      <p className="badlands-credit">
+      <p className="mt-2 border-line/45 border-t pt-2 text-muted text-xs">
         {FIGHTS_COPY.artCredit(
           <a className="text-link" href={FIGHTS_COPY.artSource} key="source">
             {FIGHTS_COPY.artSourceName}

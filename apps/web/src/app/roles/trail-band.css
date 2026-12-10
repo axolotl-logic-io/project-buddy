@@ -14,13 +14,13 @@
     position: absolute;
     z-index: 1;
     inset-inline: 0;
-    inset-block-end: 0;
+    inset-block-end: var(--line-width);
     block-size: calc(2 * var(--line-width));
     overflow: hidden;
     pointer-events: none;
   }
 
-  .trail-band[data-loading] > .trail-loading::after {
+  .trail-band[data-loading] + .trail-loading::after {
     content: "";
     display: block;
     inline-size: 35%;
@@ -29,7 +29,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .trail-band[data-loading] > .trail-loading::after {
+    .trail-band[data-loading] + .trail-loading::after {
       animation: trail-loading 1.2s linear infinite;
     }
   }

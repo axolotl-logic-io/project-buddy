@@ -6,9 +6,9 @@ import type {
   setTimeZoneAction,
   signOutAction,
   signOutEverywhereAction,
-} from "@/app/(stream)/(site)/(workspace)/settings/actions.ts";
-import SettingsLayout from "@/app/(stream)/(site)/(workspace)/settings/layout.tsx";
-import SettingsPage from "@/app/(stream)/(site)/(workspace)/settings/page.tsx";
+} from "@/app/(workspace)/settings/actions.ts";
+import SettingsLayout from "@/app/(workspace)/settings/layout.tsx";
+import SettingsPage from "@/app/(workspace)/settings/page.tsx";
 import { playSound } from "@/sounds/sound-effects.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { FEATURES_COPY } from "@/ui/copy/features.ts";
@@ -34,10 +34,7 @@ const actions = vi.hoisted(() => ({
   signOutAction: vi.fn<typeof signOutAction>(),
   signOutEverywhereAction: vi.fn<typeof signOutEverywhereAction>(),
 }));
-vi.mock(
-  import("@/app/(stream)/(site)/(workspace)/settings/actions.ts"),
-  () => actions,
-);
+vi.mock(import("@/app/(workspace)/settings/actions.ts"), () => actions);
 vi.mock(
   import("@/auth/current-user.ts"),
   () => import("../../../auth/current-user-test-kit.ts"),
