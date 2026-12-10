@@ -205,7 +205,7 @@ function startedQuestPage(name: QuestName): PendingPage {
   };
 }
 
-// New quest, at the end of Quests' trail band, and its dialog. Opening
+// New quest in the finder, and its dialog. Opening
 // and closing it starts nothing; only its form does. Starting a quest with
 // a name closes the dialog and opens the quest's page at once, under the
 // id the browser made for it. If the server refuses it, Quests comes back
@@ -321,31 +321,29 @@ function NewQuest(): JSX.Element {
     );
   }
   return (
-    <div className="new-quest-trail-tools">
-      <FormDialog
-        key={refusals}
-        title={title}
-        closeLabel={NEW_QUEST_COPY.close}
-        open={open}
-        onOpenChange={changeOpen}
-        onOpenAutoFocus={focusOnOpen}
-        trigger={
-          <Button>
-            <Icon name="plus" />
-            <span className="new-quest-label">{NEW_QUEST_COPY.open}</span>
-          </Button>
-        }
-      >
-        <div className="dialog-step-form" ref={stepRef}>
-          <DialogStepMarks
-            current={current}
-            label={NEW_QUEST_COPY.steps}
-            steps={STEPS}
-          />
-          {step}
-        </div>
-      </FormDialog>
-    </div>
+    <FormDialog
+      key={refusals}
+      title={title}
+      closeLabel={NEW_QUEST_COPY.close}
+      open={open}
+      onOpenChange={changeOpen}
+      onOpenAutoFocus={focusOnOpen}
+      trigger={
+        <Button className="ms-auto shrink-0">
+          <Icon name="plus" />
+          {NEW_QUEST_COPY.open}
+        </Button>
+      }
+    >
+      <div className="dialog-step-form" ref={stepRef}>
+        <DialogStepMarks
+          current={current}
+          label={NEW_QUEST_COPY.steps}
+          steps={STEPS}
+        />
+        {step}
+      </div>
+    </FormDialog>
   );
 }
 

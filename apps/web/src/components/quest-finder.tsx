@@ -18,6 +18,7 @@ import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { FinderSearch } from "@/components/finder-search.tsx";
 import { takeLeftQuest } from "@/components/left-quest.ts";
 import { useListChangeAction } from "@/components/list-changes.ts";
+import { NewQuest } from "@/components/new-quest.tsx";
 import {
   QuestStatusControls,
   QuestStatusFeedback,
@@ -496,33 +497,36 @@ function QuestFinder({
     <QuestStatusFeedback>
       <LeftQuestStatus />
       <div className="quest-finder">
-        <div className="card flex min-w-0 flex-col gap-2">
+        <div className="quest-finder-card card mx-auto flex w-full min-w-0 flex-col gap-2">
           <FinderSearch
             label={QUEST_FINDER_COPY.searchLabel}
             onValueChange={setQuery}
             placeholder={QUEST_FINDER_COPY.searchPlaceholder}
             value={query}
           />
-          <fieldset
-            className="quest-finder-views"
-            aria-label={QUEST_FINDER_COPY.viewsLabel}
-          >
-            <Button
-              aria-pressed={trimmed === "" && !allQuests}
-              onClick={selectView}
-              variant="secondary"
+          <div className="flex flex-wrap items-end gap-2">
+            <fieldset
+              className="quest-finder-views"
+              aria-label={QUEST_FINDER_COPY.viewsLabel}
             >
-              {QUEST_FINDER_COPY.tasksAvailable}
-            </Button>
-            <Button
-              aria-pressed={trimmed === "" && allQuests}
-              onClick={selectView}
-              value="all"
-              variant="secondary"
-            >
-              {QUEST_FINDER_COPY.allQuests}
-            </Button>
-          </fieldset>
+              <Button
+                aria-pressed={trimmed === "" && !allQuests}
+                onClick={selectView}
+                variant="secondary"
+              >
+                {QUEST_FINDER_COPY.tasksAvailable}
+              </Button>
+              <Button
+                aria-pressed={trimmed === "" && allQuests}
+                onClick={selectView}
+                value="all"
+                variant="secondary"
+              >
+                {QUEST_FINDER_COPY.allQuests}
+              </Button>
+            </fieldset>
+            <NewQuest />
+          </div>
         </div>
         <FinderResults
           allQuests={allQuests}

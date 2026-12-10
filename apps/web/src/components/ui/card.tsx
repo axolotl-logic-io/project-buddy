@@ -10,7 +10,7 @@ function Card({
   className = "",
   ...props
 }: CardProps): JSX.Element {
-  return <Element {...props} className={`card ${className}`} />;
+  return <Element {...props} className={`content-card ${className}`} />;
 }
 
 export { Card };

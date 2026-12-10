@@ -8,7 +8,6 @@ import {
   QUEST_FINDER_COPY,
   QUESTS_COPY,
 } from "@/ui/copy/quests.ts";
-import { SITE_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { timerPreferences } from "../support/parts/timer-preferences/playwright.ts";
@@ -27,16 +26,16 @@ import {
 const WIDE_SCREEN = { width: 1280, height: 720 };
 
 function newQuest(page: Page): Locator {
-  return page.getByRole(...named("button", NEW_QUEST_COPY.open));
+  return page
+    .getByRole("main")
+    .getByRole(...named("button", NEW_QUEST_COPY.open));
 }
 
-// How far New quest sits from the trail band's right edge, in CSS pixels.
+// How far New quest sits from the page's right edge, in CSS pixels.
 async function roomAfterNewQuest(page: Page): Promise<number> {
-  const band = await boxOf(
-    page.getByRole(...named("region", SITE_COPY.breadcrumbs)),
-  );
+  const main = await boxOf(page.getByRole("main"));
   const button = await boxOf(newQuest(page));
-  return band.x + band.width - (button.x + button.width);
+  return main.x + main.width - (button.x + button.width);
 }
 
 // Opens Quests from the trail band or the site panel's link.
@@ -53,7 +52,7 @@ async function openQuest(page: Page, name: string): Promise<void> {
 }
 
 test.describe("use_case_new_quest", () => {
-  test("the New quest button stays at the right of Quests' trail band after leaving a quest with its panel docked", {
+  test("New quest stays in place in the finder after leaving a quest with its panel docked", {
     tag: "@visual-pointer",
   }, async ({ account, page, testData }) => {
     await page.setViewportSize(WIDE_SCREEN);

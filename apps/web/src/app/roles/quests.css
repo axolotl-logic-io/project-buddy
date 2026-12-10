@@ -58,7 +58,7 @@
     @apply size-3.5;
   }
 
-  /* New quest, in the trail band: only its plus on the narrowest phones,
+  /* New rite, in the trail band: only its plus on the narrowest phones,
      so the page's title keeps its line. */
   .new-quest-label {
     @apply max-[22.5rem]:sr-only;
@@ -81,6 +81,15 @@
 
   .quest-finder {
     @apply flex min-w-0 flex-col gap-3.5;
+  }
+
+  /* Match the content width inside Home's page column. */
+  .quest-finder-card {
+    max-inline-size: calc(
+      var(--page-column-width) -
+      2 *
+      var(--page-column-wide-gutter)
+    );
   }
 
   /* The search, with "/" to reach it, or Clear once it holds a search. */
@@ -271,7 +280,7 @@
     @apply px-2 text-muted text-[0.8rem] underline underline-offset-3 hover:text-foreground;
   }
 
-  /* New quest, at the right of Quests' trail band. */
+  /* New rite, at the right of the Grimoire's trail band. */
   .new-quest-trail-tools {
     @apply ml-auto flex shrink-0 items-center self-center;
   }
