@@ -4,7 +4,7 @@ import { getDb } from "@/db/client.ts";
 import { circleStart } from "@/experience/experience.ts";
 import { recordEvents } from "@/experience/experience-store.ts";
 import { badlandsHref } from "@/fights/fight-view.ts";
-import { MONSTERS, type Monster } from "@/fights/monsters.ts";
+import { ACTIVE_MONSTERS, type Monster } from "@/fights/monsters.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
@@ -126,7 +126,7 @@ test.describe("use_case_bestiary", () => {
       card.getByText("4 monsters slain", { exact: true }),
     ).toBeVisible();
     await expect(card.getByRole("heading", { level: 3 })).toHaveText(
-      MONSTERS.map(({ name }) => name),
+      [...ACTIVE_MONSTERS, SNOOZE_IMP, BURNOUT_WISP].map(({ name }) => name),
     );
     const imp = row(page, SNOOZE_IMP.name);
     await expect(imp.getByText("Slain 3 times", { exact: true })).toBeVisible();
@@ -141,9 +141,9 @@ test.describe("use_case_bestiary", () => {
     await expect(
       row(page, BURNOUT_WISP.name).getByText("Slain once", { exact: true }),
     ).toBeVisible();
-    const gnome = row(page, "Clutter Gnome");
+    const skeleton = row(page, "Skeleton");
     await expect(
-      gnome.getByText("Not yet slain", { exact: true }),
+      skeleton.getByText("Not yet slain", { exact: true }),
     ).toBeVisible();
   });
 
@@ -235,9 +235,7 @@ test.describe("use_case_bestiary", () => {
       page.getByRole(...named("meter", FIGHTS_COPY.meter(SNOOZE_IMP))),
     ).toBeVisible();
     await open(page, PROFILE);
-    await expect(
-      row(page, SNOOZE_IMP.name).getByText("Not yet slain", { exact: true }),
-    ).toBeVisible();
+    await expect(row(page, SNOOZE_IMP.name)).toHaveCount(0);
     await expect(
       bestiary(page).getByText("0 monsters slain", { exact: true }),
     ).toBeVisible();
@@ -256,7 +254,7 @@ test.describe("use_case_bestiary", () => {
       card.getByRole(...named("link", FIGHTS_COPY.badlands)),
     ).toHaveAttribute("href", badlandsHref());
     await expect(
-      row(page, "Clutter Gnome").getByText("Circle 3", { exact: true }),
+      row(page, "Ghoul").getByText("Circle 6", { exact: true }),
     ).toBeVisible();
   });
 
@@ -294,12 +292,12 @@ test.describe("use_case_bestiary", () => {
   }) => {
     await seedCircleFive(await life(account, testData));
     await logIn(page, account, PROFILE);
-    const gnome = "Clutter Gnome";
-    const gnomeRow = row(page, gnome);
+    const skeleton = "Skeleton";
+    const skeletonRow = row(page, skeleton);
     await expect(
-      gnomeRow.getByText("Not yet slain", { exact: true }),
+      skeletonRow.getByText("Not yet slain", { exact: true }),
     ).toBeVisible();
-    await expectMastery(gnomeRow, gnome, "Mastery", 0);
+    await expectMastery(skeletonRow, skeleton, "Mastery", 0);
   });
 
   test("a locked monster shows no meter", async ({
@@ -309,9 +307,9 @@ test.describe("use_case_bestiary", () => {
   }) => {
     await seedCircleFive(await life(account, testData));
     await logIn(page, account, PROFILE);
-    const spectre = row(page, "Someday Spectre");
-    await expect(spectre.getByText("Circle 6", { exact: true })).toBeVisible();
-    await expect(spectre.getByRole("meter")).toHaveCount(0);
+    const ghoul = row(page, "Ghoul");
+    await expect(ghoul.getByText("Circle 6", { exact: true })).toBeVisible();
+    await expect(ghoul.getByRole("meter")).toHaveCount(0);
   });
 
   test("taking back a slaying lowers mastery", async ({

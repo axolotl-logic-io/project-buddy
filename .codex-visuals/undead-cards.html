@@ -1,0 +1,268 @@
+<style>
+#badlands-designs {color-scheme:light dark; --paper:light-dark(#f8f0dd,#211d17);--page:light-dark(#ece0c5,#171510);--ink:light-dark(#2e2419,#f1e8d7);--quiet:light-dark(#664d37,#c9b79a);--line:light-dark(#b5a07b,#5f523b);--accent:light-dark(#742f21,#e2a18d);--seal:light-dark(#36251c,#392d22);--gold:#f6df9f; color:var(--ink);font:14px/1.42 system-ui,sans-serif;}
+#badlands-designs *{box-sizing:border-box}
+#badlands-designs .plaza{background:var(--page);border-radius:var(--radius,12px);padding:16px;display:grid;gap:12px;}
+#badlands-designs h2,#badlands-designs h3,#badlands-designs h4,#badlands-designs p,#badlands-designs dl,#badlands-designs dd{margin:0}
+#badlands-designs h2{font:500 27px Georgia,serif}
+#badlands-designs h3{font:500 18px Georgia,serif}
+#badlands-designs h4{font:500 19px Georgia,serif}
+#badlands-designs .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--line);padding-bottom:9px}
+#badlands-designs .head span,#badlands-designs dt,#badlands-designs .circle{color:var(--quiet);font-size:12px}
+#badlands-designs .circle{font-variant-numeric:tabular-nums}
+#badlands-designs .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#badlands-designs article{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:11px;display:grid;align-content:start;gap:8px}
+#badlands-designs .stats{display:grid;gap:6px}
+#badlands-designs dd{color:var(--ink)}
+#badlands-designs .attack dd{color:var(--accent)}
+#badlands-designs .seal{display:grid;place-items:center;background:var(--seal);color:var(--gold);font:28px Georgia,serif;border:3px double #aa8954;border-radius:50%;width:49px;height:49px}
+#badlands-designs .medallions article{text-align:center;border-radius:12px 12px 5px 5px;grid-template-rows:auto auto auto 1fr}
+#badlands-designs .medallions .seal{margin:auto}
+#badlands-designs .medallions .stats{border-top:1px solid var(--line);padding-top:6px}
+#badlands-designs .ledger .cards{grid-template-columns:1fr;gap:0;background:var(--paper);border:1px solid var(--line);border-radius:7px}
+#badlands-designs .ledger article{grid-template-columns:minmax(105px,1fr) minmax(0,3fr);align-items:center;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:9px 12px;background:transparent}
+#badlands-designs .ledger article:last-child{border-bottom:0}
+#badlands-designs .ledger .stats{grid-template-columns:1.15fr .65fr 1.7fr}
+#badlands-designs .ledger .seal{display:none}
+#badlands-designs .encounter .feature{grid-template-columns:62px 1fr;align-items:center;border-inline-start:4px solid var(--accent)}
+#badlands-designs .encounter .feature .stats{grid-template-columns:1fr .7fr 1.5fr;margin-top:8px}
+#badlands-designs .encounter .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+#badlands-designs .encounter .cards article{padding:9px 11px;gap:5px}
+#badlands-designs .encounter .cards .stats{grid-template-columns:1.1fr .6fr}
+#badlands-designs .encounter .cards .attack{grid-column:1/-1}
+@media(max-width:575px){#badlands-designs .cards{grid-template-columns:repeat(2,minmax(0,1fr))}#badlands-designs .ledger article{grid-template-columns:1fr;gap:4px}#badlands-designs .ledger .stats{grid-template-columns:1.15fr .65fr 1.7fr}#badlands-designs .encounter .feature .stats{grid-template-columns:1fr 1fr}#badlands-designs .encounter .feature .attack{grid-column:1/-1}}
+</style>
+<div id="badlands-designs" class="viz-carousel viz-dotted-background" aria-label="Badlands card designs">
+<section data-variant="Medallion gallery" aria-label="Medallion gallery" class="medallions">
+  <div class="plaza">
+    <header class="head"><h2>Badlands</h2><span>Medallion gallery</span></header>
+    
+    <div class="cards"><article>
+
+
+<span class="seal" aria-hidden="true">☠</span>
+<div><h4>Skeleton</h4><p class="circle">Circle 1</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Any check-off</dd></div>
+<div><dt>Hit points</dt><dd>6</dd></div>
+<div class="attack"><dt>Attack</dt><dd>7 health per midnight bite</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+<span class="seal" aria-hidden="true">✦</span>
+<div><h4>Ghoul</h4><p class="circle">Circle 6</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Recurring check-offs</dd></div>
+<div><dt>Hit points</dt><dd>9</dd></div>
+<div class="attack"><dt>Attack</dt><dd>4 health per missed recurring task</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+<span class="seal" aria-hidden="true">◈</span>
+<div><h4>Draugr</h4><p class="circle">Circle 11</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Essay words</dd></div>
+<div><dt>Hit points</dt><dd>15</dd></div>
+<div class="attack"><dt>Attack</dt><dd>1 health per 50 words short of 350 per day</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+<span class="seal" aria-hidden="true">♜</span>
+<div><h4>Revenant</h4><p class="circle">Circle 16</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Any check-off</dd></div>
+<div><dt>Hit points</dt><dd>24</dd></div>
+<div class="attack"><dt>Attack</dt><dd>14 health per midnight bite</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+<span class="seal" aria-hidden="true">☾</span>
+<div><h4>Wraith</h4><p class="circle">Circle 21</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Recurring check-offs</dd></div>
+<div><dt>Hit points</dt><dd>30</dd></div>
+<div class="attack"><dt>Attack</dt><dd>7 health per missed recurring task</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+<span class="seal" aria-hidden="true">♛</span>
+<div><h4>Lich</h4><p class="circle">Circle 26</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Essay words</dd></div>
+<div><dt>Hit points</dt><dd>45</dd></div>
+<div class="attack"><dt>Attack</dt><dd>1 health per 50 words short of 700 per day</dd></div>
+</dl>
+
+</article></div>
+  </div>
+</section>
+<section hidden data-variant="Field ledger" aria-label="Field ledger" class="ledger">
+  <div class="plaza">
+    <header class="head"><h2>Badlands</h2><span>Field ledger</span></header>
+    
+    <div class="cards"><article>
+
+
+
+<div><h4>Skeleton</h4><p class="circle">Circle 1</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Any check-off</dd></div>
+<div><dt>Hit points</dt><dd>6</dd></div>
+<div class="attack"><dt>Attack</dt><dd>7 health per midnight bite</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+
+<div><h4>Ghoul</h4><p class="circle">Circle 6</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Recurring check-offs</dd></div>
+<div><dt>Hit points</dt><dd>9</dd></div>
+<div class="attack"><dt>Attack</dt><dd>4 health per missed recurring task</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+
+<div><h4>Draugr</h4><p class="circle">Circle 11</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Essay words</dd></div>
+<div><dt>Hit points</dt><dd>15</dd></div>
+<div class="attack"><dt>Attack</dt><dd>1 health per 50 words short of 350 per day</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+
+<div><h4>Revenant</h4><p class="circle">Circle 16</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Any check-off</dd></div>
+<div><dt>Hit points</dt><dd>24</dd></div>
+<div class="attack"><dt>Attack</dt><dd>14 health per midnight bite</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+
+<div><h4>Wraith</h4><p class="circle">Circle 21</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Recurring check-offs</dd></div>
+<div><dt>Hit points</dt><dd>30</dd></div>
+<div class="attack"><dt>Attack</dt><dd>7 health per missed recurring task</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+
+<div><h4>Lich</h4><p class="circle">Circle 26</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Essay words</dd></div>
+<div><dt>Hit points</dt><dd>45</dd></div>
+<div class="attack"><dt>Attack</dt><dd>1 health per 50 words short of 700 per day</dd></div>
+</dl>
+
+</article></div>
+  </div>
+</section>
+<section hidden data-variant="Next encounter" aria-label="Next encounter" class="encounter">
+  <div class="plaza">
+    <header class="head"><h2>Badlands</h2><span>Next encounter</span></header>
+    <h3>Within reach</h3><article class="feature">
+<span class="seal" aria-hidden="true">☠</span>
+<div>
+
+<div><h4>Skeleton</h4><p class="circle">Circle 1</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Any check-off</dd></div>
+<div><dt>Hit points</dt><dd>6</dd></div>
+<div class="attack"><dt>Attack</dt><dd>7 health per midnight bite</dd></div>
+</dl>
+</div>
+</article><h3>Farther out</h3>
+    <div class="cards"><article>
+
+
+
+<div><h4>Ghoul</h4><p class="circle">Circle 6</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Recurring check-offs</dd></div>
+<div><dt>Hit points</dt><dd>9</dd></div>
+<div class="attack"><dt>Attack</dt><dd>4 health per missed recurring task</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+
+<div><h4>Draugr</h4><p class="circle">Circle 11</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Essay words</dd></div>
+<div><dt>Hit points</dt><dd>15</dd></div>
+<div class="attack"><dt>Attack</dt><dd>1 health per 50 words short of 350 per day</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+
+<div><h4>Revenant</h4><p class="circle">Circle 16</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Any check-off</dd></div>
+<div><dt>Hit points</dt><dd>24</dd></div>
+<div class="attack"><dt>Attack</dt><dd>14 health per midnight bite</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+
+<div><h4>Wraith</h4><p class="circle">Circle 21</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Recurring check-offs</dd></div>
+<div><dt>Hit points</dt><dd>30</dd></div>
+<div class="attack"><dt>Attack</dt><dd>7 health per missed recurring task</dd></div>
+</dl>
+
+</article>
+<article>
+
+
+
+<div><h4>Lich</h4><p class="circle">Circle 26</p></div>
+<dl class="stats">
+<div><dt>Weak against</dt><dd>Essay words</dd></div>
+<div><dt>Hit points</dt><dd>45</dd></div>
+<div class="attack"><dt>Attack</dt><dd>1 health per 50 words short of 700 per day</dd></div>
+</dl>
+
+</article></div>
+  </div>
+</section>
+</div>

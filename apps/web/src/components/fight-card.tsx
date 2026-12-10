@@ -460,7 +460,9 @@ function FightCard({
                   {FIGHTS_COPY.join}
                 </Button>
               )}
-              <p className="fight-line">{fight.monster.line}</p>
+              {fight.monster.line !== "" && (
+                <p className="fight-line">{fight.monster.line}</p>
+              )}
               <div className="fight-progress">
                 <meter
                   aria-label={FIGHTS_COPY.meter(fight.monster)}

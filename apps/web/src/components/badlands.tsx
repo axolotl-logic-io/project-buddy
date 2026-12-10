@@ -5,6 +5,7 @@ import { type JSX, type ReactNode, useCallback, useId, useState } from "react";
 import { FightBlockers } from "@/components/fight-blockers.tsx";
 import { FightTimeLeft } from "@/components/fight-time-left.tsx";
 import {
+  MonsterArt,
   MonsterMedallion,
   MonsterStats,
   UnlockCircle,
@@ -24,16 +25,12 @@ function FightTile({
   monster,
   action,
   detail,
-  stat,
   children,
-  footer,
 }: {
   readonly monster: Monster;
   readonly action: ReactNode;
   readonly detail: ReactNode;
-  readonly stat?: ReactNode;
   readonly children?: ReactNode;
-  readonly footer?: ReactNode;
 }): JSX.Element {
   return (
     <li className="badlands-tile grid min-w-0 items-start gap-3 rounded-box border border-line bg-surface p-3">
@@ -44,10 +41,9 @@ function FightTile({
           {action}
         </div>
         {detail}
-        <MonsterStats monster={monster}>{stat}</MonsterStats>
+        <MonsterStats monster={monster} />
         {children}
       </div>
-      {footer}
     </li>
   );
 }
@@ -74,38 +70,49 @@ function MonsterTile({
     choose?.(monster.id);
   }, [choose, monster.id]);
   return (
-    <FightTile
-      monster={monster}
-      action={
-        choose !== undefined && (
+    <li className="badlands-monster-card">
+      <div className="badlands-monster-drawing">
+        <MonsterArt monster={monster} />
+      </div>
+      <h3 className="badlands-monster-name">{monster.name}</h3>
+      <dl className="badlands-monster-stats">
+        <div>
+          <dt>{FIGHTS_COPY.weakAgainstLabel}</dt>
+          <dd>{FIGHTS_COPY.weakness(monster)}</dd>
+        </div>
+        <div>
+          <dt>{FIGHTS_COPY.attacksWithLabel}</dt>
+          <dd>{FIGHTS_COPY.tradingCardAttack(monster)}</dd>
+        </div>
+        <div>
+          <dt>{FIGHTS_COPY.damageLabel}</dt>
+          <dd>{FIGHTS_COPY.tradingCardDamage(monster)}</dd>
+        </div>
+      </dl>
+      <div className="badlands-monster-footer">
+        <span>{FIGHTS_COPY.hitPoints(monster.hitPoints)}</span>
+        {slayings !== undefined && (
+          <strong>{FIGHTS_COPY.slain(slayings.count)}</strong>
+        )}
+        {choose !== undefined && (
           <Button
             aria-describedby={description}
             aria-label={FIGHTS_COPY.fightMonster(monster.name)}
-            className="shrink-0 whitespace-nowrap bg-transparent text-primary text-sm"
+            className="ms-auto"
             disabled={busy || reason !== undefined}
             onClick={fight}
             variant="secondary"
           >
             {FIGHTS_COPY.fight}
           </Button>
-        )
-      }
-      detail={<p className="fight-line my-1">{monster.line}</p>}
-      stat={
-        slayings !== undefined && (
-          <strong className="self-center text-primary text-xs">
-            {FIGHTS_COPY.slain(slayings.count)}
-          </strong>
-        )
-      }
-      footer={
-        reason !== undefined && (
-          <p className="col-span-full text-muted text-sm" id={reasonId}>
-            {reason}
-          </p>
-        )
-      }
-    />
+        )}
+      </div>
+      {reason !== undefined && (
+        <p className="badlands-monster-reason" id={reasonId}>
+          {reason}
+        </p>
+      )}
+    </li>
   );
 }
 
@@ -173,7 +180,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
     blockers,
     work,
     withinReach,
-    fartherOut,
+    lockedCircles,
     questFights,
   } = view;
   const { start, busy, problem } = useQuestAction(
@@ -279,11 +286,11 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
           </ul>
         </section>
       )}
-      <section aria-label={FIGHTS_COPY.withinReach}>
+      <section aria-label={FIGHTS_COPY.monstersHeading}>
         <h2 className="mb-1.5 font-heading font-semibold text-lg text-primary">
-          {FIGHTS_COPY.withinReach}
+          {FIGHTS_COPY.monstersHeading}
         </h2>
-        <ul className="grid @xl:grid-cols-2 gap-2">
+        <ul className="badlands-monster-grid">
           {withinReach.map((row) => {
             let reason: string | undefined;
             if (fightChoice !== undefined && !canHit(row.monster, work)) {
@@ -302,34 +309,16 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
               />
             );
           })}
+          {lockedCircles.map((circle) => (
+            <li className="badlands-locked-card" key={circle}>
+              <h3 className="font-heading font-semibold">
+                {FIGHTS_COPY.locked}
+              </h3>
+              <UnlockCircle circle={circle} />
+            </li>
+          ))}
         </ul>
       </section>
-      {fartherOut.length > 0 && (
-        <section aria-label={FIGHTS_COPY.fartherOut}>
-          <h2 className="mb-1.5 font-heading font-semibold text-lg text-primary">
-            {FIGHTS_COPY.fartherOut}
-          </h2>
-          <p className="mb-2 text-muted text-sm">{FIGHTS_COPY.higherCircle}</p>
-          <ul className="badlands-farther">
-            {fartherOut.map(({ row: { monster }, experienceToGo }) => (
-              <li
-                key={monster.id}
-                className="flex @xl:flex-col flex-wrap @xl:items-start items-center gap-x-2.5 border-line/45 border-t py-2 text-muted text-sm"
-              >
-                <MonsterMedallion monster={monster} small={true} />
-                <b className="@xl:flex-none flex-1 font-heading">
-                  {monster.name}
-                </b>
-                <UnlockCircle circle={monster.circle} />
-                <span>{FIGHTS_COPY.experienceToUnlock(experienceToGo)}</span>
-                {monster.fightDays !== undefined && (
-                  <span>{FIGHTS_COPY.timeLimit(monster.fightDays)}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <p className="mt-2 border-line/45 border-t pt-2 text-muted text-xs">
         {FIGHTS_COPY.artCredit(
           <a className="text-link" href={FIGHTS_COPY.artSource} key="source">

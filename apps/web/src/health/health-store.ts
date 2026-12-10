@@ -892,7 +892,7 @@ async function startFight(
   if (
     activity.fight !== undefined ||
     activity.health === 0 ||
-    monster === undefined ||
+    monster?.weakness === undefined ||
     !canHit(monster, work) ||
     monster.circle > activity.experience.circle
   ) {

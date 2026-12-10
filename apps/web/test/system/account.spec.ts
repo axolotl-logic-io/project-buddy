@@ -1,7 +1,7 @@
 // use-cases/accounts.md: signing out of one browser or of every one, from
 // Settings. Another browser is one from newDevice, which shares
 // nothing with the test's. The page's usage and name are server and
-// component tests in test/component-integration/app/(workspace)/settings/.
+// component tests in test/component-integration/app/(workspace)/(standard)/settings/.
 
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";

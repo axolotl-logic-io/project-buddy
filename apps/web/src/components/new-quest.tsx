@@ -26,7 +26,6 @@ import { TextAreaField, TextField } from "@/components/ui/field.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { updatingMessage } from "@/errors/action-error.ts";
-import { QUEST_ID } from "@/ids.ts";
 import { checkQuestName, QUEST_NAME_MAX_LENGTH } from "@/quests/quest-name.ts";
 import {
   DEFAULT_QUEST_TEMPLATE,
@@ -199,6 +198,7 @@ function NewQuest(): JSX.Element {
   const [problem, setProblem] = useState<string | undefined>();
   const stepRef = useRef<HTMLDivElement>(null);
   const movedRef = useRef<boolean>(false);
+  const submissionRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (movedRef.current) {
       movedRef.current = false;
@@ -219,12 +219,11 @@ function NewQuest(): JSX.Element {
       if (next && starting) {
         return;
       }
-      if (!next) {
-        setTemplateId(DEFAULT_QUEST_TEMPLATE.id);
-        setDetailsShown(false);
-        setEntered(NOTHING_ENTERED);
-        setProblem(undefined);
-      }
+      submissionRef.current = undefined;
+      setTemplateId(DEFAULT_QUEST_TEMPLATE.id);
+      setDetailsShown(false);
+      setEntered(NOTHING_ENTERED);
+      setProblem(undefined);
       setOpen(next);
     },
     [starting],
@@ -247,13 +246,18 @@ function NewQuest(): JSX.Element {
         );
         return;
       }
-      const id = QUEST_ID.parse(crypto.randomUUID());
+      const submissionId = submissionRef.current ?? crypto.randomUUID();
+      submissionRef.current = submissionId;
       setOpen(false);
       setProblem(undefined);
       startQuest(async () => {
         let refusal: string | undefined = NEW_QUEST_COPY.failed;
         try {
-          refusal = await startQuestAction({ ...details, id, templateId });
+          refusal = await startQuestAction({
+            ...details,
+            submissionId,
+            templateId,
+          });
         } catch (error) {
           if (answeredByNext(error)) {
             refusal = undefined;

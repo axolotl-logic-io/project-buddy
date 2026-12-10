@@ -12,7 +12,12 @@ import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { BURNOUT_WISP, SNOOZE_IMP } from "../support/fights-test-kit.ts";
+import {
+  BURNOUT_WISP,
+  fixtureMonster,
+  SKELETON,
+  SNOOZE_IMP,
+} from "../support/fights-test-kit.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -50,7 +55,7 @@ function hitPoints(page: Page, monster: Monster): Locator {
 
 function chooseFight(page: Page): Locator {
   return page.getByRole(
-    ...named("button", FIGHTS_COPY.fightMonster(SNOOZE_IMP.name)),
+    ...named("button", FIGHTS_COPY.fightMonster(SKELETON.name)),
   );
 }
 
@@ -87,7 +92,7 @@ test.describe("use_case_badlands_fight", () => {
     await logIn(page, account);
     await open(page, badlandsHref());
     await expect(
-      page.getByText(FIGHTS_COPY.requiredWork(SNOOZE_IMP, false)),
+      page.getByText(FIGHTS_COPY.requiredWork(SKELETON, false)),
     ).toBeVisible();
     await expect(
       page.getByText("which covers 0 tasks.", { exact: false }),
@@ -188,19 +193,20 @@ test.describe("use_case_badlands_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "89");
   });
 
-  test("an immune one-off check-off deals no damage and gives no healing", async ({
+  test("an immune one-off check-off heals without dealing damage", async ({
     account,
     page,
     testData: data,
   }) => {
     const setup = await life(account, data);
     await seedWounds(setup, WOUND_MISSES);
-    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 0, 1));
+    const ghoul = fixtureMonster("ghoul");
+    await seedFight(account, ghoul.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "88");
     await checkOffBank(page, setup);
-    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "7");
-    await expect(health(page)).toHaveAttribute("value", "88");
+    await expect(hitPoints(page, ghoul)).toHaveAttribute("value", "9");
+    await expect(health(page)).toHaveAttribute("value", "89");
   });
 
   test("unchecking a one-off task takes back its hit", {
@@ -239,7 +245,7 @@ test.describe("use_case_badlands_fight", () => {
     await expect(page.getByText("which covers 1 task.")).toBeVisible();
     await click(chooseFight(page));
     await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
-    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "7");
+    await expect(hitPoints(page, SKELETON)).toHaveAttribute("value", "6");
   });
 
   test("tonight counts only tasks in a fight", async ({
@@ -328,7 +334,7 @@ test.describe("use_case_slay_monster", () => {
 });
 
 test.describe("use_case_defeated", () => {
-  test("a recurring check-off restores health after defeat", {
+  test("check-offs restore health after defeat", {
     tag: "@feedback-recovery",
   }, async ({ account, page, testData: data }) => {
     const setup = await life(account, data);
@@ -340,9 +346,9 @@ test.describe("use_case_defeated", () => {
     await expect(page.getByText(FIGHTS_COPY.noHealth)).toBeVisible();
     await open(page, "/");
     await checkOffBank(page, setup);
-    await expect(health(page)).toHaveAttribute("value", "0");
-    await click(stretchSquare(page, setup));
     await expect(health(page)).toHaveAttribute("value", "1");
+    await click(stretchSquare(page, setup));
+    await expect(health(page)).toHaveAttribute("value", "2");
     await expect(hitPoints(page, SNOOZE_IMP)).toHaveCount(0);
     await openLog(page);
     await expect(

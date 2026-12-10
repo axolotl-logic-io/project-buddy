@@ -68,7 +68,7 @@ export const CREDITS_COPY = {
     ".",
   ],
   artDrawings:
-    "Lorc drew Hound, Scarab beetle, Worm mouth, Squid, Sprint and Quill and ink. Delapouite drew Alarm clock.",
+    "Lorc drew Skull Crack, Leaky Skull, Fanged Skull, Grim Reaper, Spectre, Crowned Skull, Sprint and Quill and Ink. Delapouite drew Alarm Clock. The license notice lists artwork used in past fights.",
   artSource: "https://game-icons.net",
   artSourceName: "game-icons.net",
   artLicense: "Creative Commons Attribution 3.0 Unported License",

@@ -37,7 +37,6 @@ import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
-import { matching } from "../../../../../support/matchers.mts";
 import { newListKindName } from "../../../../../support/parts/new-list/names.ts";
 import { questPanel } from "../../../../../support/parts/quest-panel/browser.ts";
 import {
@@ -61,7 +60,6 @@ import {
   FIRST_TASK,
   FOURTH_TASK,
   mockQuestOverview,
-  OWN_RITE,
   PHRASES,
   TASKS,
 } from "../../../../quests/quest-overview-fixtures.ts";
@@ -205,10 +203,7 @@ const NEW_LIST_TITLE = /^New /u;
 const REPEAT_BUTTON = /^Repeat:/u;
 
 // The rite dialog's choices, named for the rite and then its first message.
-const OWN_RITE_CHOICE = new RegExp(`^${OWN_RITE.name}`, "u");
 const BRAINSTORM_CHOICE = /^Brainstorm/u;
-const UUID =
-  /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u;
 
 describe("quest Overview", () => {
   beforeEach(async () => {
@@ -1014,47 +1009,7 @@ describe("quest Overview", () => {
       return page.getByRole(...named("textbox", PERFORMANCE_COPY.message));
     }
 
-    test("performs the chosen rite on the section's list, showing it before the server replies", async () => {
-      const answer = holdStart();
-      await openRiteDialog();
-      const dialog = riteDialog();
-
-      await expect
-        .element(dialog.getByText(QUEST_OVERVIEW_COPY.rite.on(TASKS.name)))
-        .toBeVisible();
-      await expect
-        .element(
-          dialog
-            .getByRole(...named("group", QUEST_OVERVIEW_COPY.rite.own))
-            .getByRole(...named("radio", OWN_RITE_CHOICE)),
-        )
-        .toBeVisible();
-
-      await dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)).click();
-      await dialog
-        .getByRole(...named("button", PERFORMANCE_COPY.start))
-        .click();
-
-      expect(startPerformanceAction).toHaveBeenLastCalledWith({
-        id: matching.stringMatching(UUID),
-        questId: FOX_QUEST.id,
-        riteId: "brainstorm",
-        listId: TASKS.id,
-      });
-      await expect.element(dialog).not.toBeInTheDocument();
-      await expect.element(composer()).toBeVisible();
-      await expect
-        .element(
-          page.getByRole(...named("heading", "Brainstorm", { level: 2 })),
-        )
-        .toHaveFocus();
-
-      answer();
-
-      await expect.element(composer()).toBeVisible();
-    });
-
-    test("takes the performance away, reopens the dialog with its rite and says why when the server refuses it", {
+    test("reopens the dialog with its rite and says why when the server refuses it", {
       tags: ["feedback-recovery"],
     }, async () => {
       const answer = holdStart();
@@ -1065,7 +1020,7 @@ describe("quest Overview", () => {
         .getByRole(...named("button", PERFORMANCE_COPY.start))
         .click();
 
-      await expect.element(composer()).toBeVisible();
+      await expect.element(dialog).not.toBeInTheDocument();
 
       answer(PERFORMANCE_COPY.unavailable);
 

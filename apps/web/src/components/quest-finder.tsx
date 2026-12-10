@@ -149,7 +149,6 @@ function QuestHit({
           <Link
             className="quest-finder-name quest-finder-link"
             href={`/quests/${quest.id}`}
-            prefetch={true}
           >
             <Highlighted search={search} text={quest.name} />
           </Link>

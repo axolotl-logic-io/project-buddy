@@ -1,7 +1,7 @@
 // A Server Action or navigation can finish while the user is still on the
 // current page. Hold the response to check what they see while they wait.
 
-import { expect, type Page, type Request } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { STARTING_TASKS_NAME } from "@/lists/list.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
@@ -18,10 +18,10 @@ import {
   revisit,
   whenHydrated,
 } from "../support/stable/playwright.ts";
-import { holdPageResponse } from "./hold-page-response.ts";
+import { holdPageResponse, holdServerAction } from "./hold-page-response.ts";
 
 const STARTED_QUEST =
-  /\/quests\/[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u;
+  /\/quests\/[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 const TIMER_PAGE = /\/timer\/50\/10\/\d+/u;
 
 // The trail band's heading, which names the page.
@@ -31,52 +31,12 @@ function trailHeading(page: Page): ReturnType<Page["getByRole"]> {
     .getByRole("heading", { level: 1 });
 }
 
-interface HeldAction {
-  readonly requested: Promise<Request>;
-  readonly answer: (reply: "continue" | "abort") => void;
-}
-
-// Holds the next Server Action until the test has checked the page in progress.
-async function holdServerAction<T>(
-  page: Page,
-  inspect: (action: HeldAction) => Promise<T>,
-): Promise<T> {
-  const requested = Promise.withResolvers<Request>();
-  const answer = Promise.withResolvers<"continue" | "abort">();
-  await page.route("**/*", async (route) => {
-    const request = route.request();
-    if (
-      request.method() !== "POST" ||
-      (await request.headerValue("next-action")) === null
-    ) {
-      await route.fallback();
-      return;
-    }
-    requested.resolve(request);
-    if ((await answer.promise) === "abort") {
-      await route.abort();
-      return;
-    }
-    await route.continue();
-  });
-  try {
-    return await inspect({
-      requested: requested.promise,
-      answer: answer.resolve,
-    });
-  } finally {
-    answer.resolve("abort");
-    await page.unrouteAll({ behavior: "wait" });
-  }
-}
-
 // Opens New quest on Quests and fills in the name.
 async function fillNewQuest(
   page: Page,
   name: string,
   template: string = NEW_QUEST_COPY.templates.starter.name,
 ): Promise<ReturnType<Page["getByRole"]>> {
-  await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
   const open = page.getByRole(...named("button", NEW_QUEST_COPY.open));
   await click(open);
   const choose = page.getByRole(...named("dialog", NEW_QUEST_COPY.title));
@@ -93,13 +53,16 @@ async function fillNewQuest(
 }
 
 test.describe("use_case_new_quest", () => {
-  test("Quests stays visible until the new quest is ready", {
+  test("the Quests page stays visible until the new quest is ready", {
     tag: "@webkit",
   }, async ({ account, page }) => {
     await logIn(page, account);
+    await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
     const dialog = await fillNewQuest(page, "Pottery");
     await holdServerAction(page, async ({ requested, answer }) => {
-      await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.start)));
+      await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.start)), {
+        state: "pending",
+      });
       await expect(dialog).toHaveCount(0);
       await expect(trailHeading(page)).toHaveText(QUESTS_COPY.headerLink);
       expect(new URL((await requested).url()).pathname).toBe("/quests");
@@ -123,9 +86,18 @@ test.describe("use_case_new_quest", () => {
 
   test("a refused start reopens the dialog with the draft and explains why", {
     tag: ["@feedback-recovery", "@webkit"],
-  }, async ({ account, page, testData }) => {
-    const { id } = await testData.quest("Ceramics");
+  }, async ({ account, page }) => {
     await logIn(page, account);
+    await page.evaluate((): void => {
+      const submission = crypto.randomUUID();
+      Object.defineProperty(crypto, "randomUUID", { value: () => submission });
+    });
+    await click(page.getByRole(...named("link", QUESTS_COPY.headerLink)));
+    const first = await fillNewQuest(page, "Ceramics");
+    await click(first.getByRole(...named("button", NEW_QUEST_COPY.start)));
+    await expect(trailHeading(page)).toHaveText("Ceramics");
+    await revisit(page, "back");
+    await expect(page).toHaveURL("/quests");
     const dialog = await fillNewQuest(
       page,
       "Pottery",
@@ -135,11 +107,10 @@ test.describe("use_case_new_quest", () => {
       dialog.getByRole(...named("textbox", QUESTS_COPY.motivationLabel)),
       "To make a bowl",
     );
-    await page.evaluate((existingId: string): void => {
-      Object.defineProperty(crypto, "randomUUID", { value: () => existingId });
-    }, id);
     await holdServerAction(page, async ({ requested, answer }) => {
-      await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.start)));
+      await click(dialog.getByRole(...named("button", NEW_QUEST_COPY.start)), {
+        state: "pending",
+      });
       await expect(trailHeading(page)).toHaveText(QUESTS_COPY.headerLink);
       await requested;
       answer("continue");
@@ -167,7 +138,7 @@ test.describe("use_case_new_quest", () => {
 });
 
 test.describe("use_case_timer_start", () => {
-  test("Timer setup stays visible until the running timer is ready", {
+  test("the Timer setup stays visible until the running timer is ready", {
     tag: "@webkit",
   }, async ({ account, page }) => {
     await logIn(page, account);

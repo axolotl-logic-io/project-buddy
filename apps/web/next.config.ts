@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
     // upgrades are deliberate changes, with advisories reported by CI audits.
     agentUpgrade: false,
     globalNotFound: true,
+    // The header and page render together. Validate instant navigation only
+    // for segments that explicitly opt in.
+    instantInsights: { validationLevel: "manual-warning" },
   },
   turbopack: {
     rules: {

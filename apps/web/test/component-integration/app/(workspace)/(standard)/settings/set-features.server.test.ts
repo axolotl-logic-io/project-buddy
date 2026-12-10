@@ -7,14 +7,14 @@ import {
   findOrInviteAccount,
   findUserByEmail,
 } from "@/accounts/users-store.ts";
-import { setFeaturesAction } from "@/app/(workspace)/settings/actions.ts";
+import { setFeaturesAction } from "@/app/(workspace)/(standard)/settings/actions.ts";
 import { getDb } from "@/db/client.ts";
 import {
   testAddress,
   testUser,
-} from "../../../../support/test-database/user-test-kit.ts";
-import { formOf } from "../../../test-database/form-test-kit.ts";
-import { signIn } from "../../../test-database/session-test-kit.ts";
+} from "../../../../../support/test-database/user-test-kit.ts";
+import { formOf } from "../../../../test-database/form-test-kit.ts";
+import { signIn } from "../../../../test-database/session-test-kit.ts";
 
 describe("use_case_turn_on_rites", () => {
   test("an account the site makes starts with Rites off", async () => {

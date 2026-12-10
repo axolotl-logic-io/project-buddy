@@ -41,7 +41,8 @@ describe("a session signed out everywhere", () => {
     });
     await expect(
       expectRedirect(
-        () => startQuestAction({ id: crypto.randomUUID(), name: "Mine" }),
+        () =>
+          startQuestAction({ submissionId: crypto.randomUUID(), name: "Mine" }),
         SIGN_IN_PATH,
       ),
     ).resolves.toBeUndefined();

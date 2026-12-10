@@ -21,7 +21,6 @@ import { QuestPanel } from "@/components/quest-panel.tsx";
 import { QuestSharingMark } from "@/components/quest-sharing-mark.tsx";
 import { QuestSidePanel } from "@/components/quest-side-panel.tsx";
 import {
-  PerformanceSlot,
   PerformanceStarts,
   RunningPerformance,
 } from "@/components/running-performance.tsx";
@@ -178,13 +177,7 @@ async function overviewOf({
     <div className="page-workspace quest-folio">
       <header className="quest-focus-head">
         <div className="quest-focus-line">
-          <h2
-            data-quest-overview-heading=""
-            className="quest-focus-title"
-            tabIndex={-1}
-          >
-            {quest.name}
-          </h2>
+          <h2 className="quest-focus-title">{quest.name}</h2>
           <p className="quest-overview-meta">
             <span className="quest-status-mark">
               {QUEST_STATUS_COPY.labels[quest.status]}
@@ -496,7 +489,6 @@ async function QuestContent({
       </RunningPerformance>
     );
   }
-  const runningContent = <PerformanceSlot>{running}</PerformanceSlot>;
   const current = SECTION.safeParse(section).data;
 
   // Zotero setup is the owner's alone, in the New list dialog on the
@@ -529,7 +521,7 @@ async function QuestContent({
       quest,
       lists,
       history,
-      runningContent,
+      runningContent: running,
       moveQuests,
       rites: performableRites(viewer, runningPerformance !== undefined),
       zoteroLists,
@@ -554,7 +546,7 @@ async function QuestContent({
         />
       }
     >
-      <PerformanceStarts stage={stage}>
+      <PerformanceStarts key={quest.id} questId={quest.id}>
         <div className="quest-workspace quest-overview">
           {overview}
           {quest.status !== "active" && !onOverview && (
@@ -569,7 +561,7 @@ async function QuestContent({
               back={sectionPath(quest.id)}
             />
           )}
-          {!onOverview && runningContent}
+          {!onOverview && running}
         </div>
       </PerformanceStarts>
     </QuestSidePanel>

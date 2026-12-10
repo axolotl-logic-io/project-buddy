@@ -135,10 +135,9 @@ function RiteForm({
 // A list card's Perform a rite button and the modal dialog it opens, where
 // the user chooses one of their rites, built in or their own, each shown
 // with its first message for the list, and performs it on the list. The
-// first rite is chosen when it opens. Performing it closes the dialog and
-// shows the performance at once, after the list sections, with focus on its
-// name; if the server refuses it, the performance goes and the dialog opens
-// again with that rite chosen and says why. Escape, Cancel, the close
+// first rite is chosen when it opens. Performing it closes the dialog while
+// the server starts the performance. A refusal reopens the dialog with that
+// rite chosen and says why. Escape, Cancel, the close
 // button or a click beside it closes it.
 function RiteDialog({
   list,
@@ -147,48 +146,64 @@ function RiteDialog({
   readonly list: List;
   readonly rites: readonly Rite[];
 }): JSX.Element {
-  const { start } = usePerformanceStart();
+  const { start, starting } = usePerformanceStart();
   const [open, setOpen] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | undefined>();
-  const performedRef = useRef<boolean>(false);
+  const [performed, setPerformed] = useState<boolean>(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const perform = useCallback(
     (rite: Rite): void => {
-      performedRef.current = true;
-      setOpen(false);
-      setRefusal(undefined);
-      start(rite, list, (problem: string): void => {
+      const requested = start(rite.id, list.id, (problem: string): void => {
+        setPerformed(false);
         setRefusal({ problem, riteId: rite.id });
         setOpen(true);
       });
-    },
-    [list, start],
-  );
-  const changeOpen = useCallback((next: boolean): void => {
-    performedRef.current = false;
-    if (!next) {
+      if (!requested) {
+        return;
+      }
+      setPerformed(true);
+      setOpen(false);
       setRefusal(undefined);
-    }
-    setOpen(next);
-  }, []);
-  const placeFocus = useCallback((event: Event): void => {
-    if (!performedRef.current) {
-      return;
-    }
-    event.preventDefault();
-    // The page scrolls to the performance's composer, so focus doesn't
-    // scroll it.
-    (
-      document.querySelector<HTMLElement>("[data-performance-heading]") ??
-      document.querySelector<HTMLElement>("[data-quest-overview-heading]")
-    )?.focus({ preventScroll: true });
-  }, []);
+    },
+    [list.id, start],
+  );
+  const changeOpen = useCallback(
+    (next: boolean): void => {
+      if (next && starting) {
+        return;
+      }
+      setPerformed(false);
+      if (!next) {
+        setRefusal(undefined);
+      }
+      setOpen(next);
+    },
+    [starting],
+  );
+  const placeFocus = useCallback(
+    (event: Event): void => {
+      if (!performed) {
+        return;
+      }
+      event.preventDefault();
+      // A fast reply can already have focused the saved performance.
+      if (document.activeElement === document.body) {
+        triggerRef.current?.focus({ preventScroll: true });
+      }
+    },
+    [performed],
+  );
+  const waitingHere = starting && performed;
   return (
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild={true}>
         <Button
           variant="quiet"
           className="rite-open"
+          aria-busy={waitingHere}
+          aria-disabled={starting}
           aria-label={QUEST_OVERVIEW_COPY.performRiteOn(list.name)}
+          ref={triggerRef}
           title={QUEST_OVERVIEW_COPY.performRiteOn(list.name)}
         >
           <Icon name="candle" />

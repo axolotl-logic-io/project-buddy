@@ -207,13 +207,13 @@ test.describe("use_case_accessible_pages", () => {
             {
               title: pageTitle(FIGHTS_COPY.badlands),
               destination: page.getByRole(
-                ...named("region", FIGHTS_COPY.withinReach),
+                ...named("region", FIGHTS_COPY.monstersHeading),
               ),
             },
           );
           await click(
             page.getByRole(
-              ...named("button", FIGHTS_COPY.fightMonster("Snooze Imp")),
+              ...named("button", FIGHTS_COPY.fightMonster("Skeleton")),
             ),
           );
           await expectNoAccessibilityViolations(
@@ -235,7 +235,7 @@ test.describe("use_case_accessible_pages", () => {
             {
               title: HOME_COPY.title,
               destination: page.getByRole(
-                ...named("meter", "Snooze Imp’s hit points"),
+                ...named("meter", "Skeleton’s hit points"),
               ),
             },
           );

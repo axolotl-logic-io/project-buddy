@@ -168,11 +168,6 @@
     grid-template-columns: auto 1fr;
   }
 
-  /* Each locked monster keeps room for its name and unlock details. */
-  .badlands-farther {
-    @apply @xl:grid @xl:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] @xl:gap-x-4;
-  }
-
   .fight-label .text-link {
     @apply inline-flex min-h-6 min-w-6 max-w-full items-center wrap-anywhere normal-case;
   }
@@ -204,6 +199,30 @@
       @apply bg-current;
       mask: var(--monster-art) center / contain no-repeat;
     }
+  }
+
+  .monster-art[data-monster="skeleton"] {
+    --monster-art: url("/monsters/skeleton.svg");
+  }
+
+  .monster-art[data-monster="ghoul"] {
+    --monster-art: url("/monsters/ghoul.svg");
+  }
+
+  .monster-art[data-monster="draugr"] {
+    --monster-art: url("/monsters/draugr.svg");
+  }
+
+  .monster-art[data-monster="revenant"] {
+    --monster-art: url("/monsters/revenant.svg");
+  }
+
+  .monster-art[data-monster="wraith"] {
+    --monster-art: url("/monsters/wraith.svg");
+  }
+
+  .monster-art[data-monster="lich"] {
+    --monster-art: url("/monsters/lich.svg");
   }
 
   .monster-art[data-monster="snooze-imp"] {
@@ -240,6 +259,67 @@
 
   .fight-stats {
     @apply flex flex-wrap gap-x-3 gap-y-0.5;
+  }
+
+  .badlands-monster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+    @apply gap-3;
+  }
+
+  .badlands-monster-card {
+    @apply flex w-full min-w-0 max-w-60 flex-col overflow-hidden rounded-control border-2 border-line bg-surface;
+  }
+
+  .badlands-monster-drawing {
+    aspect-ratio: 5 / 4;
+    color: rgb(246 229 189);
+    background:
+      repeating-linear-gradient(
+        130deg,
+        transparent 0 5px,
+        rgb(48 27 35 / 31%) 5px 6px
+      ),
+      radial-gradient(circle at 50% 42%, rgb(170 98 82), rgb(76 37 46) 74%);
+    @apply relative;
+  }
+
+  .badlands-monster-drawing .monster-art {
+    @apply absolute inset-4 size-auto;
+  }
+
+  .badlands-locked-card {
+    @apply flex min-h-28 w-full min-w-0 max-w-60 flex-col items-center justify-center gap-1 rounded-control border-2 border-dashed border-line bg-surface p-3 text-muted;
+  }
+
+  .badlands-monster-name {
+    background: rgb(81 49 50);
+    color: rgb(246 229 189);
+    @apply border-y-2 border-line px-3 py-2 font-heading font-semibold text-xl;
+  }
+
+  .badlands-monster-stats {
+    @apply m-2 grid gap-2 border border-line bg-field p-2.5 text-sm;
+  }
+
+  .badlands-monster-stats div:last-child {
+    @apply border-t border-line pt-2;
+  }
+
+  .badlands-monster-stats dt {
+    @apply text-muted text-xs;
+  }
+
+  .badlands-monster-stats dd {
+    @apply font-semibold wrap-anywhere;
+  }
+
+  .badlands-monster-footer {
+    @apply mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-2 text-muted text-xs;
+  }
+
+  .badlands-monster-reason {
+    @apply px-2 pb-2 text-muted text-sm;
   }
 
   .fight-stat {

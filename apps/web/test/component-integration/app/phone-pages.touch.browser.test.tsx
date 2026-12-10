@@ -94,24 +94,24 @@ vi.mock(import("@/app/(workspace)/quests/actions.ts"), () => ({
       typeof import("@/app/(workspace)/quests/actions.ts").startQuestAction
     >(),
 }));
-vi.mock(import("@/app/(workspace)/profile/actions.ts"), () => ({
+vi.mock(import("@/app/(workspace)/(standard)/profile/actions.ts"), () => ({
   setNameAction:
     vi.fn<
-      typeof import("@/app/(workspace)/profile/actions.ts").setNameAction
+      typeof import("@/app/(workspace)/(standard)/profile/actions.ts").setNameAction
     >(),
 }));
-vi.mock(import("@/app/(workspace)/settings/actions.ts"), () => ({
+vi.mock(import("@/app/(workspace)/(standard)/settings/actions.ts"), () => ({
   setTimeZoneAction:
     vi.fn<
-      typeof import("@/app/(workspace)/settings/actions.ts").setTimeZoneAction
+      typeof import("@/app/(workspace)/(standard)/settings/actions.ts").setTimeZoneAction
     >(),
   signOutAction:
     vi.fn<
-      typeof import("@/app/(workspace)/settings/actions.ts").signOutAction
+      typeof import("@/app/(workspace)/(standard)/settings/actions.ts").signOutAction
     >(),
   signOutEverywhereAction:
     vi.fn<
-      typeof import("@/app/(workspace)/settings/actions.ts").signOutEverywhereAction
+      typeof import("@/app/(workspace)/(standard)/settings/actions.ts").signOutEverywhereAction
     >(),
 }));
 

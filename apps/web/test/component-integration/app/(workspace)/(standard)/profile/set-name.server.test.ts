@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { readUserName } from "@/accounts/users-store.ts";
-import { setNameAction } from "@/app/(workspace)/profile/actions.ts";
+import { setNameAction } from "@/app/(workspace)/(standard)/profile/actions.ts";
 import { newPerformanceId } from "@/ids.ts";
 import { readLists } from "@/lists/list-store.ts";
 import {
@@ -10,11 +10,11 @@ import {
 } from "@/performances/performance-store.ts";
 import { saveRite } from "@/rites/rite-store.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
-import { requireTestCondition } from "../../../../support/test-condition.ts";
-import { testData } from "../../../../support/test-database/data-test-kit.ts";
-import { testUser } from "../../../../support/test-database/user-test-kit.ts";
+import { requireTestCondition } from "../../../../../support/test-condition.ts";
+import { testData } from "../../../../../support/test-database/data-test-kit.ts";
+import { testUser } from "../../../../../support/test-database/user-test-kit.ts";
 
-import { signIn } from "../../../test-database/session-test-kit.ts";
+import { signIn } from "../../../../test-database/session-test-kit.ts";
 
 describe("set name", () => {
   test("use_case_set_name", async () => {

@@ -12,7 +12,7 @@ export const ACTIVITY_LOG_COPY = {
   heading: "Activity Log",
   intro:
     "Every event and every attack since your health began, a row each, with what it did to your health and experience.",
-  rules: `Checking off a recurring task always heals ${formatCount(HEALING)}, up to 100. Your monster’s card on Home says what hits it and what it costs you tonight. A late check-off counts in its period and can take back damage for a missed recurring task. A monster’s stat sheet can make one-off check-offs heal too.`,
+  rules: `Checking off any task always heals ${formatCount(HEALING)}, up to 100. Your monster’s card on Home shows its weakness and the damage at stake tonight. A late check-off counts in its period and can take back damage for a missed recurring task.`,
   filterLabel: "Show",
   filters: {
     everything: "Everything",

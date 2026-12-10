@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { setNameAction } from "@/app/(workspace)/profile/actions.ts";
-import ProfileLayout from "@/app/(workspace)/profile/layout.tsx";
-import ProfilePage from "@/app/(workspace)/profile/page.tsx";
+import StandardLayout from "@/app/(workspace)/(standard)/layout.tsx";
+import type { setNameAction } from "@/app/(workspace)/(standard)/profile/actions.ts";
+import ProfilePage from "@/app/(workspace)/(standard)/profile/page.tsx";
 import {
   EVENT_KIND_WEIGHTS,
   experienceOf,
@@ -12,18 +12,21 @@ import {
 import { USER_ID } from "@/ids.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
-import { matching } from "../../../../support/matchers.mts";
-import { named } from "../../../../support/stable/named.ts";
-import { MABEL_EXPERIENCE } from "../../../experience/experience-store-test-kit.ts";
+import { matching } from "../../../../../support/matchers.mts";
+import { named } from "../../../../../support/stable/named.ts";
+import { MABEL_EXPERIENCE } from "../../../../experience/experience-store-test-kit.ts";
 import {
   MABEL_ACTIVITY,
   readActivityNow,
-} from "../../../health/health-store-test-kit.ts";
+} from "../../../../health/health-store-test-kit.ts";
 
 const actions = vi.hoisted(() => ({
   setNameAction: vi.fn<typeof setNameAction>(),
 }));
-vi.mock(import("@/app/(workspace)/profile/actions.ts"), () => actions);
+vi.mock(
+  import("@/app/(workspace)/(standard)/profile/actions.ts"),
+  () => actions,
+);
 vi.mock(import("@/auth/current-user.ts"), () => ({
   requireUser: vi.fn<typeof import("@/auth/current-user.ts").requireUser>(() =>
     Promise.resolve({
@@ -40,7 +43,7 @@ vi.mock(import("@/auth/current-user.ts"), () => ({
 }));
 vi.mock(
   import("@/health/health-store.ts"),
-  () => import("../../../health/health-store-test-kit.ts"),
+  () => import("../../../../health/health-store-test-kit.ts"),
 );
 
 async function renderProfile(): Promise<void> {
@@ -48,7 +51,7 @@ async function renderProfile(): Promise<void> {
     ...MABEL_ACTIVITY,
     experience: MABEL_EXPERIENCE,
   });
-  await render(ProfileLayout({ children: await ProfilePage() }));
+  await render(StandardLayout({ children: await ProfilePage() }));
 }
 
 function renameButton(): ReturnType<typeof page.getByRole> {

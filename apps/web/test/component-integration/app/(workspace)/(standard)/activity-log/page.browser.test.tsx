@@ -1,3 +1,4 @@
+import StandardLayout from "@/app/(workspace)/(standard)/layout.tsx";
 // "use_case_activity_log" in use-cases/health.md: the Activity Log shows
 // the user's health as a meter, then a table for each day, newest first,
 // from where they started it to where they ended it, with a row for each
@@ -8,28 +9,27 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import ActivityLogLayout from "@/app/(workspace)/activity-log/layout.tsx";
-import ActivityLogPage from "@/app/(workspace)/activity-log/page.tsx";
+import ActivityLogPage from "@/app/(workspace)/(standard)/activity-log/page.tsx";
 import { periodName } from "@/components/calendar-days.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
-import { named } from "../../../../support/stable/named.ts";
+import { named } from "../../../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
   signInAs,
-} from "../../../auth/current-user-test-kit.ts";
+} from "../../../../auth/current-user-test-kit.ts";
 
 vi.mock(
   import("@/auth/current-user.ts"),
-  () => import("../../../auth/current-user-test-kit.ts"),
+  () => import("../../../../auth/current-user-test-kit.ts"),
 );
 vi.mock(
   import("@/experience/experience-store.ts"),
-  () => import("../../../experience/experience-store-test-kit.ts"),
+  () => import("../../../../experience/experience-store-test-kit.ts"),
 );
 vi.mock(
   import("@/health/health-store.ts"),
-  () => import("../../../health/health-store-test-kit.ts"),
+  () => import("../../../../health/health-store-test-kit.ts"),
 );
 
 // The tables by their days' headings: today, Saturday 28 November, and the
@@ -44,7 +44,7 @@ async function renderLog(show?: string): Promise<void> {
     searchParams = { show };
   }
   await render(
-    ActivityLogLayout({
+    StandardLayout({
       children: await ActivityLogPage({
         params: Promise.resolve({}),
         searchParams: Promise.resolve(searchParams),

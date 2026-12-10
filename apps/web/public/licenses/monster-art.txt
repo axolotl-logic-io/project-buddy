@@ -19,6 +19,12 @@ Lorc
   Squid             https://game-icons.net/1x1/lorc/squid.html    /monsters/ink-kraken.svg
   Sprint            https://game-icons.net/1x1/lorc/sprint.html    /monsters/sprint.svg
   Quill and ink     https://game-icons.net/1x1/lorc/quill-ink.html    /monsters/quill-ink.svg
+  Skull crack       https://game-icons.net/1x1/lorc/skull-crack.html /monsters/skeleton.svg
+  Leaky skull       https://game-icons.net/1x1/lorc/leaky-skull.html /monsters/ghoul.svg
+  Fanged skull      https://game-icons.net/1x1/lorc/fanged-skull.html /monsters/draugr.svg
+  Grim reaper       https://game-icons.net/1x1/lorc/grim-reaper.html /monsters/revenant.svg
+  Spectre           https://game-icons.net/1x1/lorc/spectre.html /monsters/wraith.svg
+  Crowned skull     https://game-icons.net/1x1/lorc/crowned-skull.html /monsters/lich.svg
 
 Cathelineau
 
@@ -32,5 +38,5 @@ Delapouite
 Changes: Project Buddy downloaded each drawing as a black shape on a
 transparent background, renamed it as listed and added a title naming the
 drawing, its author and its licence. The site uses the shape as a mask, so
-each drawing shows in the page's text colour on medallions, portraits and badges. The
-shapes are otherwise unchanged.
+each drawing takes its display colour on trading cards, medallions, portraits
+and badges. The shapes are otherwise unchanged.

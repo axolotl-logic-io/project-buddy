@@ -11,6 +11,7 @@ const PERFORMANCE_COPY = {
   retry: "Retry reply",
   working: "Saving…",
   start: "Perform",
+  starting: "Starting performance…",
   stop: "Stop",
   unavailable: "This performance is unavailable.",
   required: "Start a performance to send a message.",

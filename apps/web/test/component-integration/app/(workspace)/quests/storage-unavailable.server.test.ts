@@ -71,7 +71,7 @@ describe("storage unavailability", () => {
 
       await expect(
         startQuestAction({
-          id: crypto.randomUUID(),
+          submissionId: crypto.randomUUID(),
           name: `Unsaved quest ${crypto.randomUUID()}`,
           templateId: "starter",
           motivation: "To see it fail.",

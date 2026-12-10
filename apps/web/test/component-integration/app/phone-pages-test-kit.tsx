@@ -1,5 +1,5 @@
-import BadlandsLayout from "@/app/(workspace)/badlands/layout.tsx";
-import BadlandsPage from "@/app/(workspace)/badlands/page.tsx";
+import BadlandsPage from "@/app/(workspace)/(standard)/badlands/page.tsx";
+import StandardLayout from "@/app/(workspace)/(standard)/layout.tsx";
 import { ListItemNotes } from "@/components/list-item-notes.tsx";
 import { ListItemPage } from "@/components/list-item-page.tsx";
 import { LIST_ITEM_NOTE_ID } from "@/lists/list-item-note.ts";
@@ -19,19 +19,16 @@ import type { JSX } from "react";
 import { vi } from "vitest";
 import { page } from "vitest/browser";
 import { readSignInLinkUser } from "@/accounts/sign-in-links.ts";
-import ActivityLogLayout from "@/app/(workspace)/activity-log/layout.tsx";
-import ActivityLogPage from "@/app/(workspace)/activity-log/page.tsx";
+import ActivityLogPage from "@/app/(workspace)/(standard)/activity-log/page.tsx";
+import ProfilePage from "@/app/(workspace)/(standard)/profile/page.tsx";
+import SettingsPage from "@/app/(workspace)/(standard)/settings/page.tsx";
 import RitePage from "@/app/(workspace)/grimoire/[riteId]/page.tsx";
 import GrimoirePage from "@/app/(workspace)/grimoire/page.tsx";
 import HomePage from "@/app/(workspace)/page.tsx";
-import ProfileLayout from "@/app/(workspace)/profile/layout.tsx";
-import ProfilePage from "@/app/(workspace)/profile/page.tsx";
 import QuestListLayout from "@/app/(workspace)/quests/(list)/layout.tsx";
 import QuestsPage from "@/app/(workspace)/quests/(list)/page.tsx";
 import QuestLayout from "@/app/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import { QuestContent } from "@/app/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
-import SettingsLayout from "@/app/(workspace)/settings/layout.tsx";
-import SettingsPage from "@/app/(workspace)/settings/page.tsx";
 
 import TimerPage from "@/app/(workspace)/timer/[work]/[break]/[start]/page.tsx";
 import TimerLayout from "@/app/(workspace)/timer/layout.tsx";
@@ -323,9 +320,9 @@ const PHONE_PAGES: readonly PhonePage[] = [
         });
       },
       async () => (
-        <BadlandsLayout>
+        <StandardLayout>
           {await BadlandsPage({ params: NO_PARAMS, searchParams: NO_PARAMS })}
-        </BadlandsLayout>
+        </StandardLayout>
       ),
     ),
   },
@@ -619,14 +616,14 @@ const PHONE_PAGES: readonly PhonePage[] = [
     name: "the Profile page",
     path: ["profile"],
     render: workspacePage(noData, async () =>
-      ProfileLayout({ children: await ProfilePage() }),
+      StandardLayout({ children: await ProfilePage() }),
     ),
   },
   {
     name: "the Activity Log",
     path: ["activity-log"],
     render: workspacePage(noData, async () =>
-      ActivityLogLayout({
+      StandardLayout({
         children: await ActivityLogPage({
           params: Promise.resolve({}),
           searchParams: Promise.resolve({}),
@@ -638,7 +635,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
     name: "the Settings page",
     path: ["settings"],
     render: workspacePage(noData, () =>
-      Promise.resolve(SettingsLayout({ children: SettingsPage() })),
+      Promise.resolve(StandardLayout({ children: SettingsPage() })),
     ),
   },
 ];

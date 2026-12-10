@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import StandardLayout from "@/app/(workspace)/(standard)/layout.tsx";
 import type {
   setFeaturesAction,
   setTimeZoneAction,
   signOutAction,
   signOutEverywhereAction,
-} from "@/app/(workspace)/settings/actions.ts";
-import SettingsLayout from "@/app/(workspace)/settings/layout.tsx";
-import SettingsPage from "@/app/(workspace)/settings/page.tsx";
+} from "@/app/(workspace)/(standard)/settings/actions.ts";
+import SettingsPage from "@/app/(workspace)/(standard)/settings/page.tsx";
 import { playSound } from "@/sounds/sound-effects.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { FEATURES_COPY } from "@/ui/copy/features.ts";
@@ -18,15 +18,15 @@ import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
 import {
   effects,
   listenForSounds,
-} from "../../../../support/sound-test-kit.ts";
-import { chooseOption } from "../../../../support/stable/combobox.browser.ts";
-import { named } from "../../../../support/stable/named.ts";
+} from "../../../../../support/sound-test-kit.ts";
+import { chooseOption } from "../../../../../support/stable/combobox.browser.ts";
+import { named } from "../../../../../support/stable/named.ts";
 import {
   SIGNED_IN_USER,
   SIGNED_OUT_REDIRECT,
   signInAs,
   signOut,
-} from "../../../auth/current-user-test-kit.ts";
+} from "../../../../auth/current-user-test-kit.ts";
 
 const actions = vi.hoisted(() => ({
   setFeaturesAction: vi.fn<typeof setFeaturesAction>(),
@@ -34,10 +34,13 @@ const actions = vi.hoisted(() => ({
   signOutAction: vi.fn<typeof signOutAction>(),
   signOutEverywhereAction: vi.fn<typeof signOutEverywhereAction>(),
 }));
-vi.mock(import("@/app/(workspace)/settings/actions.ts"), () => actions);
+vi.mock(
+  import("@/app/(workspace)/(standard)/settings/actions.ts"),
+  () => actions,
+);
 vi.mock(
   import("@/auth/current-user.ts"),
-  () => import("../../../auth/current-user-test-kit.ts"),
+  () => import("../../../../auth/current-user-test-kit.ts"),
 );
 
 describe("Settings", () => {
@@ -48,7 +51,7 @@ describe("Settings", () => {
   test("shows appearance and security together, without a name field", {
     tags: ["discoverability"],
   }, async () => {
-    await render(SettingsLayout({ children: await SettingsPage() }));
+    await render(StandardLayout({ children: await SettingsPage() }));
 
     await expect
       .element(page.getByRole(...named("heading", WORKSPACES_COPY.appearance)))
@@ -68,7 +71,7 @@ describe("Settings", () => {
   test("use_case_choose_sounds", async () => {
     const played = listenForSounds();
     const screen = await render(
-      SettingsLayout({ children: await SettingsPage() }),
+      StandardLayout({ children: await SettingsPage() }),
     );
 
     await expect
@@ -99,7 +102,7 @@ describe("Settings", () => {
 
     // The browser keeps the choices for the next page.
     await screen.unmount();
-    await render(SettingsLayout({ children: await SettingsPage() }));
+    await render(StandardLayout({ children: await SettingsPage() }));
 
     await expect
       .element(page.getByRole(...named("switch", SOUNDS_COPY.kinds.experience)))
@@ -112,7 +115,7 @@ describe("Settings", () => {
   test("use_case_set_time_zone", async () => {
     signInAs({ ...SIGNED_IN_USER, timeZone: "America/Chicago" });
     actions.setTimeZoneAction.mockResolvedValue({ kind: "saved" });
-    await render(SettingsLayout({ children: await SettingsPage() }));
+    await render(StandardLayout({ children: await SettingsPage() }));
     const field = page.getByRole(
       ...named("combobox", ACCOUNT_COPY.timeZoneLabel),
     );
@@ -137,7 +140,7 @@ describe("Settings", () => {
       kind: "saved",
       ritesEnabled: true,
     });
-    await render(SettingsLayout({ children: await SettingsPage() }));
+    await render(StandardLayout({ children: await SettingsPage() }));
     const rites = page.getByRole(...named("checkbox", FEATURES_COPY.rites));
 
     await expect
@@ -163,7 +166,7 @@ describe("Settings", () => {
       kind: "invalid",
       message: ACCOUNT_COPY.timeZoneUnknown,
     });
-    await render(SettingsLayout({ children: await SettingsPage() }));
+    await render(StandardLayout({ children: await SettingsPage() }));
     await page.getByRole(...named("button", ACCOUNT_COPY.saveTimeZone)).click();
 
     await expect

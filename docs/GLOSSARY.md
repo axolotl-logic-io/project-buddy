@@ -214,7 +214,7 @@ What a [monster](#monster) costs the user when a recurring task's period ends un
 
 ### Healing
 
-A recurring check-off restores 1 health, up to 100, when the user makes it. A one-off check-off in scope restores 1 during a fight if the monster's stat sheet says so. Unchecking the task takes back its healing and experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
+A check-off restores 1 health, up to 100, when the user makes it. Unchecking the task takes back its healing and experience. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
 ### Activity Log
 
@@ -224,23 +224,23 @@ The page under Home that lists each event and attack since the user's health beg
 
 ### Badlands
 
-The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out** with the experience still needed to unlock them. Each available monster displays its stat sheet. When the scope has no work that can hit a monster, its Fight button gives the reason. When the user is free to join, it scrolls open quest fights above **Within reach**. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Badlands fight use case](../apps/web/use-cases/fights.md#use_case_badlands_fight)
+The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows unlocked and locked cards in one grid. Unlocked cards display the monster's artwork, weakness, attack, damage and Bestiary count. A locked card shows its unlock circle. When the scope has no work that can hit a monster, its Fight button gives the reason. When the user is free to join, it lists open quest fights above the monster grid. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Badlands fight use case](../apps/web/use-cases/fights.md#use_case_badlands_fight)
 
 ### Monster
 
-A creature from the site's fixed roster with a name, a line about it, an ink drawing and a stat sheet. Each unlocks at a set circle. The roster runs from the Snooze Imp and Burnout Wisp through the Spine Beetle, Clutter Gnome, Heel Hound, Someday Spectre, Blank Book, Lapse Crawler, Page Worm, Backlog Wyvern, Busywork Hydra and Ink Kraken.
+A creature with a name, artwork and a stat sheet. The Skeleton unlocks at Circle 1. The Ghoul, Draugr, Revenant, Wraith and Lich unlock at five-circle intervals.
 
 ### Stat sheet
 
-A monster's fixed resistances, attacks, one-off healing, hit points and any time limit.
+A monster's weakness, attacks and hit points.
 
 ### Damage kind
 
 The work that can hit a monster. Recurring check-offs, one-off check-offs and saved essay words each count separately.
 
-### Resistance
+### Immunity
 
-The multiplier a stat sheet applies to a damage kind. A multiplier of 1 takes full damage, 0.5 takes half and 0 takes none.
+A monster takes damage only from its weakness. It is immune to the other kinds of damage.
 
 ### Bite
 
@@ -248,7 +248,7 @@ The fixed health a monster takes at the fighter's midnight, regardless of their 
 
 ### Word shortfall
 
-How far a fighter's saved essay words in scope fall short of a monster's daily goal. The monster takes the same share of its attack power, rounded up. Meeting the goal avoids the attack.
+How far a fighter's saved essay words in scope fall short of a monster's daily goal. The monster takes 1 health per 50 missing words, rounded up. Meeting the goal avoids the attack.
 
 ### Badge
 
@@ -256,7 +256,7 @@ A decorative drawing in the corner of a monster's medallion or Fight card portra
 
 ### Fight
 
-An encounter with one monster. A user can be in one fight at a time, either a Badlands fight or a quest fight. Starting a fight needs work in scope that can hit that monster. The stat sheet determines how the fighter and monster deal damage. The fight ends when the monster is slain, no fighters remain or the fight’s deadline arrives.
+An encounter with one monster. A user can be in one fight at a time, either a Badlands fight or a quest fight. Starting a fight needs work in scope that can hit that monster. The stat sheet determines how the fighter and monster deal damage. The fight ends when the monster is slain or no fighters remain. Earlier timed fights can also end at their deadline.
 
 ### Fight deadline
 
@@ -284,7 +284,7 @@ A fight that covers the tasks and essays of one quest. Anyone the Active quest i
 
 ### Attack power
 
-The amount of health a monster's attack can take. The stat sheet sets the amount per missed recurring task, per bite or for a day with no words toward the goal.
+The amount of health a monster takes per missed recurring task or per bite.
 
 ### Hit points
 
@@ -292,7 +292,7 @@ How much damage a monster can take before it is slain. The Fight card shows the 
 
 ### Hit
 
-Damage to a monster from a fighter's check-off or saved essay words in scope after they join and before the deadline. A check-off starts at 1 damage and 100 words start at 1 damage. The monster's resistance multiplies that amount. Replay keeps fractional damage and takes back hits from unchecked tasks.
+Damage to a monster from a fighter's check-off or saved essay words in scope after they join. Work that matches the monster's weakness deals 1 damage per check-off or per 100 words. Replay keeps fractional damage and takes back hits from unchecked tasks.
 
 ### Slaying
 

@@ -44,6 +44,7 @@ import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import {
   BURNOUT_WISP,
   fixtureMonster,
+  SKELETON,
   SNOOZE_IMP,
 } from "../../support/fights-test-kit.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
@@ -416,17 +417,12 @@ describe("use_case_health", () => {
     expect((await readActivity(owner.id, NOW)).health).toBe(0);
   });
 
-  test("a quest fight shares one deadline and releases its slot on expiration", async () => {
+  test("an earlier timed quest fight shares one deadline and releases its slot on expiration", async () => {
     const { owner, quest } = await morning();
     const member = await testUser();
     await addMember(owner, quest.id, member);
-    const start = {
-      kind: "start",
-      monster: BURNOUT_WISP.id,
-      quest: quest.id,
-    } as const;
-
-    await expect(changeFight(owner.id, start)).resolves.toBe(true);
+    const started = await testDatabaseTime();
+    await seedFight(owner, BURNOUT_WISP.id, started, { quest: quest.id });
 
     const { fight } = await readActivityNow(owner.id);
     requireTestCondition(
@@ -464,7 +460,7 @@ describe("use_case_health", () => {
       }),
     ).resolves.toBe(false);
     await expect(
-      changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
+      changeFight(owner.id, { kind: "start", monster: SKELETON.id }),
     ).resolves.toBe(true);
 
     const visibleToMember = await readActivityNow(member.id);
@@ -474,7 +470,14 @@ describe("use_case_health", () => {
       monster: BURNOUT_WISP,
       outcome: "expired",
     });
-    await expect(changeFight(member.id, start)).resolves.toBe(true);
+    await expect(
+      changeFight(member.id, {
+        kind: "start",
+        monster: SKELETON.id,
+        quest: quest.id,
+      }),
+    ).resolves.toBe(true);
+    expect((await readActivityNow(member.id)).fight?.deadline).toBeUndefined();
   });
 
   test("a fighter takes no damage and deals no hits before joining a quest fight", async () => {
@@ -522,8 +525,12 @@ describe("use_case_health", () => {
     }
 
     await expect(
+      changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
+    ).resolves.toBe(false);
+
+    await expect(
       writeExpiresRead(read, () =>
-        changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
+        changeFight(owner.id, { kind: "start", monster: SKELETON.id }),
       ),
     ).resolves.toBe(true);
 
@@ -565,8 +572,8 @@ describe("use_case_health", () => {
   test("concurrent starts only allow one Badlands fight", async () => {
     const { owner } = await morning();
     const started = await Promise.all([
-      changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
-      changeFight(owner.id, { kind: "start", monster: BURNOUT_WISP.id }),
+      changeFight(owner.id, { kind: "start", monster: SKELETON.id }),
+      changeFight(owner.id, { kind: "start", monster: SKELETON.id }),
     ]);
 
     expect(started.filter((each) => each)).toHaveLength(1);
@@ -598,14 +605,14 @@ describe("use_case_health", () => {
     await expect(
       changeFight(owner.id, {
         kind: "start",
-        monster: BURNOUT_WISP.id,
+        monster: SKELETON.id,
       }),
     ).resolves.toBe(true);
 
     await markFloss(morningQuest, "2026-03-08", false);
     const { fight, experience, health } = await readActivityNow(owner.id);
 
-    expect(fight?.monster.id).toBe(BURNOUT_WISP.id);
+    expect(fight?.monster.id).toBe(SKELETON.id);
     expect(experience.slayingExperience).toBe(0);
     expect(experience.experience).toBe(
       slain.experience.experience -
@@ -619,7 +626,7 @@ describe("use_case_health", () => {
     const { owner, quest } = await morning();
 
     await expect(
-      changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
+      changeFight(owner.id, { kind: "start", monster: SKELETON.id }),
     ).resolves.toBe(true);
 
     await changeQuestStatus(owner.id, {
@@ -631,7 +638,9 @@ describe("use_case_health", () => {
     const activity = await readActivityNow(owner.id);
 
     expect(missed(activity, quest)).toStrictEqual([]);
-    expect(activity.atStake).toStrictEqual([]);
+    expect(activity.atStake).toStrictEqual([
+      expect.objectContaining({ kind: "bite", health: -SKELETON.bite }),
+    ]);
     expect(activity.health).toBe(MAX_HEALTH);
   });
 });
@@ -639,26 +648,26 @@ describe("use_case_health", () => {
 describe("Badlands quest access", () => {
   test("uses the Badlands fight when the requested quest is missing", async () => {
     const { owner } = await morning();
-    await changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id });
+    await changeFight(owner.id, { kind: "start", monster: SKELETON.id });
     const view = await readBadlands(owner.id, crypto.randomUUID());
 
     expect(view.quest).toBeUndefined();
-    expect(view.fight?.monster.name).toBe(SNOOZE_IMP.name);
+    expect(view.fight?.monster.name).toBe(SKELETON.name);
   });
 
   test("uses the Badlands fight when the requested quest is closed to the reader", async () => {
     const { owner } = await morning();
     const other = await morning();
-    await changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id });
+    await changeFight(owner.id, { kind: "start", monster: SKELETON.id });
     await changeFight(other.owner.id, {
       kind: "start",
       quest: other.quest.id,
-      monster: BURNOUT_WISP.id,
+      monster: SKELETON.id,
     });
     const view = await readBadlands(owner.id, other.quest.id);
 
     expect(view.quest).toBeUndefined();
-    expect(view.fight?.monster.name).toBe(SNOOZE_IMP.name);
+    expect(view.fight?.monster.name).toBe(SKELETON.name);
   });
 });
 
@@ -670,9 +679,9 @@ describe("fight blockers", () => {
     await changeFight(owner.id, {
       kind: "start",
       quest: quest.id,
-      monster: BURNOUT_WISP.id,
+      monster: SKELETON.id,
     });
-    await changeFight(member.id, { kind: "start", monster: SNOOZE_IMP.id });
+    await changeFight(member.id, { kind: "start", monster: SKELETON.id });
     const activity = await readActivityNow(member.id);
     requireTestCondition(activity.fight !== undefined, "No Badlands fight");
 
@@ -702,7 +711,7 @@ describe("quest fight replay", () => {
         writeExpiresRead(read, () =>
           changeFight(owner.id, {
             kind: "start",
-            monster: BURNOUT_WISP.id,
+            monster: SKELETON.id,
             quest: quest.id,
           }),
         ),
@@ -725,9 +734,7 @@ describe("quest fight replay", () => {
       await expect(
         writeExpiresRead(read, () => check(setup, stretch, true, member)),
       ).resolves.toBe(true);
-      expect((await read()).fight?.hitPointsLeft).toBe(
-        BURNOUT_WISP.hitPoints - 1,
-      );
+      expect((await read()).fight?.hitPointsLeft).toBe(SKELETON.hitPoints - 1);
       await expect(
         writeExpiresRead(read, () => check(setup, stretch, false)),
       ).resolves.toBe(true);
@@ -821,7 +828,7 @@ describe("quest fight replay", () => {
       [owner, member].map(({ id }) =>
         changeFight(id, {
           kind: "start",
-          monster: BURNOUT_WISP.id,
+          monster: SKELETON.id,
           quest: quest.id,
         }),
       ),
@@ -858,7 +865,7 @@ describe("quest fight replay", () => {
       },
     );
     const outcomes = await Promise.all([
-      changeFight(owner.id, { kind: "start", monster: SNOOZE_IMP.id }),
+      changeFight(owner.id, { kind: "start", monster: SKELETON.id }),
       changeFight(owner.id, { kind: "join", fight, quest: quest.id }),
     ]);
 
@@ -867,7 +874,7 @@ describe("quest fight replay", () => {
     const { fight: current } = await readActivityNow(owner.id);
 
     expect([
-      current?.monster.id === SNOOZE_IMP.id,
+      current?.monster.id === SKELETON.id,
       current?.id === fight,
     ]).toStrictEqual(outcomes);
   });
@@ -922,7 +929,7 @@ describe("quest fight replay", () => {
       await expect(
         changeFight(member.id, {
           kind: "start",
-          monster: BURNOUT_WISP.id,
+          monster: SKELETON.id,
           quest: quest.id,
         }),
       ).resolves.toBe(true);
@@ -934,7 +941,7 @@ describe("quest fight replay", () => {
       for (const { bestiary, experience, questFights } of activities) {
         expect(bestiary.total).toBe(0);
         expect(experience.slayingExperience).toBe(0);
-        expect(questFights[0]?.monster.id).toBe(BURNOUT_WISP.id);
+        expect(questFights[0]?.monster.id).toBe(SKELETON.id);
       }
       await removeFromQuest(owner.id, { questId: quest.id, person: member.id });
       const formerMember = await readActivityNow(member.id);
