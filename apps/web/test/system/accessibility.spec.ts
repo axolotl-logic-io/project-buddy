@@ -207,7 +207,7 @@ test.describe("use_case_accessible_pages", () => {
             {
               title: pageTitle(FIGHTS_COPY.badlands),
               destination: page.getByRole(
-                ...named("region", FIGHTS_COPY.monstersHeading),
+                ...named("list", FIGHTS_COPY.monstersLabel),
               ),
             },
           );

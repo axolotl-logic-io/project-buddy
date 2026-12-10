@@ -291,6 +291,14 @@
     --timer-panel-sprints-room: 1.5rem;
   }
 
+  :is([data-mode="dark"], [data-mode="soot-brass"]) {
+    --card-paper: color-mix(
+      in srgb,
+      color-mix(in oklab, var(--surface), var(--foreground) 7%) 55%,
+      transparent
+    );
+  }
+
   [data-mode="soot-brass"] {
     --body-font: var(--typeface-source-serif-4);
     --control-radius: 2px;

@@ -19,6 +19,7 @@ import type { QuestFight } from "@/fights/fight.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
 import { fightHref, fightPlace } from "@/fights/fight-view.ts";
 import { canHit, type Monster, type MonsterId } from "@/fights/monsters.ts";
+import { formatCount } from "@/ui/copy/count.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
 function FightTile({
@@ -33,7 +34,7 @@ function FightTile({
   readonly children?: ReactNode;
 }): JSX.Element {
   return (
-    <li className="badlands-tile grid min-w-0 items-start gap-3 rounded-box border border-line bg-surface p-3">
+    <li className="badlands-tile grid min-w-0 items-start gap-3 rounded-box border border-line p-3">
       <MonsterMedallion monster={monster} />
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-2">
@@ -74,8 +75,12 @@ function MonsterTile({
       <div className="badlands-monster-drawing">
         <MonsterArt monster={monster} />
       </div>
-      <h3 className="badlands-monster-name">{monster.name}</h3>
+      <h2 className="badlands-monster-name">{monster.name}</h2>
       <dl className="badlands-monster-stats">
+        <div>
+          <dt>{FIGHTS_COPY.hitPointsLabel}</dt>
+          <dd>{formatCount(monster.hitPoints)}</dd>
+        </div>
         <div>
           <dt>{FIGHTS_COPY.weakAgainstLabel}</dt>
           <dd>{FIGHTS_COPY.weakness(monster)}</dd>
@@ -90,7 +95,6 @@ function MonsterTile({
         </div>
       </dl>
       <div className="badlands-monster-footer">
-        <span>{FIGHTS_COPY.hitPoints(monster.hitPoints)}</span>
         {slayings !== undefined && (
           <strong>{FIGHTS_COPY.slain(slayings.count)}</strong>
         )}
@@ -219,53 +223,30 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
     fightChoice = choose;
   }
   const hasQuestFights = questFights.length > 0;
-  let introduction: string | undefined;
-  if (
-    fightChoice !== undefined &&
-    (quest !== undefined ||
-      hasQuestFights ||
-      work.recurring + work.oneOff + work.words > 0)
-  ) {
-    let scope: string = FIGHTS_COPY.badlandsScope;
-    if (quest !== undefined) {
-      scope = FIGHTS_COPY.questScope;
-    }
-    introduction = FIGHTS_COPY.introduction(scope, work, hasQuestFights);
-  }
   return (
     <div className="workspace-content @container">
-      {(fight !== undefined ||
-        blockers.length > 0 ||
-        introduction !== undefined) && (
-        <div className="text-muted text-sm">
-          {fight !== undefined && (
-            <p>
-              {FIGHTS_COPY.finishFight(fight.monster.name)}{" "}
-              <Link
-                className="wrap-anywhere inline-flex min-h-(--target-size) min-w-(--target-size) items-center self-start text-link"
-                href={fightHref(fight)}
-                ref={focusFightLink}
-              >
-                {fightPlace(fight)}
-              </Link>
-              {fight.deadline !== undefined && (
-                <>
-                  {FIGHTS_COPY.questLabelSeparator}
-                  <FightTimeLeft key={fight.id} {...fight.deadline} />
-                </>
-              )}
-            </p>
+      {fight !== undefined && (
+        <Notice
+          leading={
+            <MonsterMedallion monster={fight.monster} showBadge={false} />
+          }
+        >
+          {FIGHTS_COPY.finishFight(fight.monster.name)}{" "}
+          <Link
+            className="wrap-anywhere min-w-(--target-size) font-semibold text-link"
+            href={fightHref(fight)}
+            ref={focusFightLink}
+          >
+            {fightPlace(fight)}
+          </Link>
+          {fight.deadline !== undefined && (
+            <>
+              {FIGHTS_COPY.questLabelSeparator}
+              <FightTimeLeft key={fight.id} {...fight.deadline} />
+            </>
           )}
-          {introduction !== undefined && <p>{introduction}</p>}
-          {fight === undefined && blockers.length > 0 && (
-            <FightBlockers blockers={blockers} className="mb-0" />
-          )}
-        </div>
+        </Notice>
       )}
-      {fight === undefined && result?.outcome === "expired" && (
-        <Notice>{FIGHTS_COPY.expired(result.monster.name)}</Notice>
-      )}
-      {problem !== undefined && <Alert>{problem}</Alert>}
       {hasQuestFights && (
         <section aria-label={FIGHTS_COPY.questFights}>
           <h2 className="mb-1.5 font-heading font-semibold text-lg text-primary">
@@ -286,39 +267,39 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
           </ul>
         </section>
       )}
-      <section aria-label={FIGHTS_COPY.monstersHeading}>
-        <h2 className="mb-1.5 font-heading font-semibold text-lg text-primary">
-          {FIGHTS_COPY.monstersHeading}
-        </h2>
-        <ul className="badlands-monster-grid">
-          {withinReach.map((row) => {
-            let reason: string | undefined;
-            if (fightChoice !== undefined && !canHit(row.monster, work)) {
-              reason = FIGHTS_COPY.requiredWork(
-                row.monster,
-                quest !== undefined,
-              );
-            }
-            return (
-              <MonsterTile
-                busy={busy}
-                choose={fightChoice}
-                key={row.monster.id}
-                reason={reason}
-                row={row}
-              />
-            );
-          })}
-          {lockedCircles.map((circle) => (
-            <li className="badlands-locked-card" key={circle}>
-              <h3 className="font-heading font-semibold">
-                {FIGHTS_COPY.locked}
-              </h3>
-              <UnlockCircle circle={circle} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ul
+        aria-label={FIGHTS_COPY.monstersLabel}
+        className="badlands-monster-grid"
+      >
+        {withinReach.map((row) => {
+          let reason: string | undefined;
+          if (fightChoice !== undefined && !canHit(row.monster, work)) {
+            reason = FIGHTS_COPY.requiredWork(row.monster, quest !== undefined);
+          }
+          return (
+            <MonsterTile
+              busy={busy}
+              choose={fightChoice}
+              key={row.monster.id}
+              reason={reason}
+              row={row}
+            />
+          );
+        })}
+        {lockedCircles.map((circle) => (
+          <li className="badlands-locked-card" key={circle}>
+            <h2 className="font-heading font-semibold">{FIGHTS_COPY.locked}</h2>
+            <UnlockCircle circle={circle} />
+          </li>
+        ))}
+      </ul>
+      {fight === undefined && blockers.length > 0 && (
+        <FightBlockers blockers={blockers} className="mb-0 text-muted" />
+      )}
+      {fight === undefined && result?.outcome === "expired" && (
+        <Notice>{FIGHTS_COPY.expired(result.monster.name)}</Notice>
+      )}
+      {problem !== undefined && <Alert>{problem}</Alert>}
       <p className="mt-2 border-line/45 border-t pt-2 text-muted text-xs">
         {FIGHTS_COPY.artCredit(
           <a className="text-link" href={FIGHTS_COPY.artSource} key="source">

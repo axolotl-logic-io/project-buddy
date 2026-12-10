@@ -11,6 +11,7 @@ import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import {
   BURNOUT_WISP,
+  fixtureMonster,
   SKELETON,
   SNOOZE_IMP,
 } from "../support/fights-test-kit.ts";
@@ -29,6 +30,7 @@ import {
   daysAgo,
   type Life,
   life,
+  STRETCH,
   seedWounds,
 } from "./badlands-fight-test-kit.ts";
 import { QUEST, thesis } from "./quest-fight-test-kit.ts";
@@ -50,7 +52,7 @@ const CIRCLE_LABEL = /^Circle \d+$/u;
 const FIRST_SLAYING = 24;
 const SECOND_SLAYING = 22;
 const SLAYING_DAYS = [FIRST_SLAYING, SECOND_SLAYING] as const;
-const IMP_HP = 7;
+const GHOUL = fixtureMonster("ghoul");
 const WISP_DAYS = 3;
 const EXPIRED_FIGHT_AGE = 4;
 const MISSES_BEFORE_FIGHT = 17;
@@ -90,7 +92,7 @@ async function prepare(
 }
 
 function monsterGrid(page: Page): Locator {
-  return page.getByRole(...named("region", FIGHTS_COPY.monstersHeading));
+  return page.getByRole(...named("list", FIGHTS_COPY.monstersLabel));
 }
 
 function choose(page: Page, monster: string): Locator {
@@ -144,17 +146,21 @@ test.describe("use_case_badlands_fight", () => {
     page,
     testData,
   }) => {
-    const setup = await prepare(account, testData);
-    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 0, 1));
+    const setup = await life(account, testData);
+    await seedFight(account, GHOUL.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
+    const card = page.getByRole(...named("region", GHOUL.name));
+    await expect(card.getByText("9 / 9", { exact: true })).toBeVisible();
     await expect(
-      page.getByText(FIGHTS_COPY.hitPointsLeft(IMP_HP, IMP_HP)),
+      card.getByText("Recurring check-offs", { exact: true }),
     ).toBeVisible();
+    await expect(card.getByText("−4 health", { exact: true })).toBeVisible();
+    await expect(card.getByRole(...named("link", STRETCH))).toHaveAttribute(
+      "href",
+      `/quests/${setup.quest.id}?section=${setup.tasksId}`,
+    );
     await expect(
-      page.getByText("Tonight: Stretch not done yet, so −3 health at midnight"),
-    ).toBeVisible();
-    await expect(
-      page.getByRole(...named("button", FIGHTS_COPY.flee)),
+      card.getByRole(...named("button", FIGHTS_COPY.flee)),
     ).toBeEnabled();
   });
 
@@ -163,12 +169,23 @@ test.describe("use_case_badlands_fight", () => {
   }, async ({ account, page, testData }) => {
     await prepare(account, testData);
     await logIn(page, account, badlandsHref());
+    await expect(
+      page.getByRole(...named("heading", FIGHTS_COPY.monstersLabel)),
+    ).toHaveCount(0);
     await expect(fightButtons(page)).toHaveCount(1);
     const cards = monsterGrid(page).getByRole("listitem");
     const skeleton = cards.filter({
       has: page.getByRole(...named("heading", SKELETON.name)),
     });
     const heading = skeleton.getByRole(...named("heading", SKELETON.name));
+    const hitPoints = skeleton.getByText(FIGHTS_COPY.hitPointsLabel, {
+      exact: true,
+    });
+    await expect(skeleton.getByText("6", { exact: true })).toBeVisible();
+    const weakness = skeleton.getByText(FIGHTS_COPY.weakAgainstLabel, {
+      exact: true,
+    });
+    expect((await boxOf(hitPoints)).y).toBeLessThan((await boxOf(weakness)).y);
     const cardBounds = await boxOf(skeleton);
     const nameBounds = await boxOf(heading);
     const screenshot = await skeleton.screenshot({ scale: "css" });
@@ -191,7 +208,7 @@ test.describe("use_case_badlands_fight", () => {
     await expect(skeleton).toContainText("Attacks at Midnight");
     await expect(skeleton).toContainText(FIGHTS_COPY.damageLabel);
     await expect(skeleton).toContainText("7 health daily");
-    await expect(cards.getByRole("heading", { level: 3 })).toHaveText([
+    await expect(cards.getByRole("heading")).toHaveText([
       SKELETON.name,
       ...UNLOCK_LABELS.map(() => FIGHTS_COPY.locked),
     ]);
@@ -227,6 +244,9 @@ test.describe("use_case_badlands_fight", () => {
     );
     await expect(currentFight).toBeFocused();
     await expect(
+      page.getByText(FIGHTS_COPY.finishFight(SKELETON.name)),
+    ).toBeVisible();
+    await expect(
       page.getByRole(...named("meter", FIGHTS_COPY.meter(SKELETON))),
     ).toHaveCount(0);
     await expect(
@@ -240,10 +260,8 @@ test.describe("use_case_badlands_fight", () => {
     await expect(
       page
         .getByRole(...named("region", HEALTH_COPY.heading))
-        .getByText(
-          FIGHTS_COPY.hitPointsLeft(SKELETON.hitPoints, SKELETON.hitPoints),
-        ),
-    ).toBeVisible();
+        .getByRole(...named("meter", FIGHTS_COPY.meter(SKELETON))),
+    ).toHaveAttribute("value", String(SKELETON.hitPoints));
   });
 
   test("an expired Badlands fight shows its result and frees the user to fight again", {
@@ -278,10 +296,8 @@ test.describe("use_case_badlands_fight", () => {
     await click(choose(page, SKELETON.name));
     await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
     await expect(
-      page.getByText(
-        FIGHTS_COPY.hitPointsLeft(SKELETON.hitPoints, SKELETON.hitPoints),
-      ),
-    ).toBeVisible();
+      page.getByRole(...named("meter", FIGHTS_COPY.meter(SKELETON))),
+    ).toHaveAttribute("value", String(SKELETON.hitPoints));
   });
 
   test("the Badlands says why a fight can't start", {

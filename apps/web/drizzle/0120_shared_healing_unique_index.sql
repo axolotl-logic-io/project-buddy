@@ -1,0 +1,2 @@
+ALTER TABLE "shared_healing" DROP CONSTRAINT "shared_healing_user_id_event_id_pk";--> statement-breakpoint
+CREATE UNIQUE INDEX "shared_healing_user_event_idx" ON "shared_healing" USING btree ("user_id","event_id");

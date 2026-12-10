@@ -325,12 +325,11 @@
     --trail-decoration: none;
     --frame-decoration: none;
 
-    /* The solid colour laid over the page's texture, across the whole
-       page, so text and controls stand on it rather than on the texture.
-       Slightly transparent, so the texture shows faintly through. An
-       appearance may set its own; text on it must still meet WCAG AA over
-       the texture's darkest and lightest parts. */
-    --page-veil: color-mix(in oklab, var(--surface) 85%, transparent);
+    /* The tint over the page texture and the fills for content that sits
+       on it. Text must meet WCAG AA over the texture's full range. */
+    --page-veil: color-mix(in srgb, var(--surface) 50%, transparent);
+    --content-surface: color-mix(in srgb, var(--surface) 55%, transparent);
+    --card-paper: color-mix(in srgb, var(--field) 55%, transparent);
 
     /* ---- New: ornament assets ------------------------------------------
        Each --orn-* token holds url() of an SVG used as a mask: the

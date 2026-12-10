@@ -252,7 +252,7 @@ test.describe("use_case_health", () => {
     ).not.toBeAttached();
   });
 
-  test("a member's late check-off undoes the damage for everyone", async ({
+  test("a member's late check-off undoes the damage and heals everyone", async ({
     account,
     otherAccount,
     page,
@@ -284,6 +284,9 @@ test.describe("use_case_health", () => {
       String(WORN + HEALING),
     );
     await logIn(page, account, HOME_PATH);
-    await expect(healthBar(page)).toHaveAttribute("value", String(WORN));
+    await expect(healthBar(page)).toHaveAttribute(
+      "value",
+      String(WORN + HEALING),
+    );
   });
 });

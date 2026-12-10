@@ -95,9 +95,9 @@ function withResistance(work: string, multiplier: number): string {
   return work;
 }
 
-function hitBy(monster: Monster): string {
+function hitByWork(monster: Monster): string {
   if (monster.weakness !== undefined) {
-    return `Weak against ${WEAKNESSES[monster.weakness].toLowerCase()}`;
+    return weakness(monster);
   }
   const { recurring, oneOff, words } = damageMultipliers(monster);
   const work: string[] = [];
@@ -114,7 +114,40 @@ function hitBy(monster: Monster): string {
   if (words > 0) {
     work.push(withResistance("words", words));
   }
-  return `Hit by ${work.join(", and by ")}`;
+  return work.join(", and by ");
+}
+
+function hitBy(monster: Monster): string {
+  if (monster.weakness !== undefined) {
+    return `Weak against ${hitByWork(monster).toLowerCase()}`;
+  }
+  return `Hit by ${hitByWork(monster)}`;
+}
+
+function attackRules(monster: Monster): readonly string[] {
+  const rules: string[] = [];
+  if (monster.bite > 0) {
+    rules.push(`Bite · ${formatCount(monster.bite)} health at midnight`);
+  }
+  if (monster.missedRecurring > 0) {
+    rules.push(
+      `${formatCount(monster.missedRecurring)} health per missed recurring task`,
+    );
+  }
+  const { wordShortfall } = monster;
+  if (wordShortfall !== undefined) {
+    const goal = formatCount(wordShortfall.goal);
+    if (wordShortfall.attack === undefined) {
+      rules.push(
+        `1 health per ${formatCount(SHORTFALL_WORDS_PER_DAMAGE)} words short of ${goal}, rounding up`,
+      );
+    } else {
+      rules.push(
+        `Up to ${formatCount(wordShortfall.attack)} health if you fall short of ${goal} words`,
+      );
+    }
+  }
+  return rules;
 }
 
 function requiredWork(monster: Monster, quest: boolean): string {
@@ -232,11 +265,10 @@ const FIGHTS_COPY = {
   questHeading: "Quest fight",
   resultHeading: "Fight result",
   badlands: "Badlands",
-  badlandsScope: "your Badlands fight",
-  questScope: "this quest’s fight",
   questFights: "Quest fights",
   questLabelSeparator: " · ",
-  questHasFight: "This quest already has a fight. You can join it below.",
+  questHasFight:
+    "This quest already has a fight. You can join it under Quest fights.",
   emptyQuestFight: "No monster yet.",
   join: "Join",
   joinMonster: (monster: string): string => `Join the ${monster} fight`,
@@ -244,12 +276,12 @@ const FIGHTS_COPY = {
     `Fighting: ${fighterNames(names)}`,
   fighterNames,
   openQuest: (quest: string): string => `Open ${quest}`,
-  healAction: "Check off a task",
+  healAction: "Check off a recurring task",
   fleeToJoin: (fight: FightInProgress): string =>
     `${elsewhere(fight)} Flee from it to join.`,
   fleeToStart: (fight: FightInProgress): string =>
     `${elsewhere(fight)} Flee from it to start a fight here.`,
-  healToJoin: "Heal by checking off tasks to join a fight.",
+  healToJoin: "Heal by checking off recurring tasks to join a fight.",
   inactiveJoin: "Restore the quest to join its fight.",
   joined: (monster: string): string => `You joined the ${monster} fight.`,
   defeated: (monster: string): string => `The ${monster} defeated you.`,
@@ -258,12 +290,26 @@ const FIGHTS_COPY = {
   fight: "Fight",
   fightMonster: (monster: string): string => `Fight ${monster}`,
   hitBy,
+  hitByWork,
+  hitByLabel: "Hit by",
   hitBySentence: (monster: Monster): string => `${hitBy(monster)}.`,
+  attackRules,
+  attackLabel: "Attack",
   requiredWork,
   countsWords,
   points,
   capacity,
   remaining,
+  remainingLabel: (
+    monster: Monster,
+  ): "Words left to slay" | "Hit points left" => {
+    if (countsWords(monster)) {
+      return "Words left to slay";
+    }
+    return "Hit points left";
+  },
+  remainingCount: (monster: Monster, left: number): string =>
+    `${formatAmount(points(monster, left))} / ${formatAmount(points(monster, monster.hitPoints))}`,
   preset: fightPreset,
   dayCount,
   bite: (power: number): string => `Bites ${formatCount(power)}`,
@@ -296,6 +342,7 @@ const FIGHTS_COPY = {
     `${formatCount(words)} words short so far, so `,
   attack: (power: number): string => `Attack ${formatCount(power)}`,
   hitPoints: (total: number): string => `${formatCount(total)} hit points`,
+  hitPointsLabel: "Hit points",
   timeLeft: (milliseconds: number): string => {
     if (milliseconds <= 0) {
       return "Time is up";
@@ -327,7 +374,7 @@ const FIGHTS_COPY = {
   meter: (monster: Monster): string =>
     `${monster.name}’s ${meterUnit(monster)}`,
   circle: (circle: number): string => `Circle ${formatCount(circle)}`,
-  monstersHeading: "Monsters",
+  monstersLabel: "Monsters",
   locked: "Locked",
   weakAgainstLabel: "Weak against",
   attacksWithLabel: "Attacks with",
@@ -351,21 +398,15 @@ const FIGHTS_COPY = {
   artSource: "https://game-icons.net",
   artSourceName: "game-icons.net",
   artLicense: "CC BY 3.0",
-  introduction: (
-    scope: string,
-    work: DamageKinds,
-    canJoin: boolean,
-  ): string => {
-    const covers = workCount(work.recurring + work.oneOff, work.words);
-    if (canJoin) {
-      return `Join a fight in one of your quests, or choose a monster for ${scope}, which covers ${covers}. You fight one monster at a time.`;
-    }
-    return `Choose a monster for ${scope}, which covers ${covers}.`;
-  },
   scopePreview: (work: DamageKinds): string =>
     `No monster yet. This quest’s fight would cover ${workCount(work.recurring + work.oneOff, work.words)}.`,
-  noHealth: "Heal by checking off tasks to start a fight.",
+  noHealth: "Heal by checking off recurring tasks to start a fight.",
   tonight: "Tonight: ",
+  tonightLabel: "Tonight",
+  fixedBite: "Fixed bite at midnight",
+  wordsStillShort: (words: number): string =>
+    `If you’re still ${formatCount(words)} words short`,
+  ifUnchecked: "If you still need to check off ",
   noStake: "No damage at stake tonight.",
   stake: " not done yet, so ",
   atMidnight: " at midnight",

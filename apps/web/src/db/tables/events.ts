@@ -4,6 +4,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 // Relative imports: drizzle-kit loads this file without the @/ alias.
@@ -52,5 +53,26 @@ export const events = pgTable(
       table.event,
       table.source,
     ),
+  ],
+);
+
+// Recipients other than the check-off's author. Membership at check-off
+// time determines who heals, and unchecking deletes the healing with its event.
+export const sharedHealing = pgTable(
+  "shared_healing",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    uniqueIndex("shared_healing_user_event_idx").on(
+      table.userId,
+      table.eventId,
+    ),
+    index("shared_healing_event_id_idx").on(table.eventId),
   ],
 );

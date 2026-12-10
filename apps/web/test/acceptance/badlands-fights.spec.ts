@@ -94,9 +94,6 @@ test.describe("use_case_badlands_fight", () => {
     await expect(
       page.getByText(FIGHTS_COPY.requiredWork(SKELETON, false)),
     ).toBeVisible();
-    await expect(
-      page.getByText("which covers 0 tasks.", { exact: false }),
-    ).toHaveCount(0);
     await expect(chooseFight(page)).toBeDisabled();
   });
 
@@ -188,12 +185,12 @@ test.describe("use_case_badlands_fight", () => {
       ...named("status", EXPERIENCE_COPY.heading),
     );
     await expect(feedback).toContainText("+3 experience");
-    await expect(feedback).toContainText("+1 health");
+    await expect(feedback).toContainText("+3 health");
     await expect(feedback).not.toContainText("damage dealt");
-    await expect(health(page)).toHaveAttribute("value", "89");
+    await expect(health(page)).toHaveAttribute("value", "91");
   });
 
-  test("an immune one-off check-off heals without dealing damage", async ({
+  test("a one-off check-off against an immune monster leaves health and hit points unchanged", async ({
     account,
     page,
     testData: data,
@@ -206,7 +203,7 @@ test.describe("use_case_badlands_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "88");
     await checkOffBank(page, setup);
     await expect(hitPoints(page, ghoul)).toHaveAttribute("value", "9");
-    await expect(health(page)).toHaveAttribute("value", "89");
+    await expect(health(page)).toHaveAttribute("value", "88");
   });
 
   test("unchecking a one-off task takes back its hit", {
@@ -226,7 +223,7 @@ test.describe("use_case_badlands_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "88");
   });
 
-  test("a one-off check-off before the fight doesn't hit", async ({
+  test("a one-off check-off deals two damage during a Skeleton fight", async ({
     account,
     page,
     testData: data,
@@ -242,10 +239,15 @@ test.describe("use_case_badlands_fight", () => {
       timeZone: setup.timeZone,
     });
     await logIn(page, account, badlandsHref());
-    await expect(page.getByText("which covers 1 task.")).toBeVisible();
     await click(chooseFight(page));
     await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
     await expect(hitPoints(page, SKELETON)).toHaveAttribute("value", "6");
+
+    await open(page, tasksPath(setup));
+    await click(bankCheckbox(page, true));
+    await expect(bankCheckbox(page, false)).toBeEnabled();
+    await checkOffBank(page, setup);
+    await expect(hitPoints(page, SKELETON)).toHaveAttribute("value", "4");
   });
 
   test("tonight counts only tasks in a fight", async ({
@@ -276,13 +278,13 @@ test.describe("use_case_activity_log", () => {
     await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 0, 1));
     await logIn(page, account);
     await click(stretchSquare(page, setup));
-    await expect(health(page)).toHaveAttribute("value", "89");
+    await expect(health(page)).toHaveAttribute("value", "91");
     await openLog(page);
     const row = page
       .getByRole("row")
       .filter({ hasText: `Checked off ${STRETCH}` });
     await expect(row).toContainText("hit the Snooze Imp");
-    await expect(row.getByRole(...named("cell", "+1"))).toBeVisible();
+    await expect(row.getByRole(...named("cell", "+3"))).toHaveCount(2);
   });
 });
 
@@ -346,9 +348,9 @@ test.describe("use_case_defeated", () => {
     await expect(page.getByText(FIGHTS_COPY.noHealth)).toBeVisible();
     await open(page, "/");
     await checkOffBank(page, setup);
-    await expect(health(page)).toHaveAttribute("value", "1");
+    await expect(health(page)).toHaveAttribute("value", "0");
     await click(stretchSquare(page, setup));
-    await expect(health(page)).toHaveAttribute("value", "2");
+    await expect(health(page)).toHaveAttribute("value", "3");
     await expect(hitPoints(page, SNOOZE_IMP)).toHaveCount(0);
     await openLog(page);
     await expect(

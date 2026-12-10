@@ -42,12 +42,12 @@ import {
 } from "@/streaks/streaks.ts";
 
 const MAX_HEALTH = 100;
-const HEALING = 1;
+const HEALING = 3;
 
 // One of the user's events since their health began. gainedAt is when it
 // counts, recordedAt when they did it. A check-off of a recurring task
-// carries its cadence; one of a one-off task, or of a task that is gone,
-// has none. timeZone is the quest owner's, whose midnights end its periods.
+// carries the cadence it had at the time. timeZone is the quest owner's,
+// whose midnights end its periods.
 // quest and subject (the task's or list item's text) are undefined once
 // they are gone.
 interface RecordedEvent {
@@ -111,11 +111,20 @@ interface ActivityFacts {
   readonly timeZone: string;
   readonly counts: EventCounts;
   readonly events: readonly RecordedEvent[];
+  readonly receivedHealing?: readonly ReceivedHealing[];
   readonly tasks: readonly WatchedTask[];
   readonly words?: readonly EssayWords[];
   readonly essays?: readonly FightEssay[];
   readonly fights: readonly Fight[];
   readonly name?: string;
+}
+
+interface ReceivedHealing {
+  readonly id: string;
+  readonly recordedAt: Date;
+  readonly checkOffQuestId: QuestId | undefined;
+  readonly quest: QuestRef | undefined;
+  readonly subject: string | undefined;
 }
 
 // What an entry did: health and experience it gave, or took when negative.
@@ -312,9 +321,9 @@ function eventEntry(
     if (at < event.recordedAt) {
       madeOn = localDate(event.recordedAt, timeZone);
     }
-    let health = HEALING;
-    if (madeOn !== undefined) {
-      health = 0;
+    let health = 0;
+    if (madeOn === undefined && event.cadence !== undefined) {
+      health = HEALING;
     }
     return {
       kind: "checking-off",
@@ -1060,8 +1069,30 @@ function addWritingExperience(
   return false;
 }
 
+function addHealing(
+  pending: PendingEntry[],
+  player: Player,
+  event: Pick<ReceivedHealing, "id" | "recordedAt" | "quest" | "subject">,
+): void {
+  const entry: ActivityEntry = {
+    kind: "healing",
+    eventId: event.id,
+    at: event.recordedAt,
+    health: HEALING,
+    experience: 0,
+    quest: event.quest,
+    task: event.subject,
+  };
+  pending.push({ kind: "fixed", player, at: entry.at, entry });
+}
+
 function addEvents(pending: PendingEntry[], player: Player): void {
   const { facts: own } = player;
+  for (const event of own.receivedHealing ?? []) {
+    if (event.recordedAt >= own.since && event.recordedAt <= own.now) {
+      addHealing(pending, player, event);
+    }
+  }
   const writing = new Map<string, number>();
   for (const change of own.words ?? []) {
     writing.set(writingKey(change.essay, change.at), 0);
@@ -1078,17 +1109,12 @@ function addEvents(pending: PendingEntry[], player: Player): void {
         at = event.recordedAt;
       }
       pending.push({ kind: "event", player, event, at, counted });
-      if (event.event === "checking-off" && at < event.recordedAt) {
-        const entry: ActivityEntry = {
-          kind: "healing",
-          eventId: event.id,
-          at: event.recordedAt,
-          health: HEALING,
-          experience: 0,
-          quest: event.quest,
-          task: event.subject,
-        };
-        pending.push({ kind: "fixed", player, at: entry.at, entry });
+      if (
+        event.event === "checking-off" &&
+        event.cadence !== undefined &&
+        at < event.recordedAt
+      ) {
+        addHealing(pending, player, event);
       }
     }
   }
@@ -1458,6 +1484,7 @@ export type {
   FightResult,
   MissedStake,
   NightlyAttack,
+  ReceivedHealing,
   RecordedEvent,
   Standing,
   WatchedTask,

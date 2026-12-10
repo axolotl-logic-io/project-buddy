@@ -1,9 +1,11 @@
 // Each user's event counts, one row per point (src/db/tables/events.ts).
 // The stores that save what a user does gain and lose counts in the same
 // transaction, so a point is there exactly while what gave it stands.
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, type SQL } from "drizzle-orm";
 import type { Database, Transaction } from "@/db/client.ts";
-import { events } from "@/db/tables/events.ts";
+import { events, sharedHealing } from "@/db/tables/events.ts";
+import { questMembers } from "@/db/tables/quest-members.ts";
+import { quests } from "@/db/tables/quests.ts";
 import type {
   Event,
   Experience,
@@ -12,7 +14,6 @@ import type {
 import type { Monster, MonsterId } from "@/fights/monsters.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import type { QuestId, UserId } from "@/ids.ts";
-
 import type { Cadence } from "@/streaks/streaks.ts";
 
 // Who gains counts, and the quest they did it in.
@@ -20,14 +21,13 @@ interface PointGainer {
   readonly user: UserId;
   readonly questId: QuestId;
   readonly at?: Date;
-  readonly checkOffCadence?: Cadence | undefined;
 }
 
 // Gives the user a point in the event for each source. The transaction
 // must lock the acting account before the quest to match account deletion.
 async function recordEvents(
   tx: Transaction,
-  { user, questId, at, checkOffCadence }: PointGainer,
+  { user, questId, at }: PointGainer,
   event: RecordedEventKind,
   sources: readonly string[],
 ): Promise<void> {
@@ -42,9 +42,55 @@ async function recordEvents(
       source,
       gainedAt: at,
       recordedAt: at,
-      checkOffCadence,
     })),
   );
+}
+
+// The author keeps their experience and hit. For a recurring check-off,
+// snapshot the other people who share its healing in the same transaction.
+async function recordCheckOff(
+  tx: Transaction,
+  { user, questId }: PointGainer,
+  {
+    source,
+    cadence,
+  }: { readonly source: string; readonly cadence: Cadence | undefined },
+  times?: {
+    readonly gainedAt: SQL;
+    readonly recordedAt: Date;
+  },
+): Promise<void> {
+  const [event] = await tx
+    .insert(events)
+    .values({
+      userId: user,
+      questId,
+      source,
+      event: "checking-off",
+      checkOffCadence: cadence,
+      ...times,
+    })
+    .returning({ id: events.id });
+  if (event === undefined || cadence === undefined) {
+    return;
+  }
+  const recipients = await tx
+    .select({ userId: quests.userId })
+    .from(quests)
+    .where(and(eq(quests.id, questId), ne(quests.userId, user)))
+    .unionAll(
+      tx
+        .select({ userId: questMembers.userId })
+        .from(questMembers)
+        .where(
+          and(eq(questMembers.questId, questId), ne(questMembers.userId, user)),
+        ),
+    );
+  if (recipients.length > 0) {
+    await tx
+      .insert(sharedHealing)
+      .values(recipients.map(({ userId }) => ({ userId, eventId: event.id })));
+  }
 }
 
 // Takes back the newest point the event gained from each source, whoever
@@ -76,7 +122,10 @@ async function latestCheckOff(
   db: Database,
   questId: QuestId,
   taskNumber: number,
-): Promise<typeof events.$inferSelect | undefined> {
+): Promise<
+  | (typeof events.$inferSelect & { readonly recipients: readonly string[] })
+  | undefined
+> {
   const [row] = await db
     .select()
     .from(events)
@@ -89,7 +138,18 @@ async function latestCheckOff(
     )
     .orderBy(desc(events.gainedAt), desc(events.id))
     .limit(1);
-  return row;
+  if (row === undefined) {
+    return undefined;
+  }
+  if (row.checkOffCadence === null) {
+    return { ...row, recipients: [] };
+  }
+  const recipients = await db
+    .select({ userId: sharedHealing.userId })
+    .from(sharedHealing)
+    .where(eq(sharedHealing.eventId, row.id))
+    .orderBy(sharedHealing.userId);
+  return { ...row, recipients: recipients.map(({ userId }) => userId) };
 }
 
 // Experience includes slayings from the same cached replay Home reads.
@@ -166,6 +226,7 @@ export {
   latestCheckOff,
   readExperience,
   readFeedbackTotals,
+  recordCheckOff,
   recordEvents,
   takeBackEvents,
 };

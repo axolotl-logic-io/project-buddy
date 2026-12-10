@@ -1,9 +1,9 @@
 // Every registered theme sets, for each selectable appearance, every token
 // the contract reads; every colour token shows a colour in sRGB; each pair of
 // colour tokens that meet on the page passes WCAG AA, as does the page's text
-// on its veil over the darkest and lightest parts of its texture; and its
-// headings step
-// down in size from the site's title to body text. The values are read from
+// on its veil and translucent content over the darkest and lightest parts
+// of its texture. Its headings step down in size from the site's title
+// to body text. The values are read from
 // the page, through the real cascade, so a theme may lay out its CSS however
 // it likes (one file, one per appearance, values set per mode or through
 // --<mode>-* indirection). Which tokens exist is read from the contract
@@ -96,12 +96,12 @@ const PAIRS: readonly Pair[] = [
   ...pairs("header-ink", ["header-gold"], TEXT_CONTRAST),
 ];
 
-// The page's text and rules, which stand on the page's veil (contract.css)
-// wherever no panel or card covers it.
-const ON_VEIL: readonly Omit<Pair, "back">[] = [
+// The page's text and rules on the veil and translucent content fills.
+const ON_TEXTURE: readonly Omit<Pair, "back">[] = [
   ...[
     "foreground",
     "muted",
+    "accent",
     "danger",
     "experience-ink",
     "health-ink",
@@ -109,6 +109,7 @@ const ON_VEIL: readonly Omit<Pair, "back">[] = [
     "primary",
     "action-ink",
     "label-ink",
+    "rubric",
   ].map((front) => ({ front, minimum: TEXT_CONTRAST })),
   ...["line", "focus"].map((front) => ({
     front,
@@ -154,7 +155,10 @@ const COLOR_TOKENS: readonly string[] = [
   ...colorTokens(),
   "shadow",
   "page-veil",
+  "content-surface",
+  "card-paper",
   "label-ink",
+  "rubric",
   "ring-ink",
   "ring-disc",
 ];
@@ -245,16 +249,20 @@ async function textureExtremes(): Promise<Rgb[]> {
   return [darkest.pixel, lightest.pixel];
 }
 
-// The colour the page's veil shows over a pixel of its texture.
-function veilOver(pixel: Rgb): Rgb {
-  const veil = toRgb(color("page-veil"));
-  requireTestCondition(veil !== undefined, "--page-veil is not a colour");
-  const { alpha = 1 } = veil;
+function rgbColor(token: string): Rgb {
+  const fill = toRgb(color(token));
+  requireTestCondition(fill !== undefined, `--${token} is not a colour`);
+  return fill;
+}
+
+// The colour an sRGB fill shows over the background behind it.
+function paintOver(fill: Rgb, pixel: Rgb): Rgb {
+  const { alpha = 1 } = fill;
   return {
     mode: "rgb",
-    r: alpha * veil.r + (1 - alpha) * pixel.r,
-    g: alpha * veil.g + (1 - alpha) * pixel.g,
-    b: alpha * veil.b + (1 - alpha) * pixel.b,
+    r: alpha * fill.r + (1 - alpha) * pixel.r,
+    g: alpha * fill.g + (1 - alpha) * pixel.g,
+    b: alpha * fill.b + (1 - alpha) * pixel.b,
   };
 }
 
@@ -314,21 +322,32 @@ describe("theme tokens", () => {
         }
       });
 
-      test("keeps the page's text legible on its veil over its texture", {
+      test("keeps text and controls legible over the page texture", {
         tags: ["visual-pointer"],
       }, async () => {
-        const grounds = (await textureExtremes()).map(veilOver);
+        const veil = rgbColor("page-veil");
+        const surface = rgbColor("content-surface");
+        const paper = rgbColor("card-paper");
+        const pixels = [...(await textureExtremes()), rgbColor("background")];
 
-        expect(grounds).toHaveLength(2);
+        for (const pixel of pixels) {
+          const page = paintOver(veil, pixel);
+          const content = paintOver(surface, page);
+          const grounds = {
+            page,
+            content,
+            card: paintOver(paper, page),
+            nestedCard: paintOver(paper, content),
+          };
+          for (const [name, ground] of Object.entries(grounds)) {
+            for (const { front, minimum } of ON_TEXTURE) {
+              const ratio = wcagContrast(color(front), ground);
 
-        for (const ground of grounds) {
-          for (const { front, minimum } of ON_VEIL) {
-            const ratio = wcagContrast(color(front), ground);
-
-            expect(
-              ratio,
-              `${front} on the veil over ${formatHex(ground)}`,
-            ).toBeGreaterThanOrEqual(minimum);
+              expect(
+                ratio,
+                `${front} on ${name} (${formatHex(ground)})`,
+              ).toBeGreaterThanOrEqual(minimum);
+            }
           }
         }
       });

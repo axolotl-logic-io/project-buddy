@@ -99,12 +99,11 @@ test.describe("use_case_quest_fight", () => {
     const errands = await testData.quest("Errands");
     await testData.task(errands, "Post the parcel");
     await logIn(page, account, badlandsHref(errands.id));
-    await expect(page.getByText("which covers 1 task.")).toBeVisible();
-    await click(
-      page.getByRole(
-        ...named("button", FIGHTS_COPY.fightMonster(SKELETON.name)),
-      ),
+    const fight = page.getByRole(
+      ...named("button", FIGHTS_COPY.fightMonster(SKELETON.name)),
     );
+    await expect(fight).toBeEnabled();
+    await click(fight);
     await expect(page).toHaveURL(`/quests/${errands.id}?panel=fight`);
     await expect(meter(page, SKELETON)).toHaveAttribute("value", "6");
   });

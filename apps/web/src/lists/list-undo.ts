@@ -7,7 +7,7 @@ import {
 } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import type { Transaction } from "@/db/client.ts";
-import { events } from "@/db/tables/events.ts";
+import { events, sharedHealing } from "@/db/tables/events.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItemNotes } from "@/db/tables/list-item-notes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
@@ -34,6 +34,7 @@ const CHECK_OFF = z.object({
   earnedQuestId: QUEST_ID.nullable().optional(),
   earnedSource: z.string().nullable().optional(),
   checkOffDay: z.iso.date().nullable().optional(),
+  recipients: z.array(USER_ID).optional(),
 });
 
 const LIST_INVERSE = z.object({
@@ -83,10 +84,11 @@ interface Scope {
   readonly user: UserId;
   readonly questId: QuestId;
   readonly checkOffAccount: UserId | undefined;
+  readonly healingRecipients: readonly UserId[];
 }
 
 async function undoCheckOff(
-  { tx, checkOffAccount }: Scope,
+  { tx, checkOffAccount, healingRecipients }: Scope,
   { after, checkOff, checkOffAfter }: Inverse,
 ): Promise<void> {
   if (checkOffAfter?.id === checkOff?.id) {
@@ -104,13 +106,22 @@ async function undoCheckOff(
     checkOff !== undefined &&
     checkOff.userId === checkOffAccount
   ) {
-    await tx
+    const { recipients, ...saved } = checkOff;
+    const [restored] = await tx
       .insert(events)
       .values({
-        ...checkOff,
-        recordedAt: checkOff.recordedAt ?? checkOff.gainedAt,
+        ...saved,
+        recordedAt: saved.recordedAt ?? saved.gainedAt,
       })
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({ id: events.id });
+    if (restored !== undefined && healingRecipients.length > 0) {
+      await tx
+        .insert(sharedHealing)
+        .values(
+          healingRecipients.map((userId) => ({ userId, eventId: restored.id })),
+        );
+    }
   }
 }
 
@@ -490,6 +501,7 @@ interface PreparedReversal {
   readonly quests: readonly QuestId[];
   readonly activeQuest: QuestId | undefined;
   readonly checkOffAccount: UserId | undefined;
+  readonly healingRecipients: readonly UserId[];
   readonly noteAuthors: ReadonlySet<UserId>;
 }
 
@@ -530,6 +542,7 @@ async function prepareListReversal(
   }
   const inverse = LIST_INVERSE.safeParse(row.inverse).data;
   let checkOffAccount: UserId | undefined;
+  let recipients: readonly UserId[] = [];
   if (
     inverse?.checkOff !== undefined &&
     inverse.after?.checkedOff !== true &&
@@ -538,20 +551,22 @@ async function prepareListReversal(
     const actor = inverse.checkOff.userId;
     if (actor === user || (await lockAccountForWrite(tx, actor))) {
       checkOffAccount = actor;
+      recipients = inverse.checkOff.recipients ?? [];
     }
   }
   const authors =
     inverse?.notes?.flatMap(({ authorId }) => authorId ?? []) ?? [];
-  const noteAuthors = new Set<UserId>();
-  if (authors.length > 0) {
+  const existingAccounts = new Set<UserId>();
+  const restores = [...new Set([...authors, ...recipients])];
+  if (restores.length > 0) {
     const locked = await tx
       .select({ id: users.id })
       .from(users)
-      .where(inArray(users.id, authors))
+      .where(inArray(users.id, restores))
       .orderBy(users.id)
       .for("key share");
     for (const { id } of locked) {
-      noteAuthors.add(USER_ID.parse(id));
+      existingAccounts.add(USER_ID.parse(id));
     }
   }
   const sides = [inverse?.before, inverse?.after];
@@ -568,7 +583,8 @@ async function prepareListReversal(
     version,
     kind,
     checkOffAccount,
-    noteAuthors,
+    healingRecipients: recipients.filter((id) => existingAccounts.has(id)),
+    noteAuthors: existingAccounts,
     activeQuest,
     quests: sides.flatMap((side) => {
       if (side === undefined) {
@@ -659,7 +675,13 @@ async function reverseListChange(
     }
   }
   const next = await reverse(
-    { tx, user, questId, checkOffAccount: prepared.checkOffAccount },
+    {
+      tx,
+      user,
+      questId,
+      checkOffAccount: prepared.checkOffAccount,
+      healingRecipients: prepared.healingRecipients,
+    },
     inverse,
     prepared.noteAuthors,
   );

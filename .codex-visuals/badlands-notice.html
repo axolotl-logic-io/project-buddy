@@ -1,0 +1,130 @@
+<style>
+  #badlands-notice-designs {
+    --badlands-ink: light-dark(#30241c, #f2e5ce);
+    --badlands-muted: light-dark(#644c39, #c5b398);
+    --badlands-paper: light-dark(#fbf3e3, #272019);
+    --badlands-raised: light-dark(#f4e6cd, #33281e);
+    --badlands-line: light-dark(#cbb397, #5b4732);
+    --badlands-brass: light-dark(#80501f, #e6ac65);
+    --badlands-button: light-dark(#724419, #efb974);
+    --badlands-on-button: light-dark(#fff7eb, #23170e);
+    --badlands-radius: 12px;
+    --skeleton-art: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+U2t1bGwgY3JhY2sgYnkgTG9yYyAoQ0MgQlkgMy4wKTwvdGl0bGU+PHBhdGggZD0iTTIyNi4wNjMgMjQuMTg4TDIyMiA1OC43MThsMzIuNjg4IDI1LjYyNiAyMy43NS01MC4wM2MtMTguMTQ1LTkuMTQyLTM1LjI3Mi05LjcxNS01Mi4zNzUtMTAuMTI3ek0xNjYuNzUgNjEuMDkzYy0yNC4yNDggMi45My00Mi45NSAxNS44OTctNTguODc1IDMzLjgxMmguMDNsOTYuNDA3IDYyLjU5NC0zNy41NjItOTYuNDA2ek0zMDAuODc1IDg4Ljc1bDE4LjY1NiA4NS41LTkxLjA5Mi0yMy44NzVMMjY5IDIzMy45MzhsLTE0MC41OTQtODkuMzc1Yy0zLjk2NiA0Ljg3NS03LjcgOS45Ny0xMS4yMiAxNS4yOC0yOC43OTQgNDMuNDY1LTQyLjA1MiAxMDEuMTA0LTQyLjkwNSAxNTYuNzIgNDAuMTIyIDE5LjYyNyA2My44NDMgNDAuMTQgNzQuMDMyIDYxLjU2MiA5LjE1NyAxOS4yNSA1LjQ3NSAzOS4wNi02LjM0MyA1NC4yNSAyNS4yMTQgMjMuMzgyIDY4LjYzOCAzNy42MyAxMTMuMTU1IDM4LjM0NCA0NC44MTMuNzE3IDg5Ljk3My0xMi4wODMgMTE4LjYyNS0zOC43ODMtNi4wMzMtNi45MzctMTAuNDEyLTE0LjM0Ni0xMi41LTIyLjQzNy0yLjgtMTAuODUtLjk1Mi0yMi41NTQgNS4xODgtMzMuMjggMTEuNzU3LTIwLjU0MiAzNy42NDYtMzkuMjYzIDgwLjA2Mi01OS42OS0uODgtNTIuNjYzLTEzLjg1NS0xMTAuMjM1LTQyLjUtMTU0LjQwNS0yMy40LTM2LjA4NS01Ni41NDgtNjMuNDEyLTEwMy4xMjUtNzMuMzc1em0tMTE5LjI4IDE2OC44NDRjMjcuNzUgMCA1MC4yNSAyMi41IDUwLjI1IDUwLjI1cy0yMi41IDUwLjI1LTUwLjI1IDUwLjI1Yy0yNy43NTIgMC01MC4yNS0yMi41LTUwLjI1LTUwLjI1czIyLjQ5OC01MC4yNSA1MC4yNS01MC4yNXptMTQ5LjQ2OCAwYzI3Ljc1IDAgNTAuMjUgMjIuNSA1MC4yNSA1MC4yNXMtMjIuNSA1MC4yNS01MC4yNSA1MC4yNS01MC4yNS0yMi41LTUwLjI1LTUwLjI1IDIyLjUtNTAuMjUgNTAuMjUtNTAuMjV6bS03NC43NSA4Ni4xMjVjMTMuNzQgMjkuMDA1IDI0LjY1MiA1OC4wMjMgMzAuMDYyIDg3LjAzLTE0Ljc3NyAxMi44OTUtNDEuMjYgMTQuNzY2LTYwLjEyNSAwIDcuMzE1LTI5LjAwNyAxNi4xMi01OC4wMjUgMzAuMDYzLTg3LjAzeiIvPjwvc3ZnPgo=");
+    color: var(--badlands-ink);
+    color-scheme: light dark;
+    font: 15px/1.5 system-ui, sans-serif;
+  }
+  #badlands-notice-designs .notice-stage { min-height: 150px; align-content: center; }
+  #badlands-notice-designs .fight-notice {
+    box-sizing: border-box;
+    border-radius: var(--notice-radius, var(--badlands-radius));
+    overflow-wrap: anywhere;
+  }
+  #badlands-notice-designs p { margin: 0; }
+  #badlands-notice-designs .notice-action {
+    display: inline-flex;
+    align-items: center;
+    gap: .5em;
+    min-height: 44px;
+    color: var(--badlands-brass);
+    font-weight: 650;
+    text-underline-offset: 3px;
+  }
+  #badlands-notice-designs .ribbon {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    background: var(--badlands-paper);
+    border-inline-start: 3px solid var(--badlands-brass);
+    padding: 6px 18px;
+  }
+  #badlands-notice-designs .ribbon .notice-action { margin-inline-start: .45em; }
+  #badlands-notice-designs .swords { color: var(--badlands-brass); font: 21px Georgia, serif; }
+  #badlands-notice-designs .callout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    flex-wrap: wrap;
+    padding: 17px 18px;
+    border: 1px solid var(--badlands-line);
+    background: var(--badlands-raised);
+  }
+  #badlands-notice-designs .callout p { flex: 1 1 240px; }
+  #badlands-notice-designs .callout .notice-action {
+    padding-inline: 14px;
+    border-radius: 7px;
+    color: var(--badlands-on-button);
+    background: var(--badlands-button);
+    text-decoration: none;
+  }
+  #badlands-notice-designs .portrait {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 1px solid var(--badlands-line);
+    background: var(--badlands-paper);
+  }
+  #badlands-notice-designs .portrait p { font-family: Georgia, serif; font-size: 1.12em; }
+  #badlands-notice-designs .medallion {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid var(--badlands-line);
+    background: var(--badlands-raised);
+    color: var(--badlands-brass);
+  }
+  #badlands-notice-designs .monster-art {
+    width: 34px;
+    aspect-ratio: 1;
+    background: currentColor;
+    mask: var(--skeleton-art, none) center / contain no-repeat;
+  }
+  @media (max-width: 420px) {
+    #badlands-notice-designs .notice-stage { min-height: 178px; }
+    #badlands-notice-designs .callout,
+    #badlands-notice-designs .portrait { padding-inline: 13px; }
+    #badlands-notice-designs .medallion { width: 42px; }
+    #badlands-notice-designs .monster-art { width: 27px; }
+  }
+</style>
+<div class="viz-carousel viz-dotted-background" id="badlands-notice-designs" aria-label="Badlands notice designs">
+  <section class="notice-stage" data-variant="Quiet ribbon" aria-label="Quiet ribbon">
+    <div class="fight-notice ribbon" aria-label="Quiet ribbon notice">
+      <span aria-hidden="true" class="swords">⚔︎</span>
+      <p>Finish your fight with the Skeleton to choose another. <a class="notice-action" href="#fight-ribbon" id="fight-ribbon">View fight on Home <span aria-hidden="true">→</span></a></p>
+    </div>
+  </section>
+  <section class="notice-stage" data-variant="Action callout" aria-label="Action callout" hidden>
+    <div class="fight-notice callout" aria-label="Action callout notice">
+      <p>Finish your fight with the <strong>Skeleton</strong> to choose another.</p>
+      <a class="notice-action" href="#fight-callout" id="fight-callout">View fight on Home <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+  <section class="notice-stage" data-variant="Monster portrait" aria-label="Monster portrait" hidden>
+    <div class="fight-notice portrait" aria-label="Monster portrait notice">
+      <div class="medallion" aria-hidden="true"><span class="monster-art"></span></div>
+      <div>
+        <p>Finish your fight with the <strong>Skeleton</strong> to choose another.</p>
+        <a class="notice-action" href="#fight-portrait" id="fight-portrait">View fight on Home <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+  const noticeDesigns = document.getElementById('badlands-notice-designs');
+  if (globalThis.Tweak) {
+    for (const notice of noticeDesigns.querySelectorAll('.fight-notice')) {
+      const design = { radius: 12 };
+      const tweak = new Tweak({
+        container: notice,
+        onChange: () => notice.style.setProperty('--notice-radius', design.radius + 'px'),
+      });
+      tweak.addSlider(design, 'radius', { label: 'Corner radius', min: 0, max: 24, unit: 'px' });
+    }
+  }
+</script>

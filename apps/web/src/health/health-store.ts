@@ -28,7 +28,7 @@ import { type Database, getDb, type Transaction } from "@/db/client.ts";
 import { databaseNow } from "@/db/database-clock.ts";
 import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { essayWordChanges } from "@/db/tables/essays.ts";
-import { events } from "@/db/tables/events.ts";
+import { events, sharedHealing } from "@/db/tables/events.ts";
 import { fighters, fightRecords } from "@/db/tables/fights.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
@@ -58,6 +58,7 @@ import {
   type EssayWords,
   type FightEssay,
   type QuestRef,
+  type ReceivedHealing,
   type RecordedEvent,
   replayActivity,
   type WatchedTask,
@@ -167,76 +168,100 @@ async function namedItems(
   return named;
 }
 
-// The user's events since their health began, with what they name.
+// The user's events and healing they received from shared check-offs.
 async function recordedEvents(
   db: Database,
   user: UserId,
   { since, timeZone }: { readonly since: Date; readonly timeZone: string },
   open: ReadonlyMap<QuestId, OpenQuest>,
-): Promise<readonly RecordedEvent[]> {
+): Promise<{
+  readonly events: readonly RecordedEvent[];
+  readonly receivedHealing: readonly ReceivedHealing[];
+}> {
+  const fields = {
+    id: events.id,
+    event: events.event,
+    cadence: events.checkOffCadence,
+    questId: events.questId,
+    source: events.source,
+    earnedQuestId: events.earnedQuestId,
+    earnedSource: events.earnedSource,
+    gainedAt: events.gainedAt,
+    recordedAt: events.recordedAt,
+  };
   const rows = await db
-    .select({
-      id: events.id,
-      event: events.event,
-      cadence: events.checkOffCadence,
-      questId: events.questId,
-      source: events.source,
-      earnedQuestId: events.earnedQuestId,
-      earnedSource: events.earnedSource,
-      gainedAt: events.gainedAt,
-      recordedAt: events.recordedAt,
-    })
+    .select({ ...fields, received: sql<boolean>`false` })
     .from(events)
     .where(and(eventOwnedBy(user), gte(events.recordedAt, since)))
+    .unionAll(
+      db
+        .select({ ...fields, received: sql<boolean>`true` })
+        .from(sharedHealing)
+        .innerJoin(events, eq(events.id, sharedHealing.eventId))
+        .where(
+          and(eq(sharedHealing.userId, user), gte(events.recordedAt, since)),
+        ),
+    )
     .orderBy(asc(events.gainedAt), asc(events.id));
   const items = await namedItems(
     db,
     user,
     rows.filter(({ event }) => event === "adding" || event === "checking-off"),
   );
-  return rows.flatMap((row) => {
+  const own: RecordedEvent[] = [];
+  const receivedHealing: ReceivedHealing[] = [];
+  for (const row of rows) {
     const event = EVENT_KIND.safeParse(row.event).data;
-    if (event === undefined || event === "slaying") {
-      return [];
+    if (event !== undefined && event !== "slaying") {
+      let scope = row.questId;
+      if (row.earnedSource !== null) {
+        scope = row.earnedQuestId;
+      }
+      const source = row.earnedSource ?? row.source;
+      const questId = parseQuestId(scope ?? "");
+      let quest: OpenQuest | undefined;
+      if (questId !== undefined) {
+        quest = open.get(questId);
+      }
+      let item: Item | undefined;
+      if (event === "checking-off") {
+        item = items.get(`${row.questId ?? "null"} ${row.source}`);
+      } else if (event === "adding") {
+        item = items.get(row.source);
+      }
+      let named: QuestRef | undefined;
+      if (quest !== undefined) {
+        named = { id: quest.id, name: quest.name };
+      }
+      const checkOffQuestId = parseQuestId(row.questId ?? "");
+      if (row.received) {
+        receivedHealing.push({
+          id: row.id,
+          recordedAt: row.recordedAt,
+          checkOffQuestId,
+          quest: named,
+          subject: item?.text,
+        });
+      } else {
+        own.push({
+          id: row.id,
+          event,
+          source,
+          questId,
+          taskKey: `${scope ?? "null"} ${source}`,
+          checkOffQuestId,
+          gainedAt: row.gainedAt,
+          recordedAt: row.recordedAt,
+          timeZone: quest?.timeZone ?? timeZone,
+          quest: named,
+          subject: item?.text,
+          list: item?.list,
+          cadence: row.cadence ?? undefined,
+        });
+      }
     }
-    let scope = row.questId;
-    if (row.earnedSource !== null) {
-      scope = row.earnedQuestId;
-    }
-    const source = row.earnedSource ?? row.source;
-    const questId = parseQuestId(scope ?? "");
-    let quest: OpenQuest | undefined;
-    if (questId !== undefined) {
-      quest = open.get(questId);
-    }
-    let item: Item | undefined;
-    if (event === "checking-off") {
-      item = items.get(`${row.questId ?? "null"} ${row.source}`);
-    } else if (event === "adding") {
-      item = items.get(row.source);
-    }
-    let named: QuestRef | undefined;
-    if (quest !== undefined) {
-      named = { id: quest.id, name: quest.name };
-    }
-    return [
-      {
-        id: row.id,
-        event,
-        source,
-        questId,
-        taskKey: `${scope ?? "null"} ${source}`,
-        checkOffQuestId: parseQuestId(row.questId ?? ""),
-        gainedAt: row.gainedAt,
-        recordedAt: row.recordedAt,
-        timeZone: quest?.timeZone ?? timeZone,
-        quest: named,
-        subject: item?.text,
-        list: item?.list,
-        cadence: row.cadence ?? undefined,
-      },
-    ];
-  });
+  }
+  return { events: own, receivedHealing };
 }
 
 // The tasks of quests open to the user in Home's order, with check-off
@@ -674,7 +699,7 @@ async function factsFor(
     since,
     timeZone,
     counts,
-    events: recorded,
+    ...recorded,
     essays,
     words,
     tasks,
@@ -735,7 +760,10 @@ async function replayFrom(
         accounts.add(actor);
       }
     }
-    for (const { checkOffQuestId } of each.events) {
+    for (const { checkOffQuestId } of [
+      ...each.events,
+      ...(each.receivedHealing ?? []),
+    ]) {
       if (checkOffQuestId !== undefined) {
         open.add(checkOffQuestId);
       }

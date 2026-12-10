@@ -63,9 +63,9 @@ interface RetiredMonster extends MonsterStats {
 type Monster = RosterMonster | RetiredMonster;
 
 const DAMAGE_BY_WEAKNESS: Readonly<Record<Weakness, DamageKinds>> = {
-  "any-check-off": { recurring: 1, oneOff: 1, words: 0 },
-  "recurring-check-off": { recurring: 1, oneOff: 0, words: 0 },
-  "essay-words": { recurring: 0, oneOff: 0, words: 1 },
+  "any-check-off": { recurring: 2, oneOff: 2, words: 0 },
+  "recurring-check-off": { recurring: 2, oneOff: 0, words: 0 },
+  "essay-words": { recurring: 0, oneOff: 0, words: 2 },
 };
 
 const ACTIVE_MONSTERS: readonly RosterMonster[] = [
