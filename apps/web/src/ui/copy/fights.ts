@@ -276,12 +276,12 @@ const FIGHTS_COPY = {
     `Fighting: ${fighterNames(names)}`,
   fighterNames,
   openQuest: (quest: string): string => `Open ${quest}`,
-  healAction: "Check off a task",
+  healAction: "Check off a recurring task",
   fleeToJoin: (fight: FightInProgress): string =>
     `${elsewhere(fight)} Flee from it to join.`,
   fleeToStart: (fight: FightInProgress): string =>
     `${elsewhere(fight)} Flee from it to start a fight here.`,
-  healToJoin: "Heal by checking off tasks to join a fight.",
+  healToJoin: "Heal by checking off recurring tasks to join a fight.",
   inactiveJoin: "Restore the quest to join its fight.",
   joined: (monster: string): string => `You joined the ${monster} fight.`,
   defeated: (monster: string): string => `The ${monster} defeated you.`,
@@ -399,7 +399,7 @@ const FIGHTS_COPY = {
   artLicense: "CC BY 3.0",
   scopePreview: (work: DamageKinds): string =>
     `No monster yet. This quest’s fight would cover ${workCount(work.recurring + work.oneOff, work.words)}.`,
-  noHealth: "Heal by checking off tasks to start a fight.",
+  noHealth: "Heal by checking off recurring tasks to start a fight.",
   tonight: "Tonight: ",
   tonightLabel: "Tonight",
   fixedBite: "Fixed bite at midnight",

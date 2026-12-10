@@ -190,7 +190,7 @@ test.describe("use_case_badlands_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "89");
   });
 
-  test("an immune one-off check-off heals without dealing damage", async ({
+  test("a one-off check-off against an immune monster leaves health and hit points unchanged", async ({
     account,
     page,
     testData: data,
@@ -203,7 +203,7 @@ test.describe("use_case_badlands_fight", () => {
     await expect(health(page)).toHaveAttribute("value", "88");
     await checkOffBank(page, setup);
     await expect(hitPoints(page, ghoul)).toHaveAttribute("value", "9");
-    await expect(health(page)).toHaveAttribute("value", "89");
+    await expect(health(page)).toHaveAttribute("value", "88");
   });
 
   test("unchecking a one-off task takes back its hit", {

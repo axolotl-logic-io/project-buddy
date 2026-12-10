@@ -396,7 +396,7 @@ describe("activity replay", () => {
     expect(activity.health).toBe(MAX_HEALTH - SNOOZE_IMP.missedRecurring);
   });
 
-  test("a one-off check-off heals even when the monster is immune", () => {
+  test("a one-off check-off earns no healing against an immune monster", () => {
     const missed = 3;
     const hits = 2;
     const monster = fixtureMonster("ghoul");
@@ -417,7 +417,7 @@ describe("activity replay", () => {
     );
 
     expect(activity.health).toBe(
-      MAX_HEALTH - missed * monster.missedRecurring + 2 * HEALING,
+      MAX_HEALTH - missed * monster.missedRecurring + HEALING,
     );
     expect(activity.fight?.hitPointsLeft).toBe(monster.hitPoints - hits);
   });
@@ -909,7 +909,7 @@ describe("stat sheet replay", () => {
     expect(activity.health).toBe(HEALTH_AFTER_ALL_ATTACKS);
   });
 
-  test("a one-off check-off heals and hits while the bite lands regardless", () => {
+  test("a one-off check-off hits a biting monster without healing", () => {
     const monster = fixtureMonster("heel-hound");
     const startedAt = new Date("2026-11-27T14:00:00Z");
     const activity = fixtureActivity(
@@ -922,11 +922,11 @@ describe("stat sheet replay", () => {
       }),
     );
 
-    expect(activity.health).toBe(HEALTH_AFTER_ONE_HEAL);
+    expect(activity.health).toBe(MAX_HEALTH - monster.bite);
     expect(activity.fight).toMatchObject({
       hitPointsLeft: 11,
       checkOffsToday: 1,
-      healingToday: 1,
+      healingToday: 0,
     });
     expect(activity.atStake).toMatchObject([{ kind: "bite", health: -4 }]);
   });

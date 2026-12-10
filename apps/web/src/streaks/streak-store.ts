@@ -16,6 +16,7 @@ import { listItems, lists } from "@/db/tables/lists.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { users } from "@/db/tables/users.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
+import { recordCheckOff } from "@/experience/experience-store.ts";
 import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
 import { LIST_ITEM_ID, type ListItemId } from "@/lists/list-item.ts";
@@ -308,12 +309,7 @@ async function markTaskPeriod(
       }
       if (already === undefined) {
         // Noon that day, well inside it in the owner's time zone.
-        await tx.insert(events).values({
-          userId: user,
-          event: "checking-off",
-          checkOffCadence: cadence,
-          questId,
-          source: String(change.number),
+        await recordCheckOff(tx, { user, questId }, String(change.number), cadence, {
           gainedAt: sql`(${date}::date + time '12:00') at time zone ${task.timeZone}`,
           recordedAt: now,
         });

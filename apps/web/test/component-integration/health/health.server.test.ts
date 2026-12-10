@@ -344,7 +344,7 @@ describe("use_case_health", () => {
   });
 
   // Issue #1296's third scenario.
-  test("a member's check-off for an earlier day takes back that day's damage for everyone", async () => {
+  test("a late recurring check-off takes back the damage and heals everyone", async () => {
     const morningQuest = await morning();
     const { owner, quest } = morningQuest;
     await atFixedInstants(morningQuest);
@@ -379,17 +379,29 @@ describe("use_case_health", () => {
     );
     // Both missed the 8th; only Stretch missed the 9th.
     expect(activity.health).toBe(
-      MAX_HEALTH - 2 * SNOOZE_IMP.missedRecurring - SNOOZE_IMP.missedRecurring,
+      MAX_HEALTH - 3 * SNOOZE_IMP.missedRecurring + HEALING,
     );
     expect(activity.health).toBe(
-      ownerBefore.health + SNOOZE_IMP.missedRecurring,
+      ownerBefore.health + SNOOZE_IMP.missedRecurring + HEALING,
     );
-    expect(healing(activity, quest)).toStrictEqual([]);
+    expect(healing(activity, quest)).toStrictEqual([
+      expect.objectContaining({
+        kind: "healing",
+        task: "Floss",
+        health: HEALING,
+        experience: 0,
+        at: NOW,
+      }),
+    ]);
     expect(theirs.health).toBe(
       memberBefore.health + SNOOZE_IMP.missedRecurring + HEALING,
     );
     expect(activity.fight?.hitPointsLeft).toBe(SNOOZE_IMP.hitPoints);
     expect(theirs.fight?.hitPointsLeft).toBe(SNOOZE_IMP.hitPoints - 1);
+
+    await markFloss(morningQuest, "2026-03-09", false);
+    expect((await readActivity(owner.id, NOW)).health).toBe(ownerBefore.health);
+    expect((await readActivity(member.id, NOW)).health).toBe(memberBefore.health);
   });
 
   test("unchecking takes back healing outside a fight", async () => {

@@ -1,3 +1,9 @@
+@layer roles {
+  .content-card.fight-card:has(.fight-summary[data-stat-sheet="true"]) {
+    background: var(--surface);
+  }
+}
+
 @layer components {
   .fight-card {
     @apply @container min-w-0;
@@ -90,7 +96,7 @@
   }
 
   .fight-stat-sheet {
-    @apply mt-2 min-w-0 rounded-control border border-line/60 bg-surface px-2.5 py-1.5 text-sm;
+    @apply mt-2 min-w-0 text-sm;
     grid-area: stats;
   }
 

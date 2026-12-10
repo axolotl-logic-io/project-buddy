@@ -44,6 +44,12 @@ describe.each(["light", "dark"] satisfies readonly ("light" | "dark")[])(
       expect(page.getByRole("status").elements()).toHaveLength(0);
       expect(page.getByRole("alert").elements()).toHaveLength(0);
 
+      const notice = page.getByText(WARNING.trim()).element();
+      const ribbon = getComputedStyle(notice);
+      expect(Number.parseFloat(ribbon.borderInlineStartWidth)).toBeGreaterThan(
+        Number.parseFloat(ribbon.borderInlineEndWidth),
+      );
+
       const link = page.getByRole(...named("link", "Restore this quest"));
       await tabForward();
 

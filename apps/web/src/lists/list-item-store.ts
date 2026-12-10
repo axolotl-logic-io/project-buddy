@@ -10,6 +10,7 @@ import { quests } from "@/db/tables/quests.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import {
   latestCheckOff,
+  recordCheckOff,
   recordEvents,
   takeBackEvents,
 } from "@/experience/experience-store.ts";
@@ -382,11 +383,11 @@ async function applyExisting(
         return "unchanged";
       }
       if (change.checkedOff) {
-        await recordEvents(
+        await recordCheckOff(
           tx,
-          { user, questId, checkOffCadence: checkOffCadence(row) },
-          "checking-off",
-          [String(row.taskNumber)],
+          { user, questId },
+          String(row.taskNumber),
+          checkOffCadence(row),
         );
       } else {
         await takeBackEvents(tx, "checking-off", questId, [

@@ -22,7 +22,7 @@ The user fights a monster while keeping up their tasks.
 
 ## Monster roster
 
-The Badlands shows each unlocked monster as a trading card with its artwork above its name and a box for Weak against, Attacks with and Damage. A monster takes damage from its weakness and is immune to other work. Each check-off heals 1 health up to 100, in or out of combat.
+The Badlands shows each unlocked monster as a trading card with its artwork above its name and a box for Weak against, Attacks with and Damage. A monster takes damage from its weakness and is immune to other work. Each recurring check-off restores 1 health, up to 100, to the quest owner and members, in or out of combat.
 
 | Circle | Monster | Weak against | Hit points | Attack |
 | --- | --- | --- | --- | --- |
@@ -77,7 +77,7 @@ The user slays a monster by dealing enough damage with work in scope.
   - They read the Slaying in the Activity Log.
 - **Outcome:** the fight ends at the last hit. The user earns the monster's total hit points in experience and keeps their current health, including any healing from the last check-off. The Fight card shows the fight result in the monster's place: **Slain**, the experience earned and any health lost during the fight, with **Fight a monster** to start another. The Badlands offers another fight if they can start one.
 - **Variations:**
-  - Unchecking the last hit while the fight’s result can still change reopens it and takes back the Slaying and its experience, unless later hits still suffice. Unchecking a task also takes back its healing.
+  - Unchecking the last hit while the fight’s result can still change reopens it and takes back the Slaying and its experience, unless later hits still suffice. Unchecking a recurring task also takes back its healing for everyone who received it.
   - Starting another fight closes the previous slot. Health, experience and the result still replay from stored facts.
   - In a quest fight, everyone still fighting when the monster is slain earns the Slaying.
   - Every fight result uses the same layout on the Fight card: **Slain**, **Defeated**, **Fled** or **Escaped**, a sentence about how it ended and its effects on the user. A quest's Fight card shows how the quest fight ended for everyone and, when the user left it early, their own outcome. The result comes from the same events as the Activity Log.
@@ -99,7 +99,7 @@ The user sees that a monster defeated them and learns how to recover.
 - **Steps:**
   - A midnight attack brings their health to 0.
   - They open the Badlands and see how to heal.
-- **Outcome:** the fight ends at the attack and the Activity Log records who defeated them. The Fight card shows the result as **Defeated** with the health lost. The Fight card and the Badlands tell them to check off tasks to heal and link to the streaks on Home. Checking off any task heals them even after defeat. They can start another fight once their health is above 0 and they have work in scope that can hit the monster.
+- **Outcome:** the fight ends at the attack and the Activity Log records who defeated them. The Fight card shows the result as **Defeated** with the health lost. The Fight card and the Badlands tell them to check off recurring tasks to heal and link to the streaks on Home. A recurring check-off in a quest open to them can heal them even after defeat. They can start another fight once their health is above 0 and they have work in scope that can hit the monster.
 - **Variation:** a defeated fighter stops taking damage and dealing hits. The quest fight continues for its remaining fighters. When none remain and at least one was defeated, the fight ends as defeat.
 
 ## use_case_flee

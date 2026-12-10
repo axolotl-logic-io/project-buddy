@@ -2,6 +2,7 @@ import {
   date,
   index,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -52,5 +53,23 @@ export const events = pgTable(
       table.event,
       table.source,
     ),
+  ],
+);
+
+// Recipients other than the check-off's author. Membership at check-off
+// time determines who heals, and unchecking deletes the healing with its event.
+export const sharedHealing = pgTable(
+  "shared_healing",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.eventId] }),
+    index("shared_healing_event_id_idx").on(table.eventId),
   ],
 );
