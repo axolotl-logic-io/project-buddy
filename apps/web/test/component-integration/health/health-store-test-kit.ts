@@ -6,7 +6,7 @@
 // and a new circle, three missed tasks each midnight and the same three at
 // stake tonight. Journal, checked off this morning for yesterday, counts
 // yesterday and reaches the new circle there. It heals when checked off.
-// They stand at 85 health and 78 experience.
+// They stand at 91 health and 78 experience.
 
 import { vi } from "vitest";
 import { NO_EVENTS } from "@/experience/experience.ts";

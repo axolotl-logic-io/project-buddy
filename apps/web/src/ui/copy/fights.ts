@@ -139,7 +139,7 @@ function attackRules(monster: Monster): readonly string[] {
     const goal = formatCount(wordShortfall.goal);
     if (wordShortfall.attack === undefined) {
       rules.push(
-        `1 health per ${formatCount(SHORTFALL_WORDS_PER_DAMAGE)} words short of ${goal}, rounded up`,
+        `1 health per ${formatCount(SHORTFALL_WORDS_PER_DAMAGE)} words short of ${goal}, rounding up`,
       );
     } else {
       rules.push(

@@ -178,7 +178,9 @@ test.describe("use_case_badlands_fight", () => {
       has: page.getByRole(...named("heading", SKELETON.name)),
     });
     const heading = skeleton.getByRole(...named("heading", SKELETON.name));
-    const hitPoints = skeleton.getByText("Hit points", { exact: true });
+    const hitPoints = skeleton.getByText(FIGHTS_COPY.hitPointsLabel, {
+      exact: true,
+    });
     await expect(skeleton.getByText("6", { exact: true })).toBeVisible();
     const weakness = skeleton.getByText(FIGHTS_COPY.weakAgainstLabel, {
       exact: true,
