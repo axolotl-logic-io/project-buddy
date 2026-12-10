@@ -257,6 +257,18 @@ describe("quest Overview", () => {
       .not.toBeInTheDocument();
   });
 
+  test("a single pinned list fills the width of Pinned", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    await open(FOX_QUEST);
+    const pinned = page.getByRole(...named("region", PINNED_SECTION));
+    const card = await boxOf(pinned.getByRole(...named("region", LIST.name)));
+    const section = boxOfNow(pinned);
+
+    expect(card.left).toBeCloseTo(section.left);
+    expect(card.right).toBeCloseTo(section.right);
+  });
+
   test("use_case_open_quest: a pinned list shows only its open tasks and drops one once it is checked off", async () => {
     mockQuestOverview();
     const checkOff = holdAction(vi.mocked(changeListItemAction));
@@ -340,7 +352,7 @@ describe("quest Overview", () => {
 
   describe("use_case_open_quest: pinned list item dialogs", () => {
     const Adder = QUEST_OVERVIEW_COPY.adder;
-    const TasksAdd = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
+    const TasksAdd = QUEST_OVERVIEW_COPY.addTo(TASKS.name);
 
     function tasks(): ReturnType<typeof page.getByRole> {
       return page.getByRole(...named("region", TASKS.name));
@@ -355,7 +367,7 @@ describe("quest Overview", () => {
     }
 
     function field(): ReturnType<typeof page.getByRole> {
-      return dialog().getByRole(...named("textbox", Adder.text("task")));
+      return dialog().getByRole(...named("textbox", Adder.text));
     }
 
     beforeEach(() => {
@@ -365,7 +377,7 @@ describe("quest Overview", () => {
         .mockResolvedValue({ kind: "saved", undoVersion: TASKS.version + 1 });
     });
 
-    test("opens on an empty field, adds the task, closes and offers Undo in its list", {
+    test("opens on an empty field, adds the task, closes and offers Undo and Redo in its list", {
       tags: ["keyboard-focus", "feedback-recovery"],
     }, async () => {
       await open(FOX_QUEST);
@@ -388,6 +400,11 @@ describe("quest Overview", () => {
         .element(tasks().getByText(LISTS_COPY.savedChange))
         .toBeVisible();
 
+      const redoVersion = TASKS.version + 2;
+      vi.mocked(changeListItemAction).mockResolvedValueOnce({
+        kind: "saved",
+        redoVersion,
+      });
       await tasks()
         .getByRole(...named("button", LISTS_COPY.undo))
         .click();
@@ -397,6 +414,27 @@ describe("quest Overview", () => {
         listId: TASKS.id,
         change: { kind: "undo", version: TASKS.version + 1 },
       });
+
+      await expect
+        .element(tasks().getByText(LISTS_COPY.undoneChange))
+        .toBeVisible();
+
+      vi.mocked(changeListItemAction).mockResolvedValueOnce({
+        kind: "saved",
+        undoVersion: redoVersion + 1,
+      });
+      await tasks()
+        .getByRole(...named("button", LISTS_COPY.redo))
+        .click();
+
+      expect(changeListItemAction).toHaveBeenLastCalledWith({
+        questId: FOX_QUEST.id,
+        listId: TASKS.id,
+        change: { kind: "redo", version: redoVersion },
+      });
+      await expect
+        .element(tasks().getByRole(...named("button", LISTS_COPY.undo)))
+        .toBeVisible();
     });
 
     test("edits a pinned task in a dialog and returns focus to its menu", {
@@ -406,11 +444,9 @@ describe("quest Overview", () => {
       const row = tasks()
         .getByRole("listitem")
         .filter({ hasText: NEXT_TASK.text });
-      const actions = row.getByRole(
-        ...named("button", LISTS_COPY.actions("task")),
-      );
+      const actions = row.getByRole(...named("button", LISTS_COPY.actions));
       await actions.click();
-      const title = LISTS_COPY.editListItem("task");
+      const title = LISTS_COPY.editListItem;
       await page.getByRole(...named("menuitem", title)).click();
       const edit = page.getByRole(...named("dialog", title));
       const text = edit.getByRole(...named("textbox", title));
@@ -522,7 +558,7 @@ describe("quest Overview", () => {
         change: { kind: "add", text: "Brush the fox", cadence: "weekly" },
       });
 
-      const phrasesAdd = QUEST_OVERVIEW_COPY.addTo("quick-note", PHRASES.name);
+      const phrasesAdd = QUEST_OVERVIEW_COPY.addTo(PHRASES.name);
       await page
         .getByRole(...named("region", PHRASES.name))
         .getByRole(...named("button", phrasesAdd))
@@ -530,9 +566,7 @@ describe("quest Overview", () => {
       const phrases = page.getByRole(...named("dialog", phrasesAdd));
 
       await expect
-        .element(
-          phrases.getByRole(...named("textbox", Adder.text("quick-note"))),
-        )
+        .element(phrases.getByRole(...named("textbox", Adder.text)))
         .toHaveFocus();
       await expect
         .element(phrases.getByRole(...named("button", REPEAT_BUTTON)))
@@ -1158,7 +1192,9 @@ describe("quest Overview", () => {
       .toBeVisible();
     await expect
       .element(
-        page.getByRole(...named("searchbox", "Search or add a task to Bench")),
+        page.getByRole(
+          ...named("searchbox", "Search or add an imprint to Bench"),
+        ),
       )
       .toBeVisible();
   });

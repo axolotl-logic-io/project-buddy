@@ -108,7 +108,7 @@ function ListAddForm({
       <TextField
         ref={inputRef}
         autoComplete="off"
-        label={COPY.text(list.type)}
+        label={COPY.text}
         name="text"
         placeholder={editor.placeholder}
         value={text}
@@ -170,7 +170,7 @@ function ListAddDialog({
 }): JSX.Element {
   return (
     <FormDialog
-      title={QUEST_OVERVIEW_COPY.addTo(list.type, list.name)}
+      title={QUEST_OVERVIEW_COPY.addTo(list.name)}
       closeLabel={COPY.close}
       open={open}
       onOpenChange={onOpenChange}

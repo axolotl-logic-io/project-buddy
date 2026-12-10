@@ -107,7 +107,7 @@ describe("performances", () => {
     });
     expect(ended).toMatchObject({
       id: first.id,
-      closing: "Capture ends. 1 item added.",
+      closing: "Capture ends. 1 imprint added.",
     });
     await expect(
       stopPerformanceAction({ questId, performanceId: second.id }),

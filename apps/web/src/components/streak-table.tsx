@@ -342,7 +342,7 @@ function StreakTable({
   const { start: startCheck, ...check } = useQuestAction(changeListItemAction);
   const { start: startRecord, ...record } =
     useQuestAction(markTaskPeriodAction);
-  const { runOn, undo, busy, ...add } = useListChangeAction();
+  const { runOn, historyAction, busy, ...add } = useListChangeAction();
   const [latest, setLatest] = useState<{
     readonly kind: "add" | "check" | "record";
     readonly cadence: Cadence;
@@ -366,10 +366,10 @@ function StreakTable({
     },
     [runOn],
   );
-  const undoAdd = useCallback((): void => {
+  const reverse = useCallback((): void => {
     noticesRef.current?.focus();
-    reportAsyncEventFailure(undo?.());
-  }, [undo]);
+    reportAsyncEventFailure(historyAction?.run());
+  }, [historyAction]);
   const onMark = useCallback(
     (change: Mark): void => {
       const entry = quests.find(({ quest }) => quest.id === change.questId);
@@ -385,7 +385,7 @@ function StreakTable({
         id: task.id,
         checkedOff: change.done,
       };
-      const status = LISTS_COPY.changed(checked, "task");
+      const status = LISTS_COPY.changed(checked);
       if (
         periodOf(change.date, task.cadence) ===
         periodOf(entry.history.today, task.cadence)
@@ -439,13 +439,13 @@ function StreakTable({
                   <FormStatus
                     actions={
                       kind === "add" &&
-                      undo !== undefined && (
+                      historyAction !== undefined && (
                         <Button
                           variant="secondary"
-                          onClick={undoAdd}
+                          onClick={reverse}
                           disabled={busy}
                         >
-                          {LISTS_COPY.undo}
+                          {LISTS_COPY[historyAction.kind]}
                         </Button>
                       )
                     }

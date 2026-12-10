@@ -10,7 +10,7 @@ const GRIMOIRE_COPY = {
   name: "Rite name",
   firstMessage: "First message",
   firstMessageHint:
-    "The rite says this when a performance begins. It can use {rite} and {list}.",
+    "The rite says this when a performance begins. It can use {rite} and {scroll}.",
   replies: "Replies",
   // What the reply list's hint says the rite does with it, by reply order.
   repliesHint: {
@@ -75,7 +75,7 @@ const GRIMOIRE_COPY = {
   placeholders: "Placeholders",
   placeholderMeanings: {
     rite: "the rite’s name",
-    list: "the list’s name",
+    scroll: "the scroll’s name",
     text: "the message’s text",
     user: "the message’s author",
   },

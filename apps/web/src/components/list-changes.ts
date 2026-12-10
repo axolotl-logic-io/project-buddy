@@ -47,8 +47,13 @@ interface ChangeShown {
   readonly status?: string;
 }
 
-// Changes to the quest's list items, in any of its lists, with the last
-// change's status or problem and, when it can be undone, its undo.
+interface ListHistoryAction {
+  readonly kind: "undo" | "redo";
+  readonly run: () => Promise<void>;
+}
+
+// Changes to the quest's list items, with feedback and the available Undo
+// or Redo action.
 interface ListChanges {
   // Adds to the chosen list unless it already has the text. A cadence
   // applies only to a task list.
@@ -68,7 +73,7 @@ interface ListChanges {
     change: ListItemChange,
     shown?: ChangeShown,
   ) => Promise<boolean>;
-  readonly undo: (() => Promise<void>) | undefined;
+  readonly historyAction: ListHistoryAction | undefined;
   readonly busy: boolean;
   readonly status: string | undefined;
   readonly problem: string | undefined;
@@ -81,7 +86,7 @@ interface ListTarget {
   readonly listId: ListId;
 }
 
-// Runs an item change and remembers which list receives its versioned Undo.
+// Runs an item change and remembers which list receives its Undo or Redo.
 function useListChangeAction(): Omit<ListChanges, "addTo" | "runOn"> & {
   readonly runOn: (
     target: ListTarget,
@@ -89,7 +94,7 @@ function useListChangeAction(): Omit<ListChanges, "addTo" | "runOn"> & {
     outcome?: Outcome,
   ) => Promise<boolean>;
 } {
-  const { run, undoVersion, busy, status, problem, link } =
+  const { run, undoVersion, redoVersion, busy, status, problem, link } =
     useQuestAction(changeListItemAction);
   const lastListRef = useRef<ListTarget | undefined>(undefined);
   const runOn = useCallback(
@@ -97,24 +102,44 @@ function useListChangeAction(): Omit<ListChanges, "addTo" | "runOn"> & {
       target: ListTarget,
       change: ListItemChange,
       outcome?: Outcome,
-    ): Promise<boolean> => {
-      lastListRef.current = target;
-      return run({ ...target, change }, outcome);
-    },
+    ): Promise<boolean> =>
+      run(
+        { ...target, change },
+        {
+          ...outcome,
+          keep: (saved: SavedQuestAction): void => {
+            lastListRef.current = target;
+            outcome?.keep?.(saved);
+          },
+        },
+      ),
     [run],
   );
-  const undoLast = useCallback(async (): Promise<void> => {
-    const list = lastListRef.current;
-    if (undoVersion !== undefined && list !== undefined) {
-      const change: ListItemChange = { kind: "undo", version: undoVersion };
-      await runOn(list, change, { savedStatus: LISTS_COPY.undoneChange });
-    }
-  }, [runOn, undoVersion]);
-  let undo: (() => Promise<void>) | undefined;
-  if (undoVersion !== undefined) {
-    undo = undoLast;
+  let kind: ListHistoryAction["kind"] = "undo";
+  let savedStatus: string = LISTS_COPY.undoneChange;
+  if (redoVersion !== undefined) {
+    kind = "redo";
+    savedStatus = LISTS_COPY.redoneChange;
   }
-  return { runOn, undo, busy, status, problem, link };
+  const version = redoVersion ?? undoVersion;
+  const reverse = useCallback(async (): Promise<void> => {
+    const list = lastListRef.current;
+    if (list !== undefined && version !== undefined) {
+      await runOn(
+        list,
+        { kind, version },
+        {
+          status: status ?? savedStatus,
+          savedStatus,
+        },
+      );
+    }
+  }, [kind, runOn, savedStatus, status, version]);
+  let historyAction: ListHistoryAction | undefined;
+  if (version !== undefined) {
+    historyAction = { kind, run: reverse };
+  }
+  return { runOn, historyAction, busy, status, problem, link };
 }
 
 interface ListPageChanges {
@@ -125,25 +150,22 @@ interface ListPageChanges {
     status: string,
     saved: SavedQuestAction,
   ) => void;
-  readonly onMoveUndo?: (source: ListAddress) => void;
+  readonly onMoveHistory?: (target: ListAddress) => void;
 }
 
 function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
-  const { listId, itemId, onSaved, onMoveUndo } = page ?? {};
+  const { listId, itemId, onSaved, onMoveHistory } = page ?? {};
   let address: ListAddress | undefined;
   if (listId !== undefined) {
     address = { questId, listId, itemId };
   }
   const { receipt, offer } = useListHandoff(address);
-  const { runOn: run, undo: undoHere, ...feedback } = useListChangeAction();
+  const { runOn: run, ...feedback } = useListChangeAction();
   const runOn = useCallback(
     (
       list: ListOf,
       change: ListItemChange,
-      {
-        show,
-        status = LISTS_COPY.changed(change, list.type),
-      }: ChangeShown = {},
+      { show, status = LISTS_COPY.changed(change) }: ChangeShown = {},
     ): Promise<boolean> => {
       if (receipt !== undefined) {
         offer(undefined);
@@ -160,24 +182,57 @@ function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
     },
     [onSaved, offer, questId, receipt, run],
   );
-  const undoTransferred = useCallback(async (): Promise<void> => {
+  async function reverseTransferred(): Promise<void> {
     if (receipt === undefined) {
       return;
     }
-    offer(undefined);
+    const { source, target, redoDestination, status, version } = receipt;
+    let kind: ListHistoryAction["kind"] = "undo";
+    let savedStatus: string = LISTS_COPY.undoneChange;
+    let moveTo: ListAddress | undefined;
+    if (source.itemId !== undefined) {
+      moveTo = source;
+    }
+    if (redoDestination !== undefined) {
+      kind = "redo";
+      savedStatus = LISTS_COPY.redoneChange;
+      moveTo = redoDestination;
+    }
     await run(
-      receipt.source,
-      { kind: "undo", version: receipt.version },
+      source,
+      { kind, version },
       {
-        savedStatus: LISTS_COPY.undoneChange,
-        keep: (): void => {
-          if (receipt.source.itemId !== undefined) {
-            onMoveUndo?.(receipt.source);
+        status,
+        savedStatus,
+        refused: (): void => {
+          offer(undefined);
+        },
+        keep: (saved: SavedQuestAction): void => {
+          offer(undefined);
+          if (moveTo === undefined) {
+            return;
           }
+          if (saved.redoVersion !== undefined) {
+            offer({
+              source,
+              target: moveTo,
+              redoDestination: target,
+              version: saved.redoVersion,
+              status: savedStatus,
+            });
+          } else if (saved.undoVersion !== undefined) {
+            offer({
+              source,
+              target: moveTo,
+              version: saved.undoVersion,
+              status: savedStatus,
+            });
+          }
+          onMoveHistory?.(moveTo);
         },
       },
     );
-  }, [offer, onMoveUndo, receipt, run]);
+  }
   const addTo = useCallback(
     (
       list: ListOf,
@@ -206,16 +261,20 @@ function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
     [runOn],
   );
   if (receipt !== undefined) {
+    let kind: ListHistoryAction["kind"] = "undo";
+    if (receipt.redoDestination !== undefined) {
+      kind = "redo";
+    }
     return {
       ...feedback,
       runOn,
       addTo,
       status: receipt.status,
-      undo: undoTransferred,
+      historyAction: { kind, run: reverseTransferred },
       arrived: true,
     };
   }
-  return { ...feedback, runOn, addTo, undo: undoHere };
+  return { ...feedback, runOn, addTo };
 }
 
 // A tally list's counter card for a list item, with its quest's today and
@@ -313,8 +372,8 @@ function useTallyCards(
 
 function editorFor(type: ListType): EditorOptions {
   return {
-    label: LISTS_COPY.editListItem(type),
-    placeholder: LISTS_COPY.addListItem(type),
+    label: LISTS_COPY.editListItem,
+    placeholder: LISTS_COPY.addListItem,
     save: LISTS_COPY.saveEdit,
     cancel: LISTS_COPY.cancelEdit,
     maxLength: listItemLimit(type),

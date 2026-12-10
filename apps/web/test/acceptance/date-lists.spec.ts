@@ -132,7 +132,7 @@ function dateRow(page: Page, text: string): Locator {
 
 function searchBox(page: Page): Locator {
   return page.getByRole(
-    ...named("searchbox", LIST_PAGE_COPY.searchIn("date", "Deadlines")),
+    ...named("searchbox", LIST_PAGE_COPY.searchIn("Deadlines")),
   );
 }
 

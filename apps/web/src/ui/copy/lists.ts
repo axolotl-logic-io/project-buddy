@@ -1,42 +1,32 @@
 import type { SplitCopy } from "@/components/ui/editable-list-contract.ts";
-import type { ListType } from "@/lists/list.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
 import type { StreakChain } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "./cadence.ts";
 import { formatCount } from "./count.ts";
 
-const LIST_NOUNS: Readonly<
-  Record<ListType, { readonly one: string; readonly many: string }>
-> = {
-  essay: { one: "paragraph", many: "paragraphs" },
-  plain: { one: "item", many: "items" },
-  task: { one: "task", many: "tasks" },
-  "quick-note": { one: "note", many: "notes" },
-  tally: { one: "tally", many: "tallies" },
-  date: { one: "date", many: "dates" },
-  "zotero-collection": { one: "reference", many: "references" },
-};
-
-function capitalized(word: string): string {
-  return `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+function imprintCount(count: number): string {
+  if (count === 1) {
+    return "1 imprint";
+  }
+  return `${formatCount(count)} imprints`;
 }
 
 const LISTS_COPY = {
-  heading: "Lists",
-  settings: "List settings",
-  closeSettings: "Close list settings",
-  save: "Save list",
-  saved: "List saved.",
-  // The pencil beside the list's name in the trail, and its dialog.
+  heading: "Scrolls",
+  settings: "Scroll settings",
+  closeSettings: "Close scroll settings",
+  save: "Save scroll",
+  saved: "Scroll saved.",
+  // The pencil beside the scroll's name in the trail, and its dialog.
   rename: {
-    open: "Rename list",
-    label: "List name",
+    open: "Rename scroll",
+    label: "Scroll name",
     save: "Save name",
     cancel: "Cancel name edit",
-    saved: "List name saved.",
-    needsName: "A list needs a name.",
+    saved: "Scroll name saved.",
+    needsName: "A scroll needs a name.",
     tooLong: (maxLength: number): string =>
-      `A list name has at most ${formatCount(maxLength)} characters. Choose a shorter one.`,
+      `A scroll name has at most ${formatCount(maxLength)} characters. Choose a shorter one.`,
   },
   nameTaken: ({
     questName,
@@ -44,13 +34,13 @@ const LISTS_COPY = {
   }: {
     readonly questName: string;
     readonly listName: string;
-  }): string => `${questName} already has a list named ${listName.trim()}.`,
-  unavailable: "This list is unavailable.",
+  }): string => `${questName} already has a scroll named ${listName.trim()}.`,
+  unavailable: "This scroll is unavailable.",
   invalidChange: "This change is invalid.",
   changeProblems: {
-    missing: "This list or item is unavailable.",
+    missing: "This scroll or imprint is unavailable.",
     "invalid-text":
-      "Use 1 to 200 characters on one line for items, tasks, tallies and dates, or 1 to 1000 characters for quick notes.",
+      "Use 1 to 200 characters on one line. A Notes scroll allows up to 1000 characters across lines.",
     unchanged: "Nothing changed.",
   },
   makeOneOff: "Make one-off",
@@ -66,26 +56,18 @@ const LISTS_COPY = {
   },
   saveFailed: "The change could not be saved. Try again.",
   undo: "Undo",
+  redo: "Redo",
   checkOff: "Check off",
   uncheck: "Uncheck",
-  checkedOff: "Task checked off.",
-  unchecked: "Task unchecked.",
+  checkedOff: "Imprint checked off.",
+  unchecked: "Imprint unchecked.",
   savedChange: "Change saved.",
   undoneChange: "Change undone.",
-  listItemName: (type: ListType): string => {
-    if (type === "quick-note") {
-      return "quick note";
-    }
-    return LIST_NOUNS[type].one;
-  },
-  addListItem: (type: ListType): string => `Add ${LIST_NOUNS[type].one}`,
-  editListItem: (type: ListType): string => `Edit ${LIST_NOUNS[type].one}`,
-  removeListItem: (type: ListType): string => `Remove ${LIST_NOUNS[type].one}`,
-  splitListItem: (type: ListType): string => `Split ${LIST_NOUNS[type].one}`,
-  splitDone: (type: ListType, count: number): string =>
-    `${capitalized(LIST_NOUNS[type].one)} split into ${formatCount(count)} ${LIST_NOUNS[type].many}.`,
-  // The status a saved change to a list of the type shows.
-  changed: (change: ListItemChange, type: ListType): string => {
+  redoneChange: "Change reapplied.",
+  addListItem: "Add imprint",
+  editListItem: "Edit imprint",
+  removeListItem: "Remove imprint",
+  changed: (change: ListItemChange): string => {
     if (change.kind === "check" && change.checkedOff) {
       return LISTS_COPY.checkedOff;
     }
@@ -93,69 +75,46 @@ const LISTS_COPY = {
       return LISTS_COPY.unchecked;
     }
     if (change.kind === "split") {
-      return LISTS_COPY.splitDone(type, change.texts.length);
+      return `Imprint split into ${imprintCount(change.texts.length)}.`;
     }
     return LISTS_COPY.savedChange;
   },
-  // The split dialog's words for a list item of the list's type.
-  split: (type: ListType): SplitCopy => {
-    const { one, many } = LIST_NOUNS[type];
-    return {
-      title: `Split ${one}`,
-      description: `Write each part as its own ${one}. The parts replace this ${one}, in its place.`,
-      original: `This ${one}`,
-      parts: `New ${many}`,
-      part: (number: number): string =>
-        `${capitalized(one)} ${formatCount(number)}`,
-      removePart: (number: number): string =>
-        `Remove ${one} ${formatCount(number)}`,
-      addPart: `Add another ${one}`,
-      pasteHint: `Paste several lines to make a ${one} of each.`,
-      submit: (count: number): string =>
-        `Split into ${formatCount(count)} ${many}`,
-      cancel: "Cancel",
-      close: "Close",
-      failed: "The split couldn’t be saved. Try again.",
-    };
-  },
-  move: (
-    type: ListType,
-  ): {
-    readonly title: string;
-    readonly menu: string;
-    readonly description: string;
-    readonly original: string;
-  } => {
-    const { one } = LIST_NOUNS[type];
-    const title = `Move ${one}`;
-    return {
-      title,
-      menu: `${title}…`,
-      description: `Choose a list in this quest or another. The ${one} goes to the end of it.`,
-      original: `This ${one}`,
-    };
+  split: {
+    title: "Split imprint",
+    description:
+      "Write each part as its own imprint. The parts replace this imprint in the same place.",
+    original: "This imprint",
+    parts: "New imprints",
+    part: (number: number): string => `Imprint ${formatCount(number)}`,
+    removePart: (number: number): string =>
+      `Remove imprint ${formatCount(number)}`,
+    addPart: "Add another imprint",
+    pasteHint: "Paste several lines to make an imprint from each.",
+    submit: (count: number): string => `Split into ${imprintCount(count)}`,
+    cancel: "Cancel",
+    close: "Close",
+    failed: "The split couldn’t be saved. Try again.",
+  } satisfies SplitCopy,
+  move: {
+    title: "Move imprint",
+    menu: "Move imprint…",
+    description:
+      "Choose a scroll in this quest or another. The imprint goes to the end of it.",
+    original: "This imprint",
   },
   thisQuest: (name: string): string => `${name} (this quest)`,
-  noMoveLists: "No lists available.",
+  noMoveLists: "No scrolls available.",
   sameTaskNumber: (name: string, number: number): string =>
     `It stays task #${formatCount(number)} in ${name}.`,
   newTaskNumber: (name: string, number: number): string =>
     `In ${name} it becomes task #${formatCount(number)}. Its repeat, checkmarks and streak come with it.`,
   becomesTask: (name: string, number: number): string =>
     `In ${name} it becomes task #${formatCount(number)}.`,
-  leavesTasks: (
-    { name, type }: { readonly name: string; readonly type: ListType },
-    hasCheckmarks: boolean,
-  ): string => {
-    let article = "a";
-    if (type === "plain") {
-      article = "an";
-    }
-    const becomes = `It becomes ${article} ${LIST_NOUNS[type].one} in ${name}.`;
+  leavesTasks: (name: string, hasCheckmarks: boolean): string => {
     if (hasCheckmarks) {
-      return `${becomes} Its repeat, checkmarks and streak won’t carry over.`;
+      return `Its task number, repeat, checkmarks and streak won’t carry over to ${name}.`;
     }
-    return becomes;
+    return `It will lose its task number when moved to ${name}.`;
   },
   movedHere: (list: string): string => `Moved to ${list}.`,
   movedAcross: (list: string, quest: string, number: number | null): string => {
@@ -167,50 +126,42 @@ const LISTS_COPY = {
   openMovedItemList: (list: string): string => `Open ${list}`,
   chooseMoveDay: (list: string): string => `Choose a day for ${list}`,
   listLeaves: (
-    { name: list, type }: { readonly name: string; readonly type: ListType },
+    list: string,
     from: string,
     to: string,
     count: number,
   ): string => {
-    const { one, many } = LIST_NOUNS[type];
     if (count === 0) {
       return `${list} will leave ${from} for ${to}.`;
     }
-    let noun = many;
-    if (count === 1) {
-      noun = one;
-    }
-    return `${list} and its ${formatCount(count)} ${noun} will leave ${from} for ${to}.`;
+    return `${list} and its ${imprintCount(count)} will leave ${from} for ${to}.`;
   },
-  runningPerformance: "End the performance before moving this list.",
+  runningPerformance: "End the performance before moving this scroll.",
   cancel: "Cancel",
   close: "Close",
   done: "Done",
   saveEdit: "Save",
   cancelEdit: "Cancel",
-  actions: (type: ListType): string =>
-    `Actions for this ${LIST_NOUNS[type].one}`,
-  // What a list calls its items, by the list's type.
-  nouns: (type: ListType): { readonly one: string; readonly many: string } =>
-    LIST_NOUNS[type],
+  actions: "Actions for this imprint",
+  imprintCount,
   typeTooLong:
-    "Some items are too long for that type. Shorten them to one line of 200 characters or fewer first.",
+    "Some imprints are too long for that type. Shorten them to one line of 200 characters or fewer first.",
   taskNumber: (number: number): string => `Task #${formatCount(number)}`,
   fields: {
-    name: "List name",
+    name: "Scroll name",
     type: "Type",
     quest: "Quest",
-    list: "List",
+    list: "Scroll",
   },
   types: {
     essay: "Essay",
-    plain: "Items",
+    plain: "Plain",
     task: "Tasks",
     "quick-note": "Notes",
     tally: "Tallies",
     date: "Dates",
     "zotero-collection": "Zotero Collection",
   },
-};
+} as const;
 
 export { LISTS_COPY };

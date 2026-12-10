@@ -29,7 +29,6 @@ import {
 } from "@/rites/rite.ts";
 import { saveRite } from "@/rites/rite-store.ts";
 import { addDays, localDate } from "@/streaks/streaks.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { matching } from "../../support/matchers.mts";
 import { requireTestCondition } from "../../support/test-condition.ts";
@@ -217,7 +216,7 @@ describe("performance messages", () => {
 
     expect(entry).toMatchObject({
       added: 0,
-      reply: PERFORMANCE_COPY.refused(limit, LISTS_COPY.nouns(list.type).one),
+      reply: PERFORMANCE_COPY.refused(limit),
     });
   });
 
@@ -412,13 +411,7 @@ describe("performance messages", () => {
     const [ended] = await listPerformances(user.id, quest.id);
 
     expect(ended?.endedAt).not.toBeNull();
-    expect(ended?.closing).toBe(
-      PERFORMANCE_COPY.closing(
-        "Plan",
-        sent.length,
-        LISTS_COPY.nouns(list.type).many,
-      ),
-    );
+    expect(ended?.closing).toBe(PERFORMANCE_COPY.closing("Plan", sent.length));
     await expect(sendMessageAction(request(setup, "Four"))).resolves.toBe(
       PERFORMANCE_COPY.required,
     );

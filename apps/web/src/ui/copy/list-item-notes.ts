@@ -1,11 +1,8 @@
-import type { ListType } from "@/lists/list.ts";
 import { NOTE_MAX } from "@/notes/plain-note.ts";
 import { formatCount } from "./count.ts";
-import { LISTS_COPY } from "./lists.ts";
 
 const LIST_ITEM_NOTES_COPY = {
-  heading: (type: ListType): string =>
-    `Notes on this ${LISTS_COPY.listItemName(type)}`,
+  heading: "Notes on this imprint",
   empty: "No notes yet.",
   add: "Add a note",
   field: "Note",
@@ -25,7 +22,7 @@ const LIST_ITEM_NOTES_COPY = {
   edited: "Edited",
   invalidText: `A note needs text and can’t be longer than ${formatCount(NOTE_MAX)} characters.`,
   changed: "This note has changed. Reopen it to edit the latest version.",
-  missing: "This list item or note is no longer available.",
+  missing: "This imprint or note is no longer available.",
   failed: "The note change couldn’t be saved. Try again.",
 };
 

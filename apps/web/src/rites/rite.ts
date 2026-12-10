@@ -4,7 +4,7 @@ const MAX_RITE_NAME = 80;
 const MAX_REPLY = 5000;
 const MAX_REPLIES = 50;
 const LINE_BREAK = /[\r\n\u2028\u2029]/u;
-const PLACEHOLDER = /\{(?<key>rite|list|text|user)\}/gu;
+const PLACEHOLDER = /\{(?<key>rite|scroll|list|text|user)\}/gu;
 
 // How a rite picks each reply: down the list in order, at random with
 // repeats, or at random without a repeat until every reply has been given.
@@ -72,8 +72,8 @@ const BUILT_IN_RITES: readonly Rite[] = [
     id: "capture",
     source: "built-in",
     name: "Capture",
-    firstMessage: "Send me anything for {list}, and I’ll add it.",
-    replies: ["Added to {list}.", "Saved to {list}."],
+    firstMessage: "Send me anything for {scroll}, and I’ll add it.",
+    replies: ["Added to {scroll}.", "Saved to {scroll}."],
     order: "random",
     loop: true,
     finalReply: "",
@@ -82,7 +82,7 @@ const BUILT_IN_RITES: readonly Rite[] = [
     id: "brainstorm",
     source: "built-in",
     name: "Brainstorm",
-    firstMessage: "Let’s brainstorm for {list}. What comes to mind first?",
+    firstMessage: "Let’s brainstorm for {scroll}. What comes to mind first?",
     replies: [
       "What else comes to mind?",
       "What would you try if you had twice as much time?",
@@ -108,12 +108,16 @@ function fill(
 }
 
 // The rite's first message in a performance on the list, before anyone has
-// written. It fills {rite} and {list}.
+// written. Keep {list} available in saved rite templates.
 function riteFirstMessage(
   rite: RiteDefinition,
   list: { readonly name: string },
 ): string {
-  return fill(rite.firstMessage, { rite: rite.name, list: list.name });
+  return fill(rite.firstMessage, {
+    rite: rite.name,
+    scroll: list.name,
+    list: list.name,
+  });
 }
 
 // The replies the rite could give next, by place, after the replies it has
@@ -167,8 +171,7 @@ function nextReply(
   return { kind: "reply", index };
 }
 
-// The chosen reply's text for the message. It fills {rite}, {list}, {text}
-// and {user}.
+// The chosen reply’s text for the message.
 function riteReply(
   rite: RiteDefinition,
   choice: ReplyChoice,
@@ -181,6 +184,7 @@ function riteReply(
   }
   return fill(template, {
     rite: rite.name,
+    scroll: list.name,
     list: list.name,
     text: message.text,
     user: message.author,

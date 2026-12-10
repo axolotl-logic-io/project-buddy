@@ -13,6 +13,7 @@ interface SavedQuestAction {
   readonly message?: string;
   readonly link?: ActionLink;
   readonly undoVersion?: number;
+  readonly redoVersion?: number;
 }
 
 type QuestActionResult =
@@ -39,6 +40,7 @@ interface Feedback {
   readonly status?: string | undefined;
   readonly problem?: string | undefined;
   readonly undoVersion?: number | undefined;
+  readonly redoVersion?: number | undefined;
   readonly link?: ActionLink | undefined;
 }
 
@@ -49,6 +51,7 @@ interface QuestAction<Request> {
   readonly run: (request: Request, outcome?: Outcome) => Promise<boolean>;
   readonly busy: boolean;
   readonly undoVersion: number | undefined;
+  readonly redoVersion: number | undefined;
   readonly link: ActionLink | undefined;
   readonly status: string | undefined;
   readonly problem: string | undefined;
@@ -69,6 +72,7 @@ function settle(result: QuestActionResult, outcome: Outcome): Feedback {
     status: result.message ?? outcome.savedStatus ?? outcome.status,
     link: result.link,
     undoVersion: result.undoVersion,
+    redoVersion: result.redoVersion,
   };
 }
 
@@ -141,6 +145,7 @@ function useQuestAction<Request>(
     run,
     busy,
     undoVersion: feedback.undoVersion,
+    redoVersion: feedback.redoVersion,
     link: feedback.link,
     status: feedback.status,
     problem: feedback.problem,

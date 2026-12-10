@@ -36,7 +36,7 @@ function ComingDateAdd({
   readonly lists: DateLists;
   readonly dates: readonly ComingDate[];
 }): JSX.Element {
-  const { runOn, undo, busy, status, problem } = useListChangeAction();
+  const { runOn, historyAction, busy, status, problem } = useListChangeAction();
   const [adding, setAdding] = useState<Adding | undefined>();
   const [open, setOpen] = useState<boolean>(false);
   // The entry takes focus back when the day step closes without saving.
@@ -104,10 +104,10 @@ function ComingDateAdd({
     settleRef.current?.(savedRef.current);
     settleRef.current = undefined;
   }, []);
-  const undoAdd = useCallback((): void => {
+  const reverse = useCallback((): void => {
     noticesRef.current?.focus();
-    reportAsyncEventFailure(undo?.());
-  }, [undo]);
+    reportAsyncEventFailure(historyAction?.run());
+  }, [historyAction]);
   return (
     <>
       <HomeAdd
@@ -142,9 +142,9 @@ function ComingDateAdd({
         <div ref={noticesRef} tabIndex={-1}>
           <FormStatus
             actions={
-              undo !== undefined && (
-                <Button variant="secondary" onClick={undoAdd} disabled={busy}>
-                  {LISTS_COPY.undo}
+              historyAction !== undefined && (
+                <Button variant="secondary" onClick={reverse} disabled={busy}>
+                  {LISTS_COPY[historyAction.kind]}
                 </Button>
               )
             }

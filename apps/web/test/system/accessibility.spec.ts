@@ -329,26 +329,22 @@ test.describe("use_case_accessible_pages", () => {
           await expectClosed(page, rite);
 
           const actions = page.getByRole(
-            ...named("button", LISTS_COPY.actions("task")),
+            ...named("button", LISTS_COPY.actions),
           );
           await click(actions);
           const menu = page.getByRole("menu");
           await expect(menu).toBeVisible();
           await expectNoAccessibilityViolations(page, "Task actions menu");
           await click(
-            menu.getByRole(
-              ...named("menuitem", LISTS_COPY.splitListItem("task")),
-            ),
+            menu.getByRole(...named("menuitem", LISTS_COPY.split.title)),
           );
           const split = page.getByRole(
-            ...named("dialog", LISTS_COPY.splitListItem("task")),
+            ...named("dialog", LISTS_COPY.split.title),
           );
           await expect(split).toBeVisible();
           await expectNoAccessibilityViolations(page, "Split task dialog");
           await click(
-            split.getByRole(
-              ...named("button", LISTS_COPY.split("task").cancel),
-            ),
+            split.getByRole(...named("button", LISTS_COPY.split.cancel)),
           );
           await expectClosed(page, split);
         });
@@ -362,16 +358,12 @@ test.describe("use_case_accessible_pages", () => {
           const row = page
             .getByRole("listitem")
             .filter({ hasText: "Order seeds" });
+          await click(row.getByRole(...named("button", LISTS_COPY.actions)));
           await click(
-            row.getByRole(...named("button", LISTS_COPY.actions("task"))),
-          );
-          await click(
-            page.getByRole(
-              ...named("menuitem", LISTS_COPY.editListItem("task")),
-            ),
+            page.getByRole(...named("menuitem", LISTS_COPY.editListItem)),
           );
           const editor = page.getByRole(
-            ...named("dialog", LISTS_COPY.editListItem("task")),
+            ...named("dialog", LISTS_COPY.editListItem),
           );
           await expect(editor).toBeVisible();
           await expectNoAccessibilityViolations(page, "Task edit form", {
@@ -390,7 +382,7 @@ test.describe("use_case_accessible_pages", () => {
           );
           await expect(editor).toBeHidden();
 
-          const addLabel = QUEST_OVERVIEW_COPY.addTo("task", "Tasks");
+          const addLabel = QUEST_OVERVIEW_COPY.addTo("Tasks");
           await click(page.getByRole(...named("button", addLabel)));
           const add = page.getByRole(...named("dialog", addLabel));
           await expect(add).toBeVisible();

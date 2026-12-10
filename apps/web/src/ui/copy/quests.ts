@@ -35,10 +35,10 @@ export const NEW_QUEST_COPY = {
   cancel: "Cancel",
   next: "Next",
   back: "Back",
-  noLists: "No lists",
+  noLists: "No scrolls",
   templates: {
-    starter: { name: "Starter", summary: "Three lists and three tasks." },
-    blank: { name: "Blank", summary: "Make your own lists." },
+    starter: { name: "Starter", summary: "Three scrolls and three imprints." },
+    blank: { name: "Blank", summary: "Make your own scrolls." },
   },
   nameLabel: "Name",
   start: "Start quest",

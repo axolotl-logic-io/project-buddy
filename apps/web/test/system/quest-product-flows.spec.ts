@@ -159,23 +159,15 @@ test.describe("quest workflows", () => {
     await expect(back).toBeVisible();
     const tasks = page.getByRole(...named("list", LISTS_COPY.types.task));
     const taskRow = tasks.getByRole("listitem").filter({ hasText: task.text });
-    const actions = taskRow.getByRole(
-      ...named("button", LISTS_COPY.actions("task")),
-    );
+    const actions = taskRow.getByRole(...named("button", LISTS_COPY.actions));
     await click(actions);
-    await click(
-      page.getByRole(...named("menuitem", LISTS_COPY.move("task").menu)),
-    );
+    await click(page.getByRole(...named("menuitem", LISTS_COPY.move.menu)));
 
-    const move = page.getByRole(
-      ...named("dialog", LISTS_COPY.move("task").title),
-    );
+    const move = page.getByRole(...named("dialog", LISTS_COPY.move.title));
     await select(move.getByRole(...named("combobox", LISTS_COPY.fields.list)), {
       label: "Errands",
     });
-    await click(
-      move.getByRole(...named("button", LISTS_COPY.move("task").title)),
-    );
+    await click(move.getByRole(...named("button", LISTS_COPY.move.title)));
     await expect(taskRow).toHaveCount(0);
     await click(back);
     const errands = page.getByRole(...named("list", "Errands"));

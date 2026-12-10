@@ -4,7 +4,7 @@ export const FEATURES_COPY = {
   heading: "Features",
   rites: "Rites",
   ritesHint:
-    "The Grimoire, and performing rites on your quests’ lists. Off until you turn it on.",
+    "The Grimoire, and performing rites on your quests’ scrolls. Off until you turn it on.",
   save: "Save features",
   saved: "Features saved",
 } as const;

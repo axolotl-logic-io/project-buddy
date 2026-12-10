@@ -1,12 +1,12 @@
 # Essay glossary
 
-This glossary adds the Essay list type's terms to the [Project Buddy glossary](GLOSSARY.md). Use these terms in code, copy, prompts, docs and issues, as that glossary describes. Where a term here uses a word from that glossary, such as _quest_, _reference_, _tally_ or _quest panel_, the word keeps its meaning there.
+This glossary adds the Essay scroll type's terms to the [Project Buddy glossary](GLOSSARY.md). Use these terms in code, copy, prompts, docs and issues, as that glossary describes. Where a term here uses a word from that glossary, such as _quest_, _reference_, _tally_ or _quest panel_, the word keeps its meaning there.
 
 ## Essays
 
 ### Essay
 
-A list whose content is one piece of writing, kept as an [outline](#outline) of topics and paragraphs. The list's name is the essay's title. The quest owner and quest members write, cite and export it. An essay cites references from the quest's Zotero Collection lists. Like a Zotero Collection list, an essay can't change to another list type, and it stays out of Quick Add, moves and performances.
+A scroll whose content is one piece of writing, kept as an [outline](#outline) of topics and paragraphs. The scroll's name is the essay's title. The quest owner and quest members write, cite and export it. An essay cites references from the quest's Zotero Collection scrolls. Like a Zotero Collection scroll, an essay can't change to another scroll type, and it stays out of Quick Add, moves and performances.
 
 ### Outline
 
@@ -14,7 +14,7 @@ The tree that holds an essay. The essay is its root. Below the root, [topics](#t
 
 ### Essay page
 
-The essay's List page: its outline, with topics that fold open and closed and paragraphs shown by their first words and word counts. Its dock holds **Write**, which opens the paragraph the user last edited, **+ Paragraph** and **+ Topic**.
+The essay's Scroll page: its outline, with topics that fold open and closed and paragraphs shown by their first words and word counts. Its dock holds **Write**, which opens the paragraph the user last edited, **+ Paragraph** and **+ Topic**.
 
 ### Topic
 
@@ -38,13 +38,13 @@ When someone else saved the paragraph after the writer opened it, the site refus
 
 ### Citation
 
-A link from a place in a paragraph to one reference in a Zotero Collection list of the same quest. The writer adds one with **Cite** in the paragraph editor, at the cursor, usually at the end of the sentence it supports. In the paragraph editor, a citation reads as its citation text in brackets, such as _[Barry 112]_. A citation keeps its place as the text around it changes, and deleting it from the text removes it. Tapping it shows its reference, its citation text, **Remove** and **Open in Zotero**.
+A link from a place in a paragraph to one reference in a Zotero Collection scroll of the same quest. The writer adds one with **Cite** in the paragraph editor, at the cursor, usually at the end of the sentence it supports. In the paragraph editor, a citation reads as its citation text in brackets, such as _[Barry 112]_. A citation keeps its place as the text around it changes, and deleting it from the text removes it. Tapping it shows its reference, its citation text, **Remove** and **Open in Zotero**.
 
-A citation keeps a copy of its reference's Works Cited entry and default citation text. That way it still exports after its reference leaves Zotero or its list is removed, and the essay marks it **no longer in Zotero**.
+A citation keeps a copy of its reference's Works Cited entry and default citation text. That way it still exports after its reference leaves Zotero or its scroll is removed, and the essay marks it **no longer in Zotero**.
 
 ### Citation picker
 
-What **Cite** opens: a sheet with a search of every Zotero Collection list in the essay's quest, matching the references' Works Cited entries. It leaves out buried references until the writer's search matches one. It shows a work that is in several lists once.
+What **Cite** opens: a sheet with a search of every Zotero Collection scroll in the essay's quest, matching the references' Works Cited entries. It leaves out buried references until the writer's search matches one. It shows a work that is in several scrolls once.
 
 ### Citation text
 

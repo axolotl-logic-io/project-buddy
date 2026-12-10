@@ -1,7 +1,13 @@
 "use client";
 
 import { Dialog } from "radix-ui";
-import { type JSX, type SubmitEvent, useCallback, useState } from "react";
+import {
+  type ComponentProps,
+  type JSX,
+  type SubmitEvent,
+  useCallback,
+  useState,
+} from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField } from "@/components/ui/field.tsx";
@@ -22,7 +28,10 @@ function taskHint(
   const { list, quest } = destination;
   if (list.type !== "task") {
     if (item.taskNumber !== null) {
-      return LISTS_COPY.leavesTasks(list, item.recurring || item.checkedOff);
+      return LISTS_COPY.leavesTasks(
+        list.name,
+        item.recurring || item.checkedOff,
+      );
     }
     return "";
   }
@@ -61,7 +70,9 @@ function MoveForm({
     destination = { quest, list: selected };
     hint = taskHint(item, destination, source.questId);
   }
-  let listOptions = [{ value: "", label: LISTS_COPY.noMoveLists }];
+  let listOptions: ComponentProps<typeof SelectField>["options"] = [
+    { value: "", label: LISTS_COPY.noMoveLists },
+  ];
   if (destination !== undefined) {
     listOptions = lists.map(({ id, name, type }) => ({
       value: id,
@@ -97,7 +108,7 @@ function MoveForm({
     },
     [busy, quests, source.list.id, onMove],
   );
-  const copy = LISTS_COPY.move(source.list.type);
+  const copy = LISTS_COPY.move;
   return (
     <>
       <div className="flex items-center justify-between gap-3">

@@ -110,10 +110,7 @@ test.describe("use_case_new_quest", () => {
     await expect(page).toHaveURL(STARTED_QUEST);
     await expect(
       page.getByRole(
-        ...named(
-          "button",
-          QUEST_OVERVIEW_COPY.addTo("task", STARTING_TASKS_NAME),
-        ),
+        ...named("button", QUEST_OVERVIEW_COPY.addTo(STARTING_TASKS_NAME)),
       ),
     ).toBeVisible();
     await revisit(page, "back");

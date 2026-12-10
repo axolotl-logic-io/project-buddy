@@ -1,6 +1,6 @@
 # Essays
 
-The conventions for these cases are in [the index](README.md#conventions). An Essay is a list that holds one piece of writing as an outline: named topics, nested as deep as the writer needs, with paragraphs as its leaves. The writer writes one paragraph at a time and cites references from the quest's Zotero Collection lists in place. Export flattens the outline into prose with MLA parenthetical citations and a Works Cited list. The Essay glossary, `docs/ESSAY-GLOSSARY.md`, defines the terms. The quest owner and quest members do everything here; other users can't see or change an essay.
+The conventions for these cases are in [the index](README.md#conventions). An Essay is a scroll that holds one piece of writing as an outline: named topics, nested as deep as the writer needs, with paragraphs as its leaves. The writer writes one paragraph at a time and cites references from the quest's Zotero Collection scrolls in place. Export flattens the outline into prose with MLA parenthetical citations and a Works Cited list. The Essay glossary, `docs/ESSAY-GLOSSARY.md`, defines the terms. The quest owner and quest members do everything here; other users can't see or change an essay.
 
 ## use_case_create_essay
 
@@ -8,10 +8,10 @@ The user starts an essay in a quest.
 
 - **Prerequisites:** [`use_case_open_quest`](quests.md#use_case_open_quest).
 - **Steps:**
-  - The user chooses New list under All lists on Overview.
-  - In the dialog, they choose Essay as the list's type, then **Next**.
-  - They name the essay with its title and choose **Create list**.
-- **Outcome:** the essay appears in All lists on Overview, after the quest's other lists, with its word count, and opens to its Essay page. Pinned, it shows its word count and its top-level topic names. The new essay is empty, and the page says how to begin: add a topic or a paragraph. Quest members see Essay in the dialog as well as the owner, and no Zotero connection is needed. The gear opens the essay's settings in a dialog, where the user changes its title or removes it; saving the title closes the dialog. An essay can't change to another list type, and it stays out of Quick Add, moves and performances, and its pinned card has no Add. Making an essay earns the experience of adding a list item.
+  - The user chooses New scroll under All scrolls on Overview.
+  - In the dialog, they choose Essay as the scroll's type, then **Next**.
+  - They name the essay with its title and choose **Create scroll**.
+- **Outcome:** the essay appears in All scrolls on Overview, after the quest's other scrolls, with its word count, and opens to its Essay page. Pinned, it shows its word count and its top-level topic names. The new essay is empty, and the page says how to begin: add a topic or a paragraph. Quest members see Essay in the dialog as well as the owner, and no Zotero connection is needed. The gear opens the essay's settings in a dialog, where the user changes its title or removes it; saving the title closes the dialog. An essay can't change to another scroll type, and it stays out of Quick Add, moves and performances, and its pinned card has no Add. Making an essay earns the experience of adding an imprint.
 - **Next:**
   - `use_case_outline_essay`: lay out the essay's topics.
   - `use_case_write_paragraph`: start writing.
@@ -72,7 +72,7 @@ Two people in the quest edit the same paragraph, and the second to save is told.
 
 ## use_case_insert_citation
 
-The user cites a reference from the quest's Zotero Collection lists at a place in a paragraph.
+The user cites a reference from the quest's Zotero Collection scrolls at a place in a paragraph.
 
 - **Prerequisites:** `use_case_write_paragraph`, and [`use_case_create_zotero_collection_list`](zotero.md#use_case_create_zotero_collection_list) in the same quest.
 - **Steps:**
@@ -80,7 +80,7 @@ The user cites a reference from the quest's Zotero Collection lists at a place i
   - They choose **Cite**.
   - In the sheet, they type part of a reference, such as an author or title word.
   - They choose a reference.
-- **Outcome:** the sheet lists the matching references of every Zotero Collection list in the quest as Works Cited entries, grouped by list, each with its default citation text, such as _(Barry)_. Buried references stay out until the search matches one; then the sheet says how many match and shows them on request. A work in several lists appears once. Choosing a reference closes the sheet and puts its citation at the cursor, shown as its citation text in brackets, such as _[Barry]_. The citation moves with the text around it, and deleting it from the text removes it. Saving the paragraph keeps the citation. Without a Zotero Collection list in the quest, the sheet says that citations come from one and how to make one. Citing earns no experience.
+- **Outcome:** the sheet lists the matching references of every Zotero Collection scroll in the quest as Works Cited entries, grouped by scroll, each with its default citation text, such as _(Barry)_. Buried references stay out until the search matches one; then the sheet says how many match and shows them on request. A work in several scrolls appears once. Choosing a reference closes the sheet and puts its citation at the cursor, shown as its citation text in brackets, such as _[Barry]_. The citation moves with the text around it, and deleting it from the text removes it. Saving the paragraph keeps the citation. Without a Zotero Collection scroll in the quest, the sheet says that citations come from one and how to make one. Citing earns no experience.
 - **Next:**
   - `use_case_edit_citation`: give it a page number, or remove it.
   - `use_case_export_essay`: see the citations in place.
@@ -94,7 +94,7 @@ The user gives a citation its own citation text, such as a page, or removes it.
   - In the paragraph editor, they tap a citation.
   - In the sheet, they type its own citation text, such as `Barry 112`, and choose **Done**.
   - Optional: they clear the text to return to the default, choose **Remove**, or choose **Open in Zotero**.
-- **Outcome:** the sheet shows the citation's Works Cited entry, its citation text in a field, and its default citation text under it. **Done** shows the new text in the brackets at once, and saving the paragraph keeps it. Own citation text is one line of 1 to 80 characters; clearing it returns the default. **Remove** takes the citation out of the text. **Open in Zotero** opens the work in Zotero. When a [Zotero sync](zotero.md#use_case_sync_zotero_collection_list) finds that the work left its collection, or its list is removed, the citation stays and says it is **no longer in Zotero**. It keeps its citation text and Works Cited entry, so it still exports, and the sheet offers **Remove** and a search for a replacement.
+- **Outcome:** the sheet shows the citation's Works Cited entry, its citation text in a field, and its default citation text under it. **Done** shows the new text in the brackets at once, and saving the paragraph keeps it. Own citation text is one line of 1 to 80 characters; clearing it returns the default. **Remove** takes the citation out of the text. **Open in Zotero** opens the work in Zotero. When a [Zotero sync](zotero.md#use_case_sync_zotero_collection_list) finds that the work left its collection, or its scroll is removed, the citation stays and says it is **no longer in Zotero**. It keeps its citation text and Works Cited entry, so it still exports, and the sheet offers **Remove** and a search for a replacement.
 
 ## use_case_export_essay
 

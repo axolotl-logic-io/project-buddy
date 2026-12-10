@@ -97,16 +97,10 @@ describe("use_case_tally_lists", () => {
     // A tally has no check-off and can't be made recurring.
     await expect.element(page.getByRole("checkbox")).not.toBeInTheDocument();
 
-    await words
-      .getByRole(...named("button", LISTS_COPY.actions("tally")))
-      .click();
+    await words.getByRole(...named("button", LISTS_COPY.actions)).click();
 
     await expect
-      .element(
-        page.getByRole(
-          ...named("menuitem", LISTS_COPY.removeListItem("tally")),
-        ),
-      )
+      .element(page.getByRole(...named("menuitem", LISTS_COPY.removeListItem)))
       .toBeVisible();
     await expect
       .element(

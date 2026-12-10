@@ -1,6 +1,9 @@
 /* Quests: invitations and the finder of quests, tasks and rites. */
 @layer roles {
-  /* Quests: invitations and the finder, in one column. */
+  .page-column.page-frame-quests {
+    @apply max-w-none px-2 sm:px-3;
+  }
+
   .quests-workspace {
     @apply gap-3.5;
   }
@@ -196,6 +199,17 @@
     @apply flex min-w-0 flex-col gap-4;
   }
 
+  .quest-finder-groups {
+    @apply flex flex-wrap items-start gap-4;
+  }
+
+  /* Fit both groups on one line only at their unwrapped widths. */
+  .quest-finder-groups > section {
+    flex: 1 1 max-content;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+
   /* A group of results: its label and count. */
   .quest-finder-group {
     @apply flex items-baseline gap-2 border-line border-b px-2 pb-1.5;
@@ -244,7 +258,7 @@
   }
 
   .quest-finder-task-quest {
-    @apply col-start-2 row-start-2 -mt-1.5 flex min-w-0 items-center gap-1.5 pb-2 text-muted text-xs;
+    @apply col-start-2 row-start-2 -mt-1.5 flex min-w-0 items-center gap-1.5 pb-2 text-muted text-xs wrap-anywhere;
   }
 
   .quest-finder-go {

@@ -60,9 +60,9 @@ export const ACTIVITY_LOG_COPY = {
   completedQuest: "Completed quest ",
   added: (count: number): string => {
     if (count === 1) {
-      return "Added an item to ";
+      return "Added an imprint to ";
     }
-    return `Added ${formatCount(count)} items to `;
+    return `Added ${formatCount(count)} imprints to `;
   },
   attacked: (monster: string, questFight = false): string => {
     if (questFight) {
@@ -95,7 +95,7 @@ export const ACTIVITY_LOG_COPY = {
   circle: (circle: number): string => `circle ${formatCount(circle)}`,
   // What a row names once it is gone.
   goneTask: "a removed task",
-  goneList: "a removed list",
+  goneList: "a removed scroll",
   goneQuest: "a quest no longer open to you",
   separator: "·",
   // The links between the log's pages, by their accessible name.

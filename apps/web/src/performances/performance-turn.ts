@@ -5,15 +5,11 @@ import {
   type RiteDefinition,
   riteReply,
 } from "@/rites/rite.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 
-// The note that answers a message the list can't hold, naming its items.
+// The note that answers a message the scroll can’t hold.
 function refusedNote(type: ListType): string {
-  return PERFORMANCE_COPY.refused(
-    listItemLimit(type),
-    LISTS_COPY.nouns(type).one,
-  );
+  return PERFORMANCE_COPY.refused(listItemLimit(type));
 }
 
 // The rite's answer to a message in a performance, worked out in the

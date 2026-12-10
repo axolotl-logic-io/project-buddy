@@ -108,6 +108,16 @@ describe("list split", () => {
       "Shop for flour and yeast",
       "Bake",
     ]);
+
+    const redoVersion = undone.list?.version;
+    requireTestCondition(redoVersion !== undefined, "Missing redo version");
+    const redone = await writeListContents(owner.id, quest.id, listId, {
+      kind: "redo",
+      version: redoVersion,
+    });
+
+    expect(redone.list?.listItems).toStrictEqual(saved.list?.listItems);
+    expect((await readExperience(member.id)).counts.adding).toBe(2);
   });
 
   test("use_case_split_list_item: Undo keeps a part changed since", async () => {

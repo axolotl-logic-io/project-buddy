@@ -10,7 +10,7 @@ The user opens a page that requires sign-in without being signed in.
 - **Steps:**
   - The user opens a page, either from a bookmark or by typing the address. The address requires sign-in, such as Quests or a quest, or does not exist.
   - The site shows the sign-in page instead of the page.
-- **Outcome:** the sign-in page shows the site's name, the email field, a link to the sign-up page and the site panel's button. The site panel offers Sign up and Log in links under You. It also offers Ivory Vellum, Soot & Brass and Espresso Leather appearances and a Credits link. Timer, Credits, sign-up and emailed sign-in pages remain public. It doesn't ask for a shared code. No one's quests, lists or performances appear. A request for the site's data from outside the pages, such as from a script, is refused as unauthorized and returns none of it.
+- **Outcome:** the sign-in page shows the site's name, the email field, a link to the sign-up page and the site panel's button. The site panel offers Sign up and Log in links under You. It also offers Ivory Vellum, Soot & Brass and Espresso Leather appearances and a Credits link. Timer, Credits, sign-up and emailed sign-in pages remain public. It doesn't ask for a shared code. No one's quests, scrolls or performances appear. A request for the site's data from outside the pages, such as from a script, is refused as unauthorized and returns none of it.
 - **Next:**
   - [`use_case_sign_in_by_link`](accounts.md#use_case_sign_in_by_link): the user has an account.
   - [`use_case_sign_up`](accounts.md#use_case_sign_up): the user has no account yet.
@@ -50,7 +50,7 @@ The user's sign-in lapses while a performance is open, and the user sends a mess
 - **Steps:**
   - The user sends a message.
   - Instead of a reply, the performance says the user has been signed out and needs to sign in again, with a link to the sign-in page.
-- **Outcome:** no reply appears, and the performance shows the signed-out message rather than a general error. The link leads to the sign-in page. After the user signs in and reopens the quest, the message made while signed out is not in the performance or the list, so the user can make it again.
+- **Outcome:** no reply appears, and the performance shows the signed-out message rather than a general error. The link leads to the sign-in page. After the user signs in and reopens the quest, the message made while signed out is not in the performance or the scroll, so the user can make it again.
 - **Next:**
   - [`use_case_sign_in_by_link`](accounts.md#use_case_sign_in_by_link): sign in again.
   - [`use_case_send_message`](performances.md#use_case_send_message): send the message again.
@@ -77,6 +77,6 @@ The user acts on a signed-in page, or follows a link to another, while reading i
   - On a quest's Overview, the user increments a tally, starts a performance or sends a message.
   - The user starts the Timer, or starts a new quest.
   - The user follows a link to each signed-in page.
-- **Outcome:** nothing on the page moves that the user didn't change, while the action saves and once the server replies. A notice takes the place of what it replaces, such as the amount field that saving a tally closes, and its room stays when it goes, so what follows it stays put. Content the user didn't change moves only when a list item they added pushes what follows it in its own list, such as the tasks below a new task. A performance starts after the list sections, so they stay put, and the page scrolls to its composer.
+- **Outcome:** nothing on the page moves that the user didn't change, while the action saves and once the server replies. A notice takes the place of what it replaces, such as the amount field that saving a tally closes, and its room stays when it goes, so what follows it stays put. Content the user didn't change moves only when an imprint they added pushes what follows it in its own scroll, such as the tasks below a new task. A performance starts after the scroll sections, so they stay put, and the page scrolls to its composer.
 - **Next:**
-  - [`use_case_perform_rite`](performances.md#use_case_perform_rite): perform a rite on a list.
+  - [`use_case_perform_rite`](performances.md#use_case_perform_rite): perform a rite on a scroll.

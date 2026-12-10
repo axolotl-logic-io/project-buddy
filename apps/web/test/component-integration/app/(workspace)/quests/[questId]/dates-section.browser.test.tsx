@@ -82,7 +82,7 @@ const DATES = [
 
 const section = page.getByRole(...named("region", DEADLINES.name));
 const addDate = section.getByRole(
-  ...named("button", QUEST_OVERVIEW_COPY.addTo("date", DEADLINES.name)),
+  ...named("button", QUEST_OVERVIEW_COPY.addTo(DEADLINES.name)),
 );
 const dialog = page.getByRole(
   ...named("dialog", DATES_COPY.dialog.addTitle(DEADLINES.name)),

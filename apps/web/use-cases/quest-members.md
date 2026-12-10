@@ -1,6 +1,6 @@
 # Quest members
 
-The conventions for these cases are in [the index](README.md#conventions). A quest's owner, or any member, invites people by email; everyone who accepts shares its lists and performances.
+The conventions for these cases are in [the index](README.md#conventions). A quest's owner, or any member, invites people by email; everyone who accepts shares its scrolls and performances.
 
 ## use_case_invite_to_quest
 
@@ -10,7 +10,7 @@ The user invites someone to work on a quest with them.
 - **Steps:**
   - The user opens Members from the quest panel. Invite by email comes first, followed by the owner and the other members, each with a seal bearing their initial.
   - Under Invite by email, they type an address and choose Invite.
-- **Outcome:** the form says the invitation was sent, and Members lists the address as invited, not accepted yet: always the address, never an existing account's name. Focus returns to the address field. An email holding an acceptance link reaches the address. It invites them to "the quest", names the owner when a member invites, lists what everyone shares, and says when an account was set aside for the address. If the address had no account, it now has an invited account, before anyone opens the email. An address that already has an account keeps it, with its name and sign-up unchanged. Inviting the same address to another quest uses the same account. Inviting the owner or a member again changes nothing, says they are already in the quest and keeps the address in the field. Inviting a pending invitee again sends a fresh link. Pending invitees, removed members and other users can't invite anyone to the quest.
+- **Outcome:** the form says the invitation was sent, and Members lists the address as invited, not accepted yet: always the address, never an existing account's name. Focus returns to the address field. An email holding an acceptance link reaches the address. It invites them to "the quest", names the owner when a member invites, scrolls what everyone shares, and says when an account was set aside for the address. If the address had no account, it now has an invited account, before anyone opens the email. An address that already has an account keeps it, with its name and sign-up unchanged. Inviting the same address to another quest uses the same account. Inviting the owner or a member again changes nothing, says they are already in the quest and keeps the address in the field. Inviting a pending invitee again sends a fresh link. Pending invitees, removed members and other users can't invite anyone to the quest.
 - **Variations:**
   - The address isn't one: the form says so, keeps it, and nothing is sent.
   - The user has sent 20 invitations in the last hour: the form says the limit is 20 an hour and keeps the address. Only invitations that went out count.
@@ -45,7 +45,7 @@ The user accepts or declines a quest invitation from Quests.
 - **Steps:**
   - On Quests, each quest they are invited to is a notice at the top, naming the quest and who invited them.
   - They choose Accept, or Decline, on one quest.
-- **Outcome:** after Accept, the status line says they joined and names the status the quest now has, such as Active, with a link to open it; the quest opens with all its lists and performances. After Decline, the invitation is gone and the quest stays closed to them. Either way, its notice goes, focus moves to the invitations, and every other invitation stays. Before acceptance, a notice shows only the quest's name and inviter, and the quest's page can't be found. Accept and Decline work with the keyboard and fit a 320 px phone screen, beneath the quest's name.
+- **Outcome:** after Accept, the status line says they joined and names the status the quest now has, such as Active, with a link to open it; the quest opens with all its scrolls and performances. After Decline, the invitation is gone and the quest stays closed to them. Either way, its notice goes, focus moves to the invitations, and every other invitation stays. Before acceptance, a notice shows only the quest's name and inviter, and the quest's page can't be found. Accept and Decline work with the keyboard and fit a 320 px phone screen, beneath the quest's name.
 - **Variations:**
   - The invitation was withdrawn or answered elsewhere: the page says it is no longer available, and its notice goes without a reload.
 - **Next:**
@@ -56,7 +56,7 @@ The user accepts or declines a quest invitation from Quests.
 Everyone in a quest shares it; no one else sees it.
 
 - **Prerequisites:** `use_case_accept_pending_quest` or `use_case_join_quest_by_link`.
-- **Steps:** the owner, a member, a pending invitee, a removed member and another user each try to open the quest, read its performances and send messages, see its images, change its lists and active performance, including through direct addresses.
+- **Steps:** the owner, a member, a pending invitee, a removed member and another user each try to open the quest, read its performances and send messages, see its images, change its scrolls and active performance, including through direct addresses.
 - **Outcome:** the owner and members read and change all of it, and see each message with its author: "You" on their own and the author's name on everyone else's. A pending invitee, a removed member and another user see nothing, exactly as of a quest that doesn't exist, and change nothing. The owner and members can choose Join to fight the quest’s monster together. Membership never opens a member's own rites or other quests.
 - **Next:**
   - `use_case_quest_member_powers`: manage the quest together.

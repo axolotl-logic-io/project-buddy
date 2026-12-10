@@ -164,7 +164,7 @@ function DateItems({
       />
     );
   }
-  const field = LIST_PAGE_COPY.searchIn(list.type, list.name);
+  const field = LIST_PAGE_COPY.searchIn(list.name);
   return (
     <EditableListScope blocked={busy}>
       <form className="add-box" aria-label={field} onSubmit={openAdd}>
@@ -176,7 +176,7 @@ function DateItems({
             className="add-box-field"
             aria-label={field}
             aria-describedby={hintId}
-            placeholder={LIST_PAGE_COPY.search(list.type)}
+            placeholder={LIST_PAGE_COPY.search}
             value={text}
             onChange={write}
             onKeyDown={clearOnEscape}
@@ -211,9 +211,7 @@ function DateItems({
         )}
       </div>
       {found.length === 0 && search !== "" && (
-        <p className="list-page-empty">
-          {LIST_PAGE_COPY.noMatch(list.type, search)}
-        </p>
+        <p className="list-page-empty">{LIST_PAGE_COPY.noMatch(search)}</p>
       )}
       {itemMove.dialog}
       {dates.dialog}

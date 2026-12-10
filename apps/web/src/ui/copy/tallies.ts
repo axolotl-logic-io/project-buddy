@@ -13,11 +13,11 @@ export const TALLIES_COPY = {
   todayTotal: (tally: string): string => `Today’s total for ${tally}`,
   save: "Save",
   cancel: "Cancel",
-  saved: "Tally saved.",
+  saved: "Count saved.",
   problems: {
     "invalid-amount":
       "Enter a number with at most 12 digits before the decimal point and 6 after it.",
-    missing: "This tally is unavailable.",
+    missing: "This imprint is unavailable.",
     "out-of-range": "Only the last seven days can be changed.",
     "too-large": "That would make the day’s total too large.",
   },

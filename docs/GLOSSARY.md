@@ -6,11 +6,11 @@ Use these terms in code, copy, prompts, docs and issues so the same words descri
 
 ### Quest
 
-A workspace for something the user wants to learn, make or do, or for their daily work. A quest has an owner, a status and its lists. List items belong to the quest's lists and persist across performances. [Quest use cases](../apps/web/use-cases/quests.md)
+A workspace for something the user wants to learn, make or do, or for their daily work. A quest has an owner, a status and its scrolls. Imprints belong to the quest's scrolls and persist across performances. [Quest use cases](../apps/web/use-cases/quests.md)
 
 ### Quest template
 
-A built-in choice that supplies the starting lists and list items for a quest. **Starter** gives the quest a Tasks list with three one-off tasks, an empty Ideas list and an empty Dates list. **Blank** starts with no lists. Choosing a template leaves Life as it is. [New quest use case](../apps/web/use-cases/quests.md#use_case_new_quest)
+A built-in choice that supplies the starting scrolls and imprints for a quest. **Starter** gives the quest a Tasks scroll with three one-off tasks, an empty Ideas scroll and an empty Dates scroll. **Blank** starts with no scrolls. Choosing a template leaves Life as it is. [New quest use case](../apps/web/use-cases/quests.md#use_case_new_quest)
 
 ### Quest panel
 
@@ -18,7 +18,7 @@ The panel beside a quest's pages. Its top band holds only the toggle. Under the 
 
 ### Life
 
-The quest every user has for the things they do every day. Each user has exactly one, made when they sign up or sign in without one, named Life, with a Tasks list, an Ideas list and a Dates list. Quests pins its row first among their Active quests, whatever the sort. Life stays Active. [Life use case](../apps/web/use-cases/quests.md#use_case_life)
+The quest every user has for the things they do every day. Each user has exactly one, made when they sign up or sign in without one, named Life, with a Tasks scroll, an Ideas scroll and a Dates scroll. Quests pins its row first among their Active quests, whatever the sort. Life stays Active. [Life use case](../apps/web/use-cases/quests.md#use_case_life)
 
 ### Quest status
 
@@ -34,7 +34,7 @@ The account that started the quest. The owner can work in the quest and manage s
 
 ### Quest member
 
-An account that has accepted an invitation to the quest. Members share the quest's lists and performances with the owner and may join its fight. They can rename the quest, change its status, start or stop a performance, invite others and remove other members. A member's own rites and other quests keep their existing access rules. [Quest member access](../apps/web/use-cases/quest-members.md#use_case_quest_member_access)
+An account that has accepted an invitation to the quest. Members share the quest's scrolls and performances with the owner and may join its fight. They can rename the quest, change its status, start or stop a performance, invite others and remove other members. A member's own rites and other quests keep their existing access rules. [Quest member access](../apps/web/use-cases/quest-members.md#use_case_quest_member_access)
 
 ### Private and shared quests
 
@@ -48,89 +48,89 @@ An offer sent to an email address to join a specific quest. A **pending invitee*
 
 A quest the user owns or has joined as a quest member. Use **open to** for access and **Active** for quest status. A quest that is closed to the user behaves like a missing quest. [Private data use case](../apps/web/use-cases/accounts.md#use_case_private_data)
 
-## Lists and list items
+## Scrolls and imprints
 
-### List
+### Scroll
 
-A named, ordered collection of list items in a quest. Every list belongs to one quest, and its name is unique in that quest, ignoring case and surrounding spaces. A user can move an item list to another Active quest from its settings. The site supports **plain**, **task**, **quick note**, **tally** and **Dates** lists. Each list type names its list items on screen: items, tasks, notes, tallies or dates. Changing between these types converts every list item in the list. The site refuses the change when an item's text is too long for the new type. A list changed to Dates gives every list item today's quest day, and a list changed from Dates drops their days. Themed wording belongs in a rite's replies rather than in the glossary. [List use cases](../apps/web/use-cases/lists.md)
+A named place in a quest for imprints, Zotero references or an essay. Every scroll belongs to one quest, and its name is unique in that quest, ignoring case and surrounding spaces. A scroll for imprints has one type. The choices are **Plain**, **Tasks**, **Notes**, **Tallies** and **Dates**. A user can move any of these scrolls to another Active quest from its settings. Changing between these types converts every imprint in the scroll. The site refuses the change when an imprint's text is too long for the new type. A scroll changed to Dates gives every imprint today's quest day, and a scroll changed from Dates drops their days. [Scroll use cases](../apps/web/use-cases/lists.md)
 
-A [Zotero Collection list](#zotero-collection-list) is a list of another kind: its list items are references that come from Zotero. An [Essay](ESSAY-GLOSSARY.md#essay) is another: an outline of topics and paragraphs that cites those references. The [Essay glossary](ESSAY-GLOSSARY.md) defines its terms.
+A [Zotero Collection scroll](#zotero-collection-scroll) imports references from Zotero. An [Essay](ESSAY-GLOSSARY.md#essay) is another: an outline of topics and paragraphs that cites those references. The [Essay glossary](ESSAY-GLOSSARY.md) defines its terms.
 
-### List item
+### Imprint
 
-Anything in a list. A list item has its list's type. To **move** a list item is to place it in another list within an Active quest open to the user. The source quest must also be open to them. It keeps its text and notes and takes the new list's type, and the site refuses the move when the text is too long for that type. To **split** a list item is to replace it with two or more list items in its place. The first keeps its identity, such as its task number, and its notes. The others are new. [List types use case](../apps/web/use-cases/lists.md#use_case_list_types) and [Split use case](../apps/web/use-cases/lists.md#use_case_split_list_item)
+An entry in a scroll. The scroll type determines what an imprint can do. Use **imprint** in shared actions and feedback across scroll types. To **move** an imprint is to place it in another scroll within an Active quest open to the user. The source quest must also be open to them. It keeps its text and notes and takes the new scroll's type, and the site refuses the move when the text is too long for that type. To **split** an imprint is to replace it with two or more imprints in its place. The first keeps its identity, such as its task number, and its notes. The others are new. [Scroll types use case](../apps/web/use-cases/lists.md#use_case_list_types) and [Split use case](../apps/web/use-cases/lists.md#use_case_split_list_item)
 
 ### Task
 
-A list item in a task list: a piece of work the user has committed to. To **check off** a task is to mark it done. To **uncheck** it is to make it open again. A task number identifies a task within its quest and stays the same when the task moves to another task list in the same quest. A task that moves to another quest gets the next task number there and keeps its repeat, checkmarks and streak. [Task use cases](../apps/web/use-cases/tasks.md)
+An imprint in a task scroll: a piece of work the user has committed to. To **check off** a task is to mark it done. To **uncheck** it is to make it open again. A task number identifies a task within its quest and stays the same when the task moves to another task scroll in the same quest. A task that moves to another quest gets the next task number there and keeps its repeat, checkmarks and streak. [Task use cases](../apps/web/use-cases/tasks.md)
 
 ### Next task
 
-The first open task in the quest, taking its task lists in order and each list's tasks in their saved order. A quest with no open tasks has no next task. A pointing hand marks it on the quest's Overview and in the quest panel, which links to its task list. [Next task use case](../apps/web/use-cases/tasks.md#use_case_ask_whats_next)
+The first open task in the quest, taking its task scrolls in order and each scroll's tasks in their saved order. A quest with no open tasks has no next task. A pointing hand marks it on the quest's Overview and in the quest panel, which links to its task scroll. [Next task use case](../apps/web/use-cases/tasks.md#use_case_ask_whats_next)
 
 ### Quick note
 
-A list item in a quick note list: a thought of up to 1000 characters, on several lines if needed, that shows the date it was added. It can have [notes](#note) of its own. A plain item or a task takes one line of up to 200 characters.
+An imprint in a quick note scroll: a thought of up to 1000 characters, on several lines if needed, that shows the date it was added. It can have [notes](#note) of its own. A plain imprint or a task takes one line of up to 200 characters.
 
 ### Tally
 
-A list item in a tally list: a count of something done each day, such as words written, mantras recited or books read. A tally has a **day total** on each quest day, 0 until it changes. To **increment** a tally is to add an amount to today's day total. Its **total** is the sum of all its day totals. Amounts can be fractional or negative, and show decimal places only when they aren't 0. Changing a tally earns no experience. A tally takes one line of up to 200 characters. [Tally list use case](../apps/web/use-cases/lists.md#use_case_tally_lists)
+An imprint in a tally scroll: a count of something done each day, such as words written, mantras recited or books read. A tally has a **day total** on each quest day, 0 until it changes. To **increment** a tally is to add an amount to today's day total. Its **total** is the sum of all its day totals. Amounts can be fractional or negative, and show decimal places only when they aren't 0. Changing a tally earns no experience. A tally takes one line of up to 200 characters. [Tally scroll use case](../apps/web/use-cases/lists.md#use_case_tally_lists)
 
 ### Date
 
-A list item in a Dates list: one line of up to 200 characters with a calendar day, such as a deadline or a birthday. A Dates list shows its dates in day order, and dates on the same day in the order they were added. Each date shows a calendar leaf with its month and day of the month, and says how far off it is, such as _Today_ or _in 3 days_. Days are quest days, so a date becomes **past** when its day ends in the quest owner's time zone. A Dates list folds its past dates under **Past**. Two dates are the same only when they have the same text and the same day. Adding a date earns 1 experience, and changing its day earns none. A date is never called an event, which is a word for [experience](#event). [Dates list use case](../apps/web/use-cases/lists.md#use_case_date_lists)
+An imprint in a Dates scroll: one line of up to 200 characters with a calendar day, such as a deadline or a birthday. A Dates scroll shows its dates in day order, and dates on the same day in the order they were added. Each date shows a calendar leaf with its month and day of the month, and says how far off it is, such as _Today_ or _in 3 days_. Days are quest days, so a date becomes **past** when its day ends in the quest owner's time zone. A Dates scroll folds its past dates under **Past**. Two dates are the same only when they have the same text and the same day. Adding a date earns 1 experience, and changing its day earns none. A date is never called an event, which is a word for [experience](#event). [Dates scroll use case](../apps/web/use-cases/lists.md#use_case_date_lists)
 
 ### Quick Add
 
-The panel, open from any page, that adds a list item to a list of an Active quest without opening the quest. The item takes the list's type. Into a task list, the task can be added checked off, as checking it off does. Into a Dates list, a second step asks for the date's day. [Quick Add use case](../apps/web/use-cases/lists.md#use_case_quick_add)
+The panel, open from any page, that adds an imprint to a scroll of an Active quest without opening the quest. The imprint takes the scroll's type. Into a task scroll, the task can be added checked off, as checking it off does. Into a Dates scroll, a second step asks for the date's day. [Quick Add use case](../apps/web/use-cases/lists.md#use_case_quick_add)
 
 ### Add dialog
 
-The dialog that a pinned list's Add opens on a quest's Overview, which adds one list item to that list. It has the list's text rules and refuses a text the list already has. For a task list, a cadence menu beside the field chooses whether the task is one-off or repeats daily, weekly or monthly. A Dates list's Add opens the Add a date dialog instead, which also chooses the date's day. Unlike Quick Add, it adds only to its own list. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest)
+The dialog that a pinned scroll's Add opens on a quest's Overview, which adds one imprint to that scroll. It has the scroll's text rules and refuses a text the scroll already has. For a task scroll, a cadence menu beside the field chooses whether the task is one-off or repeats daily, weekly or monthly. A Dates scroll's Add opens the Add an imprint dialog instead, which also chooses the date's day. Unlike Quick Add, it adds only to its own scroll. [Open quest use case](../apps/web/use-cases/quests.md#use_case_open_quest)
 
-### Pinned list
+### Pinned scroll
 
-A list a quest shows in full under **Pinned** on its Overview, under the quest's name, in the order its pins were dragged to. Pins are shared by everyone in the quest. Under Pinned, **All lists** is a table of all the quest's lists, where each row's pin pins its list at the end of Pinned or unpins it. **New list**, under the table, opens a two-step dialog: the first step chooses the list's type, and the second names the list or sets up a Zotero Collection list. A quest's first list starts pinned; a list made later starts unpinned. A pinned list is not a pinned quest, which is Life on Quests. [Pin lists use case](../apps/web/use-cases/quests.md#use_case_pin_lists)
+A scroll a quest shows in full under **Pinned** on its Overview, under the quest's name, in the order its pins were dragged to. Pins are shared by everyone in the quest. Under Pinned, **All scrolls** is a table of all the quest's scrolls, where each row's pin pins its scroll at the end of Pinned or unpins it. **New scroll**, under the table, opens a two-step dialog: the first step chooses the scroll's type, and the second names the scroll or sets up a Zotero Collection scroll. A quest's first scroll starts pinned; a scroll made later starts unpinned. A pinned scroll is not a pinned quest, which is Life on Quests. [Pin scrolls use case](../apps/web/use-cases/quests.md#use_case_pin_lists)
 
-### List page
+### Scroll page
 
-The page for one of a quest's lists, open from its name on Overview, pinned or in All lists. Its **search box** narrows the list to the list items that contain what the user types, and Enter adds that text as a new list item unless the list already has it. On a task list, the search box has the same cadence menu as a task list's Add dialog on Overview. The gear beside the list's name shows its settings. A list item's text opens its page in a new tab, and its link shows a count when the item has notes. Its action menu has **Edit**. [Quest lists use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
+The page for one of a quest's scrolls, open from its name on Overview, pinned or in All scrolls. Its **search box** narrows the scroll to the imprints that contain what the user types, and Enter adds that text as a new imprint unless the scroll already has it. On a task scroll, the search box has the same cadence menu as a task scroll's Add dialog on Overview. The gear beside the scroll's name shows its settings. An imprint's text opens its page in a new tab, and its link shows a count when the imprint has notes. Its action menu has **Edit imprint**. [Quest scrolls use case](../apps/web/use-cases/lists.md#use_case_quest_lists)
 
-### List item page
+### Imprint page
 
-The page for one list item, open from its text on a List page or Overview. It shares the quest frame, links back to the item's list, and holds the item's controls and notes. [List item page use case](../apps/web/use-cases/lists.md#use_case_list_item_page)
+The page for one imprint, open from its text on a Scroll page or Overview. It shares the quest frame, links back to the imprint's scroll, and holds the imprint's controls and notes. [Imprint page use case](../apps/web/use-cases/lists.md#use_case_list_item_page)
 
 ### Note
 
-A plain-text entry on a list item of up to 4000 characters, with one paragraph per line. Everyone in the quest can read and change it on the list item page. A note follows its list item when it moves. A [quick note](#quick-note) is itself a list item. Notes on a Zotero reference sync with Zotero. [Notes on list items use case](../apps/web/use-cases/lists.md#use_case_note_list_item)
+A plain-text entry on an imprint of up to 4000 characters, with one paragraph per line. Everyone in the quest can read and change it on the imprint page. A note follows its imprint when it moves. A [quick note](#quick-note) is itself an imprint. Notes on a Zotero reference sync with Zotero. [Notes on imprints use case](../apps/web/use-cases/lists.md#use_case_note_list_item)
 
-## Zotero lists
+## Zotero scrolls
 
 See the [Zotero use cases](../apps/web/use-cases/zotero.md) for workflows.
 
 ### Zotero connection
 
-Permission a user grants Project Buddy through [Zotero's OAuth authorization flow](https://www.zotero.org/support/dev/web_api/v3/oauth). The quest owner chooses **Connect Zotero** in the New list dialog, after choosing Zotero Collection as the type, and approves access in Zotero. Each Project Buddy account has at most one Zotero connection, and Project Buddy keeps its credentials on the server. The connection lets Project Buddy read collections, their references and the references' notes, and asks for permission to change the library, so that **Sync** can send notes and checkmarks.
+Permission a user grants Project Buddy through [Zotero's OAuth authorization flow](https://www.zotero.org/support/dev/web_api/v3/oauth). The quest owner chooses **Connect Zotero** in the New scroll dialog, after choosing Zotero Collection as the type, and approves access in Zotero. Each Project Buddy account has at most one Zotero connection, and Project Buddy keeps its credentials on the server. The connection lets Project Buddy read collections, their references and the references' notes, and asks for permission to change the library, so that **Sync** can send notes and checkmarks.
 
-### Zotero Collection list
+### Zotero Collection scroll
 
-A list linked to one collection from the connected Zotero account. The quest owner chooses the collection from their personal library when they set up the list, and chooses **Create and sync** to import it. Each imported reference is a read-only list item displayed as a Modern Language Association (MLA) Works Cited entry. The list's search box and its Filter menu narrow the references: the menu can hide checked references, show only the ones with notes, or show the unchecked ones and the ones with notes, for the person viewing the page alone. [Filter references use case](../apps/web/use-cases/zotero.md#use_case_filter_zotero_references) The references start in Works Cited order, and the quest owner and quest members can reorder them; everyone in the quest shares the order, which stays in Project Buddy. They can also [bury](#buried) references they are done with for now. The list takes no new list items and stays out of Quick Add, moves and performances. Zotero supplies the reference text and determines which references belong to the list.
+A scroll linked to one collection from the connected Zotero account. The quest owner chooses the collection from their personal library when they set up the scroll, and chooses **Create and sync** to import it. Each imported reference is a read-only imprint displayed as a Modern Language Association (MLA) Works Cited entry. The scroll's search box and its Filter menu narrow the references: the menu can hide checked references, show only the ones with notes, or show the unchecked ones and the ones with notes, for the person viewing the page alone. [Filter references use case](../apps/web/use-cases/zotero.md#use_case_filter_zotero_references) The references start in Works Cited order, and the quest owner and quest members can reorder them; everyone in the quest shares the order, which stays in Project Buddy. They can also [bury](#buried) references they are done with for now. The scroll takes no new imprints and stays out of Quick Add, moves and performances. Zotero supplies the reference text and determines which references belong to the scroll.
 
 ### Buried
 
-The section under a Zotero Collection list that holds the references someone in the quest has set aside with **Bury**, like a task list's **Done**. A buried reference leaves the list's count on the List page and Overview. It keeps its place in the list's order, so **Unbury** puts it back there. Burials are shared with the quest and stay in Project Buddy: Zotero never sees them. [Bury a reference use case](../apps/web/use-cases/zotero.md#use_case_bury_zotero_reference)
+The section under a Zotero Collection scroll that holds the references someone in the quest has set aside with **Bury**, like a task scroll's **Done**. A buried reference leaves the scroll's count on the Scroll page and Overview. It keeps its place in the scroll's order, so **Unbury** puts it back there. Burials are shared with the quest and stay in Project Buddy: Zotero never sees them. [Bury a reference use case](../apps/web/use-cases/zotero.md#use_case_bury_zotero_reference)
 
 ### Zotero sync
 
-An import or refresh that the quest owner starts. **Sync** on the List page imports additions, updates references, and removes entries that have left the collection. Until someone reorders the list, it puts the references in Works Cited order; after that, it keeps their order and adds new references at the end. It also sends waiting notes to Zotero and reads the references' notes. For a checkable Zotero Collection list, it also sends waiting checkmark changes to Zotero and reads which references have the checkmark tag. The List page shows the last successful sync time.
+An import or refresh that the quest owner starts. **Sync** on the Scroll page imports additions, updates references, and removes entries that have left the collection. Until someone reorders the scroll, it puts the references in Works Cited order; after that, it keeps their order and adds new references at the end. It also sends waiting notes to Zotero and reads the references' notes. For a checkable Zotero Collection scroll, it also sends waiting checkmark changes to Zotero and reads which references have the checkmark tag. The Scroll page shows the last successful sync time.
 
 ### Checkmark tag
 
-The Zotero tag the quest owner specifies when they make a Zotero Collection list **Checkable**. A synced reference is checked when it has that tag and unchecked when it lacks it. The quest owner and quest members can check or uncheck references. They share the resulting changes, which wait until the quest owner's next **Sync** sends them as tag additions or removals. The tag belongs to the Zotero item and follows it across collections. Checking a reference earns no task experience.
+The Zotero tag the quest owner specifies when they make a Zotero Collection scroll **Checkable**. A synced reference is checked when it has that tag and unchecked when it lacks it. The quest owner and quest members can check or uncheck references. They share the resulting changes, which wait until the quest owner's next **Sync** sends them as tag additions or removals. The tag belongs to the Zotero item and follows it across collections. Checking a reference earns no task experience.
 
 ### Reference note
 
-A Zotero child note on a reference in a Zotero Collection list. The List page shows it beside its Works Cited entry, keyed by a small roman numeral. The quest owner and quest members can add notes and edit plain ones; each waits until the quest owner's next **Sync** sends it to Zotero. [Note a reference use case](../apps/web/use-cases/zotero.md#use_case_note_zotero_reference)
+A Zotero child note on a reference in a Zotero Collection scroll. The Scroll page shows it beside its Works Cited entry, keyed by a small roman numeral. The quest owner and quest members can add notes and edit plain ones; each waits until the quest owner's next **Sync** sends it to Zotero. [Note a reference use case](../apps/web/use-cases/zotero.md#use_case_note_zotero_reference)
 
 ## Days and streaks
 
@@ -144,7 +144,7 @@ The time zone whose midnight starts a new quest day in each quest the user owns.
 
 ### Recurring task
 
-A task marked to do again in every period of its **cadence**: daily, weekly or monthly, in any quest. When its next period starts (the next midnight, Monday or 1st of the month) it reads as unchecked again if it is checked off, keeping its task number and place in its list. A **one-off task** stays checked off. [Recurring task use case](../apps/web/use-cases/tasks.md#use_case_recurring_tasks)
+A task marked to do again in every period of its **cadence**: daily, weekly or monthly, in any quest. When its next period starts (the next midnight, Monday or 1st of the month) it reads as unchecked again if it is checked off, keeping its task number and place in its scroll. A **one-off task** stays checked off. [Recurring task use case](../apps/web/use-cases/tasks.md#use_case_recurring_tasks)
 
 ### Streak
 
@@ -152,27 +152,27 @@ A run of consecutive periods of a recurring task's cadence (days, weeks or month
 
 ### Home
 
-The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. Then **Dailies**, **Weeklies** and **Monthlies** always show, each with the recurring tasks of its cadence in the Active quests open to them. Each grid covers the last seven periods of its cadence. The user can check off tasks in those periods, including before the task was added. Each can add a recurring task of its cadence to a chosen task list. **Coming Up** follows with every date of today or later in those quests, in day order, each with its quest's name. It can add a date to a chosen Dates list, asking for its day as Quick Add does. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates), [Home add date use case](../apps/web/use-cases/home.md#use_case_home_add_date)
+The signed-in landing page at the site's root, above Quests, the Grimoire, the Timer and the [Badlands](#badlands) in the breadcrumbs. It links to those places, then shows the user's health and experience as two bars. During a [fight](#fight), its Fight card follows the bars. A quest fight links to the quest. Then **Dailies**, **Weeklies** and **Monthlies** always show, each with the recurring tasks of its cadence in the Active quests open to them. Each grid covers the last seven periods of its cadence. The user can check off tasks in those periods, including before the task was added. Each can add a recurring task of its cadence to a chosen task scroll. **Coming Up** follows with every date of today or later in those quests, in day order, each with its quest's name. It can add a date to a chosen Dates scroll, asking for its day as Quick Add does. [Home streaks use case](../apps/web/use-cases/home.md#use_case_home_streaks), [Home dates use case](../apps/web/use-cases/home.md#use_case_home_dates), [Home add date use case](../apps/web/use-cases/home.md#use_case_home_add_date)
 
 ## Rites and performances
 
 ### Rite
 
-A named way to add list items to a list and reply to the user. A **rite definition** supplies the name, a first message, a list of replies and a **reply order**. The order is **in order**, **random, with repeats** or **random, without repeats**. Without repeats, the rite uses each reply once before it uses any again. A rite either **loops**, starting its replies again after the last, or **concludes** with a **final reply** that ends the performance. The site writes the messages for stopping a performance, and for a message the list can't hold, from the rite's name and the list's type. The built-in rites are **Capture**, which confirms each message, and **Brainstorm**, which replies with brainstorming cues without repeats. Both loop. Either can be performed on any list. [Customize rite use case](../apps/web/use-cases/grimoire.md#use_case_customize_rite)
+A named way to add imprints to a scroll and reply to the user. A **rite definition** supplies the name, a first message, a list of replies and a **reply order**. The order is **in order**, **random, with repeats** or **random, without repeats**. Without repeats, the rite uses each reply once before it uses any again. A rite either **loops**, starting its replies again after the last, or **concludes** with a **final reply** that ends the performance. The site names the rite and counts the imprints when a performance stops. If the scroll cannot hold a message, the site gives the character limit for an imprint. The built-in rites are **Capture**, which confirms each message, and **Brainstorm**, which replies with brainstorming cues without repeats. Both loop. Either can be performed on a scroll that accepts imprints. [Customize rite use case](../apps/web/use-cases/grimoire.md#use_case_customize_rite)
 
 ### First message
 
-The rite's opening line in a performance, shown before anyone sends a message. It tells the user what the rite does and what to send. It can use the rite's name and the list's name.
+The rite's opening line in a performance, shown before anyone sends a message. It tells the user what the rite does and what to send. It can use the rite's name and the scroll's name.
 
 ### Reply
 
-The rite's answer to a message in a performance, chosen from the rite's reply list in the rite's reply order. The browser chooses and shows the reply at once. The server checks that the rite could give that reply, and chooses again if not. A reply can prompt the user with a brainstorming or planning cue that helps them think of more, based on their goals or what they just wrote. Replies can use the rite's name, the list's name, the message's text and its author's name.
+The rite's answer to a message in a performance, chosen from the rite's reply list in the rite's reply order. The browser chooses and shows the reply at once. The server checks that the rite could give that reply, and chooses again if not. A reply can prompt the user with a brainstorming or planning cue that helps them think of more, based on their goals or what they just wrote. Replies can use the rite's name, the scroll's name, the message's text and its author's name.
 
 ### Performance
 
-A rite performed on one list of a quest, from start to stop. Starting a performance saves a **rite snapshot**, a copy of the definition, so editing or forgetting the rite leaves the performance unchanged. The **active performance** is the one in effect for everyone in the quest, and a quest has at most one. **Stop** ends it.
+A rite performed on one scroll of a quest, from start to stop. Starting a performance saves a **rite snapshot**, a copy of the definition, so editing or forgetting the rite leaves the performance unchanged. The **active performance** is the one in effect for everyone in the quest, and a quest has at most one. **Stop** ends it.
 
-During the active performance, users in the quest send messages. Each message adds one list item to the performance's list, and the rite replies. A message keeps its author's name. [Performance use cases](../apps/web/use-cases/performances.md) and [send a message use case](../apps/web/use-cases/performances.md#use_case_send_message)
+During the active performance, users in the quest send messages. Each message adds one imprint to the performance's scroll, and the rite replies. A message keeps its author's name. [Performance use cases](../apps/web/use-cases/performances.md) and [send a message use case](../apps/web/use-cases/performances.md#use_case_send_message)
 
 ### Grimoire
 
@@ -180,7 +180,7 @@ The collection where a user finds built-in rites and manages their own rites. It
 
 ### Rites setting
 
-The Features choice in Settings that shows a user the Grimoire and lets them perform rites on their quests' lists. It is off for every account until its user turns it on. With it off, the user sees no rite buttons and no active performance, though list items other members add through a performance still appear in the list. [Turn on Rites use case](../apps/web/use-cases/accounts.md#use_case_turn_on_rites)
+The Features choice in Settings that shows a user the Grimoire and lets them perform rites on their quests' scrolls. It is off for every account until its user turns it on. With it off, the user sees no rite buttons and no active performance, though imprints other members add through a performance still appear in the scroll. [Turn on Rites use case](../apps/web/use-cases/accounts.md#use_case_turn_on_rites)
 
 ### Forgotten rite
 
@@ -198,11 +198,11 @@ The signed-in state established when a user confirms an emailed link. Signing ou
 
 ### Event
 
-A tracked action that earns experience: adding a list item, checking off a task, completing a quest, [writing](ESSAY-GLOSSARY.md#writing-experience) a hundred words of an essay in a day, or [Slaying](#slaying). An event belongs to the user who performed it, including in a shared quest. Unchecking a task or restoring a completed quest takes its event back. [Experience use case](../apps/web/use-cases/experience.md#use_case_experience)
+A tracked action that earns experience: adding an imprint, checking off a task, completing a quest, [writing](ESSAY-GLOSSARY.md#writing-experience) a hundred words of an essay in a day, or [Slaying](#slaying). An event belongs to the user who performed it, including in a shared quest. Unchecking a task or restoring a completed quest takes its event back. [Experience use case](../apps/web/use-cases/experience.md#use_case_experience)
 
 ### Experience
 
-The weighted sum of a user's events. Adding a list item earns 1 experience. Checking off a task earns 3, and completing a quest earns 9. Each Writing event earns 1 experience. Slaying earns the monster's hit points in experience. Midnight's uncheck of a recurring task preserves experience.
+The weighted sum of a user's events. Adding an imprint earns 1 experience. Checking off a task earns 3, and completing a quest earns 9. Each Writing event earns 1 experience. Slaying earns the monster's hit points in experience. Midnight's uncheck of a recurring task preserves experience.
 
 ### Circle
 
@@ -228,7 +228,7 @@ The page under Home that lists each event and attack since the user's health beg
 
 ### Badlands
 
-The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out** with the experience still needed to unlock them. Each available monster displays its stat sheet. When the scope has no work that can hit a monster, its Fight button gives the reason. When the user is free to join, it lists open quest fights above **Within reach**. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Badlands fight use case](../apps/web/use-cases/fights.md#use_case_badlands_fight)
+The page where the user chooses a monster or joins a [quest fight](#quest-fight). It shows the monsters their circle unlocks under **Within reach**, with counts from their Bestiary, and the locked monsters under **Farther out** with the experience still needed to unlock them. Each available monster displays its stat sheet. When the scope has no work that can hit a monster, its Fight button gives the reason. When the user is free to join, it scrolls open quest fights above **Within reach**. When they can't fight or join, it says why and links to where they can change that. During a fight, it links to the Fight card on Home or in the quest panel. [Badlands fight use case](../apps/web/use-cases/fights.md#use_case_badlands_fight)
 
 ### Monster
 

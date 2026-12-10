@@ -793,7 +793,7 @@ describe("Zotero Collection list names", () => {
 
     await expect(createZoteroListAction({}, form)).resolves.toMatchObject({
       draft: { collectionKey },
-      error: "Thesis already has a list named Tasks.",
+      error: "Thesis already has a scroll named Tasks.",
     });
     expect(
       (await readLists(owner.id, quest.questId)).map(({ name }) => name),
@@ -812,7 +812,7 @@ describe("Zotero Collection list names", () => {
     await expect(saveZoteroListSettingsAction({}, form)).resolves.toMatchObject(
       {
         draft: { name: "  tasks  " },
-        error: "Thesis already has a list named Tasks.",
+        error: "Thesis already has a scroll named Tasks.",
       },
     );
     expect((await zoteroListOf(owner, quest)).list.name).toBe("Reading");

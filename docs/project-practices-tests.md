@@ -193,7 +193,7 @@ To draw random inputs, use `seededRandom` (`test/component/seeded-random-test-ki
 
 ### Quick Add and server email pilot
 
-Exercise the real behavior that owns the contract. Supply controlled inputs, clocks, and local service substitutes at its boundaries. Render Quick Add with controlled replies to check pending feedback, success, draft recovery, and focus. Use the built site to check that the Server Action saves the list item in the intended list.
+Exercise the real behavior that owns the contract. Supply controlled inputs, clocks, and local service substitutes at its boundaries. Render Quick Add with controlled replies to check pending feedback, success, draft recovery, and focus. Use the built site to check that the Server Action saves the imprint in the intended scroll.
 
 For the server email cases, let the real email code deliver to the test outbox. Read the delivered message or check that the outbox received none for the request. Cause a failure at the transport boundary when the test covers recovery.
 

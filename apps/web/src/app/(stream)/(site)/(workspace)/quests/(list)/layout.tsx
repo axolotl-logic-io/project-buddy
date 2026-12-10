@@ -1,11 +1,8 @@
 import type { JSX } from "react";
-import { PageFrame } from "@/components/ui/page-frame.tsx";
 
-// Quests' heading is the trail band's, in the page header. Its
-// introduction sits flush on the page, shown at once while the page's
-// quests load beneath it.
+// Reserve the finder’s width while its results load.
 export default function QuestListLayout({
   children,
 }: LayoutProps<"/quests">): JSX.Element {
-  return <PageFrame>{children}</PageFrame>;
+  return <div className="page-column page-frame-quests">{children}</div>;
 }

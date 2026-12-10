@@ -44,12 +44,7 @@ import {
 import { readActivityNow } from "@/health/health-store.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
-import {
-  ITEM_LIST_TYPE,
-  LIST_ID,
-  type ListId,
-  type ListType,
-} from "@/lists/list.ts";
+import { ITEM_LIST_TYPE, LIST_ID, type ListId } from "@/lists/list.ts";
 import { LIST_ITEM_ID, type ListItemId } from "@/lists/list-item.ts";
 import { readListItemNotes } from "@/lists/list-item-note-store.ts";
 import {
@@ -296,12 +291,10 @@ async function ItemNotes({
   user,
   questId,
   itemId,
-  type,
 }: {
   readonly user: UserId;
   readonly questId: QuestId;
   readonly itemId: ListItemId;
-  readonly type: ListType;
 }): Promise<JSX.Element> {
   let notes: Awaited<ReturnType<typeof readListItemNotes>>;
   try {
@@ -317,7 +310,7 @@ async function ItemNotes({
       questId={questId}
       itemId={itemId}
       notes={notes}
-      heading={LIST_ITEM_NOTES_COPY.heading(type)}
+      heading={LIST_ITEM_NOTES_COPY.heading}
     />
   );
 }
@@ -427,7 +420,6 @@ async function QuestContent({
             user={user}
             questId={quest.id}
             itemId={listItem.id}
-            type={currentList.type}
           />
         </React.Suspense>
       </ListItemPage>

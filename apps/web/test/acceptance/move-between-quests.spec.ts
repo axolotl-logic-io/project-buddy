@@ -30,7 +30,7 @@ import { ownLife } from "./life-test-kit.ts";
 
 const PHRASEBOOK = "Buy a Portuguese phrasebook";
 const PHRASEBOOK_NUMBER = 4;
-const MOVE = LISTS_COPY.move("task");
+const MOVE: typeof LISTS_COPY.move = LISTS_COPY.move;
 const ALL_LISTS = new RegExp(`^${QUEST_OVERVIEW_COPY.allLists.title}\\b`, "u");
 
 interface Pages {
@@ -110,9 +110,7 @@ function listRow(allLists: Locator, name: string): Locator {
 }
 
 async function openMenu(page: Page): Promise<Locator> {
-  await click(
-    task(page).getByRole(...named("button", LISTS_COPY.actions("task"))),
-  );
+  await click(task(page).getByRole(...named("button", LISTS_COPY.actions)));
   return page.getByRole("menu");
 }
 
@@ -160,13 +158,13 @@ test.describe("use_case_quest_lists", () => {
     await logIn(page, account, pages.tasks);
     const menu = await openMenu(page);
     await expect(menu.getByRole("menuitem")).toHaveText([
-      "Edit task",
-      "Split task",
+      LISTS_COPY.editListItem,
+      LISTS_COPY.split.title,
       "Repeat daily",
       "Repeat weekly",
       "Repeat monthly",
       MOVE.menu,
-      "Remove task",
+      LISTS_COPY.removeListItem,
     ]);
     await expect(menu.getByRole(...named("menuitem", MOVE.menu))).toBeVisible();
     await expect(menu.getByText("Move to", { exact: false })).toHaveCount(0);
@@ -175,12 +173,10 @@ test.describe("use_case_quest_lists", () => {
   test("edit opens the inline editor", async ({ account, page, pages }) => {
     await logIn(page, account, pages.tasks);
     const menu = await openMenu(page);
-    await click(
-      menu.getByRole(...named("menuitem", LISTS_COPY.editListItem("task"))),
-    );
+    await click(menu.getByRole(...named("menuitem", LISTS_COPY.editListItem)));
     const editor = page
       .getByRole(...named("list", LISTS_COPY.types.task))
-      .getByRole(...named("textbox", LISTS_COPY.editListItem("task")));
+      .getByRole(...named("textbox", LISTS_COPY.editListItem));
     await expect(editor).toHaveValue(PHRASEBOOK);
     await expect(editor).toBeFocused();
   });
@@ -352,7 +348,7 @@ test.describe("use_case_move_list", () => {
     );
     await expect(
       page.getByText(
-        "Ideas and its 1 item will leave Life for Learn Portuguese.",
+        "Ideas and its 1 imprint will leave Life for Learn Portuguese.",
         { exact: true },
       ),
     ).toBeVisible();
@@ -402,8 +398,8 @@ test.describe("use_case_move_list", () => {
     await expect(listRow(allLists, STARTING_TASKS_NAME)).toContainText(
       "3 open",
     );
-    await expect(listRow(allLists, "Ideas")).toContainText("0 items");
-    await expect(listRow(allLists, "Poetry")).toContainText("1 item");
+    await expect(listRow(allLists, "Ideas")).toContainText("0 imprints");
+    await expect(listRow(allLists, "Poetry")).toContainText("1 imprint");
     await open(page, pages.life);
     await expect(listNames.filter({ hasText: "Ideas" })).toHaveCount(0);
   });

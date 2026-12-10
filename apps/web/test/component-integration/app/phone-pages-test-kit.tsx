@@ -450,7 +450,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
               <ListItemNotes
                 questId={FOX_QUEST.id}
                 itemId={item.id}
-                heading={LIST_ITEM_NOTES_COPY.heading("task")}
+                heading={LIST_ITEM_NOTES_COPY.heading}
                 notes={[
                   {
                     id: LIST_ITEM_NOTE_ID.parse(crypto.randomUUID()),

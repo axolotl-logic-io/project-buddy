@@ -33,8 +33,11 @@ async function changeListItemAction(
       change,
     );
     if (result === "saved") {
-      if (change.kind === "undo" || list === undefined) {
+      if (list === undefined) {
         return { kind: "saved" };
+      }
+      if (change.kind === "undo") {
+        return { kind: "saved", redoVersion: list.version };
       }
       if (destination !== undefined) {
         const {

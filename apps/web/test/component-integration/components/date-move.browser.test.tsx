@@ -87,14 +87,10 @@ async function moveToDeadlines(): Promise<void> {
   await page
     .getByRole("listitem")
     .filter({ hasText: ABSTRACT.text })
-    .getByRole(...named("button", LISTS_COPY.actions(IDEAS.type)))
+    .getByRole(...named("button", LISTS_COPY.actions))
     .click();
-  await page
-    .getByRole(...named("menuitem", LISTS_COPY.move("plain").menu))
-    .click();
-  await page
-    .getByRole(...named("button", LISTS_COPY.move("plain").title))
-    .click();
+  await page.getByRole(...named("menuitem", LISTS_COPY.move.menu)).click();
+  await page.getByRole(...named("button", LISTS_COPY.move.title)).click();
 }
 
 describe("date move", () => {
@@ -171,14 +167,10 @@ describe("date move", () => {
       await page
         .getByRole("listitem")
         .filter({ hasText: DATED.text })
-        .getByRole(...named("button", LISTS_COPY.actions(DEADLINES.type)))
+        .getByRole(...named("button", LISTS_COPY.actions))
         .click();
-      await page
-        .getByRole(...named("menuitem", LISTS_COPY.move("date").menu))
-        .click();
-      await page
-        .getByRole(...named("button", LISTS_COPY.move("date").title))
-        .click();
+      await page.getByRole(...named("menuitem", LISTS_COPY.move.menu)).click();
+      await page.getByRole(...named("button", LISTS_COPY.move.title)).click();
 
       await expect(move.called).resolves.toStrictEqual([
         {

@@ -236,8 +236,8 @@
     @apply flex min-w-0 flex-col gap-3;
   }
 
-  /* The pinned lists: one column, or two, filled one before the other,
-     once the page gives them room. */
+  /* Multiple pinned lists fill two columns when there is room. A single
+     pinned list uses the full width. */
   .pinned-columns {
     container-type: inline-size;
   }
@@ -247,27 +247,14 @@
   }
 
   @container (width >= 30rem) {
-    .pinned-lists {
+    .pinned-lists:has(> .pinned-item + .pinned-item) {
       columns: 2;
       @apply block gap-3;
-    }
 
-    .pinned-item {
-      break-inside: avoid;
-      @apply mb-3;
-    }
-
-    /* A lone pinned list takes the first of two grid columns rather than a
-       multi-column box's: over an empty column, WebKit's elementsFromPoint
-       lists the root element first, which hides the page from tools that
-       hit-test it, such as axe's contrast check and Playwright. */
-    .pinned-lists:has(> .pinned-item:only-child) {
-      columns: auto;
-      @apply grid grid-cols-2;
-    }
-
-    .pinned-item:only-child {
-      @apply mb-0;
+      > .pinned-item {
+        break-inside: avoid;
+        @apply mb-3;
+      }
     }
   }
 

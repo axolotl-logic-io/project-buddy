@@ -1,47 +1,25 @@
-import type { ListType } from "@/lists/list.ts";
 import type { Cadence } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "./cadence.ts";
 import { formatCount } from "./count.ts";
-import { LISTS_COPY } from "./lists.ts";
 
-const VOWEL_START = /^[aeiou]/u;
-
-// "a task", "an item": a list item's noun, after its article.
-function oneOf(type: ListType): string {
-  const { one } = LISTS_COPY.nouns(type);
-  if (VOWEL_START.test(one)) {
-    return `an ${one}`;
-  }
-  return `a ${one}`;
-}
-
-// The page for one of a quest's lists: its name, the box that searches
-// and adds its items, its open items and those done.
+// A scroll’s search field and feedback on adding and finding imprints.
 const LIST_PAGE_COPY = {
-  // The box's field, which filters the list as it is typed in and adds
-  // its text as an item on Enter.
-  search: (type: ListType): string => `Search or add ${oneOf(type)}`,
-  searchIn: (type: ListType, list: string): string =>
-    `Search or add ${oneOf(type)} to ${list}`,
+  search: "Search or add an imprint",
+  searchIn: (list: string): string => `Search or add an imprint to ${list}`,
   add: "Add",
-  hint: (type: ListType, cadence?: Cadence): string => {
+  hint: (cadence?: Cadence): string => {
     if (cadence !== undefined) {
-      return `Type to find a task. Enter adds it as a task that repeats ${CADENCE_COPY.words(cadence).adverb} if it isn’t there.`;
+      return `Type to find an imprint. Enter adds one that repeats ${CADENCE_COPY.words(cadence).adverb} if it isn’t there.`;
     }
-    return `Type to find ${oneOf(type)}. Enter adds it if it isn’t there.`;
+    return "Type to find an imprint. Enter adds it if it isn’t there.";
   },
-  // Under the field while it holds text that no item has exactly.
-  matches: (
-    type: ListType,
-    count: number,
-    text: string,
-    cadence?: Cadence,
-  ): string => {
+  // Under the field while it holds text that no imprint has exactly.
+  matches: (count: number, text: string, cadence?: Cadence): string => {
     let repeats = "";
     if (cadence !== undefined) {
       repeats = ` that repeats ${CADENCE_COPY.words(cadence).adverb}`;
     }
-    const adds = `Enter adds “${text}” as a new ${LISTS_COPY.nouns(type).one}${repeats}.`;
+    const adds = `Enter adds “${text}” as a new imprint${repeats}.`;
     if (count === 0) {
       return adds;
     }
@@ -50,17 +28,16 @@ const LIST_PAGE_COPY = {
     }
     return `${formatCount(count)} matches. ${adds}`;
   },
-  // Under the field while it holds an item's text exactly, which Enter
+  // Under the field while it holds an imprint's text exactly, which Enter
   // won't add again.
   already: (text: string, done: boolean): string => {
     if (done) {
       return `“${text}” is already done. Escape clears the search.`;
     }
-    return `“${text}” is already on the list. Escape clears the search.`;
+    return `“${text}” is already in this scroll. Escape clears the search.`;
   },
-  // In place of the list while nothing matches the search.
-  noMatch: (type: ListType, text: string): string =>
-    `No ${LISTS_COPY.nouns(type).one} matches “${text}”.`,
+  // In place of the imprints while nothing matches the search.
+  noMatch: (text: string): string => `No imprint matches “${text}”.`,
   added: (text: string, list: string): string => `Added “${text}” to ${list}.`,
 };
 

@@ -15,7 +15,7 @@ const MARK_TEXT: Readonly<Record<DayMark, string>> = {
   untracked: "not started yet",
 };
 
-// A list in a Home add row's menu, by its quest.
+// A scroll in a Home add row's menu, by its quest.
 function listName(quest: string, list: string): string {
   return `${quest} › ${list}`;
 }
@@ -48,12 +48,12 @@ const HOME_COPY = {
   noTasks: (cadence: Cadence): string =>
     `No ${CADENCE_COPY.words(cadence).adverb} tasks yet.`,
   addTask: (cadence: Cadence): string =>
-    `Add ${CADENCE_COPY.words(cadence).adverb} task`,
+    `Add ${CADENCE_COPY.words(cadence).adverb} imprint`,
   add: "Add",
   cancel: "Cancel",
   close: "Close",
-  taskField: "Task",
-  listField: "List",
+  taskField: "Imprint",
+  listField: "Scroll",
   listName,
   taskAdded: (text: string, quest: string, list: string): string =>
     `Added “${text}” to ${listName(quest, list)}.`,

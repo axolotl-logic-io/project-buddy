@@ -87,38 +87,41 @@ interface ListItemsProps {
 
 type RunChange = (change: ListItemChange) => Promise<boolean>;
 
-// What the last change said: its status, Undo while it can be undone, and
-// its problem. other is the status of another kind of change, such as a
-// tally's, shown when the last list change says nothing.
+// Shows the last list change's feedback and its available Undo or Redo.
+// Falls back to another change's status when there is no list feedback.
 function ListChangeNotices({
-  changes: { undo, busy, status, problem, link, arrived },
+  changes: { historyAction, busy, status, problem, link, arrived },
   other,
 }: {
   readonly changes: ListChanges;
   readonly other?: string | undefined;
 }): JSX.Element {
-  const undoRef = useRef<HTMLButtonElement>(null);
+  const actionRef = useRef<HTMLButtonElement>(null);
+  const statusRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (arrived === true) {
-      undoRef.current?.focus();
+      actionRef.current?.focus();
     }
   }, [arrived]);
-  const undoChange = useCallback((): void => {
-    reportAsyncEventFailure(undo?.());
-  }, [undo]);
+  const reverse = useCallback((): void => {
+    statusRef.current?.focus({ preventScroll: true });
+    reportAsyncEventFailure(historyAction?.run());
+  }, [historyAction]);
   return (
     <>
       <FormStatus
+        ref={statusRef}
+        tabIndex={-1}
         actions={
           <>
-            {undo !== undefined && (
+            {historyAction !== undefined && (
               <Button
-                ref={undoRef}
+                ref={actionRef}
                 variant="secondary"
-                onClick={undoChange}
+                onClick={reverse}
                 disabled={busy}
               >
-                {LISTS_COPY.undo}
+                {LISTS_COPY[historyAction.kind]}
               </Button>
             )}
             {link !== undefined && (
@@ -191,7 +194,7 @@ function ListItemRow({
     | { readonly show: typeof showItemMove; readonly label: string }
     | undefined;
   if (showMove !== undefined) {
-    move = { show: showItemMove, label: LISTS_COPY.move(list.type).menu };
+    move = { show: showItemMove, label: LISTS_COPY.move.menu };
   }
   const editItem = useCallback(
     (opener: HTMLElement): void => {
@@ -244,7 +247,7 @@ function ListItemRow({
     );
   }
   let checked: boolean | undefined;
-  let toggleLabel = LISTS_COPY.checkOff;
+  let toggleLabel: string = LISTS_COPY.checkOff;
   let menuLabel: string | undefined;
   let leading: JSX.Element | undefined;
   let added: JSX.Element | undefined;
@@ -252,8 +255,8 @@ function ListItemRow({
   let split: SplitOptions | undefined;
   if (!checkedOff) {
     split = {
-      label: LISTS_COPY.splitListItem(list.type),
-      copy: LISTS_COPY.split(list.type),
+      label: LISTS_COPY.split.title,
+      copy: LISTS_COPY.split,
       maxParts: SPLIT_PARTS.max,
       onSplit: splitInto,
     };
@@ -326,7 +329,7 @@ function ListItemRow({
       id={id}
       text={item.text}
       editor={editorFor(list.type)}
-      editLabel={LISTS_COPY.editListItem(list.type)}
+      editLabel={LISTS_COPY.editListItem}
       editInMenu={true}
       textLink={textLink}
       pageHeading={standalone}
@@ -334,10 +337,10 @@ function ListItemRow({
       move={move}
       afterMove={
         <MenuAction icon="trash" onSelect={removeItem}>
-          {LISTS_COPY.removeListItem(list.type)}
+          {LISTS_COPY.removeListItem}
         </MenuAction>
       }
-      actionsLabel={LISTS_COPY.actions(list.type)}
+      actionsLabel={LISTS_COPY.actions}
       menuLabel={menuLabel}
       checked={checked}
       toggleLabel={toggleLabel}
@@ -504,11 +507,11 @@ function ListItems({
   const open = found.filter(({ checkedOff }) => !checkedOff);
   const done = found.filter(({ checkedOff }) => checkedOff);
   const same = contents.find((item) => sameText(item, search));
-  let hint = LIST_PAGE_COPY.hint(list.type, addCadence);
+  let hint = LIST_PAGE_COPY.hint(addCadence);
   if (same !== undefined) {
     hint = LIST_PAGE_COPY.already(same.text, same.checkedOff);
   } else if (search !== "") {
-    hint = LIST_PAGE_COPY.matches(list.type, found.length, search, addCadence);
+    hint = LIST_PAGE_COPY.matches(found.length, search, addCadence);
   }
   let hintClass = "add-box-hint";
   if (problem !== undefined) {
@@ -551,7 +554,7 @@ function ListItems({
   if (list.type === "tally") {
     layout = "cards";
   }
-  const field = LIST_PAGE_COPY.searchIn(list.type, list.name);
+  const field = LIST_PAGE_COPY.searchIn(list.name);
   const submitEntry = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
       reportAsyncEventFailure(submit(event));
@@ -570,7 +573,7 @@ function ListItems({
             aria-label={field}
             aria-describedby={hintId}
             aria-invalid={problem !== undefined}
-            placeholder={LIST_PAGE_COPY.search(list.type)}
+            placeholder={LIST_PAGE_COPY.search}
             value={text}
             onChange={change}
             onKeyDown={clearOnEscape}
@@ -600,9 +603,7 @@ function ListItems({
         </EditableList>
       )}
       {found.length === 0 && search !== "" && (
-        <p className="list-page-empty">
-          {LIST_PAGE_COPY.noMatch(list.type, search)}
-        </p>
+        <p className="list-page-empty">{LIST_PAGE_COPY.noMatch(search)}</p>
       )}
       {done.length > 0 && (
         <>
