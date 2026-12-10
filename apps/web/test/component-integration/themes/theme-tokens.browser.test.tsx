@@ -342,6 +342,7 @@ describe("theme tokens", () => {
           for (const [name, ground] of Object.entries(grounds)) {
             for (const { front, minimum } of ON_TEXTURE) {
               const ratio = wcagContrast(color(front), ground);
+
               expect(
                 ratio,
                 `${front} on ${name} (${formatHex(ground)})`,
