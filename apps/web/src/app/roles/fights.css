@@ -360,7 +360,7 @@
   .badlands-monster-heading {
     background: rgb(81 49 50);
     color: rgb(246 229 189);
-    @apply flex justify-between gap-2 border-y-2 border-line px-3;
+    @apply flex items-center justify-between gap-2 border-y-2 border-line px-3 py-1.5;
   }
 
   .badlands-monster-name {

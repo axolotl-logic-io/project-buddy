@@ -191,18 +191,17 @@ function FightHitPoints({
   );
 }
 
-// The Fight card, on Home or in a quest's panel: the fight in progress, or
-// the last one's result with what to do next. Without a fight or a result,
-// Home shows no card.
-function FightCard({
-  view: { fight, result, work, atStake, blockers },
-  quest,
-  onHome = false,
-}: {
+interface FightCardProps {
   readonly view: FightView;
   readonly quest?: QuestId | undefined;
   readonly onHome?: boolean;
-}): JSX.Element | null {
+}
+
+function FightCardContents({
+  view: { fight, result, work, atStake, blockers },
+  quest,
+  onHome = false,
+}: FightCardProps): JSX.Element | null {
   const follow = use(QuestPanelNavigationContext);
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -490,6 +489,18 @@ function FightCard({
         </div>
       </NoticeSlot>
     </Surface>
+  );
+}
+
+// Share action feedback and Undo between a fight and its result. A different
+// fight gets fresh state even when the card stays on the same page.
+function FightCard(props: FightCardProps): JSX.Element {
+  const {
+    view: { fight, result },
+    quest,
+  } = props;
+  return (
+    <FightCardContents key={fight?.id ?? result?.fightId ?? quest} {...props} />
   );
 }
 

@@ -67,7 +67,6 @@ function weakness({ weakness: kind }: Monster): string {
 }
 
 const HALF_DAMAGE = 0.5;
-const WORD_SHORTFALL_DAMAGE = `1 health per ${formatCount(SHORTFALL_WORDS_PER_DAMAGE)} words short`;
 
 function withResistance(work: string, multiplier: number): string {
   if (multiplier === HALF_DAMAGE) {
@@ -108,21 +107,23 @@ function hitBy(monster: Monster): string {
 function attackRules(monster: Monster): readonly string[] {
   const rules: string[] = [];
   if (monster.bite > 0) {
-    rules.push(`Bite · ${formatCount(monster.bite)} health at midnight`);
+    rules.push(`Deals ${formatCount(monster.bite)} damage at midnight`);
   }
   if (monster.missedRecurring > 0) {
     rules.push(
-      `${formatCount(monster.missedRecurring)} health per missed recurring task`,
+      `Deals ${formatCount(monster.missedRecurring)} damage per missed recurring task`,
     );
   }
   const { wordShortfall } = monster;
   if (wordShortfall !== undefined) {
     const goal = formatCount(wordShortfall.goal);
     if (wordShortfall.attack === undefined) {
-      rules.push(`${WORD_SHORTFALL_DAMAGE} of ${goal}, rounding up`);
+      rules.push(
+        `Deals 1 damage per ${formatCount(SHORTFALL_WORDS_PER_DAMAGE)} words below the daily goal of ${goal}, rounded up`,
+      );
     } else {
       rules.push(
-        `Up to ${formatCount(wordShortfall.attack)} health if you fall short of ${goal} words`,
+        `Deals up to ${formatCount(wordShortfall.attack)} damage if you fall short of ${goal} words in a day`,
       );
     }
   }
@@ -274,7 +275,6 @@ const FIGHTS_COPY = {
   hitBySentence: (monster: Monster): string => `${hitBy(monster)}.`,
   attackRules,
   attackLabel: "Attack",
-  wordShortfallDamage: WORD_SHORTFALL_DAMAGE,
   requiredWork,
   countsWords,
   points,
@@ -289,12 +289,6 @@ const FIGHTS_COPY = {
   outOf: (total: number): string => `/ ${formatAmount(total)}`,
   preset: fightPreset,
   dayCount,
-  bite: (power: number): string => `Bites ${formatCount(power)}`,
-  nightly: (attack: string): string => `${attack} a night`,
-  missedRecurring: (power: number): string =>
-    `Attack ${formatCount(power)} a missed recurring task`,
-  wordsPerDay: (goal: number): string => `${formatCount(goal)} words a day`,
-  upTo: (attack: number): string => `Up to ${formatCount(attack)}`,
   today: "Today: ",
   wordsToday: (words: number, goal: number): string =>
     `${formatCount(words)} of ${formatCount(goal)} words`,
@@ -313,8 +307,6 @@ const FIGHTS_COPY = {
     }
     return `${formatCount(left)} more today keeps you level with its bite.`;
   },
-  attack: (power: number): string => `Attack ${formatCount(power)}`,
-  hitPoints: (total: number): string => `${formatCount(total)} hit points`,
   hitPointsLabel: "Hit points",
   timeLeft: (milliseconds: number): string => {
     if (milliseconds <= 0) {

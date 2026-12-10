@@ -82,10 +82,10 @@ function MonsterTile({
           <Button
             aria-describedby={description}
             aria-label={FIGHTS_COPY.fightMonster(monster.name)}
-            className="shrink-0 self-center whitespace-nowrap px-2 py-0 text-sm"
+            className="shrink-0 whitespace-nowrap rounded-full px-3 py-0 text-sm"
             disabled={busy || reason !== undefined}
             onClick={fight}
-            variant="secondary"
+            variant="primary"
           >
             {FIGHTS_COPY.fight}
           </Button>

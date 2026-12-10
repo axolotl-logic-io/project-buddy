@@ -157,7 +157,9 @@ test.describe("use_case_badlands_fight", () => {
     const [desktopCard, attack] = await Promise.all([
       boxOf(card),
       boxOf(
-        card.getByText("4 health per missed recurring task", { exact: true }),
+        card.getByText("Deals 4 damage per missed recurring task", {
+          exact: true,
+        }),
       ),
     ]);
     expect(
@@ -261,7 +263,7 @@ test.describe("use_case_badlands_fight", () => {
     await expect(skeleton).toContainText("Any check-off");
     await expect(skeleton.getByText("Attack", { exact: true })).toBeVisible();
     await expect(
-      skeleton.getByText("Bite · 7 health at midnight", { exact: true }),
+      skeleton.getByText("Deals 7 damage at midnight", { exact: true }),
     ).toBeVisible();
     await expect(cards.getByRole("heading")).toHaveText([
       SKELETON.name,

@@ -133,11 +133,11 @@ test.describe("use_case_bestiary", () => {
     await expect(imp.getByText(HOME_COPY.heading)).toBeVisible();
     await expect(imp.getByText(SNOOZE_IMP.line)).toBeVisible();
     await expect(
-      imp.getByText(FIGHTS_COPY.attack(SNOOZE_IMP.missedRecurring)),
+      imp.getByText("Deals 3 damage per missed recurring task", {
+        exact: true,
+      }),
     ).toBeVisible();
-    await expect(
-      imp.getByText(FIGHTS_COPY.hitPoints(SNOOZE_IMP.hitPoints)),
-    ).toBeVisible();
+    await expect(imp.getByText(FIGHTS_COPY.capacity(SNOOZE_IMP))).toBeVisible();
     await expect(
       row(page, BURNOUT_WISP.name).getByText("Slain once", { exact: true }),
     ).toBeVisible();

@@ -74,6 +74,12 @@ test.describe("use_case_word_fight", () => {
     ).toHaveAttribute("value", "350");
     const card = page.getByRole(...named("region", "Draugr"));
     await expect(card.getByText("350 / 750", { exact: true })).toBeVisible();
+    await expect(
+      card.getByText(
+        "Deals 1 damage per 50 words below the daily goal of 350, rounded up",
+        { exact: true },
+      ),
+    ).toBeVisible();
 
     await open(page, "/activity-log");
     await expect(
@@ -163,7 +169,7 @@ test.describe("use_case_word_fight", () => {
     ).toHaveAttribute("value", "6");
     const card = page.getByRole(...named("region", "Skeleton"));
     await expect(
-      card.getByText("Bite · 7 health at midnight", { exact: true }),
+      card.getByText("Deals 7 damage at midnight", { exact: true }),
     ).toBeVisible();
   });
 
