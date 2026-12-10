@@ -1,5 +1,6 @@
 "use client";
 
+import { Combobox } from "@base-ui/react/combobox";
 import { useRouter } from "next/navigation";
 import { type JSX, useCallback, useEffect, useId, useState } from "react";
 import { systemNowMs } from "@/clock.ts";
@@ -13,21 +14,70 @@ import type { UserId } from "@/ids.ts";
 import {
   GLOBAL_START_MS,
   menuMinutes,
-  parseTimerDurations,
-  type TimerDurations,
+  parseTimerMinutes,
   type TimerSchedule,
   timerPath,
 } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
-// The lengths, as a duration selector's options.
-function minuteOptions(
-  lengths: readonly number[],
-): { value: number; label: string }[] {
-  return lengths.map((minutes) => ({
-    value: minutes,
-    label: TIMER_COPY.minutes(minutes),
-  }));
+function validMinutes(value: number | string): number | undefined {
+  if (typeof value === "number") {
+    return value;
+  }
+  return parseTimerMinutes(value);
+}
+
+function TimerLengthField({
+  period,
+  label,
+  value,
+  minutes,
+  remembered,
+  onChange,
+}: {
+  readonly period: "work" | "break";
+  readonly label: string;
+  readonly value: number | string;
+  readonly minutes: number | undefined;
+  readonly remembered: number;
+  readonly onChange: (value: number | string) => void;
+}): JSX.Element {
+  const options = menuMinutes(period, remembered, minutes ?? remembered).map(
+    (length) => ({ value: length, label: TIMER_COPY.minutes(length) }),
+  );
+  const { contains } = Combobox.useFilter();
+  const filter = useCallback(
+    (
+      option: { readonly label: string; readonly value: string | number },
+      query: string,
+    ): boolean =>
+      contains(option.label, query) ||
+      option.value === parseTimerMinutes(query),
+    [contains],
+  );
+  let inputValue = String(value);
+  if (typeof value === "number") {
+    inputValue = TIMER_COPY.minutes(value);
+  }
+  const choose = useCallback(
+    (option: string): void => {
+      onChange(Number(option));
+    },
+    [onChange],
+  );
+  return (
+    <SelectField
+      autoHighlight={true}
+      label={label}
+      hint={TIMER_COPY.minutesHint}
+      value={minutes ?? null}
+      options={options}
+      inputValue={inputValue}
+      filter={filter}
+      onInputValueChange={onChange}
+      onValueChange={choose}
+    />
+  );
 }
 
 function TimerSetup({
@@ -73,33 +123,28 @@ function TimerSettings({
   const remembered = useRememberedDurations();
   // The lengths this browser remembers show once hydrated.
   const settling = useSettling();
-  const [chosen, setChosen] = useState<TimerDurations | undefined>();
-  const durations = chosen ?? remembered;
+  const [work, setWork] = useState<number | string | undefined>(undefined);
+  const [breakLength, setBreakLength] = useState<number | string | undefined>(
+    undefined,
+  );
+  const workValue = work ?? remembered.workMinutes;
+  const breakValue = breakLength ?? remembered.breakMinutes;
+  const workMinutes = validMinutes(workValue);
+  const breakMinutes = validMinutes(breakValue);
+  const canStart = workMinutes !== undefined && breakMinutes !== undefined;
   const startHintId = useId();
   const globalHintId = useId();
 
-  const changeWork = useCallback(
-    (value: string): void => {
-      setChosen(
-        parseTimerDurations({ ...durations, workMinutes: Number(value) }),
-      );
-    },
-    [durations],
-  );
-  const changeBreak = useCallback(
-    (value: string): void => {
-      setChosen(
-        parseTimerDurations({ ...durations, breakMinutes: Number(value) }),
-      );
-    },
-    [durations],
-  );
   const start = useCallback((): void => {
-    onStart({ ...durations, startMs: clock() });
-  }, [durations, clock, onStart]);
+    if (canStart) {
+      onStart({ workMinutes, breakMinutes, startMs: clock() });
+    }
+  }, [canStart, workMinutes, breakMinutes, clock, onStart]);
   const joinGlobal = useCallback((): void => {
-    onJoinGlobal?.({ ...durations, startMs: GLOBAL_START_MS });
-  }, [onJoinGlobal, durations]);
+    if (canStart) {
+      onJoinGlobal?.({ workMinutes, breakMinutes, startMs: GLOBAL_START_MS });
+    }
+  }, [canStart, onJoinGlobal, workMinutes, breakMinutes]);
 
   let fieldLayout = "grid gap-4";
   if (onJoinGlobal !== undefined) {
@@ -107,17 +152,21 @@ function TimerSettings({
   }
   const fields = (
     <div className={fieldLayout}>
-      <SelectField
+      <TimerLengthField
+        period="work"
         label={TIMER_COPY.workLabel}
-        onValueChange={changeWork}
-        value={durations.workMinutes}
-        options={minuteOptions(menuMinutes("work", remembered.workMinutes))}
+        onChange={setWork}
+        value={workValue}
+        minutes={workMinutes}
+        remembered={remembered.workMinutes}
       />
-      <SelectField
+      <TimerLengthField
+        period="break"
         label={TIMER_COPY.breakLabel}
-        onValueChange={changeBreak}
-        value={durations.breakMinutes}
-        options={minuteOptions(menuMinutes("break", remembered.breakMinutes))}
+        onChange={setBreakLength}
+        value={breakValue}
+        minutes={breakMinutes}
+        remembered={remembered.breakMinutes}
       />
     </div>
   );
@@ -129,7 +178,9 @@ function TimerSettings({
     return (
       <div className="flex flex-col gap-3">
         {fields}
-        <Button onClick={start}>{label}</Button>
+        <Button disabled={!canStart} onClick={start}>
+          {label}
+        </Button>
       </div>
     );
   }
@@ -141,7 +192,11 @@ function TimerSettings({
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <Button aria-describedby={startHintId} onClick={start}>
+          <Button
+            aria-describedby={startHintId}
+            disabled={!canStart}
+            onClick={start}
+          >
             {TIMER_COPY.start}
           </Button>
           <p className="field-hint" id={startHintId}>
@@ -151,6 +206,7 @@ function TimerSettings({
         <div className="flex flex-col gap-2">
           <Button
             aria-describedby={globalHintId}
+            disabled={!canStart}
             onClick={joinGlobal}
             variant="secondary"
           >

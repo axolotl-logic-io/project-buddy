@@ -20,7 +20,6 @@ const LIST_ITEM_PAGE_COPY = {
   back: (list: string): string => `Back to ${list}`,
   unavailable: "These notes couldn’t be loaded.",
   tryAgain: "Try again",
-  loading: "Loading notes…",
 };
 
 export { LIST_ITEM_PAGE_COPY };

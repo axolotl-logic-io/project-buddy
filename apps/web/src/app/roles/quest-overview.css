@@ -242,7 +242,7 @@
 
   .pinned-lists {
     --tile-columns: 1;
-    @apply grid gap-3;
+    @apply grid items-start gap-3;
     grid-template-columns: repeat(var(--tile-columns), minmax(0, 1fr));
   }
 
@@ -291,10 +291,6 @@
 
   .tile-placements {
     @apply flex flex-wrap items-center justify-center gap-1 rounded-control border border-line bg-field;
-  }
-
-  .pinned-item > .pinned-list {
-    @apply grow;
   }
 
   .pinned-item[data-tile-selected="true"] > .pinned-list {

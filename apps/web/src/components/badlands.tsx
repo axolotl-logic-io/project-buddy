@@ -6,6 +6,7 @@ import { FightBlockers } from "@/components/fight-blockers.tsx";
 import { FightTimeLeft } from "@/components/fight-time-left.tsx";
 import {
   MonsterArt,
+  MonsterAttackStat,
   MonsterMedallion,
   MonsterStats,
   UnlockCircle,
@@ -75,7 +76,21 @@ function MonsterTile({
       <div className="badlands-monster-drawing">
         <MonsterArt monster={monster} />
       </div>
-      <h2 className="badlands-monster-name">{monster.name}</h2>
+      <div className="badlands-monster-heading">
+        <h2 className="badlands-monster-name">{monster.name}</h2>
+        {choose !== undefined && (
+          <Button
+            aria-describedby={description}
+            aria-label={FIGHTS_COPY.fightMonster(monster.name)}
+            className="shrink-0 whitespace-nowrap rounded-full px-3 py-0 text-sm"
+            disabled={busy || reason !== undefined}
+            onClick={fight}
+            variant="primary"
+          >
+            {FIGHTS_COPY.fight}
+          </Button>
+        )}
+      </div>
       <dl className="badlands-monster-stats">
         <div>
           <dt>{FIGHTS_COPY.hitPointsLabel}</dt>
@@ -85,32 +100,13 @@ function MonsterTile({
           <dt>{FIGHTS_COPY.weakAgainstLabel}</dt>
           <dd>{FIGHTS_COPY.weakness(monster)}</dd>
         </div>
-        <div>
-          <dt>{FIGHTS_COPY.attacksWithLabel}</dt>
-          <dd>{FIGHTS_COPY.tradingCardAttack(monster)}</dd>
-        </div>
-        <div>
-          <dt>{FIGHTS_COPY.damageLabel}</dt>
-          <dd>{FIGHTS_COPY.tradingCardDamage(monster)}</dd>
-        </div>
+        <MonsterAttackStat monster={monster} />
       </dl>
-      <div className="badlands-monster-footer">
-        {slayings !== undefined && (
-          <strong>{FIGHTS_COPY.slain(slayings.count)}</strong>
-        )}
-        {choose !== undefined && (
-          <Button
-            aria-describedby={description}
-            aria-label={FIGHTS_COPY.fightMonster(monster.name)}
-            className="ms-auto"
-            disabled={busy || reason !== undefined}
-            onClick={fight}
-            variant="secondary"
-          >
-            {FIGHTS_COPY.fight}
-          </Button>
-        )}
-      </div>
+      {slayings !== undefined && (
+        <strong className="badlands-monster-footer">
+          {FIGHTS_COPY.slain(slayings.count)}
+        </strong>
+      )}
       {reason !== undefined && (
         <p className="badlands-monster-reason" id={reasonId}>
           {reason}

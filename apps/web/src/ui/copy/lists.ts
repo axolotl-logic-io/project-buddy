@@ -35,7 +35,6 @@ function itemCount(type: ListType, count: number): string {
 }
 
 const LISTS_COPY = {
-  heading: "Scrolls",
   settings: "Scroll settings",
   closeSettings: "Close scroll settings",
   save: "Save scroll",

@@ -57,10 +57,9 @@ export const TIMER_COPY = {
   runningTitle: pageTitle("Running timer"),
   // A timer link's place in the trail when it names no schedule.
   unknownTrail: "Unknown timer",
-  intro:
-    "Work and take breaks on a repeating schedule. Share the timer's link and others follow the same schedule.",
   workLabel: "Work for",
   breakLabel: "Break for",
+  minutesHint: "Choose a preset or enter the number of minutes",
   minutes: minutesLabel,
   start: "Start",
   startAgain: "Start again",

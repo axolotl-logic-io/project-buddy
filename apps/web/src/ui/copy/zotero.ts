@@ -113,7 +113,6 @@ const ZOTERO_COPY = {
       return `${things.join(" and ")} waiting`;
     },
     lastSynced: "Last synced",
-    never: "No sync yet",
     // The last sync's result, under the time of the last successful one.
     synced: ({
       sent,

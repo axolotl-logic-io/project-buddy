@@ -5,60 +5,41 @@ import {
   Heart,
   LockKeyhole,
   Swords,
-  Target,
 } from "lucide-react";
 import type { JSX, ReactNode } from "react";
 import type { Monster } from "@/fights/monsters.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
-function MonsterAttacks({
+function MonsterAttackStat({
   monster,
-  nightly = false,
 }: {
   readonly monster: Monster;
-  readonly nightly?: boolean;
 }): JSX.Element {
-  let missed = FIGHTS_COPY.attack(monster.missedRecurring);
-  let bite = FIGHTS_COPY.bite(monster.bite);
-  let shortfall = FIGHTS_COPY.tradingCardDamage(monster);
-  if (monster.wordShortfall?.attack !== undefined) {
-    shortfall = FIGHTS_COPY.upTo(monster.wordShortfall.attack);
-  }
-  if (nightly === true) {
-    missed = FIGHTS_COPY.missedRecurring(monster.missedRecurring);
-    bite = FIGHTS_COPY.nightly(bite);
-    if (monster.wordShortfall?.attack !== undefined) {
-      shortfall = FIGHTS_COPY.nightly(shortfall);
-    }
-  }
+  return (
+    <div>
+      <dt>{FIGHTS_COPY.attackLabel}</dt>
+      <dd>
+        {FIGHTS_COPY.attackRules(monster).map((rule) => (
+          <p key={rule}>{rule}</p>
+        ))}
+      </dd>
+    </div>
+  );
+}
+
+function MonsterAttacks({
+  monster,
+}: {
+  readonly monster: Monster;
+}): JSX.Element {
   return (
     <>
-      {monster.missedRecurring > 0 && (
-        <span className="fight-stat fight-damage">
+      {FIGHTS_COPY.attackRules(monster).map((rule) => (
+        <span className="fight-stat fight-damage" key={rule}>
           <Swords aria-hidden="true" />
-          {missed}
+          {rule}
         </span>
-      )}
-      {monster.bite > 0 && (
-        <span className="fight-stat fight-damage">
-          <Swords aria-hidden="true" />
-          {bite}
-        </span>
-      )}
-      {monster.wordShortfall !== undefined && (
-        <>
-          {nightly === true && (
-            <span className="fight-stat">
-              <Target aria-hidden="true" />
-              {FIGHTS_COPY.wordsPerDay(monster.wordShortfall.goal)}
-            </span>
-          )}
-          <span className="fight-stat fight-damage">
-            <Swords aria-hidden="true" />
-            {shortfall}
-          </span>
-        </>
-      )}
+      ))}
     </>
   );
 }
@@ -88,7 +69,7 @@ function MonsterStats({
         <Crosshair aria-hidden="true" />
         {FIGHTS_COPY.hitBy(monster)}
       </span>
-      <MonsterAttacks monster={monster} nightly={true} />
+      <MonsterAttacks monster={monster} />
       <span className="fight-stat fight-damage">
         <PointsIcon aria-hidden="true" />
         {FIGHTS_COPY.capacity(monster)}
@@ -159,6 +140,7 @@ function UnlockCircle({ circle }: { readonly circle: number }): JSX.Element {
 
 export {
   MonsterArt,
+  MonsterAttackStat,
   MonsterAttacks,
   MonsterBadge,
   MonsterDetails,

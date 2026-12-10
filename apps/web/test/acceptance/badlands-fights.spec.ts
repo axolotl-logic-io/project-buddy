@@ -424,5 +424,13 @@ test.describe("use_case_flee", () => {
     await click(page.getByRole(...named("button", FIGHTS_COPY.flee)));
     await click(page.getByRole(...named("button", LISTS_COPY.undo)));
     await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "5");
+    const notice = page.getByRole("status").filter({
+      hasText: FIGHTS_COPY.fleeUndone,
+    });
+    await expect(notice).toBeVisible();
+    await click(page.getByRole(...named("link", FIGHTS_COPY.badlands)));
+    await click(page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)));
+    await expect(hitPoints(page, SNOOZE_IMP)).toHaveAttribute("value", "5");
+    await expect(notice).toHaveCount(0);
   });
 });

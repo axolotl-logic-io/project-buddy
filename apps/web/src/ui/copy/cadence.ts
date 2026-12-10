@@ -55,14 +55,6 @@ const CADENCE_COPY = {
     return WORDS[cadence].label;
   },
   menu: (choice: string): string => `Repeat: ${choice}`,
-  // A count of periods: "1 week", "3 weeks".
-  periods: (cadence: Cadence, count: number): string => {
-    const { one, many } = WORDS[cadence];
-    if (count === 1) {
-      return `${formatCount(count)} ${one}`;
-    }
-    return `${formatCount(count)} ${many}`;
-  },
   // A streak's length as a modifier: "3-week streak".
   streak: (cadence: Cadence, count: number): string =>
     `${formatCount(count)}-${WORDS[cadence].one} streak`,

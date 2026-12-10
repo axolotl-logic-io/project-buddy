@@ -99,11 +99,15 @@ type SelectProps = Omit<
   ComponentProps<"input">,
   "children" | "defaultValue" | "onChange" | "ref" | "type" | "value"
 > & {
-  readonly value?: string | number | undefined;
+  readonly value?: string | number | null | undefined;
   readonly defaultValue?: string | number | undefined;
   readonly options: readonly SelectOption[];
   readonly onValueChange?: (value: string) => void;
-};
+  readonly onInputValueChange?: (value: string) => void;
+} & Pick<
+    Combobox.Root.Props<SelectOption>,
+    "autoHighlight" | "filter" | "inputValue"
+  >;
 
 function optionValue(option: SelectOption): string {
   return String(option.value);
@@ -164,6 +168,10 @@ export function SelectControl({
   form,
   required,
   disabled,
+  autoHighlight,
+  filter,
+  inputValue,
+  onInputValueChange,
   ...input
 }: SelectProps): JSX.Element {
   const [popupContainer, setPopupContainer] = useState<HTMLElement | null>(
@@ -187,6 +195,14 @@ export function SelectControl({
     },
     [onValueChange],
   );
+  const edit = useCallback(
+    (text: string, details: Combobox.Root.ChangeEventDetails): void => {
+      if (details.reason === "input-change") {
+        onInputValueChange?.(text);
+      }
+    },
+    [onInputValueChange],
+  );
   const selected = options.find((option) => option.value === value) ?? null;
   const initial =
     options.find((option) => option.value === defaultValue) ??
@@ -205,6 +221,10 @@ export function SelectControl({
       form={form}
       required={required}
       disabled={disabled}
+      autoHighlight={autoHighlight}
+      filter={filter}
+      inputValue={inputValue}
+      onInputValueChange={edit}
       itemToStringValue={optionValue}
       isItemEqualToValue={sameOption}
       onValueChange={choose}

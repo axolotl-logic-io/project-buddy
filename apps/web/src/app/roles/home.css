@@ -1,14 +1,12 @@
 /* Home's ribbon of places, its recurring task grids, and tally cards in quests. */
 @layer components {
-  /* The ribbon at the top of Home: its links to Quests, the Grimoire and
-     the Timer in a row, a rule between each. Too narrow for the rules, as
-     on a phone, the links spread across the row without them. */
+  /* Center Home's links, with rules between them on wider screens. */
   .home-places {
     @apply @container;
   }
 
   .home-places-list {
-    @apply flex flex-wrap items-center gap-x-1.5 @max-sm:justify-between;
+    @apply flex flex-wrap items-center justify-center gap-x-1.5;
   }
 
   .home-places-list > li {
@@ -21,11 +19,13 @@
   }
 
   .home-place {
-    @apply flex min-h-(--target-size) items-center gap-2 rounded-control px-3 font-heading text-accent text-lg hover:underline hover:underline-offset-4 @max-sm:gap-1 @max-sm:px-0 @max-sm:text-sm;
+    @apply flex min-h-(--target-size) items-center gap-2 rounded-control px-3 font-heading text-accent text-xl hover:underline hover:underline-offset-4 @max-sm:gap-1 @max-sm:px-0 @max-sm:text-base;
   }
 
-  .home-places-list > li:first-child .home-place {
-    @apply ps-0;
+  @container (width < 21rem) {
+    .home-places-list:has(> li:nth-child(4)) .home-place {
+      @apply text-sm;
+    }
   }
 
   /* Ornamented rules sit under the vitals and above Coming Up, and quiet

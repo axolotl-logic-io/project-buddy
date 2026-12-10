@@ -4,7 +4,7 @@ import { chooseOption } from "../../../support/stable/combobox.browser.ts";
 // (timer-presence.server.test.ts) checks what it counts.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import type { TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
@@ -78,6 +78,47 @@ describe("Timer", () => {
       await expect
         .element(page.getByRole("status").filter({ hasText: "Work time." }))
         .toBeInTheDocument();
+    });
+
+    test("searches presets and starts with typed work and break lengths", async () => {
+      await renderSetup();
+      const start = page.getByRole(...named("button", TIMER_COPY.start));
+
+      await workSelect().click();
+      await workSelect().fill("2");
+
+      await expect
+        .element(page.getByRole(...named("option", "25 minutes")))
+        .toBeVisible();
+      await expect
+        .element(page.getByRole(...named("option", "50 minutes")))
+        .not.toBeInTheDocument();
+
+      await workSelect().fill("52");
+
+      await expect
+        .element(page.getByRole(...named("option", "52 minutes")))
+        .toBeVisible();
+
+      await page.getByLabelText(TIMER_COPY.breakLabel).click();
+      await breakSelect().fill("2.5");
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(start).toBeDisabled();
+      await expect
+        .element(page.getByRole(...named("button", TIMER_COPY.joinGlobal)))
+        .toBeDisabled();
+
+      await breakSelect().fill("07");
+
+      await expect
+        .element(page.getByRole(...named("option", "7 minutes")))
+        .toBeVisible();
+
+      await userEvent.keyboard("{Tab}");
+      await start.click();
+
+      expect(pushTimerRoute).toHaveBeenCalledWith(`/timer/52/7/${T}`);
     });
   });
 

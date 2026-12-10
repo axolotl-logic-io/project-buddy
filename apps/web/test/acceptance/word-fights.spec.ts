@@ -75,7 +75,10 @@ test.describe("use_case_word_fight", () => {
     const card = page.getByRole(...named("region", "Draugr"));
     await expect(card.getByText("350 / 750", { exact: true })).toBeVisible();
     await expect(
-      card.getByText(FIGHTS_COPY.noStake, { exact: true }),
+      card.getByText(
+        "Deals 1 damage per 50 words below the daily goal of 350 (round up)",
+        { exact: true },
+      ),
     ).toBeVisible();
 
     await open(page, "/activity-log");
@@ -127,11 +130,6 @@ test.describe("use_case_word_fight", () => {
     await expect(
       page.getByRole(...named("meter", "Draugr’s words")),
     ).toHaveAttribute("value", "750");
-    const card = page.getByRole(...named("region", "Draugr"));
-    await expect(card.getByText("−7 health", { exact: true })).toBeVisible();
-    await expect(
-      card.getByText("If you’re still 350 words short"),
-    ).toBeVisible();
   });
 
   test("the midnight shortfall takes five health for 230 missing words", async ({
@@ -170,9 +168,8 @@ test.describe("use_case_word_fight", () => {
       page.getByRole(...named("meter", "Skeleton’s hit points")),
     ).toHaveAttribute("value", "6");
     const card = page.getByRole(...named("region", "Skeleton"));
-    await expect(card.getByText("−7 health", { exact: true })).toBeVisible();
     await expect(
-      card.getByText(FIGHTS_COPY.fixedBite, { exact: true }),
+      card.getByText("Deals 7 damage at midnight", { exact: true }),
     ).toBeVisible();
   });
 

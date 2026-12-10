@@ -28,7 +28,6 @@ const NEW_LIST_TILES: Readonly<Record<ListType, string>> = {
 };
 
 const QUEST_OVERVIEW_COPY = {
-  quest: "Quest",
   status: "Quest status",
   private: "Private",
   // A recurring task's streak under its text in its scroll's section, and

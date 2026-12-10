@@ -38,6 +38,8 @@
         "!**/apps/web/test/component-integration/touch-targets-test-kit.ts",
         // The date mark is a visual wrapper without a role.
         "!**/apps/web/test/support/parts/date-list/browser.ts",
+        // The Fight card portrait is decorative and has no accessible name.
+        "!**/apps/web/test/support/parts/fight-card/playwright.ts",
         // The frame observer reads the DOM synchronously during navigation.
         "!**/apps/web/test/support/parts/page-change/playwright.ts",
         // The kit measures the closed frame and the portal slot without roles.

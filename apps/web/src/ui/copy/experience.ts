@@ -6,8 +6,6 @@ import { formatAmount, formatCount } from "./count.ts";
 export const EXPERIENCE_COPY = {
   // The experience card's accessible name.
   heading: "Experience",
-  circle: (circle: number, title: string): string =>
-    `Circle ${formatCount(circle)} · ${title}`,
   // The card's ring says "Circle" above the circle's number.
   circleLabel: "Circle",
   experience: (experience: number): string =>
