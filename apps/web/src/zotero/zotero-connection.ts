@@ -32,7 +32,7 @@ const CALLBACK_PATH = "/api/zotero/callback";
 // Where the callback sends a user it cannot send back to where they were.
 const FALLBACK_RETURN = "/quests";
 // Collections can change in Zotero without a Project Buddy write. Refresh
-// them after a minute and keep the setup eligible for the runtime App Shell.
+// them after a minute.
 const COLLECTIONS_CACHE_LIFE = { revalidate: 60, expire: 300 };
 
 const COLLATOR = new Intl.Collator("en", {

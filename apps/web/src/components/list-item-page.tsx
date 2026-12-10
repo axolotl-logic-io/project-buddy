@@ -78,9 +78,9 @@ function ListItemPage({
     },
     [itemId, listId, offer, questId, router],
   );
-  const moveBack = useCallback(
-    (source: ListAddress): void => {
-      router.replace(listPath(source));
+  const followMove = useCallback(
+    (target: ListAddress): void => {
+      router.replace(listPath(target));
     },
     [router],
   );
@@ -88,7 +88,7 @@ function ListItemPage({
     listId,
     itemId,
     onSaved: leave,
-    onMoveUndo: moveBack,
+    onMoveHistory: followMove,
   });
   const { runOn, busy } = changes;
   const run = useCallback(

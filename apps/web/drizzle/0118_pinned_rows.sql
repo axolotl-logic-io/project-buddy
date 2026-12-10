@@ -1,0 +1,1 @@
+ALTER TABLE "lists" ADD COLUMN "pinned_row" integer;

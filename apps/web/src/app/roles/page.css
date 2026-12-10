@@ -8,18 +8,15 @@
      theme's tighter spacing never shrinks a target. */
   :root {
     --target-size: 2.75rem;
-  }
-
-  /* The no-script refresh replaces this document, including any form input. */
-  html:has(noscript > meta[data-complete-page-refresh]) main {
-    visibility: hidden;
+    --page-column-width: 48rem;
+    --page-column-wide-gutter: --spacing(6);
   }
 
   /* The column a page's content sits in, below the page header: 24px
      under the header on a phone and 32px wider, with the same gutters at
      its sides. */
   .page-column {
-    @apply mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pt-6 pb-8 sm:px-6 sm:pt-8 sm:pb-10;
+    @apply mx-auto flex w-full max-w-(--page-column-width) flex-1 flex-col gap-8 px-4 pt-6 pb-8 sm:px-(--page-column-wide-gutter) sm:pt-8 sm:pb-10;
   }
 
   .page-column:has(.performance-thread) {

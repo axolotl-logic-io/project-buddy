@@ -1,11 +1,10 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { listItemOpenTo, listOpenTo } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction, type Transaction } from "@/db/client.ts";
 import { databaseNow } from "@/db/database-clock.ts";
 import { moveBefore } from "@/db/move-before.ts";
 import { expireReads } from "@/db/read-cache.ts";
-import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
@@ -20,7 +19,6 @@ import type { Cadence } from "@/streaks/streaks.ts";
 import {
   ITEM_LIST_TYPE,
   type ItemListType,
-  LIST_ID,
   type ListId,
   listItemText,
   sameText,
@@ -44,12 +42,12 @@ import {
   CHECK_OFF,
   type Inverse,
   LIST_INVERSE,
-  type PreparedUndo,
-  prepareListUndo,
-  undoListChange,
+  type PreparedReversal,
+  prepareListReversal,
+  reverseListChange,
+  saveListInverse,
 } from "./list-undo.ts";
 import {
-  CHECKED_OFF_NOW,
   checkedOffOn,
   LIST_ITEM_COLUMNS,
   type ListItemColumns,
@@ -125,7 +123,7 @@ async function readListItem(
 }
 
 type ChangeResult = "saved" | "missing" | "invalid-text" | "unchanged";
-type ForwardChange = Exclude<ListItemChange, { kind: "undo" }>;
+type ForwardChange = Exclude<ListItemChange, { kind: "undo" | "redo" }>;
 
 // The list's items, with each counted checked off as the columns say, in
 // their saved order; a Dates list's dates in day order before that.
@@ -667,24 +665,24 @@ async function changeWithin(
   },
   change: ListItemChange,
 ): Promise<ChangeResult> {
-  let undo: PreparedUndo | undefined;
-  if (change.kind === "undo") {
-    undo = await prepareListUndo(tx, user, { questId, listId }, change.version);
+  let reversal: PreparedReversal | undefined;
+  if (change.kind === "undo" || change.kind === "redo") {
+    reversal = await prepareListReversal(tx, user, { questId, listId }, change);
   }
-  const scope = [questId, ...(undo?.quests ?? [])];
-  let destination = questId;
+  const scope = [questId, ...(reversal?.quests ?? [])];
+  let activeQuest = reversal?.activeQuest;
   if (change.kind === "move") {
-    destination = change.destinationQuest ?? questId;
+    activeQuest = change.destinationQuest ?? questId;
+    scope.push(activeQuest);
   }
-  scope.push(destination);
   const locked = await lockListQuests(tx, user, scope);
   const quest = locked.find(({ id }) => id === questId);
   if (locked.length !== new Set(scope).size) {
     return "missing";
   }
   if (
-    change.kind === "move" &&
-    !locked.some(({ id, status }) => id === destination && status === "active")
+    activeQuest !== undefined &&
+    !locked.some(({ id, status }) => id === activeQuest && status === "active")
   ) {
     return "missing";
   }
@@ -709,8 +707,8 @@ async function changeWithin(
   for (const id of scope) {
     affected?.add(id);
   }
-  if (change.kind === "undo") {
-    return undoListChange(tx, user, { questId, listId }, undo);
+  if (change.kind === "undo" || change.kind === "redo") {
+    return reverseListChange(tx, user, { questId, listId }, reversal);
   }
   const rows = await listRows(
     tx,
@@ -735,14 +733,7 @@ async function changeWithin(
     if (change.kind === "move") {
       changed.push(change.destination);
     }
-    const versions = await tx
-      .update(lists)
-      .set({ version: sql`${lists.version} + 1` })
-      .where(and(inArray(lists.id, changed), listOpenTo(user)))
-      .returning({ listId: lists.id, version: lists.version });
-    await tx
-      .insert(listChanges)
-      .values(versions.map((version) => ({ ...version, inverse })));
+    await saveListInverse(tx, user, changed, inverse);
   }
   return result;
 }
@@ -906,45 +897,7 @@ async function newestTask(
   return LIST_ITEM_ID.safeParse(task?.id).data;
 }
 
-// An open task with the list it is in.
-interface OpenTask extends ListItem {
-  readonly listId: ListId;
-}
-
-// The quest's next tasks, up to count of them: its open tasks, taking its
-// task lists in order and each list's tasks in their saved order. The first
-// is the quest's next task.
-async function readNextTasks(
-  user: UserId,
-  questId: QuestId,
-  count: number,
-): Promise<OpenTask[]> {
-  "use cache";
-  await keepQuestReadToday(user, questId);
-  return await withAppErrors("readNextTasks", async () => {
-    const rows = await getDb()
-      .select({ item: LIST_ITEM_COLUMNS })
-      .from(listItems)
-      .innerJoin(lists, eq(lists.id, listItems.listId))
-      .where(
-        and(
-          eq(listItems.questId, questId),
-          listItemOpenTo(user),
-          listOpenTo(user),
-          eq(lists.type, "task"),
-          sql`not ${CHECKED_OFF_NOW}`,
-        ),
-      )
-      .orderBy(lists.position, listItems.position, listItems.id)
-      .limit(count);
-    return rows.map(({ item }) => ({
-      ...toListItem(item),
-      listId: LIST_ID.parse(item.listId),
-    }));
-  });
-}
-
-export type { ListItem, OpenTask };
+export type { ListItem };
 export {
   changeWithin,
   quickAdd,
@@ -952,6 +905,5 @@ export {
   readListItem,
   readListItems,
   readListItemsNow,
-  readNextTasks,
   writeListContents,
 };

@@ -36,7 +36,7 @@ function countdown(distance: DateDistance): string {
   }
 }
 
-// A Dates list's dates (src/lists/dates.ts): each a calendar leaf, its
+// A Dates scroll's dates (src/lists/dates.ts): each a calendar leaf, its
 // text and when it is; the Past fold; the dialog that adds a date or
 // changes its day; and Home's Coming Up.
 const DATES_COPY = {
@@ -55,7 +55,7 @@ const DATES_COPY = {
     return `${weekday} ${day} ${month} ${year}`;
   },
   countdown,
-  // Under a date's text on its list: its weekday this week and the next,
+  // Under a date's text on its scroll: its weekday this week and the next,
   // its year when it isn't this one, and how far off it is.
   when: (
     distance: DateDistance,
@@ -72,21 +72,21 @@ const DATES_COPY = {
     parts.push(countdown(distance));
     return parts.join(" · ");
   },
-  // The fold at the top of a Dates list that holds its past dates, with
+  // The fold at the top of a Dates scroll that holds its past dates, with
   // their count.
   past: "Past",
   pastCount: (count: number): string => `Past · ${formatCount(count)}`,
-  // A date's leaf on its list, which opens Change date.
+  // A date's leaf on its scroll, which opens Change date.
   changeDay: (text: string, day: string): string =>
     `Change date of ${text}, ${day}`,
   // The status once a date is added, changed, or moved in from another
-  // list.
+  // scroll.
   added: (text: string, day: string): string => `Added “${text}” for ${day}.`,
   changed: (text: string, day: string): string => `Saved “${text}” for ${day}.`,
   moved: (text: string, list: string, day: string): string =>
     `Moved “${text}” to ${list} for ${day}.`,
-  // Under a Dates list's search box.
-  hint: "Type to find a date. Add or Enter chooses the day of a new one.",
+  // Under a Dates scroll's search box.
+  hint: "Type to find an imprint. Add or Enter chooses the day of a new one.",
   matches: (count: number, text: string): string => {
     const adds = `Add or Enter chooses a day for “${text}”.`;
     if (count === 0) {
@@ -99,7 +99,7 @@ const DATES_COPY = {
   },
   // The dialog that adds a date, or changes one's day, and its calendar.
   dialog: {
-    addTitle: (list: string): string => `Add a date to ${list}`,
+    addTitle: (list: string): string => `Add imprint to ${list}`,
     changeTitle: "Change date",
     close: "Close",
     text: "Text",
@@ -107,15 +107,15 @@ const DATES_COPY = {
     previousMonth: "Previous month",
     nextMonth: "Next month",
     keys: "Arrow keys move a day or a week, Page Up and Page Down a month.",
-    add: "Add date",
+    add: "Add imprint",
     save: "Save",
-    adding: "Adding the date…",
+    adding: "Adding imprint…",
     saving: "Saving the date…",
     cancel: "Cancel",
     already: (text: string, day: string): string =>
-      `“${text}” is already in the list on ${day}.`,
+      `“${text}” is already in the scroll on ${day}.`,
   },
-  // Quick Add's second step, for a Dates list.
+  // Quick Add's second step, for a Dates scroll.
   quickAdd: {
     step: "Date",
     back: "Back",
@@ -128,11 +128,11 @@ const DATES_COPY = {
     row: (text: string, day: string, quest: string): string =>
       `${text}, ${day}, ${quest}`,
     empty:
-      "Nothing coming up. To see dates here, add them to Life's Dates list, or to a Dates list in another Active quest.",
-    // The row under the dates that adds one to a chosen Dates list, and
+      "Nothing coming up. Add an imprint to a Dates scroll in Life or another Active quest.",
+    // The row under the dates that adds one to a chosen Dates scroll, and
     // its status once the date is added.
-    addDate: "Add date",
-    field: "Date",
+    addDate: "Add imprint",
+    field: "Imprint",
     hint: "Add or Enter chooses its day. Esc to close.",
     added: (text: string, list: string, day: string): string =>
       `Added “${text}” to ${list} for ${day}.`,

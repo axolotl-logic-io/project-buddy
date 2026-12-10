@@ -1,44 +1,15 @@
-/* A quest's layout: the quest panel's pinned next task and its folders,
-   the quest timer, the quest sidebar, and the buttons that open and close
-   side panels. */
+/* The quest panel, its folders and Timer, and its open and close controls. */
 @layer components {
-  /* The quest's next task, and the time left while its Timer runs, on
-     top of the quest panel whichever folder is open. */
-  .quest-panel-pin {
-    @apply mt-4 flex min-w-0 items-center gap-1 rounded-control border border-line bg-field py-2 pe-1;
-  }
-
-  /* The quest's next task, under its manicule, as on its list. */
-  .quest-panel-next {
-    @apply grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-3;
-  }
-
-  .quest-panel-next .next-task-mark {
-    @apply me-0;
-  }
-
-  .quest-panel-next-label {
-    @apply text-muted text-xs uppercase tracking-wider;
-  }
-
-  .quest-panel-next-task {
-    @apply inline-flex min-h-(--target-size) max-w-full items-center wrap-anywhere;
-  }
-
-  .quest-panel-next-none {
-    @apply text-muted text-sm;
-  }
-
   .quest-panel-time-left {
     min-block-size: var(--target-size);
-    @apply inline-flex shrink-0 items-center gap-1.5 rounded-control px-2 font-heading font-semibold text-muted tabular-nums hover:text-foreground;
+    margin-inline-end: var(--header-gutter);
+    @apply inline-flex shrink-0 items-center gap-1.5 self-end rounded-control px-2 font-heading font-semibold text-muted tabular-nums hover:text-foreground;
   }
 
   /* The panel's sections as manila folders: tabs cut evenly across the
      top, the open one joined to its sheet with a gold rule along its top,
      the others a little lower, behind it. The folders fill the rest of the
-     panel: the sheet runs out to its sides and down to its bottom, and the
-     tabs line up with the next task above. */
+     panel: the sheet runs out to its sides and down to its bottom. */
   .quest-panel-folders {
     margin-inline: calc(-1 * var(--header-gutter));
     @apply @container mt-4 -mb-3 flex min-w-0 flex-1 flex-col;

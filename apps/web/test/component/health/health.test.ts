@@ -396,11 +396,13 @@ describe("activity replay", () => {
     expect(activity.health).toBe(MAX_HEALTH - SNOOZE_IMP.missedRecurring);
   });
 
-  test("an immune one-off check-off deals no damage and gives no healing", () => {
+  test("a one-off check-off heals even when the monster is immune", () => {
     const missed = 3;
     const hits = 2;
+    const monster = fixtureMonster("ghoul");
     const activity = fixtureActivity(
       facts({
+        fights: [{ ...fixtureFight(SINCE), monster }],
         tasks: [
           daily("Floss", { checkOffs: [new Date("2026-11-26T10:00:00Z")] }),
           daily("Stretch"),
@@ -415,9 +417,9 @@ describe("activity replay", () => {
     );
 
     expect(activity.health).toBe(
-      MAX_HEALTH - missed * SNOOZE_IMP.missedRecurring + HEALING,
+      MAX_HEALTH - missed * monster.missedRecurring + 2 * HEALING,
     );
-    expect(activity.fight?.hitPointsLeft).toBe(SNOOZE_IMP.hitPoints - hits);
+    expect(activity.fight?.hitPointsLeft).toBe(monster.hitPoints - hits);
   });
 
   test("unchecking a recurring task takes back its hit and healing", () => {
@@ -836,6 +838,30 @@ const SPINE_BEETLE_EXPERIENCE = 10;
 
 describe("stat sheet replay", () => {
   test.each([
+    { monster: fixtureMonster("draugr"), written: 0, lost: 7 },
+    { monster: fixtureMonster("draugr"), written: 299, lost: 2 },
+    { monster: fixtureMonster("draugr"), written: 300, lost: 1 },
+    { monster: fixtureMonster("draugr"), written: 350, lost: 0 },
+    { monster: fixtureMonster("lich"), written: 0, lost: 14 },
+  ])(
+    "$monster.name takes $lost health after $written words",
+    ({ monster, written, lost }) => {
+      const activity = fixtureActivity(
+        facts({
+          fights: [
+            { ...fixtureFight(new Date("2026-11-27T14:00:00Z")), monster },
+          ],
+          words: [savedWords(written, "2026-11-27T15:00:00Z")],
+        }),
+      );
+
+      expect(activity.health).toBe(MAX_HEALTH - lost);
+    },
+  );
+
+  test.each([
+    { monster: fixtureMonster("draugr"), damage: 1.2 },
+    { monster: fixtureMonster("skeleton"), damage: 0 },
     { monster: fixtureMonster("spine-beetle"), damage: 1.2 },
     { monster: fixtureMonster("clutter-gnome"), damage: 0.6 },
     { monster: SNOOZE_IMP, damage: 0 },

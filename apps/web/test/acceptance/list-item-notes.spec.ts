@@ -35,8 +35,6 @@ const MEETING = "Use the outline from the meeting";
 const FIGURES = "Ask about figures";
 const AUTHOR = "Autumn";
 const TASK_LINK = /^Draft chapter 2\b.*Opens in a new tab/u;
-const ACTIONS = LISTS_COPY.actions("task");
-const EDIT = LISTS_COPY.editListItem("task");
 const CHECKED_LABEL = "Uncheck";
 
 interface Thesis {
@@ -77,7 +75,7 @@ function taskHeading(page: Page): Locator {
 }
 
 async function itemMenu(item: Page | Locator): Promise<Locator> {
-  await click(item.getByRole(...named("button", ACTIONS)));
+  await click(item.getByRole(...named("button", LISTS_COPY.actions("task"))));
   return item.getByRole("menu");
 }
 
@@ -144,8 +142,12 @@ test.describe("use_case_list_item_page", () => {
     await logIn(page, account, thesis.tasks);
     const row = page.getByRole("listitem").filter({ hasText: TASK });
     const menu = await itemMenu(row);
-    await click(menu.getByRole(...named("menuitem", EDIT)));
-    const field = page.getByRole(...named("textbox", EDIT));
+    await click(
+      menu.getByRole(...named("menuitem", LISTS_COPY.editListItem("task"))),
+    );
+    const field = page.getByRole(
+      ...named("textbox", LISTS_COPY.editListItem("task")),
+    );
     await fill(field, EDITED);
     await press(field, "Enter");
     await expect(
@@ -206,7 +208,11 @@ test.describe("use_case_note_list_item", () => {
     await expect(field).toHaveValue(draft);
   });
 
-  test("notes move with their item", async ({ account, page, thesis }) => {
+  test("notes follow their item through Move, Undo and Redo", async ({
+    account,
+    page,
+    thesis,
+  }) => {
     const later = await saveList(account.id, thesis.questId, {
       name: "Later",
       type: "task",
@@ -237,6 +243,12 @@ test.describe("use_case_note_list_item", () => {
     await expect(back).toHaveAttribute("href", listPath(address));
     const destination = listPath({ ...address, itemId: thesis.itemId });
     await expect(page).toHaveURL(destination);
+    await click(page.getByRole(...named("button", LISTS_COPY.undo)));
+    await expect(page).toHaveURL(thesis.item);
+    await expect(notesForTask(page).getByText(OUTLINE)).toBeVisible();
+    await click(page.getByRole(...named("button", LISTS_COPY.redo)));
+    await expect(page).toHaveURL(destination);
+    await expect(notesForTask(page).getByText(OUTLINE)).toBeVisible();
     await open(page, thesis.item, { destinationUrl: destination });
     await expect(notesForTask(page).getByText(OUTLINE)).toBeVisible();
   });

@@ -1,12 +1,5 @@
-/* Loading skeletons, the pinned page header, and the experience feedback
-   under it. */
+/* The pinned page header and the experience feedback under it. */
 @layer roles {
-  /* A shape that stands in for content while it loads: an empty card, in
-     the theme's surface and a fainter line. */
-  .skeleton {
-    @apply rounded-control border border-line/50 bg-surface motion-safe:animate-pulse;
-  }
-
   /* The page header stays pinned. These sizes apply until the browser
      measures the breadcrumb row. */
   html {

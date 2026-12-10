@@ -14,20 +14,20 @@ These cases cover the site's versioned API under `/api/v1`, which scripts and ot
 
 ## use_case_api_quest_records
 
-- **Intent:** Keep a quest's lists and list items through the API.
+- **Intent:** Keep a quest's scrolls and imprints through the API.
 - **Prerequisites:** [`use_case_api_quests`](#use_case_api_quests).
 - **Steps:**
-  - They list the quest's lists and read one.
-  - They add, edit, check off, uncheck, reorder and remove list items, and move one to another list, where it takes that list's type.
+  - They list the quest's scrolls and read one.
+  - They add, edit, check off, uncheck, reorder and remove imprints, and move one to another scroll, where it takes that scroll's type.
   - They undo a change by its version.
   - They list the rites open to them.
-- **Outcome:** each change answers with the list as it now is, with its new version. Tasks keep their task numbers, including when moved to another task list. A missing list or list item is not found. Another user's lists are not found.
+- **Outcome:** each change answers with the scroll as it now is, with its new version. Tasks keep their task numbers, including when moved to another task scroll. A missing scroll or imprint is not found. Another user's scrolls are not found.
 
 ## use_case_api_performance
 
-- **Intent:** Perform a rite on a list through the API.
+- **Intent:** Perform a rite on a scroll through the API.
 - **Prerequisites:** [`use_case_api_quests`](#use_case_api_quests).
 - **Steps:**
-  - They start a performance of a rite on one of the quest's lists.
+  - They start a performance of a rite on one of the quest's scrolls.
   - They send a message from text, read the performance, then stop it.
-- **Outcome:** a message adds its list item to the list and waits for the rite's reply, which follows the rite's reply order. A request may propose a reply as `reply`, either `{"kind": "reply", "index": N}` or `{"kind": "final"}`. The site keeps it only when the rite could give it next, and otherwise chooses one itself. A rite that concludes ends the performance with its final reply, and the performance then shows both with their authors. Sending a message requires an active performance. A quest's members can read its performances; anyone else gets not found.
+- **Outcome:** a message adds its imprint to the scroll and waits for the rite's reply, which follows the rite's reply order. A request may propose a reply as `reply`, either `{"kind": "reply", "index": N}` or `{"kind": "final"}`. The site keeps it only when the rite could give it next, and otherwise chooses one itself. A rite that concludes ends the performance with its final reply, and the performance then shows both with their authors. Sending a message requires an active performance. A quest's members can read its performances; anyone else gets not found.

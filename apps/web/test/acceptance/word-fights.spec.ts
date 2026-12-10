@@ -22,10 +22,9 @@ import {
 
 const MORNING = 8;
 const FIRST_SAVE_WORDS = 120;
-const TODAY_WORDS = 300;
-const WORDS_FOR_ONE_HALF_DAMAGE_HIT = 200;
-const SPINE_BEETLE_GOAL = 200;
-const SLAYING_WORDS = 1000;
+const TODAY_WORDS = 400;
+const DRAUGR_GOAL = 350;
+const SLAYING_WORDS = 1500;
 
 async function essayFor({ account, quest }: Life): Promise<EssayAddress> {
   const essay = await saveList(account.id, quest.id, {
@@ -59,21 +58,21 @@ function health(page: Page): ReturnType<Page["getByRole"]> {
 }
 
 test.describe("use_case_word_fight", () => {
-  test("saved words hit the Spine Beetle and appear in the Activity Log", async ({
+  test("saved words hit the Draugr and appear in the Activity Log", async ({
     account,
     page,
     testData,
   }) => {
     const setup = await life(account, testData);
-    await seedFight(account, "spine-beetle", daysAgo(setup, 0, 1));
+    await seedFight(account, "draugr", daysAgo(setup, 0, 1));
     await saveWords(setup, TODAY_WORDS, 0);
 
     await logIn(page, account);
     await expect(
-      page.getByRole(...named("meter", "Spine Beetle’s words")),
-    ).toHaveAttribute("value", "700");
+      page.getByRole(...named("meter", "Draugr’s words")),
+    ).toHaveAttribute("value", "1100");
     await expect(
-      page.getByText("300 of 200 words", { exact: true }),
+      page.getByText("400 of 350 words", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByText(FIGHTS_COPY.wordGoalMet, { exact: true }),
@@ -81,7 +80,7 @@ test.describe("use_case_word_fight", () => {
 
     await open(page, "/activity-log");
     await expect(
-      page.getByText(ACTIVITY_LOG_COPY.wordHit("Spine Beetle", "300"), {
+      page.getByText(ACTIVITY_LOG_COPY.wordHit("Draugr", "400"), {
         exact: true,
       }),
     ).toBeVisible();
@@ -94,7 +93,7 @@ test.describe("use_case_word_fight", () => {
   }) => {
     const setup = await life(account, testData);
     const address = await essayFor(setup);
-    await seedFight(account, "spine-beetle", daysAgo(setup, 0, 1));
+    await seedFight(account, "draugr", daysAgo(setup, 0, 1));
 
     await logIn(page, account, paragraphPath(address, {}));
     await fillEditable(
@@ -105,66 +104,64 @@ test.describe("use_case_word_fight", () => {
     const feedback = page.getByRole(
       ...named("status", EXPERIENCE_COPY.heading),
     );
-    await expect(feedback).toContainText("+3 experience");
+    await expect(feedback).toContainText("+4 experience");
     await expect(feedback).toContainText("damage dealt");
-    await expect(
-      feedback.getByRole(...named("img", "Spine Beetle")),
-    ).toBeVisible();
+    await expect(feedback.getByRole(...named("img", "Draugr"))).toBeVisible();
   });
 
-  test("a recurring check-off heals without hitting the Spine Beetle", async ({
+  test("a recurring check-off heals without hitting the Draugr", async ({
     account,
     page,
     testData,
   }) => {
     const setup = await life(account, testData);
     await essayFor(setup);
-    await seedFight(account, "spine-beetle", daysAgo(setup, 1, 1));
+    await seedFight(account, "draugr", daysAgo(setup, 1, 1));
 
     await logIn(page, account);
-    await expect(health(page)).toHaveAttribute("value", "96");
+    await expect(health(page)).toHaveAttribute("value", "93");
     await click(stretchSquare(page, setup));
-    await expect(health(page)).toHaveAttribute("value", "97");
+    await expect(health(page)).toHaveAttribute("value", "94");
     await expect(
-      page.getByRole(...named("meter", "Spine Beetle’s words")),
-    ).toHaveAttribute("value", "1000");
+      page.getByRole(...named("meter", "Draugr’s words")),
+    ).toHaveAttribute("value", "1500");
   });
 
-  test("the midnight shortfall takes two health for eighty missing words", async ({
+  test("the midnight shortfall takes five health for 230 missing words", async ({
     account,
     page,
     testData,
   }) => {
     const setup = await life(account, testData);
-    await seedFight(account, "spine-beetle", daysAgo(setup, 1, 1));
+    await seedFight(account, "draugr", daysAgo(setup, 1, 1));
     await saveWords(setup, FIRST_SAVE_WORDS, 1);
 
     await logIn(page, account, "/activity-log");
-    await expect(health(page)).toHaveAttribute("value", "98");
+    await expect(health(page)).toHaveAttribute("value", "95");
     await expect(
       page.getByText(
-        ACTIVITY_LOG_COPY.wordsWritten(FIRST_SAVE_WORDS, SPINE_BEETLE_GOAL),
+        ACTIVITY_LOG_COPY.wordsWritten(FIRST_SAVE_WORDS, DRAUGR_GOAL),
         { exact: true },
       ),
     ).toBeVisible();
     await expect(
-      page.getByText("80 words short", { exact: true }),
+      page.getByText("230 words short", { exact: true }),
     ).toBeVisible();
   });
 
-  test("saved words deal half damage to the Clutter Gnome", async ({
+  test("the Skeleton is immune to saved words", async ({
     account,
     page,
     testData,
   }) => {
     const setup = await life(account, testData);
-    await seedFight(account, "clutter-gnome", daysAgo(setup, 0, 1));
-    await saveWords(setup, WORDS_FOR_ONE_HALF_DAMAGE_HIT, 0);
+    await seedFight(account, "skeleton", daysAgo(setup, 0, 1));
+    await saveWords(setup, TODAY_WORDS, 0);
 
     await logIn(page, account);
     await expect(
-      page.getByRole(...named("meter", "Clutter Gnome’s hit points")),
-    ).toHaveAttribute("value", "20");
+      page.getByRole(...named("meter", "Skeleton’s hit points")),
+    ).toHaveAttribute("value", "6");
   });
 
   test("a slaying and its experience replay after another fight starts", async ({
@@ -173,14 +170,12 @@ test.describe("use_case_word_fight", () => {
     testData,
   }) => {
     const setup = await life(account, testData);
-    await seedFight(account, "spine-beetle", daysAgo(setup, 0, 1));
+    await seedFight(account, "draugr", daysAgo(setup, 0, 1));
     await saveWords(setup, SLAYING_WORDS, 0);
 
     await logIn(page, account, "/badlands");
     await click(
-      page.getByRole(
-        ...named("button", FIGHTS_COPY.fightMonster("Snooze Imp")),
-      ),
+      page.getByRole(...named("button", FIGHTS_COPY.fightMonster("Skeleton"))),
     );
     await expect(
       page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)),
@@ -188,7 +183,7 @@ test.describe("use_case_word_fight", () => {
     await open(page, "/activity-log");
     const slaying = page
       .getByRole("row")
-      .filter({ hasText: `${ACTIVITY_LOG_COPY.slain}Spine Beetle` });
-    await expect(slaying.getByRole(...named("cell", "+10"))).toBeVisible();
+      .filter({ hasText: `${ACTIVITY_LOG_COPY.slain}Draugr` });
+    await expect(slaying.getByRole(...named("cell", "+15"))).toBeVisible();
   });
 });

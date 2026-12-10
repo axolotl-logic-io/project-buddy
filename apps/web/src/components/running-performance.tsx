@@ -5,29 +5,36 @@ import {
   type ReactNode,
   startTransition,
   useCallback,
+  useLayoutEffect,
   useMemo,
-  useOptimistic,
+  useRef,
+  useTransition,
 } from "react";
-import { type Clock, systemNow } from "@/clock.ts";
 import { MessageComposer } from "@/components/performance-controls.tsx";
 import {
   PerformanceStartContext,
-  type Stage,
   usePerformanceStart,
 } from "@/components/performance-start.ts";
-import { PerformanceTranscript } from "@/components/performance-transcript.tsx";
 import { updatingMessage } from "@/errors/action-error.ts";
-import { newPerformanceId } from "@/ids.ts";
-import type { List } from "@/lists/list-store.ts";
+import {
+  newPerformanceId,
+  type PerformanceId,
+  type QuestId,
+  type UserId,
+} from "@/ids.ts";
+import type { ListId } from "@/lists/list.ts";
 import { startPerformanceAction } from "@/performances/performance-actions.ts";
 import type { Performance } from "@/performances/performance-store.ts";
-import { RITE_DEFINITION, type Rite } from "@/rites/rite.ts";
+import type { LocalDate } from "@/streaks/streaks.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 
-// A performance's section: its rite's name, then its composer around its
-// transcript. The quest page renders it with the server's performance; a
-// performance started here renders the same, under the same key, so the
-// server's takes its place without moving anything or losing focus.
+interface Stage {
+  readonly questId: QuestId;
+  readonly viewer: UserId;
+  readonly author: string;
+  readonly today: LocalDate | undefined;
+}
+
 function RunningPerformance({
   performance,
   stage,
@@ -41,9 +48,17 @@ function RunningPerformance({
   readonly given: readonly number[];
   readonly children: ReactNode;
 }): JSX.Element {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const { focusStarted } = usePerformanceStart();
+  useLayoutEffect(() => {
+    if (headingRef.current !== null) {
+      focusStarted(performance.id, headingRef.current);
+    }
+  }, [focusStarted, performance.id]);
+
   return (
     <section aria-label={performance.rite.name} className="quest-section-body">
-      <h2 className="section-heading" data-performance-heading="" tabIndex={-1}>
+      <h2 className="section-heading" ref={headingRef} tabIndex={-1}>
         {performance.rite.name}
       </h2>
       <MessageComposer
@@ -62,95 +77,78 @@ function RunningPerformance({
   );
 }
 
-// Where the quest page shows its running performance: the server's, or one
-// the user has just started.
-function PerformanceSlot({
-  children,
-}: {
-  readonly children: ReactNode;
-}): ReactNode {
-  const { started, stage } = usePerformanceStart();
-  if (children !== undefined && children !== null) {
-    return children;
-  }
-  if (started === undefined) {
-    return null;
-  }
-  return (
-    <RunningPerformance
-      answered={[]}
-      given={[]}
-      key={started.id}
-      performance={started}
-      stage={stage}
-    >
-      <PerformanceTranscript entries={[]} performance={started} />
-    </RunningPerformance>
-  );
-}
-
-// A quest page's performances: the one the user starts shows at once, from
-// the rite they chose, and the server's takes its place.
+// All the scrolls on this quest share one pending start. The heading receives
+// focus when the server's page shows the performance this browser started.
 function PerformanceStarts({
-  clock = systemNow,
-  stage,
+  questId,
   children,
 }: {
-  readonly stage: Stage;
+  readonly questId: QuestId;
   readonly children: ReactNode;
-  readonly clock?: Clock;
 }): JSX.Element {
-  const [started, showStarted] = useOptimistic<Performance | undefined>(
-    undefined,
+  const [starting, startRequest] = useTransition();
+  const pendingRef = useRef<boolean>(false);
+  const focusIdRef = useRef<PerformanceId | undefined>(undefined);
+  const focusStarted = useCallback(
+    (id: PerformanceId, heading: HTMLElement): void => {
+      if (focusIdRef.current === id) {
+        focusIdRef.current = undefined;
+        // The composer scrolls into view on mount.
+        heading.focus({ preventScroll: true });
+      }
+    },
+    [],
   );
-  const { questId } = stage;
   const start = useCallback(
     (
-      rite: Rite,
-      list: Pick<List, "id" | "name" | "type">,
+      riteId: string,
+      listId: ListId,
       refused: (problem: string) => void,
-    ): void => {
-      const performance: Performance = {
-        id: newPerformanceId(),
-        rite: RITE_DEFINITION.parse(rite),
-        listId: list.id,
-        listName: list.name,
-        listType: list.type,
-        startedAt: clock(),
-        endedAt: null,
-        added: 0,
-        closing: null,
-      };
-      startTransition(async () => {
-        showStarted(performance);
-        let problem: string | undefined = PERFORMANCE_COPY.unavailable;
+    ): boolean => {
+      if (pendingRef.current || starting) {
+        return false;
+      }
+      const id = newPerformanceId();
+      focusIdRef.current = id;
+      pendingRef.current = true;
+      startRequest(async () => {
+        let problem: string | undefined;
         try {
           problem = await startPerformanceAction({
-            id: performance.id,
+            id,
             questId,
-            riteId: rite.id,
-            listId: list.id,
+            riteId,
+            listId,
           });
         } catch (error) {
-          problem = updatingMessage(error) ?? problem;
+          problem = updatingMessage(error) ?? PERFORMANCE_COPY.unavailable;
+        } finally {
+          pendingRef.current = false;
         }
         if (problem !== undefined) {
+          focusIdRef.current = undefined;
           const why = problem;
           startTransition(() => {
             refused(why);
           });
         }
       });
+      return true;
     },
-    [clock, questId, showStarted],
+    [questId, starting],
   );
   const value = useMemo(
-    () => ({ started, stage, start }),
-    [started, stage, start],
+    () => ({ starting, start, focusStarted }),
+    [starting, start, focusStarted],
   );
   return (
-    <PerformanceStartContext value={value}>{children}</PerformanceStartContext>
+    <PerformanceStartContext value={value}>
+      <span className="sr-only" role="status">
+        {starting === true && PERFORMANCE_COPY.starting}
+      </span>
+      {children}
+    </PerformanceStartContext>
   );
 }
 
-export { PerformanceSlot, PerformanceStarts, RunningPerformance };
+export { PerformanceStarts, RunningPerformance };

@@ -2,9 +2,9 @@ import type { JSX } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import CreditsPage from "@/app/(stream)/(site)/credits/page.tsx";
-import LoginPage from "@/app/(stream)/(site)/login/page.tsx";
-import NotFound from "@/app/(stream)/(site)/not-found.tsx";
+import CreditsPage from "@/app/credits/page.tsx";
+import LoginPage from "@/app/login/page.tsx";
+import NotFound from "@/app/not-found.tsx";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { openPanel } from "../../../support/parts/site-panel/browser.ts";
 import { tabForward } from "../../../support/stable/browser.ts";
@@ -34,11 +34,9 @@ vi.mock(
   () => import("../../auth/current-user-test-kit.ts"),
 );
 // The rendered controls do not submit Server Actions in this case.
-vi.mock(import("@/app/(stream)/(site)/login/actions.ts"), () => ({
+vi.mock(import("@/app/login/actions.ts"), () => ({
   requestSignInLinkAction:
-    vi.fn<
-      typeof import("@/app/(stream)/(site)/login/actions.ts").requestSignInLinkAction
-    >(),
+    vi.fn<typeof import("@/app/login/actions.ts").requestSignInLinkAction>(),
 }));
 
 // Pages whose site panel offers Credits: public pages for a visitor, and a

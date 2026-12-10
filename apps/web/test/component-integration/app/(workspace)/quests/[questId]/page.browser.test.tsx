@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
-import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
+import QuestLayout from "@/app/(workspace)/quests/[questId]/(overview)/layout.tsx";
+import { QuestContent } from "@/app/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { readEssayOutline } from "@/essays/essay-store.ts";
 import { readEssayTools } from "@/essays/essay-word-store.ts";
 import { essayExportPath } from "@/essays/paragraph.ts";
@@ -10,11 +10,7 @@ import { ITEM_LIST_TYPE, LIST_ID, type ListType } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
-import {
-  type ListItem,
-  readListItemsNow,
-  readNextTasks,
-} from "@/lists/list-item-store.ts";
+import { type ListItem, readListItemsNow } from "@/lists/list-item-store.ts";
 import {
   pinListAction,
   placePinnedListAction,
@@ -41,7 +37,6 @@ import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { holdAction } from "../../../../../support/hold-action-test-kit.ts";
-import { matching } from "../../../../../support/matchers.mts";
 import { newListKindName } from "../../../../../support/parts/new-list/names.ts";
 import { questPanel } from "../../../../../support/parts/quest-panel/browser.ts";
 import {
@@ -62,10 +57,9 @@ import { replace } from "../../../../components/router-test-kit.ts";
 import { PERFORMANCE } from "../../../../performances/performance-test-kit.tsx";
 import {
   DONE_TASK,
+  FIRST_TASK,
   FOURTH_TASK,
   mockQuestOverview,
-  NEXT_TASK,
-  OWN_RITE,
   PHRASES,
   TASKS,
 } from "../../../../quests/quest-overview-fixtures.ts";
@@ -209,21 +203,17 @@ const NEW_LIST_TITLE = /^New /u;
 const REPEAT_BUTTON = /^Repeat:/u;
 
 // The rite dialog's choices, named for the rite and then its first message.
-const OWN_RITE_CHOICE = new RegExp(`^${OWN_RITE.name}`, "u");
 const BRAINSTORM_CHOICE = /^Brainstorm/u;
-const UUID =
-  /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u;
 
 describe("quest Overview", () => {
   beforeEach(async () => {
     await setViewport(LAPTOP_VIEWPORT);
     signInAs(SIGNED_IN_USER);
     vi.mocked(readLists).mockResolvedValue([LIST]);
-    vi.mocked(readListPins).mockResolvedValue([LIST.id]);
+    vi.mocked(readListPins).mockResolvedValue([{ id: LIST.id, row: null }]);
     vi.mocked(listQuestPeople).mockResolvedValue(undefined);
     vi.mocked(listPerformances).mockResolvedValue([]);
     vi.mocked(readTaskHistoryNow).mockResolvedValue(HISTORY);
-    vi.mocked(readNextTasks).mockResolvedValue([]);
     vi.mocked(listRites).mockResolvedValue([]);
   });
 
@@ -257,6 +247,18 @@ describe("quest Overview", () => {
       .not.toBeInTheDocument();
   });
 
+  test("a single pinned list fills the width of Pinned", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    await open(FOX_QUEST);
+    const pinned = page.getByRole(...named("region", PINNED_SECTION));
+    const card = await boxOf(pinned.getByRole(...named("region", LIST.name)));
+    const section = boxOfNow(pinned);
+
+    expect(card.left).toBeCloseTo(section.left);
+    expect(card.right).toBeCloseTo(section.right);
+  });
+
   test("use_case_open_quest: a pinned list shows only its open tasks and drops one once it is checked off", async () => {
     mockQuestOverview();
     const checkOff = holdAction(vi.mocked(changeListItemAction));
@@ -265,14 +267,6 @@ describe("quest Overview", () => {
     const openTasks = section.getByRole(...named("list", TASKS.name));
 
     await expect.element(section.getByText("5 open")).toBeVisible();
-    await expect
-      .element(
-        section
-          .getByRole("listitem")
-          .filter({ hasText: NEXT_TASK.text })
-          .getByRole(...named("img", QUEST_SIDEBAR_COPY.nextTask)),
-      )
-      .toBeVisible();
     await expect.element(openTasks.getByText(FOURTH_TASK.text)).toBeVisible();
     await expect
       .element(section.getByText(DONE_TASK.text))
@@ -286,13 +280,13 @@ describe("quest Overview", () => {
 
     await section
       .getByRole("listitem")
-      .filter({ hasText: NEXT_TASK.text })
+      .filter({ hasText: FIRST_TASK.text })
       .getByRole(...named("checkbox", LISTS_COPY.checkOff))
       .click();
 
     // Until the saved check-off comes back with the page.
     await expect
-      .element(section.getByText(NEXT_TASK.text))
+      .element(section.getByText(FIRST_TASK.text))
       .not.toBeInTheDocument();
     await expect.element(openTasks.getByText(FOURTH_TASK.text)).toBeVisible();
     await expect.element(section.getByText("4 open")).toBeVisible();
@@ -300,7 +294,7 @@ describe("quest Overview", () => {
       {
         questId: FOX_QUEST.id,
         listId: TASKS.id,
-        change: { kind: "check", id: NEXT_TASK.id, checkedOff: true },
+        change: { kind: "check", id: FIRST_TASK.id, checkedOff: true },
       },
     ]);
 
@@ -340,7 +334,7 @@ describe("quest Overview", () => {
 
   describe("use_case_open_quest: pinned list item dialogs", () => {
     const Adder = QUEST_OVERVIEW_COPY.adder;
-    const TasksAdd = QUEST_OVERVIEW_COPY.addTo("task", TASKS.name);
+    const TasksAdd = QUEST_OVERVIEW_COPY.addTo(TASKS.type, TASKS.name);
 
     function tasks(): ReturnType<typeof page.getByRole> {
       return page.getByRole(...named("region", TASKS.name));
@@ -355,7 +349,7 @@ describe("quest Overview", () => {
     }
 
     function field(): ReturnType<typeof page.getByRole> {
-      return dialog().getByRole(...named("textbox", Adder.text("task")));
+      return dialog().getByRole(...named("textbox", Adder.text(TASKS.type)));
     }
 
     beforeEach(() => {
@@ -365,7 +359,7 @@ describe("quest Overview", () => {
         .mockResolvedValue({ kind: "saved", undoVersion: TASKS.version + 1 });
     });
 
-    test("opens on an empty field, adds the task, closes and offers Undo in its list", {
+    test("opens on an empty field, adds the task, closes and offers Undo and Redo in its list", {
       tags: ["keyboard-focus", "feedback-recovery"],
     }, async () => {
       await open(FOX_QUEST);
@@ -388,6 +382,11 @@ describe("quest Overview", () => {
         .element(tasks().getByText(LISTS_COPY.savedChange))
         .toBeVisible();
 
+      const redoVersion = TASKS.version + 2;
+      vi.mocked(changeListItemAction).mockResolvedValueOnce({
+        kind: "saved",
+        redoVersion,
+      });
       await tasks()
         .getByRole(...named("button", LISTS_COPY.undo))
         .click();
@@ -397,6 +396,27 @@ describe("quest Overview", () => {
         listId: TASKS.id,
         change: { kind: "undo", version: TASKS.version + 1 },
       });
+
+      await expect
+        .element(tasks().getByText(LISTS_COPY.undoneChange))
+        .toBeVisible();
+
+      vi.mocked(changeListItemAction).mockResolvedValueOnce({
+        kind: "saved",
+        undoVersion: redoVersion + 1,
+      });
+      await tasks()
+        .getByRole(...named("button", LISTS_COPY.redo))
+        .click();
+
+      expect(changeListItemAction).toHaveBeenLastCalledWith({
+        questId: FOX_QUEST.id,
+        listId: TASKS.id,
+        change: { kind: "redo", version: redoVersion },
+      });
+      await expect
+        .element(tasks().getByRole(...named("button", LISTS_COPY.undo)))
+        .toBeVisible();
     });
 
     test("edits a pinned task in a dialog and returns focus to its menu", {
@@ -405,17 +425,17 @@ describe("quest Overview", () => {
       await open(FOX_QUEST);
       const row = tasks()
         .getByRole("listitem")
-        .filter({ hasText: NEXT_TASK.text });
+        .filter({ hasText: FIRST_TASK.text });
       const actions = row.getByRole(
-        ...named("button", LISTS_COPY.actions("task")),
+        ...named("button", LISTS_COPY.actions(TASKS.type)),
       );
       await actions.click();
-      const title = LISTS_COPY.editListItem("task");
+      const title = "Edit task";
       await page.getByRole(...named("menuitem", title)).click();
       const edit = page.getByRole(...named("dialog", title));
       const text = edit.getByRole(...named("textbox", title));
 
-      await expect.element(text).toHaveValue(NEXT_TASK.text);
+      await expect.element(text).toHaveValue(FIRST_TASK.text);
       await expect.element(text).toHaveFocus();
 
       await text.fill("Read a chapter aloud");
@@ -428,7 +448,7 @@ describe("quest Overview", () => {
         listId: TASKS.id,
         change: {
           kind: "edit",
-          id: NEXT_TASK.id,
+          id: FIRST_TASK.id,
           text: "Read a chapter aloud",
         },
       });
@@ -522,7 +542,7 @@ describe("quest Overview", () => {
         change: { kind: "add", text: "Brush the fox", cadence: "weekly" },
       });
 
-      const phrasesAdd = QUEST_OVERVIEW_COPY.addTo("quick-note", PHRASES.name);
+      const phrasesAdd = QUEST_OVERVIEW_COPY.addTo(PHRASES.type, PHRASES.name);
       await page
         .getByRole(...named("region", PHRASES.name))
         .getByRole(...named("button", phrasesAdd))
@@ -531,7 +551,7 @@ describe("quest Overview", () => {
 
       await expect
         .element(
-          phrases.getByRole(...named("textbox", Adder.text("quick-note"))),
+          phrases.getByRole(...named("textbox", Adder.text(PHRASES.type))),
         )
         .toHaveFocus();
       await expect
@@ -654,6 +674,7 @@ describe("quest Overview", () => {
         FOX_QUEST.id,
         TASKS.id,
         undefined,
+        undefined,
       ]);
       await expect.poll(pinnedNames).toStrictEqual([PHRASES.name, TASKS.name]);
 
@@ -663,6 +684,75 @@ describe("quest Overview", () => {
         .element(page.getByText(REORDER_COPY.reordered))
         .toBeInTheDocument();
       await expect.element(handle).toHaveFocus();
+    });
+
+    test("drops a pinned scroll past the right edge to pair it with another", async () => {
+      vi.mocked(readListPins).mockResolvedValue(
+        [TASKS, PHRASES, CHORES].map(({ id }) => ({ id, row: null })),
+      );
+      const place = holdAction(vi.mocked(placePinnedListAction));
+      await open(FOX_QUEST);
+
+      const top = pinned().getByRole(...named("region", TASKS.name));
+      const left = pinned().getByRole(...named("region", PHRASES.name));
+      const right = pinned().getByRole(...named("region", CHORES.name));
+      const before = await boxOf(left);
+      const handle = pinned().getByRole(
+        ...named("button", REORDER_COPY.reorder(CHORES.name)),
+      );
+
+      await userEvent.dragAndDrop(handle, left, {
+        force: true,
+        targetPosition: {
+          x: before.width + before.width / 10,
+          y: before.height / 2,
+        },
+      });
+
+      await expect.poll(() => boxOfNow(left).top).toBe(boxOfNow(right).top);
+      await expect(place.called).resolves.toStrictEqual([
+        FOX_QUEST.id,
+        CHORES.id,
+        PHRASES.id,
+        "right",
+      ]);
+
+      const [topBox, leftBox, rightBox] = await Promise.all([
+        boxOf(top),
+        boxOf(left),
+        boxOf(right),
+      ]);
+
+      expect(topBox.left).toBe(leftBox.left);
+      expect(topBox.right).toBe(rightBox.right);
+      expect(topBox.bottom).toBeLessThanOrEqual(leftBox.top);
+      expect(leftBox.top).toBe(rightBox.top);
+      expect(leftBox.right).toBeLessThanOrEqual(rightBox.left);
+
+      place.answer({ ok: true });
+    });
+
+    test("chooses a full-width placement from a pinned scroll's handle", async () => {
+      const place = holdAction(vi.mocked(placePinnedListAction));
+      await open(FOX_QUEST);
+      const handle = pinned().getByRole(
+        ...named("button", REORDER_COPY.reorder(PHRASES.name)),
+      );
+      await handle.click();
+      await pinned()
+        .getByRole(...named("button", REORDER_COPY.place("above", TASKS.name)))
+        .click();
+
+      await expect(place.called).resolves.toStrictEqual([
+        FOX_QUEST.id,
+        PHRASES.id,
+        TASKS.id,
+        "above",
+      ]);
+      await expect.poll(pinnedNames).toStrictEqual([PHRASES.name, TASKS.name]);
+      await expect.element(handle).toHaveFocus();
+
+      place.answer({ ok: true });
     });
 
     test("says how to pin a list when none is pinned", async () => {
@@ -919,47 +1009,7 @@ describe("quest Overview", () => {
       return page.getByRole(...named("textbox", PERFORMANCE_COPY.message));
     }
 
-    test("performs the chosen rite on the section's list, showing it before the server replies", async () => {
-      const answer = holdStart();
-      await openRiteDialog();
-      const dialog = riteDialog();
-
-      await expect
-        .element(dialog.getByText(QUEST_OVERVIEW_COPY.rite.on(TASKS.name)))
-        .toBeVisible();
-      await expect
-        .element(
-          dialog
-            .getByRole(...named("group", QUEST_OVERVIEW_COPY.rite.own))
-            .getByRole(...named("radio", OWN_RITE_CHOICE)),
-        )
-        .toBeVisible();
-
-      await dialog.getByRole(...named("radio", BRAINSTORM_CHOICE)).click();
-      await dialog
-        .getByRole(...named("button", PERFORMANCE_COPY.start))
-        .click();
-
-      expect(startPerformanceAction).toHaveBeenLastCalledWith({
-        id: matching.stringMatching(UUID),
-        questId: FOX_QUEST.id,
-        riteId: "brainstorm",
-        listId: TASKS.id,
-      });
-      await expect.element(dialog).not.toBeInTheDocument();
-      await expect.element(composer()).toBeVisible();
-      await expect
-        .element(
-          page.getByRole(...named("heading", "Brainstorm", { level: 2 })),
-        )
-        .toHaveFocus();
-
-      answer();
-
-      await expect.element(composer()).toBeVisible();
-    });
-
-    test("takes the performance away, reopens the dialog with its rite and says why when the server refuses it", {
+    test("reopens the dialog with its rite and says why when the server refuses it", {
       tags: ["feedback-recovery"],
     }, async () => {
       const answer = holdStart();
@@ -970,7 +1020,7 @@ describe("quest Overview", () => {
         .getByRole(...named("button", PERFORMANCE_COPY.start))
         .click();
 
-      await expect.element(composer()).toBeVisible();
+      await expect.element(dialog).not.toBeInTheDocument();
 
       answer(PERFORMANCE_COPY.unavailable);
 

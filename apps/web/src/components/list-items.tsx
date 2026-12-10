@@ -45,7 +45,6 @@ import { sameText } from "@/lists/list.ts";
 import {
   LIST_ITEM_CHANGE,
   type ListItemChange,
-  type ListItemId,
   SPLIT_PARTS,
 } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
@@ -67,7 +66,6 @@ import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LIST_ITEM_PAGE_COPY } from "@/ui/copy/list-item-page.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 
 interface ListItemsProps {
   readonly questId: QuestId;
@@ -78,8 +76,6 @@ interface ListItemsProps {
   readonly history?: TaskHistory | undefined;
   // The quest's tallies, for a tally list's counter cards.
   readonly tallies?: TallyQuest | undefined;
-  // The quest's next task, marked before its text.
-  readonly next?: ListItemId | undefined;
   // The quest's today, which a list item moved into a Dates list starts
   // on.
   readonly today?: LocalDate | undefined;
@@ -87,38 +83,41 @@ interface ListItemsProps {
 
 type RunChange = (change: ListItemChange) => Promise<boolean>;
 
-// What the last change said: its status, Undo while it can be undone, and
-// its problem. other is the status of another kind of change, such as a
-// tally's, shown when the last list change says nothing.
+// Shows the last list change's feedback and its available Undo or Redo.
+// Falls back to another change's status when there is no list feedback.
 function ListChangeNotices({
-  changes: { undo, busy, status, problem, link, arrived },
+  changes: { historyAction, busy, status, problem, link, arrived },
   other,
 }: {
   readonly changes: ListChanges;
   readonly other?: string | undefined;
 }): JSX.Element {
-  const undoRef = useRef<HTMLButtonElement>(null);
+  const actionRef = useRef<HTMLButtonElement>(null);
+  const statusRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (arrived === true) {
-      undoRef.current?.focus();
+      actionRef.current?.focus();
     }
   }, [arrived]);
-  const undoChange = useCallback((): void => {
-    reportAsyncEventFailure(undo?.());
-  }, [undo]);
+  const reverse = useCallback((): void => {
+    statusRef.current?.focus({ preventScroll: true });
+    reportAsyncEventFailure(historyAction?.run());
+  }, [historyAction]);
   return (
     <>
       <FormStatus
+        ref={statusRef}
+        tabIndex={-1}
         actions={
           <>
-            {undo !== undefined && (
+            {historyAction !== undefined && (
               <Button
-                ref={undoRef}
+                ref={actionRef}
                 variant="secondary"
-                onClick={undoChange}
+                onClick={reverse}
                 disabled={busy}
               >
-                {LISTS_COPY.undo}
+                {LISTS_COPY[historyAction.kind]}
               </Button>
             )}
             {link !== undefined && (
@@ -147,13 +146,12 @@ function ListItemRow({
   chain,
   card,
   note,
-  next = false,
   match = "",
   dated,
   onEditItem,
 }: Omit<
   ListItemsProps,
-  "contents" | "questId" | "history" | "tallies" | "next" | "today" | "quests"
+  "contents" | "questId" | "history" | "tallies" | "today" | "quests"
 > & {
   readonly questId: QuestId;
   readonly item: ListItem;
@@ -164,8 +162,6 @@ function ListItemRow({
   readonly card?: TallyOf | undefined;
   // A short line under the text, such as a recurring task's streak.
   readonly note?: string | undefined;
-  // Whether the item is the quest's next task, marked before its text.
-  readonly next?: boolean;
   // Text being searched for, marked in the item's text.
   readonly match?: string;
   // A date's leaf and when it is.
@@ -244,16 +240,17 @@ function ListItemRow({
     );
   }
   let checked: boolean | undefined;
-  let toggleLabel = LISTS_COPY.checkOff;
+  let toggleLabel: string = LISTS_COPY.checkOff;
   let menuLabel: string | undefined;
   let leading: JSX.Element | undefined;
   let added: JSX.Element | undefined;
   // A checked-off task can't be split.
   let split: SplitOptions | undefined;
   if (!checkedOff) {
+    const copy = LISTS_COPY.split(list.type);
     split = {
-      label: LISTS_COPY.splitListItem(list.type),
-      copy: LISTS_COPY.split(list.type),
+      label: copy.title,
+      copy,
       maxParts: SPLIT_PARTS.max,
       onSplit: splitInto,
     };
@@ -297,15 +294,6 @@ function ListItemRow({
       </span>
     );
     when = <span className="date-when">{words.when}</span>;
-  }
-  if (next === true) {
-    leading = (
-      <span
-        className="next-task-mark"
-        role="img"
-        aria-label={QUEST_SIDEBAR_COPY.nextTask}
-      />
-    );
   }
   const makeOneOff = useCallback((): void => {
     reportAsyncEventFailure(oneOff());
@@ -409,7 +397,6 @@ function ListItems({
   quests,
   history,
   tallies,
-  next,
   today,
 }: ListItemsProps): JSX.Element {
   const hintId = useId();
@@ -541,7 +528,6 @@ function ListItems({
         list={list}
         run={run}
         busy={busy}
-        next={item.id === next}
         match={search}
         showMove={itemMove.show}
       />

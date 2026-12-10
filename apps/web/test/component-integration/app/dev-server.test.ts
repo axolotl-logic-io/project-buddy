@@ -14,7 +14,7 @@ const DARK_DOCUMENT = /<html\b[^>]*\bdata-mode="dark"/u;
 
 describe("dev server", () => {
   test.for(["localhost", "127.0.0.1"])(
-    "the development server on %s serves public files and complete pages without a file change",
+    "the development server on %s serves public files and the sign-in page without a file change",
     { timeout: TEST_TIMEOUT_MS },
     async (hostname, { signal }) => {
       expect.hasAssertions();
@@ -28,16 +28,8 @@ describe("dev server", () => {
 
           expect(response.ok).toBe(true);
 
-          const direct = await fetch(`${origin}/document/login`, {
-            headers: { cookie: "pb-complete-page=true" },
-            redirect: "manual",
-            signal,
-          });
-
-          expect(direct.status).toBe(HTTP_STATUS.notFound);
-
           const login = await fetch(`${origin}/login`, {
-            headers: { cookie: "pb-complete-page=true; theme=parchment.dark" },
+            headers: { cookie: "theme=parchment.dark" },
             redirect: "manual",
             signal,
           });

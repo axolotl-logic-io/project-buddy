@@ -9,7 +9,6 @@ import { readLists } from "@/lists/list-store.ts";
 import { listQuests } from "@/quests/store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
-import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { NEW_QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
@@ -86,7 +85,7 @@ test.describe("use_case_new_quest", () => {
     await expect(template(choice, STARTER)).toBeChecked();
   });
 
-  test("a Starter quest supplies its lists, tasks and next task", async ({
+  test("a Starter quest supplies its lists and tasks", async ({
     account,
     page,
   }) => {
@@ -95,11 +94,7 @@ test.describe("use_case_new_quest", () => {
     await fill(nameField(details), "Thesis");
     await start(details);
 
-    await expect(
-      taskRow(page, "Add a task").getByRole(
-        ...named("img", QUEST_SIDEBAR_COPY.nextTask),
-      ),
-    ).toBeVisible();
+    await expect(taskRow(page, "Add a task")).toBeVisible();
 
     const questId = parseQuestId(
       new URL(page.url()).pathname.split("/").at(-1) ?? "",

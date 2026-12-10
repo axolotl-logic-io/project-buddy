@@ -18,6 +18,7 @@ import { editorFor, useListChangeAction } from "@/components/list-changes.ts";
 import { SectionRule } from "@/components/section-rule.tsx";
 import { STREAKS_ID } from "@/components/streaks-id.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
@@ -245,7 +246,7 @@ function CadenceTable({
     STREAK_TABLE_PERIODS,
   );
   return (
-    <section aria-labelledby={headingId} className="home-card streak-cadence">
+    <Card aria-labelledby={headingId} className="streak-cadence">
       <header className="streak-cadence-head">
         <h2 className="section-heading" id={headingId}>
           {heading}
@@ -302,7 +303,7 @@ function CadenceTable({
         />
         {notice}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -342,7 +343,7 @@ function StreakTable({
   const { start: startCheck, ...check } = useQuestAction(changeListItemAction);
   const { start: startRecord, ...record } =
     useQuestAction(markTaskPeriodAction);
-  const { runOn, undo, busy, ...add } = useListChangeAction();
+  const { runOn, historyAction, busy, ...add } = useListChangeAction();
   const [latest, setLatest] = useState<{
     readonly kind: "add" | "check" | "record";
     readonly cadence: Cadence;
@@ -366,10 +367,10 @@ function StreakTable({
     },
     [runOn],
   );
-  const undoAdd = useCallback((): void => {
+  const reverse = useCallback((): void => {
     noticesRef.current?.focus();
-    reportAsyncEventFailure(undo?.());
-  }, [undo]);
+    reportAsyncEventFailure(historyAction?.run());
+  }, [historyAction]);
   const onMark = useCallback(
     (change: Mark): void => {
       const entry = quests.find(({ quest }) => quest.id === change.questId);
@@ -439,13 +440,13 @@ function StreakTable({
                   <FormStatus
                     actions={
                       kind === "add" &&
-                      undo !== undefined && (
+                      historyAction !== undefined && (
                         <Button
                           variant="secondary"
-                          onClick={undoAdd}
+                          onClick={reverse}
                           disabled={busy}
                         >
-                          {LISTS_COPY.undo}
+                          {LISTS_COPY[historyAction.kind]}
                         </Button>
                       )
                     }

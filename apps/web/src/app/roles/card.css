@@ -1,0 +1,10 @@
+@layer roles {
+  .content-card {
+    background: var(--field);
+    @apply rounded-box border border-line/50 p-3.5;
+  }
+
+  :is([data-mode="dark"], [data-mode="soot-brass"]) .content-card {
+    background: color-mix(in oklab, var(--surface), var(--foreground) 7%);
+  }
+}

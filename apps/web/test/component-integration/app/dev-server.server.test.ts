@@ -3,6 +3,7 @@ import { sessionCookie } from "@/auth/session-token.ts";
 import { readSessionSecret } from "@/env.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
+import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { matching } from "../../support/matchers.mts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
@@ -11,6 +12,7 @@ import { withDevelopmentServer } from "./dev-server-test-kit.ts";
 const TEST_TIMEOUT_MS = 90_000;
 const VALIDATION_END = /<VALIDATION_MESSAGE>.*"type":"validation_end"/u;
 const URL_DATA_ERROR = "Next.js encountered URL data";
+const RUNTIME_DATA_ERROR = "Next.js encountered runtime data";
 
 interface PageResponse {
   readonly path: string;
@@ -30,7 +32,7 @@ function pathWithQuery(
 }
 
 describe("dev server instant validation", () => {
-  test("validates signed-in shells without a URL data error", {
+  test("renders signed-in pages without instant navigation errors", {
     timeout: TEST_TIMEOUT_MS,
   }, async ({ signal }) => {
     const account = await testUser();
@@ -39,6 +41,7 @@ describe("dev server instant validation", () => {
     await data.task(quest, "Feed the fox");
     const rite = await data.rite("Walk the woods");
     const pages = [
+      { path: "/", content: HEALTH_COPY.heading },
       { path: `/quests/${quest.id}`, content: quest.name },
       { path: "/quests", content: quest.name },
       { path: "/quests?q=fox", content: "<mark>fox</mark>" },
@@ -99,5 +102,6 @@ describe("dev server instant validation", () => {
       })),
     );
     expect(stdout + stderr).not.toContain(URL_DATA_ERROR);
+    expect(stdout + stderr).not.toContain(RUNTIME_DATA_ERROR);
   });
 });

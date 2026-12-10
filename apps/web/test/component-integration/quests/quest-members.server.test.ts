@@ -10,9 +10,9 @@ import {
   findUserByEmail,
   saveUserName,
 } from "@/accounts/users-store.ts";
-import { changeQuestStatusAction } from "@/app/(stream)/(site)/(workspace)/quests/status-actions.ts";
-import { continueSignInAction } from "@/app/(stream)/(site)/login/link/actions.ts";
-import SignInLinkPage from "@/app/(stream)/(site)/login/link/page.tsx";
+import { changeQuestStatusAction } from "@/app/(workspace)/quests/status-actions.ts";
+import { continueSignInAction } from "@/app/login/link/actions.ts";
+import SignInLinkPage from "@/app/login/link/page.tsx";
 import { currentUser } from "@/auth/current-user.ts";
 import { readEmailOutboxDir } from "@/env.ts";
 import { newPerformanceId } from "@/ids.ts";

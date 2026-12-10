@@ -7,12 +7,12 @@ function plural(count: number, one: string, many: string): string {
   return `${formatCount(count)} ${many}`;
 }
 
-// Zotero setup in the New list dialog, the Zotero Collection list page,
+// Zotero setup in the New scroll dialog, the Zotero Collection scroll page,
 // and its section on the quest's overview.
 const ZOTERO_COPY = {
   setup: {
     title: "Add a Zotero Collection",
-    // The steps of Zotero setup in the New list dialog.
+    // The steps of Zotero setup in the New scroll dialog.
     steps: {
       connect: "Connect",
       connected: "Connected",
@@ -36,7 +36,7 @@ const ZOTERO_COPY = {
     disconnectConfirm: {
       title: "Disconnect Zotero?",
       description:
-        "Project Buddy stops reaching your Zotero library. Your Zotero Collection lists stay, and show their last sync until you connect again.",
+        "Project Buddy stops reaching your Zotero library. Your Zotero Collection scrolls stay, and show their last sync until you connect again.",
       confirm: "Disconnect",
       cancel: "Cancel",
     },
@@ -46,23 +46,23 @@ const ZOTERO_COPY = {
       "Zotero didn’t connect. If you declined, nothing changed. You can try again.",
     collection: "Collection",
     collectionHint:
-      "The list shows the works directly in this collection. Works only in its subcollections stay out.",
+      "The scroll shows the works directly in this collection. Works only in its subcollections stay out.",
     noCollections: "Your Zotero library has no collections yet.",
     collectionsUnavailable:
-      "Zotero didn’t list your collections just now. Try again in a few minutes.",
+      "Zotero didn’t return your collections just now. Try again in a few minutes.",
     chooseCollection: "Choose a collection.",
     checkable: "Checkable",
     checkableHint:
       "Each reference gets a checkmark. Sync saves checkmarks to Zotero as a tag.",
     tag: "Checkmark tag",
     tagHint:
-      "Zotero tags apply to an item everywhere it appears. The same item in another collection or list shows the same checkmark.",
+      "Zotero tags apply to an item everywhere it appears. The same item in another collection or scroll shows the same checkmark.",
     tagProblem: "Name the tag in 1 to 100 characters on one line.",
     needsWrite:
-      "Checkable lists need permission to change your Zotero library.",
+      "Checkable scrolls need permission to change your Zotero library.",
     connectWithWrite: "Connect again and approve changes",
     shared:
-      "Everyone in this quest can see this list’s references and checkmarks, and mark them. Only you can sync the list or change its settings.",
+      "Everyone in this quest can see this scroll’s references and checkmarks, and mark them. Only you can sync the scroll or change its settings.",
     create: "Create and sync",
     creating: "Importing from Zotero…",
     back: (quest: string): string => `Back to ${quest}`,
@@ -72,18 +72,18 @@ const ZOTERO_COPY = {
     "access-ended":
       "Zotero no longer gives Project Buddy access to this library. Connect Zotero again, then sync.",
     "collection-missing":
-      "This collection is no longer in your Zotero library. You can keep the list as it is, or remove it.",
+      "This collection is no longer in your Zotero library. You can keep the scroll as it is, or remove it.",
     "other-account":
-      "Zotero is connected to a different account than this list’s. Connect the account the collection is in, then sync.",
+      "Zotero is connected to a different account than this scroll’s. Connect the account the collection is in, then sync.",
     "no-write-access":
       "Sending checkmarks and notes needs permission to change your Zotero library and its notes. Connect Zotero again and approve changes, then sync.",
     "zotero-unavailable":
       "Zotero didn’t answer just now. Your references and waiting changes are kept. Try syncing again in a few minutes.",
     "already-syncing":
-      "This list is syncing already. Wait for that sync to finish.",
+      "This scroll is syncing already. Wait for that sync to finish.",
     "not-configured": "This site isn’t set up to connect to Zotero yet.",
   },
-  // Why a list's collection can't be reached until a sync succeeds.
+  // Why a scroll's collection can't be reached until a sync succeeds.
   unavailable: {
     "access-ended":
       "Project Buddy can’t reach this collection because Zotero access ended.",
@@ -183,9 +183,9 @@ const ZOTERO_COPY = {
     openInZoteroFor: (entry: string): string => `Open in Zotero: ${entry}`,
     check: (entry: string): string => `Checkmark for ${entry}`,
     // A move or burial whose reference, or the one it went before, left
-    // the list, as a sync can make it.
+    // the scroll, as a sync can make it.
     referenceGone:
-      "That reference is no longer where it was. Reload the page to see the list as it is now.",
+      "That reference is no longer where it was. Reload the page to see the scroll as it is now.",
     waiting: "Waiting to sync",
     // A reference's actions menu, and the section of the references
     // set aside with it.
@@ -195,7 +195,7 @@ const ZOTERO_COPY = {
     buried: "Buried",
     count: (count: number): string => plural(count, "reference", "references"),
   },
-  // The Filter menu beside the search on a Zotero Collection list's page,
+  // The Filter menu beside the search on a Zotero Collection scroll's page,
   // and what it hides.
   filters: {
     open: "Filter",
@@ -240,10 +240,10 @@ const ZOTERO_COPY = {
     failed: "The note couldn’t be saved. Try again.",
   },
   settings: {
-    title: "List settings",
+    title: "Scroll settings",
     name: "Name",
     nameHint:
-      "The list takes its collection’s name until you give it another one.",
+      "The scroll takes its collection’s name until you give it another one.",
     collection: (name: string): string => `Collection: ${name}`,
     save: "Save",
     saved: "Saved.",
@@ -258,15 +258,15 @@ const ZOTERO_COPY = {
       cancel: "Cancel",
     },
     discarded: "Waiting changes discarded.",
-    remove: "Remove list",
+    remove: "Remove scroll",
     removeConfirm: {
-      title: "Remove this list?",
+      title: "Remove this scroll?",
       description:
-        "The list, its references and any waiting checkmark changes leave this quest. Your Zotero library stays as it is.",
+        "The scroll, its references and any waiting checkmark changes leave this quest. Your Zotero library stays as it is.",
       confirm: "Remove",
       cancel: "Cancel",
     },
-    unavailable: "This list is no longer available.",
+    unavailable: "This scroll is no longer available.",
   },
 };
 

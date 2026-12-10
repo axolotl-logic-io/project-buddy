@@ -1,14 +1,16 @@
 // Makes a sign-in link in the development database for `mise run
 // sign-in-link [EMAIL]`, without the site or the email outbox. EMAIL defaults
 // to the developer account. An address with no account gets one: the
-// developer account is signed up and named Developer; any other is invited,
-// so continuing from the link asks for a name, as sign-up does.
+// developer account is signed up and named Developer. It gets an example
+// quest on its first use of the command. Other addresses are invited and
+// continuing from the link asks for a name, as sign-up does.
 //
 // The link is saved as src/accounts/sign-in-links.ts saves one: its token's
 // hash in login_links, working for 30 minutes, with the user's expired links
 // deleted. Runs after npm ci, so it may import pg.
 import pg from "pg";
 import { DEVELOPER_EMAIL, DEVELOPER_NAME } from "./environment.ts";
+import { seedExampleQuest } from "./example-quest.ts";
 import {
   hashLinkToken,
   newLinkToken,
@@ -55,6 +57,9 @@ async function createSignInLink(
     await client.connect();
     await client.query("BEGIN");
     const userId = await accountFor(client, email);
+    if (email === DEVELOPER_EMAIL) {
+      await seedExampleQuest(client, userId);
+    }
     await client.query(
       "DELETE FROM login_links WHERE user_id = $1 AND expires_at <= now()",
       [userId],

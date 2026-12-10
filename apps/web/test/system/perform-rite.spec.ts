@@ -8,6 +8,7 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
 import { boxOf, check, click } from "../support/stable/playwright.ts";
+import { holdServerAction } from "./hold-page-response.ts";
 
 const RITE = "Garden rite";
 const RITE_CHOICE = new RegExp(`^${RITE}`, "u");
@@ -49,9 +50,19 @@ test.describe("use_case_perform_rite", () => {
       );
       await check(dialog.getByRole(...named("radio", RITE_CHOICE)));
 
-      await click(dialog.getByRole(...named("button", PERFORMANCE_COPY.start)));
-
       const performance = page.getByRole(...named("region", RITE));
+      await holdServerAction(page, async ({ requested, answer }) => {
+        await click(
+          dialog.getByRole(...named("button", PERFORMANCE_COPY.start)),
+          { state: "pending" },
+        );
+        await requested;
+        await expect(dialog).toHaveCount(0);
+        await expect(candle).toHaveAttribute("aria-busy", "true");
+        await expect(performance).toHaveCount(0);
+        answer("continue");
+      });
+
       await expect(
         performance.getByRole(...named("heading", RITE)),
       ).toBeFocused();

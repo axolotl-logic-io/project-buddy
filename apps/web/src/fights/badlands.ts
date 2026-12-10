@@ -1,4 +1,3 @@
-import { circleStart } from "@/experience/experience.ts";
 import type { BestiaryRow } from "@/fights/bestiary.ts";
 import type { FightInProgress, QuestFight } from "@/fights/fight.ts";
 import {
@@ -19,18 +18,12 @@ interface JoinableFight {
   readonly blockers: readonly FightBlocker[];
 }
 
-// A monster a higher circle unlocks, and the experience still to gain.
-interface LockedMonster {
-  readonly row: BestiaryRow;
-  readonly experienceToGo: number;
-}
-
 interface BadlandsView extends Pick<FightView, "work" | "blockers" | "result"> {
   readonly fight: FightInProgress | undefined;
   readonly quest: Pick<Quest, "id" | "name"> | undefined;
   readonly questFights: readonly JoinableFight[];
   readonly withinReach: readonly BestiaryRow[];
-  readonly fartherOut: readonly LockedMonster[];
+  readonly lockedCircles: readonly number[];
 }
 
 async function readBadlands(
@@ -56,7 +49,9 @@ async function readBadlands(
   ) {
     blockers = [{ text: FIGHTS_COPY.questHasFight, action: undefined }];
   }
-  const { rows } = activity.bestiary;
+  const rows = activity.bestiary.rows.filter(
+    ({ monster }) => monster.weakness !== undefined,
+  );
   let destination: BadlandsView["quest"];
   let questFights: readonly JoinableFight[] = [];
   if (fight === undefined) {
@@ -72,7 +67,6 @@ async function readBadlands(
   if (selected !== undefined) {
     destination = { id: selected.id, name: selected.name };
   }
-  const { experience } = activity.experience;
   return {
     fight,
     work,
@@ -81,17 +75,11 @@ async function readBadlands(
     quest: destination,
     questFights,
     withinReach: rows.filter(({ locked }) => !locked),
-    fartherOut: rows
+    lockedCircles: rows
       .filter(({ locked }) => locked)
-      .map((row) => ({
-        row,
-        experienceToGo: Math.max(
-          0,
-          circleStart(row.monster.circle) - experience,
-        ),
-      })),
+      .map(({ monster }) => monster.circle),
   };
 }
 
-export type { BadlandsView, JoinableFight, LockedMonster };
+export type { BadlandsView, JoinableFight };
 export { readBadlands };

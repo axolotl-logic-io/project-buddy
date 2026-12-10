@@ -7,8 +7,8 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import QuestLayout from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/layout.tsx";
-import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
+import QuestLayout from "@/app/(workspace)/quests/[questId]/(overview)/layout.tsx";
+import { QuestContent } from "@/app/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
@@ -82,7 +82,7 @@ const DATES = [
 
 const section = page.getByRole(...named("region", DEADLINES.name));
 const addDate = section.getByRole(
-  ...named("button", QUEST_OVERVIEW_COPY.addTo("date", DEADLINES.name)),
+  ...named("button", QUEST_OVERVIEW_COPY.addTo(DEADLINES.type, DEADLINES.name)),
 );
 const dialog = page.getByRole(
   ...named("dialog", DATES_COPY.dialog.addTitle(DEADLINES.name)),
@@ -113,9 +113,9 @@ describe("dates section", () => {
     vi.mocked(listPerformances).mockResolvedValue([]);
     vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES, DEADLINES]);
     vi.mocked(readListPins).mockResolvedValue([
-      TASKS.id,
-      PHRASES.id,
-      DEADLINES.id,
+      { id: TASKS.id, row: null },
+      { id: PHRASES.id, row: null },
+      { id: DEADLINES.id, row: null },
     ]);
     const others = vi.mocked(readListItemsNow).getMockImplementation();
     vi.mocked(readListItemsNow).mockImplementation((user, quest, listId) => {

@@ -50,6 +50,7 @@
 @import "./roles/timer.css" layer(components);
 @import "./roles/settings.css" layer(components);
 @import "./roles/editable-lists.css" layer(components);
+@import "./roles/card.css" layer(components);
 @import "./roles/home.css" layer(components);
 @import "./roles/tally-card.css" layer(components);
 @import "./roles/list-items.css" layer(components);
@@ -57,7 +58,7 @@
 @import "./roles/list-page.css" layer(components);
 @import "./roles/essay.css" layer(components);
 @import "./roles/members.css" layer(components);
-@import "./roles/next-task-and-rite-dialog.css" layer(components);
+@import "./roles/rite-dialog.css" layer(components);
 @import "./roles/quest-layout.css" layer(components);
 @import "./roles/zotero-lists.css" layer(components);
 @import "./roles/zotero-references.css" layer(components);

@@ -1,17 +1,17 @@
 # Performances
 
-The conventions for these cases are in [the index](README.md#conventions). A performance is a rite performed on one list of a quest. Each message adds one list item to that list, and the rite replies.
+The conventions for these cases are in [the index](README.md#conventions). A performance is a rite performed on one scroll of a quest. Each message adds one imprint to that scroll, and the rite replies.
 
 ## use_case_perform_rite
 
-The user starts a performance on one of the quest's lists, then stops it.
+The user starts a performance on one of the quest's scrolls, then stops it.
 
 - **Prerequisites:** a quest open to the user, as its owner or a member, and Rites turned on ([`use_case_turn_on_rites`](accounts.md#use_case_turn_on_rites)). A start or Stop applies to everyone in the quest who has Rites on.
 - **Steps:**
-  - On the quest's Overview, the user chooses the candle, Perform a rite, in a list's section.
-  - In the dialog that opens, they choose a built-in rite or one of their own, each shown with its first message for that list, and choose Perform.
+  - On the quest's Overview, the user chooses the candle, Perform a rite, in a scroll's section.
+  - In the dialog that opens, they choose a built-in rite or one of their own, each shown with its first message for that scroll, and choose Perform.
   - Later, they choose Stop beside the performance.
-- **Outcome:** the dialog names the list and has the first rite chosen. Cancel, Close, Escape or a click outside closes it without performing. Once the rite is performed, the dialog closes, and at once, before the server replies, the performance shows on Overview after the list sections, which have no candle while it runs and don't move, with the rite's first message, such as "Let’s brainstorm for Ideas. What comes to mind first?" The page scrolls to the performance's composer, and focus goes to the performance's name. It stays active across visits, for everyone in the quest, until Stop ends it. If the server refuses the start, the performance goes, and the dialog opens again with the rite chosen and says why. Starting saves the rite's name, first message and replies as a rite snapshot, so editing or forgetting the rite leaves the performance unchanged. Starting another performance ends the active one, because a quest has at most one. Stop closes the performance and the composer with a closing message the site writes from the rite's name and the list's words, such as "Brainstorm ends. 4 ideas added." The list items it added stay in the list.
+- **Outcome:** the dialog names the scroll and has the first rite chosen. Cancel, Close, Escape or a click outside closes it without performing. Choosing Perform closes the dialog and the trail band shows its loading indicator. Once the server saves the start, the performance appears on Overview after the scroll sections, with the rite's first message, such as "Let’s brainstorm for Ideas. What comes to mind first?" The scroll sections stay in place and have no candle while it runs. The page scrolls to the performance's composer, and focus goes to the performance's name. It stays active across visits, for everyone in the quest, until Stop ends it. If the server refuses the start, the dialog opens again with the rite chosen and says why. Starting saves the rite's name, first message and replies as a rite snapshot, so editing or forgetting the rite leaves the performance unchanged. Starting another performance ends the active one, because a quest has at most one. Stop closes the performance and the composer with a closing message the site writes with the rite’s name and the imprint count, such as "Brainstorm ends. 4 imprints added." For a Tasks scroll, it counts tasks. The imprints it added stay in the scroll.
 - **Next:**
   - `use_case_send_message`: send a message.
   - [`use_case_customize_rite`](grimoire.md#use_case_customize_rite): write a rite of their own.
@@ -26,10 +26,10 @@ The user sends a message and gets the rite's reply.
   - Their message appears in the performance at once, under their name.
   - The rite's reply appears at once, under their message, while the words "Saving…" beside Send show that the message is saving.
   - The user cannot send another message until the message is saved. Their next text stays in the box until they can send it.
-- **Outcome:** the list has one new list item holding the message's text, with the list's type. A reply has no head: no picture and no name. It starts where the message does, and layout alone sets it apart from people's messages. Nothing moves while the message saves. Once it is saved, or fails to save, the words "Saving…" go, and the reply and the composer stay where they are. The message and its reply are in the performance, in that order, and both are still there after the user reloads the page. The reply is one of the rite's replies, chosen in the rite's reply order ([`use_case_reply_order`](grimoire.md#use_case_reply_order)), and can prompt the user with a brainstorming or planning cue. If another member's message came first and changed which replies are due, the saved reply replaces the one shown. When a rite that concludes has given all its replies, the next message gets its final reply and ends the performance ([`use_case_conclude_rite`](grimoire.md#use_case_conclude_rite)). An empty message, or one of only spaces, cannot be sent.
+- **Outcome:** the scroll has one new imprint holding the message's text, with the scroll's type. A reply has no head: no picture and no name. It starts where the message does, and layout alone sets it apart from people's messages. Nothing moves while the message saves. Once it is saved, or fails to save, the words "Saving…" go, and the reply and the composer stay where they are. The message and its reply are in the performance, in that order, and both are still there after the user reloads the page. The reply is one of the rite's replies, chosen in the rite's reply order ([`use_case_reply_order`](grimoire.md#use_case_reply_order)), and can prompt the user with a brainstorming or planning cue. If another member's message came first and changed which replies are due, the saved reply replaces the one shown. When a rite that concludes has given all its replies, the next message gets its final reply and ends the performance ([`use_case_conclude_rite`](grimoire.md#use_case_conclude_rite)). An empty message, or one of only spaces, cannot be sent.
 - **Variations:**
-  - On a Dates list, Send opens the Add a date dialog with the message as its text and the quest's today chosen ([`use_case_date_lists`](lists.md#use_case_date_lists)). **Add date** sends the message with the chosen day, adds the date and gets the rite's reply. Cancel, Escape or a click outside sends nothing and keeps the message in the box.
-  - A message the list can't hold, such as one over its length limit, adds nothing. Instead of a reply, the site answers with a note that names the list's items, such as "Use 1 to 200 characters for each item."
+  - On a Dates scroll, Send opens the Add an imprint dialog with the message as its text and the quest's today chosen ([`use_case_date_lists`](lists.md#use_case_date_lists)). **Add imprint** sends the message with the chosen day, adds the date and gets the rite's reply. Cancel, Escape or a click outside sends nothing and keeps the message in the box.
+  - A message the scroll can't hold, such as one over its length limit, adds nothing. Instead of a reply, the site answers with a note that gives the character limit, such as "Use 1 to 200 characters for each task."
 - **Next:**
   - `use_case_send_message`: keep sending messages.
   - `use_case_read_formatted_reply`: the reply has headings, lists or code.
@@ -55,7 +55,7 @@ The user loses their connection while a message is being sent.
 - **Steps:**
   - The user reloads the page, closes it or loses their connection before the reply appears.
   - Their browser sends the message again, or the user opens the performance again.
-- **Outcome:** the performance shows the message and its reply once, and the list holds one list item for it. Sending the same message again adds no second list item and no second reply. A saved reply arriving in a waiting viewer's performance preserves their unsent draft and composer focus.
+- **Outcome:** the performance shows the message and its reply once, and the scroll holds one imprint for it. Sending the same message again adds no second imprint and no second reply. A saved reply arriving in a waiting viewer's performance preserves their unsent draft and composer focus.
 - **Next:**
   - `use_case_continue_performance`: carry on from the reply.
 
@@ -71,7 +71,7 @@ The user returns to the active performance.
 
 - **Prerequisites:** [`use_case_open_quest`](quests.md#use_case_open_quest), with a performance active.
 - **Steps:** reopen the quest and send another message.
-- **Outcome:** the active performance keeps its transcript. The new message adds a list item to the performance's list, and the rite replies.
+- **Outcome:** the active performance keeps its transcript. The new message adds an imprint to the performance's scroll, and the rite replies.
 - **Next:** `use_case_send_message`.
 
 ## use_case_open_missing_page
@@ -108,4 +108,4 @@ The user follows the latest messages and replies without repeatedly scrolling do
   - The user sends a message. The latest reply comes into view.
   - The user scrolls up with wheel, touch or document navigation keys to read earlier messages. Following pauses as the input begins, even when content or viewport updates arrive before its scroll event.
   - The user returns to the bottom or sends another message. Automatic scrolling resumes. Focusing the composer or opening, closing or resizing the phone keyboard preserves the earlier reading position and does not resume it.
-- **Outcome:** the performance follows the latest content only while the user wants to follow it. While it follows, a list item a message adds to a list section above it, on Overview, moves nothing. On phones, the composer stays above the keyboard and following adapts to the available list. Scroll movements are instant, including when reduced motion is requested.
+- **Outcome:** the performance follows the latest content only while the user wants to follow it. While it follows, an imprint a message adds to a scroll section above it, on Overview, moves nothing. On phones, the composer stays above the keyboard and following adapts to the available space. Scroll movements are instant, including when reduced motion is requested.

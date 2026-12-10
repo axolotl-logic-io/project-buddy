@@ -3,21 +3,20 @@
 
 import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
-import { startQuestAction } from "@/app/(stream)/(site)/(workspace)/quests/actions.ts";
+import { startQuestAction } from "@/app/(workspace)/quests/actions.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { listPerformances } from "@/performances/performance-store.ts";
 import { QUEST_NAME_MAX_LENGTH } from "@/quests/quest-name.ts";
 import { listQuests, type Quest } from "@/quests/store.ts";
 import { NEW_QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
+import { requireTestCondition } from "../../../../support/test-condition.ts";
 import { testData } from "../../../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../../../support/test-database/user-test-kit.ts";
 import { expectRedirect } from "../../../test-database/navigation-test-kit.ts";
 import { signIn } from "../../../test-database/session-test-kit.ts";
 
-// What New quest sends: the id the browser made, the name and any other
-// field.
 interface StartRequest {
-  readonly id: string;
+  readonly submissionId: string;
   readonly name: string;
   readonly templateId: string;
   readonly motivation?: string;
@@ -27,17 +26,20 @@ function startRequest(
   name: string,
   others: Partial<Record<"motivation", string>> = {},
 ): StartRequest {
-  return { id: crypto.randomUUID(), name, templateId: "starter", ...others };
+  return {
+    submissionId: crypto.randomUUID(),
+    name,
+    templateId: "starter",
+    ...others,
+  };
 }
 
-// Starts a quest from request as the signed-in user, checks the action
-// opened the quest it made, under the browser's id, and returns it.
 async function startQuest(user: User, request: StartRequest): Promise<Quest> {
   const starting = startQuestAction(request);
-  await Promise.allSettled([starting]);
-  const quest = (await listQuests(user.id)).find(({ id }) => id === request.id);
+  const [outcome] = await Promise.allSettled([starting]);
+  const [quest] = await listQuests(user.id);
   if (quest === undefined) {
-    throw new Error("No quest was made under the browser's id");
+    throw new Error("No quest was created", { cause: outcome });
   }
   await expectRedirect(() => starting, `/quests/${quest.id}`);
   return quest;
@@ -116,31 +118,45 @@ describe("use_case_new_quest", () => {
     await expect(listQuests(user.id)).resolves.toHaveLength(2);
   });
 
-  test("an id a quest already has is refused and makes nothing", async () => {
-    const owner = await testUser();
-    await signIn(owner);
-    const first = await startQuest(owner, startRequest("Learn Spanish"));
+  test("a concurrent duplicate submission creates one quest", async () => {
     const user = await testUser();
     await signIn(user);
+    const request = startRequest("Learn Spanish");
 
-    await expect(
-      startQuestAction({ ...startRequest("Knit"), id: first.id }),
-    ).resolves.toBe(NEW_QUEST_COPY.failed);
-    await expect(listQuests(user.id)).resolves.toStrictEqual([]);
-
-    await signIn(owner);
-
-    await expect(listQuests(owner.id)).resolves.toMatchObject([
-      { id: first.id, name: "Learn Spanish" },
+    const outcomes = await Promise.allSettled([
+      startQuestAction(request),
+      startQuestAction(request),
     ]);
+    const saved = await listQuests(user.id);
+
+    expect(saved).toHaveLength(1);
+
+    const [quest] = saved;
+    requireTestCondition(quest !== undefined, "No quest was created");
+
+    expect(
+      outcomes.filter(({ status }) => status === "fulfilled"),
+    ).toStrictEqual([{ status: "fulfilled", value: NEW_QUEST_COPY.failed }]);
+
+    const redirect = outcomes.find(({ status }) => status === "rejected");
+    requireTestCondition(redirect?.status === "rejected", "No redirect");
+    const reason: unknown = redirect.reason;
+    requireTestCondition(reason instanceof Error, "No redirect error");
+    await expectRedirect(() => Promise.reject(reason), `/quests/${quest.id}`);
+
+    const other = await testUser();
+    await signIn(other);
+    const otherQuest = await startQuest(other, request);
+
+    expect(otherQuest.id).not.toBe(quest.id);
   });
 
-  test("a request without a well-formed id is refused and makes nothing", async () => {
+  test("a request without a well-formed submission ID is refused", async () => {
     const user = await testUser();
     await signIn(user);
 
     await expect(
-      startQuestAction({ ...startRequest("Knit"), id: "quest-1" }),
+      startQuestAction({ ...startRequest("Knit"), submissionId: "quest-1" }),
     ).resolves.toBe(NEW_QUEST_COPY.invalid);
     await expect(listQuests(user.id)).resolves.toStrictEqual([]);
   });

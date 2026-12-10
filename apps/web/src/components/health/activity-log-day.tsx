@@ -7,6 +7,7 @@ import {
 } from "@/components/calendar-days.ts";
 import { Icon } from "@/components/ui/icon.tsx";
 import { WORDS_PER_EXPERIENCE } from "@/essays/essay-words.ts";
+import { damageMultipliers } from "@/fights/monsters.ts";
 import { type LogDay, type LogRow, logDayId } from "@/health/activity-log.ts";
 import type {
   AtStake,
@@ -274,7 +275,8 @@ function Row({
               let hit = ACTIVITY_LOG_COPY.hitPoints(damage);
               if (FIGHTS_COPY.countsWords(monster)) {
                 hit = formatCount(
-                  (damage * WORDS_PER_EXPERIENCE) / monster.resistances.words,
+                  (damage * WORDS_PER_EXPERIENCE) /
+                    damageMultipliers(monster).words,
                 );
               }
               return (

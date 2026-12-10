@@ -1,14 +1,7 @@
 "use client";
 
 import type { Route } from "next";
-import {
-  type JSX,
-  useCallback,
-  useId,
-  useOptimistic,
-  useRef,
-  useState,
-} from "react";
+import { type JSX, useCallback, useOptimistic, useRef, useState } from "react";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DatedRow } from "@/components/dated.ts";
@@ -24,7 +17,7 @@ import { ListEditDialog } from "@/components/list-edit-dialog.tsx";
 import { shownItems } from "@/components/list-filters.ts";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
 import { useItemMove } from "@/components/move-item-dialog.tsx";
-import { PinnedListHead } from "@/components/pinned-list-head.tsx";
+import { PinnedListCard } from "@/components/pinned-list-card.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -98,7 +91,6 @@ function QuestListSection({
   href,
   history,
   tallies,
-  next,
   rites,
   today,
   onPin,
@@ -110,14 +102,12 @@ function QuestListSection({
   readonly href: Route;
   readonly history: TaskHistory | undefined;
   readonly tallies: TallyQuest | undefined;
-  readonly next: ListItemId | undefined;
   // The rites the candle offers, or undefined while a performance runs.
   readonly rites: readonly Rite[] | undefined;
   // The quest's today, which its dates are shown against.
   readonly today?: LocalDate | undefined;
   readonly onPin: PinChanger;
 }): JSX.Element {
-  const headingId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState<boolean>(false);
@@ -284,7 +274,6 @@ function QuestListSection({
         run={run}
         busy={busy}
         note={note}
-        next={item.id === next}
         dated={dated}
         onEditItem={editItem}
       />
@@ -292,18 +281,13 @@ function QuestListSection({
   }
   return (
     <EditableListScope blocked={busy}>
-      <section
-        aria-labelledby={headingId}
-        className="pinned-list list-section"
+      <PinnedListCard
+        list={list}
+        href={href}
+        size={size}
+        onPin={onPin}
         ref={sectionRef}
       >
-        <PinnedListHead
-          list={list}
-          href={href}
-          size={size}
-          headingId={headingId}
-          onPin={onPin}
-        />
         {/* A list item that leaves gives its room to the notice. */}
         <NoticeSlot>
           {shown.length > 0 && (
@@ -359,7 +343,7 @@ function QuestListSection({
         )}
         {itemMove.dialog}
         {dates.dialog}
-      </section>
+      </PinnedListCard>
     </EditableListScope>
   );
 }

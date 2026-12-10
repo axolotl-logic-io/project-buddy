@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Dialog } from "radix-ui";
 import {
   type ChangeEvent,
   type JSX,
@@ -20,11 +19,11 @@ import { closePanelAround } from "@/components/close-panel-around.ts";
 import { DateCalendar } from "@/components/date-calendar.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
 import { dayWords } from "@/components/date-words.ts";
+import { FormDialog } from "@/components/form-dialog.tsx";
 import { editorFor } from "@/components/list-changes.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField, TextAreaField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { updatingMessage } from "@/errors/action-error.ts";
 import {
@@ -158,18 +157,19 @@ function QuickAddCheckedOff({
 }): JSX.Element {
   const hintId = useId();
   return (
-    <div className="quick-add-checked-off">
-      <label className="quick-add-checked-off-label">
+    <div className="flex flex-col gap-1">
+      <label className="flex min-h-(--target-size) cursor-pointer items-center gap-2">
         <input
           aria-describedby={hintId}
           checked={checked}
+          className="m-0 size-6 shrink-0 cursor-pointer accent-accent"
           name="checkedOff"
           onChange={onChange}
           type="checkbox"
         />
         <span>{QUICK_ADD_COPY.checkedOffLabel}</span>
       </label>
-      <p className="quick-add-checked-off-hint" id={hintId}>
+      <p className="text-muted text-sm" id={hintId}>
         {QUICK_ADD_COPY.checkedOffHint}
       </p>
     </div>
@@ -181,9 +181,13 @@ function QuickAddCheckedOff({
 // nothing in it or beside it moves.
 function AddLabel(): JSX.Element {
   return (
-    <span className="quick-add-label">
-      <span className="quick-add-label-idle">{QUICK_ADD_COPY.save}</span>
-      <span className="quick-add-label-busy">{QUICK_ADD_COPY.saving}</span>
+    <span className="grid justify-items-center">
+      <span className="col-start-1 row-start-1 group-aria-busy/quick-add:invisible">
+        {QUICK_ADD_COPY.save}
+      </span>
+      <span className="invisible col-start-1 row-start-1 inline-flex items-center gap-2 before:size-4 before:shrink-0 before:rounded-full before:border-2 before:border-current before:border-t-transparent group-aria-busy/quick-add:visible">
+        {QUICK_ADD_COPY.saving}
+      </span>
     </span>
   );
 }
@@ -200,8 +204,8 @@ function QuickAddFoot({
   readonly children: ReactNode;
 }): JSX.Element {
   return (
-    <div className="quick-add-foot">
-      <div className="quick-add-actions">{children}</div>
+    <div className="quick-add-foot grid min-w-0 items-start gap-x-4">
+      <div className="flex flex-wrap gap-2">{children}</div>
       <FormStatus>{status}</FormStatus>
     </div>
   );
@@ -404,7 +408,7 @@ function QuickAddForm({
       <TextAreaField
         error={textProblem}
         hint={QUICK_ADD_COPY.textHint}
-        label={QUICK_ADD_COPY.textLabel}
+        label={QUICK_ADD_COPY.textLabel(chosenList?.type)}
         name="text"
         onChange={changeText}
         ref={textRef}
@@ -421,7 +425,7 @@ function QuickAddForm({
   let actions = (
     <Button
       aria-busy={busy}
-      className="quick-add-steady"
+      className="group/quick-add aria-busy:before:content-none"
       disabled={busy}
       key="add"
       type="submit"
@@ -542,7 +546,7 @@ function QuickAdd({
   }, []);
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <>
       <Button
         aria-busy={loading}
         className="w-full justify-start"
@@ -551,50 +555,36 @@ function QuickAdd({
         <Icon name="plus" />
         {QUICK_ADD_COPY.panelItem}
       </Button>
-      <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content
-          aria-describedby={introId}
-          className="dialog-panel"
-          onCloseAutoFocus={restoreFocus}
-        >
-          <FrameCorners />
-          <div className="flex items-center justify-between gap-3">
-            <Dialog.Title className="section-heading">
-              {QUICK_ADD_COPY.heading}
-            </Dialog.Title>
-            <Dialog.Close asChild={true}>
-              <Button
-                aria-label={QUICK_ADD_COPY.close}
-                className="min-w-(--target-size)"
-                variant="secondary"
-              >
-                <Icon name="close" />
-              </Button>
-            </Dialog.Close>
-          </div>
-          <p className="text-muted" id={introId}>
-            {QUICK_ADD_COPY.intro}
-          </p>
-          {quests?.length === 0 && (
-            <Notice>
-              {QUICK_ADD_COPY.noQuests}{" "}
-              <Link href="/quests" onClick={closeDialog}>
-                {QUICK_ADD_COPY.noQuestsLink}
-              </Link>
-            </Notice>
-          )}
-          {quests !== undefined && quests.length > 0 && (
-            <QuickAddForm
-              questId={questId}
-              quests={quests}
-              saveAction={saveAction}
-            />
-          )}
-          {failure !== undefined && <Alert>{failure}</Alert>}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+      <FormDialog
+        title={QUICK_ADD_COPY.heading}
+        closeLabel={QUICK_ADD_COPY.close}
+        descriptionId={introId}
+        trigger={null}
+        open={open}
+        onOpenChange={setOpen}
+        onCloseAutoFocus={restoreFocus}
+      >
+        <p className="text-muted" id={introId}>
+          {QUICK_ADD_COPY.intro}
+        </p>
+        {quests?.length === 0 && (
+          <Notice>
+            {QUICK_ADD_COPY.noQuests}{" "}
+            <Link href="/quests" onClick={closeDialog}>
+              {QUICK_ADD_COPY.noQuestsLink}
+            </Link>
+          </Notice>
+        )}
+        {quests !== undefined && quests.length > 0 && (
+          <QuickAddForm
+            questId={questId}
+            quests={quests}
+            saveAction={saveAction}
+          />
+        )}
+        {failure !== undefined && <Alert>{failure}</Alert>}
+      </FormDialog>
+    </>
   );
 }
 

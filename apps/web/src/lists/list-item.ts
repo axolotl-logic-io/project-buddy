@@ -21,6 +21,7 @@ const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
     cadence: z.enum(CADENCES).optional(),
   }),
   z.object({ kind: z.literal("undo"), version: z.number().int().positive() }),
+  z.object({ kind: z.literal("redo"), version: z.number().int().positive() }),
   // A task made recurring with a cadence, or one-off with none.
   z.object({
     kind: z.literal("recurring"),

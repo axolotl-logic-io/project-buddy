@@ -10,7 +10,7 @@ import { getDb, inTransaction } from "@/db/client.ts";
 import { expireReads, keepRead } from "@/db/read-cache.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
-import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
+import { parseQuestId, QUEST_ID, type QuestId, type UserId } from "@/ids.ts";
 import { LIFE_STARTING_LISTS, type StartingList } from "@/lists/list.ts";
 import { seedLists } from "@/lists/list-store.ts";
 import type { QuestSharing } from "@/quests/membership.ts";
@@ -198,23 +198,54 @@ async function createQuest(
   return quest;
 }
 
-// A new quest the browser has named the id of, so it can show the quest
-// before the server replies, with its starting lists. Undefined, making
-// nothing, if a quest already has that id.
-function startQuest(
+const ENCODER = new TextEncoder();
+const HEXADECIMAL = 16;
+const BYTE_HEX_DIGITS = 2;
+const UUID_HASH =
+  /^(?<first>[\da-f]{8})(?<second>[\da-f]{4}).(?<version>[\da-f]{3}).(?<variant>[\da-f]{3})(?<last>[\da-f]{12}).*$/u;
+
+// Assign the same UUIDv8 to every retry of this owner's submission so
+// the primary key prevents a retry from creating another quest.
+async function submittedQuestId(
   owner: UserId,
-  id: QuestId,
+  submissionId: string,
+): Promise<QuestId> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    ENCODER.encode(`start-quest:${owner}:${submissionId.toLowerCase()}`),
+  );
+  const hex = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(HEXADECIMAL).padStart(BYTE_HEX_DIGITS, "0"),
+  ).join("");
+  return QUEST_ID.parse(
+    hex.replace(
+      UUID_HASH,
+      "$<first>-$<second>-8$<version>-8$<variant>-$<last>",
+    ),
+  );
+}
+
+// Starts a quest from a template, once per submission.
+async function startQuest(
+  owner: UserId,
   name: QuestName,
   {
+    submissionId,
     templateId,
     ...options
-  }: QuestStartOptions & { readonly templateId: QuestTemplateId },
+  }: QuestStartOptions & {
+    readonly submissionId: string;
+    readonly templateId: QuestTemplateId;
+  },
 ): Promise<Quest | undefined> {
   const template = QUEST_TEMPLATES.find((each) => each.id === templateId);
   if (template === undefined) {
-    return Promise.resolve(undefined);
+    return undefined;
   }
-  return insertQuest(owner, name, template.lists, { ...options, id });
+  return insertQuest(owner, name, template.lists, {
+    ...options,
+    id: await submittedQuestId(owner, submissionId),
+  });
 }
 
 // The name a new Life starts with.

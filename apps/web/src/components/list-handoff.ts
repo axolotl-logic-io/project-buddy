@@ -8,6 +8,7 @@ interface ListReceipt {
   readonly target: ListAddress;
   readonly version: number;
   readonly status: string;
+  readonly redoDestination?: ListAddress;
 }
 
 interface ListHandoff {

@@ -25,6 +25,7 @@ function fixtureActivity(facts: ActivityFacts): Activity {
   return replayActivity(user, new Map([[user, facts]])).activity;
 }
 
+const SKELETON = fixtureMonster("skeleton");
 const SNOOZE_IMP = fixtureMonster("snooze-imp");
 const BURNOUT_WISP = fixtureMonster("burnout-wisp");
 const EXAMPLE_FIGHT_ID = FIGHT_ID.parse("6a12f405-0462-4ef5-b12a-fdec8273ed22");
@@ -51,5 +52,6 @@ export {
   fixtureActivity,
   fixtureFight,
   fixtureMonster,
+  SKELETON,
   SNOOZE_IMP,
 };

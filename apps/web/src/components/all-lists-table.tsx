@@ -7,7 +7,7 @@ import {
   folioSize,
   type PinChanger,
 } from "@/components/folio-list.ts";
-import { PinToggle } from "@/components/pinned-list-head.tsx";
+import { PinToggle } from "@/components/pinned-list-card.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { ListId } from "@/lists/list.ts";
 import type { LocalDate } from "@/streaks/streaks.ts";

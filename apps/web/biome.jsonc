@@ -46,8 +46,6 @@
         "!**/apps/web/test/support/parts/site-panel/browser.ts",
         // An empty side panel header has no role or text to locate.
         "!**/apps/web/test/support/parts/side-panel/{browser,playwright}.ts",
-        // The kit reads detached HTML and React's hidden streaming boundary.
-        "!**/apps/web/test/support/parts/streamed-page/playwright.ts",
         // The progress arc is identified by the dashed stroke it draws.
         "!**/apps/web/test/support/progress-arc-test-kit.ts",
         // The hydration helper finds the document marker and intersects locators.
@@ -115,10 +113,6 @@
         "**/apps/web/src/app/**/page.tsx",
         "**/apps/web/src/app/**/layout.tsx"
       ]
-    },
-    {
-      "path": "./lint/route-loading.grit",
-      "includes": ["**/apps/web/src/app/**/page.tsx"]
     },
     {
       "path": "./lint/streamed-not-found.grit",
@@ -273,7 +267,7 @@
     // the global CSS files whose classes pages use.
     {
       "includes": [
-        "src/app/site-document.tsx",
+        "src/app/layout.tsx",
         "src/components/page-header.tsx",
         "src/components/site-panel.tsx",
         "src/components/close-panel-around.ts",
@@ -689,22 +683,6 @@
         "rules": {
           "correctness": {
             "noNodejsModules": "off"
-          }
-        }
-      }
-    },
-
-    // HTML's `blocking="render"` attribute, which Biome's attribute list
-    // lacks, lets the root layouts' expect link hold the first frame.
-    {
-      "includes": ["src/app/site-document.tsx"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noUnknownAttribute": {
-              "level": "error",
-              "options": { "ignore": ["blocking"] }
-            }
           }
         }
       }

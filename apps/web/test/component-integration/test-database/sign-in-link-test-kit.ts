@@ -1,7 +1,7 @@
 import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
 import { requestSignInLink } from "@/accounts/sign-in-links.ts";
 import type { User } from "@/accounts/users-store.ts";
-import { continueSignInAction } from "@/app/(stream)/(site)/login/link/actions.ts";
+import { continueSignInAction } from "@/app/login/link/actions.ts";
 import { type Clock, systemNow } from "@/clock.ts";
 import { HOME_PATH } from "@/routes.ts";
 import {

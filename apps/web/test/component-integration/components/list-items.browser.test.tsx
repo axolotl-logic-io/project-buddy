@@ -93,7 +93,7 @@ function row(text: string): ReturnType<typeof page.getByRole> {
 
 async function openMenu(text: string): Promise<void> {
   await row(text)
-    .getByRole(...named("button", LISTS_COPY.actions(LIST.type)))
+    .getByRole(...named("button", "Actions for this task"))
     .click();
 }
 

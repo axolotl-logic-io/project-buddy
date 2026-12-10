@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 
 interface HeldResponse {
   readonly start: (action: () => Promise<void>) => Promise<void>;
@@ -46,4 +46,43 @@ async function holdPageResponse(
   await actionFinished;
 }
 
-export { holdPageResponse };
+interface HeldAction {
+  readonly requested: Promise<Request>;
+  readonly answer: (reply: "continue" | "abort") => void;
+}
+
+// Holds the next Server Action until the test has checked the page in progress.
+async function holdServerAction<T>(
+  page: Page,
+  inspect: (action: HeldAction) => Promise<T>,
+): Promise<T> {
+  const requested = Promise.withResolvers<Request>();
+  const answer = Promise.withResolvers<"continue" | "abort">();
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (
+      request.method() !== "POST" ||
+      (await request.headerValue("next-action")) === null
+    ) {
+      await route.fallback();
+      return;
+    }
+    requested.resolve(request);
+    if ((await answer.promise) === "abort") {
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+  try {
+    return await inspect({
+      requested: requested.promise,
+      answer: answer.resolve,
+    });
+  } finally {
+    answer.resolve("abort");
+    await page.unrouteAll({ behavior: "wait" });
+  }
+}
+
+export { holdPageResponse, holdServerAction };

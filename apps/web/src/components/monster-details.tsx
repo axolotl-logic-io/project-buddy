@@ -20,11 +20,16 @@ function MonsterAttacks({
 }): JSX.Element {
   let missed = FIGHTS_COPY.attack(monster.missedRecurring);
   let bite = FIGHTS_COPY.bite(monster.bite);
-  let shortfall = FIGHTS_COPY.upTo(monster.wordShortfall?.attack ?? 0);
+  let shortfall = FIGHTS_COPY.tradingCardDamage(monster);
+  if (monster.wordShortfall?.attack !== undefined) {
+    shortfall = FIGHTS_COPY.upTo(monster.wordShortfall.attack);
+  }
   if (nightly === true) {
     missed = FIGHTS_COPY.missedRecurring(monster.missedRecurring);
     bite = FIGHTS_COPY.nightly(bite);
-    shortfall = FIGHTS_COPY.nightly(shortfall);
+    if (monster.wordShortfall?.attack !== undefined) {
+      shortfall = FIGHTS_COPY.nightly(shortfall);
+    }
   }
   return (
     <>
@@ -135,7 +140,7 @@ function MonsterDetails({
       <div className="fight-monster-heading">
         <h3 className="fight-monster">{monster.name}</h3>
       </div>
-      <p className="fight-line">{monster.line}</p>
+      {monster.line !== "" && <p className="fight-line">{monster.line}</p>}
       <MonsterStats monster={monster} />
     </div>
   );

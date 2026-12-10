@@ -82,11 +82,11 @@ The user, or someone else, asks for many sign-in emails in a short time.
 
 ## use_case_private_data
 
-Two users each see only the quests open to them, their own and those they are an accepted member of, with their lists, list items and performances, and only their own rites.
+Two users each see only the quests open to them, their own and those they are an accepted member of, with their scrolls, imprints and performances, and only their own rites.
 
 - **Prerequisites:** two signed-in accounts, each with a quest.
-- **Steps:** the second user tries to open and change the first user's quest, lists, list items, performances and own rites, including by using their addresses directly.
-- **Outcome:** foreign data looks exactly like missing data. Reads reveal nothing and writes change nothing. Lists and choices include only built-in rites, their own rites and the quests open to the user: their own and those they are a member of ([`use_case_quest_member_access`](quest-members.md#use_case_quest_member_access)).
+- **Steps:** the second user tries to open and change the first user's quest, scrolls, imprints, performances and own rites, including by using their addresses directly.
+- **Outcome:** foreign data looks exactly like missing data. Reads reveal nothing and writes change nothing. Scrolls and choices include only built-in rites, their own rites and the quests open to the user: their own and those they are a member of ([`use_case_quest_member_access`](quest-members.md#use_case_quest_member_access)).
 - **Next:** [`use_case_view_quests`](quests.md#use_case_view_quests).
 
 ## use_case_set_name
@@ -115,21 +115,21 @@ The user changes the time zone whose midnight starts a new day in their quests.
 - **Steps:** on Settings, under Time zone, the user chooses a time zone, such as America/Chicago, and chooses Save time zone.
 - **Outcome:** the page says the time zone is saved, and Settings shows it after a reload. From then on, a new day in each quest they own starts at midnight in that time zone, for every member: recurring tasks read as unchecked again at the start of their day, week or month, and streaks count periods there ([`use_case_recurring_tasks`](tasks.md#use_case_recurring_tasks)). Another user's time zone is never changed.
 - **Variations:**
-  - A time zone the site doesn't know is refused: the field says to choose one from the list, and the saved time zone stays.
+  - A time zone the site doesn't know is refused: the field says to choose one from the scroll, and the saved time zone stays.
   - An account made before time zones has UTC until the user changes it.
 
 ## use_case_turn_on_rites
 
-The user turns on Rites, to find rites in the Grimoire and perform them on their lists.
+The user turns on Rites, to find rites in the Grimoire and perform them on their scrolls.
 
 - **Prerequisites:** `use_case_sign_in_by_link`.
 - **Steps:** on Settings, under Features, the user checks Rites and chooses Save features.
-- **Outcome:** the page says the features are saved, and Settings shows Rites checked after a reload. The Grimoire appears under Places in the site panel and on Home, and its pages open ([`use_case_grimoire_page`](grimoire.md#use_case_grimoire_page)). Each list section on a quest's Overview, and each list's page, offers Perform a rite, and the quest's active performance shows ([`use_case_perform_rite`](performances.md#use_case_perform_rite)). Another user's features are never changed.
+- **Outcome:** the page says the features are saved, and Settings shows Rites checked after a reload. The Grimoire appears under Places in the site panel and on Home, and its pages open ([`use_case_grimoire_page`](grimoire.md#use_case_grimoire_page)). Each scroll section on a quest's Overview, and each scroll's page, offers Perform a rite, and the quest's active performance shows ([`use_case_perform_rite`](performances.md#use_case_perform_rite)). Another user's features are never changed.
 - **Variations:**
-  - A new account, and one made before Rites, has Rites off. With Rites off, neither Places nor Home links to the Grimoire, its pages and rite pages say the page can't be found, and quests offer no rite and show no performance, though other members' performances still add list items to their lists. Unchecking Rites and saving turns it off again.
+  - A new account, and one made before Rites, has Rites off. With Rites off, neither Places nor Home links to the Grimoire, its pages and rite pages say the page can't be found, and quests offer no rite and show no performance, though other members' performances still add imprints to their scrolls. Unchecking Rites and saving turns it off again.
 - **Next:**
   - [`use_case_grimoire_page`](grimoire.md#use_case_grimoire_page): find a rite.
-  - [`use_case_perform_rite`](performances.md#use_case_perform_rite): perform one on a list.
+  - [`use_case_perform_rite`](performances.md#use_case_perform_rite): perform one on a scroll.
 
 ## use_case_sign_out
 

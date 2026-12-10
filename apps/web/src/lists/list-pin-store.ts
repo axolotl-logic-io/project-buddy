@@ -1,11 +1,8 @@
-// Which of a quest's lists are pinned, and in what order. Its Overview
-// shows the pinned lists in full, in this order. Pins belong to the
-// quest, so everyone in it shares them.
-import { and, asc, eq, isNotNull, max } from "drizzle-orm";
+// Which lists a quest pins and how they are arranged on its Overview.
+import { and, asc, eq, isNotNull, max, sql } from "drizzle-orm";
 import { listOpenTo } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction, type Transaction } from "@/db/client.ts";
-import { moveBefore } from "@/db/move-before.ts";
 import { expireReads } from "@/db/read-cache.ts";
 import { lists } from "@/db/tables/lists.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
@@ -13,6 +10,11 @@ import type { QuestId, UserId } from "@/ids.ts";
 import { keepQuestRead } from "@/quests/quest-reads.ts";
 import { LIST_ID, type ListId } from "./list.ts";
 import { lockListQuests } from "./list-moves.ts";
+import {
+  type ListPin,
+  type PinEdge,
+  withPinChange,
+} from "./list-pin-layout.ts";
 
 // The pinned place a list takes when it arrives in the quest, made there
 // or moved there: the quest's first list starts pinned, and any other
@@ -33,12 +35,15 @@ async function arrivingPin(
 }
 
 // The quest's pinned lists, in their pinned order.
-async function readListPins(user: UserId, questId: QuestId): Promise<ListId[]> {
+async function readListPins(
+  user: UserId,
+  questId: QuestId,
+): Promise<ListPin[]> {
   "use cache";
   keepQuestRead(user, questId);
   return await withAppErrors("readListPins", async () => {
     const rows = await getDb()
-      .select({ id: lists.id })
+      .select({ id: lists.id, row: lists.pinnedRow })
       .from(lists)
       .where(
         and(
@@ -48,7 +53,7 @@ async function readListPins(user: UserId, questId: QuestId): Promise<ListId[]> {
         ),
       )
       .orderBy(asc(lists.pinnedPosition), asc(lists.position));
-    return rows.map(({ id }) => LIST_ID.parse(id));
+    return rows.map(({ id, row }) => ({ id: LIST_ID.parse(id), row }));
   });
 }
 
@@ -61,7 +66,7 @@ async function changePins(
   questId: QuestId,
   change: (
     tx: Transaction,
-    pinned: readonly ListId[],
+    pinned: readonly ListPin[],
   ) => Promise<"saved" | "unchanged" | "missing">,
 ): Promise<"saved" | "unchanged" | "missing"> {
   const outcome = await withAppErrors(name, () =>
@@ -74,13 +79,13 @@ async function changePins(
         return "missing";
       }
       const rows = await tx
-        .select({ id: lists.id })
+        .select({ id: lists.id, row: lists.pinnedRow })
         .from(lists)
         .where(and(eq(lists.questId, questId), isNotNull(lists.pinnedPosition)))
         .orderBy(asc(lists.pinnedPosition), asc(lists.position));
       return await change(
         tx,
-        rows.map(({ id }) => LIST_ID.parse(id)),
+        rows.map(({ id, row }) => ({ id: LIST_ID.parse(id), row })),
       );
     }),
   );
@@ -105,7 +110,7 @@ function pinList(
     if (list === undefined) {
       return "missing";
     }
-    if (pins.includes(listId) === pinned) {
+    if (pins.some(({ id }) => id === listId) === pinned) {
       return "unchanged";
     }
     let pinnedPosition: number | null = null;
@@ -116,28 +121,56 @@ function pinList(
         .where(eq(lists.questId, questId));
       pinnedPosition = (last?.place ?? -1) + 1;
     }
-    await tx.update(lists).set({ pinnedPosition }).where(here);
+    await tx.update(lists).set({ pinnedPosition, pinnedRow: null }).where(here);
     return "saved";
   });
 }
 
-// Moves a pinned list to just before the pinned list before, or after the
-// last when before is undefined. "missing" when either isn't pinned in a
-// quest open to user.
+// Places a pinned list at an edge of the target, or, without an edge,
+// reorders it before the target (last when the target is omitted).
 function placePinnedList(
   user: UserId,
   questId: QuestId,
-  listId: ListId,
-  before: ListId | undefined,
+  {
+    listId,
+    target,
+    edge,
+  }: {
+    readonly listId: ListId;
+    readonly target?: ListId | undefined;
+    readonly edge?: PinEdge | undefined;
+  },
 ): Promise<"saved" | "unchanged" | "missing"> {
   return changePins("placePinnedList", user, questId, async (tx, pins) => {
-    const pinnedPosition = moveBefore(lists.id, pins, listId, before);
-    if (typeof pinnedPosition === "string") {
-      return pinnedPosition;
+    const ids = new Set(pins.map(({ id }) => id));
+    if (!ids.has(listId) || (target !== undefined && !ids.has(target))) {
+      return "missing";
     }
+    const arranged = withPinChange(pins, {
+      kind: "move",
+      id: listId,
+      target,
+      edge,
+    });
+    if (arranged === pins) {
+      return "unchanged";
+    }
+    const positions = sql.join(
+      arranged.map(
+        ({ id }, position) => sql`when ${id}::uuid then ${position}::integer`,
+      ),
+      sql` `,
+    );
+    const rows = sql.join(
+      arranged.map(({ id, row }) => sql`when ${id}::uuid then ${row}::integer`),
+      sql` `,
+    );
     await tx
       .update(lists)
-      .set({ pinnedPosition })
+      .set({
+        pinnedPosition: sql`case ${lists.id} ${positions} end`,
+        pinnedRow: sql`case ${lists.id} ${rows} end`,
+      })
       .where(and(eq(lists.questId, questId), isNotNull(lists.pinnedPosition)));
     return "saved";
   });

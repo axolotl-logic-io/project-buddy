@@ -157,7 +157,7 @@ function NamedListForm({
     },
     [onMade, questId, router, type],
   );
-  let label = LISTS_COPY.fields.name;
+  let label: string = LISTS_COPY.fields.name;
   if (type === "essay") {
     label = ESSAY_COPY.title;
   }

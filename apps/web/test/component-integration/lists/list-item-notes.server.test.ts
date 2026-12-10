@@ -99,14 +99,28 @@ describe("use_case_note_list_item", () => {
     await expect(
       readListItemNotes(owner.id, quest.id, task.id),
     ).resolves.toStrictEqual([]);
-    await expect(
-      writeListContents(owner.id, quest.id, list.id, { kind: "undo", version }),
-    ).resolves.toMatchObject({ result: "saved" });
+
+    const undone = await writeListContents(owner.id, quest.id, list.id, {
+      kind: "undo",
+      version,
+    });
+    requireTestCondition(undone.list !== undefined, "Missing undone change");
+
     await expect(
       readListItemNotes(owner.id, quest.id, task.id),
     ).resolves.toStrictEqual(notes);
     await expect(
       readListItemsNow(owner.id, quest.id, list.id),
     ).resolves.toMatchObject([{ id: task.id, noteCount: 1 }]);
+
+    const redone = await writeListContents(owner.id, quest.id, list.id, {
+      kind: "redo",
+      version: undone.list.version,
+    });
+
+    expect(redone.list?.listItems).toStrictEqual([]);
+    await expect(
+      readListItemNotes(owner.id, quest.id, task.id),
+    ).resolves.toStrictEqual([]);
   });
 });

@@ -19,8 +19,8 @@ const QUEST_ID = z
   .regex(CANONICAL_UUID)
   .toLowerCase()
   .brand<"QuestId">();
-// A performance's id. The browser makes a new performance's, so its
-// composer shows before the server has saved it.
+// A performance's id. The browser uses it to identify the saved performance
+// that should receive focus.
 const PERFORMANCE_ID = z.guid().toLowerCase().brand<"PerformanceId">();
 
 // A user's id, as `parseUserId` returns it.

@@ -18,6 +18,7 @@ import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { FinderSearch } from "@/components/finder-search.tsx";
 import { takeLeftQuest } from "@/components/left-quest.ts";
 import { useListChangeAction } from "@/components/list-changes.ts";
+import { NewQuest } from "@/components/new-quest.tsx";
 import {
   QuestStatusControls,
   QuestStatusFeedback,
@@ -148,7 +149,6 @@ function QuestHit({
           <Link
             className="quest-finder-name quest-finder-link"
             href={`/quests/${quest.id}`}
-            prefetch={true}
           >
             <Highlighted search={search} text={quest.name} />
           </Link>
@@ -256,7 +256,7 @@ function TaskHits({
   const browsing = search === "";
   const [shown, showCheck] = useOptimistic(found, checked);
   const [earlierShown, setEarlierShown] = useState<boolean>(false);
-  const { runOn, undo, busy, status, problem } = useListChangeAction();
+  const { runOn, historyAction, busy, status, problem } = useListChangeAction();
   const onCheck = useCallback(
     (change: Check): void => {
       const task = found.find(({ id }) => id === change.id);
@@ -282,10 +282,10 @@ function TaskHits({
     },
     [browsing, busy, found, runOn, showCheck],
   );
-  const undoCheck = useCallback((): void => {
+  const reverse = useCallback((): void => {
     noticeRef.current?.focus({ preventScroll: true });
-    reportAsyncEventFailure(undo?.());
-  }, [undo]);
+    reportAsyncEventFailure(historyAction?.run());
+  }, [historyAction]);
   const toggleEarlier = useCallback((): void => {
     setEarlierShown((before) => !before);
   }, []);
@@ -310,7 +310,7 @@ function TaskHits({
     earlierLabel = QUEST_FINDER_COPY.hideEarlier;
   }
   return (
-    <section aria-labelledby={headingId} className="min-w-0">
+    <section aria-labelledby={headingId}>
       <h2
         className="quest-finder-group"
         id={headingId}
@@ -325,9 +325,9 @@ function TaskHits({
           ref={noticeRef}
           tabIndex={-1}
           actions={
-            undo !== undefined && (
-              <Button disabled={busy} onClick={undoCheck} variant="secondary">
-                {LISTS_COPY.undo}
+            historyAction !== undefined && (
+              <Button disabled={busy} onClick={reverse} variant="secondary">
+                {LISTS_COPY[historyAction.kind]}
               </Button>
             )
           }
@@ -401,25 +401,27 @@ function FinderResults({
       {!browsing && (
         <p className="section-heading">{QUEST_FINDER_COPY.searchResults}</p>
       )}
-      <section aria-labelledby={headingId} className="min-w-0">
-        <h2 className="quest-finder-group" id={headingId}>
-          <span className="quests-label">
-            {QUEST_FINDER_COPY.questsHeading}
-          </span>{" "}
-          <small>{formatCount(hits.length)}</small>
-        </h2>
-        {hits.length === 0 && <p className="quest-finder-empty">{empty}</p>}
-        {hits.length > 0 && (
-          <ul className="quest-finder-results">
-            {hits.map((entry) => (
-              <QuestHit entry={entry} key={entry.quest.id} search={search} />
-            ))}
-          </ul>
+      <div className="quest-finder-groups">
+        <section aria-labelledby={headingId}>
+          <h2 className="quest-finder-group" id={headingId}>
+            <span className="quests-label">
+              {QUEST_FINDER_COPY.questsHeading}
+            </span>{" "}
+            <small>{formatCount(hits.length)}</small>
+          </h2>
+          {hits.length === 0 && <p className="quest-finder-empty">{empty}</p>}
+          {hits.length > 0 && (
+            <ul className="quest-finder-results">
+              {hits.map((entry) => (
+                <QuestHit entry={entry} key={entry.quest.id} search={search} />
+              ))}
+            </ul>
+          )}
+        </section>
+        {(!browsing || available) && (
+          <TaskHits found={found} key={taskSearch} search={taskSearch} />
         )}
-      </section>
-      {(!browsing || available) && (
-        <TaskHits found={found} key={taskSearch} search={taskSearch} />
-      )}
+      </div>
     </div>
   );
 }
@@ -494,33 +496,36 @@ function QuestFinder({
     <QuestStatusFeedback>
       <LeftQuestStatus />
       <div className="quest-finder">
-        <div className="card flex min-w-0 flex-col gap-2">
+        <div className="quest-finder-card card mx-auto flex w-full min-w-0 flex-col gap-2">
           <FinderSearch
             label={QUEST_FINDER_COPY.searchLabel}
             onValueChange={setQuery}
             placeholder={QUEST_FINDER_COPY.searchPlaceholder}
             value={query}
           />
-          <fieldset
-            className="quest-finder-views"
-            aria-label={QUEST_FINDER_COPY.viewsLabel}
-          >
-            <Button
-              aria-pressed={trimmed === "" && !allQuests}
-              onClick={selectView}
-              variant="secondary"
+          <div className="flex flex-wrap items-end gap-2">
+            <fieldset
+              className="quest-finder-views"
+              aria-label={QUEST_FINDER_COPY.viewsLabel}
             >
-              {QUEST_FINDER_COPY.tasksAvailable}
-            </Button>
-            <Button
-              aria-pressed={trimmed === "" && allQuests}
-              onClick={selectView}
-              value="all"
-              variant="secondary"
-            >
-              {QUEST_FINDER_COPY.allQuests}
-            </Button>
-          </fieldset>
+              <Button
+                aria-pressed={trimmed === "" && !allQuests}
+                onClick={selectView}
+                variant="secondary"
+              >
+                {QUEST_FINDER_COPY.tasksAvailable}
+              </Button>
+              <Button
+                aria-pressed={trimmed === "" && allQuests}
+                onClick={selectView}
+                value="all"
+                variant="secondary"
+              >
+                {QUEST_FINDER_COPY.allQuests}
+              </Button>
+            </fieldset>
+            <NewQuest />
+          </div>
         </div>
         <FinderResults
           allQuests={allQuests}

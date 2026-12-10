@@ -72,7 +72,7 @@ describe("list settings", () => {
     await signIn(stranger);
 
     expect((await saveListAction({}, edit)).error).toBe(
-      "This list is unavailable.",
+      "This scroll is unavailable.",
     );
     await expect(readLists(stranger.id, questId)).resolves.toStrictEqual([]);
   });

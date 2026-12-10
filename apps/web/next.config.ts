@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { isSystemTestBuild } from "./src/env.ts";
 
 const NEXT_CACHE_WRAPPER =
@@ -8,7 +7,7 @@ const NEXT_CACHE_WRAPPER =
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  partialPrefetching: true,
+  partialPrefetching: false,
   // `next dev` would otherwise write its Next.js rules into apps/web/AGENTS.md
   // whenever it detects an AI coding agent. The agent rules live in the root
   // AGENTS.md instead.
@@ -18,12 +17,9 @@ const nextConfig: NextConfig = {
     // into apps/web/AGENTS.md and check advisories at startup. Next.js
     // upgrades are deliberate changes, with advisories reported by CI audits.
     agentUpgrade: false,
-    // Two root layouts, for streamed and complete pages, leave no single
-    // layout for an unmatched address: global-not-found.tsx renders it.
     globalNotFound: true,
-    // Next's default, "warning", checks every page in development for an
-    // instant navigation. "manual-warning" checks only segments that set
-    // `instant` themselves, which is how Next's docs say to pin the level.
+    // The header and page render together. Validate instant navigation only
+    // for segments that explicitly opt in.
     instantInsights: { validationLevel: "manual-warning" },
   },
   turbopack: {
@@ -61,12 +57,4 @@ if (isSystemTestBuild()) {
   };
 }
 
-export default function config(phase: string): NextConfig {
-  if (phase === PHASE_DEVELOPMENT_SERVER) {
-    // Keep the bind address in request.url and in complete page rewrites.
-    // Next's normalization changes loopback IPs to localhost, which the
-    // router then treats as a different origin and sends a separate request.
-    return { ...nextConfig, skipProxyUrlNormalize: true };
-  }
-  return nextConfig;
-}
+export default nextConfig;

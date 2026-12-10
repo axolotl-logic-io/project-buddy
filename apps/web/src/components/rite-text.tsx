@@ -4,9 +4,9 @@ import type { Rite } from "@/rites/rite.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 
 // A placeholder, kept whole when a template is split around it.
-const PLACEHOLDER = /(?<placeholder>\{(?:rite|list|text|user)\})/u;
+const PLACEHOLDER = /(?<placeholder>\{(?:rite|scroll|list|text|user)\})/u;
 
-const PLACEHOLDERS = ["rite", "list", "text", "user"] as const;
+const PLACEHOLDERS = ["rite", "scroll", "text", "user"] as const;
 
 // A rite's template with each placeholder set as a token, so it stands
 // apart from the words around it.

@@ -7,6 +7,7 @@ import {
   SNOOZE_IMP,
 } from "../../support/fights-test-kit.ts";
 
+const ROSTER_COUNT = 6;
 const CIRCLE_FIVE = 5;
 const SLAYING_DATE = new Date("2026-12-02T12:00:00Z");
 const SPECTRE = fixtureMonster("someday-spectre");
@@ -54,8 +55,8 @@ describe("Bestiary mastery", () => {
     readonly monster: MonsterId;
     readonly mastery: number | undefined;
   }[] = [
-    { monster: "clutter-gnome", mastery: 0 },
-    { monster: "someday-spectre", mastery: undefined },
+    { monster: "skeleton", mastery: 0 },
+    { monster: "ghoul", mastery: undefined },
   ];
 
   test.each(unslain)(
@@ -69,6 +70,36 @@ describe("Bestiary mastery", () => {
         mastery,
         slayings: undefined,
       });
+    },
+  );
+});
+
+describe("Bestiary roster", () => {
+  test.each([
+    { circle: 1, unlocked: ["skeleton"] },
+    { circle: 5, unlocked: ["skeleton"] },
+    { circle: 6, unlocked: ["skeleton", "ghoul"] },
+    { circle: 11, unlocked: ["skeleton", "ghoul", "draugr"] },
+    { circle: 16, unlocked: ["skeleton", "ghoul", "draugr", "revenant"] },
+    {
+      circle: 21,
+      unlocked: ["skeleton", "ghoul", "draugr", "revenant", "wraith"],
+    },
+    {
+      circle: 26,
+      unlocked: ["skeleton", "ghoul", "draugr", "revenant", "wraith", "lich"],
+    },
+  ])(
+    "unlocks the expected roster at circle $circle",
+    ({ circle, unlocked }) => {
+      const bestiary = bestiaryOf([], circle, "UTC");
+
+      expect(bestiary.rows).toHaveLength(ROSTER_COUNT);
+      expect(
+        bestiary.rows
+          .filter(({ locked }) => !locked)
+          .map(({ monster }) => monster.id),
+      ).toStrictEqual(unlocked);
     },
   );
 });

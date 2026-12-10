@@ -1,8 +1,6 @@
 // The database's clock, which writes the times the app saves, such as when
-// an event was gained. A cached read that depends on the date is rendered
-// ahead of the request, as part of the App Shell, where Next forbids
-// reading the clock, so it reads the database's and passes that instant to
-// the code that takes one.
+// an event was gained. Cached reads that depend on the date use this same clock and pass its
+// instant to the code that takes one.
 import { type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type Database, getDb } from "@/db/client.ts";

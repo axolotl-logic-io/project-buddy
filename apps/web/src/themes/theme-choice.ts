@@ -1,11 +1,8 @@
-// The appearance lives in a browser cookie. On a streamed page a script
-// applies it before the first paint (SAVED_THEME_SCRIPT); a complete page,
-// for a browser without scripting, has it in its first HTML. The site
-// panel updates the document and cookie together.
+// The document renders the appearance saved in the browser's cookie. The
+// Site panel updates the document and cookie together.
 import {
   DEFAULT_THEME_CHOICE,
   parseThemeChoice,
-  THEME_IDS,
   THEME_MODES,
   type ThemeChoice,
   type ThemeMode,
@@ -125,22 +122,6 @@ function themeChoiceCookie(choice: ThemeChoice): {
   };
 }
 
-// The streamed shell applies the browser preference and the Timer link's
-// override before the first paint. Complete pages already have both in HTML.
-const SAVED_THEME_SCRIPT = `(function(){
-  var root=document.documentElement,modes=${JSON.stringify(THEME_MODES)};
-  var saved=document.cookie.match(/(?:^|; )${COOKIE_NAME}=([^;]*)/);
-  var choice=saved?saved[1].split(${JSON.stringify(COOKIE_VALUE_SEPARATOR)}):[];
-  if(${JSON.stringify(THEME_IDS)}.indexOf(choice[0])>=0)root.setAttribute("${THEME_ATTRIBUTE}",choice[0]);
-  var mode=modes.indexOf(choice[1])>=0?choice[1]:"${DEFAULT_THEME_CHOICE.mode}";
-  var override=new URLSearchParams(location.search).get("${TIMER_THEME_PARAM}");
-  if(${TIMER_LINK_PATH.toString()}.test(location.pathname)&&modes.indexOf(override)>=0){
-    root.setAttribute("${PREFERRED_MODE_ATTRIBUTE}",mode);
-    mode=override;
-  }
-  root.setAttribute("${MODE_ATTRIBUTE}",mode);
-})()`;
-
 function readThemeChoiceCookie(): string | undefined {
   const prefix = `${COOKIE_NAME}=`;
   return document.cookie
@@ -204,7 +185,6 @@ export {
   readAppliedMode,
   readAppliedTheme,
   readPreferredMode,
-  SAVED_THEME_SCRIPT,
   subscribeToThemeChoice,
   THEME_ATTRIBUTE,
   THEME_SWATCHES,

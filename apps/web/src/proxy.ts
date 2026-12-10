@@ -4,14 +4,8 @@ import { systemNow } from "@/clock.ts";
 import { readSessionSecret } from "@/env.ts";
 import { appErrorResponse } from "@/errors/app-error.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
-import {
-  COMPLETE_PAGE_PATH,
-  COMPLETE_ROUTE_PREFIX,
-  completePageResponse,
-  deliverPage,
-} from "@/page-delivery.ts";
 import { releaseMaintenance } from "@/release-maintenance.ts";
-import { SIGN_IN_PATH } from "@/routes.ts";
+import { PAGE_ADDRESS_HEADER, SIGN_IN_PATH } from "@/routes.ts";
 import { APPEARANCE_PREFERENCE_PATH } from "@/themes/theme-choice.ts";
 import { TIMER_PATH } from "@/timer/schedule.ts";
 
@@ -50,23 +44,16 @@ export async function proxy(request: NextRequest): Promise<Response> {
   if (maintenance !== undefined) {
     return maintenance;
   }
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
-  if (
-    pathname === COMPLETE_ROUTE_PREFIX ||
-    pathname.startsWith(`${COMPLETE_ROUTE_PREFIX}/`)
-  ) {
-    return new NextResponse(null, { status: HTTP_STATUS.notFound });
-  }
-  if (pathname === COMPLETE_PAGE_PATH && request.method === "GET") {
-    return completePageResponse(request);
-  }
   // This route reads the session itself.
   if (pathname === APPEARANCE_PREFERENCE_PATH) {
     return NextResponse.next();
   }
+  const headers = new Headers(request.headers);
+  headers.set(PAGE_ADDRESS_HEADER, `${pathname}${search}`);
   if (isPublicPath(pathname)) {
-    return deliverPage(request);
+    return NextResponse.next({ request: { headers } });
   }
 
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -79,7 +66,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
     return NextResponse.next();
   }
   if (session !== undefined) {
-    return deliverPage(request);
+    return NextResponse.next({ request: { headers } });
   }
 
   if (isApi) {

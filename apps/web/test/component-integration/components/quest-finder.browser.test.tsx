@@ -5,7 +5,8 @@ import type { JSX } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { changeQuestStatusAction } from "@/app/(stream)/(site)/(workspace)/quests/status-actions.ts";
+import QuestListLayout from "@/app/(workspace)/quests/(list)/layout.tsx";
+import { changeQuestStatusAction } from "@/app/(workspace)/quests/status-actions.ts";
 import { QuestFinder } from "@/components/quest-finder.tsx";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
@@ -119,6 +120,47 @@ describe("quest finder", () => {
   });
 
   describe("use_case_view_quests", () => {
+    test("keeps narrow side gutters and puts Quests before Open tasks as space allows", {
+      tags: ["visual-pointer"],
+    }, async () => {
+      const viewport = { width: 960, height: 720 };
+      const gutter = 12;
+      applyTheme("parchment");
+      await setViewport(viewport);
+      const params = Promise.resolve({});
+      const view = await render(
+        <QuestListLayout params={params}>
+          {finder([LIFE], false, "", [task("Water the ferns")])}
+        </QuestListLayout>,
+      );
+      const tasks = page.getByRole(
+        ...named("region", `${QUEST_FINDER_COPY.openTasksHeading} 1`),
+      );
+      await settled();
+      const questBox = boxOfNow(questList());
+      const taskBox = boxOfNow(tasks);
+
+      expect(questBox.left).toBe(gutter);
+      expect(taskBox.right).toBeCloseTo(viewport.width - gutter, 1);
+      expect(taskBox.top).toBe(questBox.top);
+      expect(taskBox.left).toBeGreaterThan(questBox.right);
+
+      const longTask = task(
+        "Water the ferns in the atrium, refill the watering cans, and take the orchids from the greenhouse to the classroom before the afternoon workshop.",
+      );
+      await view.rerender(
+        <QuestListLayout params={params}>
+          {finder([LIFE], false, "", [longTask])}
+        </QuestListLayout>,
+      );
+      const stackedQuests = boxOfNow(questList());
+      const stackedTasks = boxOfNow(tasks);
+
+      expect(stackedTasks.top).toBeGreaterThan(stackedQuests.bottom);
+      expect(stackedTasks.left).toBe(gutter);
+      expect(stackedTasks.right).toBeCloseTo(viewport.width - gutter, 1);
+    });
+
     test("opens Tasks Available and switches the same quest list to All Quests from the keyboard", {
       tags: ["keyboard-focus"],
     }, async () => {

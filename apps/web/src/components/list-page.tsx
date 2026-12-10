@@ -6,7 +6,6 @@ import { ListItems } from "@/components/list-items.tsx";
 import { ListSettings } from "@/components/list-settings.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
 import type { QuestId } from "@/ids.ts";
-import type { ListItemId } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
@@ -26,7 +25,6 @@ function ListPage({
   moveQuests,
   history,
   tallies,
-  next,
   rites,
   today,
 }: {
@@ -36,7 +34,6 @@ function ListPage({
   readonly moveQuests: readonly MoveQuest[];
   readonly history: TaskHistory | undefined;
   readonly tallies: TallyQuest | undefined;
-  readonly next: ListItemId | undefined;
   readonly rites: readonly Rite[] | undefined;
   // The quest's today, which its dates are shown against.
   readonly today: LocalDate | undefined;
@@ -83,7 +80,6 @@ function ListPage({
           quests={moveQuests}
           history={history}
           tallies={tallies}
-          next={next}
           today={today}
         />
       )}

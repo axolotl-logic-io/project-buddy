@@ -2,12 +2,18 @@
 // Every monster has a drawing in public/monsters/ that the licence notice
 // Credits links to names, and a style rule that shows it, and every file
 // there is a monster or badge drawing.
+import sharp from "sharp";
 import { describe, expect, test } from "vitest";
-import { MONSTERS } from "@/fights/monsters.ts";
+import { ACTIVE_MONSTERS, MONSTERS } from "@/fights/monsters.ts";
 
 const FILES: readonly string[] = Object.keys(
   import.meta.glob("/public/monsters/*", { query: "?url", import: "default" }),
 ).map((path) => path.slice("/public".length));
+const ART = import.meta.glob<string>("/public/monsters/*.svg", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 const LICENSE: string = Object.values(
   import.meta.glob<string>("/public/licenses/monster-art.txt", {
     query: "?raw",
@@ -31,6 +37,16 @@ const DRAWINGS: readonly string[] = [
 describe("the monster drawings", () => {
   test("include every monster and badge drawing in public/monsters/", () => {
     expect([...FILES].sort()).toStrictEqual([...DRAWINGS].sort());
+  });
+
+  test.each(ACTIVE_MONSTERS)("shows $name as a silhouette", async ({ id }) => {
+    const { [`/public/monsters/${id}.svg`]: drawing } = ART;
+    const { channels, isOpaque } = await sharp(Buffer.from(drawing ?? ""))
+      .ensureAlpha()
+      .stats();
+
+    expect(channels.at(-1)?.max).toBeGreaterThan(0);
+    expect(isOpaque).toBe(false);
   });
 
   test("are each named in the licence notice", () => {

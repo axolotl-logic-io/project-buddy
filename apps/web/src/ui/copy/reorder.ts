@@ -3,7 +3,14 @@
 const REORDER_COPY = {
   reorder: (text: string): string => `Reorder “${text}”`,
   dragHint: "Drag to reorder, or use the up and down arrow keys",
-  reordered: "List order saved.",
+  tileHint: "Drag to arrange, or choose a placement with this handle",
+  place: (edge: "above" | "below" | "left" | "right", text: string): string => {
+    if (edge === "left" || edge === "right") {
+      return `Place to the ${edge} of “${text}”`;
+    }
+    return `Place ${edge} “${text}”`;
+  },
+  reordered: "Order saved.",
   failed: "The order couldn’t be saved. Try again.",
 };
 

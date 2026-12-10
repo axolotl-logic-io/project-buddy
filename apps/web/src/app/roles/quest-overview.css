@@ -236,57 +236,69 @@
     @apply flex min-w-0 flex-col gap-3;
   }
 
-  /* The pinned lists: one column, or two, filled one before the other,
-     once the page gives them room. */
   .pinned-columns {
     container-type: inline-size;
   }
 
   .pinned-lists {
-    @apply flex flex-col gap-3;
+    --tile-columns: 1;
+    @apply grid gap-3;
+    grid-template-columns: repeat(var(--tile-columns), minmax(0, 1fr));
+  }
+
+  .pinned-item {
+    @apply flex min-w-0 flex-col;
   }
 
   @container (width >= 30rem) {
     .pinned-lists {
-      columns: 2;
-      @apply block gap-3;
+      --tile-columns: 2;
     }
 
-    .pinned-item {
-      break-inside: avoid;
-      @apply mb-3;
-    }
-
-    /* A lone pinned list takes the first of two grid columns rather than a
-       multi-column box's: over an empty column, WebKit's elementsFromPoint
-       lists the root element first, which hides the page from tools that
-       hit-test it, such as axe's contrast check and Playwright. */
-    .pinned-lists:has(> .pinned-item:only-child) {
-      columns: auto;
-      @apply grid grid-cols-2;
-    }
-
-    .pinned-item:only-child {
-      @apply mb-0;
+    .pinned-item[data-tile-paired="false"] {
+      grid-column: 1 / -1;
     }
   }
 
-  /* A pinned list: a card with its heading row, its items, and a row of
-     Add, the rite candle and its folds. The card's ground differs from the
-     page's veil, so each list stands out as a thing of its own: lighter
-     on light parchment, and lifted toward the text colour on dark
-     grounds. */
-  .pinned-list {
-    background: var(--pinned-surface, var(--field));
-    @apply rounded-box border border-line/50 px-3 pb-1;
+  .pinned-item[data-drop-edge]::after {
+    content: "";
+    @apply pointer-events-none absolute z-10 rounded-control bg-primary;
   }
 
-  :is([data-mode="dark"], [data-mode="soot-brass"]) .pinned-list {
-    --pinned-surface: color-mix(in oklab, var(--surface), var(--foreground) 7%);
+  .pinned-item:is([data-drop-edge="above"], [data-drop-edge="below"])::after {
+    @apply inset-x-0 h-1;
   }
 
-  .pinned-head {
-    @apply -mx-1.5 flex items-center gap-1 border-line/50 border-b;
+  .pinned-item[data-drop-edge="above"]::after {
+    @apply top-0;
+  }
+
+  .pinned-item[data-drop-edge="below"]::after {
+    @apply bottom-0;
+  }
+
+  .pinned-item:is([data-drop-edge="left"], [data-drop-edge="right"])::after {
+    @apply inset-y-0 w-1;
+  }
+
+  .pinned-item[data-drop-edge="left"]::after {
+    @apply left-0;
+  }
+
+  .pinned-item[data-drop-edge="right"]::after {
+    @apply right-0;
+  }
+
+  .tile-placements {
+    @apply flex flex-wrap items-center justify-center gap-1 rounded-control border border-line bg-field;
+  }
+
+  .pinned-item > .pinned-list {
+    @apply grow;
+  }
+
+  .pinned-item[data-tile-selected="true"] > .pinned-list {
+    @apply border-primary;
   }
 
   .pinned-head .reorder-handle {
@@ -298,29 +310,6 @@
   .pinned-head :is(.reorder-handle, .pin-toggle) {
     min-inline-size: 2rem;
     inline-size: 2rem;
-  }
-
-  .pinned-glyph {
-    @apply shrink-0 text-primary;
-  }
-
-  /* The name and size, the size wrapping under a name too long to share
-     its line. */
-  .pinned-label {
-    @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-2 pb-1;
-  }
-
-  .pinned-title {
-    @apply flex min-w-0 max-w-full flex-[1_1_auto] items-center gap-2 font-heading text-base font-semibold;
-  }
-
-  .pinned-name {
-    min-block-size: var(--target-size);
-    @apply flex min-w-0 items-center py-2 text-foreground no-underline hover:underline;
-  }
-
-  .pinned-size {
-    @apply shrink-0 text-muted text-sm whitespace-nowrap;
   }
 
   .pin-toggle {

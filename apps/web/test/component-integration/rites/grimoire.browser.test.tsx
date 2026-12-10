@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import RitePage from "@/app/(stream)/(site)/(workspace)/grimoire/[riteId]/page.tsx";
-import GrimoirePage from "@/app/(stream)/(site)/(workspace)/grimoire/page.tsx";
+import RitePage from "@/app/(workspace)/grimoire/[riteId]/page.tsx";
+import GrimoirePage from "@/app/(workspace)/grimoire/page.tsx";
 import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
 import { changeRiteAction } from "@/rites/rite-actions.ts";
 import { listRites, readRite } from "@/rites/rite-store.ts";
@@ -66,7 +66,7 @@ const PLAN_FORGOTTEN_ON = /^Forgotten Nov 20, 2026$/u;
 const EMPTY_FORGOTTEN = /^You have no forgotten rites\./u;
 const PLAN_RESTORED = /^“Plan” is restored/u;
 const ONE_REPLY = /\b1 reply\b/u;
-const LIST_MEANING = /\{list\}the list’s name/u;
+const SCROLL_MEANING = /\{scroll\}the scroll’s name/u;
 
 type SearchParams = Record<string, string>;
 
@@ -202,7 +202,7 @@ describe("Grimoire", () => {
       );
 
       await expect
-        .element(row("Capture").getByText("{list}", { exact: true }))
+        .element(row("Capture").getByText("{scroll}", { exact: true }))
         .toBeVisible();
     });
 
@@ -257,7 +257,7 @@ describe("Grimoire", () => {
         ...named("region", GRIMOIRE_COPY.placeholders),
       );
 
-      await expect.element(legend).toMatchTextContent(LIST_MEANING);
+      await expect.element(legend).toMatchTextContent(SCROLL_MEANING);
     });
 
     test("the user's own rite opens in the editor, with Make a copy and Forget above it", {

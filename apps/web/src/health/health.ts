@@ -25,6 +25,7 @@ import type {
 } from "@/fights/fight.ts";
 import {
   type DamageKinds,
+  damageMultipliers,
   type Monster,
   shortfallDamage,
 } from "@/fights/monsters.ts";
@@ -303,10 +304,7 @@ function eventEntry(
   event: RecordedEvent,
   at: Date,
   timeZone: string,
-  {
-    hits,
-    oneOffHealing,
-  }: { readonly hits: readonly Hit[]; readonly oneOffHealing: number },
+  hits: readonly Hit[],
 ): ActivityEntry {
   const experience = EVENT_KIND_WEIGHTS[event.event];
   if (event.event === "checking-off") {
@@ -314,12 +312,9 @@ function eventEntry(
     if (at < event.recordedAt) {
       madeOn = localDate(event.recordedAt, timeZone);
     }
-    let health = oneOffHealing;
-    if (
-      event.cadence !== undefined &&
-      at.getTime() === event.recordedAt.getTime()
-    ) {
-      health = HEALING;
+    let health = HEALING;
+    if (madeOn !== undefined) {
+      health = 0;
     }
     return {
       kind: "checking-off",
@@ -589,7 +584,21 @@ function place(player: Player, entry: ActivityEntry): void {
     return;
   }
   if (entry.health > 0) {
-    player.entries.push({ ...entry, health: health - player.health });
+    const gained = health - player.health;
+    if (
+      gained > 0 &&
+      (entry.kind === "checking-off" || entry.kind === "healing") &&
+      localDate(entry.at, player.facts.timeZone) ===
+        localDate(player.facts.now, player.facts.timeZone)
+    ) {
+      for (const battle of player.engaged) {
+        const participant = battle.active.get(player);
+        if (participant !== undefined) {
+          participant.healing += gained;
+        }
+      }
+    }
+    player.entries.push({ ...entry, health: gained });
   } else {
     player.entries.push(entry);
   }
@@ -719,7 +728,6 @@ function replayEvent({
   const hits: Hit[] = [];
   const slaying: Battle[] = [];
   const task = player.watched.get(event.taskKey);
-  let oneOffHealing = 0;
   if (event.event === "checking-off") {
     for (const battle of player.engaged) {
       const participant = battle.active.get(player);
@@ -731,21 +739,16 @@ function replayEvent({
           fight,
           fight: { monster },
         } = participant;
-        let multiplier = monster.resistances.recurring;
-        let healing = 0;
+        const { recurring, oneOff } = damageMultipliers(monster);
+        let multiplier = recurring;
         if (event.cadence === undefined) {
-          multiplier = monster.resistances.oneOff;
-          oneOffHealing = Math.max(oneOffHealing, monster.oneOffHealing);
-          healing = monster.oneOffHealing;
-        } else if (at.getTime() === event.recordedAt.getTime()) {
-          healing = HEALING;
+          multiplier = oneOff;
         }
         if (
           localDate(at, player.facts.timeZone) ===
           localDate(player.facts.now, player.facts.timeZone)
         ) {
           participant.checkOffs += 1;
-          participant.healing += Math.min(MAX_HEALTH - player.health, healing);
         }
         if (
           multiplier > 0 &&
@@ -756,10 +759,7 @@ function replayEvent({
       }
     }
   }
-  place(
-    player,
-    eventEntry(event, at, player.facts.timeZone, { hits, oneOffHealing }),
-  );
+  place(player, eventEntry(event, at, player.facts.timeZone, hits));
   for (const battle of slaying) {
     endBattle(battle, "slaying", at);
   }
@@ -777,7 +777,7 @@ function replayWords({
     const participant = battle.active.get(player);
     if (participant !== undefined && at > participant.fighter.joinedAt) {
       const { fight } = participant;
-      const damage = change.words * 2 * fight.monster.resistances.words;
+      const damage = change.words * 2 * damageMultipliers(fight.monster).words;
       if (
         damage > 0 &&
         inScope(fight, change) &&
@@ -1078,11 +1078,7 @@ function addEvents(pending: PendingEntry[], player: Player): void {
         at = event.recordedAt;
       }
       pending.push({ kind: "event", player, event, at, counted });
-      if (
-        event.event === "checking-off" &&
-        event.cadence !== undefined &&
-        at < event.recordedAt
-      ) {
+      if (event.event === "checking-off" && at < event.recordedAt) {
         const entry: ActivityEntry = {
           kind: "healing",
           eventId: event.id,
@@ -1379,7 +1375,7 @@ function activityOf(
             addDays(localDate(now, timeZone), 1),
             timeZone,
           );
-          if (deadline === undefined || midnight <= deadline.at) {
+          if (record.deadline === undefined || midnight <= record.deadline) {
             atStake.push(
               ...nightlyAttacks(record, midnight, current.wordsToday),
             );

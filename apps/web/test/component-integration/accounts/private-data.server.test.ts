@@ -28,8 +28,8 @@ import {
   tallyDayOpenTo,
 } from "@/accounts/owner-scope.ts";
 import type { User } from "@/accounts/users-store.ts";
-import QuestsPage from "@/app/(stream)/(site)/(workspace)/quests/(list)/page.tsx";
-import { QuestContent } from "@/app/(stream)/(site)/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
+import QuestsPage from "@/app/(workspace)/quests/(list)/page.tsx";
+import { QuestContent } from "@/app/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { getDb } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
@@ -48,7 +48,6 @@ import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import {
   readListContents,
   readListItemsNow,
-  readNextTasks,
   writeListContents,
 } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
@@ -537,7 +536,6 @@ describe("use_case_quest_member_access", () => {
           readLists(outsider.id, quest.id),
           readListItemsNow(outsider.id, quest.id, tasks.id),
           readListContents(outsider.id, quest.id, tasks.id),
-          readNextTasks(outsider.id, quest.id, 1),
           listPerformances(outsider.id, quest.id),
           readPerformanceMessages(outsider.id, performanceId),
           listQuickAddQuests(),
@@ -552,7 +550,6 @@ describe("use_case_quest_member_access", () => {
         [],
         [],
         undefined,
-        [],
         [],
         [],
         [],

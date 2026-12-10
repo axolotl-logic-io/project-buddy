@@ -9,13 +9,11 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
-import { usePagePending } from "@/components/pending-page-context.ts";
 import { useSettling } from "@/components/use-hydrated.ts";
 import { subscribeToPageChanges } from "@/instrumentation-client.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 
-// Anything else on the page that is loading marks itself aria-busy, such as
-// a busy button or a loading skeleton.
+// Controls mark themselves aria-busy while they work.
 const BUSY_ELSEWHERE = '[aria-busy="true"]:not(.trail-band)';
 
 function subscribeToBusy(notify: () => void): () => void {
@@ -38,14 +36,12 @@ function busyOnServer(): boolean {
   return false;
 }
 
-// The trail band's loading animation, which runs while a page changes or
-// first loads, and whenever anything else on the page is loading.
+// The trail band's loading animation runs during navigation and while another
+// control on the page is busy.
 function PageChangeBand({
   children,
-  loading,
 }: {
   readonly children: ReactNode;
-  readonly loading: boolean | undefined;
 }): JSX.Element {
   const bandRef = useRef<HTMLElement>(null);
   // The header's measurements are on the page once it has hydrated.
@@ -74,7 +70,7 @@ function PageChangeBand({
     };
   }, []);
 
-  const [changingPage, setChangingPage] = useOptimistic(false);
+  const [changingPage, setChangingPage] = useOptimistic<boolean>(false);
   useEffect(
     () =>
       subscribeToPageChanges(() => {
@@ -83,14 +79,13 @@ function PageChangeBand({
     [setChangingPage],
   );
 
-  const pagePending = usePagePending();
   const loadingElsewhere = useSyncExternalStore(
     subscribeToBusy,
     busyElsewhere,
     busyOnServer,
   );
   let busy: true | undefined;
-  if (loading === true || changingPage || pagePending) {
+  if (changingPage) {
     busy = true;
   }
   // The animation runs for both; only a page change marks the band busy
@@ -101,19 +96,22 @@ function PageChangeBand({
   }
 
   return (
-    <section
-      aria-busy={busy}
-      aria-label={SITE_COPY.breadcrumbs}
-      className="trail-band"
-      data-loading={animating}
-      data-settling={settling}
-      ref={bandRef}
-    >
-      {children}
+    <>
+      <section
+        aria-busy={busy}
+        aria-label={SITE_COPY.breadcrumbs}
+        className="trail-band"
+        data-loading={animating}
+        data-settling={settling}
+        ref={bandRef}
+      >
+        {children}
+      </section>
+      {/* A busy region can defer live announcements from its children. */}
       <div className="trail-loading" role="status">
         <span className="sr-only">{busy === true && SITE_COPY.loading}</span>
       </div>
-    </section>
+    </>
   );
 }
 

@@ -1,0 +1,62 @@
+<section id="badlands-roster" aria-label="Badlands">
+<h2>Within reach</h2>
+<div class="roster"><article class="monster">
+  <header><span class="seal" aria-hidden="true">☠</span><div><h3>Skeleton</h3><p>6 hit points</p></div></header>
+  <div class="weak"><span aria-hidden="true">✓</span><div><small>Weak against</small><strong>Any check-off</strong></div></div>
+  <div class="attack"><span aria-hidden="true">☾</span><div><small>Midnight bite</small><strong>7 health at midnight</strong></div></div>
+  <footer><button type="button">Fight Skeleton</button></footer>
+</article></div>
+<h2>Farther out</h2>
+<div class="roster"><article class="monster">
+  <header><span class="seal" aria-hidden="true">♰</span><div><h3>Ghoul</h3><p>9 hit points</p></div></header>
+  <div class="weak"><span aria-hidden="true">↻</span><div><small>Weak against</small><strong>Recurring check-offs</strong></div></div>
+  <div class="attack"><span aria-hidden="true">↻</span><div><small>Missed tasks</small><strong>4 health per missed recurring task</strong></div></div>
+  <footer class="locked">Unlocks at Circle 6</footer>
+</article>
+<article class="monster">
+  <header><span class="seal" aria-hidden="true">♜</span><div><h3>Draugr</h3><p>15 hit points</p></div></header>
+  <div class="weak"><span aria-hidden="true">✎</span><div><small>Weak against</small><strong>Essay words</strong></div></div>
+  <div class="attack"><span aria-hidden="true">✎</span><div><small>Word shortfall</small><strong>1 health per 50 words short of 350 per day</strong></div></div>
+  <footer class="locked">Unlocks at Circle 11</footer>
+</article>
+<article class="monster">
+  <header><span class="seal" aria-hidden="true">⛨</span><div><h3>Revenant</h3><p>24 hit points</p></div></header>
+  <div class="weak"><span aria-hidden="true">✓</span><div><small>Weak against</small><strong>Any check-off</strong></div></div>
+  <div class="attack"><span aria-hidden="true">☾</span><div><small>Midnight bite</small><strong>14 health at midnight</strong></div></div>
+  <footer class="locked">Unlocks at Circle 16</footer>
+</article>
+<article class="monster">
+  <header><span class="seal" aria-hidden="true">♢</span><div><h3>Wraith</h3><p>30 hit points</p></div></header>
+  <div class="weak"><span aria-hidden="true">↻</span><div><small>Weak against</small><strong>Recurring check-offs</strong></div></div>
+  <div class="attack"><span aria-hidden="true">↻</span><div><small>Missed tasks</small><strong>7 health per missed recurring task</strong></div></div>
+  <footer class="locked">Unlocks at Circle 21</footer>
+</article>
+<article class="monster">
+  <header><span class="seal" aria-hidden="true">♛</span><div><h3>Lich</h3><p>45 hit points</p></div></header>
+  <div class="weak"><span aria-hidden="true">✎</span><div><small>Weak against</small><strong>Essay words</strong></div></div>
+  <div class="attack"><span aria-hidden="true">✎</span><div><small>Word shortfall</small><strong>1 health per 50 words short of 700 per day</strong></div></div>
+  <footer class="locked">Unlocks at Circle 26</footer>
+</article></div>
+</section>
+<style>
+#badlands-roster{color-scheme:light dark;--ink:light-dark(#292219,#f1e7d6);--paper:light-dark(#faf4e8,#282119);--rule:light-dark(#d6c7af,#564737);--gold:light-dark(#715020,#eed1a0);--medallion:light-dark(#f1e4c8,#46341e);--harm:light-dark(#8a3828,#f0a592);color:var(--ink);font:15px/1.4 system-ui}
+#badlands-roster *{box-sizing:border-box}
+#badlands-roster h2{margin:0 0 10px;font:600 22px Georgia,serif}
+#badlands-roster .roster+h2{margin-top:22px}
+#badlands-roster .roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#badlands-roster .monster{min-width:0;display:grid;grid-template-rows:auto auto 1fr auto;gap:11px;padding:14px;background:var(--paper);border:1px solid var(--rule);border-radius:9px}
+#badlands-roster header{display:flex;align-items:center;gap:10px}
+#badlands-roster h3{margin:0;font:600 21px/1.15 Georgia,serif}
+#badlands-roster p{margin:2px 0 0}
+#badlands-roster header p,#badlands-roster .locked{font-size:13px}
+#badlands-roster .seal{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;background:var(--medallion);color:var(--gold);font:24px Georgia,serif}
+#badlands-roster .weak,#badlands-roster .attack{display:grid;grid-template-columns:16px minmax(0,1fr);gap:7px}
+#badlands-roster .weak{border-top:1px solid var(--rule);padding-top:9px}
+#badlands-roster .weak small,#badlands-roster .attack small{display:block;font-size:12px}
+#badlands-roster .weak small{color:var(--gold)}
+#badlands-roster .attack small,#badlands-roster .attack>span{color:var(--harm)}
+#badlands-roster footer{border-top:1px solid var(--rule);padding-top:9px}
+#badlands-roster button{border:1px solid var(--gold);background:var(--medallion);color:var(--ink);border-radius:6px;min-height:44px;font:600 14px system-ui;padding:4px 10px}
+@media(max-width:620px){#badlands-roster .roster{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:365px){#badlands-roster .roster{grid-template-columns:minmax(0,1fr)}}
+</style>

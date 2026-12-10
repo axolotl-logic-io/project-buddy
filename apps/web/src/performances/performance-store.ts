@@ -52,7 +52,6 @@ import {
   riteReply,
 } from "@/rites/rite.ts";
 import { readRite } from "@/rites/rite-store.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { refusedNote } from "./performance-turn.ts";
 
@@ -182,11 +181,6 @@ async function stopWithin(
   if (list === undefined) {
     return;
   }
-  const nouns = LISTS_COPY.nouns(LIST_TYPE.parse(list.type));
-  let noun = nouns.many;
-  if (performance.added === 1) {
-    noun = nouns.one;
-  }
   await tx
     .update(performances)
     .set({
@@ -194,7 +188,7 @@ async function stopWithin(
       closing: PERFORMANCE_COPY.closing(
         performance.rite.name,
         performance.added,
-        noun,
+        LIST_TYPE.parse(list.type),
       ),
     })
     .where(and(eq(performances.id, performance.id), performanceOpenTo(user)));

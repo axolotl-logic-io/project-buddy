@@ -25,7 +25,7 @@ const LIST: List = {
   type: "task",
   version: 3,
 };
-const COPY = LISTS_COPY.split("task");
+const COPY = LISTS_COPY.split(LIST.type);
 const SHOP = "Buy flour, yeast and salt";
 // Parts beyond the two a split starts with, by number.
 const THIRD = 3;
@@ -55,14 +55,12 @@ function actions(): ReturnType<typeof page.getByRole> {
   return page
     .getByRole("listitem")
     .filter({ hasText: SHOP })
-    .getByRole(...named("button", LISTS_COPY.actions("task")));
+    .getByRole(...named("button", LISTS_COPY.actions(LIST.type)));
 }
 
 async function openSplit(): Promise<ReturnType<typeof page.getByRole>> {
   await actions().click();
-  await page
-    .getByRole(...named("menuitem", LISTS_COPY.splitListItem("task")))
-    .click();
+  await page.getByRole(...named("menuitem", COPY.title)).click();
   return page.getByRole(...named("dialog", COPY.title));
 }
 
@@ -113,7 +111,7 @@ describe("list split", () => {
       await expect.element(actions()).toHaveFocus();
       await expect
         .element(page.getByRole("status"))
-        .toHaveTextContent(LISTS_COPY.splitDone("task", THIRD));
+        .toHaveTextContent(`Task split into ${THIRD} tasks.`);
     });
 
     test("an empty part is refused with the reason, and a part beyond two can go", {
@@ -178,16 +176,12 @@ describe("list split", () => {
       await expect
         .element(
           page.getByRole(
-            ...named("menuitem", LISTS_COPY.removeListItem("task")),
+            ...named("menuitem", LISTS_COPY.removeListItem(LIST.type)),
           ),
         )
         .toBeVisible();
       await expect
-        .element(
-          page.getByRole(
-            ...named("menuitem", LISTS_COPY.splitListItem("task")),
-          ),
-        )
+        .element(page.getByRole(...named("menuitem", COPY.title)))
         .not.toBeInTheDocument();
     });
   });

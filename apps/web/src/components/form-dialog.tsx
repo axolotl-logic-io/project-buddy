@@ -39,6 +39,7 @@ export function FormDialog({
   title,
   className = "",
   overlayClassName = "",
+  descriptionId,
   closeLabel,
   children,
   trigger,
@@ -51,6 +52,7 @@ export function FormDialog({
   title: string;
   className?: string;
   overlayClassName?: string;
+  descriptionId?: string;
   closeLabel: string;
   children: ReactNode;
   trigger?: ReactNode | null;
@@ -77,7 +79,7 @@ export function FormDialog({
       <Dialog.Portal container={portalContainer}>
         <Dialog.Overlay className={`dialog-overlay ${overlayClassName}`} />
         <Dialog.Content
-          aria-describedby={undefined}
+          aria-describedby={descriptionId}
           className={`dialog-panel ${className}`}
           onFocusCapture={revealFocusedControl}
           onEscapeKeyDown={keepDialogForCombobox}

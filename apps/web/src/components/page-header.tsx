@@ -123,17 +123,15 @@ const VISITOR_PANEL: JSX.Element = <SitePanel links={<VisitorLinks />} />;
 function PageHeader({
   panel = VISITOR_PANEL,
   trail,
-  loading,
   timer,
 }: {
   readonly panel?: ReactNode;
   readonly trail?: ReactNode;
-  readonly loading?: boolean;
   readonly timer?: ReactNode;
 }): JSX.Element {
   return (
     <header className="page-header">
-      <PageChangeBand loading={loading}>
+      <PageChangeBand>
         {panel}
         {trail}
         {timer}
@@ -143,8 +141,4 @@ function PageHeader({
   );
 }
 
-function LoadingHeader(): JSX.Element {
-  return <PageHeader loading={true} panel={null} />;
-}
-
-export { AccountLinks, LoadingHeader, PageHeader, VisitorLinks };
+export { AccountLinks, PageHeader, VisitorLinks };

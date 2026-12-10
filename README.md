@@ -15,7 +15,7 @@ mise run setup
 mise run dev
 ```
 
-Run `mise run sign-in-link` in a second terminal in the same checkout and open the printed link to sign in. The development server and the sign-in link use a port derived from the checkout. To choose a port yourself, set `PORT` in both terminals.
+Run `mise run sign-in-link` in a second terminal in the same checkout and open the printed link to sign in. The developer account comes with an example garden quest that has one-off and recurring tasks, ideas, notes, tallies, and dates. Running the command again keeps your edits. The development server and the sign-in link use a port derived from the checkout. To choose a port yourself, set `PORT` in both terminals.
 
 Each branch has a development database of its own, made and migrated when you run `mise run dev`. `mise tasks` lists every task, and `mise run db:prune` drops the databases of deleted branches.
 

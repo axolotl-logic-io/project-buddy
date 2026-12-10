@@ -10,7 +10,10 @@ import {
 import {
   countsWords,
   type DamageKinds,
+  damageMultipliers,
   type Monster,
+  SHORTFALL_WORDS_PER_DAMAGE,
+  type Weakness,
 } from "@/fights/monsters.ts";
 import { formatAmount, formatCount } from "./count.ts";
 
@@ -50,6 +53,39 @@ function workCount(tasks: number, essays: number): string {
   return count;
 }
 
+const WEAKNESSES: Readonly<Record<Weakness, string>> = {
+  "any-check-off": "Any check-off",
+  "recurring-check-off": "Recurring check-offs",
+  "essay-words": "Essay words",
+};
+
+function weakness({ weakness: kind }: Monster): string {
+  if (kind !== undefined) {
+    return WEAKNESSES[kind];
+  }
+  return "";
+}
+
+function tradingCardAttack(monster: Monster): string {
+  if (monster.wordShortfall !== undefined) {
+    return `Word shortfall · ${formatCount(monster.wordShortfall.goal)} words/day`;
+  }
+  if (monster.missedRecurring > 0) {
+    return "Missed recurring tasks";
+  }
+  return "Attacks at Midnight";
+}
+
+function tradingCardDamage(monster: Monster): string {
+  if (monster.wordShortfall !== undefined) {
+    return `1 health per ${formatCount(SHORTFALL_WORDS_PER_DAMAGE)} words short`;
+  }
+  if (monster.missedRecurring > 0) {
+    return `${formatCount(monster.missedRecurring)} health per missed task`;
+  }
+  return `${formatCount(monster.bite)} health daily`;
+}
+
 const HALF_DAMAGE = 0.5;
 
 function withResistance(work: string, multiplier: number): string {
@@ -59,13 +95,11 @@ function withResistance(work: string, multiplier: number): string {
   return work;
 }
 
-function hitBy({
-  resistances: { recurring, oneOff, words },
-  oneOffHealing,
-}: Monster): string {
-  if (recurring === 1 && oneOff === 1 && words === 0 && oneOffHealing > 0) {
-    return `Hit by any check-off, which heals you ${formatCount(oneOffHealing)}`;
+function hitBy(monster: Monster): string {
+  if (monster.weakness !== undefined) {
+    return `Weak against ${WEAKNESSES[monster.weakness].toLowerCase()}`;
   }
+  const { recurring, oneOff, words } = damageMultipliers(monster);
   const work: string[] = [];
   if (recurring > 0 && recurring === oneOff) {
     work.push(withResistance("any check-off", recurring));
@@ -80,21 +114,19 @@ function hitBy({
   if (words > 0) {
     work.push(withResistance("words", words));
   }
-  let text = `Hit by ${work.join(", and by ")}`;
-  if (oneOffHealing > 0) {
-    text += `, and one-off check-offs heal you ${formatCount(oneOffHealing)}`;
-  }
-  return text;
+  return `Hit by ${work.join(", and by ")}`;
 }
 
-function requiredWork({ name, resistances }: Monster, quest: boolean): string {
+function requiredWork(monster: Monster, quest: boolean): string {
+  const { name } = monster;
+  const { recurring, oneOff, words } = damageMultipliers(monster);
   const work: string[] = [];
-  if (resistances.oneOff > 0) {
+  if (oneOff > 0) {
     work.push("a task");
-  } else if (resistances.recurring > 0) {
+  } else if (recurring > 0) {
     work.push("a recurring task");
   }
-  if (resistances.words > 0) {
+  if (words > 0) {
     work.push("an essay");
   }
   let place = "an Active quest";
@@ -106,7 +138,7 @@ function requiredWork({ name, resistances }: Monster, quest: boolean): string {
 
 function points(monster: Monster, amount: number): number {
   if (countsWords(monster)) {
-    return (amount * WORDS_PER_EXPERIENCE) / monster.resistances.words;
+    return (amount * WORDS_PER_EXPERIENCE) / damageMultipliers(monster).words;
   }
   return amount;
 }
@@ -212,12 +244,12 @@ const FIGHTS_COPY = {
     `Fighting: ${fighterNames(names)}`,
   fighterNames,
   openQuest: (quest: string): string => `Open ${quest}`,
-  healAction: "Check off a recurring task",
+  healAction: "Check off a task",
   fleeToJoin: (fight: FightInProgress): string =>
     `${elsewhere(fight)} Flee from it to join.`,
   fleeToStart: (fight: FightInProgress): string =>
     `${elsewhere(fight)} Flee from it to start a fight here.`,
-  healToJoin: "Heal by checking off recurring tasks to join a fight.",
+  healToJoin: "Heal by checking off tasks to join a fight.",
   inactiveJoin: "Restore the quest to join its fight.",
   joined: (monster: string): string => `You joined the ${monster} fight.`,
   defeated: (monster: string): string => `The ${monster} defeated you.`,
@@ -264,7 +296,6 @@ const FIGHTS_COPY = {
     `${formatCount(words)} words short so far, so `,
   attack: (power: number): string => `Attack ${formatCount(power)}`,
   hitPoints: (total: number): string => `${formatCount(total)} hit points`,
-  timeLimit: (days: number): string => `${dayCount(days)} to slay`,
   timeLeft: (milliseconds: number): string => {
     if (milliseconds <= 0) {
       return "Time is up";
@@ -291,16 +322,19 @@ const FIGHTS_COPY = {
   healthLost: (amount: number): string => `−${formatCount(amount)} health`,
   noEffects: "No change to health or experience.",
   effects: "Effects",
-  experienceToUnlock: (amount: number): string =>
-    `${formatCount(amount)} more experience`,
   hitPointsLeft: (left: number, total: number): string =>
     `${formatCount(left)} of ${formatCount(total)} hit points`,
   meter: (monster: Monster): string =>
     `${monster.name}’s ${meterUnit(monster)}`,
   circle: (circle: number): string => `Circle ${formatCount(circle)}`,
-  withinReach: "Within reach",
-  fartherOut: "Farther out",
-  higherCircle: "Reach a higher circle to face these.",
+  monstersHeading: "Monsters",
+  locked: "Locked",
+  weakAgainstLabel: "Weak against",
+  attacksWithLabel: "Attacks with",
+  damageLabel: "Damage",
+  weakness,
+  tradingCardAttack,
+  tradingCardDamage,
   finishFight: (monster: string): string =>
     `Finish your fight with the ${monster} to choose another.`,
   fightOnHome: "View fight on Home",
@@ -309,7 +343,7 @@ const FIGHTS_COPY = {
   // The credit at the foot of the Badlands. The links need keys, because the
   // sentence comes back as a list.
   artCredit: (sourceLink: ReactNode, licenseLink: ReactNode): ReactNode[] => [
-    "Monster art by Lorc, Cathelineau and Delapouite, from ",
+    "Monster art by Lorc, from ",
     sourceLink,
     ", ",
     licenseLink,
@@ -324,13 +358,13 @@ const FIGHTS_COPY = {
   ): string => {
     const covers = workCount(work.recurring + work.oneOff, work.words);
     if (canJoin) {
-      return `Monsters roam here. Join a fight in one of your quests, or choose a monster for ${scope}, which covers ${covers}. You fight one monster at a time.`;
+      return `Join a fight in one of your quests, or choose a monster for ${scope}, which covers ${covers}. You fight one monster at a time.`;
     }
-    return `Monsters roam here. Choose one for ${scope}, which covers ${covers}.`;
+    return `Choose a monster for ${scope}, which covers ${covers}.`;
   },
   scopePreview: (work: DamageKinds): string =>
     `No monster yet. This quest’s fight would cover ${workCount(work.recurring + work.oneOff, work.words)}.`,
-  noHealth: "Heal by checking off recurring tasks to start a fight.",
+  noHealth: "Heal by checking off tasks to start a fight.",
   tonight: "Tonight: ",
   noStake: "No damage at stake tonight.",
   stake: " not done yet, so ",

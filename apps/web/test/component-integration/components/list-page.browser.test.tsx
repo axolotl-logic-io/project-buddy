@@ -85,7 +85,6 @@ function shownList(contents: readonly ListItem[]): JSX.Element {
       ]}
       history={undefined}
       tallies={undefined}
-      next={undefined}
       rites={undefined}
       today={undefined}
     />
@@ -106,7 +105,7 @@ function rowId(text: string): ListItem["id"] {
 
 function searchBox(): ReturnType<typeof page.getByRole> {
   return page.getByRole(
-    ...named("searchbox", LIST_PAGE_COPY.searchIn("task", TASKS.name)),
+    ...named("searchbox", LIST_PAGE_COPY.searchIn(TASKS.type, TASKS.name)),
   );
 }
 
@@ -224,13 +223,15 @@ describe("use_case_quest_lists", () => {
       )
       .not.toBeInTheDocument();
     await expect
-      .element(page.getByText(LIST_PAGE_COPY.matches("task", 1, "passport")))
+      .element(
+        page.getByText(LIST_PAGE_COPY.matches(TASKS.type, 1, "passport")),
+      )
       .toBeVisible();
 
     await searchBox().fill("zebra");
 
     await expect
-      .element(page.getByText(LIST_PAGE_COPY.noMatch("task", "zebra")))
+      .element(page.getByText(LIST_PAGE_COPY.noMatch(TASKS.type, "zebra")))
       .toBeVisible();
   });
 

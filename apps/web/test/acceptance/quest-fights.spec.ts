@@ -13,7 +13,11 @@ import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
-import { BURNOUT_WISP, SNOOZE_IMP } from "../support/fights-test-kit.ts";
+import {
+  BURNOUT_WISP,
+  SKELETON,
+  SNOOZE_IMP,
+} from "../support/fights-test-kit.ts";
 import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
@@ -98,11 +102,11 @@ test.describe("use_case_quest_fight", () => {
     await expect(page.getByText("which covers 1 task.")).toBeVisible();
     await click(
       page.getByRole(
-        ...named("button", FIGHTS_COPY.fightMonster(BURNOUT_WISP.name)),
+        ...named("button", FIGHTS_COPY.fightMonster(SKELETON.name)),
       ),
     );
     await expect(page).toHaveURL(`/quests/${errands.id}?panel=fight`);
-    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "6");
+    await expect(meter(page, SKELETON)).toHaveAttribute("value", "6");
   });
 
   test("starting a quest fight from the quest panel", async ({
@@ -126,15 +130,15 @@ test.describe("use_case_quest_fight", () => {
     await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
     await click(
       page.getByRole(
-        ...named("button", FIGHTS_COPY.fightMonster(BURNOUT_WISP.name)),
+        ...named("button", FIGHTS_COPY.fightMonster(SKELETON.name)),
       ),
     );
     await expect(page).toHaveURL(`/quests/${setup.quest.id}?panel=fight`);
-    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("value", "6");
-    await expect(meter(page, BURNOUT_WISP)).toHaveAttribute("max", "6");
+    await expect(meter(page, SKELETON)).toHaveAttribute("value", "6");
+    await expect(meter(page, SKELETON)).toHaveAttribute("max", "6");
     await revisit(member, "reload");
     await questPanel.open(member);
-    await expect(meter(member, BURNOUT_WISP)).toHaveAttribute("value", "6");
+    await expect(meter(member, SKELETON)).toHaveAttribute("value", "6");
   });
 
   test("members' check-offs hit the same monster", async ({

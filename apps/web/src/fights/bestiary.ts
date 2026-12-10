@@ -48,7 +48,9 @@ function bestiaryOf(
   }
   return {
     total: slayings.length,
-    rows: MONSTERS.map((monster) => {
+    rows: MONSTERS.filter(
+      (monster) => monster.weakness !== undefined || records.has(monster.id),
+    ).map((monster) => {
       const record = records.get(monster.id);
       let slain: BestiaryRecord | undefined;
       if (record !== undefined) {
@@ -60,7 +62,7 @@ function bestiaryOf(
           questName,
         };
       }
-      const locked = monster.circle > circle;
+      const locked = monster.weakness !== undefined && monster.circle > circle;
       let mastery: number | undefined;
       if (!locked || slain !== undefined) {
         mastery = Math.min(MASTERY_SLAYINGS, slain?.count ?? 0);

@@ -1,11 +1,10 @@
-// Who the quest API and a Server Action still answer, in the test database,
-// now that pages read the session from the browser's App Shell: each
-// request checks the session again, so one signed out everywhere is refused
-// by both, and a member removed or a person only invited finds nothing.
+// The quest API and Server Actions check the session on every request. Both
+// refuse a session signed out everywhere. A former member or invitee cannot
+// read a quest they do not belong to.
 
 import { describe, expect, test } from "vitest";
 import { endEverySession } from "@/accounts/users-store.ts";
-import { startQuestAction } from "@/app/(stream)/(site)/(workspace)/quests/actions.ts";
+import { startQuestAction } from "@/app/(workspace)/quests/actions.ts";
 import { GET as getQuest } from "@/app/api/v1/quests/[questId]/route.ts";
 import { GET as listQuests } from "@/app/api/v1/quests/route.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
@@ -42,7 +41,8 @@ describe("a session signed out everywhere", () => {
     });
     await expect(
       expectRedirect(
-        () => startQuestAction({ id: crypto.randomUUID(), name: "Mine" }),
+        () =>
+          startQuestAction({ submissionId: crypto.randomUUID(), name: "Mine" }),
         SIGN_IN_PATH,
       ),
     ).resolves.toBeUndefined();

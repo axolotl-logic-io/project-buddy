@@ -15,7 +15,7 @@ const MARK_TEXT: Readonly<Record<DayMark, string>> = {
   untracked: "not started yet",
 };
 
-// A list in a Home add row's menu, by its quest.
+// A scroll in a Home add row's menu, by its quest.
 function listName(quest: string, list: string): string {
   return `${quest} › ${list}`;
 }
@@ -53,7 +53,7 @@ const HOME_COPY = {
   cancel: "Cancel",
   close: "Close",
   taskField: "Task",
-  listField: "List",
+  listField: "Scroll",
   listName,
   taskAdded: (text: string, quest: string, list: string): string =>
     `Added “${text}” to ${listName(quest, list)}.`,

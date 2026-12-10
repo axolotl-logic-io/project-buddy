@@ -1,0 +1,134 @@
+<style>
+#badlands-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; width:100%; }
+#badlands-cards * { box-sizing:border-box; }
+#badlands-cards section { min-width:0; }
+#badlands-cards .variant { margin:0 0 9px; font:500 12px/1.4 system-ui; letter-spacing:.08em; color:inherit; }
+#badlands-cards article { display:flex; flex-direction:column; overflow:hidden; }
+#badlands-cards canvas { display:block; width:100%; height:auto; aspect-ratio: 1.05; }
+#badlands-cards h2 { margin:0; font:500 clamp(22px,4vw,29px)/1.15 Georgia,serif; }
+#badlands-cards dl,#badlands-cards dd { margin:0; }
+#badlands-cards dt { font:500 11px/1.3 system-ui; }
+#badlands-cards dd { font:500 13px/1.3 system-ui; }
+#badlands-cards .field article { background:#e5d6b4; color:#3f2d20; border:1px solid #9c8256; padding:9px; border-radius:9px; }
+#badlands-cards .field canvas { border:1px solid #9c8256; }
+#badlands-cards .field h2 { padding:10px 0 9px; text-align:center; }
+#badlands-cards .field dl { margin-top:auto; background:#f0e6ce; padding:2px 8px; border:1px solid #aa936b; }
+#badlands-cards .field dl div { display:flex; justify-content:space-between; gap:5px; align-items:baseline; padding:7px 0; }
+#badlands-cards .field dl div+div { border-top:1px solid #cbb897; }
+#badlands-cards .relic article { background:#182224; color:#f0ead4; border:1px solid #536765; border-radius:15px; }
+#badlands-cards .relic h2 { padding:10px 12px 9px; }
+#badlands-cards .relic dl { margin:auto 9px 9px; padding:9px; background:#263535; border:1px solid #607572; border-radius:8px; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#badlands-cards .relic dt { color:#bbc9bc; margin-bottom:4px; }
+#badlands-cards .relic dl div:last-child { grid-column:1/-1; display:flex; align-items:baseline; justify-content:space-between; border-top:1px solid #607572; padding-top:6px; }
+#badlands-cards .relic dl div:last-child dd { font:500 21px/1 Georgia,serif; color:#ffd382; }
+#badlands-cards .woodcut article { background:#eee5dc; color:#2b2020; border:2px solid #392928; border-radius:3px; }
+#badlands-cards .woodcut h2 { color:#f9ebd6; background:#513132; padding:9px 11px; margin-bottom:8px; border-block:2px solid #392928; }
+#badlands-cards .woodcut dl { margin:auto 8px 8px; padding:7px 9px; border:1px solid #684e46; display:grid; gap:5px; background:#fcf2e8; }
+#badlands-cards .woodcut dl div { display:grid; grid-template-columns:1fr; gap:1px; }
+#badlands-cards .woodcut dt { color:#67453e; }
+#badlands-cards .woodcut dl div:last-child { display:flex; justify-content:space-between; align-items:baseline; border-top:1px solid #b69d8e; padding-top:4px; }
+#badlands-cards .woodcut dl div:last-child dd { font:500 19px/1 Georgia,serif; }
+@media(max-width:610px){ #badlands-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); } }
+@media(max-width:420px){ #badlands-cards { grid-template-columns:minmax(0,264px); justify-content:center; } }
+</style>
+<div id="badlands-cards" class="viz-carousel" aria-label="Badlands trading-card designs">
+  <section class="field" data-variant="Field Guide">
+    <p class="variant">Field Guide</p>
+    <article>
+      <canvas width="460" height="438" role="img" aria-label="Ink illustration of a skeleton in a ruined arch"></canvas>
+      <h2>Skeleton</h2>
+      <dl>
+        <div><dt>Weak against</dt><dd>Any check-off</dd></div>
+        <div><dt>Attacks with</dt><dd>Midnight bite</dd></div>
+        <div><dt>Damage</dt><dd>7 health</dd></div>
+      </dl>
+    </article>
+  </section>
+  <section class="relic" data-variant="Moonlit Relic" hidden>
+    <p class="variant">Moonlit Relic</p>
+    <article>
+      <canvas width="460" height="438" role="img" aria-label="A skeleton emerging into moonlight"></canvas>
+      <h2>Skeleton</h2>
+      <dl>
+        <div><dt>Weak against</dt><dd>Any check-off</dd></div>
+        <div><dt>Attacks with</dt><dd>Midnight bite</dd></div>
+        <div><dt>Damage</dt><dd>7 health</dd></div>
+      </dl>
+    </article>
+  </section>
+  <section class="woodcut" data-variant="Woodcut" hidden>
+    <p class="variant">Woodcut</p>
+    <article>
+      <canvas width="460" height="438" role="img" aria-label="A skeleton against a red woodcut background"></canvas>
+      <h2>Skeleton</h2>
+      <dl>
+        <div><dt>Weak against</dt><dd>Any check-off</dd></div>
+        <div><dt>Attacks with</dt><dd>Midnight bite</dd></div>
+        <div><dt>Damage</dt><dd>7 health</dd></div>
+      </dl>
+    </article>
+  </section>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('badlands-cards');
+  const palettes = [
+    ['#d1b989','#72573c','#34271f','#f3dfab','#775c42','#b79569'],
+    ['#14292e','#2c5055','#142224','#e6e1ba','#7b9d93','#537d7e'],
+    ['#742e32','#381e24','#24171d','#f4ddb0','#aa6655','#ce7960'],
+  ];
+  for (const [index, canvas] of [...root.querySelectorAll('canvas')].entries()) {
+    const c = canvas.getContext('2d');
+    const [air, shade, ink, bone, mid, moon] = palettes[index];
+    const glow = c.createRadialGradient(218,150,14,220,180,285);
+    glow.addColorStop(0,moon); glow.addColorStop(1,air);
+    c.fillStyle = glow; c.fillRect(0,0,460,438);
+    const path = (d, fill, stroke, width = 3) => {
+      const p = new Path2D(d);
+      if (fill) { c.fillStyle = fill; c.fill(p); }
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = width; c.stroke(p); }
+    };
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.globalAlpha = .53;
+    if (index === 0) {
+      path('M58 438V193Q63 77 229 26Q387 74 402 193V438 M84 438V195Q95 93 229 54Q364 94 376 195V438',null,shade,5);
+      for (let y=187;y<420;y+=24) path(`M22 ${y}h67 M376 ${y+12}h72`,null,shade,2);
+    } else {
+      path('M210 45A109 109 0 1 1 209 263A109 109 0 0 1 210 45',moon,mid,index === 2 ? 6 : 2);
+      path('M0 384L80 336L130 356L214 328L320 374L388 331L460 377V438H0Z',shade);
+      if (index === 2) for(let x=-70;x<500;x+=13) path(`M${x} 438L${x+181} 258`,null,ink,1.5);
+    }
+    c.globalAlpha = .33;
+    let seed=14;
+    const random=()=>{seed=(seed*1664525+1013904223)>>>0; return seed/4294967296;};
+    c.fillStyle=ink;
+    for(let i=0;i<16000;i++){const x=random()*460,y=random()*438;c.fillRect(x,y,random()*1.9,.7);}
+    c.globalAlpha = 1;
+    path('M59 438Q90 363 158 344L181 308L276 302L298 341Q359 358 413 438Z',ink,ink,5);
+    path('M91 438Q111 382 176 347L205 352L178 438M269 345L293 349Q348 379 377 438',shade,mid,2);
+    path('M201 254L196 329L185 357L244 384L266 349L254 266Z',mid,ink,6);
+    for(let y=281;y<353;y+=12) path(`M209 ${y}q14 8 34 -3`,bone,ink,2);
+    path('M190 337Q159 339 132 361Q169 353 194 369L225 387L265 364Q292 357 328 371Q304 342 265 336L240 348L217 347Z',bone,ink,5);
+    for(let k=0;k<4;k++){
+      const y=378+k*15;
+      path(`M220 ${y}Q196 ${y-19} 164 ${y-6}Q173 ${y+8} 210 ${y+12} M240 ${y}Q265 ${y-17} 291 ${y-2}Q280 ${y+12} 247 ${y+14}`,null,mid,5);
+    }
+    path('M172 207Q160 242 177 269L201 301Q222 316 256 302L285 278Q297 252 285 225L264 239L262 270L248 286L214 283L194 264L194 232Z',bone,ink,6);
+    path('M148 154Q151 114 183 96Q222 75 269 95Q307 112 317 156Q329 207 302 231L276 241L270 267L252 275L207 272L192 260L185 241Q147 229 144 198Q140 170 148 154Z',bone,ink,6);
+    path('M269 98Q300 127 294 172Q293 205 264 218L253 249L268 258L277 239Q320 225 320 186Q326 131 291 108Z',mid);
+    path('M160 139Q184 104 228 104Q259 105 276 121M151 166Q167 145 194 145M179 222L193 236L203 233M275 220L263 238',null,mid,4);
+    path('M161 177Q179 162 208 178Q217 187 209 204Q198 217 175 209Q160 203 161 177Z',ink);
+    path('M246 174Q268 160 290 175Q294 196 281 207Q259 214 245 199Q239 187 246 174Z',ink);
+    path('M227 197Q221 210 215 225L224 230L229 224L238 228L240 221Z',ink);
+    path('M198 255Q220 249 242 258L267 253L264 278Q237 292 205 279Z',ink);
+    for(let n=0;n<8;n++){const x=201+n*8;path(`M${x} 252l6 1v9l-6 -1Z M${x} 272l6 1v7l-6 -1Z`,bone);}
+    path('M229 99l-7 16 8 9-14 17 2 11 M281 108l-10 13 1 10 M180 243l-11 -10 -6 2',null,ink,2);
+    c.globalAlpha=.25;
+    for(let n=0;n<48;n++) {
+      const x=153+random()*145,y=111+random()*107;
+      if(y<162 || x<160 || x>287) path(`M${x} ${y}l-5 8`,null,ink,1);
+    }
+    c.globalAlpha=1;
+  }
+})();
+</script>

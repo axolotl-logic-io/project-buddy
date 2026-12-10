@@ -95,11 +95,11 @@ const ESSAY_COPY = Object.freeze({
   noLongerInZotero: "no longer in Zotero",
   replaceCitation: "Find a replacement",
   noCitationCollections:
-    "Citations come from Zotero Collection lists. On your quest, choose New list, then Zotero Collection to import one.",
+    "Citations come from Zotero Collection scrolls. On your quest, choose New scroll, then Zotero Collection to import one.",
   noMatchingReferences: "No references match your search.",
-  noReferences: "There are no references in these Zotero Collection lists.",
+  noReferences: "There are no references in these Zotero Collection scrolls.",
   citationNeedsSync:
-    "Sync the Zotero Collection list for default citation text.",
+    "Sync the Zotero Collection scroll for default citation text.",
   referenceUnavailable:
     "A reference changed while you were writing. Remove its citation, then save again.",
   buriedMatches: (count: number): string => {

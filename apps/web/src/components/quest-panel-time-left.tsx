@@ -54,8 +54,7 @@ function RunningTimeLeft({
   );
 }
 
-// The time left in the quest's running Timer, beside its next task, as a
-// button to the Timer tab. Nothing while the quest's Timer is stopped.
+// The time left in the quest's running Timer, as a button to the Timer tab.
 function QuestPanelTimeLeft({
   account,
   questId,

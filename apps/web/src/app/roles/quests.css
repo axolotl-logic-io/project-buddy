@@ -1,6 +1,9 @@
 /* Quests: invitations and the finder of quests, tasks and rites. */
 @layer roles {
-  /* Quests: invitations and the finder, in one column. */
+  .page-column.page-frame-quests {
+    @apply max-w-none px-2 sm:px-3;
+  }
+
   .quests-workspace {
     @apply gap-3.5;
   }
@@ -55,7 +58,7 @@
     @apply size-3.5;
   }
 
-  /* New quest, in the trail band: only its plus on the narrowest phones,
+  /* New rite, in the trail band: only its plus on the narrowest phones,
      so the page's title keeps its line. */
   .new-quest-label {
     @apply max-[22.5rem]:sr-only;
@@ -78,6 +81,15 @@
 
   .quest-finder {
     @apply flex min-w-0 flex-col gap-3.5;
+  }
+
+  /* Match the content width inside Home's page column. */
+  .quest-finder-card {
+    max-inline-size: calc(
+      var(--page-column-width) -
+      2 *
+      var(--page-column-wide-gutter)
+    );
   }
 
   /* The search, with "/" to reach it, or Clear once it holds a search. */
@@ -196,6 +208,17 @@
     @apply flex min-w-0 flex-col gap-4;
   }
 
+  .quest-finder-groups {
+    @apply flex flex-wrap items-start gap-4;
+  }
+
+  /* Fit both groups on one line only at their unwrapped widths. */
+  .quest-finder-groups > section {
+    flex: 1 1 max-content;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+
   /* A group of results: its label and count. */
   .quest-finder-group {
     @apply flex items-baseline gap-2 border-line border-b px-2 pb-1.5;
@@ -244,7 +267,7 @@
   }
 
   .quest-finder-task-quest {
-    @apply col-start-2 row-start-2 -mt-1.5 flex min-w-0 items-center gap-1.5 pb-2 text-muted text-xs;
+    @apply col-start-2 row-start-2 -mt-1.5 flex min-w-0 items-center gap-1.5 pb-2 text-muted text-xs wrap-anywhere;
   }
 
   .quest-finder-go {
@@ -257,7 +280,7 @@
     @apply px-2 text-muted text-[0.8rem] underline underline-offset-3 hover:text-foreground;
   }
 
-  /* New quest, at the right of Quests' trail band. */
+  /* New rite, at the right of the Grimoire's trail band. */
   .new-quest-trail-tools {
     @apply ml-auto flex shrink-0 items-center self-center;
   }

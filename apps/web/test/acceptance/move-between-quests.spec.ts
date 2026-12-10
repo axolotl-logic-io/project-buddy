@@ -160,13 +160,13 @@ test.describe("use_case_quest_lists", () => {
     await logIn(page, account, pages.tasks);
     const menu = await openMenu(page);
     await expect(menu.getByRole("menuitem")).toHaveText([
-      "Edit task",
-      "Split task",
+      LISTS_COPY.editListItem("task"),
+      LISTS_COPY.split("task").title,
       "Repeat daily",
       "Repeat weekly",
       "Repeat monthly",
       MOVE.menu,
-      "Remove task",
+      LISTS_COPY.removeListItem("task"),
     ]);
     await expect(menu.getByRole(...named("menuitem", MOVE.menu))).toBeVisible();
     await expect(menu.getByText("Move to", { exact: false })).toHaveCount(0);
@@ -352,7 +352,7 @@ test.describe("use_case_move_list", () => {
     );
     await expect(
       page.getByText(
-        "Ideas and its 1 item will leave Life for Learn Portuguese.",
+        "Ideas and its 1 imprint will leave Life for Learn Portuguese.",
         { exact: true },
       ),
     ).toBeVisible();
@@ -402,8 +402,8 @@ test.describe("use_case_move_list", () => {
     await expect(listRow(allLists, STARTING_TASKS_NAME)).toContainText(
       "3 open",
     );
-    await expect(listRow(allLists, "Ideas")).toContainText("0 items");
-    await expect(listRow(allLists, "Poetry")).toContainText("1 item");
+    await expect(listRow(allLists, "Ideas")).toContainText("0 imprints");
+    await expect(listRow(allLists, "Poetry")).toContainText("1 imprint");
     await open(page, pages.life);
     await expect(listNames.filter({ hasText: "Ideas" })).toHaveCount(0);
   });

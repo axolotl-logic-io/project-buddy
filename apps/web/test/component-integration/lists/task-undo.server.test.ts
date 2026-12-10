@@ -68,6 +68,30 @@ describe("task undo", () => {
         })
       ).result,
     ).toBe("unchanged");
+
+    const redoVersion = undone.list?.version;
+    requireTestCondition(redoVersion !== undefined, "Missing redo version");
+    const redone = await writeListContents(owner.id, quest.id, list.id, {
+      kind: "redo",
+      version: redoVersion,
+    });
+
+    expect(redone.list?.listItems).toMatchObject([
+      { id: task.id, text: edit.text, checkedOff: true },
+    ]);
+    expect((await readExperience(member.id)).counts["checking-off"]).toBe(1);
+    expect((await readExperience(owner.id)).counts["checking-off"]).toBe(0);
+
+    const undoVersion = redone.list?.version;
+    requireTestCondition(undoVersion !== undefined, "Missing undo version");
+    const undoneAgain = await writeListContents(owner.id, quest.id, list.id, {
+      kind: "undo",
+      version: undoVersion,
+    });
+
+    expect(undoneAgain.list?.listItems).toMatchObject([
+      { id: task.id, checkedOff: false },
+    ]);
   });
 
   test("use_case_change_tasks: Undo keeps the changes made since", async () => {
@@ -115,5 +139,43 @@ describe("task undo", () => {
     expect((await change({ kind: "undo", version: edited })).result).toBe(
       "unchanged",
     );
+  });
+
+  test("redo restores an added task and expires after a later list change", async () => {
+    const owner = await testUser();
+    const quest = await testData(owner).quest();
+    const [list] = await readLists(owner.id, quest.id);
+    requireTestCondition(list !== undefined, "Missing list");
+    const listId = list.id;
+    function change(
+      body: Parameters<typeof writeListContents>[3],
+    ): ReturnType<typeof writeListContents> {
+      return writeListContents(owner.id, quest.id, listId, body);
+    }
+
+    const added = await change({ kind: "add", text: "Mix" });
+    requireTestCondition(added.list !== undefined, "Missing added task");
+    const undone = await change({ kind: "undo", version: added.list.version });
+    requireTestCondition(undone.list !== undefined, "Missing undone change");
+    const redone = await change({ kind: "redo", version: undone.list.version });
+    requireTestCondition(redone.list !== undefined, "Missing redone change");
+
+    expect(redone.list.listItems).toStrictEqual(added.list.listItems);
+    expect((await readExperience(owner.id)).counts.adding).toBe(1);
+
+    const undoneAgain = await change({
+      kind: "undo",
+      version: redone.list.version,
+    });
+    requireTestCondition(undoneAgain.list !== undefined, "Missing second Undo");
+    await change({ kind: "add", text: "Bake" });
+
+    expect(
+      (await change({ kind: "redo", version: undoneAgain.list.version }))
+        .result,
+    ).toBe("unchanged");
+    await expect(
+      readListItemsNow(owner.id, quest.id, list.id),
+    ).resolves.toMatchObject([{ text: "Bake" }]);
   });
 });

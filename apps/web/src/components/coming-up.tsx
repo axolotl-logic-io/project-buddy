@@ -3,6 +3,7 @@ import { type JSX, useId } from "react";
 import { ComingDateAdd } from "@/components/coming-date-add.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
 import { dayWords } from "@/components/date-words.ts";
+import { Card } from "@/components/ui/card.tsx";
 import type { ComingDate, DateLists } from "@/lists/date-store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 
@@ -56,13 +57,13 @@ function ComingUp({
     );
   }
   return (
-    <section aria-labelledby={headingId} className="home-card streak-panel">
+    <Card aria-labelledby={headingId} className="streak-panel">
       <h2 className="section-heading" id={headingId}>
         {COPY.heading}
       </h2>
       {body}
       <ComingDateAdd dates={dates} lists={lists} />
-    </section>
+    </Card>
   );
 }
 

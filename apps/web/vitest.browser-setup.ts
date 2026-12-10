@@ -27,20 +27,17 @@ function unmocked(name: string): () => never {
   };
 }
 
-vi.mock(
-  import("@/app/(stream)/(site)/(workspace)/quests/status-actions.ts"),
-  () => ({
-    changeQuestStatusAction: vi.fn<
-      typeof import("@/app/(stream)/(site)/(workspace)/quests/status-actions.ts").changeQuestStatusAction
-    >(unmocked("changeQuestStatusAction")),
-  }),
-);
+vi.mock(import("@/app/(workspace)/quests/status-actions.ts"), () => ({
+  changeQuestStatusAction: vi.fn<
+    typeof import("@/app/(workspace)/quests/status-actions.ts").changeQuestStatusAction
+  >(unmocked("changeQuestStatusAction")),
+}));
 
 // New quest (src/components/new-quest.tsx) reaches this action from the
 // trail band on Quests; actions run on the server.
-vi.mock(import("@/app/(stream)/(site)/(workspace)/quests/actions.ts"), () => ({
+vi.mock(import("@/app/(workspace)/quests/actions.ts"), () => ({
   startQuestAction: vi.fn<
-    typeof import("@/app/(stream)/(site)/(workspace)/quests/actions.ts").startQuestAction
+    typeof import("@/app/(workspace)/quests/actions.ts").startQuestAction
   >(unmocked("startQuestAction")),
 }));
 
@@ -236,9 +233,6 @@ vi.mock(import("@/lists/list-item-store.ts"), () => ({
     Promise.resolve([]),
   ),
   readListItemsNow: vi.fn<typeof ListItemStore.readListItemsNow>(() =>
-    Promise.resolve([]),
-  ),
-  readNextTasks: vi.fn<typeof ListItemStore.readNextTasks>(() =>
     Promise.resolve([]),
   ),
 }));

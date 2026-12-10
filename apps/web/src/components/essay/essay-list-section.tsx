@@ -1,9 +1,9 @@
 "use client";
 
 import type { Route } from "next";
-import { type JSX, useId } from "react";
+import type { JSX } from "react";
 import type { PinChanger } from "@/components/folio-list.ts";
-import { PinnedListHead } from "@/components/pinned-list-head.tsx";
+import { PinnedListCard } from "@/components/pinned-list-card.tsx";
 import type { outlineSummary } from "@/essays/outline.ts";
 import type { List } from "@/lists/list-store.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
@@ -35,19 +35,14 @@ function EssayListSection({
   readonly essay: ReturnType<typeof outlineSummary>;
   readonly onPin: PinChanger;
 }): JSX.Element {
-  const headingId = useId();
   return (
-    <section
-      aria-labelledby={headingId}
-      className="essay-summary pinned-list list-section"
+    <PinnedListCard
+      className="essay-summary"
+      list={list}
+      href={href}
+      size={ESSAY_COPY.words(essay.words)}
+      onPin={onPin}
     >
-      <PinnedListHead
-        list={list}
-        href={href}
-        size={ESSAY_COPY.words(essay.words)}
-        headingId={headingId}
-        onPin={onPin}
-      />
       {essay.topics.length > 0 && (
         <ol
           aria-label={QUEST_OVERVIEW_COPY.pinned.topics}
@@ -58,7 +53,7 @@ function EssayListSection({
           ))}
         </ol>
       )}
-    </section>
+    </PinnedListCard>
   );
 }
 

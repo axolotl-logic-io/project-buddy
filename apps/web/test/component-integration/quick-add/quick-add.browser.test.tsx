@@ -273,7 +273,9 @@ describe("Quick Add", () => {
         .toHaveAccessibleDescription(QUICK_ADD_COPY.checkedOffHint);
 
       await checkedOff.click();
-      await quickAdd.text().fill("Wedge the clay");
+      await dialog
+        .getByRole(...named("textbox", QUICK_ADD_COPY.textLabel("task")))
+        .fill("Wedge the clay");
       await quickAdd.submitButton().click();
 
       await expect
@@ -288,7 +290,9 @@ describe("Quick Add", () => {
 
       await expect.element(checkedOff).not.toBeInTheDocument();
 
-      await quickAdd.text().fill("A blue bowl");
+      await dialog
+        .getByRole(...named("textbox", QUICK_ADD_COPY.textLabel("plain")))
+        .fill("A blue bowl");
       await quickAdd.submitButton().click();
 
       await expect

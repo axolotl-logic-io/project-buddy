@@ -13,7 +13,7 @@ import { click, fill } from "../support/stable/playwright.ts";
 import { requireTestCondition } from "../support/test-condition.ts";
 import { ownLife } from "./life-test-kit.ts";
 
-const NAME_TAKEN = "Life already has a list named Tasks.";
+const NAME_TAKEN = "Life already has a scroll named Tasks.";
 const NEW_LIST: typeof QUEST_OVERVIEW_COPY.newList =
   QUEST_OVERVIEW_COPY.newList;
 

@@ -22,7 +22,7 @@ interface ActionOptions {
 interface OpenOptions extends ActionOptions {
   // Use commit for a blank document or when a test holds scripts.
   readonly waitUntil?: "commit";
-  // A streamed redirect can arrive after the requested document loads.
+  // The URL to wait for after a redirect.
   readonly destinationUrl?: string;
 }
 
@@ -92,12 +92,6 @@ async function open(
   const response = await page.goto(path, navigation);
   if (destinationUrl !== undefined) {
     await page.waitForURL(destinationUrl);
-  }
-  if (state === "server" && navigation.waitUntil !== "commit") {
-    // The site hides the streamed main content when a no-script refresh
-    // will replace it. The complete document makes the content visible.
-    await page.getByRole("main").waitFor({ state: "visible" });
-    await page.waitForLoadState();
   }
   if (state !== "server") {
     await whenHydrated(page);
