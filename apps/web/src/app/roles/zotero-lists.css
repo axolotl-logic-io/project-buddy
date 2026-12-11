@@ -17,7 +17,6 @@
   }
 
   .zotero-actions,
-  .zotero-account,
   .zotero-sync {
     @apply flex flex-wrap items-center gap-3;
   }

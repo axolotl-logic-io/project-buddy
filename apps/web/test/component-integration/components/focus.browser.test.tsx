@@ -106,7 +106,6 @@ async function renderLinkCard(): Promise<Locator> {
             seal: "L",
             openTasks: 2,
             runningRite: undefined,
-            lastActive: new Date().toISOString(),
             activity: "active just now",
             resting: false,
           },

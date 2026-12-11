@@ -12,7 +12,6 @@
     @apply min-w-0;
   }
 
-  .quest-overview-title,
   .quest-focus-title {
     @apply wrap-anywhere font-heading text-page-heading-phone leading-tight font-semibold sm:text-page-heading;
   }

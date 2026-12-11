@@ -10,10 +10,6 @@ function PageFrame({ children }: FrameProps): JSX.Element {
   return <div className="page-column">{children}</div>;
 }
 
-function EditorFrame({ children }: FrameProps): JSX.Element {
-  return <div className="page-column page-frame-editor">{children}</div>;
-}
-
 // The quest frame leaves room for the Timer panel on wide screens.
 function QuestFrame({ children }: FrameProps): JSX.Element {
   return <div className="page-column page-frame-quest">{children}</div>;
@@ -24,4 +20,4 @@ function TimerFrame({ children }: FrameProps): JSX.Element {
   return <div className="page-column page-frame-timer">{children}</div>;
 }
 
-export { EditorFrame, PageFrame, QuestFrame, TimerFrame };
+export { PageFrame, QuestFrame, TimerFrame };

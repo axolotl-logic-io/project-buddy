@@ -171,4 +171,4 @@ function MenuSeparator(): JSX.Element {
   return <DropdownMenu.Separator className="editable-menu-rule" />;
 }
 
-export { ActionsMenu, MenuAction, MenuHeading, MenuLink, MenuSeparator };
+export { ActionsMenu, MenuAction, MenuLink, MenuSeparator };

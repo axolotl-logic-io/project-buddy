@@ -72,4 +72,4 @@ function PeriodHeading({
   );
 }
 
-export { DateHeading, PeriodHeading };
+export { PeriodHeading };

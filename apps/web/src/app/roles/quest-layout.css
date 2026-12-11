@@ -192,10 +192,6 @@
     @apply rounded-none border-0 bg-transparent p-0 text-sm shadow-none;
   }
 
-  .quest-sidebar-frame .page-slot {
-    @apply gap-3;
-  }
-
   @media (width >= --theme(--breakpoint-lg)) {
     /* Reserve the default dock before the browser hydrates the dialog. */
     .quest-layout:is([data-sidebar-open="true"], [data-sidebar-open="auto"]) {

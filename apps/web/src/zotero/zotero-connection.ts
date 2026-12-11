@@ -236,7 +236,6 @@ async function readZoteroSetup(owner: UserId): Promise<ZoteroSetup> {
 export type { CollectionNode, ZoteroSetup };
 export {
   beginZoteroConnection,
-  collectionTree,
   disconnectZotero,
   finishZoteroConnection,
   readZoteroSetup,

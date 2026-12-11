@@ -1143,7 +1143,6 @@ async function saveParagraph(
 export type { EssayAddress, EssayOutline, OutlineResult };
 export {
   changeOutline,
-  lockEssay,
   readEssayExport,
   readEssayOutline,
   readParagraphEditor,

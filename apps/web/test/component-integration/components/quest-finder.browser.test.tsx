@@ -51,7 +51,6 @@ function row(
     seal: "L",
     openTasks: OPEN_TASK_COUNT,
     runningRite: undefined,
-    lastActive: "2026-11-24T12:00:00.000Z",
     activity: "active yesterday",
     resting: false,
     ...more,
@@ -59,14 +58,12 @@ function row(
 }
 
 const LIFE = row({ id: questIdFixture(), name: "Life", life: true });
-const SHARED = row(
-  { id: questIdFixture(), name: "Choir", sharing: { kind: "shared" } },
-  { lastActive: "2026-11-20T12:00:00.000Z" },
-);
-const BREAD = row(
-  { id: questIdFixture(), name: "Bread" },
-  { lastActive: "2026-11-01T12:00:00.000Z" },
-);
+const SHARED = row({
+  id: questIdFixture(),
+  name: "Choir",
+  sharing: { kind: "shared" },
+});
+const BREAD = row({ id: questIdFixture(), name: "Bread" });
 // A task the search found in the fox quest.
 function task(text: string, more: Partial<FoundTask> = {}): FoundTask {
   return {
@@ -302,12 +299,7 @@ describe("quest finder", () => {
     test("pins Life first in All Quests even when it has no available tasks", async () => {
       expect.hasAssertions();
 
-      await render(
-        finder(
-          [SHARED, { ...LIFE, openTasks: 0, lastActive: BREAD.lastActive }],
-          true,
-        ),
-      );
+      await render(finder([SHARED, { ...LIFE, openTasks: 0 }], true));
       const life = questList().getByRole(...named("link", LIFE.quest.name));
 
       expect(questNames()).toStrictEqual([LIFE.quest.name, SHARED.quest.name]);

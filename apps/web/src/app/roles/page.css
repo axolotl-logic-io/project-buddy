@@ -27,21 +27,6 @@
     @apply flex w-full flex-1 flex-col;
   }
 
-  .page-frame-editor {
-    @apply max-w-6xl;
-  }
-
-  .page-slot {
-    min-block-size: calc(var(--target-size) * 3);
-    @apply flex min-w-0 flex-col gap-4;
-  }
-
-  .definition-editor {
-    @apply flex min-w-0 flex-col gap-6;
-  }
-
-  /* Short windows need editing space more than pinned form controls. */
-
   /* The headings take their sizes from the theme (src/themes/contract.css).
      The site's name, as the heading of the home and login pages, has a
      larger size from sm up. */
@@ -66,12 +51,6 @@
      heading. */
   .header-title {
     @apply font-heading font-semibold text-header-title;
-  }
-
-  /* The title of a card, such as a project's name in the list: smaller than
-     a section's heading. */
-  .card-title {
-    @apply font-heading font-semibold text-card-title;
   }
 
   /* A link inside text or a list, such as the footer's or the performance's

@@ -9,7 +9,6 @@ const PLACEHOLDER = /\{(?<key>rite|scroll|list|text|user)\}/gu;
 // How a rite picks each reply: down the list in order, at random with
 // repeats, or at random without a repeat until every reply has been given.
 const REPLY_ORDER = z.enum(["ordered", "random", "random-no-repeats"]);
-type ReplyOrder = z.infer<typeof REPLY_ORDER>;
 
 // A rite's fields, before the rule that a rite which concludes has a final
 // reply. A definition that leaves out how it replies picks at random and
@@ -191,7 +190,7 @@ function riteReply(
   });
 }
 
-export type { ReplyChoice, ReplyOrder, Rite, RiteDefinition };
+export type { ReplyChoice, Rite, RiteDefinition };
 export {
   BUILT_IN_RITES,
   checkFinalReply,
