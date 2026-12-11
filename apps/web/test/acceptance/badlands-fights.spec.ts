@@ -387,10 +387,13 @@ test.describe("use_case_flee", () => {
     const message = await boxOf(notice);
     expect(message.x).toBeGreaterThan(nextFight.x + nextFight.width);
     expect(message.y).toBeLessThan(nextFight.y + nextFight.height);
-    expect((await boxOf(dailies)).y).toBe(before.y);
+    const undo = page.getByRole(...named("button", LISTS_COPY.undo));
+    const undoBox = await boxOf(undo);
+    expect(undoBox.y).toBe(nextFight.y);
     await expect(
-      page.getByRole(...named("button", LISTS_COPY.undo)),
-    ).toBeVisible();
+      page.getByText("No change to health or experience.", { exact: true }),
+    ).toHaveCount(0);
+    expect((await boxOf(dailies)).y).toBe(before.y);
     // Place the saved Flee and the task before yesterday's midnight, then
     // refresh the page's reads without checking off the missed period.
     await getDb()

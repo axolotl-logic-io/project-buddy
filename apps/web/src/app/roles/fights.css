@@ -147,11 +147,23 @@
   }
 
   .fight-next {
-    @apply flex flex-col;
+    @apply flex flex-wrap items-center gap-2;
   }
 
-  .fight-next:has(> a) {
-    @apply flex-row items-center gap-2;
+  .fight-next > .status-box {
+    @apply max-w-full flex-nowrap gap-x-2 border-0 bg-transparent p-0 text-muted;
+  }
+
+  .fight-next .status-emblem {
+    @apply size-auto bg-transparent;
+  }
+
+  .fight-next .status-message {
+    @apply flex-auto;
+  }
+
+  .fight-next .status-actions {
+    @apply shrink-0;
   }
 
   .fight-empty {
@@ -198,10 +210,6 @@
 
   .fight-effects {
     @apply flex flex-wrap gap-x-3 text-sm;
-  }
-
-  p.fight-effects {
-    @apply text-muted;
   }
 
   /* What stops a fight, each with the link that clears it. */

@@ -117,12 +117,15 @@ function ResultEffects({
   result: { experience, health },
 }: {
   readonly result: FightResult;
-}): JSX.Element {
-  if (experience === 0 && health === 0) {
-    return <p className="fight-effects">{FIGHTS_COPY.noEffects}</p>;
+}): JSX.Element | null {
+  if (experience <= 0 && health >= 0) {
+    return null;
   }
   return (
-    <ul aria-label={FIGHTS_COPY.effects} className="fight-effects">
+    <ul
+      aria-label={FIGHTS_COPY.effects}
+      className="fight-progress fight-effects"
+    >
       {experience > 0 && (
         <li className="health-change" data-kind="experience">
           {FIGHTS_COPY.experienceGained(experience)}
@@ -414,11 +417,9 @@ function FightCardContents({
                     {FIGHTS_COPY.outcome[shown.outcome]}
                   </p>
                   <ResultLine questFight={quest !== undefined} result={shown} />
-                  <div className="fight-progress">
-                    {(onHome === true || shown.yours !== undefined) && (
-                      <ResultEffects result={shown} />
-                    )}
-                  </div>
+                  {(onHome === true || shown.yours !== undefined) && (
+                    <ResultEffects result={shown} />
+                  )}
                 </>
               )}
               {fight !== undefined && (
