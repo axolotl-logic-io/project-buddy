@@ -2,7 +2,6 @@ import type { JSX, ReactNode } from "react";
 import { requireUser } from "@/auth/current-user.ts";
 import { CopyWithTime } from "@/components/copy-with-time.tsx";
 import { ForgottenRiteActions } from "@/components/forgotten-rite-actions.tsx";
-import { PageWorkspace } from "@/components/page-workspace.tsx";
 import { RiteEditor } from "@/components/rite-editor.tsx";
 import {
   PlaceholderLegend,
@@ -12,6 +11,10 @@ import {
 import { TIME_SLOT } from "@/components/time-format.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { PageNotFound } from "@/components/ui/page-not-found.tsx";
+import {
+  PageWorkspace,
+  WorkspaceContent,
+} from "@/components/ui/page-workspace.tsx";
 import type { Rite } from "@/rites/rite.ts";
 import { changeRiteAction, copyRiteAction } from "@/rites/rite-actions.ts";
 import { readRite } from "@/rites/rite-store.ts";
@@ -159,9 +162,9 @@ async function RitePage({
   if (riteId === "new") {
     return (
       <PageWorkspace>
-        <div className="workspace-content rite-workspace">
+        <WorkspaceContent>
           <RiteEditor viewer={user.id} />
-        </div>
+        </WorkspaceContent>
       </PageWorkspace>
     );
   }
@@ -175,14 +178,14 @@ async function RitePage({
   }
   return (
     <PageWorkspace>
-      <div className="workspace-content rite-workspace">
+      <WorkspaceContent>
         <header className="rite-head">
           <RiteSeal rite={rite} />
           <RiteFacts rite={rite} />
           <RiteActions rite={rite} />
         </header>
         {body}
-      </div>
+      </WorkspaceContent>
     </PageWorkspace>
   );
 }

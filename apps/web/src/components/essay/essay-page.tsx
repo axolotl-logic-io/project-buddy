@@ -16,9 +16,11 @@ import {
   MenuAction,
   MenuLink,
 } from "@/components/ui/actions-menu.tsx";
+import { BackLink } from "@/components/ui/back-link.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import { MoveHandle } from "@/components/ui/reorderable-list.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
 import { usePanelLocation } from "@/components/use-panel-location.ts";
@@ -535,17 +537,16 @@ function EssayPage({
     }
   }, []);
   return (
-    <div className="page-workspace quest-folio essay-page list-page">
+    <PageWorkspace
+      inset="quest"
+      flow="flex flex-col gap-4"
+      className="list-page"
+    >
       <header className="list-page-top">
         <div className="essay-back-row">
-          <Link
-            className="list-page-back"
-            href={back}
-            aria-label={COPY.back(quest)}
-          >
-            <Icon name="chevron-left" />
-            <span className="list-page-back-name">{quest}</span>
-          </Link>
+          <BackLink href={back} aria-label={COPY.back(quest)}>
+            {quest}
+          </BackLink>
           <EssaySettings address={address} title={title} />
         </div>
         <h2 className="quest-focus-title wrap-anywhere">{title}</h2>
@@ -639,7 +640,7 @@ function EssayPage({
           restoreFocus={restoreDialogFocus}
         />
       )}
-    </div>
+    </PageWorkspace>
   );
 }
 

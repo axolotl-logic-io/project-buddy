@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { Switch, Tabs } from "radix-ui";
 import { type JSX, useCallback, useId, useMemo, useRef, useState } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
+import { BackLink } from "@/components/ui/back-link.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
-import { Icon } from "@/components/ui/icon.tsx";
+import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import type { EssayExport } from "@/essays/essay-export.ts";
 import type { EssayAddress } from "@/essays/essay-store.ts";
 import {
@@ -239,12 +239,14 @@ function ExportPage({
   }, [performExport]);
 
   return (
-    <article className="essay-export page-workspace quest-folio list-page">
+    <PageWorkspace
+      inset="quest"
+      as="article"
+      flow="grid gap-2"
+      className="essay-export list-page"
+    >
       <header>
-        <Link className="list-page-back" href={essayPath(address)}>
-          <Icon name="chevron-left" />
-          <span className="list-page-back-name">{essay.title}</span>
-        </Link>
+        <BackLink href={essayPath(address)}>{essay.title}</BackLink>
         <h2 className="quest-focus-title">{COPY.export}</h2>
       </header>
       <Tabs.Root
@@ -311,7 +313,7 @@ function ExportPage({
           </Button>
         </div>
       </Tabs.Root>
-    </article>
+    </PageWorkspace>
   );
 }
 

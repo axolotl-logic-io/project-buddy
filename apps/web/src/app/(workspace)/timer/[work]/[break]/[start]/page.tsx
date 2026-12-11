@@ -6,6 +6,7 @@ import {
   InvalidTimer,
   TimerDisplay,
 } from "@/components/timer/timer-display.tsx";
+import { TimerPageBody } from "@/components/timer/timer-page-body.tsx";
 import { parseTimerTheme, TIMER_THEME_PARAM } from "@/themes/theme-choice.ts";
 import { TimerLinkTheme } from "@/themes/timer-link-theme.tsx";
 import {
@@ -30,10 +31,6 @@ export default async function TimerPage({
   const theme = parseTimerTheme(query[TIMER_THEME_PARAM]);
   // ?mode=focus shows only the timer: no header, trail or panels.
   const timerOnly = query[TIMER_MODE_PARAM] === TIMER_ONLY_VALUE;
-  let className = "workspace-content";
-  if (timerOnly) {
-    className += " timer-only";
-  }
   let display = <InvalidTimer />;
   if (schedule !== undefined) {
     display = <TimerDisplay schedule={schedule} />;
@@ -45,9 +42,9 @@ export default async function TimerPage({
     }
   }
   return (
-    <div className={className}>
+    <TimerPageBody running={schedule !== undefined} focus={timerOnly}>
       {theme !== undefined && <TimerLinkTheme mode={theme} />}
       {display}
-    </div>
+    </TimerPageBody>
   );
 }

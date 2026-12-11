@@ -2,13 +2,13 @@ import type { JSX } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import TimerLayout from "@/app/(workspace)/timer/layout.tsx";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
 import { PageHeader } from "@/components/page-header.tsx";
 import { QuestSidePanel } from "@/components/quest-side-panel.tsx";
 import { SitePanel } from "@/components/site-panel.tsx";
 import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
-import { TimerFrame } from "@/components/ui/page-frame.tsx";
 import {
   questLayoutContent,
   trailContent,
@@ -101,9 +101,9 @@ function timerFrame(): JSX.Element {
           />
         }
       />
-      <TimerFrame>
+      <TimerLayout>
         <p>{PAGE_TEXT}</p>
-      </TimerFrame>
+      </TimerLayout>
     </>
   );
 }

@@ -2,12 +2,6 @@
    dialog, the All lists table and the New list dialog. The add box rules
    here also serve a list's page and Members. */
 @layer components {
-  /* Quest overview, on the page's veil: the quest's name, the pinned lists
-     and the All lists table. */
-  .quest-folio {
-    @apply flex flex-col gap-6 px-4 py-6 sm:px-8 sm:pt-8 sm:pb-7;
-  }
-
   .quest-focus-head {
     @apply min-w-0;
   }

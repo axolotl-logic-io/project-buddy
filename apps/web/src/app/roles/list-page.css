@@ -7,20 +7,6 @@
     @apply flex min-w-0 flex-col;
   }
 
-  .list-page-back {
-    min-block-size: var(--target-size);
-    @apply -ms-2.5 -mt-2.5 mb-1 inline-flex max-w-full items-center gap-1 self-start rounded-action px-2.5 text-muted no-underline underline-offset-4 hover:text-foreground hover:underline;
-  }
-
-  .list-page-back .icon {
-    @apply size-4 shrink-0;
-  }
-
-  /* A long quest name wraps rather than widening the page. */
-  .list-page-back-name {
-    @apply min-w-0 wrap-anywhere;
-  }
-
   /* On a phone the name and size wrap before the candle and the settings
      button do, so they stay on the row's end. */
   .list-page-head {

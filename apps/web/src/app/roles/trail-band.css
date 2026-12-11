@@ -117,12 +117,6 @@
     }
   }
 
-  /* Under a trail band, a page starts close to it: the band is its
-     heading. */
-  .page-header + main .page-column {
-    @apply pt-4 sm:pt-6;
-  }
-
   /* The page's one heading: its whole name, on at most two lines. */
   .trail-heading {
     flex: 0 1 auto;

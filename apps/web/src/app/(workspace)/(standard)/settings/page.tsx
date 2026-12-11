@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: SETTINGS_COPY.title };
 export default async function SettingsPage(): Promise<JSX.Element> {
   const user = await requireUser();
   return (
-    <div className="page-column gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <SettingsSection id={APPEARANCE_ID} heading={WORKSPACES_COPY.appearance}>
         <AppearanceChoices settings={true} />
       </SettingsSection>

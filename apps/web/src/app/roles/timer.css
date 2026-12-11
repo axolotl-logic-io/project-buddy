@@ -296,42 +296,6 @@
     }
   }
 
-  .page-column.page-frame-timer {
-    --timer-frame-inline-inset: --spacing(4);
-    --timer-frame-block-inset: --spacing(8);
-    max-inline-size: none;
-    padding: 0;
-  }
-
-  @media (width >= 40rem) {
-    .page-column.page-frame-timer {
-      --timer-frame-inline-inset: --spacing(6);
-      --timer-frame-block-inset: --spacing(10);
-    }
-  }
-
-  /* Setup and invalid links keep their reading width inside the shared
-     frame so the frame itself does not resize when a timer starts. */
-  .page-frame-timer
-  > :is(.page-workspace, .workspace-content:not(:has(> .timer-stage))) {
-    inline-size: calc(min(100%, 49rem) - 2 * var(--timer-frame-inline-inset));
-    margin-block: var(--timer-frame-block-inset);
-    margin-inline: auto;
-  }
-
-  /* Size the Timer to the page space below its header and trail. */
-  .page-frame-timer .workspace-content:has(> .timer-stage) {
-    block-size: calc(
-      100dvh -
-      var(--timer-page-header-space, var(--page-header-height))
-    );
-    padding: 0;
-  }
-
-  .timer-only {
-    --timer-page-header-space: 0px;
-  }
-
   .stream-url-dialog {
     max-inline-size: 64rem;
   }
@@ -361,10 +325,7 @@
       var(--background) var(--page-decoration) center / cover;
   }
 
-  :is(
-    .page-frame-timer .workspace-content:has(> .timer-stage),
-    .stream-timer-viewport
-  ) {
+  :is(.timer-page-viewport, .stream-timer-viewport) {
     container: timer-viewport / size;
 
     > .timer-stage {
@@ -456,8 +417,7 @@
 
   :is(
       :root:is([data-mode="soot-brass"], [data-mode="dark"])
-        .page-frame-timer
-        .workspace-content,
+        .timer-page-viewport,
       .stream-timer-viewport:is([data-mode="soot-brass"], [data-mode="dark"])
     )
     > .timer-stage
@@ -480,7 +440,7 @@
   }
 
   /* A running timer opened with ?mode=focus: only the timer shows. */
-  html:has(.timer-only) .page-header {
+  html:has([data-timer-focus="true"]) .page-header {
     display: none;
   }
 }

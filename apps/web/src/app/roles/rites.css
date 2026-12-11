@@ -24,10 +24,6 @@
     @apply truncate text-muted text-[0.86rem] italic;
   }
 
-  .rite-workspace {
-    @apply gap-5;
-  }
-
   /* A rite's header: its seal, what it is to the user, and its actions,
      which wrap beneath on a phone. */
   .rite-head {

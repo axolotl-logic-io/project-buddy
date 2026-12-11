@@ -14,6 +14,7 @@ import {
   setViewport,
 } from "../../../support/stable/browser.ts";
 import { named } from "../../../support/stable/named.ts";
+import { inWorkspace } from "../../app/workspace-test-kit.tsx";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
 
 const COPY = { navigation: "Navigation", heading: "Page" };
@@ -24,11 +25,7 @@ function shell(content: JSX.Element): JSX.Element {
       <header>
         <a href="/quests">{COPY.navigation}</a>
       </header>
-      <main className="flex flex-1 flex-col">
-        <div className="workspace-frame" data-slot="">
-          {content}
-        </div>
-      </main>
+      {inWorkspace(content)}
     </>
   );
 }

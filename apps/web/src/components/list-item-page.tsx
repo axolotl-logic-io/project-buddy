@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type JSX, type ReactNode, useCallback, useRef } from "react";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
@@ -10,10 +9,11 @@ import { useListChanges, useTallyCards } from "@/components/list-changes.ts";
 import { useListHandoff } from "@/components/list-handoff.ts";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
 import { useItemMove } from "@/components/move-item-dialog.tsx";
+import { BackLink } from "@/components/ui/back-link.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { EditableListScope } from "@/components/ui/editable-list.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
-import { Icon } from "@/components/ui/icon.tsx";
+import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import type { SavedQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
@@ -127,16 +127,14 @@ function ListItemPage({
     ]).get(item.taskNumber);
   }
   return (
-    <div className="page-workspace quest-folio list-item-page">
-      <Link
+    <PageWorkspace inset="quest" className="list-item-page">
+      <BackLink
         ref={backRef}
-        className="list-page-back"
         href={listPath({ questId, listId })}
         aria-label={COPY.back(list.name)}
       >
-        <Icon name="chevron-left" />
-        <span className="list-page-back-name">{list.name}</span>
-      </Link>
+        {list.name}
+      </BackLink>
       <EditableListScope blocked={busy}>
         <ListItemRow
           questId={questId}
@@ -156,7 +154,7 @@ function ListItemPage({
         {move.dialog}
       </EditableListScope>
       {children}
-    </div>
+    </PageWorkspace>
   );
 }
 

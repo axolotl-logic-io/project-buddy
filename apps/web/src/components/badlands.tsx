@@ -13,6 +13,7 @@ import {
 } from "@/components/monster-details.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, Notice } from "@/components/ui/form-message.tsx";
+import { WorkspaceContent } from "@/components/ui/page-workspace.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { BadlandsView, JoinableFight } from "@/fights/badlands.ts";
 import type { BestiaryRow } from "@/fights/bestiary.ts";
@@ -220,7 +221,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
   }
   const hasQuestFights = questFights.length > 0;
   return (
-    <div className="workspace-content @container">
+    <WorkspaceContent className="@container">
       {fight !== undefined && (
         <Notice
           leading={
@@ -312,7 +313,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
           </Link>,
         )}
       </p>
-    </div>
+    </WorkspaceContent>
   );
 }
 

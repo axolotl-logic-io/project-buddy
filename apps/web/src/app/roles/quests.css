@@ -1,13 +1,5 @@
 /* Quests: invitations and the finder of quests, tasks and rites. */
 @layer roles {
-  .page-column.page-frame-quests {
-    @apply max-w-none px-2 sm:px-3;
-  }
-
-  .quests-workspace {
-    @apply gap-3.5;
-  }
-
   /* A small label on Quests, set as the theme sets labels: Invitation,
      Resting and the search's group headings. */
   .quests-label {

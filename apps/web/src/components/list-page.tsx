@@ -5,6 +5,7 @@ import { DateItems } from "@/components/date-items.tsx";
 import { ListItems } from "@/components/list-items.tsx";
 import { ListSettings } from "@/components/list-settings.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
+import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveQuest } from "@/lists/list-move-choices.ts";
@@ -43,7 +44,7 @@ function ListPage({
     open: contents.filter(({ checkedOff }) => !checkedOff).length,
   });
   return (
-    <div className="page-workspace quest-folio list-page">
+    <PageWorkspace inset="quest" className="list-page">
       <header className="list-page-top">
         <div className="list-page-head">
           <div className="list-page-name">
@@ -83,7 +84,7 @@ function ListPage({
           today={today}
         />
       )}
-    </div>
+    </PageWorkspace>
   );
 }
 

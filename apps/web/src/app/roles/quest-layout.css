@@ -139,26 +139,10 @@
 
   /* The quest sidebar docks to the viewport edge. On phones it becomes a
      modal drawer, keeping the quest in place behind it. */
-  .page-column.page-frame-quest {
-    @apply max-w-none;
-  }
-
-  .quest-layout {
-    @apply flex min-w-0 flex-1 flex-col;
-  }
-
-  .quest-main {
-    @apply mx-auto flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-8;
-  }
-
   .quest-sidebar-frame {
     --side-panel-width: var(--quest-panel-width);
     --side-panel-surface: var(--sidebar-surface);
     @apply text-sm;
-  }
-
-  .quest-sidebar-frame .workspace-content {
-    @apply px-0 py-4;
   }
 
   .quest-sidebar-expand {

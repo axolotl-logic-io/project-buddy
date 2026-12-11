@@ -1,9 +1,7 @@
 /* Zotero Collection lists: setup, the search and filters, and the
    collection picker. */
 @layer components {
-  /* Zotero Collection lists: setup, the list's page and its section. */
-  .zotero-setup,
-  .zotero-list-page {
+  .zotero-setup {
     @apply flex flex-col gap-4;
   }
 

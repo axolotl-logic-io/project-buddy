@@ -141,12 +141,14 @@ function QuestSidePanel({
   }
   return (
     <div
-      className="quest-layout"
+      className="quest-layout flex min-w-0 flex-1 flex-col"
       data-settling={settling}
       data-sidebar-open={expanded ?? "auto"}
       ref={layoutRef}
     >
-      <div className="quest-main">{children}</div>
+      <div className="mx-auto flex w-full min-w-0 max-w-(--page-column-width) flex-1 flex-col gap-8">
+        {children}
+      </div>
       <SidePanel
         className="quest-sidebar-frame"
         dialogRef={dialogRef}

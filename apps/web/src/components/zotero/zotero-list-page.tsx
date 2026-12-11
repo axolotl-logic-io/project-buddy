@@ -1,7 +1,6 @@
 "use client";
 
 import type { Route } from "next";
-import Link from "next/link";
 import {
   type ChangeEvent,
   type JSX,
@@ -12,10 +11,12 @@ import {
   useTransition,
 } from "react";
 import { LocalTime } from "@/components/local-time.tsx";
+import { BackLink } from "@/components/ui/back-link.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { TextInput } from "@/components/ui/field-control.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import { useFormAction } from "@/components/use-form-action.ts";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
@@ -268,16 +269,15 @@ function ZoteroListPage({
     uncheckedOrNotes: filters.uncheckedOrNotes && checkable,
   };
   return (
-    <div className="page-workspace quest-folio zotero-list-page list-page">
+    <PageWorkspace
+      inset="quest"
+      flow="flex flex-col gap-4"
+      className="list-page"
+    >
       <header className="list-page-top">
-        <Link
-          className="list-page-back"
-          href={back}
-          aria-label={ZOTERO_COPY.setup.back(quest)}
-        >
-          <Icon name="chevron-left" />
-          <span className="list-page-back-name">{quest}</span>
-        </Link>
+        <BackLink href={back} aria-label={ZOTERO_COPY.setup.back(quest)}>
+          {quest}
+        </BackLink>
         <div className="list-page-head">
           <div className="list-page-name">
             <h2 className="quest-focus-title">{list.name}</h2>
@@ -345,7 +345,7 @@ function ZoteroListPage({
         filters={inEffect}
         onClearFilters={clearFilters}
       />
-    </div>
+    </PageWorkspace>
   );
 }
 

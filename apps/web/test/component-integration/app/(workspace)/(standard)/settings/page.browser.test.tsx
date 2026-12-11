@@ -19,6 +19,12 @@ import {
   effects,
   listenForSounds,
 } from "../../../../../support/sound-test-kit.ts";
+import {
+  boxOfNow,
+  LAPTOP_VIEWPORT,
+  NARROWEST_VIEWPORT,
+  setViewport,
+} from "../../../../../support/stable/browser.ts";
 import { chooseOption } from "../../../../../support/stable/combobox.browser.ts";
 import { named } from "../../../../../support/stable/named.ts";
 import {
@@ -27,6 +33,7 @@ import {
   signInAs,
   signOut,
 } from "../../../../auth/current-user-test-kit.ts";
+import { applyTheme } from "../../../../themes/theme-test-kit.ts";
 
 const actions = vi.hoisted(() => ({
   setFeaturesAction: vi.fn<typeof setFeaturesAction>(),
@@ -66,6 +73,33 @@ describe("Settings", () => {
       .element(page.getByRole(...named("textbox", ACCOUNT_COPY.nameLabel)))
       .not.toBeInTheDocument();
     await expect.element(page.getByRole("tab")).not.toBeInTheDocument();
+  });
+
+  test("aligns the Settings panels with the page column on a phone", {
+    tags: ["visual-pointer"],
+  }, async () => {
+    applyTheme("parchment");
+    await setViewport(NARROWEST_VIEWPORT);
+    try {
+      const columnEdge = "Start of the page content";
+      await render(
+        <StandardLayout>
+          <p>{columnEdge}</p>
+          {await SettingsPage()}
+        </StandardLayout>,
+      );
+
+      const appearance = page.getByRole(
+        ...named("region", WORKSPACES_COPY.appearance),
+      );
+      const panel = boxOfNow(appearance);
+      const column = boxOfNow(page.getByText(columnEdge));
+
+      expect(panel.left).toBe(column.left);
+      expect(panel.right).toBe(column.right);
+    } finally {
+      await setViewport(LAPTOP_VIEWPORT);
+    }
   });
 
   test("use_case_choose_sounds", async () => {

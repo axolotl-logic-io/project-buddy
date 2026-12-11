@@ -198,10 +198,6 @@
     @apply min-w-0;
   }
 
-  .quest-overview {
-    @apply gap-5;
-  }
-
   .quest-section-body {
     @apply flex min-w-0 flex-col gap-4 rounded-box border border-line/70 p-4 sm:p-6;
     background-color: var(--content-surface);

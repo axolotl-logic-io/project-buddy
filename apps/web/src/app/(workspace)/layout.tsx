@@ -7,7 +7,7 @@ export default function WorkspaceLayout({
   children,
 }: Pick<LayoutProps<"/">, "children">): JSX.Element {
   return (
-    <div className="workspace-frame">
+    <div className="flex w-full flex-1 flex-col">
       <ListChangeHandoff>{children}</ListChangeHandoff>
     </div>
   );

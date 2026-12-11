@@ -47,7 +47,6 @@
 @import "./roles/ledger-tabs.css" layer(components);
 @import "./roles/quests.css" layer(components);
 @import "./roles/rites.css" layer(components);
-@import "./roles/workspace.css" layer(components);
 @import "./roles/timer.css" layer(components);
 @import "./roles/settings.css" layer(components);
 @import "./roles/editable-lists.css" layer(components);

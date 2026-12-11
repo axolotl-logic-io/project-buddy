@@ -1,15 +1,16 @@
 "use client";
 
 import type { Route } from "next";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type JSX, type SubmitEvent, useCallback, useId, useRef } from "react";
 import { FolioDivider } from "@/components/folio-divider.tsx";
 import { noteLeftQuest } from "@/components/left-quest.ts";
+import { BackLink } from "@/components/ui/back-link.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import {
@@ -267,16 +268,11 @@ function QuestMembers({
     ...people.invited.map((person) => withRole(person, "invited")),
   ];
   return (
-    <div className="page-workspace quest-folio">
+    <PageWorkspace inset="quest">
       <header className="list-page-top">
-        <Link
-          className="list-page-back"
-          href={back}
-          aria-label={QUEST_MEMBERS_COPY.back(quest.name)}
-        >
-          <Icon name="chevron-left" />
-          <span className="list-page-back-name">{quest.name}</span>
-        </Link>
+        <BackLink href={back} aria-label={QUEST_MEMBERS_COPY.back(quest.name)}>
+          {quest.name}
+        </BackLink>
         <div className="list-page-name">
           <h2 ref={headingRef} tabIndex={-1} className="quest-focus-title">
             {QUEST_MEMBERS_COPY.heading}
@@ -314,7 +310,7 @@ function QuestMembers({
           ))}
         </ul>
       </section>
-    </div>
+    </PageWorkspace>
   );
 }
 

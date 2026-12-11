@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type JSX,
@@ -11,9 +10,11 @@ import {
   useTransition,
 } from "react";
 import { FormDialog } from "@/components/form-dialog.tsx";
+import { BackLink } from "@/components/ui/back-link.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
 import { updatingMessage } from "@/errors/action-error.ts";
 import {
@@ -597,16 +598,19 @@ function ParagraphEditor({
     !busy && (dirty || saved === undefined) && conflict === undefined;
   const total = paragraphs.length + Number(current === undefined);
   return (
-    <div className="page-workspace quest-folio paragraph-editor list-page">
+    <PageWorkspace
+      inset="quest-without-bottom"
+      flow="grid gap-3"
+      className="paragraph-editor list-page"
+    >
       <header className="paragraph-editor-head">
-        <Link
-          className="list-page-back"
+        <BackLink
+          className="min-w-0"
           href={back}
           aria-label={COPY.backToEssay(title)}
         >
-          <Icon name="chevron-left" />
-          <span className="list-page-back-name">{title}</span>
-        </Link>
+          {title}
+        </BackLink>
         <div className="paragraph-editor-place">
           <span>{COPY.paragraphPlace(index + 1, total)}</span>
           <Button disabled={!canSave} onClick={saveHere}>
@@ -779,7 +783,7 @@ function ParagraphEditor({
           </div>
         </FormDialog>
       )}
-    </div>
+    </PageWorkspace>
   );
 }
 

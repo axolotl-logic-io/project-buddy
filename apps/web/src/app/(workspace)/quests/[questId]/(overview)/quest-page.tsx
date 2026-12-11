@@ -25,6 +25,7 @@ import {
   RunningPerformance,
 } from "@/components/running-performance.tsx";
 import { Notice } from "@/components/ui/form-message.tsx";
+import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
 import { AppError } from "@/errors/app-error.ts";
@@ -174,7 +175,7 @@ async function overviewOf({
     readListPins(user, quest.id),
   ]);
   return (
-    <div className="page-workspace quest-folio">
+    <PageWorkspace inset="quest">
       <header className="quest-focus-head">
         <div className="quest-focus-line">
           <h2 className="quest-focus-title">{quest.name}</h2>
@@ -220,7 +221,7 @@ async function overviewOf({
         today={today}
       />
       {runningContent}
-    </div>
+    </PageWorkspace>
   );
 }
 
@@ -547,7 +548,10 @@ async function QuestContent({
       }
     >
       <PerformanceStarts key={quest.id} questId={quest.id}>
-        <div className="quest-workspace quest-overview">
+        <div
+          data-quest-workspace=""
+          className="flex min-w-0 flex-1 flex-col gap-5"
+        >
           {overview}
           {quest.status !== "active" && !onOverview && (
             <Notice>{QUEST_STATUS_COPY.effects}</Notice>

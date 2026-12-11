@@ -6,6 +6,7 @@ import { requireUser } from "@/auth/current-user.ts";
 import { ActivityLogDay } from "@/components/health/activity-log-day.tsx";
 import { Vitals } from "@/components/health/vitals.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { WorkspaceContent } from "@/components/ui/page-workspace.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
 import { LOG_FILTER, type LogFilter, logPage } from "@/health/activity-log.ts";
 import { readActivityNow } from "@/health/health-store.ts";
@@ -61,7 +62,7 @@ async function ActivityLogPage({
   ]);
   const page = logPage(activity, filter, from);
   return (
-    <div className="workspace-content flex flex-col gap-6">
+    <WorkspaceContent spacing="gap-6">
       <p className="workspace-intro">{ACTIVITY_LOG_COPY.intro}</p>
       <section aria-label={HEALTH_COPY.heading} className="home-vitals">
         <Vitals experience={experience} health={activity.health} />
@@ -112,7 +113,7 @@ async function ActivityLogPage({
           )}
         </nav>
       )}
-    </div>
+    </WorkspaceContent>
   );
 }
 

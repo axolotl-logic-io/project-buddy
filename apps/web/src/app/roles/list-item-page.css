@@ -16,10 +16,6 @@
     @apply size-3.5 shrink-0;
   }
 
-  .list-item-page > .list-page-back {
-    @apply mb-1;
-  }
-
   .list-item-heading .list-item-title-block {
     @apply py-2;
   }

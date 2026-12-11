@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import type { JSX } from "react";
 import { z } from "zod";
 import { requireUser } from "@/auth/current-user.ts";
-import { PageWorkspace } from "@/components/page-workspace.tsx";
 import { RiteChangeNotice } from "@/components/rite-change-notice.tsx";
 import { RiteFinder } from "@/components/rite-finder.tsx";
 import { PageNotFound } from "@/components/ui/page-not-found.tsx";
+import {
+  PageWorkspace,
+  WorkspaceContent,
+} from "@/components/ui/page-workspace.tsx";
 import type { UserId } from "@/ids.ts";
 import { RITE_CHANGE } from "@/rites/forgotten-tab.ts";
 import { GRIMOIRE_FILTER } from "@/rites/grimoire-filter.ts";
@@ -79,7 +82,7 @@ async function GrimoirePage({
   ]);
   return (
     <PageWorkspace>
-      <div className="workspace-content">
+      <WorkspaceContent>
         <RiteFinder
           forgotten={forgotten.filter(
             ({ forgottenAt }) => forgottenAt !== undefined,
@@ -93,7 +96,7 @@ async function GrimoirePage({
             <RiteChangeNotice key={change.key} message={change.message} />
           )}
         </RiteFinder>
-      </div>
+      </WorkspaceContent>
     </PageWorkspace>
   );
 }

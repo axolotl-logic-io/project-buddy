@@ -6,10 +6,11 @@ import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import InvalidTimerPage from "@/app/(workspace)/timer/[...invalid]/page.tsx";
 import TimerPage from "@/app/(workspace)/timer/[work]/[break]/[start]/page.tsx";
+import TimerLayout from "@/app/(workspace)/timer/layout.tsx";
 import { PageHeader } from "@/components/page-header.tsx";
 import { TimerDisplay } from "@/components/timer/timer-display.tsx";
+import { TimerPageBody } from "@/components/timer/timer-page-body.tsx";
 import { TimerSetup } from "@/components/timer/timer-setup.tsx";
-import { TimerFrame } from "@/components/ui/page-frame.tsx";
 import { USER_ID } from "@/ids.ts";
 import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import { parseTimerSchedule, type TimerSchedule } from "@/timer/schedule.ts";
@@ -37,6 +38,7 @@ import {
   T,
   timerIllustration,
 } from "../../../support/timer/timer-test-kit.tsx";
+import { inWorkspace } from "../../app/workspace-test-kit.tsx";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
 
 vi.mock(
@@ -445,18 +447,16 @@ describe("visual Timer", () => {
         await render(
           <div className="flex min-h-dvh flex-col">
             <PageHeader />
-            <main className="flex flex-1 flex-col">
-              <div className="workspace-frame">
-                <TimerFrame>
-                  <div className="workspace-content">
-                    <TimerDisplay
-                      clock={halfMinuteIntoWork}
-                      schedule={FIFTY_TEN}
-                    />
-                  </div>
-                </TimerFrame>
-              </div>
-            </main>
+            {inWorkspace(
+              <TimerLayout>
+                <TimerPageBody running={true}>
+                  <TimerDisplay
+                    clock={halfMinuteIntoWork}
+                    schedule={FIFTY_TEN}
+                  />
+                </TimerPageBody>
+              </TimerLayout>,
+            )}
           </div>,
         );
         const next = page.getByText(TIMER_COPY.next("break"), { exact: true });

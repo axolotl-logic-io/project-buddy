@@ -109,7 +109,7 @@
       var(--raised-shadow);
   }
 
-  :is(.panel, .dialog-panel, .page-workspace, li) .panel {
+  :is(.panel, .dialog-panel, [data-page-workspace], li) .panel {
     --frame-inset: 0px;
     --frame-keyline: 0px;
   }
@@ -245,8 +245,14 @@
       --frame-corner: var(--orn-corner-dialog-size);
     }
 
-    :is(.panel, .dialog-panel, .page-workspace, li) .panel {
+    :is(.panel, .dialog-panel, [data-page-workspace], li) .panel {
       --frame-corner: 0px;
     }
+  }
+}
+
+@layer components {
+  [data-workspace-content] > .panel {
+    @apply rounded-none border-0 bg-transparent p-0 shadow-none;
   }
 }

@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 import { PageError } from "@/components/ui/page-error.tsx";
+import { WorkspaceContent } from "@/components/ui/page-workspace.tsx";
 import { SignOutButtons } from "./sign-out-buttons.tsx";
 
 export default function SettingsError({
@@ -12,9 +13,9 @@ export default function SettingsError({
   readonly retry: () => void;
 }): JSX.Element {
   return (
-    <div className="workspace-content flex flex-col gap-4">
+    <WorkspaceContent>
       <PageError error={error} retry={retry} />
       <SignOutButtons />
-    </div>
+    </WorkspaceContent>
   );
 }

@@ -39,7 +39,7 @@
   }
 
   /* Leave room under the pinned trail band when jumping to a message. */
-  html:has(.quest-workspace) {
+  html:has([data-quest-workspace]) {
     scroll-padding-top: calc(var(--page-header-height) + --spacing(4));
   }
 

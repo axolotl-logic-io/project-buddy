@@ -1,8 +1,4 @@
 @layer components {
-  .essay-page {
-    @apply min-w-0 gap-4;
-  }
-
   .essay-back-row {
     @apply flex items-start justify-between gap-2;
   }
@@ -132,7 +128,6 @@
   }
 
   .paragraph-editor {
-    @apply grid gap-3;
     padding-block-end: calc(
       5rem +
       env(safe-area-inset-bottom) +
@@ -143,10 +138,6 @@
   .paragraph-editor-head,
   .paragraph-editor-place {
     @apply flex min-w-0 items-center justify-between gap-2;
-  }
-
-  .paragraph-editor-head .list-page-back {
-    @apply min-w-0;
   }
 
   .paragraph-editor-place {
@@ -323,7 +314,6 @@
 }
 
 @layer components {
-  .essay-export,
   .essay-export-layout {
     @apply grid min-w-0 gap-2;
   }

@@ -6,11 +6,14 @@ import { FightCard } from "@/components/fight-card.tsx";
 import { FolioDivider } from "@/components/folio-divider.tsx";
 import { Vitals } from "@/components/health/vitals.tsx";
 import { HomePlaces } from "@/components/home-places.tsx";
-import { PageWorkspace } from "@/components/page-workspace.tsx";
 import { SectionRule } from "@/components/section-rule.tsx";
 import { StreakTable } from "@/components/streak-table.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { PageFrame } from "@/components/ui/page-frame.tsx";
+import {
+  PageWorkspace,
+  WorkspaceContent,
+} from "@/components/ui/page-workspace.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
 import { fightView } from "@/fights/fight-view.ts";
 import { readActivityNow } from "@/health/health-store.ts";
@@ -42,7 +45,7 @@ export default async function HomePage(): Promise<JSX.Element> {
   return (
     <PageFrame>
       <PageWorkspace>
-        <div className="workspace-content home-folio flex flex-col gap-6">
+        <WorkspaceContent spacing="gap-6" className="home-folio">
           <div className="flex flex-col">
             <HomePlaces rites={user.ritesEnabled} />
             <FolioDivider />
@@ -57,7 +60,7 @@ export default async function HomePage(): Promise<JSX.Element> {
           <StreakTable quests={quests} taskLists={taskLists} />
           <SectionRule />
           <ComingUp dates={dates} lists={dateLists} />
-        </div>
+        </WorkspaceContent>
       </PageWorkspace>
     </PageFrame>
   );
