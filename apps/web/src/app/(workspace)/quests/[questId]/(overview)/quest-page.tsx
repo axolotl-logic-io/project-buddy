@@ -351,33 +351,51 @@ async function QuestContent({
       );
     }
   }
-  const [people, history, lists, performances, today, activity] =
-    await Promise.all([
-      listQuestPeople(user, quest.id),
-      readTaskHistoryNow(user, quest.id),
-      readLists(user, quest.id),
-      listPerformances(user, quest.id),
-      readQuestToday(user, quest.id),
-      readActivityNow(user),
-    ]);
-  const zoteroLists = await readZoteroLists(
-    user,
-    quest.id,
-    lists.flatMap(({ id, type }) => {
-      if (type === "zotero-collection") {
-        return [id];
-      }
-      return [];
-    }),
-  );
+  const [people, lists, performances, activity] = await Promise.all([
+    listQuestPeople(user, quest.id),
+    readLists(user, quest.id),
+    listPerformances(user, quest.id),
+    readActivityNow(user),
+  ]);
   const owner = quest.sharing.kind !== "joined";
   const list = selected?.list ?? lists.find(({ id }) => id === listId);
-  const moveQuests = await readMoveQuests(user, quest.id);
   // A viewer who hasn't turned on Rites sees no performance.
   let runningPerformance: Performance | undefined;
   if (viewer.ritesEnabled) {
     runningPerformance = performances.find(({ endedAt }) => endedAt === null);
   }
+  const current = SECTION.safeParse(section).data;
+  const onOverview =
+    (current === undefined || current === "zotero") && list === undefined;
+  const needsListTools =
+    onOverview ||
+    selected !== undefined ||
+    (list !== undefined && ITEM_LIST_TYPE.safeParse(list.type).success);
+  let zoteroListsRead: Promise<ZoteroList[]> | undefined;
+  if (onOverview) {
+    zoteroListsRead = readZoteroLists(
+      user,
+      quest.id,
+      lists
+        .filter(({ type }) => type === "zotero-collection")
+        .map(({ id }) => id),
+    );
+  } else if (list?.type === "zotero-collection") {
+    zoteroListsRead = readZoteroLists(user, quest.id, [list.id]);
+  }
+  let historyRead: Promise<TaskHistory | undefined> | undefined;
+  let todayRead: Promise<LocalDate | undefined> | undefined;
+  let moveQuestsRead: Promise<MoveQuest[]> | undefined;
+  if (needsListTools) {
+    historyRead = readTaskHistoryNow(user, quest.id);
+    moveQuestsRead = readMoveQuests(user, quest.id);
+  }
+  if (needsListTools || runningPerformance !== undefined) {
+    todayRead = readQuestToday(user, quest.id);
+  }
+  const [history, today, moveQuests = [], zoteroLists = []] = await Promise.all(
+    [historyRead, todayRead, moveQuestsRead, zoteroListsRead],
+  );
   let listPage: JSX.Element | undefined;
   let essayTools: Parameters<typeof QuestPanel>[0]["essay"];
   const zotero = zoteroLists.find(({ list: { id } }) => id === list?.id);
@@ -493,12 +511,8 @@ async function QuestContent({
       </RunningPerformance>
     );
   }
-  const current = SECTION.safeParse(section).data;
-
   // Zotero setup is the owner's alone, in the New list dialog on the
   // overview, which opens on it there; members see the overview.
-  const onOverview =
-    (current === undefined || current === "zotero") && list === undefined;
   let newListZotero: NewListZotero | undefined;
   if (owner) {
     let setup: JSX.Element | undefined;

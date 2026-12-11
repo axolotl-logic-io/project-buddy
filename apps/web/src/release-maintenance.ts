@@ -1,7 +1,6 @@
-import { apiProblem } from "@/api/api-problem.ts";
 import { constantTimeEqual } from "@/auth/hmac.ts";
 import { readVercelBypassSecretIfSet } from "@/env.ts";
-import { appErrorResponse, userMessage } from "@/errors/app-error.ts";
+import { appErrorResponse } from "@/errors/app-error.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
 import { SMOKE_HEADER } from "@/release-headers.ts";
 import { releaseState } from "@/release-state.ts";
@@ -39,9 +38,6 @@ function updatingResponse(
   url: URL,
   probe: boolean,
 ): Response {
-  if (!probe && url.pathname.startsWith("/api/v1/")) {
-    return apiProblem("updating", userMessage("updating"));
-  }
   if (
     !(probe || request.headers.has("next-action")) &&
     request.headers.get("accept")?.includes("text/html") === true

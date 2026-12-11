@@ -1099,45 +1099,50 @@ function beginZoteroSync(
   );
 }
 
-// The pending change a reference keeps once a sync left its checkmark as
-// checked: none if no one marked it while the sync ran or the mark agrees,
-// else the mark made meanwhile. A mark back to the checkmark from before
-// the sync left nothing pending then, but still asks for that checkmark.
+// A local edit survives sync if it still differs from Zotero and the sync
+// did not handle that revision.
+function editAfterSync<T>(
+  pending: T | null,
+  revision: number,
+  startedRevision: number | undefined,
+  settled: T | null,
+): T | null {
+  if (pending === null || revision === startedRevision || pending === settled) {
+    return null;
+  }
+  return pending;
+}
+
+// A mark back to the checkmark from before the sync still asks for that
+// checkmark, even if it left nothing pending at the time.
 function pendingAfter(
   row: ReferenceRow,
   started: SyncStart["references"][number] | undefined,
   checked: boolean | null,
 ): boolean | null {
-  if (started !== undefined && row.markRevision === started.markRevision) {
-    return null;
-  }
-  const marked = row.pending ?? row.checked;
-  if (marked === checked) {
-    return null;
-  }
-  return marked;
+  return editAfterSync(
+    row.pending ?? row.checked,
+    row.markRevision,
+    started?.markRevision,
+    checked,
+  );
 }
 
 // The text a note keeps waiting once a sync is done with it: none if the
-// sync sent it or dropped it and no one edited it meanwhile, or if the
+// sync sent it and no one edited it meanwhile, or if the
 // edit made meanwhile is the text the note now has in Zotero; else that
 // edit.
 function notePendingAfter(
   row: NoteRow,
   started: StartNote | undefined,
   done: boolean,
-  now: { readonly keyed: boolean; readonly text: string },
+  text: string,
 ): string | null {
-  if (row.pending === null) {
-    return null;
+  let sentRevision: number | undefined;
+  if (done) {
+    sentRevision = started?.revision;
   }
-  if (done && started !== undefined && row.revision === started.revision) {
-    return null;
-  }
-  if (now.keyed && row.pending === now.text) {
-    return null;
-  }
-  return row.pending;
+  return editAfterSync(row.pending, row.revision, sentRevision, text);
 }
 
 async function lockNotes(
@@ -1281,7 +1286,7 @@ async function applySyncedNotes(
         row,
         startedById.get(row.id),
         note.sentId !== undefined,
-        { keyed: true, text: note.text },
+        note.text,
       );
       // An edit in Zotero is no one's here.
       const editedInZotero =
@@ -1343,10 +1348,7 @@ async function applySentNotes(
     const unedited = row.revision === started?.revision;
     const skipped = end.skipped.has(row.itemKey) && unedited;
     if (sent !== undefined) {
-      const pending = notePendingAfter(row, started, true, {
-        keyed: true,
-        text: sent.text,
-      });
+      const pending = notePendingAfter(row, started, true, sent.text);
       waiting += Number(pending !== null);
       writes.push(
         setNote(tx, owner, row.id, {

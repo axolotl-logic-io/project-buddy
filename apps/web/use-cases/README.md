@@ -53,7 +53,6 @@ Each area's cases are in their own file:
 - [Health](health.md): health, its damage and healing, and the Activity Log.
 - [Profile](profile.md): the Bestiary.
 - [Timer](timer.md): a repeating work and break timer, shared by its link.
-- [API](api.md): work with quests through the `/api/v1` routes.
 - [Grimoire](grimoire.md): find, create and edit own rites.
 - [Retirement](retirement.md): put aside own rites, restore them, or delete them forever.
 - [When things go wrong](when-things-go-wrong.md)

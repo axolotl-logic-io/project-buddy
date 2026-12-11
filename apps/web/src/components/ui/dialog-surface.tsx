@@ -73,27 +73,19 @@ function DialogSurface(props: DialogSurfaceProps): JSX.Element {
       </dialog>
     );
   }
-  if (props.kind === "confirm") {
-    const { kind: _kind, wide: _wide, sheet: _sheet, ...dialog } = props;
-    return (
-      <AlertDialog.Content
-        {...dialog}
-        className={`${layout} ${DIALOG_APPEARANCE}`}
-        data-surface="dialog"
-      >
-        {contents}
-      </AlertDialog.Content>
-    );
+  const { kind, wide: _wide, sheet: _sheet, ...dialog } = props;
+  let { Content } = Dialog;
+  if (kind === "confirm") {
+    ({ Content } = AlertDialog);
   }
-  const { kind: _kind, wide: _wide, sheet: _sheet, ...dialog } = props;
   return (
-    <Dialog.Content
+    <Content
       {...dialog}
       className={`${layout} ${DIALOG_APPEARANCE}`}
       data-surface="dialog"
     >
       {contents}
-    </Dialog.Content>
+    </Content>
   );
 }
 

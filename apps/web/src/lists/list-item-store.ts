@@ -351,29 +351,26 @@ async function applyExisting(
   const { tx, user, questId, listId } = write;
   const target = and(eq(listItems.id, row.id), listItemOpenTo(user));
   switch (change.kind) {
-    case "edit": {
-      const text = listItemText(write.type).safeParse(change.text).data;
-      if (text === undefined) {
-        return "invalid-text";
-      }
-      if (text === row.text) {
-        return "unchanged";
-      }
-      await tx.update(listItems).set({ text }).where(target);
-      return "saved";
-    }
+    case "edit":
     case "date": {
-      if (write.type !== "date") {
+      if (change.kind === "date" && write.type !== "date") {
         return "unchanged";
       }
       const text = listItemText(write.type).safeParse(change.text).data;
       if (text === undefined) {
         return "invalid-text";
       }
-      if (text === row.text && change.day === row.day) {
+      if (
+        text === row.text &&
+        (change.kind !== "date" || change.day === row.day)
+      ) {
         return "unchanged";
       }
-      await tx.update(listItems).set({ text, day: change.day }).where(target);
+      const update: { text: string; day?: string } = { text };
+      if (change.kind === "date") {
+        update.day = change.day;
+      }
+      await tx.update(listItems).set(update).where(target);
       return "saved";
     }
     case "split":
@@ -742,11 +739,7 @@ async function changeWithin(
     change,
   );
   if (inverse !== undefined) {
-    const changed = [listId];
-    if (change.kind === "move") {
-      changed.push(change.destination);
-    }
-    await saveListInverse(tx, user, changed, inverse);
+    await saveListInverse(tx, user, listId, inverse);
   }
   return result;
 }

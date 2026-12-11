@@ -18,6 +18,7 @@ import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { chooseOption } from "../../support/stable/combobox.browser.ts";
 import { named } from "../../support/stable/named.ts";
 
 const QUEST_ID = questIdFixture();
@@ -219,6 +220,101 @@ describe("date move", () => {
       expect(changeListItemAction).not.toHaveBeenCalled();
       await expect
         .element(page.getByRole("listitem").filter({ hasText: ABSTRACT.text }))
+        .toBeVisible();
+    });
+
+    test("keeps the move dialog and destination after refusal, then closes with Undo on retry", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await render(
+        <ListItems
+          questId={QUEST_ID}
+          list={DEADLINES}
+          contents={[DATED]}
+          quests={[
+            {
+              id: QUEST_ID,
+              name: "Thesis",
+              active: true,
+              sharing: { kind: "private" },
+              nextTaskNumber: 1,
+              today: TODAY,
+              lists: [DEADLINES, BIRTHDAYS],
+            },
+          ]}
+          today={TODAY}
+        />,
+      );
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: DATED.text })
+        .getByRole(...named("button", LISTS_COPY.actions("date")))
+        .click();
+      await page
+        .getByRole(...named("menuitem", LISTS_COPY.move("date").menu))
+        .click();
+      await page
+        .getByRole(...named("button", LISTS_COPY.move("date").title))
+        .click();
+
+      const moveDialog = page.getByRole(
+        ...named("dialog", LISTS_COPY.move("date").title),
+      );
+      const destination = moveDialog.getByRole(
+        ...named("combobox", LISTS_COPY.fields.list),
+      );
+      await chooseOption(destination, BIRTHDAYS.name);
+      const submit = moveDialog.getByRole(
+        ...named("button", LISTS_COPY.move("date").title),
+      );
+      const first = holdAction(vi.mocked(changeListItemAction));
+      await submit.click();
+      await expect(first.called).resolves.toStrictEqual([
+        {
+          questId: QUEST_ID,
+          listId: DEADLINES.id,
+          change: {
+            kind: "move",
+            id: DATED.id,
+            destination: BIRTHDAYS.id,
+            destinationQuest: QUEST_ID,
+          },
+        },
+      ]);
+      first.answer({ kind: "problem", text: "The scroll changed. Try again." });
+
+      await expect
+        .element(moveDialog.getByRole("alert"))
+        .toHaveTextContent("The scroll changed. Try again.");
+      await expect.element(destination).toHaveValue(BIRTHDAYS.name);
+      await expect.element(moveDialog).toBeVisible();
+      const retry = holdAction(vi.mocked(changeListItemAction));
+      await submit.click();
+      await expect(retry.called).resolves.toStrictEqual([
+        {
+          questId: QUEST_ID,
+          listId: DEADLINES.id,
+          change: {
+            kind: "move",
+            id: DATED.id,
+            destination: BIRTHDAYS.id,
+            destinationQuest: QUEST_ID,
+          },
+        },
+      ]);
+      retry.answer({
+        kind: "saved",
+        message: LISTS_COPY.movedHere(BIRTHDAYS.name),
+        undoVersion: DEADLINES.version + 1,
+      });
+
+      await expect.element(moveDialog).not.toBeInTheDocument();
+      await expect.element(submit).not.toBeInTheDocument();
+      await expect
+        .element(page.getByRole("status"))
+        .toHaveTextContent(LISTS_COPY.movedHere(BIRTHDAYS.name));
+      await expect
+        .element(page.getByRole(...named("button", LISTS_COPY.undo)))
         .toBeVisible();
     });
   });

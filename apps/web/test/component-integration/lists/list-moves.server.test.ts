@@ -292,4 +292,100 @@ describe("use_case_move_list", () => {
       readListItemsNow(owner.id, origin.id, tasks.id),
     ).resolves.toMatchObject([{ id: task.id }]);
   });
+
+  test("an imprint move can be undone and redone across both scroll versions", async () => {
+    const { owner, origin, destination, tasks, incoming, task } =
+      await twoQuests();
+    const moved = await writeListContents(owner.id, origin.id, tasks.id, {
+      kind: "move",
+      id: task.id,
+      destination: incoming.id,
+      destinationQuest: destination.id,
+    });
+    expect(moved.result).toBe("saved");
+    const destinationAfterMove = (
+      await readLists(owner.id, destination.id)
+    ).find(({ id }) => id === incoming.id);
+    requireTestCondition(
+      destinationAfterMove !== undefined,
+      "The destination scroll was read",
+    );
+
+    const undone = await writeListContents(
+      owner.id,
+      destination.id,
+      incoming.id,
+      {
+        kind: "undo",
+        version: destinationAfterMove.version,
+      },
+    );
+    expect(undone.result).toBe("saved");
+    await expect(
+      readListItemsNow(owner.id, origin.id, tasks.id),
+    ).resolves.toMatchObject([{ id: task.id, taskNumber: 1 }]);
+    await expect(
+      readListItemsNow(owner.id, destination.id, incoming.id),
+    ).resolves.toStrictEqual([]);
+
+    requireTestCondition(
+      undone.list !== undefined,
+      "The destination scroll was read",
+    );
+    const sourceAfterUndo = (await readLists(owner.id, origin.id)).find(
+      ({ id }) => id === tasks.id,
+    );
+    requireTestCondition(
+      sourceAfterUndo !== undefined,
+      "The source scroll was read",
+    );
+    const redone = await writeListContents(owner.id, origin.id, tasks.id, {
+      kind: "redo",
+      version: sourceAfterUndo.version,
+    });
+    expect(redone.result).toBe("saved");
+    await expect(
+      readListItemsNow(owner.id, origin.id, tasks.id),
+    ).resolves.toStrictEqual([]);
+    await expect(
+      readListItemsNow(owner.id, destination.id, incoming.id),
+    ).resolves.toMatchObject([{ id: task.id, taskNumber: 1 }]);
+  });
+
+  test("Undo leaves a moved imprint in place after its destination changes", async () => {
+    const { owner, origin, destination, tasks, incoming, task } =
+      await twoQuests();
+    await writeListContents(owner.id, origin.id, tasks.id, {
+      kind: "move",
+      id: task.id,
+      destination: incoming.id,
+      destinationQuest: destination.id,
+    });
+    const sourceAfterMove = (await readLists(owner.id, origin.id)).find(
+      ({ id }) => id === tasks.id,
+    );
+    requireTestCondition(
+      sourceAfterMove !== undefined,
+      "The source scroll was read",
+    );
+    await writeListContents(owner.id, destination.id, incoming.id, {
+      kind: "edit",
+      id: task.id,
+      text: "Buy the Portuguese phrasebook",
+    });
+
+    const staleUndo = await writeListContents(owner.id, origin.id, tasks.id, {
+      kind: "undo",
+      version: sourceAfterMove.version,
+    });
+    expect(staleUndo.result).toBe("unchanged");
+    await expect(
+      readListItemsNow(owner.id, origin.id, tasks.id),
+    ).resolves.toStrictEqual([]);
+    await expect(
+      readListItemsNow(owner.id, destination.id, incoming.id),
+    ).resolves.toMatchObject([
+      { id: task.id, text: "Buy the Portuguese phrasebook" },
+    ]);
+  });
 });

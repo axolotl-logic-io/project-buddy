@@ -1247,64 +1247,83 @@ function fighterNames(battle: Battle, reader: Player): readonly FighterName[] {
   return others;
 }
 
-// A fight's result for the reader, from their Activity Log entries.
-function fightResultOf(
-  entries: readonly ActivityEntry[],
-  fight: Fight,
-  outcome: FightOutcome,
-): FightResult {
-  let yours: FightOutcome | undefined;
-  let experience = 0;
-  let health = 0;
-  for (const entry of entries) {
-    if (
-      entry.kind === "missing" ||
-      entry.kind === "bite" ||
-      entry.kind === "word-shortfall"
-    ) {
-      if (entry.fightId === fight.id) {
-        health += entry.health;
-      }
-    } else if (
-      "fightId" in entry &&
-      entry.fightId === fight.id &&
-      entry.kind !== "fight-started"
-    ) {
-      yours = entry.kind;
-      experience += entry.experience;
-    }
-  }
-  return {
-    fightId: fight.id,
-    monster: fight.monster,
-    quest: fight.quest ?? undefined,
-    outcome,
-    yours,
-    experience,
-    health,
-  };
+interface FightEffects {
+  yours: FightOutcome | undefined;
+  experience: number;
+  health: number;
 }
 
-// The reader's latest fight, once the Activity Log records its end for
-// them: their own outcome, which for a quest fight can differ from the
-// fight's.
-function yourFightResult(
+// Project every result from the same ordered Activity Log entries. A
+// fighter can leave a quest fight before the fight itself ends, so the
+// reader's latest result and each quest's latest ended fight are distinct.
+function fightResultsOf(
   entries: readonly ActivityEntry[],
   fights: readonly Fight[],
-): FightResult | undefined {
-  const started = entries.findLast((entry) => entry.kind === "fight-started");
-  if (started === undefined || !("fightId" in started)) {
-    return undefined;
+  outcomes: ReadonlyMap<FightId, ReplayedResult>,
+): {
+  readonly latest: FightResult | undefined;
+  readonly byQuest: ReadonlyMap<QuestId, FightResult>;
+} {
+  const effects = new Map<FightId, FightEffects>();
+  let latestFightId: FightId | undefined;
+  for (const entry of entries) {
+    if ("fightId" in entry) {
+      if (entry.kind === "fight-started") {
+        latestFightId = entry.fightId;
+      } else {
+        const { fightId, kind, experience, health } = entry;
+        const current = effects.get(fightId) ?? {
+          yours: undefined,
+          experience: 0,
+          health: 0,
+        };
+        if (
+          kind === "missing" ||
+          kind === "bite" ||
+          kind === "word-shortfall"
+        ) {
+          current.health += health;
+        } else {
+          current.yours = kind;
+          current.experience += experience;
+        }
+        effects.set(fightId, current);
+      }
+    }
   }
-  const fight = fights.find((each) => each.id === started.fightId);
-  if (fight === undefined) {
-    return undefined;
+
+  function resultOf(fight: Fight, outcome: FightOutcome): FightResult {
+    const summary = effects.get(fight.id);
+    return {
+      fightId: fight.id,
+      monster: fight.monster,
+      quest: fight.quest ?? undefined,
+      outcome,
+      yours: summary?.yours,
+      experience: summary?.experience ?? 0,
+      health: summary?.health ?? 0,
+    };
   }
-  const result = fightResultOf(entries, fight, "fled");
-  if (result.yours === undefined) {
-    return undefined;
+
+  const byQuest = new Map<QuestId, FightResult>();
+  for (const fight of fights) {
+    if (fight.quest !== undefined && fight.quest !== null) {
+      byQuest.delete(fight.quest.id);
+      const outcome = outcomes.get(fight.id);
+      if (outcome !== undefined) {
+        byQuest.set(fight.quest.id, resultOf(fight, outcome.outcome));
+      }
+    }
   }
-  return { ...result, outcome: result.yours };
+  let latest: FightResult | undefined;
+  if (latestFightId !== undefined) {
+    const fight = fights.find((each) => each.id === latestFightId);
+    const summary = effects.get(latestFightId);
+    if (fight !== undefined && summary?.yours !== undefined) {
+      latest = resultOf(fight, summary.yours);
+    }
+  }
+  return { latest, byQuest };
 }
 
 // The user's health and Activity Log from the facts.
@@ -1315,8 +1334,9 @@ function activityOf(
 ): Activity {
   const { facts, entries } = player;
   const { now, timeZone } = facts;
+  const fightResults = fightResultsOf(entries, facts.fights, results);
   let fight: FightInProgress | undefined;
-  const questFightResults = new Map<QuestId, FightResult>();
+  const questFightResults = fightResults.byQuest;
   const questFights: QuestFight[] = [];
   const questFightWork = new Map<QuestId, DamageKinds>();
   const badlandsFightWork = { recurring: 0, oneOff: 0, words: 0 };
@@ -1345,16 +1365,6 @@ function activityOf(
   const atStake: AtStake[] = [];
   for (const record of facts.fights) {
     const battle = battles.get(record.id);
-    const outcome = results.get(record.id);
-    if (record.quest !== undefined && record.quest !== null) {
-      questFightResults.delete(record.quest.id);
-      if (outcome !== undefined) {
-        questFightResults.set(
-          record.quest.id,
-          fightResultOf(entries, record, outcome.outcome),
-        );
-      }
-    }
     if (battle !== undefined) {
       const { id, monster, quest } = record;
       if (battle.outcome === undefined) {
@@ -1462,7 +1472,7 @@ function activityOf(
     experience: experienceNow,
     bestiary: bestiaryOf(slayings, experienceNow.circle, timeZone),
     fight,
-    fightResult: yourFightResult(entries, facts.fights),
+    fightResult: fightResults.latest,
     questFightResults,
     questFights,
     badlandsFightWork,

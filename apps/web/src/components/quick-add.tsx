@@ -8,7 +8,6 @@ import {
   type MouseEvent,
   type ReactNode,
   type SyntheticEvent,
-  startTransition,
   useCallback,
   useEffect,
   useId,
@@ -24,6 +23,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { SelectField, TextAreaField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { useQuestAction } from "@/components/use-quest-action.ts";
 import { updatingMessage } from "@/errors/action-error.ts";
 import {
   checkQuickAddText,
@@ -42,11 +42,6 @@ type SaveQuickAdd = (
   | { readonly kind: "saved" }
   | { readonly kind: "problem"; readonly text: string }
 >;
-
-type QuickAddSaveState =
-  | { readonly kind: "idle" }
-  | { readonly kind: "pending" | "saved"; readonly status: string }
-  | { readonly kind: "refused"; readonly problem: string };
 
 const QUEST_PATH = /^\/quests\/(?<questId>[^/]+)$/u;
 
@@ -227,12 +222,16 @@ function QuickAddForm({
   const addsCheckedOff = checkedOff && chosenList?.type === "task";
   const [text, setText] = useState("");
   const [textProblem, setTextProblem] = useState<string | undefined>();
-  const [saving, setSaving] = useState<QuickAddSaveState>({ kind: "idle" });
+  const {
+    start,
+    busy,
+    status: actionStatus,
+    problem,
+  } = useQuestAction(saveAction, QUICK_ADD_COPY.failed);
   const [step, setStep] = useState<QuickAddStep>("text");
   // The day chosen in the Date step, or undefined for the quest's today.
   const [day, setDay] = useState<LocalDate | undefined>();
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const busy = saving.kind === "pending";
   const chooseQuest = useCallback(
     (id: string): void => {
       setChosenId(id);
@@ -279,52 +278,37 @@ function QuickAddForm({
       if (addsCheckedOff) {
         savedTo = QUICK_ADD_COPY.savedCheckedOff;
       }
-      const status = savedTo(quest?.name ?? "", list?.name ?? "");
+      const submittedStatus = savedTo(quest?.name ?? "", list?.name ?? "");
+      let request: QuickAddRequest = {
+        questId: chosenId,
+        listId,
+        text: added,
+      };
+      if (chosenDay !== undefined) {
+        request = { ...request, day: chosenDay };
+      }
+      if (addsCheckedOff) {
+        request = { ...request, checkedOff: true };
+      }
       setText("");
       setDay(undefined);
       if (chosenDay !== undefined) {
         leftRef.current = true;
         setStep("text");
       }
-      setSaving({ kind: "pending", status });
-      startTransition(async () => {
-        let result: Awaited<ReturnType<SaveQuickAdd>>;
-        try {
-          let request: QuickAddRequest = {
-            questId: chosenId,
-            listId,
-            text: added,
-          };
-          if (chosenDay !== undefined) {
-            request = { ...request, day: chosenDay };
-          }
-          if (addsCheckedOff) {
-            request = { ...request, checkedOff: true };
-          }
-          result = await saveAction(request);
-        } catch (error) {
-          result = {
-            kind: "problem",
-            text: updatingMessage(error) ?? QUICK_ADD_COPY.failed,
-          };
-        }
-        const settled = result;
-        startTransition(() => {
-          if (settled.kind === "saved") {
-            setSaving({ kind: "saved", status });
-          } else {
-            setSaving({ kind: "refused", problem: settled.text });
-            setText((typed) => {
-              if (typed === "") {
-                return added;
-              }
-              return typed;
-            });
-          }
-        });
+      start(request, {
+        status: submittedStatus,
+        refused: (): void => {
+          setText((typed) => {
+            if (typed === "") {
+              return added;
+            }
+            return typed;
+          });
+        },
       });
     },
-    [addsCheckedOff, chosenId, listId, quests, saveAction],
+    [addsCheckedOff, chosenId, listId, quests, start],
   );
   const save = useCallback(
     (event: SyntheticEvent<HTMLFormElement>): void => {
@@ -362,10 +346,6 @@ function QuickAddForm({
     },
     [busy, chosenId, day, listId, quests, send, text],
   );
-  let status: string | undefined;
-  if (saving.kind === "pending" || saving.kind === "saved") {
-    ({ status } = saving);
-  }
   let onSubmit = save;
   let content = (
     <>
@@ -447,9 +427,9 @@ function QuickAddForm({
         onSubmit={onSubmit}
       >
         {content}
-        <QuickAddFoot status={status}>{actions}</QuickAddFoot>
+        <QuickAddFoot status={actionStatus}>{actions}</QuickAddFoot>
       </form>
-      {saving.kind === "refused" && <Alert>{saving.problem}</Alert>}
+      {problem !== undefined && <Alert>{problem}</Alert>}
     </>
   );
 }

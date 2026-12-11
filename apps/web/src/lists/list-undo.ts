@@ -247,20 +247,22 @@ async function reverseExisting(
   const target = and(eq(listItems.id, current.id), listItemOpenTo(user));
   switch (inverse.kind) {
     case "edit":
-      if (current.text !== after.text) {
+    case "date": {
+      if (
+        current.text !== after.text ||
+        (inverse.kind === "date" && current.day !== after.day)
+      ) {
         return false;
       }
-      await tx.update(listItems).set({ text: before.text }).where(target);
-      return true;
-    case "date":
-      if (current.text !== after.text || current.day !== after.day) {
-        return false;
+      const update: { text: string; day?: string | null } = {
+        text: before.text,
+      };
+      if (inverse.kind === "date") {
+        update.day = before.day;
       }
-      await tx
-        .update(listItems)
-        .set({ text: before.text, day: before.day })
-        .where(target);
+      await tx.update(listItems).set(update).where(target);
       return true;
+    }
     case "split":
       if (inverse.redo === true) {
         return restoreSplit(scope, inverse, rows);
@@ -595,19 +597,30 @@ async function prepareListReversal(
   };
 }
 
+function affectedLists(listId: ListId, inverse: Inverse): Set<ListId> {
+  const ids = new Set([listId]);
+  for (const side of [inverse.before, inverse.after]) {
+    if (side !== undefined) {
+      ids.add(side.listId);
+    }
+  }
+  return ids;
+}
+
 async function saveListInverse(
   tx: Transaction,
   user: UserId,
-  listIds: readonly ListId[],
+  listId: ListId,
   inverse: Inverse,
 ): Promise<void> {
+  const ids = affectedLists(listId, inverse);
   const versions = await tx
     .update(lists)
     .set({ version: sql`${lists.version} + 1` })
-    .where(and(inArray(lists.id, [...listIds]), listOpenTo(user)))
+    .where(and(inArray(lists.id, [...ids]), listOpenTo(user)))
     .returning({ listId: lists.id, version: lists.version });
   let saved = inverse;
-  if (listIds.length > 1) {
+  if (ids.size > 1) {
     saved = { ...inverse, moveId: crypto.randomUUID() };
   }
   await tx
@@ -639,12 +652,7 @@ async function reverseListChange(
   if (inverse === undefined || (inverse.redo === true) !== (kind === "redo")) {
     return "unchanged";
   }
-  const ids = new Set([listId]);
-  for (const side of [inverse.before, inverse.after]) {
-    if (side !== undefined) {
-      ids.add(side.listId);
-    }
-  }
+  const ids = affectedLists(listId, inverse);
   let sameChange = eq(listChanges.id, row.id);
   if (ids.size > 1) {
     sameChange = sql`${listChanges.inverse} = ${JSON.stringify(row.inverse)}::jsonb`;
@@ -690,7 +698,7 @@ async function reverseListChange(
   }
   // A cross-list move leaves the same inverse in both lists.
   await tx.update(listChanges).set({ inverse: null }).where(changeRows);
-  await saveListInverse(tx, user, [...ids], next);
+  await saveListInverse(tx, user, listId, next);
   return "saved";
 }
 

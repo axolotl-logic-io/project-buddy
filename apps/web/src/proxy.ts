@@ -2,11 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { readSessionToken, SESSION_COOKIE_NAME } from "@/auth/session-token.ts";
 import { systemNow } from "@/clock.ts";
 import { readSessionSecret } from "@/env.ts";
-import { appErrorResponse } from "@/errors/app-error.ts";
-import { HTTP_STATUS } from "@/http-status.ts";
 import { releaseMaintenance } from "@/release-maintenance.ts";
 import { PAGE_ADDRESS_HEADER, SIGN_IN_PATH } from "@/routes.ts";
-import { APPEARANCE_PREFERENCE_PATH } from "@/themes/theme-choice.ts";
 import { TIMER_PATH } from "@/timer/schedule.ts";
 
 // Next.js requires the request gate in proxy.ts to run on Node.js. In #1547,
@@ -34,20 +31,15 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
-// Every other page and API route requires a session cookie that is signed
-// and unexpired. The proxy reads no database: whether the session's user
-// and epoch are still current is checked by src/auth/current-user.ts. Without
-// one, a page redirects to the sign-in page and an API route answers 401
-// with the signed-out case, which the client reports.
+// Private pages require a signed, unexpired session cookie. The page checks
+// the current user and session epoch. API routes handle their own sessions.
 export async function proxy(request: NextRequest): Promise<Response> {
   const maintenance = await releaseMaintenance(request);
   if (maintenance !== undefined) {
     return maintenance;
   }
   const { pathname, search } = request.nextUrl;
-  const isApi = pathname.startsWith("/api/");
-  // This route reads the session itself.
-  if (pathname === APPEARANCE_PREFERENCE_PATH) {
+  if (pathname.startsWith("/api/")) {
     return NextResponse.next();
   }
   const headers = new Headers(request.headers);
@@ -62,16 +54,10 @@ export async function proxy(request: NextRequest): Promise<Response> {
     readSessionSecret(),
     systemNow(),
   );
-  if (session !== undefined && isApi) {
-    return NextResponse.next();
-  }
   if (session !== undefined) {
     return NextResponse.next({ request: { headers } });
   }
 
-  if (isApi) {
-    return appErrorResponse("signed-out", HTTP_STATUS.unauthorized);
-  }
   return NextResponse.redirect(new URL(SIGN_IN_PATH, request.url));
 }
 

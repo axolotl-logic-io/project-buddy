@@ -1,10 +1,4 @@
 import { describe, expect, test } from "vitest";
-import {
-  GET as read,
-  POST as send,
-  DELETE as stop,
-} from "@/app/api/v1/quests/[questId]/performances/[performanceId]/route.ts";
-import { POST as start } from "@/app/api/v1/quests/[questId]/performances/route.ts";
 import { newPerformanceId } from "@/ids.ts";
 import { readListItemsNow } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
@@ -20,10 +14,8 @@ import {
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest } from "@/quests/store.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
-import { matching } from "../../support/matchers.mts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { callApi, dataOf } from "../api/api-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 
 async function setup(): Promise<{
@@ -185,56 +177,5 @@ describe("performances", () => {
     await expect(
       readPerformanceMessages(stranger.id, performance.id),
     ).resolves.toStrictEqual([]);
-  });
-
-  test("use_case_api_performance", async () => {
-    const {
-      user,
-      questId,
-      lists: [list],
-    } = await setup();
-    requireTestCondition(list !== undefined, "The quest has no starting lists");
-    const started = await callApi(start, {
-      params: { questId },
-      body: { riteId: "capture", listId: list.id },
-    });
-    const { id: performanceId } = dataOf(started);
-    requireTestCondition(
-      typeof performanceId === "string",
-      "The performance was not started",
-    );
-    const params = { questId, performanceId };
-    const body = { id: crypto.randomUUID(), text: "Make a plan" };
-    const sent = await callApi(send, { params, body });
-
-    expect(sent.body).toMatchObject({
-      data: { text: body.text, added: 1, reply: matching.any(String) },
-    });
-    await expect(
-      readListItemsNow(user.id, questId, list.id),
-    ).resolves.toMatchObject([{ text: body.text }]);
-
-    expect(
-      (await callApi(stop, { params, method: "DELETE" })).body,
-    ).toStrictEqual({
-      data: { id: performanceId },
-    });
-    expect((await callApi(read, { params })).body).toMatchObject({
-      data: { id: performanceId, messages: [{ text: body.text }] },
-    });
-    expect(
-      (
-        await callApi(send, {
-          params,
-          body: { ...body, id: crypto.randomUUID() },
-        })
-      ).body,
-    ).toMatchObject({ error: { code: "performance_required" } });
-
-    await signIn(await testUser());
-
-    expect((await callApi(read, { params })).body).toMatchObject({
-      error: { code: "not_found" },
-    });
   });
 });

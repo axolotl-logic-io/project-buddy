@@ -28,10 +28,10 @@ test.describe("site access", () => {
       await expect(page).toHaveURL("/login");
     });
 
-    await test.step("a call to the site's data is refused", async () => {
-      const response = await request.get("/api/anything");
+    await test.step("the retired API address is unavailable", async () => {
+      const response = await request.get("/api/v1/me");
 
-      expect(response.status()).toBe(HTTP_STATUS.unauthorized);
+      expect(response.status()).toBe(HTTP_STATUS.notFound);
     });
   });
 

@@ -28,8 +28,11 @@ import {
   addZoteroNote,
   editZoteroItem,
   editZoteroNote,
+  holdZoteroItems,
   interfereWithZoteroNote,
+  releaseZoteroItems,
   zoteroItemNow,
+  zoteroItemsHeld,
   zoteroNoteWrites,
 } from "../../support/zotero/fake-zotero-kit.ts";
 import {
@@ -271,6 +274,32 @@ describe("use_case_note_zotero_reference", () => {
     );
 
     expect((await zoteroListOf(owner, quest)).pending).toBe(0);
+  });
+
+  test("a note edited while syncing waits with the newer text", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, { items: TWO_BOOKS, write: true });
+    const origin = fakeZoteroOrigin();
+    const { zoteroUserId } = quest.account;
+    await writeNote(owner, quest, { author: "Austen" }, "First draft");
+
+    await holdZoteroItems(origin, zoteroUserId);
+    const running = sync(quest);
+    await zoteroItemsHeld(origin, zoteroUserId);
+    await writeNote(owner, quest, { author: "Austen" }, "Revised draft");
+    await releaseZoteroItems(origin, zoteroUserId);
+
+    await expect(running).resolves.toBe("synced");
+    const after = await zoteroListOf(owner, quest);
+
+    expect(referenceBy(after, "Austen").notes).toMatchObject([
+      { text: "First draft", waiting: false },
+      { text: "Revised draft", waiting: true },
+    ]);
+    expect(after.lastSync).toMatchObject({ notesSent: 1, waiting: 1 });
+    await expect(noteWrites(quest)).resolves.toMatchObject([
+      expect.objectContaining({ note: "<p>First draft</p>" }),
+    ]);
   });
 
   test("a note edited in Zotero shows Zotero's text, and a waiting note deleted there is added again", async () => {

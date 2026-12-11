@@ -7,6 +7,8 @@ import {
   LONGEST_MINUTES,
   msUntilNextSecond,
   parseTimerSchedule,
+  phaseStartMs,
+  sprintStartMs,
   type TimerSchedule,
   timerPath,
   timerPhaseAt,
@@ -108,6 +110,25 @@ describe("a timer's phase", () => {
     expect(msUntilNextSecond(FIFTY_TEN, T + QUARTER_SECOND_MS)).toBe(
       MS_PER_SECOND - QUARTER_SECOND_MS,
     );
+  });
+});
+
+describe("a timer's period start", () => {
+  test("finds the current period and sprint across cycle boundaries", () => {
+    const workStart = T + 2 * CYCLE * MS_PER_MINUTE;
+    const breakStart = workStart + WORK * MS_PER_MINUTE;
+
+    expect(phaseStartMs(FIFTY_TEN, workStart + PARTWAY * MS_PER_MINUTE)).toBe(
+      workStart,
+    );
+    expect(phaseStartMs(FIFTY_TEN, breakStart)).toBe(breakStart);
+    expect(sprintStartMs(FIFTY_TEN, breakStart)).toBe(workStart);
+  });
+
+  test("uses the schedule start during its clock skew allowance", () => {
+    expect(phaseStartMs(FIFTY_TEN, T - HALF_MINUTE_MS)).toBe(T);
+    expect(phaseStartMs(FIFTY_TEN, T - 2 * MS_PER_MINUTE)).toBeUndefined();
+    expect(sprintStartMs(FIFTY_TEN, T - HALF_MINUTE_MS)).toBeUndefined();
   });
 });
 

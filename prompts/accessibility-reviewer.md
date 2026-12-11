@@ -14,7 +14,7 @@ The use cases describe what users want and what they should see. They don't esta
 
 ## Coverage inventory
 
-Build an inventory using each use case's slug and documentation path. List each case's actors, prerequisites, branches and recovery paths. Include documented workflows missing from the use cases as separate coverage items. Mark cases with no user interface, such as the `/api/v1` routes, as having no accessibility surface to assess.
+Build an inventory using each use case's slug and documentation path. List each case's actors, prerequisites, branches and recovery paths. Include documented workflows missing from the use cases as separate coverage items. Mark cases with no user interface as having no accessibility surface to assess.
 
 Assess every item. Don't substitute a sample of representative tasks for complete coverage. For a case with several branches, track which you assessed and with which methods.
 

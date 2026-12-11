@@ -39,7 +39,7 @@ describe("production release gate", () => {
       ),
     ).resolves.toBeUndefined();
     await expect(
-      releaseMaintenance(new Request(`${SITE}/api/v1/quests`)),
+      releaseMaintenance(new Request(`${SITE}/api/appearance`)),
     ).resolves.toBeUndefined();
   });
 
@@ -65,22 +65,6 @@ describe("production release gate", () => {
       await expect(submission?.text()).resolves.toBe("updating");
     },
   );
-
-  test("the versioned API returns a retryable updating problem", async () => {
-    setReleaseState(`verify:${DEPLOYMENT}`);
-    const response = await releaseMaintenance(
-      new Request(`${SITE}/api/v1/quests`, { method: "POST" }),
-    );
-
-    expect(response?.status).toBe(HTTP_STATUS.serviceUnavailable);
-    await expect(response?.json()).resolves.toStrictEqual({
-      error: {
-        code: "updating",
-        message: "App is updating, try again in a few minutes.",
-        retryable: true,
-      },
-    });
-  });
 
   test("a native form submission returns to its page with an updating notice", async () => {
     setReleaseState(`closed:${DEPLOYMENT}`);

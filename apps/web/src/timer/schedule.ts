@@ -164,6 +164,12 @@ function timerPath({
   return `/timer/${workMinutes}/${breakMinutes}/${startMs}`;
 }
 
+function timeIntoCycle(schedule: TimerSchedule, elapsedMs: number): number {
+  const cycleMs =
+    (schedule.workMinutes + schedule.breakMinutes) * MS_PER_MINUTE;
+  return Math.max(elapsedMs, 0) % cycleMs;
+}
+
 // Where schedule is at nowMs. The work period runs from each cycle's start
 // up to, not including, its length; the break runs from there up to, not
 // including, the next cycle.
@@ -174,7 +180,7 @@ function timerPhaseAt(schedule: TimerSchedule, nowMs: number): TimerPhase {
   if (elapsedMs < -START_CLOCK_SKEW_MS) {
     return { kind: "not-started" };
   }
-  const intoCycle = Math.max(elapsedMs, 0) % (workMs + breakMs);
+  const intoCycle = timeIntoCycle(schedule, elapsedMs);
   if (intoCycle < workMs) {
     return {
       kind: "work",
@@ -197,15 +203,14 @@ function phaseStartMs(
   schedule: TimerSchedule,
   nowMs: number,
 ): number | undefined {
-  const phase = timerPhaseAt(schedule, nowMs);
-  if (phase.kind === "not-started") {
+  const elapsedMs = nowMs - schedule.startMs;
+  if (elapsedMs < -START_CLOCK_SKEW_MS) {
     return undefined;
   }
+  const intoCycle = timeIntoCycle(schedule, elapsedMs);
+  const cycleStartMs = Math.max(schedule.startMs, nowMs) - intoCycle;
   const workMs = schedule.workMinutes * MS_PER_MINUTE;
-  const cycleMs = workMs + schedule.breakMinutes * MS_PER_MINUTE;
-  const elapsedMs = Math.max(nowMs - schedule.startMs, 0);
-  const cycleStartMs = schedule.startMs + elapsedMs - (elapsedMs % cycleMs);
-  if (phase.kind === "work") {
+  if (intoCycle < workMs) {
     return cycleStartMs;
   }
   return cycleStartMs + workMs;
@@ -220,12 +225,7 @@ function sprintStartMs(
   if (nowMs < schedule.startMs) {
     return undefined;
   }
-  const phase = timerPhaseAt(schedule, nowMs);
-  const start = phaseStartMs(schedule, nowMs);
-  if (phase.kind === "break" && start !== undefined) {
-    return start - schedule.workMinutes * MS_PER_MINUTE;
-  }
-  return start;
+  return nowMs - timeIntoCycle(schedule, nowMs - schedule.startMs);
 }
 
 // How long until the phase at nowMs next shows a different whole second.

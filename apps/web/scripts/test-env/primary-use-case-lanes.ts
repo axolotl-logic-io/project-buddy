@@ -39,9 +39,6 @@ const PRIMARY_USE_CASE_LANES = {
   ],
   server: [
     "use_case_accept_pending_quest",
-    "use_case_api_performance",
-    "use_case_api_quest_records",
-    "use_case_api_quests",
     "use_case_bury_zotero_reference",
     "use_case_change_quest_status",
     "use_case_change_tasks",

@@ -77,7 +77,6 @@ describe("smoke checks", () => {
       expect(failures).toContain(
         "GET /login: request failed: Deadline expired",
       );
-      expect(failures).toContain("GET /api/v1/me: answered 503, expected 401");
     } finally {
       deadline.mockRestore();
     }
