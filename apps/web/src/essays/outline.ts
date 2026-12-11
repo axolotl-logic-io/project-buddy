@@ -132,7 +132,6 @@ export {
   outlineBranch,
   outlineChildren,
   outlineSummary,
-  PARAGRAPH_MAX,
   PARAGRAPH_TEXT,
   prosePreview,
   wordCount,

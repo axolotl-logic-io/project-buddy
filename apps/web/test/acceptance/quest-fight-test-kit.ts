@@ -160,6 +160,5 @@ export {
   QUEST,
   seedErrandHits,
   seedThesisHits,
-  TASK,
   thesis,
 };

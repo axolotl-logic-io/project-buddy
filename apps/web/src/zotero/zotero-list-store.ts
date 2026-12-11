@@ -1635,9 +1635,7 @@ async function finishZoteroSync(
 export type {
   SentNote,
   StartNote,
-  SyncEnd,
   SyncedReference,
-  SyncSent,
   SyncStart,
   ZoteroList,
   ZoteroReference,

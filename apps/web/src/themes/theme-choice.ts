@@ -182,7 +182,6 @@ export {
   MODE_ATTRIBUTE,
   parseThemeChoiceCookie,
   parseTimerTheme,
-  readAppliedMode,
   readAppliedTheme,
   readPreferredMode,
   subscribeToThemeChoice,

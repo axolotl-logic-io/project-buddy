@@ -23,4 +23,4 @@ function holdAction<Args extends unknown[], Result>(
   return { called: called.promise, answer: reply.resolve };
 }
 
-export { type HeldAction, holdAction };
+export { holdAction };

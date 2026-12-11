@@ -146,11 +146,6 @@ export {
   FIRST_TASK,
   FOURTH_TASK,
   mockQuestOverview,
-  OWN_RITE,
-  PHRASE,
   PHRASES,
-  RITES,
-  SECOND_TASK,
   TASKS,
-  THIRD_TASK,
 };

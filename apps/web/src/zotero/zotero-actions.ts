@@ -473,7 +473,6 @@ async function disconnectZoteroAction(): Promise<ZoteroResult> {
   return { ok: true };
 }
 
-export type { ZoteroFormState, ZoteroResult };
 export {
   buryZoteroReferenceAction,
   connectZoteroAction,

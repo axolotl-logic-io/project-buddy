@@ -55,5 +55,4 @@ function useEntry(
   return { text, problem, inputRef, change, submit, clear };
 }
 
-export type { Entry };
 export { useEntry };

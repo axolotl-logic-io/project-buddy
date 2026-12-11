@@ -97,7 +97,6 @@ export type {
 };
 export {
   CHECKMARK_TAG,
-  ENTRY_RUN,
   SYNC_PROBLEM,
   SYNC_RESULT,
   UNAVAILABLE,

@@ -213,12 +213,10 @@ function playSound(effect: SoundEffect | undefined): void {
 
 export {
   chooseSound,
-  DEFAULT_SOUND_CHOICES,
   experienceSound,
   playSound,
   SOUND_KINDS,
   SOUNDS,
-  type SoundChoices,
   type SoundEffect,
   type SoundKind,
   useSoundChoices,

@@ -115,5 +115,4 @@ async function loadWindow(page: Page): Promise<Window> {
   );
 }
 
-export type { Numbers };
 export { loadWindow, recordNetwork };

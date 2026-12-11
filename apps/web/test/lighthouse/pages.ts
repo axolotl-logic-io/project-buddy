@@ -307,5 +307,5 @@ async function checkContent(
   }
 }
 
-export type { LighthousePage, Seed };
+export type { Seed };
 export { checkContent, lighthousePages, seedPages };

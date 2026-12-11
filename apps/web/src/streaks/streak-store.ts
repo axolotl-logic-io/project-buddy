@@ -326,7 +326,7 @@ async function markTaskPeriod(
   return marked;
 }
 
-export type { RecurringTask, StreakQuest };
+export type { StreakQuest };
 export {
   markTaskPeriod,
   readRecurringTasks,

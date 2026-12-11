@@ -76,4 +76,4 @@ function finderQuests(
 }
 
 export type { FinderQuest };
-export { finderQuests, RESTING_DAYS };
+export { finderQuests };

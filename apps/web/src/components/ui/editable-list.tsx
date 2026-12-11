@@ -749,10 +749,4 @@ function AddListItem({
   );
 }
 
-export {
-  AddListItem,
-  EditableList,
-  EditableListRow,
-  EditableListScope,
-  NewListItem,
-};
+export { AddListItem, EditableList, EditableListRow, EditableListScope };

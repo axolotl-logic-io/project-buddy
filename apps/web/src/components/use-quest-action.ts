@@ -170,11 +170,5 @@ function useQuestAction<Request>(
   };
 }
 
-export type {
-  ActionLink,
-  Outcome,
-  QuestAction,
-  QuestActionResult,
-  SavedQuestAction,
-};
+export type { ActionLink, Outcome, QuestActionResult, SavedQuestAction };
 export { useQuestAction };

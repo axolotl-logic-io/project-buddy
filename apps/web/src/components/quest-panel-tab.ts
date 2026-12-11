@@ -68,4 +68,4 @@ function useQuestPanelTab(essay: boolean): QuestPanelTab {
 }
 
 export type { QuestPanelTab };
-export { QUEST_PANEL_TAB, selectQuestPanelTab, useQuestPanelTab };
+export { selectQuestPanelTab, useQuestPanelTab };

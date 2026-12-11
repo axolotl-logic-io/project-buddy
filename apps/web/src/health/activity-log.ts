@@ -169,5 +169,5 @@ function logPage(
   return { days: page, earlier };
 }
 
-export type { LogDay, LogFilter, LogPage, LogRow };
-export { DAYS_PER_PAGE, LOG_FILTER, LOG_FILTERS, logDayId, logPage };
+export type { LogDay, LogFilter, LogRow };
+export { DAYS_PER_PAGE, LOG_FILTER, logDayId, logPage };

@@ -127,5 +127,5 @@ function badlandsHref(quest?: QuestId): Route {
   return `/badlands?quest=${quest}`;
 }
 
-export type { BlockerAction, FightBlocker, FightView };
+export type { FightBlocker, FightView };
 export { badlandsHref, fightHref, fightPlace, fightView, healBlocker };

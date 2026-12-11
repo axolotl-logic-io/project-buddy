@@ -173,5 +173,5 @@ async function searchTasks(
   });
 }
 
-export type { FoundTask, Repeats };
+export type { FoundTask };
 export { searchTasks };

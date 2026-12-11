@@ -391,5 +391,5 @@ function editorFor(type: ListType): EditorOptions {
   };
 }
 
-export type { ChangeShown, ListChanges, TallyCards, TallyOf };
+export type { ListChanges, TallyOf };
 export { editorFor, useListChangeAction, useListChanges, useTallyCards };
