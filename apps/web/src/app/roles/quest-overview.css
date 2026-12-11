@@ -89,11 +89,11 @@
   }
 
   .add-box-row > .cadence-button {
-    @apply justify-start bg-field font-normal;
+    @apply justify-start font-normal;
   }
 
   .cadence-button[data-recurring="true"] {
-    @apply border-primary bg-secondary-surface font-semibold;
+    @apply font-semibold;
   }
 
   .cadence-button > .icon:last-child {

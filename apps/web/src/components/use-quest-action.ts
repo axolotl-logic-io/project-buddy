@@ -34,12 +34,14 @@ type QuestActionResult =
 // keep makes the change to the component's own state that a save keeps,
 // and refused the one a refusal makes, such as opening a form again; each
 // shows with the page the server sends back.
+// formProblem gives the refusal to the submitting form's alert.
 interface Outcome {
   readonly show?: () => void;
   readonly status?: string;
   readonly savedStatus?: string;
   readonly keep?: (result: SavedQuestAction) => void;
   readonly refused?: () => void;
+  readonly formProblem?: (problem: string) => void;
 }
 
 // The last action's feedback, as the server settled it.
@@ -73,6 +75,9 @@ function ignoreSaved(): void {
 
 function settle(result: QuestActionResult, outcome: Outcome): Feedback {
   if (result.kind === "problem") {
+    if (outcome.formProblem !== undefined) {
+      return NO_FEEDBACK;
+    }
     return { problem: result.text };
   }
   return {
@@ -138,9 +143,10 @@ function useQuestAction<Request>(
             outcome.keep?.(result);
           } else {
             outcome.refused?.();
+            outcome.formProblem?.(result.text);
           }
         });
-        done(next.problem === undefined);
+        done(result.kind === "saved");
       });
     },
     [action, failed, showFeedback],

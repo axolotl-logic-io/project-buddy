@@ -76,7 +76,7 @@ function ZoteroFilterMenu({
       <DropdownMenu.Trigger asChild={true}>
         <Button
           variant="secondary"
-          className="zotero-filter-open"
+          className="zotero-filter-open data-[on=true]:border-primary data-[on=true]:bg-secondary-surface"
           data-on={on > 0}
           aria-label={COPY.openWith(on)}
           title={COPY.open}

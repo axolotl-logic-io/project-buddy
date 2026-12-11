@@ -13,6 +13,7 @@ import {
 } from "react";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { TextInput } from "@/components/ui/field-control.tsx";
 import { FormStatus } from "@/components/ui/form-message.tsx";
 import { WorksCitedText } from "@/components/zotero/zotero-references.tsx";
 import {
@@ -120,10 +121,9 @@ function CitationPicker({
       <label className="sr-only" htmlFor={searchId}>
         {COPY.citationSearch}
       </label>
-      <input
+      <TextInput
         ref={searchRef}
         id={searchId}
-        className="input-field"
         type="search"
         placeholder={COPY.citationSearch}
         value={search}
@@ -210,8 +210,7 @@ function CitationDetails({
       )}
       <div className="grid gap-1">
         <label htmlFor={id}>{COPY.citationText}</label>
-        <input
-          className="input-field"
+        <TextInput
           id={id}
           value={text}
           onChange={change}
@@ -228,14 +227,11 @@ function CitationDetails({
           {COPY.remove}
         </Button>
         {citation.referenceId !== null && citation.href !== null && (
-          <a
-            className="button-quiet"
-            href={citation.href}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {COPY.openInZotero}
-          </a>
+          <Button asChild={true} variant="quiet">
+            <a href={citation.href} target="_blank" rel="noreferrer">
+              {COPY.openInZotero}
+            </a>
+          </Button>
         )}
         {citation.referenceId === null && (
           <Button variant="quiet" onClick={replace}>

@@ -223,10 +223,6 @@
     @apply flex flex-wrap items-center gap-2;
   }
 
-  .performance-actions > .status-box {
-    @apply py-1;
-  }
-
   .performance-composer {
     position: sticky;
     inset-block-end: var(--performance-keyboard-inset, 0px);

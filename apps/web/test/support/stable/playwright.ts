@@ -247,6 +247,7 @@ async function reduceMotion(page: Page): Promise<void> {
 export type { OpenOptions, PageReadiness };
 export {
   boxOf,
+  boxOfNow,
   check,
   click,
   drag,

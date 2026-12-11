@@ -163,12 +163,7 @@
   }
 
   .split-add {
-    @apply justify-start gap-3 self-start rounded-action px-3 text-action-ink hover:bg-field/60;
     margin-inline-start: calc(var(--target-size) + 0.5rem - 0.75rem);
-  }
-
-  .editable-add {
-    @apply w-full justify-start gap-3 rounded-action px-3 text-left text-action-ink hover:bg-field/60;
   }
 
   .editable-add-form {

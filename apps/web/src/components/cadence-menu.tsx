@@ -95,7 +95,7 @@ function CadenceMenu({
       trigger={
         <Button
           variant="secondary"
-          className="cadence-button"
+          className="cadence-button data-[recurring=true]:border-primary data-[recurring=true]:bg-secondary-surface [.add-box-row>&]:data-[recurring=false]:bg-field"
           aria-label={CADENCE_COPY.menu(label)}
           data-recurring={cadence !== undefined}
           disabled={disabled}

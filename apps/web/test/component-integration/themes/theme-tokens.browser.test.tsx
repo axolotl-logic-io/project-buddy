@@ -4,9 +4,8 @@
 // on its veil and translucent content over the darkest and lightest parts
 // of its texture. Its headings step down in size from the site's title
 // to body text. The values are read from
-// the page, through the real cascade, so a theme may lay out its CSS however
-// it likes (one file, one per appearance, values set per mode or through
-// --<mode>-* indirection). Which tokens exist is read from the contract
+// the page through the real cascade, so the test works with any stylesheet
+// layout. Which tokens exist is read from the contract
 // (theme-stylesheets.ts); a pair or size below that names a token the
 // contract no longer has fails saying so, so the list here is updated rather
 // than silently skipped.

@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { TextInput } from "@/components/ui/field-control.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
@@ -127,8 +128,8 @@ function NameEditor({
       {Object.entries(fields).map(([field, value]) => (
         <input key={field} type="hidden" name={field} value={value} />
       ))}
-      <input
-        className="input-field trail-rename-input"
+      <TextInput
+        className="trail-rename-input"
         name="name"
         value={draft}
         onChange={updateDraft}

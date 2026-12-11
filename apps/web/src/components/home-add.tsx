@@ -123,7 +123,6 @@ function AddEntry<Choice extends HomeAddChoice>({
       />
       <SelectControl
         aria-label={HOME_COPY.listField}
-        className="input-field"
         disabled={blocked}
         onValueChange={choose}
         value={list?.id}

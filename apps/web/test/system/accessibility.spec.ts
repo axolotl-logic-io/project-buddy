@@ -397,9 +397,7 @@ test.describe("use_case_accessible_pages", () => {
             add.getByText(LISTS_COPY.changeProblems["invalid-text"]),
           ).toBeVisible();
           await expectNoAccessibilityViolations(page, "Task add error");
-          await click(
-            add.getByRole(...named("button", QUEST_OVERVIEW_COPY.adder.cancel)),
-          );
+          await click(add.getByRole(...named("button", LISTS_COPY.cancel)));
           await expect(add).toBeHidden();
         });
 

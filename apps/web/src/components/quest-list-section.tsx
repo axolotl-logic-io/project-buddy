@@ -1,20 +1,22 @@
 "use client";
 
 import type { Route } from "next";
-import { type JSX, useCallback, useOptimistic, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type JSX,
+  useCallback,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DatedRow } from "@/components/dated.ts";
 import type { PinChanger } from "@/components/folio-list.ts";
 import { keepFocus } from "@/components/keep-focus.ts";
-import { ListAddDialog } from "@/components/list-add-dialog.tsx";
-import {
-  editorFor,
-  useListChanges,
-  useTallyCards,
-} from "@/components/list-changes.ts";
-import { ListEditDialog } from "@/components/list-edit-dialog.tsx";
+import { useListChanges, useTallyCards } from "@/components/list-changes.ts";
 import { shownItems } from "@/components/list-filters.ts";
+import { ListItemDialog } from "@/components/list-item-dialog.tsx";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
 import { useItemMove } from "@/components/move-item-dialog.tsx";
 import { PinnedListCard } from "@/components/pinned-list-card.tsx";
@@ -38,7 +40,6 @@ import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
 import {
-  type Cadence,
   type LocalDate,
   streakChains,
   type TaskHistory,
@@ -73,16 +74,14 @@ function savedNothing(): void {
   // Nothing more.
 }
 
-// A pinned list on the quest's Overview, in full: its heading row, its
-// open items, editable in place and, outside a Dates list, dragged by
-// their handles into their order, then Add, which opens a dialog that
-// adds a list item, and a candle that opens the rite dialog. Closing the
-// dialog returns focus to Add. A task list shows its open one-off tasks
-// and its recurring tasks with their streaks; a one-off task checked off
-// leaves at once, and its List page keeps it under Done. rites is
+// A pinned scroll on the quest's Overview, with its imprints, Add and a
+// candle that opens the rite dialog. Add and Edit open dialogs and return
+// focus to their openers. A task scroll shows its open one-off tasks and
+// its recurring tasks with their streaks. A one-off task checked off
+// leaves at once, and its Scroll page keeps it under Done. rites is
 // undefined while a performance runs, which hides the candle. A Dates
-// list shows its dates of today or later, each with its leaf, which opens
-// Change date; its Add opens the Add a date dialog.
+// scroll shows its dates of today or later. Each leaf opens Change date,
+// and Add opens the dialog that asks for the date's day.
 function QuestListSection({
   questId,
   list,
@@ -110,22 +109,16 @@ function QuestListSection({
 }): JSX.Element {
   const sectionRef = useRef<HTMLElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
-  const [adding, setAdding] = useState<boolean>(false);
-  const [editing, setEditing] = useState<
-    | {
-        readonly item: ListItem;
-        readonly opener: HTMLElement;
-      }
-    | undefined
-  >(undefined);
+  const [itemDialog, setItemDialog] =
+    useState<ComponentProps<typeof ListItemDialog>["choice"]>();
   const editItem = useCallback((item: ListItem, opener: HTMLElement): void => {
-    setEditing({ item, opener });
+    setItemDialog({ kind: "edit", item, opener });
   }, []);
-  const closeEdit = useCallback((): void => {
-    setEditing(undefined);
+  const closeItemDialog = useCallback((): void => {
+    setItemDialog(undefined);
   }, []);
   const changes = useListChanges(questId);
-  const { runOn, busy, problem } = changes;
+  const { runOn, busy } = changes;
   const tally = useTallyCards(questId, tallies, busy);
   const [items, showCheck] = useOptimistic(contents, withCheck);
   const shown = shownItems(list, items, today);
@@ -189,32 +182,13 @@ function QuestListSection({
   if (list.type !== "date") {
     onMove = place;
   }
-  // A saved list item closes the dialog.
-  const add = useCallback(
-    async (text: string, cadence: Cadence | undefined): Promise<boolean> => {
-      let change: ListItemChange = { kind: "add", text };
-      if (cadence !== undefined) {
-        change = { ...change, cadence };
-      }
-      const saved = await runHere(change);
-      if (saved) {
-        setAdding(false);
-      }
-      return saved;
-    },
-    [runHere],
-  );
   const startAdding = useCallback((): void => {
     if (list.type === "date") {
       addDate("", openRef.current);
       return;
     }
-    setAdding(true);
+    setItemDialog({ kind: "add" });
   }, [addDate, list.type]);
-  const addClosed = useCallback((event: Event): void => {
-    event.preventDefault();
-    openRef.current?.focus();
-  }, []);
   let chains: ReturnType<typeof streakChains> = new Map();
   if (history !== undefined) {
     chains = streakChains(
@@ -240,15 +214,6 @@ function QuestListSection({
   if (list.type === "tally") {
     layout = "cards";
   }
-  const saveEdit = useCallback(
-    (text: string): Promise<boolean> => {
-      if (editing === undefined) {
-        return Promise.resolve(false);
-      }
-      return run({ kind: "edit", id: editing.item.id, text });
-    },
-    [editing, run],
-  );
   function row(item: ListItem): JSX.Element {
     const chain = chains.get(item.taskNumber ?? 0);
     let note: string | undefined;
@@ -319,26 +284,14 @@ function QuestListSection({
             <span aria-hidden={true} className="rite-open-room" />
           )}
         </div>
-        {list.type !== "date" && (
-          <ListAddDialog
+        {itemDialog !== undefined && (
+          <ListItemDialog
+            choice={itemDialog}
             list={list}
             contents={contents}
-            open={adding}
-            onOpenChange={setAdding}
-            problem={problem}
-            onAdd={add}
-            onClosed={addClosed}
-          />
-        )}
-        {editing !== undefined && (
-          <ListEditDialog
-            initial={editing.item.text}
-            title={LISTS_COPY.editListItem(list.type)}
-            editor={editorFor(list.type)}
-            problem={problem}
-            onSave={saveEdit}
-            onClose={closeEdit}
-            opener={editing.opener}
+            run={runOn}
+            addButton={openRef}
+            onClose={closeItemDialog}
           />
         )}
         {itemMove.dialog}

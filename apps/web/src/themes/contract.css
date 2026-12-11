@@ -1,7 +1,6 @@
-/* The token contract: how Tailwind exposes the tokens, how the mode picks
-   each colour's light or dark value, and the base styles every theme shares.
-   Each token's role is documented once, in src/themes/themes.ts. A theme's
-   CSS file sets the values; nothing here names a theme. */
+/* The token contract exposes the tokens to Tailwind and sets the base styles
+   every theme shares. src/themes/themes.ts documents each token’s role.
+   A theme’s CSS supplies the token values for each appearance. */
 
 /* Tailwind's own scales of colours (--color-*), corner radii (--radius-*),
    shadows (--shadow-*, --inset-shadow-*, --drop-shadow-*, --text-shadow-*)
@@ -126,121 +125,16 @@
   }
 }
 
-/* Each swatch chooses one fixed palette, independently of the operating system. */
+/* Match native form controls to the selected appearance. */
 @layer modes {
   :root,
   [data-mode="light"] {
     color-scheme: light;
-    --action-fill: var(--light-action-fill);
-    --on-action: var(--light-on-action);
-    --action-paper: var(--light-action-paper);
-    --action-ink: var(--light-action-ink);
-    --background: var(--light-background);
-    --surface: var(--light-surface);
-    --field: var(--light-field);
-    --code-surface: var(--light-code-surface);
-    --foreground: var(--light-foreground);
-    --muted: var(--light-muted);
-    --line: var(--light-line);
-    --primary: var(--light-primary);
-    --on-primary: var(--light-on-primary);
-    --accent: var(--light-accent);
-    --on-accent: var(--light-on-accent);
-    --danger: var(--light-danger);
-    --experience-ink: var(--light-experience);
-    --heal-ink: var(--light-heal);
-    --on-danger: var(--light-on-danger);
-    --focus: var(--light-focus);
-    --shadow: var(--light-shadow);
-    --code-comment: var(--light-code-comment);
-    --code-keyword: var(--light-code-keyword);
-    --code-string: var(--light-code-string);
-    --code-function: var(--light-code-function);
-    --code-constant: var(--light-code-constant);
-    --navigation-surface: var(--light-navigation-surface);
-    --trail-surface: var(--light-trail-surface);
-    --sidebar-surface: var(--light-sidebar-surface);
-    --secondary-surface: var(--light-secondary-surface);
-    --header-ink: var(--light-header-ink);
-    --header-paper: var(--light-header-paper);
-    --header-gold: var(--light-header-gold);
-    --page-decoration: var(--light-page-decoration);
   }
 
-  [data-mode="soot-brass"] {
-    color-scheme: dark;
-    --action-fill: var(--soot-brass-action-fill);
-    --on-action: var(--soot-brass-on-action);
-    --action-paper: var(--soot-brass-action-paper);
-    --action-ink: var(--soot-brass-action-ink);
-    --background: var(--soot-brass-background);
-    --surface: var(--soot-brass-surface);
-    --field: var(--soot-brass-field);
-    --code-surface: var(--soot-brass-code-surface);
-    --foreground: var(--soot-brass-foreground);
-    --muted: var(--soot-brass-muted);
-    --line: var(--soot-brass-line);
-    --primary: var(--soot-brass-primary);
-    --on-primary: var(--soot-brass-on-primary);
-    --accent: var(--soot-brass-accent);
-    --on-accent: var(--soot-brass-on-accent);
-    --danger: var(--soot-brass-danger);
-    --experience-ink: var(--soot-brass-experience);
-    --heal-ink: var(--soot-brass-heal);
-    --on-danger: var(--soot-brass-on-danger);
-    --focus: var(--soot-brass-focus);
-    --shadow: var(--soot-brass-shadow);
-    --code-comment: var(--soot-brass-code-comment);
-    --code-keyword: var(--soot-brass-code-keyword);
-    --code-string: var(--soot-brass-code-string);
-    --code-function: var(--soot-brass-code-function);
-    --code-constant: var(--soot-brass-code-constant);
-    --navigation-surface: var(--soot-brass-navigation-surface);
-    --trail-surface: var(--soot-brass-trail-surface);
-    --sidebar-surface: var(--soot-brass-sidebar-surface);
-    --secondary-surface: var(--soot-brass-secondary-surface);
-    --header-ink: var(--soot-brass-header-ink);
-    --header-paper: var(--soot-brass-header-paper);
-    --header-gold: var(--soot-brass-header-gold);
-    --page-decoration: var(--soot-brass-page-decoration);
-  }
-
+  [data-mode="soot-brass"],
   [data-mode="dark"] {
     color-scheme: dark;
-    --action-fill: var(--dark-action-fill);
-    --on-action: var(--dark-on-action);
-    --action-paper: var(--dark-action-paper);
-    --action-ink: var(--dark-action-ink);
-    --background: var(--dark-background);
-    --surface: var(--dark-surface);
-    --field: var(--dark-field);
-    --code-surface: var(--dark-code-surface);
-    --foreground: var(--dark-foreground);
-    --muted: var(--dark-muted);
-    --line: var(--dark-line);
-    --primary: var(--dark-primary);
-    --on-primary: var(--dark-on-primary);
-    --accent: var(--dark-accent);
-    --on-accent: var(--dark-on-accent);
-    --danger: var(--dark-danger);
-    --experience-ink: var(--dark-experience);
-    --heal-ink: var(--dark-heal);
-    --on-danger: var(--dark-on-danger);
-    --focus: var(--dark-focus);
-    --shadow: var(--dark-shadow);
-    --code-comment: var(--dark-code-comment);
-    --code-keyword: var(--dark-code-keyword);
-    --code-string: var(--dark-code-string);
-    --code-function: var(--dark-code-function);
-    --code-constant: var(--dark-code-constant);
-    --navigation-surface: var(--dark-navigation-surface);
-    --trail-surface: var(--dark-trail-surface);
-    --sidebar-surface: var(--dark-sidebar-surface);
-    --secondary-surface: var(--dark-secondary-surface);
-    --header-ink: var(--dark-header-ink);
-    --header-paper: var(--dark-header-paper);
-    --header-gold: var(--dark-header-gold);
-    --page-decoration: var(--dark-page-decoration);
   }
 }
 

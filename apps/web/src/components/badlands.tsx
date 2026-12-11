@@ -138,10 +138,10 @@ function JoinRow({
         blockers.length === 0 && (
           <Button
             aria-label={FIGHTS_COPY.joinMonster(monster.name)}
-            className="shrink-0 whitespace-nowrap bg-transparent text-primary text-sm"
+            className="shrink-0 whitespace-nowrap text-sm"
             disabled={busy}
             onClick={choose}
-            variant="secondary"
+            variant="outline"
           >
             {FIGHTS_COPY.join}
           </Button>

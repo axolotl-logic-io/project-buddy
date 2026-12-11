@@ -25,6 +25,7 @@ import { BUILT_IN_RITES } from "@/rites/rite.ts";
 import { listRites } from "@/rites/rite-store.ts";
 import { readTaskHistoryNow } from "@/streaks/streak-store.ts";
 import type { TaskHistory } from "@/streaks/streaks.ts";
+import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
@@ -335,6 +336,7 @@ describe("quest Overview", () => {
   describe("use_case_open_quest: pinned list item dialogs", () => {
     const Adder = QUEST_OVERVIEW_COPY.adder;
     const TasksAdd = QUEST_OVERVIEW_COPY.addTo(TASKS.type, TASKS.name);
+    const TasksEdit = LISTS_COPY.editListItem(TASKS.type);
 
     function tasks(): ReturnType<typeof page.getByRole> {
       return page.getByRole(...named("region", TASKS.name));
@@ -350,6 +352,16 @@ describe("quest Overview", () => {
 
     function field(): ReturnType<typeof page.getByRole> {
       return dialog().getByRole(...named("textbox", Adder.text(TASKS.type)));
+    }
+
+    async function openEdit(): Promise<ReturnType<typeof page.getByRole>> {
+      const actions = tasks()
+        .getByRole("listitem")
+        .filter({ hasText: FIRST_TASK.text })
+        .getByRole(...named("button", LISTS_COPY.actions(TASKS.type)));
+      await actions.click();
+      await page.getByRole(...named("menuitem", TasksEdit)).click();
+      return actions;
     }
 
     beforeEach(() => {
@@ -423,17 +435,9 @@ describe("quest Overview", () => {
       tags: ["keyboard-focus"],
     }, async () => {
       await open(FOX_QUEST);
-      const row = tasks()
-        .getByRole("listitem")
-        .filter({ hasText: FIRST_TASK.text });
-      const actions = row.getByRole(
-        ...named("button", LISTS_COPY.actions(TASKS.type)),
-      );
-      await actions.click();
-      const title = "Edit task";
-      await page.getByRole(...named("menuitem", title)).click();
-      const edit = page.getByRole(...named("dialog", title));
-      const text = edit.getByRole(...named("textbox", title));
+      const actions = await openEdit();
+      const edit = page.getByRole(...named("dialog", TasksEdit));
+      const text = edit.getByRole(...named("textbox", TasksEdit));
 
       await expect.element(text).toHaveValue(FIRST_TASK.text);
       await expect.element(text).toHaveFocus();
@@ -470,7 +474,7 @@ describe("quest Overview", () => {
       await expect.element(field()).toHaveValue("");
 
       await dialog()
-        .getByRole(...named("button", Adder.cancel))
+        .getByRole(...named("button", LISTS_COPY.cancel))
         .click();
 
       await expect.element(dialog()).not.toBeInTheDocument();
@@ -503,22 +507,82 @@ describe("quest Overview", () => {
       expect(changeListItemAction).not.toHaveBeenCalled();
     });
 
-    test("stays open with the text and the reason when the server refuses it", {
-      tags: ["feedback-recovery"],
-    }, async () => {
-      vi.mocked(changeListItemAction)
-        .mockReset()
-        .mockResolvedValue({ kind: "problem", text: LISTS_COPY.unavailable });
-      await open(FOX_QUEST);
-      await opener().click();
-      await field().fill("Read a chapter aloud");
-      await userEvent.keyboard("{Enter}");
+    test.for([
+      {
+        title: TasksAdd,
+        fieldName: Adder.text(TASKS.type),
+        pending: Adder.adding,
+        submit: Adder.add,
+        openDialog: async (): Promise<ReturnType<typeof page.getByRole>> => {
+          const add = opener();
+          await add.click();
+          return add;
+        },
+      },
+      {
+        title: TasksEdit,
+        fieldName: TasksEdit,
+        pending: EDITABLE_LIST_COPY.saving,
+        submit: LISTS_COPY.saveEdit,
+        openDialog: openEdit,
+      },
+    ])(
+      "$title keeps the draft through a refusal and offers Undo on retry",
+      { tags: ["keyboard-focus", "feedback-recovery"] },
+      async ({ title, fieldName, pending, submit, openDialog }) => {
+        const save = holdAction(vi.mocked(changeListItemAction));
+        await open(FOX_QUEST);
+        const trigger = await openDialog();
+        const modal = page.getByRole(...named("dialog", title));
+        const text = modal.getByRole(...named("textbox", fieldName));
+        const saveButton = modal.getByRole(...named("button", submit));
+        const draft = "Read a chapter aloud";
+        await text.fill(draft);
+        await saveButton.click();
+        await save.called;
 
-      await expect
-        .element(dialog().getByRole("alert"))
-        .toHaveTextContent(LISTS_COPY.unavailable);
-      await expect.element(field()).toHaveValue("Read a chapter aloud");
-    });
+        try {
+          await expect
+            .element(modal.getByRole("status"))
+            .toHaveTextContent(pending);
+          await expect
+            .element(page.getByText(LISTS_COPY.savedChange))
+            .not.toBeInTheDocument();
+          await expect.element(text).toHaveAttribute("readonly");
+          await expect.element(saveButton).toBeDisabled();
+          await expect
+            .element(modal.getByRole(...named("button", LISTS_COPY.cancel)))
+            .toBeDisabled();
+          await expect
+            .element(modal.getByRole(...named("button", LISTS_COPY.close)))
+            .toBeDisabled();
+          await userEvent.keyboard("{Escape}");
+          await expect.element(modal).toBeVisible();
+        } finally {
+          save.answer({ kind: "problem", text: LISTS_COPY.unavailable });
+        }
+
+        await expect
+          .element(modal.getByRole("alert"))
+          .toHaveTextContent(LISTS_COPY.unavailable);
+        await expect
+          .element(page.getByText(LISTS_COPY.unavailable, { exact: true }))
+          .toHaveLength(1);
+        await expect.element(text).toHaveValue(draft);
+        await expect.element(text).toHaveFocus();
+        await expect.element(text).not.toHaveAttribute("readonly");
+
+        await saveButton.click();
+        await expect.element(modal).not.toBeInTheDocument();
+        await expect.element(trigger).toHaveFocus();
+        await expect
+          .element(tasks().getByText(LISTS_COPY.savedChange))
+          .toBeVisible();
+        await expect
+          .element(tasks().getByRole(...named("button", LISTS_COPY.undo)))
+          .toBeEnabled();
+      },
+    );
 
     test("adds a task that repeats with its cadence menu, and offers none for other lists", async () => {
       await open(FOX_QUEST);

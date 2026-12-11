@@ -21,9 +21,8 @@
 // labels, rules, frames, masked decoration and progress rings. The artwork
 // masks are generated from the SVG symbols in apps/web/design/themes/.
 //
-// Colours. A theme sets each one for light, soot-brass and dark, and
-// contract.css picks the fixed appearance. Each "on-" colour
-// is the text and icons on the filled colour it names.
+// Colours. Each appearance sets the same semantic tokens on its data-mode
+// selector. Each "on-" colour is the text and icons on the fill it names.
 // theme-tokens.browser.test.tsx checks every pair that meets on the page for
 // WCAG AA, in all three appearances.
 //   background      the page                           bg-background

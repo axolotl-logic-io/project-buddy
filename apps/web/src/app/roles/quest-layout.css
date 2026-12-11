@@ -174,10 +174,6 @@
     inline-size: calc(var(--panel-tab-width) + var(--line-width));
   }
 
-  .quest-sidebar-frame .input-field {
-    @apply rounded-control border-line/40 bg-transparent text-sm shadow-none;
-  }
-
   .editable-form textarea.input-field {
     @apply basis-full resize-y;
     min-block-size: calc(3 * var(--target-size));
@@ -185,7 +181,7 @@
 
   .editable-form .input-field {
     min-block-size: var(--target-size);
-    @apply min-w-0 flex-[1_1_8rem] rounded-none border-0 bg-transparent px-0 py-2.5 text-sm shadow-none disabled:cursor-not-allowed disabled:opacity-60;
+    flex: 1 1 8rem;
   }
 
   .quest-sidebar-frame .notice {

@@ -53,18 +53,6 @@
     @apply pointer-events-none fixed inset-x-1.5 z-30 flex justify-end sm:inset-x-(--header-gutter);
   }
 
-  .experience-feedback > .status-box {
-    @apply flex-nowrap gap-x-1 px-2 py-2 shadow-raised text-xs sm:gap-x-2 sm:px-3 sm:text-sm;
-  }
-
-  .experience-feedback .status-message {
-    @apply flex flex-wrap items-center gap-x-1 gap-y-1 sm:gap-x-2;
-  }
-
-  .experience-feedback .status-emblem {
-    @apply hidden sm:grid sm:size-6;
-  }
-
   .experience-feedback .status-message > .icon-line {
     @apply gap-0.5 sm:gap-2;
   }

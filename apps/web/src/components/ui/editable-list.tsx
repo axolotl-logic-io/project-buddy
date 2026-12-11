@@ -17,7 +17,7 @@ import {
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { ActionsMenu, MenuAction } from "@/components/ui/actions-menu.tsx";
-import { Button } from "@/components/ui/button.tsx";
+import { AddRowButton, Button } from "@/components/ui/button.tsx";
 import type {
   EditorOptions,
   SplitOptions,
@@ -350,7 +350,7 @@ function TextEditor({
       <Field
         ref={focus}
         id={inputId}
-        className="input-field"
+        className="input-field w-full min-w-0 rounded-none border-0 bg-transparent px-0 py-2.5 text-foreground text-sm placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60"
         value={text}
         onChange={change}
         onKeyDown={editWithKey}
@@ -736,16 +736,14 @@ function AddListItem({
     );
   }
   return (
-    <Button
+    <AddRowButton
       ref={triggerRef}
-      variant="quiet"
-      className="editable-add"
+      className="w-full text-left"
       onClick={expand}
       disabled={disabled}
     >
-      <Icon name="plus" />
       {label}
-    </Button>
+    </AddRowButton>
   );
 }
 

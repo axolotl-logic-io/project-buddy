@@ -166,7 +166,12 @@ function ExperienceFeedback({
         role="status"
       >
         {gain !== undefined && (
-          <FormStatus key={gain.revision} announce={false} icon="sparkle">
+          <FormStatus
+            key={gain.revision}
+            announce={false}
+            icon="sparkle"
+            layout="banner"
+          >
             {gain.experience > 0 && (
               <span className="icon-line text-experience">
                 <Icon name="sparkle" />

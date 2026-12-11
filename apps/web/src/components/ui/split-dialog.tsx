@@ -14,11 +14,12 @@ import {
   useState,
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
-import { Button } from "@/components/ui/button.tsx";
+import { AddRowButton, Button } from "@/components/ui/button.tsx";
 import type {
   EditorOptions,
   SplitOptions,
 } from "@/components/ui/editable-list-contract.ts";
+import { FIELD_CONTROL } from "@/components/ui/field-control-classes.ts";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
@@ -127,7 +128,7 @@ function SplitPart({
       <Field
         id={inputId}
         data-part={key}
-        className="input-field"
+        className={FIELD_CONTROL}
         value={part.text}
         onChange={change}
         onPaste={paste}
@@ -345,15 +346,13 @@ function SplitForm({
             ))}
           </ol>
           {parts.length < maxParts && (
-            <Button
-              variant="quiet"
-              className="split-add"
+            <AddRowButton
+              className="split-add self-start"
               onClick={add}
               disabled={saving}
             >
-              <Icon name="plus" />
               {copy.addPart}
-            </Button>
+            </AddRowButton>
           )}
         </fieldset>
         {failed === true && <Alert>{copy.failed}</Alert>}

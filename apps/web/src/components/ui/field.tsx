@@ -10,6 +10,8 @@ import {
   useId,
   useState,
 } from "react";
+import { TextArea, TextInput } from "@/components/ui/field-control.tsx";
+import { FIELD_CONTROL } from "@/components/ui/field-control-classes.ts";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { COMBOBOX_COPY } from "@/ui/copy/combobox.ts";
@@ -73,7 +75,7 @@ function FieldFrame({
   readonly children: ReactNode;
 }): JSX.Element {
   return (
-    <div className="field">
+    <div className="field flex flex-col gap-1.5">
       <Label.Root className="field-label" htmlFor={wiring.id}>
         {label}
       </Label.Root>
@@ -129,11 +131,7 @@ export function TextField({
   const ids = useFieldIds(words);
   return (
     <FieldFrame ids={ids} words={words}>
-      <input
-        className={`input-field ${className}`}
-        {...input}
-        {...ids.wiring}
-      />
+      <TextInput className={className} {...input} {...ids.wiring} />
     </FieldFrame>
   );
 }
@@ -150,11 +148,7 @@ export function TextAreaField({
   const ids = useFieldIds(words);
   return (
     <FieldFrame ids={ids} words={words}>
-      <textarea
-        className={`input-field ${className}`}
-        {...textarea}
-        {...ids.wiring}
-      />
+      <TextArea className={className} {...textarea} {...ids.wiring} />
     </FieldFrame>
   );
 }
@@ -172,6 +166,7 @@ export function SelectControl({
   filter,
   inputValue,
   onInputValueChange,
+  className = "",
   ...input
 }: SelectProps): JSX.Element {
   const [popupContainer, setPopupContainer] = useState<HTMLElement | null>(
@@ -229,7 +224,11 @@ export function SelectControl({
       isItemEqualToValue={sameOption}
       onValueChange={choose}
     >
-      <Combobox.Input {...input} ref={setInput} />
+      <Combobox.Input
+        {...input}
+        className={`${FIELD_CONTROL} ${className}`}
+        ref={setInput}
+      />
       <Combobox.Portal container={popupContainer ?? undefined}>
         <Combobox.Positioner
           className="combobox-positioner"
@@ -283,7 +282,7 @@ export function SelectField({
     <FieldFrame ids={ids} words={words}>
       <div className="relative">
         <SelectControl
-          className={`input-field appearance-none pr-9 ${className}`}
+          className={`appearance-none pr-9 ${className}`}
           {...select}
           {...ids.wiring}
         />

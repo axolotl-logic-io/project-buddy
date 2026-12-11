@@ -150,22 +150,6 @@
     @apply flex flex-wrap items-center gap-2;
   }
 
-  .fight-next > .status-box {
-    @apply max-w-full flex-nowrap gap-x-2 border-0 bg-transparent p-0 text-muted;
-  }
-
-  .fight-next .status-emblem {
-    @apply size-auto bg-transparent;
-  }
-
-  .fight-next .status-message {
-    @apply flex-auto;
-  }
-
-  .fight-next .status-actions {
-    @apply shrink-0;
-  }
-
   .fight-empty {
     @apply mt-1 mb-2.5 text-sm;
   }
@@ -215,10 +199,6 @@
   /* What stops a fight, each with the link that clears it. */
   .fight-blockers {
     @apply mb-2.5 flex flex-col gap-1 text-sm wrap-anywhere;
-  }
-
-  .fight-card .button-secondary {
-    @apply bg-transparent text-primary text-sm;
   }
 
   .fight-card .fight-flee {

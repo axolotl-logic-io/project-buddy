@@ -18,7 +18,8 @@
    comes from the token contract (src/themes/themes.ts). Layout that belongs
    to one element alone stays in Tailwind's utilities on that element, and
    those utilities override a role's. The building blocks in
-   src/components/ui/ pick these roles; pages rarely name them directly.
+   src/components/ui/ own shared patterns. Some compose token-backed utilities
+   directly, while others choose a role. Pages compose the building blocks.
 
    The roles are plain classes in a cascade layer, not Tailwind @utility
    rules, because Biome's useLayeredStyles requires a layer on every import

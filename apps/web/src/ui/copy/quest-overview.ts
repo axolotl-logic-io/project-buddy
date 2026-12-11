@@ -82,8 +82,6 @@ const QUEST_OVERVIEW_COPY = {
     text: (type: ListType): "Task" | "Imprint" => LISTS_COPY.itemLabel(type),
     add: "Add",
     adding: "Adding…",
-    cancel: "Cancel",
-    close: "Close",
     // Why the text is refused: the scroll has an imprint with that text.
     already: (text: string, done: boolean): string => {
       if (done) {

@@ -343,10 +343,10 @@ function FightCardContents({
         </div>
         {fight?.participating === true && (
           <Button
-            className="fight-flee"
+            className="fight-flee text-sm"
             disabled={busy}
             onClick={flee}
-            variant="secondary"
+            variant="outline"
           >
             {FIGHTS_COPY.flee}
           </Button>
@@ -426,10 +426,10 @@ function FightCardContents({
                 <>
                   {!fight.participating && (
                     <Button
-                      className="fight-action"
+                      className="fight-action text-sm"
                       disabled={busy || blockers.length > 0}
                       onClick={join}
-                      variant="secondary"
+                      variant="outline"
                     >
                       {FIGHTS_COPY.join}
                     </Button>
@@ -465,8 +465,8 @@ function FightCardContents({
                 blockers.length === 0 && (
                   <Button
                     asChild={true}
-                    className="self-start"
-                    variant="secondary"
+                    className="self-start text-sm"
+                    variant="outline"
                   >
                     <Link href={badlandsHref(quest)} onNavigate={follow}>
                       {FIGHTS_COPY.choose} <ArrowRight aria-hidden="true" />
@@ -474,10 +474,16 @@ function FightCardContents({
                   </Button>
                 )}
               <FormStatus
+                layout="inline"
                 actions={
                   fight?.participating !== true &&
                   undoFight !== undefined && (
-                    <Button disabled={busy} onClick={undo} variant="secondary">
+                    <Button
+                      className="text-sm"
+                      disabled={busy}
+                      onClick={undo}
+                      variant="outline"
+                    >
                       {LISTS_COPY.undo}
                     </Button>
                   )

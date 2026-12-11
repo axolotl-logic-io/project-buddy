@@ -13,6 +13,7 @@ import {
 } from "react";
 import { LocalTime } from "@/components/local-time.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { TextInput } from "@/components/ui/field-control.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useFormAction } from "@/components/use-form-action.ts";
@@ -316,9 +317,8 @@ function ZoteroListPage({
         <label htmlFor={searchId} className="sr-only">
           {COPY.search}
         </label>
-        <input
+        <TextInput
           id={searchId}
-          className="input-field"
           type="search"
           placeholder={COPY.search}
           value={search}

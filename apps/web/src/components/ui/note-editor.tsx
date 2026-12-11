@@ -12,6 +12,7 @@ import {
   useTransition,
 } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { TextArea } from "@/components/ui/field-control.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { updatingMessage } from "@/errors/action-error.ts";
 import type { NoteSaveResult } from "@/notes/plain-note.ts";
@@ -93,8 +94,8 @@ function NoteEditor({
   }
   return (
     <div className="zotero-note-editor">
-      <textarea
-        className="input-field zotero-note-field"
+      <TextArea
+        className="zotero-note-field"
         aria-label={label}
         aria-describedby={description}
         aria-invalid={problem !== undefined}

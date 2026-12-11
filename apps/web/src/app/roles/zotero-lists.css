@@ -59,10 +59,6 @@
     @apply shrink-0 gap-2;
   }
 
-  .zotero-filter-open[data-on="true"] {
-    @apply border-primary bg-secondary-surface;
-  }
-
   .zotero-filter-count {
     min-inline-size: 1.25rem;
     block-size: 1.25rem;

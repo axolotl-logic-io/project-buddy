@@ -41,6 +41,7 @@ export function FormDialog({
   overlayClassName = "",
   descriptionId,
   closeLabel,
+  closeDisabled,
   children,
   trigger,
   portalContainer,
@@ -54,6 +55,7 @@ export function FormDialog({
   overlayClassName?: string;
   descriptionId?: string;
   closeLabel: string;
+  closeDisabled?: boolean;
   children: ReactNode;
   trigger?: ReactNode | null;
   portalContainer?: HTMLElement | undefined;
@@ -92,6 +94,7 @@ export function FormDialog({
             <Dialog.Close asChild={true}>
               <Button
                 aria-label={closeLabel}
+                disabled={closeDisabled}
                 className="min-w-(--target-size)"
                 variant="secondary"
               >

@@ -45,6 +45,8 @@ type ListOf = Pick<List, "id" | "type">;
 interface ChangeShown {
   readonly show?: () => void;
   readonly status?: string;
+  // The submitting form shows its own pending status and refusal.
+  readonly formProblem?: (problem: string) => void;
 }
 
 interface ListHistoryAction {
@@ -168,18 +170,21 @@ function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
       {
         show,
         status = LISTS_COPY.changed(change, list.type),
+        formProblem,
       }: ChangeShown = {},
     ): Promise<boolean> => {
       if (receipt !== undefined) {
         offer(undefined);
       }
-      const outcome: Outcome = {
-        status,
-        keep: (saved: SavedQuestAction): void =>
-          onSaved?.(change, saved.message ?? status, saved),
-      };
+      function keep(saved: SavedQuestAction): void {
+        onSaved?.(change, saved.message ?? status, saved);
+      }
+      let outcome: Outcome = { status, keep };
+      if (formProblem !== undefined) {
+        outcome = { savedStatus: status, formProblem, keep };
+      }
       if (show !== undefined) {
-        return run({ questId, listId: list.id }, change, { ...outcome, show });
+        outcome = { ...outcome, show };
       }
       return run({ questId, listId: list.id }, change, outcome);
     },
